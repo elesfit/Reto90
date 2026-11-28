@@ -1,529 +1,588 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es-AR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reto ELESFIT 90 · 90 días con un plan claro</title>
-<meta name="description" content="Programa grupal online de 90 días de Leandro Espinosa (ELESFIT). Entrenamiento en casa o en el gimnasio, guía de alimentación, comunidad privada y controles de tu antes y después. Arranca el 4 de enero.">
-<meta property="og:title" content="Reto ELESFIT 90">
-<meta property="og:description" content="90 días con un plan claro, acompañamiento y un antes y después medido. Arranca el 4 de enero.">
-<meta property="og:image" content="https://elesfit.com.ar/Reto90/assets/leandro-portrait-editorial.webp">
-<meta name="theme-color" content="#000000">
-<link rel="icon" href="assets/favicon-32.png">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Poppins:wght@400;500;600&family=Teko:wght@500;600&display=swap" rel="stylesheet">
-<style>
-:root{--black:#000;--carbon:#121212;--line:#222;--grey:#8C8C8C;--white:#fff;--deep:#A13036;--red:#E6454D}
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{background:var(--black);color:var(--white);font-family:Poppins,sans-serif;font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-img{max-width:100%;display:block}
-a{color:inherit;text-decoration:none}
-.wrap{width:min(1120px,100% - 40px);margin:0 auto}
-h1,h2,h3{font-family:Oswald,sans-serif;text-transform:uppercase;line-height:1.05;letter-spacing:.01em}
-h2{font-size:clamp(34px,7vw,58px);font-weight:700;margin-bottom:18px}
-h2 em,h1 em{font-style:normal;color:var(--red)}
-.kick{font-family:Oswald;font-weight:500;letter-spacing:.22em;font-size:13px;color:var(--red);text-transform:uppercase;margin-bottom:12px;display:block}
-.lead{color:#d6d6d6;font-size:17px;max-width:620px}
-section{padding:96px 0;position:relative}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--red);color:#fff;font-family:Poppins;font-weight:600;font-size:16px;padding:17px 30px;border-radius:999px;transition:transform .2s,box-shadow .2s,background .2s;box-shadow:0 10px 30px -10px rgba(230,69,77,.7)}
-.btn:hover{transform:translateY(-2px);background:#ef5860}
-.btn:active{transform:scale(.97)}
-.btn.ghost{background:transparent;border:1px solid #333;box-shadow:none}
-.btn.ghost:hover{border-color:var(--red)}
-/* nav */
-.nav{position:fixed;inset:0 0 auto;z-index:50;padding:14px 0;transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
-.nav.solid{background:rgba(0,0,0,.85);backdrop-filter:blur(12px);border-color:var(--line)}
-.nav .wrap{display:flex;align-items:center;justify-content:space-between}
-.nav img{height:30px;width:auto}
-.nav .btn{padding:10px 20px;font-size:14px}
-/* hero */
-.hero{min-height:100svh;display:flex;align-items:flex-end;padding:120px 0 64px;overflow:hidden}
-.hero-bg{position:absolute;inset:0;z-index:0}
-.hero-bg img{width:100%;height:100%;object-fit:cover;object-position:62% 20%;filter:grayscale(1) contrast(1.1) brightness(.55)}
-.hero-bg:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,.2) 35%,#000 92%),radial-gradient(70% 60% at 90% 10%,rgba(161,48,54,.55),transparent 70%)}
-.hero .wrap{position:relative;z-index:1}
-.tagline{display:inline-flex;align-items:center;gap:10px;border:1px solid #333;background:rgba(0,0,0,.5);padding:7px 14px;border-radius:999px;font-size:13px;color:#ddd;margin-bottom:22px}
-.tagline i{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 0 rgba(230,69,77,.7);animation:pulse 1.8s infinite}
-@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(230,69,77,0)}100%{box-shadow:0 0 0 0 rgba(230,69,77,0)}}
-.hero h1{font-size:clamp(46px,11vw,112px);font-weight:700;max-width:900px}
-.hero h1 .n{font-family:Teko;font-weight:600;color:var(--red);font-size:1.25em;line-height:.8}
-.hero .lead{margin:22px 0 30px}
-.count{display:flex;gap:10px;margin-bottom:30px}
-.count div{background:rgba(18,18,18,.85);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-width:72px;text-align:center}
-.count b{display:block;font-family:Teko;font-weight:600;font-size:38px;line-height:1}
-.count small{font-size:11px;letter-spacing:.12em;color:var(--grey);text-transform:uppercase}
-.hero-cta{display:flex;flex-wrap:wrap;align-items:center;gap:18px}
-.price-hint{font-size:14px;color:#cfcfcf}
-.price-hint b{font-family:Teko;font-size:28px;font-weight:600;color:#fff;vertical-align:-3px}
-/* strip */
-.strip{border-block:1px solid var(--line);padding:22px 0;background:var(--carbon)}
-.strip .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;text-align:center}
-.strip b{font-family:Teko;font-weight:600;font-size:40px;line-height:1;color:#fff;display:block}
-.strip span{font-size:12px;color:var(--grey);letter-spacing:.08em;text-transform:uppercase}
-/* message */
-.msg{display:grid;grid-template-columns:1fr 1.1fr;gap:56px;align-items:center}
-.msg-photo{position:relative;border-radius:24px;overflow:hidden;aspect-ratio:4/5;border:1px solid var(--line)}
-.msg-photo img{width:100%;height:100%;object-fit:cover;filter:grayscale(.3)}
-.msg-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.85))}
-.msg-photo figcaption{position:absolute;left:22px;bottom:18px;z-index:1;font-family:Oswald;text-transform:uppercase;letter-spacing:.1em;font-size:14px}
-.msg-photo figcaption span{display:block;color:var(--red);font-size:12px}
-blockquote{font-size:20px;color:#e9e9e9;border-left:3px solid var(--red);padding-left:20px;margin:22px 0}
-/* for you */
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:36px}
-.card{background:var(--carbon);border:1px solid var(--line);border-radius:20px;padding:26px;transition:border-color .3s,transform .3s}
-.card:hover{border-color:#3a3a3a;transform:translateY(-3px)}
-.card .ic{width:44px;height:44px;border-radius:12px;background:rgba(230,69,77,.12);display:grid;place-items:center;margin-bottom:18px}
-.card .ic svg{width:22px;height:22px;stroke:var(--red);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.card h3{font-size:21px;font-weight:600;margin-bottom:8px}
-.card p{color:#bdbdbd;font-size:15px}
-.note{margin-top:22px;color:var(--grey);font-size:14px}
-/* phases */
-.phases{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:40px}
-.phase{background:linear-gradient(180deg,#161616,#0b0b0b);border:1px solid var(--line);border-radius:22px;padding:28px;position:relative;overflow:hidden}
-.phase:before{content:"";position:absolute;left:0;top:0;height:3px;width:100%;background:linear-gradient(90deg,var(--red),transparent)}
-.phase .num{font-family:Teko;font-weight:600;font-size:84px;line-height:.8;color:var(--red);opacity:.95}
-.phase small{display:block;color:var(--grey);font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin:12px 0 4px}
-.phase h3{font-size:28px;margin-bottom:10px}
-.phase p{color:#c4c4c4;font-size:15px}
-.week{margin-top:22px;display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
-.day{background:var(--carbon);border:1px solid var(--line);border-radius:14px;padding:14px 4px;text-align:center}
-.day small{display:block;font-size:11px;color:var(--grey);letter-spacing:.1em}
-.day b{font-family:Teko;font-size:30px;font-weight:600;line-height:1.1}
-.day.on{border-color:rgba(230,69,77,.5);background:rgba(230,69,77,.08)}
-.day.on b{color:var(--red)}
-.day.opt b{color:#bbb}
-.week-legend{margin-top:12px;color:var(--grey);font-size:13px}
-/* includes */
-.inc{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:40px}
-.inc li{list-style:none;display:flex;gap:16px;background:var(--carbon);border:1px solid var(--line);border-radius:18px;padding:20px 22px}
-.inc .ck{flex:none;width:26px;height:26px;border-radius:50%;background:var(--red);display:grid;place-items:center;margin-top:2px}
-.inc .ck svg{width:14px;height:14px;stroke:#fff;stroke-width:3;fill:none}
-.inc b{font-weight:600;display:block}
-.inc span{color:#b5b5b5;font-size:14px}
-/* community */
-.comm{display:grid;grid-template-columns:1.1fr 1fr;gap:56px;align-items:center}
-.chat{background:var(--carbon);border:1px solid var(--line);border-radius:26px;padding:22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 40px 80px -40px rgba(161,48,54,.5)}
-.chat-h{display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line)}
-.chat-h i{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 30% 30%,var(--red),var(--deep));display:grid;place-items:center;font-style:normal;font-family:Oswald;font-weight:700;font-size:14px}
-.chat-h b{font-size:15px;display:block}.chat-h small{color:var(--grey);font-size:12px}
-.bub{max-width:85%;padding:10px 14px;border-radius:16px;font-size:14px;background:#1c1c1c}
-.bub small{display:block;color:var(--red);font-size:11px;font-weight:600;margin-bottom:2px}
-.bub.me{align-self:flex-end;background:rgba(230,69,77,.16);border:1px solid rgba(230,69,77,.25)}
-.steps-l{margin-top:24px;display:grid;gap:14px}
-.steps-l div{display:flex;gap:14px;align-items:flex-start}
-.steps-l b{font-family:Teko;font-size:30px;color:var(--red);line-height:.9;min-width:28px}
-.steps-l p{color:#cfcfcf;font-size:15px}
-/* prizes */
-.prizes{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:16px;margin-top:40px}
-.prize{border-radius:22px;padding:30px;background:var(--carbon);border:1px solid var(--line);position:relative;overflow:hidden}
-.prize.gold{background:linear-gradient(160deg,#2a0f11,#0d0d0d 70%);border-color:rgba(230,69,77,.45)}
-.prize .pos{font-family:Teko;font-weight:600;font-size:64px;line-height:.8;color:var(--red)}
-.prize h3{font-size:24px;margin:14px 0 8px}
-.prize p{color:#c4c4c4;font-size:15px}
-.score{margin-top:22px;display:flex;flex-wrap:wrap;gap:10px}
-.score span{border:1px solid #333;border-radius:999px;padding:8px 14px;font-size:13px;color:#ddd}
-.score b{color:var(--red);font-family:Teko;font-size:20px;font-weight:600;vertical-align:-2px;margin-right:4px}
-/* results */
-.res{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:40px}
-.ba{background:var(--carbon);border:1px solid var(--line);border-radius:20px;padding:10px}
-.ba-in{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.ba-in div{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:2/3;background:#0a0a0a}
-.ba-in img{width:100%;height:100%;object-fit:cover}
-.ba-in span{position:absolute;left:8px;bottom:8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;background:rgba(0,0,0,.7);padding:4px 8px;border-radius:6px}
-.ba-in div:last-child span{background:var(--red)}
-.ba figcaption{font-family:Oswald;text-transform:uppercase;letter-spacing:.1em;padding:12px 6px 4px;font-size:15px}
-/* about */
-.about{display:grid;grid-template-columns:1fr 1.2fr;gap:56px;align-items:center}
-.about-img{border-radius:24px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/11}
-.about-img img{width:100%;height:100%;object-fit:cover;filter:grayscale(.25)}
-.facts{display:flex;gap:28px;margin-top:24px;flex-wrap:wrap}
-.facts b{font-family:Teko;font-size:48px;font-weight:600;line-height:.9;display:block}
-.facts span{font-size:12px;color:var(--grey);letter-spacing:.1em;text-transform:uppercase}
-/* pricing */
-.pricing{background:radial-gradient(60% 50% at 50% 0%,rgba(161,48,54,.35),transparent 70%)}
-.plans{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:40px;max-width:860px;margin-inline:auto}
-.plan{background:var(--carbon);border:1px solid var(--line);border-radius:26px;padding:32px;display:flex;flex-direction:column}
-.plan.hl{border-color:var(--red);box-shadow:0 30px 70px -40px rgba(230,69,77,.8);position:relative}
-.badge{position:absolute;top:-13px;left:32px;background:var(--red);font-size:12px;font-weight:600;padding:5px 12px;border-radius:999px;letter-spacing:.05em}
-.plan h3{font-size:22px}
-.plan .who{color:var(--grey);font-size:14px;margin:4px 0 18px}
-.amount{font-family:Teko;font-weight:600;font-size:76px;line-height:.85}
-.amount small{font-size:26px;color:var(--grey)}
-.cuotas{color:#cfcfcf;font-size:14px;margin:8px 0 22px}
-.plan ul{list-style:none;display:grid;gap:9px;margin-bottom:26px;flex:1}
-.plan li{font-size:14px;color:#d0d0d0;padding-left:22px;position:relative}
-.plan li:before{content:"";position:absolute;left:0;top:8px;width:10px;height:6px;border-left:2px solid var(--red);border-bottom:2px solid var(--red);transform:rotate(-45deg)}
-.plan .btn{width:100%}
-.guarantee{max-width:860px;margin:18px auto 0;display:flex;gap:16px;align-items:flex-start;border:1px dashed #3a3a3a;border-radius:18px;padding:20px 22px}
-.guarantee svg{flex:none;width:30px;height:30px;stroke:var(--red);fill:none;stroke-width:1.8}
-.guarantee p{font-size:14px;color:#cfcfcf}
-/* faq */
-.faq{max-width:820px;margin:36px auto 0}
-details{border-bottom:1px solid var(--line)}
-summary{list-style:none;cursor:pointer;padding:22px 40px 22px 0;font-weight:600;font-size:17px;position:relative}
-summary::-webkit-details-marker{display:none}
-summary:after{content:"";position:absolute;right:8px;top:50%;width:12px;height:12px;border-right:2px solid var(--red);border-bottom:2px solid var(--red);transform:translateY(-70%) rotate(45deg);transition:transform .25s}
-details[open] summary:after{transform:translateY(-30%) rotate(-135deg)}
-details p{color:#bfbfbf;padding:0 0 22px;font-size:15px}
-/* final */
-.final{text-align:center;padding:110px 0 120px;overflow:hidden}
-.final:before{content:"";position:absolute;inset:auto -20% -40% -20%;height:90%;background:radial-gradient(50% 50% at 50% 50%,rgba(161,48,54,.55),transparent 70%)}
-.final .wrap{position:relative}
-.final h2{font-size:clamp(42px,9vw,92px)}
-.final .lead{margin:0 auto 30px}
-footer{border-top:1px solid var(--line);padding:34px 0 110px;color:var(--grey);font-size:13px}
-footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
-footer img{height:26px;width:auto;opacity:.8}
-footer a:hover{color:#fff}
-.disc{max-width:620px}
-/* sticky mobile bar + wa */
-.wa{position:fixed;right:18px;bottom:18px;z-index:60;width:58px;height:58px;border-radius:50%;background:#1c1c1c;border:1px solid #333;display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.6);transition:transform .2s}
-.wa:hover{transform:scale(1.06)}
-.wa svg{width:28px;height:28px;fill:#fff}
-.mbar{display:none}
-.mbar{opacity:0;pointer-events:none;transform:translateY(20px);transition:opacity .3s,transform .3s}.mbar.show{opacity:1;pointer-events:auto;transform:none}
-/* reveal */
-.rv{opacity:0;transform:translateY(26px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
-.rv.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.tagline i{animation:none}html{scroll-behavior:auto}}
-@media (max-width:900px){
- section{padding:72px 0}
- .msg,.comm,.about{grid-template-columns:1fr;gap:34px}
- .phases,.prizes,.res,.plans{grid-template-columns:1fr}
- .strip .wrap{grid-template-columns:repeat(2,1fr);row-gap:20px}
- .week{grid-template-columns:repeat(7,1fr);gap:5px}
- .day{padding:10px 2px;border-radius:10px}.day b{font-size:24px}.day small{font-size:9px}
- .msg-photo{aspect-ratio:4/4.4}
- .nav .btn{display:none}
- .mbar{display:flex;position:fixed;left:12px;right:84px;bottom:18px;z-index:60}
- .mbar .btn{width:100%;padding:16px}
- .hero{padding-bottom:110px}
- .res{gap:12px}
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reto ELESFIT 90 · 90 días con un plan claro</title>
+  <meta name="description" content="Reto ELESFIT 90: programa grupal online de 90 días con entrenamiento para casa o gimnasio, guía de alimentación, comunidad privada y controles de progreso.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Reto ELESFIT 90 · 90 días con un plan claro">
+  <meta property="og:description" content="Un plan claro, acompañamiento grupal y un antes y después medido. Primer grupo: 4 de enero de 2027.">
+  <meta property="og:image" content="https://elesfit.com.ar/Reto90/assets/leandro-portrait-editorial.webp">
+  <meta property="og:url" content="https://elesfit.com.ar/Reto90/">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Teko:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--black:#000000;--card:#121212;--gray:#8C8C8C;--white:#FFFFFF;--deep:#A13036;--red:#E6454D;--line:rgba(255,255,255,.13);--max:1240px}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;scroll-padding-top:90px}
+    body{margin:0;background:var(--black);color:var(--white);font-family:Poppins,Arial,sans-serif;font-size:14px;line-height:1.7;overflow-x:hidden}
+    body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 85% 8%,rgba(161,48,54,.16),transparent 35%),radial-gradient(ellipse at 5% 55%,rgba(161,48,54,.08),transparent 30%)}
+    img{display:block;max-width:100%;height:auto}
+    a{color:inherit;text-decoration:none}
+    button,a{-webkit-tap-highlight-color:transparent}
+    button{font:inherit}
+    .wrap{width:min(var(--max),calc(100% - 48px));margin-inline:auto}
+    .section{padding:112px 0;position:relative}
+    .eyebrow{display:flex;align-items:center;gap:12px;color:var(--red);font-size:10px;font-weight:700;letter-spacing:.22em;text-transform:uppercase}
+    .eyebrow:before{content:"";width:28px;height:1px;background:var(--red)}
+    h1,h2,h3,.display{font-family:Oswald,Impact,sans-serif;text-transform:uppercase;line-height:.98;margin:0;font-weight:600;letter-spacing:-.025em}
+    h2{font-size:clamp(42px,6vw,76px);max-width:850px}
+    h2 em,h1 em{font-style:normal;color:var(--red)}
+    .section-head{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:48px}
+    .section-head p{max-width:410px;color:var(--gray);margin:0 0 4px}
+    .muted{color:var(--gray)}
+    .red{color:var(--red)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:16px;min-height:54px;padding:0 24px;background:var(--red);color:#FFFFFF;border:1px solid var(--red);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;transition:transform .25s,background .25s,box-shadow .25s;cursor:pointer}
+    .btn:hover{transform:translateY(-3px);background:var(--deep);box-shadow:0 12px 36px rgba(161,48,54,.3)}
+    .btn .arrow{font-size:20px;line-height:1}
+    .btn-outline{background:transparent;border-color:rgba(255,255,255,.3)}
+    .btn-outline:hover{border-color:var(--red)}
+    .topbar{height:76px;position:fixed;z-index:50;inset:0 0 auto;background:rgba(0,0,0,.82);backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.08)}
+    .nav{height:100%;display:flex;align-items:center;justify-content:space-between}
+    .logo{width:142px;max-height:42px;object-fit:contain;object-position:left center}
+    .nav-right{display:flex;align-items:center;gap:32px}
+    .nav-link{font-size:10px;color:var(--gray);letter-spacing:.12em;text-transform:uppercase}
+    .nav-link:hover{color:var(--red)}
+    .nav .btn{min-height:42px;padding:0 18px;font-size:10px}
+    .hero{min-height:780px;padding:150px 0 64px;display:flex;align-items:center;position:relative;isolation:isolate;overflow:hidden}
+    .hero:before{content:"";position:absolute;z-index:-2;inset:0;background:linear-gradient(90deg,#000 0%,rgba(0,0,0,.95) 35%,rgba(0,0,0,.35) 70%,#000 100%),linear-gradient(0deg,#000 0%,transparent 34%),url("assets/leandro-portrait-editorial.webp") 72% 25%/auto 100% no-repeat;opacity:.88}
+    .hero:after{content:"90";position:absolute;z-index:-1;right:-.02em;bottom:-.25em;font:600 clamp(250px,42vw,600px)/.8 Teko,sans-serif;color:rgba(255,255,255,.025);pointer-events:none}
+    .hero-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.65fr);align-items:end;gap:50px}
+    .hero-copy{max-width:760px}
+    .hero-tag{display:inline-flex;align-items:center;gap:10px;border:1px solid rgba(230,69,77,.5);padding:8px 12px;color:var(--white);font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:26px}
+    .hero-tag:before{content:"";width:7px;height:7px;background:var(--red);border-radius:50%;box-shadow:0 0 15px var(--red)}
+    h1{font-size:clamp(58px,8.2vw,112px);max-width:820px;letter-spacing:-.04em}
+    .hero-copy>p{max-width:590px;color:var(--gray);font-size:14px;margin:26px 0 30px}
+    .hero-actions{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+    .price-note{font-size:11px;color:var(--gray)}
+    .price-note strong{color:var(--white)}
+    .hero-side{justify-self:end;width:min(100%,360px);padding:24px;background:rgba(18,18,18,.72);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:0 24px 70px rgba(0,0,0,.35)}
+    .hero-side .count-label{font-size:9px;color:var(--gray);text-transform:uppercase;letter-spacing:.2em}
+    .countdown{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 0}
+    .countdown div{text-align:center;border-right:1px solid var(--line)}
+    .countdown div:last-child{border:0}
+    .countdown b{display:block;font:500 44px/.9 Teko,sans-serif}
+    .countdown span{display:block;color:var(--gray);font-size:8px;letter-spacing:.12em;text-transform:uppercase;margin-top:7px}
+    .hero-side small{display:block;color:var(--gray);font-size:9px;margin-top:20px}
+    .data-strip{border-block:1px solid var(--line);background:linear-gradient(90deg,var(--black),var(--card) 50%,var(--black))}
+    .data-grid{display:grid;grid-template-columns:repeat(4,1fr)}
+    .data-item{padding:27px 22px;border-right:1px solid var(--line);display:flex;align-items:center;gap:14px}
+    .data-item:last-child{border:0}
+    .data-item b{font:500 38px/.85 Teko,sans-serif;color:var(--red);white-space:nowrap}
+    .data-item span{font-size:10px;line-height:1.4;color:var(--gray);text-transform:uppercase;letter-spacing:.08em}
+    .story-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:9%;align-items:center}
+    .story-photo{position:relative;max-width:490px}
+    .story-photo img{width:100%;height:600px;object-fit:cover;object-position:center;border:1px solid var(--line);filter:grayscale(100%) contrast(1.08)}
+    .story-photo:after{content:"ELESFIT / 90";position:absolute;right:-20px;bottom:24px;background:var(--red);padding:12px 18px;font:500 24px Teko,sans-serif;letter-spacing:.1em}
+    .story-copy h2{margin:18px 0 25px}
+    .story-copy>p{color:var(--gray);max-width:620px}
+    blockquote{margin:30px 0;padding:18px 0 18px 24px;border-left:2px solid var(--red);font-size:16px;font-weight:500;line-height:1.65;max-width:620px}
+    .story-copy .btn{margin-top:12px}
+    .identify{background:linear-gradient(180deg,var(--black),#000)}
+    .identify-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .identify-card{min-height:260px;padding:26px;background:var(--card);border:1px solid var(--line);position:relative;overflow:hidden;transition:transform .3s,border-color .3s}
+    .identify-card:hover{transform:translateY(-6px);border-color:rgba(230,69,77,.55)}
+    .identify-card .n{font:500 54px/.8 Teko,sans-serif;color:var(--red);opacity:.85}
+    .identify-card h3{font-size:24px;margin:34px 0 12px}
+    .identify-card p{margin:0;color:var(--gray);font-size:12px}
+    .phases{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .phase{min-height:330px;padding:28px;background:linear-gradient(145deg,var(--card),var(--card) 65%);border:1px solid var(--line);position:relative;overflow:hidden}
+    .phase:after{content:attr(data-number);position:absolute;right:8px;bottom:-40px;font:600 210px/.8 Teko,sans-serif;color:rgba(255,255,255,.035)}
+    .phase .phase-no{font:500 16px Teko,sans-serif;color:var(--red);letter-spacing:.12em}
+    .phase .weeks{font-size:9px;color:var(--gray);letter-spacing:.15em;text-transform:uppercase;margin:18px 0 6px}
+    .phase h3{font-size:40px}
+    .phase p{color:var(--gray);font-size:12px;max-width:300px;position:relative;z-index:1}
+    .week{margin-top:42px;padding:28px;border:1px solid var(--line);background:var(--black)}
+    .week-title{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:20px}
+    .week-title h3{font-size:24px}
+    .week-title span{font-size:10px;color:var(--gray)}
+    .week-days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+    .day{padding:16px 8px;text-align:center;background:var(--card);border:1px solid var(--line)}
+    .day.active{border-color:rgba(230,69,77,.6);background:linear-gradient(145deg,rgba(161,48,54,.23),#121212)}
+    .day small{display:block;color:var(--gray);font-size:9px;text-transform:uppercase;letter-spacing:.1em}
+    .day b{display:block;font:500 31px Teko,sans-serif;margin-top:4px}
+    .day.active b{color:var(--red)}
+    .week-note{font-size:11px;color:var(--gray);margin:16px 0 0}
+    .includes{background:var(--black)}
+    .include-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+    .include{background:var(--black);padding:28px;min-height:190px}
+    .include .ico{width:38px;height:38px;border:1px solid rgba(230,69,77,.5);display:grid;place-items:center;color:var(--red);font:500 23px Teko,sans-serif;margin-bottom:22px}
+    .include h3{font-size:23px;margin-bottom:9px}
+    .include p{margin:0;color:var(--gray);font-size:11px}
+    .group-note{margin:26px 0 0;color:var(--gray);font-size:12px;padding:18px 22px;border-left:2px solid var(--red);background:rgba(255,255,255,.025)}
+    .group-note a{text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:4px}
+    .community-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:8%;align-items:center}
+    .steps{display:grid;gap:20px;margin-top:34px}
+    .step{display:grid;grid-template-columns:52px 1fr;gap:15px;align-items:start}
+    .step>span{font:500 42px/.9 Teko,sans-serif;color:var(--red);border-bottom:1px solid var(--red);padding-bottom:7px}
+    .step p{margin:0;color:var(--gray);font-size:12px}
+    .step strong{display:block;color:#FFFFFF;font-size:13px;margin-bottom:4px}
+    .chat{background:var(--card);border:1px solid var(--line);padding:18px;box-shadow:0 25px 70px rgba(0,0,0,.35);transform:rotate(1deg)}
+    .chat-head{display:flex;align-items:center;gap:12px;padding:0 0 15px;border-bottom:1px solid var(--line)}
+    .chat-avatar{width:36px;height:36px;background:var(--red);display:grid;place-items:center;font:500 20px Teko,sans-serif}
+    .chat-head strong{display:block;font-size:11px}
+    .chat-head small{color:var(--gray);font-size:9px}
+    .messages{padding-top:18px;display:grid;gap:12px}
+    .msg{max-width:84%;padding:11px 13px;background:var(--card);border:1px solid rgba(255,255,255,.06);font-size:11px;color:var(--gray)}
+    .msg b{display:block;color:var(--red);font-size:9px;margin-bottom:3px}
+    .msg.mine{justify-self:end;background:rgba(161,48,54,.22);border-color:rgba(230,69,77,.25)}
+    .msg.mine b{color:#FFFFFF}
+    .awards{background:linear-gradient(180deg,var(--black),#000)}
+    .award-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:14px}
+    .award{padding:30px;background:var(--card);border:1px solid var(--line);min-height:245px;position:relative;overflow:hidden}
+    .award:first-child{background:linear-gradient(145deg,rgba(161,48,54,.35),#121212 65%);border-color:rgba(230,69,77,.5)}
+    .award .place{font:500 64px/.8 Teko,sans-serif;color:var(--red)}
+    .award h3{font-size:27px;margin:24px 0 10px}
+    .award p{color:var(--gray);font-size:11px;margin:0}
+    .criteria{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+    .criteria span{padding:10px 14px;border:1px solid var(--line);background:var(--black);font-size:10px;color:var(--gray)}
+    .criteria b{color:var(--red)}
+    .rank-note{color:var(--gray);font-size:10px;margin-top:18px}
+    .results{background:var(--black)}
+    .results-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .result-card{background:var(--card);border:1px solid var(--line);padding:12px}
+    .result-card h3{font-size:22px;margin:5px 0 12px}
+    .compare{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+    .compare figure{margin:0;position:relative;overflow:hidden;background:var(--card);aspect-ratio:3/4}
+    .compare img{width:100%;height:100%;object-fit:cover}
+    .compare figcaption{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.78);padding:4px 8px;font-size:8px;letter-spacing:.12em;text-transform:uppercase}
+    .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:9%;align-items:center}
+    .about-image{height:510px;overflow:hidden;position:relative}
+    .about-image img{width:100%;height:100%;object-fit:cover;filter:grayscale(100%)}
+    .about-image:after{content:"LEANDRO ESPINOSA";position:absolute;bottom:18px;left:18px;font:500 30px Teko,sans-serif;letter-spacing:.1em}
+    .about-copy h2{margin:18px 0 20px}
+    .about-copy p{color:var(--gray);max-width:520px}
+    .stats{display:flex;gap:32px;margin-top:30px}
+    .stat b{display:block;font:500 44px/.9 Teko,sans-serif;color:var(--red)}
+    .stat span{display:block;font-size:9px;color:var(--gray);text-transform:uppercase;letter-spacing:.1em;margin-top:7px}
+    .pricing{background:linear-gradient(180deg,var(--black),#000)}
+    .pricing-intro{max-width:580px;color:var(--gray);margin:-22px 0 40px}
+    .price-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:950px}
+    .price-card{background:var(--card);border:1px solid var(--line);padding:34px;position:relative}
+    .price-card.featured{border-color:var(--red);background:linear-gradient(145deg,rgba(161,48,54,.23),#121212 55%)}
+    .price-badge{display:inline-block;padding:6px 10px;background:var(--red);font-size:9px;text-transform:uppercase;letter-spacing:.12em;font-weight:700}
+    .price-card h3{font-size:30px;margin:18px 0 3px}
+    .price-card .who{font-size:11px;color:var(--gray);min-height:35px}
+    .price{font:500 76px/.9 Teko,sans-serif;margin:18px 0 0}
+    .price small{font:400 15px Poppins,sans-serif;color:var(--gray)}
+    .installments{font-size:10px;color:var(--gray);margin:5px 0 22px}
+    .includes-list{list-style:none;padding:18px 0 0;margin:0;border-top:1px solid var(--line);display:grid;gap:9px}
+    .includes-list li{font-size:10px;color:var(--gray);display:flex;gap:9px}
+    .includes-list li:before{content:"+";color:var(--red);font-weight:700}
+    .price-card .btn{width:100%;margin-top:25px}
+    .guarantee{margin-top:24px;max-width:950px;padding:22px 25px;border:1px solid rgba(230,69,77,.35);background:rgba(161,48,54,.1);font-size:12px;color:var(--gray)}
+    .guarantee strong{color:#FFFFFF}
+    .faq-grid{display:grid;grid-template-columns:.7fr 1.3fr;gap:8%}
+    .faq-intro h2{margin:16px 0}
+    .faq-intro p{color:var(--gray);font-size:12px}
+    .faq-list{border-top:1px solid var(--line)}
+    details{border-bottom:1px solid var(--line)}
+    summary{list-style:none;cursor:pointer;padding:20px 34px 20px 0;font-size:13px;font-weight:600;position:relative}
+    summary::-webkit-details-marker{display:none}
+    summary:after{content:"+";position:absolute;right:0;top:16px;color:var(--red);font:500 27px Teko,sans-serif}
+    details[open] summary:after{content:"−"}
+    details p{margin:0;padding:0 28px 22px 0;color:var(--gray);font-size:11px;max-width:700px}
+    .closing{padding:110px 0;background:linear-gradient(90deg,rgba(0,0,0,.97),rgba(0,0,0,.76)),url("assets/leandro-training.webp") center 42%/cover no-repeat;border-block:1px solid var(--line)}
+    .closing-inner{max-width:850px}
+    .closing h2{font-size:clamp(48px,7vw,88px);margin:20px 0 18px}
+    .closing p{color:var(--gray);margin:0 0 28px}
+    footer{padding:44px 0 30px;background:var(--black)}
+    .footer-top{display:flex;justify-content:space-between;gap:40px;align-items:flex-start;padding-bottom:30px;border-bottom:1px solid var(--line)}
+    .footer-logo{width:135px;max-height:42px;object-fit:contain;object-position:left}
+    .disclaimer{max-width:650px;color:var(--gray);font-size:10px;margin:0}
+    .footer-bottom{display:flex;justify-content:space-between;align-items:center;gap:20px;padding-top:22px;color:var(--gray);font-size:9px}
+    .socials{display:flex;gap:22px}
+    .socials a:hover{color:var(--red)}
+    .wa-float{position:fixed;z-index:60;right:22px;bottom:22px;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#FFFFFF;box-shadow:0 10px 35px rgba(161,48,54,.4);font-size:22px;border:1px solid rgba(255,255,255,.25);transition:transform .2s}
+    .wa-float:hover{transform:scale(1.07)}
+    .mobile-cta{display:none}
+    .reveal{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+    .reveal.visible{opacity:1;transform:translateY(0)}
+    @media(max-width:900px){
+      .section{padding:82px 0}.hero{min-height:720px}.hero-grid{grid-template-columns:1fr .7fr;gap:20px}.hero:before{background:linear-gradient(90deg,#000 0%,rgba(0,0,0,.9) 40%,rgba(0,0,0,.35) 100%),linear-gradient(0deg,#000 0%,transparent 45%),url("assets/leandro-portrait-editorial.webp") 78% center/auto 90% no-repeat}
+      .data-item{padding:22px 12px;gap:8px}.data-item b{font-size:32px}.data-item span{font-size:8px}
+      .identify-grid{grid-template-columns:repeat(2,1fr)}.include-grid{grid-template-columns:repeat(2,1fr)}
+      .story-grid,.community-grid,.about-grid{gap:5%}.story-photo img{height:500px}
+    }
+    @media(max-width:640px){
+      html{scroll-padding-top:72px}.wrap{width:min(100% - 36px,var(--max))}.section{padding:72px 0}.section-head{display:block;margin-bottom:30px}.section-head p{margin-top:16px}
+      .topbar{height:66px}.logo{width:118px}.nav-right .nav-link{display:none}.nav .btn{display:none}
+      .hero{min-height:0;padding:112px 0 38px;display:block}.hero:before{background:linear-gradient(90deg,rgba(0,0,0,.95),rgba(0,0,0,.45)),linear-gradient(0deg,#000 0%,rgba(0,0,0,.15) 70%),url("assets/leandro-portrait-editorial.webp") 73% 10%/auto 72% no-repeat;opacity:.75}
+      .hero-grid{display:block}.hero-tag{font-size:8px;margin-bottom:20px}h1{font-size:clamp(55px,16vw,82px);max-width:520px}.hero-copy>p{font-size:12px;margin:20px 0 24px;max-width:440px}.hero-actions{gap:12px}.hero-actions .btn{width:100%}.price-note{font-size:10px}
+      .hero-side{width:100%;margin-top:36px;padding:18px}.countdown b{font-size:38px}
+      .data-grid{grid-template-columns:1fr 1fr}.data-item{padding:16px 8px;border-bottom:1px solid var(--line)}.data-item:nth-child(2){border-right:0}.data-item:nth-child(3),.data-item:nth-child(4){border-bottom:0}.data-item b{font-size:35px}
+      h2{font-size:clamp(42px,12vw,60px)}
+      .story-grid,.community-grid,.about-grid,.faq-grid{grid-template-columns:1fr;gap:34px}.story-photo{max-width:100%;width:85%;margin-inline:auto}.story-photo img{height:440px}.story-photo:after{right:-15px}
+      .identify-grid{gap:8px}.identify-card{padding:18px;min-height:230px}.identify-card h3{font-size:21px;margin:27px 0 9px}.identify-card p{font-size:10px}.identify-card .n{font-size:44px}
+      .phases{grid-template-columns:1fr;gap:9px}.phase{min-height:235px;padding:23px}.phase h3{font-size:34px}.phase:after{font-size:160px;bottom:-30px}
+      .week{padding:18px 12px;margin-top:25px}.week-title{display:block}.week-title span{display:block;margin-top:5px}.week-days{gap:4px}.day{padding:10px 2px}.day small{font-size:7px}.day b{font-size:24px}
+      .include-grid{grid-template-columns:1fr}.include{min-height:0;padding:23px}.include .ico{margin-bottom:13px}.include h3{font-size:21px}
+      .chat{transform:none}.award-grid{grid-template-columns:1fr}.award{min-height:190px;padding:24px}.award h3{margin:15px 0 7px}.award .place{font-size:55px}
+      .results-grid{grid-template-columns:1fr;gap:12px}.result-card{padding:10px}.compare figure{aspect-ratio:4/5}
+      .about-image{height:420px}.stats{gap:25px}.stat b{font-size:40px}
+      .pricing-intro{margin:-10px 0 28px}.price-grid{grid-template-columns:1fr}.price-card{padding:25px}.price{font-size:68px}
+      .closing{padding:78px 0;background-position:62% center}.closing h2{font-size:clamp(48px,13vw,68px)}.closing .btn{width:100%}
+      .footer-top{display:block}.disclaimer{margin-top:24px}.footer-bottom{align-items:flex-start;flex-direction:column}.socials{gap:18px}
+      .wa-float{right:16px;bottom:82px;width:48px;height:48px}
+      .mobile-cta{position:fixed;z-index:55;left:0;right:0;bottom:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:rgba(0,0,0,.94);backdrop-filter:blur(16px);border-top:1px solid var(--line);display:block;transform:translateY(110%);transition:transform .3s}
+      .mobile-cta.show{transform:translateY(0)}.mobile-cta .btn{width:100%;min-height:46px}
+    }
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.reveal{opacity:1;transform:none}}
+    /* Ajustes de legibilidad (tamaños mínimos para celular) */
+    body{font-size:15px}
+    .eyebrow{font-size:11px}
+    .btn{font-size:13px}
+    .nav .btn{font-size:12px}
+    .hero-tag{font-size:11px}
+    .hero-copy>p{font-size:16px}
+    .price-note{font-size:13px}
+    .hero-side .count-label,.hero-side small{font-size:11px}
+    .countdown span{font-size:10px}
+    .data-item span{font-size:11px}
+    .identify-card p,.phase p,.include p,.step p,.award p,.group-note,.faq-intro p{font-size:14px}
+    .msg{font-size:13px}.msg b{font-size:11px}
+    .chat-head strong{font-size:13px}.chat-head small{font-size:11px}
+    .week-title span,.week-note,.rank-note{font-size:13px}
+    .day small{font-size:10px}
+    .criteria span{font-size:12px}
+    .compare figcaption{font-size:10px}
+    .stat span{font-size:11px}
+    .price-badge{font-size:11px}
+    .price-card .who,.installments{font-size:13px}
+    .includes-list li{font-size:13px}
+    .guarantee{font-size:14px}
+    summary{font-size:15px}
+    details p{font-size:14px}
+    .disclaimer{font-size:12px}.footer-bottom{font-size:11px}
+    .wa-float svg{width:26px;height:26px;fill:#fff}
+    @media(max-width:640px){
+      .hero-tag{font-size:10px}.hero-copy>p{font-size:15px}.price-note{font-size:13px}
+      .data-item span{font-size:10px}
+      .identify-card p{font-size:13px}
+      .day small{font-size:9px}
+      .wa-float{bottom:84px}
+    }
+  </style>
 </head>
 <body>
-
-<header class="nav" id="nav">
-  <div class="wrap">
-    <a href="#top" aria-label="ELESFIT"><img src="assets/logo-elesfit.png" alt="ELESFIT" width="240" height="117"></a>
-    <a class="btn js-join" href="#"><span class="lbl">Quiero entrar</span></a>
-  </div>
-</header>
-
-<main id="top">
-
-<!-- HERO -->
-<section class="hero">
-  <div class="hero-bg"><img src="assets/leandro-portrait-editorial.webp" alt="" fetchpriority="high"></div>
-  <div class="wrap">
-    <span class="tagline"><i></i>Primer grupo · arranca el lunes 4 de enero</span>
-    <h1>90 días para cambiar tu cuerpo con <em>un plan claro</em></h1>
-    <p class="lead">El Reto ELESFIT 90 es un programa grupal online: entrenamiento en casa o en el gimnasio, guía de alimentación sin dietas, comunidad privada y controles para que veas tu antes y después.</p>
-    <div class="count" id="count" aria-label="Cuenta regresiva al inicio del reto">
-      <div><b id="cd-d">--</b><small>Días</small></div>
-      <div><b id="cd-h">--</b><small>Horas</small></div>
-      <div><b id="cd-m">--</b><small>Min</small></div>
-      <div><b id="cd-s">--</b><small>Seg</small></div>
-    </div>
-    <div class="hero-cta">
-      <a class="btn js-join" href="#"><span class="lbl">Quiero entrar al reto</span>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      <p class="price-hint">Desde <b>$30.000</b> · pago único por los 90 días</p>
-    </div>
-  </div>
-</section>
-
-<div class="strip">
-  <div class="wrap">
-    <div><b>90</b><span>Días</span></div>
-    <div><b>3</b><span>Entrenamientos por semana</span></div>
-    <div><b>4</b><span>Controles de progreso</span></div>
-    <div><b>1</b><span>Grupo que avanza junto</span></div>
-  </div>
-</div>
-
-<!-- MENSAJE / VIDEO DE BIENVENIDA -->
-<section id="bienvenida">
-  <div class="wrap msg">
-    <!-- Cuando tengas el video de bienvenida, reemplazá este <figure> por:
-         <video src="assets/bienvenida.mp4" poster="assets/leandro-coaching.webp" controls playsinline style="width:100%;border-radius:24px"></video> -->
-    <figure class="msg-photo rv">
-      <img src="assets/leandro-coaching.webp" alt="Leandro Espinosa, entrenador de ELESFIT">
-      <figcaption><span>Tu entrenador</span>Leandro Espinosa</figcaption>
-    </figure>
-    <div class="rv">
-      <span class="kick">Por qué hago este reto</span>
-      <h2>No te faltan ganas. <em>Te falta un plan.</em></h2>
-      <p class="lead">La mayoría de la gente no abandona el gimnasio por vaga. Lo deja porque empieza demasiado fuerte, no sabe qué hacer y no ve progreso.</p>
-      <blockquote>Armé el Reto ELESFIT 90 para que durante 3 meses tengas todo resuelto: qué entrenar, cómo progresar, qué comer y un grupo que te empuja a no aflojar.</blockquote>
-      <a class="btn ghost" href="#como-funciona">Ver cómo funciona</a>
-    </div>
-  </div>
-</section>
-
-<!-- PARA VOS SI -->
-<section>
-  <div class="wrap">
-    <div class="rv">
-      <span class="kick">Esto es para vos si...</span>
-      <h2>Te sentís <em>identificado</em></h2>
-    </div>
-    <div class="cards">
-      <article class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></div><h3>Empezaste mil veces</h3><p>Arrancás con todo, a las pocas semanas lo dejás y en un par de meses volvés a empezar de cero.</p></article>
-      <article class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></div><h3>Entrenás y no ves cambios</h3><p>Vas al gimnasio, hacés lo que podés, pero tu cuerpo y tu fuerza siguen casi igual.</p></article>
-      <article class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></div><h3>No sabés por dónde empezar</h3><p>Nunca entrenaste o hace mucho que no lo hacés, y necesitás que alguien te guíe paso a paso.</p></article>
-      <article class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></div><h3>Querés entrenar en casa</h3><p>No tenés gimnasio o preferís tu casa. Cada ejercicio tiene una versión para hacerla con poco equipamiento.</p></article>
-    </div>
-  </div>
-</section>
-
-<!-- COMO FUNCIONA -->
-<section id="como-funciona">
-  <div class="wrap">
-    <div class="rv">
-      <span class="kick">Cómo funciona</span>
-      <h2>3 fases. <em>13 semanas.</em></h2>
-      <p class="lead">Cada fase te prepara para la siguiente. Todo el programa está listo desde el día 1, así sabés siempre qué te toca.</p>
-    </div>
-    <div class="phases">
-      <article class="phase rv"><div class="num">01</div><small>Semanas 1 a 4</small><h3>Base</h3><p>Aprendés la técnica de cada ejercicio y armás el hábito. Cargas cómodas, foco en hacerlo bien.</p></article>
-      <article class="phase rv"><div class="num">02</div><small>Semanas 5 a 8</small><h3>Construcción</h3><p>Empezás a subir cargas con un método simple de progresión. Acá se empieza a notar el músculo.</p></article>
-      <article class="phase rv"><div class="num">03</div><small>Semanas 9 a 12</small><h3>Intensidad</h3><p>Sacás el máximo de lo que construiste. En la semana 13 cerramos con tus pruebas finales.</p></article>
-    </div>
-    <div class="week rv" aria-label="Semana tipo">
-      <div class="day on"><small>LUN</small><b>A</b></div>
-      <div class="day"><small>MAR</small><b>·</b></div>
-      <div class="day on"><small>MIÉ</small><b>B</b></div>
-      <div class="day"><small>JUE</small><b>·</b></div>
-      <div class="day on"><small>VIE</small><b>A</b></div>
-      <div class="day opt"><small>SÁB</small><b>C</b></div>
-      <div class="day"><small>DOM</small><b>✓</b></div>
-    </div>
-    <p class="week-legend rv">3 entrenamientos de cuerpo completo por semana, de 45 a 60 minutos. Día C opcional en la fase 3. El domingo, check-in de 2 minutos.</p>
-  </div>
-</section>
-
-<!-- QUE INCLUYE -->
-<section id="incluye">
-  <div class="wrap">
-    <div class="rv">
-      <span class="kick">Qué incluye</span>
-      <h2>Todo lo que necesitás <em>en un solo lugar</em></h2>
-    </div>
-    <ul class="inc">
-      <li class="rv"><i class="ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i><div><b>Programa completo en 3 fases</b><span>Rutinas para casa y para gimnasio, con series, repeticiones y cómo progresar.</span></div></li>
-      <li class="rv"><i class="ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i><div><b>Videos de técnica</b><span>Cada ejercicio explicado en video para que lo hagas bien desde el primer día.</span></div></li>
-      <li class="rv"><i class="ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i><div><b>Guía de alimentación</b><span>Por hábitos, sin dietas: el plato ELESFIT, recetas simples y lista de compras.</span></div></li>
-      <li class="rv"><i class="ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i><div><b>Comunidad privada</b><span>Un grupo de WhatsApp solo para participantes del reto.</span></div></li>
-      <li class="rv"><i class="ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i><div><b>Check-in semanal</b><span>2 minutos cada domingo para que no te pierdas en el camino.</span></div></li>
-      <li class="rv"><i class="ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i><div><b>4 controles de progreso</b><span>Días 1, 30, 60 y 90: fotos, medidas y pruebas de fuerza.</span></div></li>
-      <li class="rv"><i class="ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i><div><b>Vivos de preguntas</b><span>Encuentros en vivo con Leandro para resolver tus dudas.</span></div></li>
-      <li class="rv"><i class="ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i><div><b>Corrección de técnica</b><span>Mandás un video y recibís una corrección en cada fase.</span></div></li>
-    </ul>
-    <p class="note rv">El reto es un programa grupal, no una asesoría personalizada. Si buscás un plan hecho 100% a tu medida, mirá las <a href="https://elesfit.com.ar" style="color:#fff;text-decoration:underline">asesorías de ELESFIT</a>.</p>
-  </div>
-</section>
-
-<!-- COMUNIDAD -->
-<section>
-  <div class="wrap comm">
-    <div class="rv">
-      <span class="kick">La comunidad</span>
-      <h2>No lo hacés <em>solo</em></h2>
-      <p class="lead">Todos arrancan el mismo día y avanzan juntos. En el grupo marcás tus entrenamientos, compartís tus logros y preguntás lo que necesites.</p>
-      <div class="steps-l">
-        <div><b>1</b><p><strong>Logro de la semana 1.</strong> Completás tus 3 primeros entrenamientos y te ganás tu primera mención.</p></div>
-        <div><b>2</b><p><strong>Logros de cada fase.</strong> Al terminar la fase 1 y la fase 2, nuevos reconocimientos.</p></div>
-        <div><b>3</b><p><strong>Cierre del día 90.</strong> Certificado con tus resultados y premios para el top 5.</p></div>
+  <header class="topbar">
+    <div class="wrap nav">
+      <a href="#inicio" aria-label="ELESFIT, inicio"><img class="logo" src="assets/logo-elesfit.png" alt="ELESFIT"></a>
+      <div class="nav-right">
+        <a class="nav-link" href="#fases">El programa</a>
+        <a class="nav-link" href="#resultados">Resultados</a>
+        <a class="nav-link" href="#precio">Inversión</a>
+        <a class="btn js-join" href="#"><span class="lbl">Quiero entrar al reto</span><span class="arrow">↗</span></a>
       </div>
     </div>
-    <div class="chat rv" aria-hidden="true">
-      <div class="chat-h"><i>90</i><div><b>Reto ELESFIT 90 · Enero</b><small>Comunidad privada</small></div></div>
-      <div class="bub"><small>Leandro</small>Semana 3 arrancada. Foco: bajar lento en cada repetición.</div>
-      <div class="bub"><small>Laura</small>Hecho A ✅ subí 2 kg en la sentadilla</div>
-      <div class="bub"><small>Martín</small>Hecho A desde casa, con la mochila 💪</div>
-      <div class="bub me"><small>Vos</small>Hecho A ✅ ¡primera semana completa!</div>
-    </div>
-  </div>
-</section>
+  </header>
 
-<!-- PREMIOS -->
-<section id="premios">
-  <div class="wrap">
-    <div class="rv">
-      <span class="kick">Premios</span>
-      <h2>El esfuerzo <em>tiene recompensa</em></h2>
-    </div>
-    <div class="prizes">
-      <article class="prize gold rv"><div class="pos">1.º</div><h3>Remera ELESFIT + placa de campeón</h3><p>Para el mayor cambio del grupo.</p></article>
-      <article class="prize rv"><div class="pos">2.º–5.º</div><h3>Placa con tu puesto</h3><p>Para los cuatro que le siguen.</p></article>
-      <article class="prize rv"><div class="pos">Todos</div><h3>Certificado</h3><p>Con tu nombre y tus resultados para todos los que completan el reto.</p></article>
-    </div>
-    <div class="score rv">
-      <span><b>40%</b>Cambio en fotos y medidas</span>
-      <span><b>30%</b>Mejora en fuerza</span>
-      <span><b>30%</b>Cumplimiento</span>
-    </div>
-    <p class="note rv">Para entrar en el ranking tenés que completar al menos el 80% de los entrenamientos y los 4 controles.</p>
-  </div>
-</section>
-
-<!-- RESULTADOS -->
-<section id="resultados">
-  <div class="wrap">
-    <div class="rv">
-      <span class="kick">Resultados</span>
-      <h2>Alumnos <em>reales</em></h2>
-      <p class="lead">Algunos de los alumnos que entrenaron con ELESFIT. Los resultados dependen de cada persona y de su constancia.</p>
-    </div>
-    <div class="res">
-      <figure class="ba rv"><div class="ba-in"><div><img src="assets/resultados/maribel-antes.webp" alt="Maribel antes"><span>Antes</span></div><div><img src="assets/resultados/maribel-despues.webp" alt="Maribel después"><span>Después</span></div></div><figcaption>Maribel</figcaption></figure>
-      <figure class="ba rv"><div class="ba-in"><div><img src="assets/resultados/rodrigo-antes.webp" alt="Rodrigo antes"><span>Antes</span></div><div><img src="assets/resultados/rodrigo-despues.webp" alt="Rodrigo después"><span>Después</span></div></div><figcaption>Rodrigo</figcaption></figure>
-      <figure class="ba rv"><div class="ba-in"><div><img src="assets/resultados/rebeca-antes.webp" alt="Rebeca antes"><span>Antes</span></div><div><img src="assets/resultados/rebeca-despues.webp" alt="Rebeca después"><span>Después</span></div></div><figcaption>Rebeca</figcaption></figure>
-    </div>
-  </div>
-</section>
-
-<!-- QUIEN SOY -->
-<section>
-  <div class="wrap about">
-    <div class="about-img rv"><img src="assets/leandro-training.webp" alt="Leandro entrenando"></div>
-    <div class="rv">
-      <span class="kick">Quién soy</span>
-      <h2>Leandro <em>Espinosa</em></h2>
-      <p class="lead">Instructor de musculación y personal trainer. Trabajo con personas que quieren entrenar con orden, entender lo que hacen y ver cambios reales, en casa o en el gimnasio.</p>
-      <div class="facts">
-        <div><b>+5</b><span>Años de experiencia</span></div>
-        <div><b>+50</b><span>Alumnos acompañados</span></div>
+  <main>
+    <section class="hero" id="inicio">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <div class="hero-tag">Primer grupo · arranca el lunes 4 de enero</div>
+          <h1>90 días para cambiar tu cuerpo con <em>un plan claro</em></h1>
+          <p>El Reto ELESFIT 90 es un programa grupal online: entrenamiento en casa o en el gimnasio, guía de alimentación sin dietas, comunidad privada y controles para que veas tu antes y después.</p>
+          <div class="hero-actions">
+            <a class="btn js-join" href="#"><span class="lbl">Quiero entrar al reto</span><span class="arrow">↗</span></a>
+            <span class="price-note">Desde <strong>$30.000</strong> · pago único por los 90 días</span>
+          </div>
+        </div>
+        <aside class="hero-side">
+          <div class="count-label">El primer grupo empieza en</div>
+          <div class="countdown" aria-label="Cuenta regresiva hasta el inicio">
+            <div><b id="days">00</b><span>Días</span></div>
+            <div><b id="hours">00</b><span>Horas</span></div>
+            <div><b id="minutes">00</b><span>Minutos</span></div>
+            <div><b id="seconds">00</b><span>Segundos</span></div>
+          </div>
+          <small>04.01.2027 · 00:00 · HORA ARGENTINA</small>
+        </aside>
       </div>
+    </section>
+
+    <section class="data-strip">
+      <div class="wrap data-grid">
+        <div class="data-item"><b>90</b><span>Días de<br>programa</span></div>
+        <div class="data-item"><b>03</b><span>Entrenamientos<br>por semana</span></div>
+        <div class="data-item"><b>04</b><span>Controles de<br>progreso</span></div>
+        <div class="data-item"><b>01</b><span>Grupo que<br>avanza junto</span></div>
+      </div>
+    </section>
+
+    <section class="section" id="por-que">
+      <div class="wrap story-grid">
+        <div class="story-photo reveal">
+          <!-- VIDEO DE BIENVENIDA: reemplazá esta imagen por <video src="assets/bienvenida.mp4" controls playsinline poster="assets/leandro-coaching.webp"></video> cuando tengas el video vertical listo. -->
+          <img src="assets/leandro-coaching.webp" alt="Leandro corrigiendo la técnica de una alumna" loading="lazy">
+        </div>
+        <div class="story-copy reveal">
+          <div class="eyebrow">Por qué hago este reto</div>
+          <h2>No te faltan ganas. <em>Te falta un plan.</em></h2>
+          <p>La mayoría de la gente no abandona el gimnasio por vaga. Lo deja porque empieza demasiado fuerte, no sabe qué hacer y no ve progreso.</p>
+          <blockquote>“Armé el Reto ELESFIT 90 para que durante 3 meses tengas todo resuelto: qué entrenar, cómo progresar, qué comer y un grupo que te empuja a no aflojar.”</blockquote>
+          <a class="btn btn-outline" href="#fases"><span class="lbl">Ver cómo funciona</span><span class="arrow">↓</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section identify" id="identificado">
+      <div class="wrap">
+        <div class="section-head reveal"><div><div class="eyebrow">Este reto puede ser tu punto de partida</div><h2>Te sentís <em>identificado</em></h2></div><p>No necesitás tener todo resuelto para empezar. Necesitás una estructura que puedas sostener.</p></div>
+        <div class="identify-grid">
+          <article class="identify-card reveal"><div class="n">01</div><h3>Empezaste mil veces</h3><p>Arrancás con todo, a las pocas semanas lo dejás y en un par de meses volvés a empezar de cero.</p></article>
+          <article class="identify-card reveal"><div class="n">02</div><h3>Entrenás y no ves cambios</h3><p>Vas al gimnasio, hacés lo que podés, pero tu cuerpo y tu fuerza siguen casi igual.</p></article>
+          <article class="identify-card reveal"><div class="n">03</div><h3>No sabés por dónde empezar</h3><p>Nunca entrenaste o hace mucho que no lo hacés, y necesitás que alguien te guíe paso a paso.</p></article>
+          <article class="identify-card reveal"><div class="n">04</div><h3>Querés entrenar en casa</h3><p>No tenés gimnasio o preferís tu casa. Cada ejercicio tiene una versión para hacerla con poco equipamiento.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="fases">
+      <div class="wrap">
+        <div class="section-head reveal"><div><div class="eyebrow">El método ELESFIT</div><h2>3 fases. <em>13 semanas.</em></h2></div><p>Cada fase te prepara para la siguiente. Todo el programa está listo desde el día 1, así sabés siempre qué te toca.</p></div>
+        <div class="phases">
+          <article class="phase reveal" data-number="01"><div class="phase-no">FASE 01</div><div class="weeks">Semanas 1 a 4</div><h3>Base</h3><p>Aprendés la técnica de cada ejercicio y armás el hábito. Cargas cómodas, foco en hacerlo bien.</p></article>
+          <article class="phase reveal" data-number="02"><div class="phase-no">FASE 02</div><div class="weeks">Semanas 5 a 8</div><h3>Construcción</h3><p>Empezás a subir cargas con un método simple de progresión. Acá se empieza a notar el músculo.</p></article>
+          <article class="phase reveal" data-number="03"><div class="phase-no">FASE 03</div><div class="weeks">Semanas 9 a 12</div><h3>Intensidad</h3><p>Sacás el máximo de lo que construiste. En la semana 13 cerramos con tus pruebas finales.</p></article>
+        </div>
+        <div class="week reveal">
+          <div class="week-title"><h3>Una semana tipo</h3><span>3 sesiones · cuerpo completo</span></div>
+          <div class="week-days">
+            <div class="day active"><small>Lun</small><b>A</b></div><div class="day"><small>Mar</small><b>—</b></div><div class="day active"><small>Mié</small><b>B</b></div><div class="day"><small>Jue</small><b>—</b></div><div class="day active"><small>Vie</small><b>A</b></div><div class="day"><small>Sáb</small><b>C*</b></div><div class="day"><small>Dom</small><b>✓</b></div>
+          </div>
+          <p class="week-note">3 entrenamientos de cuerpo completo por semana, de 45 a 60 minutos. Día C opcional en la fase 3. El domingo, check-in de 2 minutos.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section includes" id="incluye">
+      <div class="wrap">
+        <div class="section-head reveal"><div><div class="eyebrow">Tu experiencia dentro del reto</div><h2>Todo lo que necesitás <em>en un solo lugar</em></h2></div></div>
+        <div class="include-grid">
+          <article class="include reveal"><div class="ico">01</div><h3>Programa completo en 3 fases</h3><p>Rutinas para casa y para gimnasio, con series, repeticiones y cómo progresar.</p></article>
+          <article class="include reveal"><div class="ico">02</div><h3>Videos de técnica</h3><p>Cada ejercicio explicado en video para que lo hagas bien desde el primer día.</p></article>
+          <article class="include reveal"><div class="ico">03</div><h3>Guía de alimentación</h3><p>Por hábitos, sin dietas: el plato ELESFIT, recetas simples y lista de compras.</p></article>
+          <article class="include reveal"><div class="ico">04</div><h3>Comunidad privada</h3><p>Un grupo de WhatsApp solo para participantes del reto.</p></article>
+          <article class="include reveal"><div class="ico">05</div><h3>Check-in semanal</h3><p>2 minutos cada domingo para que no te pierdas en el camino.</p></article>
+          <article class="include reveal"><div class="ico">06</div><h3>4 controles de progreso</h3><p>Días 1, 30, 60 y 90: fotos, medidas y pruebas de fuerza.</p></article>
+          <article class="include reveal"><div class="ico">07</div><h3>Vivos de preguntas</h3><p>Encuentros en vivo con Leandro para resolver tus dudas.</p></article>
+          <article class="include reveal"><div class="ico">08</div><h3>Corrección de técnica</h3><p>Mandás un video y recibís una corrección en cada fase.</p></article>
+        </div>
+        <p class="group-note reveal">El reto es un programa grupal, no una asesoría personalizada. Si buscás un plan hecho 100% a tu medida, mirá las <a href="https://elesfit.com.ar" target="_blank" rel="noopener">asesorías de ELESFIT</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="comunidad">
+      <div class="wrap community-grid">
+        <div class="reveal">
+          <div class="eyebrow">La comunidad</div><h2 style="margin:18px 0 20px">No lo hacés <em>solo</em></h2>
+          <p class="muted">Todos arrancan el mismo día y avanzan juntos. En el grupo marcás tus entrenamientos, compartís tus logros y preguntás lo que necesites.</p>
+          <div class="steps">
+            <div class="step"><span>01</span><p><strong>Logro de la semana 1</strong>Completás tus 3 primeros entrenamientos y te ganás tu primera mención.</p></div>
+            <div class="step"><span>02</span><p><strong>Logros de cada fase</strong>Al terminar la fase 1 y la fase 2, nuevos reconocimientos.</p></div>
+            <div class="step"><span>03</span><p><strong>Cierre del día 90</strong>Certificado con tus resultados y premios para el top 5.</p></div>
+          </div>
+        </div>
+        <div class="chat reveal">
+          <div class="chat-head"><div class="chat-avatar">90</div><div><strong>Reto ELESFIT 90 · Enero</strong><small>Grupo privado · participantes</small></div></div>
+          <div class="messages">
+            <div class="msg"><b>Leandro</b>Semana 3 arrancada. Foco: bajar lento en cada repetición.</div>
+            <div class="msg"><b>Laura</b>Hecho A ✅ subí 2 kg en la sentadilla</div>
+            <div class="msg"><b>Martín</b>Hecho A desde casa, con la mochila 💪</div>
+            <div class="msg mine"><b>Vos</b>Hecho A ✅ ¡primera semana completa!</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section awards" id="premios">
+      <div class="wrap">
+        <div class="section-head reveal"><div><div class="eyebrow">Reconocimiento al compromiso</div><h2>El esfuerzo tiene <em>recompensa</em></h2></div><p>El ranking reconoce el progreso medido, la mejora en fuerza y la constancia durante el reto.</p></div>
+        <div class="award-grid">
+          <article class="award reveal"><div class="place">1.º</div><h3>Remera ELESFIT + placa de campeón</h3><p>Para el mayor cambio del grupo.</p></article>
+          <article class="award reveal"><div class="place">2.º–5.º</div><h3>Placa con tu puesto</h3><p>Para los cuatro que le siguen.</p></article>
+          <article class="award reveal"><div class="place">TODOS</div><h3>Certificado digital</h3><p>Con tu nombre y tus resultados para todos los que completan el reto.</p></article>
+        </div>
+        <div class="criteria reveal"><span><b>40%</b> cambio en fotos y medidas</span><span><b>30%</b> mejora en fuerza</span><span><b>30%</b> cumplimiento</span></div>
+        <p class="rank-note reveal">Para entrar en el ranking tenés que completar al menos el 80% de los entrenamientos y los 4 controles.</p>
+      </div>
+    </section>
+
+    <section class="section results" id="resultados">
+      <div class="wrap">
+        <div class="section-head reveal"><div><div class="eyebrow">Procesos ELESFIT</div><h2>Alumnos <em>reales</em></h2></div><p>Algunos de los alumnos que entrenaron con ELESFIT. Los resultados dependen de cada persona y de su constancia.</p></div>
+        <div class="results-grid">
+          <article class="result-card reveal"><h3>Maribel</h3><div class="compare"><figure><img src="assets/resultados/maribel-antes.webp" alt="Maribel antes" loading="lazy"><figcaption>Antes</figcaption></figure><figure><img src="assets/resultados/maribel-despues.webp" alt="Maribel después" loading="lazy"><figcaption>Después</figcaption></figure></div></article>
+          <article class="result-card reveal"><h3>Rodrigo</h3><div class="compare"><figure><img src="assets/resultados/rodrigo-antes.webp" alt="Rodrigo antes" loading="lazy"><figcaption>Antes</figcaption></figure><figure><img src="assets/resultados/rodrigo-despues.webp" alt="Rodrigo después" loading="lazy"><figcaption>Después</figcaption></figure></div></article>
+          <article class="result-card reveal"><h3>Rebeca</h3><div class="compare"><figure><img src="assets/resultados/rebeca-antes.webp" alt="Rebeca antes" loading="lazy"><figcaption>Antes</figcaption></figure><figure><img src="assets/resultados/rebeca-despues.webp" alt="Rebeca después" loading="lazy"><figcaption>Después</figcaption></figure></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quien-soy">
+      <div class="wrap about-grid">
+        <div class="about-image reveal"><img src="assets/leandro-training.webp" alt="Leandro Espinosa entrenando" loading="lazy"></div>
+        <div class="about-copy reveal"><div class="eyebrow">Quién está detrás de ELESFIT</div><h2>Leandro <em>Espinosa</em></h2><p>Instructor de musculación y personal trainer. Trabajo con personas que quieren entrenar con orden, entender lo que hacen y ver cambios reales, en casa o en el gimnasio.</p><div class="stats"><div class="stat"><b>+5</b><span>Años de experiencia</span></div><div class="stat"><b>+50</b><span>Alumnos acompañados</span></div></div></div>
+      </div>
+    </section>
+
+    <section class="section pricing" id="precio">
+      <div class="wrap">
+        <div class="eyebrow">Tu próximo paso</div><h2 style="margin:18px 0 30px">Un solo pago. <em>90 días.</em></h2>
+        <p class="pricing-intro">Sin cuotas mensuales ni renovaciones. Pagás una vez y tenés todo el reto.</p>
+        <div class="price-grid">
+          <article class="price-card featured reveal">
+            <span class="price-badge">Lista de espera</span><h3>Precio fundador</h3><p class="who">Solo para quienes se anotan en la lista de espera</p>
+            <div class="price">$30.000</div><p class="installments">En un pago o en cuotas con tarjeta</p>
+            <ul class="includes-list"><li>Programa completo en 3 fases</li><li>Videos de técnica</li><li>Guía de alimentación</li><li>Comunidad privada</li><li>Check-ins, 4 controles y vivos</li><li>Premios y certificado</li></ul>
+            <a class="btn js-fund" href="#"><span class="lbl">Anotarme con precio fundador</span><span class="arrow">↗</span></a>
+          </article>
+          <article class="price-card reveal">
+            <h3>Precio normal</h3><p class="who">Inscripción general</p>
+            <div class="price">$39.000</div><p class="installments">En un pago o en cuotas con tarjeta</p>
+            <ul class="includes-list"><li>Programa completo en 3 fases</li><li>Videos de técnica</li><li>Guía de alimentación</li><li>Comunidad privada</li><li>Check-ins, 4 controles y vivos</li><li>Premios y certificado</li></ul>
+            <a class="btn btn-outline js-join" href="#"><span class="lbl">Quiero entrar al reto</span><span class="arrow">↗</span></a>
+          </article>
+        </div>
+        <div class="guarantee reveal"><strong>Garantía de compromiso.</strong> Si completás al menos el 80% de los entrenamientos y de los check-ins y no mejorás en tus pruebas de fuerza ni en tus medidas, te devuelvo el dinero.</div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="wrap faq-grid">
+        <div class="faq-intro reveal"><div class="eyebrow">Antes de sumarte</div><h2>Preguntas <em>frecuentes</em></h2><p>Si te queda alguna duda, escribime por WhatsApp y lo vemos.</p></div>
+        <div class="faq-list reveal">
+          <details><summary>¿Sirve si nunca entrené?</summary><p>Sí. La fase 1 está pensada para aprender la técnica desde cero, con cargas cómodas y videos de cada ejercicio.</p></details>
+          <details><summary>¿Puedo hacerlo en casa?</summary><p>Sí. Cada ejercicio tiene una versión para casa con mancuernas, bandas, una mochila con peso o tu propio cuerpo.</p></details>
+          <details><summary>¿Cuánto tiempo necesito por día?</summary><p>Entre 45 y 60 minutos, 3 veces por semana. En la fase 3 hay un cuarto día opcional de 30 minutos.</p></details>
+          <details><summary>¿Qué diferencia hay con la asesoría personalizada?</summary><p>El reto es un programa grupal igual para todos, con acompañamiento en comunidad. La asesoría es un plan hecho a tu medida, con seguimiento individual. Durante el reto vas a tener la opción de pasar a la asesoría con un precio especial.</p></details>
+          <details><summary>¿Qué pasa si me atraso una semana?</summary><p>Retomás desde donde dejaste. El grupo y los check-ins están para ayudarte a volver, no para juzgarte.</p></details>
+          <details><summary>¿Cómo pago?</summary><p>Por Mercado Pago, en un pago o en cuotas con tarjeta. Después de pagar, mandame el comprobante por WhatsApp y te sumo al grupo.</p></details>
+          <details><summary>¿Cuándo recibo el acceso?</summary><p>Unos días antes del inicio te sumo al grupo y te llega el programa, la guía de alimentación y el formulario del control del día 1.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing">
+      <div class="wrap closing-inner reveal">
+        <div class="eyebrow">4 de enero · cupos limitados</div>
+        <h2>Dentro de 90 días vas a agradecer haber <em>empezado hoy</em></h2>
+        <p>Sumate al primer grupo del Reto ELESFIT 90.</p>
+        <a class="btn js-join" href="#"><span class="lbl">Quiero entrar al reto</span><span class="arrow">↗</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="footer-top">
+        <a href="#inicio"><img class="footer-logo" src="assets/logo-elesfit.png" alt="ELESFIT"></a>
+        <p class="disclaimer">El reto brinda orientación general y no reemplaza la consulta médica. Si tenés lesiones, enfermedades o estás embarazada, consultá con tu médico antes de empezar. Los resultados no están garantizados y dependen de cada persona.</p>
+      </div>
+      <div class="footer-bottom"><span>© 2026 ELESFIT · Leandro Espinosa</span><div class="socials"><a href="https://instagram.com/elesfit.ar" target="_blank" rel="noopener">Instagram ↗</a><a href="https://elesfit.com.ar" target="_blank" rel="noopener">ELESFIT ↗</a></div></div>
     </div>
-  </div>
-</section>
+  </footer>
 
-<!-- PRECIO -->
-<section class="pricing" id="precio">
-  <div class="wrap">
-    <div class="rv" style="text-align:center">
-      <span class="kick">Precio</span>
-      <h2>Un solo pago. <em>90 días.</em></h2>
-      <p class="lead" style="margin:0 auto">Sin cuotas mensuales ni renovaciones. Pagás una vez y tenés todo el reto.</p>
-    </div>
-    <div class="plans">
-      <article class="plan hl rv">
-        <span class="badge">Lista de espera</span>
-        <h3>Precio fundador</h3>
-        <p class="who">Solo para quienes se anotan en la lista de espera</p>
-        <div class="amount">$30.000</div>
-        <p class="cuotas">En un pago o en cuotas con tarjeta</p>
-        <ul><li>Programa completo en 3 fases</li><li>Videos de técnica</li><li>Guía de alimentación</li><li>Comunidad privada</li><li>Check-ins, 4 controles y vivos</li><li>Premios y certificado</li></ul>
-        <a class="btn js-fund" href="#"><span class="lbl">Quiero el precio fundador</span></a>
-      </article>
-      <article class="plan rv">
-        <h3>Precio normal</h3>
-        <p class="who">Inscripción general</p>
-        <div class="amount">$39.000</div>
-        <p class="cuotas">En un pago o en cuotas con tarjeta</p>
-        <ul><li>Programa completo en 3 fases</li><li>Videos de técnica</li><li>Guía de alimentación</li><li>Comunidad privada</li><li>Check-ins, 4 controles y vivos</li><li>Premios y certificado</li></ul>
-        <a class="btn ghost js-join" href="#"><span class="lbl">Quiero entrar al reto</span></a>
-      </article>
-    </div>
-    <div class="guarantee rv">
-      <svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
-      <p><strong>Garantía de compromiso.</strong> Si completás al menos el 80% de los entrenamientos y de los check-ins y no mejorás en tus pruebas de fuerza ni en tus medidas, te devuelvo el dinero.</p>
-    </div>
-  </div>
-</section>
+  <a class="wa-float js-wa" href="#" aria-label="Consultar por WhatsApp" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.2-.2-.4-.3z"/></svg></a>
+  <div class="mobile-cta" id="mobileCta"><a class="btn js-join" href="#"><span class="lbl">Quiero entrar al reto</span><span class="arrow">↗</span></a></div>
 
-<!-- FAQ -->
-<section id="preguntas">
-  <div class="wrap">
-    <div class="rv" style="text-align:center">
-      <span class="kick">Preguntas frecuentes</span>
-      <h2>Lo que <em>te preguntás</em></h2>
-    </div>
-    <div class="faq rv">
-      <details><summary>¿Sirve si nunca entrené?</summary><p>Sí. La fase 1 está pensada para aprender la técnica desde cero, con cargas cómodas y videos de cada ejercicio.</p></details>
-      <details><summary>¿Puedo hacerlo en casa?</summary><p>Sí. Cada ejercicio tiene una versión para casa con mancuernas, bandas, una mochila con peso o tu propio cuerpo.</p></details>
-      <details><summary>¿Cuánto tiempo necesito por día?</summary><p>Entre 45 y 60 minutos, 3 veces por semana. En la fase 3 hay un cuarto día opcional de 30 minutos.</p></details>
-      <details><summary>¿Qué diferencia hay con la asesoría personalizada?</summary><p>El reto es un programa grupal igual para todos, con acompañamiento en comunidad. La asesoría es un plan hecho a tu medida, con seguimiento individual. Durante el reto vas a tener la opción de pasar a la asesoría con un precio especial.</p></details>
-      <details><summary>¿Qué pasa si me atraso una semana?</summary><p>Retomás desde donde dejaste. El grupo y los check-ins están para ayudarte a volver, no para juzgarte.</p></details>
-      <details><summary>¿Cómo pago?</summary><p>Por Mercado Pago, en un pago o en cuotas con tarjeta. Después de pagar, mandame el comprobante por WhatsApp y te sumo al grupo.</p></details>
-      <details><summary>¿Cuándo recibo el acceso?</summary><p>Unos días antes del inicio te sumo al grupo y te llega el programa, la guía de alimentación y el formulario del control del día 1.</p></details>
-    </div>
-  </div>
-</section>
+  <script>
+    /* ==========================================================
+       CONFIGURACIÓN DEL RETO — EDITÁ ESTOS DATOS ANTES DE PUBLICAR
+       whatsapp: número internacional sin +, espacios ni guiones.
+       linkPago: link de Mercado Pago para el precio normal.
+       apertura/cierre: fechas de inscripción en hora Argentina.
+       ========================================================== */
+    const CONFIG = {
+      whatsapp: "5491169128457",
+      linkPago: "",
+      apertura: "2026-12-14T00:00:00-03:00",
+      cierre: "2027-01-03T00:00:00-03:00",
+      inicio: "2027-01-04T00:00:00-03:00"
+    };
 
-<!-- CIERRE -->
-<section class="final">
-  <div class="wrap rv">
-    <span class="kick">4 de enero · cupos limitados</span>
-    <h2>Dentro de 90 días <em>vas a agradecer</em> haber empezado hoy</h2>
-    <p class="lead">Sumate al primer grupo del Reto ELESFIT 90.</p>
-    <a class="btn js-join" href="#"><span class="lbl">Quiero entrar al reto</span></a>
-  </div>
-</section>
-</main>
+    const wa = (message) => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(message)}`;
+    const now = new Date();
+    const opening = new Date(CONFIG.apertura);
+    const closing = new Date(CONFIG.cierre);
+    let stage = now < opening ? "lista" : now <= closing ? "abierto" : "cerrado";
 
-<footer>
-  <div class="wrap">
-    <img src="assets/logo-elesfit.png" alt="ELESFIT" width="240" height="117">
-    <p class="disc">El reto brinda orientación general y no reemplaza la consulta médica. Si tenés lesiones, enfermedades o estás embarazada, consultá con tu médico antes de empezar. Los resultados no están garantizados y dependen de cada persona.</p>
-    <p><a href="https://instagram.com/elesfit.ar" target="_blank" rel="noopener">@elesfit.ar</a> · <a href="https://elesfit.com.ar">elesfit.com.ar</a></p>
-  </div>
-</footer>
+    const setLink = (selector, label, url) => {
+      document.querySelectorAll(selector).forEach((el) => {
+        const text = el.querySelector(".lbl");
+        if (text) text.textContent = label;
+        el.href = url;
+        el.target = "_blank";
+        el.rel = "noopener";
+      });
+    };
 
-<div class="mbar"><a class="btn js-join" href="#"><span class="lbl">Quiero entrar al reto</span></a></div>
-<a class="wa js-wa" href="#" aria-label="Escribime por WhatsApp" target="_blank" rel="noopener">
-  <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.2-.2-.4-.3z"/></svg>
-</a>
+    if (stage === "lista") {
+      setLink(".js-join", "Anotarme en la lista de espera", wa("Hola Leandro, quiero anotarme en la lista de espera del Reto ELESFIT 90"));
+      setLink(".js-fund", "Anotarme con precio fundador", wa("Hola Leandro, quiero anotarme en la lista de espera del Reto ELESFIT 90 con el precio fundador"));
+    } else if (stage === "abierto") {
+      setLink(".js-join", "Quiero entrar al reto", CONFIG.linkPago || wa("Hola Leandro, quiero entrar al Reto ELESFIT 90"));
+      setLink(".js-fund", "Ya estoy en la lista de espera", wa("Hola Leandro, estoy en la lista de espera y quiero pagar el precio fundador del Reto ELESFIT 90"));
+    } else {
+      setLink(".js-join", "Anotarme para el próximo grupo", wa("Hola Leandro, quiero anotarme para el próximo grupo del Reto ELESFIT 90"));
+      setLink(".js-fund", "Anotarme para el próximo grupo", wa("Hola Leandro, quiero anotarme para el próximo grupo del Reto ELESFIT 90"));
+    }
+    document.querySelectorAll(".js-wa").forEach((el) => {
+      el.href = wa("Hola Leandro, tengo una consulta sobre el Reto ELESFIT 90");
+      el.target = "_blank";
+      el.rel = "noopener";
+    });
 
-<script>
-/* ====== CONFIGURACIÓN: cambiá solo estas líneas ====== */
-const CONFIG = {
-  whatsapp: "5491169128457",
-  // Link de Mercado Pago del precio NORMAL ($39.000). El link del precio fundador
-  // NO va acá: se manda por privado solo a la lista de espera.
-  linkPago: "",
-  apertura: "2026-12-14T00:00:00-03:00", // abre la inscripción
-  cierre:   "2027-01-03T00:00:00-03:00", // cierra la inscripción (sábado 2 a la noche)
-  inicio:   "2027-01-04T00:00:00-03:00"
-};
-/* ===================================================== */
-const wa = t => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(t)}`;
-const now = Date.now();
-const fase = now < new Date(CONFIG.apertura) ? "lista" : now < new Date(CONFIG.cierre) ? "abierto" : "cerrado";
-const T = {
-  lista:   {join:["Anotarme en la lista de espera", wa("Hola Leandro, quiero anotarme en la lista de espera del Reto ELESFIT 90")],
-            fund:["Anotarme con precio fundador", wa("Hola Leandro, quiero anotarme en la lista de espera del Reto ELESFIT 90 con el precio fundador")]},
-  abierto: {join:["Quiero entrar al reto", CONFIG.linkPago || wa("Hola Leandro, quiero entrar al Reto ELESFIT 90")],
-            fund:["Ya estoy en la lista de espera", wa("Hola Leandro, estoy en la lista de espera y quiero pagar el precio fundador del Reto ELESFIT 90")]},
-  cerrado: {join:["Anotarme para el próximo grupo", wa("Hola Leandro, quiero anotarme para el próximo grupo del Reto ELESFIT 90")],
-            fund:["Anotarme para el próximo grupo", wa("Hola Leandro, quiero anotarme para el próximo grupo del Reto ELESFIT 90")]}
-}[fase];
-const set = (sel,[lbl,href]) => document.querySelectorAll(sel).forEach(a=>{a.href=href;a.target="_blank";a.rel="noopener";const l=a.querySelector(".lbl");if(l)l.textContent=lbl});
-set(".js-join", T.join); set(".js-fund", T.fund);
-document.querySelectorAll(".js-wa").forEach(a=>a.href=wa("Hola Leandro, tengo una consulta sobre el Reto ELESFIT 90"));
-const end=new Date(CONFIG.inicio).getTime();
-const pad=n=>String(n).padStart(2,"0");
-function tick(){
-  let d=Math.max(0,end-Date.now());
-  const D=Math.floor(d/864e5);d%=864e5;const H=Math.floor(d/36e5);d%=36e5;const M=Math.floor(d/6e4);const S=Math.floor(d%6e4/1e3);
-  document.getElementById("cd-d").textContent=D;document.getElementById("cd-h").textContent=pad(H);
-  document.getElementById("cd-m").textContent=pad(M);document.getElementById("cd-s").textContent=pad(S);
-}
-tick();setInterval(tick,1000);
+    // Cuenta regresiva hasta el 4 de enero de 2027 a las 00:00 en Argentina.
+    const target = new Date(CONFIG.inicio).getTime();
+    const pad = (n) => String(n).padStart(2, "0");
+    function updateCountdown() {
+      let diff = Math.max(0, target - Date.now());
+      const days = Math.floor(diff / 86400000); diff %= 86400000;
+      const hours = Math.floor(diff / 3600000); diff %= 3600000;
+      const minutes = Math.floor(diff / 60000); diff %= 60000;
+      const seconds = Math.floor(diff / 1000);
+      document.getElementById("days").textContent = pad(days);
+      document.getElementById("hours").textContent = pad(hours);
+      document.getElementById("minutes").textContent = pad(minutes);
+      document.getElementById("seconds").textContent = pad(seconds);
+    }
+    updateCountdown();
+    window.setInterval(updateCountdown, 1000);
 
-const nav=document.getElementById("nav");
-const mbar=document.querySelector(".mbar"),hero=document.querySelector(".hero");
-const onScroll=()=>{nav.classList.toggle("solid",scrollY>40);mbar.classList.toggle("show",scrollY>hero.offsetHeight*.75)};
-addEventListener("scroll",onScroll,{passive:true});onScroll();
+    // Aparición progresiva: desactivada si el usuario prefiere menos movimiento.
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const revealItems = document.querySelectorAll(".reveal");
+    if (reduceMotion || !("IntersectionObserver" in window)) {
+      revealItems.forEach((el) => el.classList.add("visible"));
+    } else {
+      const observer = new IntersectionObserver((entries, obs) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      revealItems.forEach((el) => observer.observe(el));
+    }
 
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.12,rootMargin:"0px 0px -40px 0px"});
-document.querySelectorAll(".rv").forEach((el,i)=>{el.style.transitionDelay=(i%4)*70+"ms";io.observe(el)});
-</script>
+    // En celular, CTA fijo cuando el hero ya salió de pantalla.
+    const mobileCta = document.getElementById("mobileCta");
+    const hero = document.querySelector(".hero");
+    if ("IntersectionObserver" in window) {
+      const heroObserver = new IntersectionObserver(([entry]) => {
+        mobileCta.classList.toggle("show", !entry.isIntersecting);
+      }, { threshold: 0.05 });
+      heroObserver.observe(hero);
+    }
+  </script>
 </body>
 </html>
