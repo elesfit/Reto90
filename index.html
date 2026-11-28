@@ -25,7 +25,7 @@ img{display:block;max-width:100%}
 a{color:inherit;text-decoration:none}
 .wrap{width:min(var(--max),calc(100% - 40px));margin-inline:auto;position:relative}
 section{position:relative}
-.sec{padding:110px 0}
+.sec{padding:88px 0}
 h1,h2,h3{font-family:Oswald,Impact,sans-serif;text-transform:uppercase;line-height:.95;letter-spacing:-.01em}
 h2{font-size:clamp(40px,7vw,78px);font-weight:700}
 h2 em,h3 em{font-style:normal;color:var(--r)}
@@ -124,6 +124,9 @@ h1.sub em{font-style:normal;color:var(--r)}
 .p1{top:9%;right:-28px}.p2{top:44%;left:-26px}.p3{bottom:16%;right:-14px}
 .photo .bigtag{position:absolute;left:-12px;bottom:26px;z-index:2;background:var(--r);padding:8px 18px;font-family:Teko;font-size:28px;letter-spacing:.08em;transform:skewX(-12deg)}
 blockquote{margin:28px 0 32px;padding:4px 0 4px 22px;border-left:3px solid var(--r);font-size:19px;color:#ececec;line-height:1.55}
+.idq{position:relative;z-index:1;max-width:760px;margin:60px auto 0;font-family:Oswald;font-size:clamp(22px,2.6vw,30px);line-height:1.25;text-transform:uppercase}
+.idq em{font-style:normal;color:var(--r)}
+.idq span{display:block;margin-top:14px;font-family:Poppins;font-size:13px;text-transform:none;color:var(--g)}
 .ph-head{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:46px}
 .ph-head .lead{max-width:420px}
 .phases{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;padding:0 14px}
@@ -293,7 +296,7 @@ footer{padding:60px 0 120px;overflow:hidden}
 @media (max-width:640px){
   html{scroll-padding-top:100px}
   .wrap{width:calc(100% - 36px)}
-  .sec{padding:80px 0}
+  .sec{padding:62px 0}
   .ann{font-size:10px;gap:8px;letter-spacing:.04em}.ann b{font-size:17px}
   .nav{height:60px}.nav img{height:28px}.nav .btn{display:none}
   .hero{padding-top:118px}
@@ -414,7 +417,7 @@ footer{padding:60px 0 120px;overflow:hidden}
 </div>
 
 <div class="ribbons" aria-hidden="true">
-  <div class="rib b"><div class="tr"><span>Constancia</span><i>✦</i><span>Técnica</span><i>✦</i><span>Fuerza</span><i>✦</i><span>Hábitos</span><i>✦</i><span>Constancia</span><i>✦</i><span>Técnica</span><i>✦</i><span>Fuerza</span><i>✦</i><span>Hábitos</span><i>✦</i><span>Constancia</span><i>✦</i><span>Técnica</span><i>✦</i><span>Fuerza</span><i>✦</i><span>Hábitos</span><i>✦</i><span>Constancia</span><i>✦</i><span>Técnica</span><i>✦</i><span>Fuerza</span><i>✦</i><span>Hábitos</span><i>✦</i></div></div>
+  
   <div class="rib a"><div class="tr"><span>Plan</span><i>✦</i><span>Progreso</span><i>✦</i><span>Comunidad</span><i>✦</i><span>Resultados</span><i>✦</i><span>Plan</span><i>✦</i><span>Progreso</span><i>✦</i><span>Comunidad</span><i>✦</i><span>Resultados</span><i>✦</i><span>Plan</span><i>✦</i><span>Progreso</span><i>✦</i><span>Comunidad</span><i>✦</i><span>Resultados</span><i>✦</i><span>Plan</span><i>✦</i><span>Progreso</span><i>✦</i><span>Comunidad</span><i>✦</i><span>Resultados</span><i>✦</i></div></div>
 </div>
 
@@ -429,28 +432,10 @@ footer{padding:60px 0 120px;overflow:hidden}
       <div class="ci rv"><div class="ring"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></div><h3>Querés entrenar en casa</h3><p>No tenés gimnasio o preferís tu casa. Cada ejercicio tiene una versión para hacerla con poco equipamiento.</p></div>
     </div>
   </div>
+  <div class="wrap"><p class="idq rv">No te faltan ganas. <em>Te falta un plan.</em> Durante 3 meses vas a tener todo resuelto: qué entrenar, cómo progresar, qué comer y un grupo que te empuja a no aflojar. <span>— Leandro Espinosa, instructor de musculación y personal trainer (+5 años, +50 alumnos)</span></p></div>
 </section>
 
-<section class="sec why" id="por-que">
-  <div class="wrap">
-    <div class="photo rv">
-      <!-- VIDEO DE BIENVENIDA: cuando lo tengas, reemplazá la <img> de abajo por:
-           <video src="assets/bienvenida.mp4" poster="assets/leandro-coaching.webp" controls playsinline style="width:100%;aspect-ratio:4/5;object-fit:cover"></video> -->
-      <div class="frame"><img src="assets/leandro-coaching.webp" alt="Leandro corrigiendo la técnica de una alumna" width="900" height="1192"></div>
-      <div class="pill p1"><i><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i>Técnica</div>
-      <div class="pill p2"><i><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/></svg></i>Progresión</div>
-      <div class="pill p3"><i><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/></svg></i>Acompañamiento</div>
-      <div class="bigtag">ELESFIT / 90</div>
-    </div>
-    <div class="rv">
-      <span class="eyebrow">Por qué hago este reto</span>
-      <h2>No te faltan ganas. <em>Te falta un plan.</em></h2>
-      <p class="lead" style="margin-top:22px">La mayoría de la gente no abandona el gimnasio por vaga. Lo deja porque empieza demasiado fuerte, no sabe qué hacer y no ve progreso.</p>
-      <blockquote>“Armé el Reto ELESFIT 90 para que durante 3 meses tengas todo resuelto: qué entrenar, cómo progresar, qué comer y un grupo que te empuja a no aflojar.”</blockquote>
-      <a class="btn line" href="#fases"><span>Ver cómo funciona</span></a>
-    </div>
-  </div>
-</section>
+
 
 <section class="sec" id="fases">
   <div class="wrap">
@@ -561,18 +546,7 @@ footer{padding:60px 0 120px;overflow:hidden}
   </div>
 </section>
 
-<section class="sec about" id="quien-soy">
-  <div class="ghost-word" aria-hidden="true">LEANDRO</div>
-  <div class="wrap">
-    <div class="photo rv"><div class="frame"><img src="assets/leandro-training.webp" alt="Leandro Espinosa entrenando" width="1208" height="682"></div></div>
-    <div class="rv">
-      <span class="eyebrow">Quién soy</span>
-      <h2>Leandro <em>Espinosa</em></h2>
-      <p class="lead" style="margin-top:20px">Instructor de musculación y personal trainer. Trabajo con personas que quieren entrenar con orden, entender lo que hacen y ver cambios reales, en casa o en el gimnasio.</p>
-      <div class="facts"><div><b>+5</b><span>Años de experiencia</span></div><div><b>+50</b><span>Alumnos acompañados</span></div></div>
-    </div>
-  </div>
-</section>
+
 
 <section class="sec pricing" id="precio">
   <div class="wrap">
@@ -607,9 +581,7 @@ footer{padding:60px 0 120px;overflow:hidden}
       <details><summary>¿Puedo hacerlo en casa?</summary><p>Sí. Cada ejercicio tiene una versión para casa con mancuernas, bandas, una mochila con peso o tu propio cuerpo.</p></details>
       <details><summary>¿Cuánto tiempo necesito por día?</summary><p>Entre 45 y 60 minutos, 3 veces por semana. En la fase 3 hay un cuarto día opcional de 30 minutos.</p></details>
       <details><summary>¿Qué diferencia hay con la asesoría personalizada?</summary><p>El reto es un programa grupal igual para todos, con acompañamiento en comunidad. La asesoría es un plan hecho a tu medida, con seguimiento individual. Durante el reto vas a tener la opción de pasar a la asesoría con un precio especial.</p></details>
-      <details><summary>¿Qué pasa si me atraso una semana?</summary><p>Retomás desde donde dejaste. El grupo y los check-ins están para ayudarte a volver, no para juzgarte.</p></details>
       <details><summary>¿Cómo pago?</summary><p>Por Mercado Pago, en un pago o en cuotas con tarjeta. Después de pagar, mandame el comprobante por WhatsApp y te sumo al grupo.</p></details>
-      <details><summary>¿Cuándo recibo el acceso?</summary><p>Unos días antes del inicio te sumo al grupo y te llega el programa, la guía de alimentación y el formulario del control del día 1.</p></details>
     </div>
   </div>
 </section>
