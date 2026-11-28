@@ -245,6 +245,8 @@ blockquote{margin:28px 0 32px;padding:4px 0 4px 22px;border-left:3px solid var(-
 .pricing{background:radial-gradient(55% 45% at 50% 30%,rgba(161,48,54,.32),transparent 70%)}
 .pricing .head{text-align:center}
 .pricing .lead{margin:16px auto 0;text-align:center}
+.phase-note{max-width:900px;margin:26px auto 0;text-align:center;font-size:14px;padding:12px 18px;border:1px dashed rgba(230,69,77,.6);border-radius:12px;color:var(--soft)}
+.phase-note b{color:var(--fg)}
 .plans{display:grid;grid-template-columns:1fr 1fr;gap:22px;max-width:900px;margin:50px auto 0;align-items:center}
 .plan{background:#fff;color:#000;border-radius:26px;padding:34px 30px;display:flex;flex-direction:column}
 .plan h3{font-size:26px;font-weight:700}
@@ -580,6 +582,7 @@ footer{padding:60px 0 120px;overflow:hidden}
 <section class="sec pricing" id="precio">
   <div class="wrap">
     <div class="head rv"><span class="eyebrow">Precio</span><h2>Un solo pago. <em>90 días.</em></h2><p class="lead">Sin cuotas mensuales ni renovaciones. Pagás una vez y tenés todo el reto.</p></div>
+    <p class="phase-note" data-phase-note hidden></p>
     <div class="plans">
       <article class="plan hot rv">
         <span class="badge">Lista de espera</span>
@@ -665,6 +668,9 @@ const T = {
 }[fase];
 const setL = (sel,[lbl,href]) => document.querySelectorAll(sel).forEach(a=>{a.href=href;a.target="_blank";a.rel="noopener";const l=a.querySelector(".lbl");if(l)l.textContent=lbl});
 setL(".js-join",T.join); setL(".js-fund",T.fund);
+const pn=document.querySelector("[data-phase-note]");
+if(pn&&fase==="lista"){pn.innerHTML="<b>La inscripción con pago abre el 14 de diciembre.</b> Hasta entonces te anotás gratis en la lista de espera y ese día te mando por privado el link con el precio fundador.";pn.hidden=false;}
+if(pn&&fase==="cerrado"){pn.innerHTML="<b>Las inscripciones del primer grupo están cerradas.</b> Anotate y te aviso cuando abra el próximo.";pn.hidden=false;}
 document.querySelectorAll(".js-wa").forEach(a=>a.href=wa("Hola Leandro, tengo una consulta sobre el Reto ELESFIT 90"));
 
 /* Cuenta regresiva */
