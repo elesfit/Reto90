@@ -245,6 +245,7 @@ blockquote{margin:28px 0 32px;padding:4px 0 4px 22px;border-left:3px solid var(-
 .pricing{background:radial-gradient(55% 45% at 50% 30%,rgba(161,48,54,.32),transparent 70%)}
 .pricing .head{text-align:center}
 .pricing .lead{margin:16px auto 0;text-align:center}
+.btn.off{background:transparent!important;color:var(--g)!important;border:1px dashed rgba(0,0,0,.25);clip-path:none;pointer-events:none;box-shadow:none}
 .phase-note{max-width:900px;margin:26px auto 0;text-align:center;font-size:14px;padding:12px 18px;border:1px dashed rgba(230,69,77,.6);border-radius:12px;color:var(--soft)}
 .phase-note b{color:var(--fg)}
 .plans{display:grid;grid-template-columns:1fr 1fr;gap:22px;max-width:900px;margin:50px auto 0;align-items:center}
@@ -595,7 +596,7 @@ footer{padding:60px 0 120px;overflow:hidden}
         <h3>Precio normal</h3><p class="who">Inscripción general</p>
         <div class="amt">$39.000</div><p class="cuo">En un pago o en cuotas con tarjeta</p>
         <ul><li>Programa completo en 3 fases</li><li>Videos de técnica</li><li>Guía de alimentación</li><li>Comunidad privada</li><li>Check-ins, 4 controles y vivos</li><li>Premios y certificado</li></ul>
-        <a class="btn js-join" href="#"><span class="lbl">Quiero entrar al reto</span></a>
+        <a class="btn js-join js-normal" href="#"><span class="lbl">Quiero entrar al reto</span></a>
       </article>
     </div>
     <div class="guar glass rv">
@@ -668,6 +669,7 @@ const T = {
 }[fase];
 const setL = (sel,[lbl,href]) => document.querySelectorAll(sel).forEach(a=>{a.href=href;a.target="_blank";a.rel="noopener";const l=a.querySelector(".lbl");if(l)l.textContent=lbl});
 setL(".js-join",T.join); setL(".js-fund",T.fund);
+if(fase==="lista"){const nb=document.querySelector(".js-normal");if(nb){nb.classList.add("off");nb.removeAttribute("href");nb.setAttribute("aria-disabled","true");nb.querySelector(".lbl").textContent="Disponible desde el 14 de diciembre";}}
 const pn=document.querySelector("[data-phase-note]");
 if(pn&&fase==="lista"){pn.innerHTML="<b>La inscripción con pago abre el 14 de diciembre.</b> Hasta entonces te anotás gratis en la lista de espera y ese día te mando por privado el link con el precio fundador.";pn.hidden=false;}
 if(pn&&fase==="cerrado"){pn.innerHTML="<b>Las inscripciones del primer grupo están cerradas.</b> Anotate y te aviso cuando abra el próximo.";pn.hidden=false;}
