@@ -1,0 +1,16 @@
+{
+  "name": "Reto ELESFIT 90 · Mi mapa",
+  "short_name": "Reto 90",
+  "description": "Marcá tus entrenamientos, hábitos y cargas del Reto ELESFIT 90.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "lang": "es-AR",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
