@@ -454,6 +454,27 @@ html[data-theme="light"] body:after{opacity:.04}
 .ci svg{stroke:#fff!important;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
 .ft i{border-radius:12px}
 .pd.top{box-shadow:0 30px 80px -30px rgba(230,69,77,.8)}
+
+/* ===== dorado: premios, logros y lo premium ===== */
+:root{--gold:#D4AF37;--goldg:linear-gradient(135deg,#fff3b8 0%,#f2d16b 22%,#D4AF37 50%,#9c7a1c 78%,#e8c766 100%)}
+.gold-t{background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+@keyframes shine{0%{transform:translateX(-120%) skewX(-20deg)}60%,100%{transform:translateX(220%) skewX(-20deg)}}
+.shine{position:relative;overflow:hidden}
+.shine:after{content:"";position:absolute;top:0;bottom:0;width:40%;left:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:shine 3.6s ease-in-out infinite;pointer-events:none}
+
+.md .m{background:conic-gradient(from 200deg,#6b5312,#D4AF37,#fff3b8,#D4AF37,#6b5312)!important;box-shadow:0 12px 30px -10px rgba(212,175,55,.55)}
+.md .m>div{color:var(--gold)}
+.md.r .m{background:conic-gradient(from 200deg,#6b5312,#f2d16b,#fff,#D4AF37,#6b5312)!important;box-shadow:0 14px 36px -8px rgba(212,175,55,.75)}
+.md.r .m>div{background:radial-gradient(circle at 35% 30%,#2a2208,#0d0b04);color:#f2d16b}
+.pd .pos{background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pd.top{border-color:rgba(212,175,55,.65)!important;background:linear-gradient(170deg,#2e2408,#120e04 55%,var(--card))!important;box-shadow:0 40px 90px -30px rgba(212,175,55,.55)!important}
+.pd.top .pos{background:var(--goldg)!important;-webkit-background-clip:text!important;background-clip:text!important}
+.pd.top .crown{background:var(--goldg)!important;color:#1a1405!important}
+.guar svg{stroke:var(--gold)!important}
+.guar{border-color:rgba(212,175,55,.35)!important}
+.chips b{background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stamp{box-shadow:0 0 0 3px rgba(212,175,55,.5),0 20px 40px -10px rgba(230,69,77,.6)}
+html[data-theme="light"] .pd.top{background:linear-gradient(170deg,#3a2d08,#140f03 55%,#121212)!important}
 </style>
 <script>try{var t=localStorage.getItem("elesfit-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
@@ -608,7 +629,7 @@ html[data-theme="light"] body:after{opacity:.04}
         <div class="md"><div class="m"><div>S1</div></div><b>Semana 1</b><span>Tus 3 primeros entrenamientos: primera mención</span></div>
         <div class="md"><div class="m"><div>F1</div></div><b>Fase 1</b><span>Nuevo reconocimiento al completarla</span></div>
         <div class="md"><div class="m"><div>F2</div></div><b>Fase 2</b><span>Nuevo reconocimiento al completarla</span></div>
-        <div class="md r"><div class="m"><div>90</div></div><b>Día 90</b><span>Certificado con tus resultados y premios para el top 5</span></div>
+        <div class="md r"><div class="m shine" style="border-radius:50%"><div>90</div></div><b>Día 90</b><span>Certificado con tus resultados y premios para el top 5</span></div>
       </div>
     </div>
     <div class="chat rv" aria-hidden="true">
@@ -627,7 +648,7 @@ html[data-theme="light"] body:after{opacity:.04}
     <div class="rv"><span class="eyebrow">Premios</span><h2>El esfuerzo <em>tiene recompensa</em></h2></div>
     <div class="podium sw">
       <article class="pd rv"><div class="pos">2.º–5.º</div><h3>Placa con tu puesto</h3><p>Para los cuatro que le siguen.</p></article>
-      <article class="pd top rv"><span class="crown">Campeón</span><div class="pos">1.º</div><h3>Remera ELESFIT + placa de campeón</h3><p>Para el mayor cambio del grupo.</p></article>
+      <article class="pd top rv"><span class="crown shine">Campeón</span><div class="pos">1.º</div><h3>Remera ELESFIT + placa de campeón</h3><p>Para el mayor cambio del grupo.</p></article>
       <article class="pd rv"><div class="pos">Todos</div><h3>Certificado</h3><p>Con tu nombre y tus resultados para todos los que completan el reto.</p></article>
     </div>
     <div class="chips rv"><span><b>40%</b>Cambio en fotos y medidas</span><span><b>30%</b>Mejora en fuerza</span><span><b>30%</b>Cumplimiento</span></div>
