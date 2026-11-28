@@ -64,21 +64,29 @@ h2 em,h3 em{font-style:normal;color:var(--r)}
 .nav-r a.nl{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
 .nav-r a.nl:hover{color:var(--fg)}
 .nav .btn{min-height:44px;padding:0 22px;font-size:12px}
-.hero{padding:150px 0 0;overflow:hidden;background:radial-gradient(60% 55% at 72% 45%,rgba(161,48,54,.45),transparent 70%)}
+.hero{padding:120px 0 0;overflow:hidden;background:radial-gradient(60% 55% at 72% 45%,rgba(161,48,54,.45),transparent 70%)}
 .hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;align-items:end;min-height:calc(100svh - 150px)}
-.hero-copy{position:relative;z-index:3;padding-bottom:150px}
+.hero-copy{position:relative;z-index:3;padding-bottom:130px}
 .tag{display:inline-flex;align-items:center;gap:10px;border:1px solid rgba(230,69,77,.45);background:rgba(var(--glassc),.5);padding:8px 14px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:24px}
 .tag i{width:8px;height:8px;border-radius:50%;background:var(--r);animation:pulse 1.8s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(230,69,77,.7)}70%{box-shadow:0 0 0 10px rgba(230,69,77,0)}100%{box-shadow:0 0 0 0 rgba(230,69,77,0)}}
 .h1{display:flex;align-items:flex-end;gap:.06em;font-family:Oswald;font-weight:700;line-height:.8;text-transform:uppercase}
-.h1 .w{font-size:clamp(110px,15vw,210px);letter-spacing:-.03em;padding:.08em .02em .06em 0;line-height:.9}
-.h1 .n{font-family:Teko;font-weight:600;font-size:clamp(150px,21vw,300px);color:var(--r);line-height:.62;text-shadow:0 0 60px rgba(230,69,77,.35)}
-h1.sub{font-size:clamp(26px,3.2vw,40px);font-weight:600;margin:26px 0 18px;max-width:600px;line-height:1.02}
+.h1 .w{font-size:clamp(90px,10vw,150px);letter-spacing:-.03em;padding:.08em .02em .06em 0;line-height:.9}
+.h1 .n{font-family:Teko;font-weight:600;font-size:clamp(125px,14vw,205px);color:var(--r);line-height:.62;text-shadow:0 0 60px rgba(230,69,77,.35)}
+h1.sub{font-size:clamp(26px,2.9vw,38px);font-weight:600;margin:18px 0 12px;max-width:600px;line-height:1.02}
 h1.sub em{font-style:normal;color:var(--r)}
-.hero .lead{margin-bottom:30px}
+.hero .lead{margin-bottom:22px;font-size:15px}
+.hero .wrap>*{min-width:0}
 .cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
 .price-note{font-size:14px;color:var(--soft);margin-top:18px}
 .price-note b{font-family:Teko;font-weight:500;font-size:30px;color:var(--fg);vertical-align:-4px;margin:0 2px}
+.facts-q{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:22px;max-width:640px}
+.facts-q li{border:1px solid rgba(var(--inv),.14);border-radius:10px;padding:10px 12px;background:rgba(var(--glassc),.35)}
+.facts-q b{display:block;font-family:Teko;font-weight:500;font-size:26px;line-height:1;color:var(--r)}
+.facts-q span{font-size:11px;line-height:1.3;color:var(--soft);display:block}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.quick a{font-size:12px;padding:7px 13px;border:1px solid rgba(var(--inv),.2);border-radius:999px;transition:border-color .2s,background .2s}
+.quick a:hover{border-color:var(--r);background:rgba(230,69,77,.12)}
 .hero-art{position:relative;height:100%;min-height:640px;align-self:stretch}
 .vtext{position:absolute;top:0;bottom:0;right:2%;display:flex;gap:6px;z-index:0;overflow:hidden}
 .vtext span{writing-mode:vertical-rl;font-family:Oswald;font-weight:700;font-size:clamp(70px,8vw,120px);line-height:.85;letter-spacing:.02em;color:transparent;-webkit-text-stroke:1px rgba(var(--inv),.1)}
@@ -310,11 +318,13 @@ footer{padding:60px 0 120px;overflow:hidden}
   .sec{padding:62px 0}
   .ann{font-size:10px;gap:8px;letter-spacing:.04em}.ann b{font-size:17px}
   .nav{height:60px}.nav img{height:28px}.nav .btn{display:none}
-  .hero{padding-top:118px}
+  .hero{padding-top:108px}
   .tag{font-size:10px;padding:7px 11px;margin-bottom:18px}
   .h1 .w{font-size:27vw}.h1 .n{font-size:37vw}
   h1.sub{font-size:28px;margin:18px 0 14px}
-  .hero .lead{font-size:15px;margin-bottom:24px}
+  .hero .lead{display:none}
+  .facts-q{grid-template-columns:1fr 1fr;margin-top:16px}
+  .quick{flex-wrap:nowrap;overflow-x:auto;margin:12px -18px 0;padding:0 18px 4px;scrollbar-width:none}.quick::-webkit-scrollbar{display:none}.quick a{white-space:nowrap}
   .cta-row .btn{width:100%}
   .hero-art{height:500px}
   .cut{height:100%}
@@ -395,6 +405,13 @@ footer{padding:60px 0 120px;overflow:hidden}
         <a class="btn line" href="#fases"><span>Ver cómo funciona</span></a>
       </div>
       <p class="price-note">Desde <b>$30.000</b> · pago único por los 90 días</p>
+      <ul class="facts-q" aria-label="Datos del reto">
+        <li><b>4 ene</b><span>Arranca el grupo</span></li>
+        <li><b>3×</b><span>Semana · 45–60 min</span></li>
+        <li><b>Casa</b><span>o gimnasio, online</span></li>
+        <li><b>✓</b><span>Garantía de compromiso</span></li>
+      </ul>
+      <nav class="quick" aria-label="Accesos rápidos"><a href="#incluye">Qué incluye</a><a href="#fases">Cómo funciona</a><a href="#premios">Premios</a><a href="#resultados">Resultados</a><a href="#precio">Precio</a><a href="#preguntas">Preguntas</a></nav>
     </div>
     <div class="hero-art" aria-hidden="true">
       <div class="vtext"><span>ELESFIT</span><span>RETO 90</span></div>
