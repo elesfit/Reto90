@@ -437,10 +437,28 @@ footer{padding:60px 0 120px;overflow:hidden}
   .mega{margin-bottom:26px}
   .ghost-word{display:none}
 }
+/* ===== capa de vida: textura, luces e iconos con volumen ===== */
+body:after{content:"";position:fixed;inset:-50%;z-index:9999;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1.2s steps(4) infinite}
+@keyframes grain{25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+.orb{position:fixed;width:360px;height:360px;border-radius:50%;filter:blur(80px);opacity:.22;z-index:-1;pointer-events:none;background:radial-gradient(circle,#E6454D,transparent 70%);animation:orbf 16s ease-in-out infinite}
+.orb.a{left:-160px;top:12%}.orb.b{right:-150px;top:58%;width:280px;height:280px;background:radial-gradient(circle,#A13036,transparent 70%);animation-duration:20s;animation-direction:reverse}
+@keyframes orbf{50%{transform:translate(50px,-60px) scale(1.12)}}
+html[data-theme="light"] .orb{opacity:.12}
+html[data-theme="light"] body:after{opacity:.04}
+.i3d{background:linear-gradient(145deg,#ff6b72 0%,#E6454D 42%,#A13036 100%)!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -3px 6px rgba(0,0,0,.35),0 10px 22px -8px rgba(230,69,77,.75)!important;position:relative;overflow:hidden;border:0!important}
+.i3d:before{content:"";position:absolute;inset:0 0 52% 0;background:linear-gradient(180deg,rgba(255,255,255,.3),transparent);border-radius:inherit;pointer-events:none}
+.i3d svg{stroke:#fff!important;position:relative;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+@media (prefers-reduced-motion:reduce){body:after,.orb{animation:none}}
+
+.ci .ring{background:radial-gradient(circle at 32% 28%,#ff6b72,#E6454D 42%,#7d2228 100%)!important;border:0!important;box-shadow:inset 0 3px 0 rgba(255,255,255,.3),inset 0 -8px 16px rgba(0,0,0,.4),0 18px 40px -14px rgba(230,69,77,.8)}
+.ci svg{stroke:#fff!important;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
+.ft i{border-radius:12px}
+.pd.top{box-shadow:0 30px 80px -30px rgba(230,69,77,.8)}
 </style>
 <script>try{var t=localStorage.getItem("elesfit-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
+<div class="orb a" aria-hidden="true"></div><div class="orb b" aria-hidden="true"></div>
 
 <div class="ann" role="note"><div class="mq"><div class="mqi"><span>Reto ELESFIT 90</span><i>✦</i><span>Primer grupo: lunes 4 de enero</span><i>✦</i><span>Faltan <b class="ann-d">--</b> días</span><i>✦</i><span>Precio fundador $30.000 para la lista de espera</span><i>✦</i><span>Cupos limitados</span><i>✦</i></div><div class="mqi" aria-hidden="true"><span>Reto ELESFIT 90</span><i>✦</i><span>Primer grupo: lunes 4 de enero</span><i>✦</i><span>Faltan <b class="ann-d">--</b> días</span><i>✦</i><span>Precio fundador $30.000 para la lista de espera</span><i>✦</i><span>Cupos limitados</span><i>✦</i></div></div></div>
 <div class="prog" aria-hidden="true"><i id="prog"></i></div>
@@ -565,15 +583,15 @@ footer{padding:60px 0 120px;overflow:hidden}
     <div>
       <div class="rv"><span class="eyebrow">Qué incluye</span><h2>Todo lo que necesitás <em>en un solo lugar</em></h2></div>
       <div class="feat">
-        <div class="ft rv"><i><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></i><div><b>Programa completo en 3 fases</b><span>Rutinas para casa y para gimnasio, con series, repeticiones y cómo progresar.</span></div></div>
-        <div class="ft rv"><i><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg></i><div><b>Videos de técnica</b><span>Cada ejercicio explicado en video para que lo hagas bien desde el primer día.</span></div></div>
-        <div class="ft rv"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h8"/></svg></i><div><b>Guía de alimentación</b><span>Por hábitos, sin dietas: el plato ELESFIT, recetas simples y lista de compras.</span></div></div>
-        <div class="ft rv"><i><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></i><div><b>Comunidad privada</b><span>Un grupo de WhatsApp solo para participantes del reto.</span></div></div>
-        <div class="ft rv"><i><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg></i><div><b>Tu mapa del reto</b><span>Una app web en tu celular para tildar cada entrenamiento y ver tu progreso.</span></div></div>
-        <div class="ft rv"><i><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></i><div><b>Check-in semanal</b><span>2 minutos cada domingo para que no te pierdas en el camino.</span></div></div>
-        <div class="ft rv"><i><svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M6 16l4-5 4 3 5-7"/></svg></i><div><b>4 controles de progreso</b><span>Días 1, 30, 60 y 90: fotos, medidas y pruebas de fuerza.</span></div></div>
-        <div class="ft rv"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4"/></svg></i><div><b>Vivos de preguntas</b><span>Encuentros en vivo con Leandro para resolver tus dudas.</span></div></div>
-        <div class="ft rv"><i><svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg></i><div><b>Corrección de técnica</b><span>Mandás un video y recibís una corrección en cada fase.</span></div></div>
+        <div class="ft rv"><i class="i3d"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></i><div><b>Programa completo en 3 fases</b><span>Rutinas para casa y para gimnasio, con series, repeticiones y cómo progresar.</span></div></div>
+        <div class="ft rv"><i class="i3d"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg></i><div><b>Videos de técnica</b><span>Cada ejercicio explicado en video para que lo hagas bien desde el primer día.</span></div></div>
+        <div class="ft rv"><i class="i3d"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h8"/></svg></i><div><b>Guía de alimentación</b><span>Por hábitos, sin dietas: el plato ELESFIT, recetas simples y lista de compras.</span></div></div>
+        <div class="ft rv"><i class="i3d"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></i><div><b>Comunidad privada</b><span>Un grupo de WhatsApp solo para participantes del reto.</span></div></div>
+        <div class="ft rv"><i class="i3d"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg></i><div><b>Tu mapa del reto</b><span>Una app web en tu celular para tildar cada entrenamiento y ver tu progreso.</span></div></div>
+        <div class="ft rv"><i class="i3d"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></i><div><b>Check-in semanal</b><span>2 minutos cada domingo para que no te pierdas en el camino.</span></div></div>
+        <div class="ft rv"><i class="i3d"><svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M6 16l4-5 4 3 5-7"/></svg></i><div><b>4 controles de progreso</b><span>Días 1, 30, 60 y 90: fotos, medidas y pruebas de fuerza.</span></div></div>
+        <div class="ft rv"><i class="i3d"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4"/></svg></i><div><b>Vivos de preguntas</b><span>Encuentros en vivo con Leandro para resolver tus dudas.</span></div></div>
+        <div class="ft rv"><i class="i3d"><svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg></i><div><b>Corrección de técnica</b><span>Mandás un video y recibís una corrección en cada fase.</span></div></div>
       </div>
       <p class="note rv">El reto es un programa grupal, no una asesoría personalizada. Si buscás un plan hecho 100% a tu medida, mirá las <a href="https://elesfit.com.ar" target="_blank" rel="noopener">asesorías de ELESFIT</a>.</p>
     </div>
