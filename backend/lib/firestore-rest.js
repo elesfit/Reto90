@@ -60,3 +60,34 @@ export async function createPrivateDocument(env, path, fields) {
   if (!response.ok) throw new Error("Firestore backend write failed");
   return { created: true, document: await response.json() };
 }
+
+
+/** Delete only a fixed, server-generated document path during compensation. */
+export async function deletePrivateDocument(env, path) {
+  if (getServiceAccount(env).project_id !== PROJECT_ID) throw new Error("Firestore project mismatch");
+  const token = await getGoogleAccessToken(env);
+  const response = await fetch(`${ROOT}/${validateDocumentPath(path)}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (response.status === 404) return { deleted: false };
+  if (!response.ok) throw new Error("Firestore backend delete failed");
+  return { deleted: true };
+}
+
+/** Firestore REST Value encoders keep field types explicit and predictable. */
+export function firestoreFields(values) {
+  if (!values || typeof values !== "object" || Array.isArray(values)) {
+    throw new Error("Invalid Firestore values");
+  }
+  const fields = {};
+  for (const [key, value] of Object.entries(values)) {
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(key)) throw new Error("Invalid Firestore field");
+    if (typeof value === "string") fields[key] = { stringValue: value };
+    else if (typeof value === "boolean") fields[key] = { booleanValue: value };
+    else if (typeof value === "number" && Number.isFinite(value)) fields[key] = { integerValue: String(Math.trunc(value)) };
+    else if (value instanceof Date && Number.isFinite(value.getTime())) fields[key] = { timestampValue: value.toISOString() };
+    else throw new Error("Unsupported Firestore field value");
+  }
+  return fields;
+}
