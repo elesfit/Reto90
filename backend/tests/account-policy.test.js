@@ -23,19 +23,19 @@ test("registration accepts only required identity fields and ignores privilege f
   assert.throws(() => validateRegistrationInput({ username: "valid", email: "a@b.com", password: "short" }));
 });
 
-const account = { status: "active" };
+const account = { accountStatus: "active" };
 const approved = { status: "approved" };
 const activeEdition = {
   status: "active",
-  startsAt: "2027-01-04T03:00:00.000Z",
-  endsAt: "2027-04-04T03:00:00.000Z"
+  startAt: "2027-01-04T03:00:00.000Z",
+  endAt: "2027-04-04T03:00:00.000Z"
 };
 
 test("edition access requires active account, approved enrollment and active date window", () => {
   const now = Date.parse("2027-02-01T12:00:00.000Z");
   assert.equal(canAccessEdition({ account, enrollment: approved, edition: activeEdition, now }), true);
   assert.equal(canWriteEdition({ account, enrollment: approved, edition: activeEdition, now }), true);
-  assert.equal(canAccessEdition({ account: { status: "suspended" }, enrollment: approved, edition: activeEdition, now }), false);
+  assert.equal(canAccessEdition({ account: { accountStatus: "suspended" }, enrollment: approved, edition: activeEdition, now }), false);
   assert.equal(canAccessEdition({ account, enrollment: { status: "pending" }, edition: activeEdition, now }), false);
   assert.equal(canAccessEdition({ account, enrollment: approved, edition: { ...activeEdition, status: "upcoming" }, now }), false);
 });
