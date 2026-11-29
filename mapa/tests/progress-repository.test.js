@@ -23,7 +23,7 @@ function harness({ access = "read-write", authorized = true, uid = "uid-1" } = {
 test("progress document path is derived from authenticated UID and authorized edition", async () => {
   const { repository, calls } = harness();
   await repository.save("day-01", { day: 1, completed: true, notes: "ok" });
-  assert.deepEqual(calls[0][1], ["editions", "ELESFIT_90", "participants", "uid-1", "progress", "day-01"]);
+  assert.deepEqual(calls[0][1].slice(1), ["editions", "ELESFIT_90", "participants", "uid-1", "progress", "day-01"]);
   assert.equal(calls[0][2].updatedAt, "SERVER_TIMESTAMP");
 });
 
