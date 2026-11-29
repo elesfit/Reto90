@@ -44,6 +44,20 @@ test("write authorization refuses a read-only finished edition", async () => {
   assert.deepEqual(await client.authorizeEdition({ write: true }), { ok: false, access: "read-only", editionId: "ELESFIT_90" });
 });
 
+test("authorization rejects an API response with the wrong edition or missing authorization", async () => {
+  const wrongEdition = createAuthClient({
+    firebaseAuth: { currentUser: { getIdToken: async () => "token" } },
+    fetchImpl: async () => ok({ ok: true, authorized: true, editionId: "OTHER", access: "read-write" }),
+  });
+  await assert.rejects(wrongEdition.authorizeEdition(), /validar el acceso/);
+
+  const missingAuthorization = createAuthClient({
+    firebaseAuth: { currentUser: { getIdToken: async () => "token" } },
+    fetchImpl: async () => ok({ ok: true, editionId: "ELESFIT_90", access: "read-write" }),
+  });
+  await assert.rejects(missingAuthorization.authorizeEdition(), /validar el acceso/);
+});
+
 test("recovery response does not reveal account existence", async () => {
   const client = createAuthClient({ fetchImpl: async () => ok({ ok: true, message: "If the account exists, recovery instructions will be sent." }) });
   assert.deepEqual(await client.recover("athlete"), { ok: true, message: "If the account exists, recovery instructions will be sent." });
