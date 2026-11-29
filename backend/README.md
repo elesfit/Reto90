@@ -13,7 +13,7 @@ Do not create/download a service-account key until IAM permissions and deploymen
 
 - `verifyFirebaseIdToken()` delegates ID-token validation to Firebase Identity Toolkit over HTTPS and returns only the canonical UID plus email-verification state.
 - This is not an authorization decision. Each route must load the participant and the specific edition enrollment using fixed server-generated paths, then enforce account `active`, enrollment `approved`, and edition state as appropriate.
-- Login and registration endpoints are intentionally not exposed yet. Before wiring them, add request size limits, strict input validation, generic authentication errors, rate limiting, username normalization/reservation, and compensating cleanup for partial account creation.
+- `account-service.js` now contains registration with pending enrollment, username/password login, non-enumerating password recovery, and server-side edition authorization. These are internal workflows only; the public Worker still exposes no account routes. HTTP body limits, input validation, generic authentication errors, username reservation, Firestore serialization, and best-effort compensation are implemented and tested. A production-grade shared rate limiter is still required before exposing login, registration, or recovery routes. Do not substitute per-isolate in-memory counters.
 - Registration must never accept a UID, role, account status, enrollment status, edition ID, or payment approval from the browser as authoritative data.
 
 ## Runtime compatibility
@@ -25,4 +25,4 @@ The helpers use Fetch, URL, URLSearchParams, TextEncoder, atob/btoa, and Web Cry
 - Do not expose the usernames index to browser clients.
 - Verify bearer ID tokens server-side through Firebase Identity Toolkit `accounts:lookup`; never trust a UID sent in the request body. The helper returns the canonical UID, but route handlers must still check account and enrollment state.
 - Keep Firestore Security Rules deny-by-default until emulator tests are complete.
-- Do not deploy these helpers as working authentication endpoints until registration/login flows and tests are implemented.
+- Do not deploy these helpers as working authentication endpoints until shared rate limiting is provisioned, account workflows receive mocked integration tests, Firestore Rules pass Emulator Suite tests, and the service-account IAM/signing approach is reviewed.
