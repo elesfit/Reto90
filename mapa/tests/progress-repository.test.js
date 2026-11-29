@@ -27,6 +27,15 @@ test("progress document path is derived from authenticated UID and authorized ed
   assert.equal(calls[0][2].updatedAt, "SERVER_TIMESTAMP");
 });
 
+test("authorization is snapshotted and cannot be escalated by mutating caller object", async () => {
+  const authorization = { authorized: true, editionId: "ELESFIT_90", access: "read-only" };
+  const auth = { currentUser: { uid: "uid-1" } };
+  const sdk = { doc: (...path) => ({ path }), getDoc: async () => ({ exists: () => false }), setDoc: async () => {}, deleteDoc: async () => {}, serverTimestamp: () => 1 };
+  const repo = createProgressRepository({ auth, firestore: {}, sdk, authorization });
+  authorization.access = "read-write";
+  await assert.rejects(repo.save("day-01", { day: 1 }), /solo lectura/);
+});
+
 test("read-only historic enrollment cannot save or delete", async () => {
   const { repository, calls } = harness({ access: "read-only" });
   await assert.rejects(repository.save("day-01", { day: 1 }), /solo lectura/);
