@@ -176,7 +176,7 @@ export async function authorizeParticipantEdition(env, idToken, editionId, { wri
   const apiKey = requiredApiKey(env);
   const identity = await deps.verifyFirebaseIdToken(apiKey, idToken);
   if (!identity.ok) return { ok: false, status: 401 };
-  const uid = identity.uid;
+  if (identity.emailVerified !== true) return { ok: false, status: 403 };\n  const uid = identity.uid;
   const [participantDoc, enrollmentDoc, editionDoc] = await Promise.all([
     deps.getPrivateDocument(env, `participants/${uid}`),
     deps.getPrivateDocument(env, `enrollments/${safeEditionId}_${uid}`),
