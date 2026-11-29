@@ -45,3 +45,9 @@ export async function verifyFirebaseIdToken(apiKey, idToken) {
   }
   return { ok: true, uid: user.localId, emailVerified: user.emailVerified === true };
 }
+
+
+/** Delete a newly-created Auth user during registration compensation. */
+export async function deleteAuthUser(apiKey, idToken) {
+  return postIdentityToolkit(apiKey, "accounts:delete", { idToken });
+}
