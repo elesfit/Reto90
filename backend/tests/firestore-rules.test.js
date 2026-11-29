@@ -109,3 +109,17 @@ test("unverified email cannot read or write progress even after approval", async
   await assertFails(getDoc(progress));
   await assertFails(setDoc(progress, { completed: true }));
 });
+
+test("public edition reads are limited to an explicit safe metadata allowlist", async () => {
+  await seed();
+  await assertSucceeds(getDoc(doc(testEnv.unauthenticatedContext().firestore(), `editions/${EDITION}`)));
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), `editions/${EDITION}`), {
+      status: "active",
+      startAt: Timestamp.fromDate(new Date("2026-11-01T03:00:00.000Z")),
+      endAt: Timestamp.fromDate(new Date("2027-04-04T03:00:00.000Z")),
+      internalAdminNote: "private",
+    });
+  });
+  await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), `editions/${EDITION}`)));
+});
