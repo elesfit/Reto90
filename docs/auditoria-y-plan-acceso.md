@@ -160,3 +160,24 @@ Código revisado: receptor HTTP de Google Apps Script compartido por el propieta
 
 ### Alcance y precaución
 Este código no modifica archivos existentes por sí solo durante la auditoría. No se cambió el despliegue productivo ni se alteró el Apps Script. Antes de migrar habrá que revisar también los permisos efectivos de Drive y la configuración de implementación (quién puede ejecutar y quién tiene acceso), sin compartir credenciales ni tokens privados.
+
+
+## 9. Validación automatizada de backend (2026-11-29)
+
+- GitHub Actions en la rama `auth-access-control`: 45 pruebas unitarias del Worker aprobadas.
+- Firebase Firestore Emulator: 8 pruebas de reglas aprobadas.
+- Se añadió una prueba criptográfica que genera una clave RSA efímera, verifica la firma RS256 del custom token y comprueba sus claims de Firebase.
+- Estas pruebas validan código aislado y reglas en emulador; no demuestran que el Worker desplegado tenga secretos, bindings o permisos IAM configurados.
+- El Worker productivo continúa en scaffold y Firestore Rules productivas continúan en denegación total.
+
+## 10. Bloqueos técnicos que siguen impidiendo declarar terminada la migración
+
+1. La interfaz actual del mapa sigue siendo legacy: nombre/grupo, localStorage global y fotos en IndexedDB. No se ha añadido login ni aislamiento de datos por UID/edición.
+2. No existe flujo administrativo confiable para aprobar inscripciones, suspender cuentas y administrar ediciones. No hay cuenta administradora ni proceso seguro de custom claims.
+3. El endpoint de fotos Apps Script sigue siendo el flujo antiguo y no se puede reemplazar con seguridad sin recuperar y revisar su código/configuración de Drive, además de implementar el backend de fotos.
+4. No están provisionados los tres Rate Limiting bindings ni el secreto de servicio del Worker. La alternativa IAM de firma sin clave exportable todavía requiere validación; no generar una clave privada por defecto.
+5. No hay entorno de staging completo con cuentas ficticias y datos separados para probar el flujo integral.
+6. La migración de datos legacy debe vincular cada respaldo a una identidad verificada y edición aprobada. Los blobs de fotos de IndexedDB requieren migración aparte; no deben importarse automáticamente ni mezclarse entre cuentas.
+7. El service worker y la política offline aún no están conectados a una sesión autorizada ni a una revocación fiable.
+
+**Conclusión de seguridad:** no se debe abrir el mapa a participantes reales ni desplegar estas reglas/rutas todavía. La rama de trabajo conserva backend y reglas probadas, pero la experiencia integral, la administración, las fotos y la migración siguen pendientes. Producción permanece sin cambios.
