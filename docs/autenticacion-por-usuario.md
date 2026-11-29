@@ -16,7 +16,7 @@ Firebase Auth no ofrece username/password genérico de forma nativa. El Worker r
 2. El Worker normaliza y valida username, email y política de contraseña.
 3. El Worker comprueba que username no esté ocupado mediante índice privado y control de concurrencia.
 4. El Worker crea la cuenta en Firebase Authentication mediante Identity Toolkit REST.
-5. El Worker crea `participants/{uid}` y `usernames/{usernameLower}` en Firestore mediante operación backend confiable.
+5. El Worker crea `participants/{uid}`, `privateAccounts/{uid}` y `usernames/{usernameLower}` en Firestore mediante operaciones backend confiables.
 6. Si falla una escritura posterior, ejecuta compensación segura o deja una tarea de reconciliación; la cuenta queda sin acceso hasta completar el proceso.
 7. Se envía verificación de correo. El correo nunca se muestra públicamente ni se devuelve en respuestas de login.
 8. La cuenta no obtiene acceso al mapa sin inscripción aprobada.
@@ -25,7 +25,7 @@ Firebase Auth no ofrece username/password genérico de forma nativa. El Worker r
 
 1. El cliente envía username y password al Worker.
 2. El Worker normaliza username y busca `usernames/{usernameLower}`.
-3. El Worker obtiene el email privado de `participants/{uid}`; nunca devuelve ese email al cliente.
+3. El Worker obtiene el email privado de `privateAccounts/{uid}`; nunca devuelve ese email al cliente.
 4. El Worker verifica la contraseña contra Firebase Authentication mediante `accounts:signInWithPassword`.
 5. Comprueba que el UID autenticado coincida con el UID del índice, que la cuenta esté activa y que el correo cumpla la política de verificación.
 6. El Worker firma un Firebase custom token de vida breve para ese UID.
