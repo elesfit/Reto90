@@ -14,9 +14,11 @@ export function createProtectedBoot({
   unmountApp = () => {},
   renderGate = () => {},
   signOut = async () => {},
+  expectedEditionId = "ELESFIT_90",
 } = {}) {
   if (!auth || typeof onIdTokenChanged !== "function" ||
-      typeof authorizeEdition !== "function" || typeof mountApp !== "function") {
+      typeof authorizeEdition !== "function" || typeof mountApp !== "function" ||
+      typeof expectedEditionId !== "string" || !expectedEditionId) {
     throw new Error("La inicialización protegida está incompleta.");
   }
 
@@ -59,7 +61,7 @@ export function createProtectedBoot({
       if (stopped || ticket !== generation) return;
       if (!result || result.authorized !== true ||
           !["read-write", "read-only"].includes(result.access) ||
-          typeof result.editionId !== "string" || !result.editionId) {
+          result.editionId !== expectedEditionId) {
         gate("blocked", "No hay una autorización válida para esta edición.");
         return;
       }
