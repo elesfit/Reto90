@@ -482,7 +482,7 @@ function renderPath(c,M){
  });
  parts.push('<div class="route-finish '+(M[3].on?'unlocked':'')+'" style="top:1550px"><img src="../assets/v/trofeo.webp" alt="Meta"></div>');
  const el=$("#path");el.innerHTML='<svg class="route-svg" viewBox="0 0 100 1610" preserveAspectRatio="none"><path class="route-track" id="route-track"></path><path class="route-fill" id="route-fill"></path></svg>'+parts.join('');
- const d=coords.map((p,i)=>(i?'L':'M')+p.x+','+p.y).join(' '),track=$("#route-track"),fill=$("#route-fill");track.setAttribute('d',d);fill.setAttribute('d',d);
+ let d=coords.length?'M'+coords[0].x+','+coords[0].y:'';for(let i=1;i<coords.length;i++){const a=coords[i-1],b=coords[i],mid=(a.y+b.y)/2;d+=' C'+a.x+','+mid+' '+b.x+','+mid+' '+b.x+','+b.y;}const track=$("#route-track"),fill=$("#route-fill");track.setAttribute('d',d);fill.setAttribute('d',d);
  try{const len=track.getTotalLength();fill.style.strokeDasharray=(len*totalPct()/100)+' '+len}catch(e){}
  $("#map-total").innerHTML=totalPct()+'%<small>COMPLETADO</small>';
  $("#map-count").textContent=Array.from({length:13},(_,i)=>weekPct(i+1)===100).filter(Boolean).length+' / 13 semanas completas';
