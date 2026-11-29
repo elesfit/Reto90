@@ -32,3 +32,10 @@ test("only the canonical site origin is allowed", () => {
   assert.equal(isAllowedOrigin("https://www.elesfit.com.ar"), false);
   assert.equal(isAllowedOrigin("null"), false);
 });
+
+test("JSON body parser rejects malformed Content-Length headers", async () => {
+  const req = new Request("https://api.elesfit.com.ar/test", {
+    method: "POST", headers: { "Content-Length": "not-a-number" }, body: "{}"
+  });
+  await assert.rejects(readJsonBody(req), /Request body too large/);
+});
