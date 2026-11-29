@@ -12,6 +12,7 @@ on:
       - main
     paths:
       - "backend/**"
+      - "firestore.rules"
 
 permissions:
   contents: read
