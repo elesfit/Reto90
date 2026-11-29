@@ -61,7 +61,7 @@ export async function readJsonBody(request, maxBytes = MAX_JSON_BODY_BYTES) {
   assertJsonContentType(request);
   const lengthHeader = request.headers.get("Content-Length");
   if (lengthHeader !== null) {
-    if (!/^\\d+$/.test(lengthHeader) || Number(lengthHeader) > maxBytes) {
+    if (!/^\d+$/.test(lengthHeader) || Number(lengthHeader) > maxBytes) {
       throw new Error("Request body too large");
     }
   }
