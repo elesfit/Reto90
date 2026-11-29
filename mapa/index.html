@@ -278,7 +278,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 .section-intro h1{font-size:32px;margin:0 0 6px}
 .section-intro p{font-size:13px;line-height:1.55;color:var(--soft);max-width:420px;margin:0}
 #v-inicio .hello{padding:19px 20px 18px;background:radial-gradient(ellipse at 90% 0%,rgba(230,69,77,.17),transparent 48%),linear-gradient(145deg,#191919,#0b0b0b 72%);border-color:rgba(230,69,77,.22);box-shadow:0 18px 42px rgba(0,0,0,.22)}
-#v-inicio .hello:after{content:"90";position:absolute;right:12px;top:10px;font-family:Teko;font-size:116px;line-height:.8;color:rgba(255,255,255,.035);pointer-events:none}
+#v-inicio .hello:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 88% 42%,rgba(230,69,77,.12),transparent 44%);pointer-events:none}#v-inicio .hello .hero-art{position:absolute;z-index:0;right:-5px;top:24px;width:178px;height:178px;object-fit:contain;opacity:.94;pointer-events:none;filter:drop-shadow(0 14px 22px rgba(0,0,0,.48))}#v-inicio .hello>:not(.hero-art){position:relative;z-index:1}#v-inicio .hello h1,#v-inicio .hello .st{max-width:72%}#v-inicio .hello .big{max-width:100%}
 #v-inicio .hello h1{font-size:29px;position:relative;z-index:1}
 #v-inicio .hello .st{font-size:12px;margin-top:7px}
 #v-inicio .big{margin-top:18px;align-items:center}
@@ -333,6 +333,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 .shop-entry .btn{flex:none;min-height:42px;padding:0 12px;font-size:10px}
 @media(min-width:700px){.dash-grid{grid-template-columns:repeat(3,1fr)}.dash-action{min-height:150px;align-items:flex-start;flex-direction:column}.dash-action>i{display:none}.dash-action>span:nth-child(2){margin-top:4px}.dash-action .dash-icon{width:46px;height:46px}}
 @media(max-width:380px){.activity-days{gap:4px}.activity-day i{width:29px;height:29px}.dash-action{padding:10px}.dash-action em{font-size:9px}}
+@media(max-width:380px){#v-inicio .hello .hero-art{width:142px;height:142px;right:-8px;top:38px}#v-inicio .hello h1,#v-inicio .hello .st{max-width:68%}}
 
 
 /* 90-day consistency calendar */
@@ -372,6 +373,7 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
   <section class="view on" id="v-inicio">
     <div class="hello">
       <small id="h-when">Reto ELESFIT 90</small>
+      <img class="hero-art" src="../assets/reto90-hero.webp" alt="" aria-hidden="true">
       <h1 id="h-name">Hola</h1>
       <p class="st" id="h-st"></p>
       <div class="big"><div class="tk" id="h-pct">0<span>%</span></div><p>de tu reto completado</p></div>
