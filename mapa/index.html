@@ -704,7 +704,7 @@ function renderPath(c, M){
   const phaseHtml = phases.map(ph => {
     const pct = ph.n===4 ? weekPct(13) : phasePct(ph.n);
     const complete = pct===100;
-    const active = !c.before && c.n>=ph.weeks[0] && c.n<=ph.weeks[ph.weeks.length-1];
+    const active = (c.before && ph.n===1) || (!c.before && c.n>=ph.weeks[0] && c.n<=ph.weeks[ph.weeks.length-1]);
     const rows = ph.weeks.map(n => {
       const p=weekPct(n), cur=(!c.before && c.n===n)||(c.before&&n===1), fut=!c.before&&n>c.n;
       const starsWeek=stars(p);
