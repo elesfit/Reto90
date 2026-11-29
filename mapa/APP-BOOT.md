@@ -6,7 +6,7 @@ Este coordinador es un punto de entrada separado para integrar la aplicación he
 
 ## Orden obligatorio
 
-1. Firebase Auth informa el usuario actual mediante `onAuthStateChanged`.
+1. Firebase Auth informa el usuario y las renovaciones del ID token mediante `onIdTokenChanged`.
 2. El coordinador muestra estado de comprobación y no monta el mapa.
 3. El cliente consulta la autorización de la edición al Worker usando la sesión Firebase vigente.
 4. Se exige una respuesta válida: `authorized: true`, edición identificada y acceso `read-write` o `read-only`.
