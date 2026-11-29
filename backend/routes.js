@@ -30,6 +30,9 @@ function genericFailure(origin, status = 400) {
 function rateLimitUnavailable(origin) {
   return response({ ok: false, error: "Service temporarily unavailable" }, 503, origin);
 }
+function rateLimited(origin) {
+  return response({ ok: false, error: "Too many requests" }, 429, origin);
+}
 
 export async function handleApiRequest(request, env) {
   const origin = request.headers.get("Origin") || "";
@@ -54,7 +57,7 @@ export async function handleApiRequest(request, env) {
         return genericFailure(origin, 400);
       }
       let allowed; try { allowed = await limitRequest(env, "REGISTER_LIMITER", "register", request, body.username); } catch { return rateLimitUnavailable(origin); }
-      if (!allowed) return rateLimitUnavailable(origin);
+      if (!allowed) return rateLimited(origin);
       const result = await registerParticipant(env, {
         username: body.username, email: body.email, password: body.password,
       }, { editionId: EDITION_ID });
@@ -66,7 +69,7 @@ export async function handleApiRequest(request, env) {
         return genericFailure(origin, 401);
       }
       let allowed; try { allowed = await limitRequest(env, "LOGIN_LIMITER", "login", request, body.username); } catch { return rateLimitUnavailable(origin); }
-      if (!allowed) return rateLimitUnavailable(origin);
+      if (!allowed) return rateLimited(origin);
       const result = await loginWithUsername(env, body.username, body.password);
       return response(result, 200, origin);
     }
@@ -74,7 +77,7 @@ export async function handleApiRequest(request, env) {
     if (path === "/auth/recovery") {
       if (!validString(body.username, 3, 24)) return genericFailure(origin, 400);
       let allowed; try { allowed = await limitRequest(env, "RECOVERY_LIMITER", "recovery", request, body.username); } catch { return rateLimitUnavailable(origin); }
-      if (!allowed) return rateLimitUnavailable(origin);
+      if (!allowed) return rateLimited(origin);
       return response(await requestPasswordReset(env, body.username), 200, origin);
     }
 
