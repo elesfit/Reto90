@@ -41,6 +41,11 @@ export function createLegacyPhotoReader({ indexedDB: indexedDBImpl = globalThis.
           throw new Error("La base legacy no contiene el almacén esperado.");
         }
         const tx = db.transaction(STORE, "readonly");
+        const transactionDone = new Promise((resolve, reject) => {
+          tx.oncomplete = resolve;
+          tx.onabort = () => reject(tx.error || new Error("La lectura de IndexedDB fue cancelada."));
+          tx.onerror = () => reject(tx.error || new Error("Falló la transacción de lectura."));
+        });
         const store = tx.objectStore(STORE);
         const keys = await requestResult(store.getAllKeys(undefined, MAX_ENTRIES + 1));
         if (!Array.isArray(keys) || keys.length > MAX_ENTRIES) {
@@ -51,11 +56,7 @@ export function createLegacyPhotoReader({ indexedDB: indexedDBImpl = globalThis.
           key: String(key),
           blob: await requestResult(store.get(key))
         })));
-        await new Promise((resolve, reject) => {
-          tx.oncomplete = resolve;
-          tx.onabort = () => reject(tx.error || new Error("La lectura de IndexedDB fue cancelada."));
-          tx.onerror = () => reject(tx.error || new Error("Falló la transacción de lectura."));
-        });
+        await transactionDone;
         return Object.freeze(entries.map(entry => Object.freeze(entry)));
       } finally {
         db.close();
