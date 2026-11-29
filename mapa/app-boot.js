@@ -83,6 +83,9 @@ export function createProtectedBoot({
 
   function enqueue(user) {
     const ticket = ++generation;
+    // Lock the current UI synchronously on every auth event, before queued work.
+    clearMounted();
+    gate(user ? "checking" : "signed-out");
     serial = serial.then(() => processUser(user, ticket)).catch(() => {
       if (!stopped && ticket === generation) gate("blocked");
     });
