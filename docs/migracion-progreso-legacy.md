@@ -92,3 +92,10 @@ Hasta resolver estos bloqueos, no conectar una importación automática ni despl
 Se añadió `mapa/data/legacy-inspector.js`. Recibe un objeto de estado ya exportado y produce un preview acotado: tamaño, cantidad de semanas/controles/cargas/marcadores de fotos y lista de incidencias por claves desconocidas o estructuras inválidas. Limita la inspección a 512 KiB. Declara explícitamente `identityTrusted: false`, `editionTrusted: false` y `writesPerformed: false`. No lee localStorage/IndexedDB, no abre archivos, no sube datos y no migra nada.
 
 Las pruebas cubren un estado válido, estructuras malformadas, claves desconocidas, no mutación de entrada, entrada circular y límite de tamaño. El siguiente paso sería construir una pantalla de preview/importación explícita alrededor de este inspector, manteniendo identidad y edición como decisiones administrativas separadas.
+
+
+## 8. Inspector de fotografías (implementado, sin importación)
+
+Se añadió `mapa/data/legacy-photo-inspector.js`. Recibe entradas Blob previamente exportadas desde el object store legacy abierto en modo readonly y genera un manifiesto local: clave permitida, tamaño, MIME declarado y detectado, y huella SHA-256. Rechaza claves inesperadas/duplicadas, blobs ausentes, formatos no reconocidos y tamaños fuera de límite; acota cantidad y volumen total. No modifica IndexedDB, no sube archivos, no vincula UID/edición y no selecciona proveedor remoto.
+
+La validación actual reconoce firmas JPEG, PNG y WebP. La decodificación completa de imagen y dimensiones quedan como verificación adicional pendiente antes de cualquier importación. Las pruebas usan blobs ficticios y no acceden a datos reales de participantes.
