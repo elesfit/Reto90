@@ -139,3 +139,10 @@ No desplegar hasta que extracción, boot guard, autorización, sincronización, 
 ## 8. Política de transiciones aislada (implementada, sin endpoints)
 
 Se añadió `backend/lib/admin-policy.js` como módulo puro para planificar aprobación/rechazo de inscripciones y suspensión/reactivación de cuentas. Rechaza estados de origen no permitidos, transiciones repetidas, estados desconocidos y motivos ausentes o fuera de longitud. También expresa la condición conjunta de claim administrativo, UID en allowlist y email verificado. Las funciones no autentican, no escriben Firestore y no exponen rutas; siguen siendo obligatorios autenticación, autorización, transacción/precondición y auditoría en la futura capa de servicio. Pruebas unitarias incluidas en `backend/tests/admin-policy.test.js` y CI.
+
+
+## 9. Esquema de auditoría aislado (implementado, sin persistencia)
+
+Se añadió `backend/lib/admin-audit.js` con un constructor puro de eventos versionados y allowlist estricta. Solo admite acciones administrativas conocidas, resultado, UID actor/destino, edición, transición, código de motivo cerrado, ID de solicitud y timestamp normalizado. Rechaza campos adicionales (incluidos email, notas libres, tokens y metadatos arbitrarios), IDs inválidos y acciones/resultados desconocidos. Los eventos y la transición quedan congelados en memoria. Pruebas unitarias incluidas.
+
+Esto todavía no crea una colección de auditoría, no escribe eventos, no autentica administradores y no ejecuta operaciones administrativas. La futura capa de servicio deberá persistir cada intento/resultado con una estrategia append-only, transacción o precondición de concurrencia, y definir cómo registrar fallos previos a la autorización sin filtrar datos sensibles.
