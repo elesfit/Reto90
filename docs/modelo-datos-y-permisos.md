@@ -63,7 +63,7 @@ Progreso del participante dentro de una edición:
 - Fechas de creación y actualización.
 - Cualquier dato adicional debe documentarse antes de incorporarlo.
 
-El participante solo puede leer su progreso si su cuenta está activa y la inscripción de esa edición está aprobada. Puede escribir mientras la edición está activa. En ediciones finalizadas conserva lectura histórica, pero no escritura ordinaria. El administrador puede consultar para soporte según permisos.
+El participante solo puede leer su progreso si su cuenta está activa, la inscripción de esa edición está aprobada y la edición está dentro de su ventana activa o finalizada (lectura histórica). En ediciones upcoming no recibe progreso. Puede escribir únicamente durante la ventana temporal de una edición active. En ediciones finalizadas conserva lectura histórica, pero no escritura ordinaria. El administrador puede consultar para soporte según permisos.
 
 ## Estados independientes
 
