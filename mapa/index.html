@@ -202,6 +202,14 @@ html[data-theme="light"] body:after{opacity:.04}
 .node.goal .in b{background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent}
 .node.goal.on .in b{color:#1a1405;background:none;-webkit-text-fill-color:#1a1405}
 .node.goal{box-shadow:0 0 0 2px rgba(212,175,55,.5),0 0 40px -6px rgba(212,175,55,.6)}
+
+.med .m.mimg{border:0!important;background:none!important;box-shadow:none!important;width:70px;height:70px}
+.med .m.mimg:after{display:none}
+.med .m.mimg img{width:100%;height:100%;object-fit:cover;border-radius:50%;mix-blend-mode:lighten;filter:grayscale(1) brightness(.4);transition:filter .5s}
+.med.on .m.mimg img{filter:none}
+.med .m.mimg em{position:absolute;right:-4px;bottom:0;font-style:normal;font-family:Teko;font-size:17px;line-height:1;background:var(--card2);color:var(--soft);border-radius:12px;padding:3px 7px 1px;border:1px solid var(--ln)}
+.med.on .m.mimg em{background:var(--goldg);color:#1a1405;border:0}
+.med .m.mimg .lk{position:absolute;inset:0;margin:auto;width:26px;height:26px;background:url(../assets/v/ic/candado.webp) center/contain no-repeat;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
 </style>
 </head>
 <body>
@@ -243,7 +251,7 @@ html[data-theme="light"] body:after{opacity:.04}
 
   <!-- COMPRAS -->
   <section class="view" id="v-compras">
-    <div class="sh" style="margin-top:6px"><h2>Lista de <em>compras</em></h2><button class="ex" id="shop-reset" style="color:var(--r);font-size:12px;font-weight:600">Desmarcar todo</button></div>
+    <div class="sh" style="margin-top:6px"><h2><img src="../assets/v/ic/carrito.webp" alt="" style="width:34px;height:34px;vertical-align:-8px;margin-right:4px">Lista de <em>compras</em></h2><button class="ex" id="shop-reset" style="color:var(--r);font-size:12px;font-weight:600">Desmarcar todo</button></div>
     <p class="small" style="margin-top:0">La base para una semana. Tildá lo que ya tenés en el carrito.</p>
     <div class="shop" id="shop"></div>
   </section>
@@ -394,7 +402,8 @@ function renderHome(){
   requestAnimationFrame(() => { $("#h-bar").style.width = tp + "%"; $("#ptop").style.width = tp + "%"; [1,2,3].forEach(p => { const v = phasePct(p); $("#p"+p).style.width = v + "%"; $("#p"+p+"t").textContent = v + "%"; }); });
   $("#go-week span").textContent = c.before ? "Ver mi semana 1" : "Abrir mi semana " + c.n;
   const M = medals();
-  $("#meds").innerHTML = M.map(m => `<div class="med ${m.on?"on":""}"><div class="m">${m.k}</div>${m.t}</div>`).join("");
+  const MI={S1:"medalla-bronce",F1:"medalla-plata",F2:"medalla-oro","90":"trofeo"};
+  $("#meds").innerHTML = M.map(m => `<div class="med ${m.on?"on":""}"><div class="m mimg"><img src="../assets/v/${MI[m.k]}.webp" alt=""><em>${m.k}</em>${m.on?"":"<i class=\"lk\"></i>"}</div>${m.t}</div>`).join("");
   $("#med-c").textContent = M.filter(m=>m.on).length + " de 4";
   $("#bk-alert").hidden = !(tp > 0 && Date.now() - (S.bk||0) > 7*864e5);
   renderPath(c, M);
