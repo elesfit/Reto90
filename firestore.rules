@@ -32,13 +32,10 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/editions/$(editionId)).data.status == 'active';
     }
 
-    // Public catalogue: visitors can see available editions before enrolling.
-    // Only trusted backend/admin operations may create or modify editions.
     match /editions/{editionId} {
       allow read: if true;
       allow create, update, delete: if isAdmin();
 
-      // Participant progress is isolated by edition and UID.
       match /participants/{uid}/progress/{progressId} {
         allow read: if isAdmin() || hasEditionAccess(uid, editionId);
         allow create, update, delete: if isAdmin()
@@ -46,25 +43,28 @@ service cloud.firestore {
       }
     }
 
-    // Private account record. Clients cannot change roles, status or identity fields.
+    // Safe participant profile: never store email or authentication secrets here.
     match /participants/{uid} {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
       allow create, update, delete: if isAdmin();
     }
 
-    // Username-to-UID lookup is server-only. Never expose the username index.
+    // Email and private account metadata are backend-only.
+    match /privateAccounts/{uid} {
+      allow read, write: if false;
+    }
+
+    // Username-to-UID lookup is backend-only.
     match /usernames/{usernameLower} {
       allow read, write: if false;
     }
 
-    // Enrollment and payment approval are controlled by trusted backend/admin.
     match /enrollments/{enrollmentId} {
       allow read: if isAdmin()
         || (signedIn() && resource.data.uid == request.auth.uid);
       allow create, update, delete: if isAdmin();
     }
 
-    // Default deny for every collection/path not explicitly allowed above.
     match /{document=**} {
       allow read, write: if false;
     }
