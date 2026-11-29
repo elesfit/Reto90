@@ -109,6 +109,23 @@ test("password recovery returns the same public response for unknown usernames",
   assert.deepEqual(result, { ok: true, message: "If the account exists, recovery instructions will be sent." });
 });
 
+test("password recovery sends reset only to the private email and never returns it", async () => {
+  let resetEmail = null;
+  const result = await requestPasswordReset(env, "test.user", {
+    dependencies: baseDeps({
+      getPrivateDocument: async (_env, path) => {
+        if (path === "usernames/test.user") return doc({ uid: "uid-1" });
+        if (path === "privateAccounts/uid-1") return doc({ email: "private@example.com" });
+        return null;
+      },
+      sendPasswordReset: async (_key, email) => { resetEmail = email; return { ok: true }; },
+    }),
+  });
+  assert.equal(resetEmail, "private@example.com");
+  assert.equal(JSON.stringify(result).includes("private@example.com"), false);
+  assert.deepEqual(result, { ok: true, message: "If the account exists, recovery instructions will be sent." });
+});
+
 test("edition authorization denies invalid identity and pending enrollment", async () => {
   const invalid = await authorizeParticipantEdition(env, "token", "ELESFIT_90", {
     dependencies: baseDeps({ verifyFirebaseIdToken: async () => ({ ok: false }) }),
