@@ -38,7 +38,7 @@ async function seed({ accountStatus = "active", enrollmentStatus = "approved", e
 }
 
 function participantDb(uid = "user-1") {
-  return testEnv.authenticatedContext(uid, { email: `${uid}@example.test` }).firestore();
+  return testEnv.authenticatedContext(uid, { email: `${uid}@example.test`, email_verified: true }).firestore();
 }
 
 test("approved active participant can read and write only their own progress in the active window", async () => {
@@ -98,4 +98,14 @@ test("participant cannot edit account or enrollment approval state", async () =>
   await assertFails(setDoc(doc(db, `enrollments/${EDITION}_user-1`), {
     uid: "user-1", editionId: EDITION, status: "approved",
   }));
+});
+
+test("unverified email cannot read or write progress even after approval", async () => {
+  await seed();
+  const db = testEnv.authenticatedContext("user-1", {
+    email: "user-1@example.test", email_verified: false,
+  }).firestore();
+  const progress = doc(db, `editions/${EDITION}/participants/user-1/progress/day-1`);
+  await assertFails(getDoc(progress));
+  await assertFails(setDoc(progress, { completed: true }));
 });
