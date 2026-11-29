@@ -49,6 +49,8 @@ test("progress validation rejects unknown fields, oversized notes and invalid da
   assert.throws(() => validateProgress({ day: 0 }), /día/i);
   assert.throws(() => validateProgress({ admin: true }), /campos no permitidos/);
   assert.throws(() => validateProgress({ notes: "x".repeat(2001) }), /notas/);
+  assert.throws(() => validateProgress({ loads: { weight: Number.POSITIVE_INFINITY } }), /número/);
+  assert.throws(() => validateProgress({ sessions: { nested: { deeper: { too: { far: { down: { value: true } } } } } }), /niveles/);
 });
 
 test("list only accepts bounded, safe progress IDs", async () => {
