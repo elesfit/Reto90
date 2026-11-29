@@ -53,9 +53,8 @@ export async function handleApiRequest(request, env) {
           !validString(body.password, 8, 128) || !USERNAME_RE.test(body.username.toLowerCase())) {
         return genericFailure(origin, 400);
       }
-      if (!await limitRequest(env, "REGISTER_LIMITER", "register", request, body.username)) {
-        return rateLimitUnavailable(origin);
-      }
+      let allowed; try { allowed = await limitRequest(env, "REGISTER_LIMITER", "register", request, body.username); } catch { return rateLimitUnavailable(origin); }
+      if (!allowed) return rateLimitUnavailable(origin);
       const result = await registerParticipant(env, {
         username: body.username, email: body.email, password: body.password,
       }, { editionId: EDITION_ID });
@@ -66,18 +65,16 @@ export async function handleApiRequest(request, env) {
       if (!validString(body.username, 3, 24) || !validString(body.password, 1, 128)) {
         return genericFailure(origin, 401);
       }
-      if (!await limitRequest(env, "LOGIN_LIMITER", "login", request, body.username)) {
-        return rateLimitUnavailable(origin);
-      }
+      let allowed; try { allowed = await limitRequest(env, "LOGIN_LIMITER", "login", request, body.username); } catch { return rateLimitUnavailable(origin); }
+      if (!allowed) return rateLimitUnavailable(origin);
       const result = await loginWithUsername(env, body.username, body.password);
       return response(result, 200, origin);
     }
 
     if (path === "/auth/recovery") {
       if (!validString(body.username, 3, 24)) return genericFailure(origin, 400);
-      if (!await limitRequest(env, "RECOVERY_LIMITER", "recovery", request, body.username)) {
-        return rateLimitUnavailable(origin);
-      }
+      let allowed; try { allowed = await limitRequest(env, "RECOVERY_LIMITER", "recovery", request, body.username); } catch { return rateLimitUnavailable(origin); }
+      if (!allowed) return rateLimitUnavailable(origin);
       return response(await requestPasswordReset(env, body.username), 200, origin);
     }
 
