@@ -8,7 +8,6 @@ import fs from "node:fs";
 
 const PROJECT_ID = "demo-elesfit-90";
 const EDITION = "ELESFIT_90";
-const NOW = Timestamp.fromDate(new Date("2027-02-01T12:00:00.000Z"));
 let testEnv;
 
 before(async () => {
@@ -23,7 +22,7 @@ after(async () => {
 });
 
 async function seed({ accountStatus = "active", enrollmentStatus = "approved", editionStatus = "active",
-  startAt = "2027-01-04T03:00:00.000Z", endAt = "2027-04-04T03:00:00.000Z" } = {}) {
+  startAt = "2026-11-01T03:00:00.000Z", endAt = "2027-04-04T03:00:00.000Z" } = {}) {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
     await setDoc(doc(db, "participants/user-1"), { accountStatus });
@@ -68,7 +67,7 @@ test("upcoming and out-of-window editions deny progress access", async () => {
   await seed({ startAt: "2027-02-02T00:00:00.000Z" });
   await assertFails(getDoc(doc(participantDb(), `editions/${EDITION}/participants/user-1/progress/day-1`)));
   await testEnv.clearFirestore();
-  await seed({ endAt: "2027-02-01T11:59:59.000Z" });
+  await seed({ endAt: "2026-11-29T00:00:00.000Z" });
   await assertFails(getDoc(doc(participantDb(), `editions/${EDITION}/participants/user-1/progress/day-1`)));
 });
 
