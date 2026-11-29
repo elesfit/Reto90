@@ -1,0 +1,58 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createProgressRepository, validateProgress } from "../data/progress-repository.js";
+
+function harness({ access = "read-write", authorized = true, uid = "uid-1" } = {}) {
+  const calls = [];
+  const auth = { currentUser: { uid } };
+  const firestore = {};
+  const sdk = {
+    doc: (...path) => ({ path }),
+    getDoc: async ref => { calls.push(["get", ref.path]); return { exists: () => false, data: () => null }; },
+    setDoc: async (ref, data, options) => calls.push(["set", ref.path, data, options]),
+    deleteDoc: async ref => calls.push(["delete", ref.path]),
+    serverTimestamp: () => "SERVER_TIMESTAMP",
+  };
+  const repository = createProgressRepository({
+    auth, firestore, sdk,
+    authorization: { authorized, editionId: "ELESFIT_90", access },
+  });
+  return { repository, calls };
+}
+
+test("progress document path is derived from authenticated UID and authorized edition", async () => {
+  const { repository, calls } = harness();
+  await repository.save("day-01", { day: 1, completed: true, notes: "ok" });
+  assert.deepEqual(calls[0][1], ["editions", "ELESFIT_90", "participants", "uid-1", "progress", "day-01"]);
+  assert.equal(calls[0][2].updatedAt, "SERVER_TIMESTAMP");
+});
+
+test("read-only historic enrollment cannot save or delete", async () => {
+  const { repository, calls } = harness({ access: "read-only" });
+  await assert.rejects(repository.save("day-01", { day: 1 }), /solo lectura/);
+  await assert.rejects(repository.remove("day-01"), /solo lectura/);
+  assert.equal(calls.length, 0);
+});
+
+test("unapproved authorization and missing session fail closed", async () => {
+  const denied = harness({ authorized: false });
+  await assert.rejects(denied.repository.get("day-01"), /autorizado/);
+  const signedOut = harness();
+  signedOut.repository && (signedOut.repository); 
+  const auth = { currentUser: null };
+  const sdk = { doc: (...path) => path, getDoc: async () => ({ exists: () => false }), setDoc: async () => {}, deleteDoc: async () => {}, serverTimestamp: () => 1 };
+  const repo = createProgressRepository({ auth, firestore: {}, sdk, authorization: { authorized: true, editionId: "ELESFIT_90", access: "read-write" } });
+  await assert.rejects(repo.get("day-01"), /iniciar sesión/);
+});
+
+test("progress validation rejects unknown fields, oversized notes and invalid day", () => {
+  assert.throws(() => validateProgress({ day: 0 }), /Día/);
+  assert.throws(() => validateProgress({ admin: true }), /campos no permitidos/);
+  assert.throws(() => validateProgress({ notes: "x".repeat(2001) }), /notas/);
+});
+
+test("list only accepts bounded, safe progress IDs", async () => {
+  const { repository } = harness();
+  await assert.rejects(repository.list(["../private"]), /consulta/);
+  await assert.rejects(repository.list(Array(91).fill("day-01")), /consulta/);
+});
