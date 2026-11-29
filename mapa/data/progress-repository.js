@@ -18,6 +18,30 @@ function assertIdentity(uid, editionId) {
   }
 }
 
+function validateNested(value, depth = 0) {
+  if (depth > 5) throw new Error("El progreso tiene demasiados niveles.");
+  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new Error("El progreso contiene un número no válido.");
+    return value;
+  }
+  if (Array.isArray(value)) {
+    if (value.length > 100) throw new Error("El progreso contiene demasiados elementos.");
+    return value.map(item => validateNested(item, depth + 1));
+  }
+  if (!value || typeof value !== "object" || Object.getPrototypeOf(value) !== Object.prototype) {
+    throw new Error("El progreso contiene datos no válidos.");
+  }
+  const clean = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (!key || ["__proto__", "prototype", "constructor"].includes(key) || key.length > 64) {
+      throw new Error("El progreso contiene una propiedad no permitida.");
+    }
+    clean[key] = validateNested(item, depth + 1);
+  }
+  return clean;
+}
+
 function validateProgress(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("El progreso no tiene un formato válido.");
@@ -26,7 +50,7 @@ function validateProgress(value) {
   if (!keys.length || keys.some(key => !ALLOWED_FIELDS.has(key))) {
     throw new Error("El progreso contiene campos no permitidos.");
   }
-  const payload = { ...value };
+  const payload = validateNested(value);
   delete payload.updatedAt;
   if (payload.day !== undefined &&
       (!Number.isInteger(payload.day) || payload.day < 1 || payload.day > 90)) {
@@ -66,17 +90,18 @@ export function createProgressRepository({
   sdk,
 } = {}) {
   const { doc, getDoc, setDoc, deleteDoc, serverTimestamp } = sdk || {};
+  const accessGrant = authorization && Object.freeze({ ...authorization });
   if (!auth || !firestore || [doc, getDoc, setDoc, deleteDoc, serverTimestamp].some(fn => typeof fn !== "function")) {
     throw new Error("La integración de Firestore no está inicializada.");
   }
 
   function currentPath(progressId) {
     const user = auth.currentUser;
-    const editionId = authorization?.editionId;
+    const editionId = accessGrant?.editionId;
     if (!user || !user.uid) throw new Error("Necesitás iniciar sesión.");
     assertIdentity(user.uid, editionId);
-    if (authorization.authorized !== true ||
-        !["read-write", "read-only"].includes(authorization.access)) {
+    if (accessGrant.authorized !== true ||
+        !["read-write", "read-only"].includes(accessGrant.access)) {
       throw new Error("No tenés acceso autorizado a esta edición.");
     }
     if (typeof progressId !== "string" || !SAFE_ID.test(progressId)) {
@@ -105,7 +130,7 @@ export function createProgressRepository({
 
     async save(progressId, value) {
       const reference = currentPath(progressId);
-      if (authorization.access !== "read-write") {
+      if (accessGrant.access !== "read-write") {
         throw new Error("Esta edición está disponible en modo de solo lectura.");
       }
       const data = validateProgress(value);
