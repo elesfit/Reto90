@@ -14,7 +14,7 @@ function baseDeps(overrides = {}) {
     deletePrivateDocument: async () => ({ deleted: true }),
     firestoreFields: (v) => v,
     getPrivateDocument: async () => null,
-    signInWithEmailAndPassword: async () => ({ ok: true }),
+    signInWithEmailAndPassword: async () => ({ ok: true, data: { localId: "uid-1" } }),
     sendPasswordReset: async () => ({ ok: true }),
     createFirebaseCustomToken: async () => "custom-token",
     verifyFirebaseIdToken: async () => ({ ok: true, uid: "uid-1" }),
@@ -82,7 +82,7 @@ test("login resolves username privately and returns only a custom token", async 
       if (path === "participants/uid-1") return doc({ accountStatus: "active" });
       return null;
     },
-    signInWithEmailAndPassword: async (_key, email) => { signInEmail = email; return { ok: true }; },
+    signInWithEmailAndPassword: async (_key, email) => { signInEmail = email; return { ok: true, data: { localId: "uid-1" } }; },
   });
   const result = await loginWithUsername(env, "Test.User", "password123", { dependencies: deps });
   assert.deepEqual(result, { ok: true, customToken: "custom-token" });
@@ -137,4 +137,16 @@ test("edition authorization permits approved active participants but only writes
   });
   assert.deepEqual(await authorizeParticipantEdition(env, "token", "ELESFIT_90", { dependencies }), { ok: true, uid: "uid-1" });
   assert.deepEqual(await authorizeParticipantEdition(env, "token", "ELESFIT_90", { write: true, dependencies }), { ok: true, uid: "uid-1" });
+});
+
+test("login rejects a valid password if Firebase identity differs from username index UID", async () => {
+  const deps = baseDeps({
+    getPrivateDocument: async (_env, path) => {
+      if (path === "usernames/test.user") return doc({ uid: "uid-index" });
+      if (path === "privateAccounts/uid-index") return doc({ email: "private@example.com" });
+      return doc({ accountStatus: "active" });
+    },
+    signInWithEmailAndPassword: async () => ({ ok: true, data: { localId: "uid-authenticated" } }),
+  });
+  await assert.rejects(loginWithUsername(env, "test.user", "password123", { dependencies: deps }), /Invalid username or password/);
 });
