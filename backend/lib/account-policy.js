@@ -30,13 +30,13 @@ export function validateRegistrationInput(input) {
 }
 
 export function canAccessEdition({ account, enrollment, edition, now = Date.now() }) {
-  if (!account || account.status !== "active") return false;
+  if (!account || account.accountStatus !== "active") return false;
   if (!enrollment || enrollment.status !== "approved") return false;
   if (!edition || typeof edition.status !== "string") return false;
   if (edition.status === "finished") return true; // historical, read-only policy
   if (edition.status !== "active") return false;
-  const startsAt = Date.parse(edition.startsAt);
-  const endsAt = Date.parse(edition.endsAt);
+  const startsAt = Date.parse(edition.startAt);
+  const endsAt = Date.parse(edition.endAt);
   if (!Number.isFinite(startsAt) || !Number.isFinite(endsAt) || endsAt <= startsAt) return false;
   return now >= startsAt && now < endsAt;
 }
