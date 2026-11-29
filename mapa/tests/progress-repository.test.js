@@ -68,3 +68,21 @@ test("list only accepts bounded, safe progress IDs", async () => {
   await assert.rejects(repository.list(["../private"]), /consulta/);
   await assert.rejects(repository.list(Array(91).fill("day-01")), /consulta/);
 });
+
+
+test("delete permission uses the immutable authorization snapshot", async () => {
+  const authorization = { authorized: true, editionId: "ELESFIT_90", access: "read-only" };
+  const auth = { currentUser: { uid: "uid-1" } };
+  const calls = [];
+  const sdk = {
+    doc: (...path) => ({ path }),
+    getDoc: async () => ({ exists: () => false }),
+    setDoc: async () => {},
+    deleteDoc: async ref => calls.push(ref.path),
+    serverTimestamp: () => 1,
+  };
+  const repo = createProgressRepository({ auth, firestore: {}, sdk, authorization });
+  authorization.access = "read-write";
+  await assert.rejects(repo.remove("day-01"), /solo lectura/);
+  assert.equal(calls.length, 0);
+});
