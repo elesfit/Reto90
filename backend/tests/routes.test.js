@@ -1,0 +1,68 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { handleApiRequest } from "../routes.js";
+
+const origin = "https://elesfit.com.ar";
+function post(path, body = {}, headers = {}) {
+  return new Request(`https://api.elesfit.com.ar${path}`, {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+}
+
+test("unknown paths and non-POST methods are not exposed", async () => {
+  const missing = await handleApiRequest(post("/admin/approve"), {});
+  assert.equal(missing.status, 404);
+  const get = await handleApiRequest(new Request("https://api.elesfit.com.ar/auth/login", {
+    method: "GET", headers: { Origin: origin },
+  }), {});
+  assert.equal(get.status, 404);
+});
+
+test("requests from untrusted origins are rejected", async () => {
+  const req = new Request("https://api.elesfit.com.ar/auth/login", {
+    method: "POST", headers: { Origin: "https://evil.example", "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "abc", password: "password123" }),
+  });
+  assert.equal((await handleApiRequest(req, {})).status, 403);
+});
+
+test("registration fails closed if shared rate limiting is not configured", async () => {
+  const result = await handleApiRequest(post("/auth/register", {
+    username: "test.user", email: "test@example.com", password: "password123",
+  }), { FIREBASE_WEB_API_KEY: "test" });
+  assert.equal(result.status, 503);
+  assert.deepEqual(await result.json(), { ok: false, error: "Service temporarily unavailable" });
+});
+
+test("login and recovery fail closed without their rate-limit bindings", async () => {
+  const login = await handleApiRequest(post("/auth/login", {
+    username: "test.user", password: "password123",
+  }), { FIREBASE_WEB_API_KEY: "test" });
+  const recovery = await handleApiRequest(post("/auth/recovery", { username: "test.user" }), {
+    FIREBASE_WEB_API_KEY: "test",
+  });
+  assert.equal(login.status, 503);
+  assert.equal(recovery.status, 503);
+});
+
+test("edition authorization requires a Firebase bearer token", async () => {
+  const result = await handleApiRequest(post("/edition/authorize", {}), {});
+  assert.equal(result.status, 401);
+  assert.deepEqual(await result.json(), { ok: false, authorized: false });
+});
+
+test("preflight permits only the configured site and POST", async () => {
+  const req = new Request("https://api.elesfit.com.ar/auth/login", {
+    method: "OPTIONS",
+    headers: {
+      Origin: origin,
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "content-type, authorization",
+    },
+  });
+  const result = await handleApiRequest(req, {});
+  assert.equal(result.status, 204);
+  assert.equal(result.headers.get("Access-Control-Allow-Origin"), origin);
+});
