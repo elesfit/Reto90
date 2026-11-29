@@ -75,7 +75,7 @@ export async function registerParticipant(env, input, { editionId }) {
       uid, editionId: safeEditionId, status: "pending", createdAt: new Date(),
     }));
     created.push(enrollmentPath);
-    return { ok: true, uid, enrollmentStatus: "pending" };
+    return { ok: true, enrollmentStatus: "pending" };
   } catch {
     // Best effort, reverse order. Auth delete is attempted even if a Firestore
     // cleanup fails; no response includes email, UID, or provider error detail.
