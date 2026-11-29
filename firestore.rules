@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+
+    function participantIsActive(uid) {
+      return exists(/databases/$(database)/documents/participants/$(uid))
+        && get(/databases/$(database)/documents/participants/$(uid)).data.accountStatus == 'active';
+    }
+
+    function enrollmentIsApproved(uid, editionId) {
+      return exists(/databases/$(database)/documents/enrollments/$(editionId + '_' + uid))
+        && get(/databases/$(database)/documents/enrollments/$(editionId + '_' + uid)).data.status == 'approved';
+    }
+
+    function hasEditionAccess(uid, editionId) {
+      return signedIn()
+        && request.auth.uid == uid
+        && participantIsActive(uid)
+        && enrollmentIsApproved(uid, editionId);
+    }
+
+    function editionIsActive(editionId) {
+      return exists(/databases/$(database)/documents/editions/$(editionId))
+        && get(/databases/$(database)/documents/editions/$(editionId)).data.status == 'active';
+    }
+
+    // Public catalogue: visitors can see available editions before enrolling.
+    // Only trusted backend/admin operations may create or modify editions.
+    match /editions/{editionId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+
+      // Participant progress is isolated by edition and UID.
+      match /participants/{uid}/progress/{progressId} {
+        allow read: if isAdmin() || hasEditionAccess(uid, editionId);
+        allow create, update, delete: if isAdmin()
+          || (hasEditionAccess(uid, editionId) && editionIsActive(editionId));
+      }
+    }
+
+    // Private account record. Clients cannot change roles, status or identity fields.
+    match /participants/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Username-to-UID lookup is server-only. Never expose the username index.
+    match /usernames/{usernameLower} {
+      allow read, write: if false;
+    }
+
+    // Enrollment and payment approval are controlled by trusted backend/admin.
+    match /enrollments/{enrollmentId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Default deny for every collection/path not explicitly allowed above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
