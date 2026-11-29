@@ -135,3 +135,7 @@ No implementar un endpoint genérico que acepte paths Firestore o campos arbitra
 ## 7. Condición de publicación
 
 No desplegar hasta que extracción, boot guard, autorización, sincronización, migración, fotos, service worker, panel admin y reglas hayan pasado pruebas end-to-end con identidades ficticias. El Worker desplegado y el sitio de producción permanecen sin cambios durante este trabajo.
+
+## 8. Política de transiciones aislada (implementada, sin endpoints)
+
+Se añadió `backend/lib/admin-policy.js` como módulo puro para planificar aprobación/rechazo de inscripciones y suspensión/reactivación de cuentas. Rechaza estados de origen no permitidos, transiciones repetidas, estados desconocidos y motivos ausentes o fuera de longitud. También expresa la condición conjunta de claim administrativo, UID en allowlist y email verificado. Las funciones no autentican, no escriben Firestore y no exponen rutas; siguen siendo obligatorios autenticación, autorización, transacción/precondición y auditoría en la futura capa de servicio. Pruebas unitarias incluidas en `backend/tests/admin-policy.test.js` y CI.
