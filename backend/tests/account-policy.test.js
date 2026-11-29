@@ -47,7 +47,7 @@ test("finished editions remain readable but never writable", () => {
 });
 
 test("malformed edition windows fail closed", () => {
-  const broken = { status: "active", startsAt: "invalid", endsAt: "also-invalid" };
+  const broken = { status: "active", startAt: "invalid", endAt: "also-invalid" };
   assert.equal(canAccessEdition({ account, enrollment: approved, edition: broken }), false);
   assert.equal(canWriteEdition({ account, enrollment: approved, edition: broken }), false);
 });
