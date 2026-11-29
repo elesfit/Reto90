@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "test:rules": "firebase emulators:exec --config ../firebase.json --only firestore --project demo-elesfit-90 \"node --test tests/firestore-rules.test.js\""
   },
   "engines": {
     "node": ">=20"
