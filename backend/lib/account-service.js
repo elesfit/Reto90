@@ -4,7 +4,7 @@
  */
 import { normalizeUsername, validateRegistrationInput, canAccessEdition, canWriteEdition } from "./account-policy.js";
 import {
-  createAuthUser, signInWithEmailAndPassword, sendPasswordReset, deleteAuthUser, verifyFirebaseIdToken,
+  createAuthUser, signInWithEmailAndPassword, sendPasswordReset, sendEmailVerification, deleteAuthUser, verifyFirebaseIdToken,
 } from "./firebase-auth-rest.js";
 import {
   getPrivateDocument, createPrivateDocument, deletePrivateDocument, firestoreFields,
@@ -22,7 +22,7 @@ function assertEditionId(value) {
   return value;
 }
 const defaultDependencies = {
-  createAuthUser, signInWithEmailAndPassword, sendPasswordReset, deleteAuthUser, verifyFirebaseIdToken,
+  createAuthUser, signInWithEmailAndPassword, sendPasswordReset, sendEmailVerification, deleteAuthUser, verifyFirebaseIdToken,
   getPrivateDocument, createPrivateDocument, deletePrivateDocument, firestoreFields,
   createFirebaseCustomToken,
 };
@@ -55,6 +55,12 @@ export async function registerParticipant(env, input, { editionId, dependencies 
     if (typeof idToken === "string" && idToken) {
       try { await deps.deleteAuthUser(apiKey, idToken); } catch { /* manual reconciliation may be required */ }
     }
+    throw new Error("Registration could not be completed");
+  }
+
+  const verification = await deps.sendEmailVerification(apiKey, idToken);
+  if (!verification?.ok) {
+    try { await deps.deleteAuthUser(apiKey, idToken); } catch { /* reconciliation required */ }
     throw new Error("Registration could not be completed");
   }
 
@@ -117,7 +123,9 @@ export async function loginWithUsername(env, usernameInput, password, { dependen
   const email = stringField(privateAccount, "email");
   if (!email) throw new Error("Invalid username or password");
   const signedIn = await deps.signInWithEmailAndPassword(apiKey, email, password);
-  if (!signedIn.ok || signedIn.data?.localId !== uid) throw new Error("Invalid username or password");
+  if (!signedIn.ok || signedIn.data?.localId !== uid || signedIn.data?.emailVerified !== true) {
+    throw new Error("Invalid username or password");
+  }
   const participant = await deps.getPrivateDocument(env, `participants/${uid}`);
   if (stringField(participant, "accountStatus") !== "active") {
     throw new Error("Invalid username or password");
