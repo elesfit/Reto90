@@ -45,6 +45,9 @@ export async function registerParticipant(env, input, { editionId }) {
   const uid = auth.data?.localId;
   const idToken = auth.data?.idToken;
   if (typeof uid !== "string" || !uid || typeof idToken !== "string" || !idToken) {
+    if (typeof idToken === "string" && idToken) {
+      try { await deleteAuthUser(apiKey, idToken); } catch { /* manual reconciliation may be required */ }
+    }
     throw new Error("Registration could not be completed");
   }
 
