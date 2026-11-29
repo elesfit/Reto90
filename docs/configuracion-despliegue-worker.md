@@ -88,4 +88,4 @@ No existe aún un procedimiento de emisión de claims administrativos. No asigna
 
 ## Condición de seguridad actual
 
-Si falta cualquiera de los bindings de rate limit, registro/login/recuperación responden 503 y no continúan. Si faltan los secretos o la cuenta de servicio, las operaciones internas fallan cerradas. El Worker desplegado no cambia por commits en esta rama mientras no se configure una integración de despliegue.
+Si falta cualquiera de los bindings de rate limit, o el binding falla, registro/login/recuperación responden 503 y no continúan. Si un límite configurado rechaza la solicitud, la API responde 429. Si faltan los secretos o la cuenta de servicio, las operaciones internas fallan cerradas. El Worker desplegado no cambia por commits en esta rama mientras no se configure una integración de despliegue.
