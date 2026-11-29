@@ -354,6 +354,65 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 .cal-legend i{width:8px;height:8px;border-radius:3px;background:#303030}
 .cal-legend i.complete{background:var(--r)}.cal-legend i.partial{background:rgba(230,69,77,.25);border:1px solid var(--r)}
 
+
+/* ===== Recorrido minimalista ELESFIT ===== */
+#v-mapa .path{margin-top:8px;display:grid;gap:14px}
+#v-mapa .route-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px;border:1px solid var(--ln);border-radius:18px;background:linear-gradient(135deg,rgba(230,69,77,.12),var(--card) 62%)}
+#v-mapa .route-summary>div:first-child{display:grid;gap:2px}
+#v-mapa .route-summary small{font-size:9px;letter-spacing:.14em;color:var(--soft);font-weight:600}
+#v-mapa .route-summary b{font-family:Teko;font-size:48px;line-height:.9;color:var(--r)}
+#v-mapa .route-summary b em{font-family:Poppins;font-size:16px;font-style:normal}
+#v-mapa .route-summary span{font-size:10px;color:var(--soft)}
+#v-mapa .route-summary-stars{display:flex;gap:3px}
+#v-mapa .route-stars{display:flex;gap:2px;white-space:nowrap}
+#v-mapa .route-star{font-style:normal;font-size:14px;color:#8C8C8C;opacity:.38}
+#v-mapa .route-star.earned{color:var(--r);opacity:1;text-shadow:0 0 9px rgba(230,69,77,.32)}
+#v-mapa .route-phase{position:relative;padding:16px 14px 12px 16px;background:var(--card);border:1px solid var(--ln);border-radius:18px;overflow:hidden}
+#v-mapa .route-phase.active{border-color:rgba(230,69,77,.55);box-shadow:0 0 0 1px rgba(230,69,77,.08),0 10px 28px -22px rgba(230,69,77,.45)}
+#v-mapa .route-phase.active:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--r);box-shadow:0 0 16px rgba(230,69,77,.55)}
+#v-mapa .route-phase-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#v-mapa .route-phase-head small{font-size:9px;letter-spacing:.16em;color:var(--r);font-weight:700}
+#v-mapa .route-phase-head h3{font-size:20px;margin:3px 0}
+#v-mapa .route-phase-head p{font-size:10px;color:var(--soft)}
+#v-mapa .route-phase-score{text-align:right;flex:none;display:grid;gap:4px}
+#v-mapa .route-phase-score>b{font-family:Teko;font-size:30px;line-height:.9;color:var(--fg)}
+#v-mapa .route-phase-score .route-star{font-size:11px}
+#v-mapa .route-phase-bar{height:4px;border-radius:5px;background:var(--ln);margin:13px 0 8px;overflow:hidden}
+#v-mapa .route-phase-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--rd),var(--r));border-radius:5px}
+#v-mapa .route-weeks{display:grid}
+#v-mapa .route-week{width:100%;min-height:65px;display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 0;text-align:left;border-bottom:1px solid var(--ln);position:relative}
+#v-mapa .route-week:last-child{border-bottom:0}
+#v-mapa .route-marker{width:34px;height:34px;border-radius:50%;border:1px solid rgba(140,140,140,.45);display:grid;place-items:center;position:relative;color:var(--soft);background:var(--bg);font-family:Teko;font-size:21px;line-height:1}
+#v-mapa .route-marker i{display:none;position:absolute;right:-4px;top:-4px;width:14px;height:14px;border-radius:50%;background:var(--r);color:#fff;font:9px Poppins;place-items:center;font-style:normal}
+#v-mapa .route-week.done .route-marker{border-color:var(--r);background:var(--r);color:#fff;box-shadow:0 0 14px rgba(230,69,77,.18)}
+#v-mapa .route-week.done .route-marker i{display:grid}
+#v-mapa .route-week.current .route-marker{border:1.5px solid var(--r);color:var(--r);box-shadow:0 0 0 4px rgba(230,69,77,.1),0 0 18px rgba(230,69,77,.2)}
+#v-mapa .route-week.current .route-marker i{display:grid;right:-5px;top:-5px;box-shadow:0 0 10px rgba(230,69,77,.55)}
+#v-mapa .route-week.future .route-marker{opacity:.48}
+#v-mapa .route-week-info{display:grid;gap:3px;min-width:0}
+#v-mapa .route-week-title{display:flex;align-items:center;gap:7px}
+#v-mapa .route-week-title>b{font-size:12px;font-weight:600}
+#v-mapa .route-week-meta{font-size:9px;color:var(--soft)}
+#v-mapa .route-control{font-size:8px;color:var(--r);border:1px solid rgba(230,69,77,.28);border-radius:5px;padding:1px 5px;white-space:nowrap}
+#v-mapa .route-week-bar{height:3px;background:var(--ln);border-radius:5px;overflow:hidden;margin-top:2px}
+#v-mapa .route-week-bar i{display:block;height:100%;background:var(--r);border-radius:5px}
+#v-mapa .route-week-score{text-align:right;display:grid;gap:3px}
+#v-mapa .route-week-score>b{font-family:Teko;font-size:22px;line-height:.9}
+#v-mapa .route-week-score .route-star{font-size:9px}
+#v-mapa .route-week-score .route-star.earned{ text-shadow:0 0 7px rgba(230,69,77,.45)}
+#v-mapa .route-week:active{background:rgba(230,69,77,.05)}
+#v-mapa .route-finish{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--ln);border-radius:16px;background:var(--card)}
+#v-mapa .route-finish img{width:42px;height:42px;object-fit:contain;filter:grayscale(1);opacity:.45}
+#v-mapa .route-finish div{display:grid;gap:3px;flex:1}
+#v-mapa .route-finish b{font-family:Oswald;font-size:13px;letter-spacing:.05em}
+#v-mapa .route-finish span{font-size:10px;color:var(--soft)}
+#v-mapa .route-finish strong{font-family:Teko;font-size:27px;color:var(--g)}
+#v-mapa .route-finish.unlocked{border-color:rgba(230,69,77,.45);background:linear-gradient(110deg,rgba(230,69,77,.1),var(--card))}
+#v-mapa .route-finish.unlocked img{filter:none;opacity:1}
+#v-mapa .route-finish.unlocked strong{color:var(--r)}
+@media(max-width:360px){#v-mapa .route-phase{padding:14px 10px}#v-mapa .route-week{grid-template-columns:34px minmax(0,1fr) auto;gap:7px}#v-mapa .route-week-score .route-star{font-size:8px}}
+html[data-theme="light"] #v-mapa .route-phase{background:var(--card)}
+
 </style>
 </head>
 <body>
@@ -635,31 +694,35 @@ function renderHome(){
 $("#ctl-card").addEventListener("click", e => { const b = e.target.closest("[data-ctl]"); if (b) openControl(+b.dataset.ctl); });
 function openControl(k){ openWeek(k); setTimeout(() => { const el = $("#ctl-blk"); if (el) el.scrollIntoView({behavior:"smooth", block:"start"}); }, 350); }
 function renderPath(c, M){
-  const X = [50, 24, 50, 76];
-  let rows = [], k = 0;
-  const ban = (t, s) => rows.push(`<div class="row ban"><div class="os">${t}</div><br><p>${s}</p></div>`);
-  const node = (html, side) => { const x = X[k++ % 4]; rows.push(`<div class="row">${html.replace("{X}", x)}${side ? `<div class="side" style="${x>50?"left:8px":"right:8px;text-align:right"}">${side}</div>` : ""}</div>`); };
-  const wk = n => {
-    const p = weekPct(n), cur = !c.before && c.n === n || (c.before && n === 1), fut = !c.before && n > c.n;
-    const ctl = CONTROL[n] ? `<span class="ctl">${CONTROL[n]}</span>` : "";
-    const ws = weekStart(n);
-    return node(`<button class="node ${p===100?"done":""} ${cur?"cur":""} ${fut?"fut":""}" style="left:{X}%;--p:${p}" data-w="${n}" aria-label="Semana ${n}, ${p}% completo">${cur?'<span class="flag">Estás acá</span>':""}<span class="in"><span><b>${n}</b><small>Sem</small></span></span>${ctl}</button>`,
-      `<b>Semana ${n}</b>${fmt(ws)} · ${p}%`);
-  };
-  const med = (m, label) => node(`<div class="node medal ${m.on?"on":""}" style="left:{X}%"><span class="in"><b>${m.k}</b></span></div>`, `<b>${label}</b>${m.on?"Logro desbloqueado":"Completá la fase al 80%"}`);
-  ban("Fase 1 · Base", "Semanas 1 a 4 · técnica y hábito");
-  [1,2,3,4].forEach(wk); med(M[1], "Logro fase 1");
-  ban("Fase 2 · Construcción", "Semanas 5 a 8 · subir cargas");
-  [5,6,7,8].forEach(wk); med(M[2], "Logro fase 2");
-  ban("Fase 3 · Intensidad", "Semanas 9 a 12 · sacar el máximo");
-  [9,10,11,12].forEach(wk);
-  ban("Cierre", "Semana 13 · descarga y pruebas finales");
-  wk(13);
-  const fin = M[3].on;
-  rows.push(`<div class="row" style="height:130px"><div class="node goal medal ${fin?"on":""}" style="left:50%"><span class="in"><b>90</b></span></div></div>`);
-  const el = $("#path");
-  el.innerHTML = rows.join("") + '<svg class="ln" aria-hidden="true"></svg>';
-  drawLine(el);
+  const phases = [
+    {n:1,title:"Base",sub:"Semanas 1–4 · técnica y constancia",weeks:[1,2,3,4]},
+    {n:2,title:"Construcción",sub:"Semanas 5–8 · consolidar tu progreso",weeks:[5,6,7,8]},
+    {n:3,title:"Intensidad",sub:"Semanas 9–12 · dar un paso más",weeks:[9,10,11,12]},
+    {n:4,title:"Cierre",sub:"Semana 13 · evaluación final",weeks:[13]}
+  ];
+  const stars = p => [34,67,100].map(t => '<i class="route-star '+(p>=t?'earned':'')+'">★</i>').join("");
+  const phaseHtml = phases.map(ph => {
+    const pct = ph.n===4 ? weekPct(13) : phasePct(ph.n);
+    const complete = pct===100;
+    const active = !c.before && c.n>=ph.weeks[0] && c.n<=ph.weeks[ph.weeks.length-1];
+    const rows = ph.weeks.map(n => {
+      const p=weekPct(n), cur=(!c.before && c.n===n)||(c.before&&n===1), fut=!c.before&&n>c.n;
+      const starsWeek=stars(p);
+      const status=p===100?"Completada":cur?"En curso":p>0?"En progreso":fut?"Bloqueada":"Pendiente";
+      const ctl=CONTROL[n]?'<span class="route-control">'+CONTROL[n]+'</span>':"";
+      return '<button class="route-week '+(p===100?'done ':'')+(cur?'current ':'')+(fut?'future ':'')+'" data-w="'+n+'" aria-label="Semana '+n+', '+p+' por ciento completo">'+
+        '<span class="route-marker"><b>'+String(n).padStart(2,"0")+'</b><i>'+(p===100?'✓':cur?'●':'')+'</i></span>'+
+        '<span class="route-week-info"><span class="route-week-title"><b>Semana '+n+'</b>'+ctl+'</span><span class="route-week-meta">'+status+' · '+p+'%</span><span class="route-week-bar"><i style="width:'+p+'%"></i></span></span>'+
+        '<span class="route-week-score"><b>'+p+'%</b><span class="route-stars">'+starsWeek+'</span></span></button>';
+    }).join("");
+    return '<section class="route-phase '+(active?'active ':'')+(complete?'complete':'')+'">'+
+      '<div class="route-phase-head"><div><small>FASE 0'+ph.n+'</small><h3>'+ph.title+'</h3><p>'+ph.sub+'</p></div>'+
+      '<div class="route-phase-score"><b>'+pct+'%</b><span class="route-stars">'+stars(pct)+'</span></div></div>'+
+      '<div class="route-phase-bar"><i style="width:'+pct+'%"></i></div><div class="route-weeks">'+rows+'</div></section>';
+  }).join("");
+  const el=$("#path");
+  el.innerHTML='<div class="route-summary"><div><small>PROGRESO DEL RECORRIDO</small><b>'+totalPct()+'<em>%</em></b><span>Tu avance acumulado en 90 días</span></div><div class="route-summary-stars">'+stars(totalPct())+'</div></div>'+phaseHtml+
+    '<div class="route-finish '+(M[3].on?'unlocked':'')+'"><img src="../assets/v/trofeo.webp" alt=""><div><b>OBJETIVO FINAL · DÍA 90</b><span>'+(M[3].on?'¡Reto completado!':'Completá las 13 semanas y tu control final')+'</span></div><strong>'+(M[3].on?'100%':'90')+'</strong></div>';
 }
 function drawLine(el){
   const svg = el.querySelector("svg.ln"), b = el.getBoundingClientRect();
