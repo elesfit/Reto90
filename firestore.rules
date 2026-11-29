@@ -6,6 +6,10 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function emailIsVerified() {
+      return signedIn() && request.auth.token.get('email_verified', false) == true;
+    }
+
     function isAdmin() {
       return signedIn() && request.auth.token.get('admin', false) == true;
     }
@@ -33,7 +37,7 @@ service cloud.firestore {
     }
 
     function hasEditionAccess(uid, editionId) {
-      return signedIn()
+      return emailIsVerified()
         && request.auth.uid == uid
         && participantIsActive(uid)
         && enrollmentIsApproved(uid, editionId)
