@@ -46,7 +46,7 @@ test("unapproved authorization and missing session fail closed", async () => {
 });
 
 test("progress validation rejects unknown fields, oversized notes and invalid day", () => {
-  assert.throws(() => validateProgress({ day: 0 }), /Día/);
+  assert.throws(() => validateProgress({ day: 0 }), /día/i);
   assert.throws(() => validateProgress({ admin: true }), /campos no permitidos/);
   assert.throws(() => validateProgress({ notes: "x".repeat(2001) }), /notas/);
 });
