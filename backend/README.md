@@ -1,7 +1,7 @@
 # ELESFIT 90 Worker backend
 
 ## Current status
-The deployed Cloudflare Worker remains a connectivity scaffold. Helper modules in lib/ are building blocks and are not wired to public routes. No authentication or participant access is live.
+The deployed Cloudflare Worker remains a connectivity scaffold. In this branch, `cloudflare-worker.js` and `routes.js` now contain the guarded route implementation, but it is not deployed. No authentication or participant access is live.
 
 ## Worker secrets required later
 - FIREBASE_SERVICE_ACCOUNT_JSON: complete JSON key for a dedicated Google service account in project elesfit-90. Add only through Cloudflare Worker Secrets. Never commit the JSON, paste it into chat, or put it in frontend code.
@@ -13,7 +13,7 @@ Do not create/download a service-account key until IAM permissions and deploymen
 
 - `verifyFirebaseIdToken()` delegates ID-token validation to Firebase Identity Toolkit over HTTPS and returns only the canonical UID plus email-verification state.
 - This is not an authorization decision. Each route must load the participant and the specific edition enrollment using fixed server-generated paths, then enforce account `active`, enrollment `approved`, and edition state as appropriate.
-- `account-service.js` now contains registration with pending enrollment, username/password login, non-enumerating password recovery, and server-side edition authorization. These are internal workflows only; the public Worker still exposes no account routes. HTTP body limits, input validation, generic authentication errors, username reservation, Firestore serialization, and best-effort compensation are implemented and tested. A fail-closed adapter for Cloudflare Rate Limiting bindings now exists in `lib/rate-limit.js` with unit tests. The actual bindings, thresholds and route-specific keys have NOT been provisioned; shared rate limiting remains a release blocker before exposing login, registration, or recovery routes. Missing or malformed bindings deny the operation. Do not substitute per-isolate in-memory counters.
+- `account-service.js` contains registration with pending enrollment, username/password login, non-enumerating password recovery, and server-side edition authorization. `routes.js` exposes only fixed POST endpoints for registration, login, recovery and edition authorization; the edition ID is server-configured. Login/recovery failures are generic, and all auth routes fail closed when their Cloudflare Rate Limiting binding is absent. These are internal workflows only; the public Worker still exposes no account routes. HTTP body limits, input validation, generic authentication errors, username reservation, Firestore serialization, and best-effort compensation are implemented and tested. A fail-closed adapter for Cloudflare Rate Limiting bindings now exists in `lib/rate-limit.js` with unit tests. The actual bindings, thresholds and route-specific keys have NOT been provisioned; shared rate limiting remains a release blocker before exposing login, registration, or recovery routes. Missing or malformed bindings deny the operation. Do not substitute per-isolate in-memory counters.
 - Registration must never accept a UID, role, account status, enrollment status, edition ID, or payment approval from the browser as authoritative data.\n- HTTP boundary helpers now require `application/json` for parsed request bodies and enforce a strict CORS preflight allowlist: canonical `https://elesfit.com.ar` origin, `POST` only, and `content-type` / `authorization` headers. This remains helper-level coverage; no public routes are connected.
 
 ## Runtime compatibility
@@ -26,3 +26,8 @@ The helpers use Fetch, URL, URLSearchParams, TextEncoder, atob/btoa, and Web Cry
 - Verify bearer ID tokens server-side through Firebase Identity Toolkit `accounts:lookup`; never trust a UID sent in the request body. The helper returns the canonical UID, but route handlers must still check account and enrollment state.
 - Keep Firestore Security Rules deny-by-default until emulator tests are complete.
 - Do not deploy these helpers as working authentication endpoints until shared rate limiting is provisioned, account workflows receive mocked integration tests, Firestore Rules pass Emulator Suite tests, and the service-account IAM/signing approach is reviewed. Mocked workflow tests now cover pending registration, username collision cleanup, partial-write compensation, private username login, suspended accounts, generic recovery, invalid identity, pending enrollment, and edition authorization. The Firestore rules now also enforce edition date windows for reads and writes; they remain an un-deployed draft pending Emulator Suite validation.
+
+
+## API routes and activation
+
+See `docs/configuracion-despliegue-worker.md` for endpoint contracts, required rate-limit bindings, secret handling, minimum IAM guidance and the manual activation sequence. The route tests are included in `npm test`. The Firestore emulator tests cover verified-email access, public edition metadata allowlisting, participant isolation and lifecycle state. The frontend map is not yet gated by Firebase authentication and its progress is not yet synchronized to Firestore; do not deploy these routes or rules as a complete participant experience until that integration is finished.
