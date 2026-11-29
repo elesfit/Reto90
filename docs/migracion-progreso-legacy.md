@@ -85,3 +85,10 @@ No se eligió proveedor de almacenamiento de fotos ni se inició servicio nuevo.
 - El service worker puede entregar el shell HTML sin conexión; tras integrar auth, el arranque debe bloquear el mapa si no puede renovar/verificar autorización con el Worker.
 
 Hasta resolver estos bloqueos, no conectar una importación automática ni desplegar cambios.
+
+
+## 7. Inspector local de solo lectura (implementado)
+
+Se añadió `mapa/data/legacy-inspector.js`. Recibe un objeto de estado ya exportado y produce un preview acotado: tamaño, cantidad de semanas/controles/cargas/marcadores de fotos y lista de incidencias por claves desconocidas o estructuras inválidas. Limita la inspección a 512 KiB. Declara explícitamente `identityTrusted: false`, `editionTrusted: false` y `writesPerformed: false`. No lee localStorage/IndexedDB, no abre archivos, no sube datos y no migra nada.
+
+Las pruebas cubren un estado válido, estructuras malformadas, claves desconocidas, no mutación de entrada, entrada circular y límite de tamaño. El siguiente paso sería construir una pantalla de preview/importación explícita alrededor de este inspector, manteniendo identidad y edición como decisiones administrativas separadas.
