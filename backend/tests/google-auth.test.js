@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
+import { createFirebaseCustomToken, signServiceAccountJwt } from "../lib/google-auth.js";
+
+if (!globalThis.crypto) globalThis.crypto = webcrypto;
+
+function decodePart(value) {
+  return JSON.parse(Buffer.from(value.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
+}
+
+test("Firebase custom token is RS256-signed and carries the expected service-account claims", async () => {
+  const pair = await webcrypto.subtle.generateKey({
+    name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256",
+  }, true, ["sign", "verify"]);
+  const pkcs8 = await webcrypto.subtle.exportKey("pkcs8", pair.privateKey);
+  const pemBody = Buffer.from(pkcs8).toString("base64").match(/.{1,64}/g).join("\n");
+  const env = { FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+    type: "service_account", project_id: "elesfit-90",
+    client_email: "worker-test@elesfit-90.iam.gserviceaccount.com",
+    private_key: "-----BEGIN PRIVATE KEY-----\n" + pemBody + "\n-----END PRIVATE KEY-----\n",
+  }) };
+
+  const token = await createFirebaseCustomToken(env, "participant-123");
+  const [headerPart, payloadPart, signaturePart] = token.split(".");
+  const header = decodePart(headerPart);
+  const payload = decodePart(payloadPart);
+  assert.deepEqual(header, { alg: "RS256", typ: "JWT" });
+  assert.equal(payload.iss, "worker-test@elesfit-90.iam.gserviceaccount.com");
+  assert.equal(payload.sub, payload.iss);
+  assert.equal(payload.aud, "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit");
+  assert.equal(payload.uid, "participant-123");
+  assert.ok(payload.exp > payload.iat);
+  const signature = Buffer.from(signaturePart.replace(/-/g, "+").replace(/_/g, "/"), "base64");
+  const valid = await webcrypto.subtle.verify(
+    "RSASSA-PKCS1-v1_5", pair.publicKey,
+    signature, new TextEncoder().encode(headerPart + "." + payloadPart),
+  );
+  assert.equal(valid, true);
+});
+
+test("service-account custom token rejects invalid UIDs before signing", async () => {
+  await assert.rejects(createFirebaseCustomToken({}, ""), /Invalid Firebase UID/);
+  await assert.rejects(createFirebaseCustomToken({}, "x".repeat(129)), /Invalid Firebase UID/);
+});
