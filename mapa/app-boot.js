@@ -8,14 +8,14 @@
  */
 export function createProtectedBoot({
   auth,
-  onAuthStateChanged,
+  onIdTokenChanged,
   authorizeEdition,
   mountApp,
   unmountApp = () => {},
   renderGate = () => {},
   signOut = async () => {},
 } = {}) {
-  if (!auth || typeof onAuthStateChanged !== "function" ||
+  if (!auth || typeof onIdTokenChanged !== "function" ||
       typeof authorizeEdition !== "function" || typeof mountApp !== "function") {
     throw new Error("La inicialización protegida está incompleta.");
   }
@@ -97,7 +97,7 @@ export function createProtectedBoot({
       if (stopped) throw new Error("El arranque ya fue detenido.");
       if (unsubscribe) return;
       gate("checking");
-      unsubscribe = onAuthStateChanged(auth, user => { void enqueue(user); }, () => {
+      unsubscribe = onIdTokenChanged(auth, user => { void enqueue(user); }, () => {
         ++generation;
         clearMounted();
         gate("blocked", "No se pudo comprobar la sesión.");
