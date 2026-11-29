@@ -18,6 +18,10 @@ on:
       - main
     paths:
       - "backend/**"
+      - "mapa/auth-client.js"
+      - "mapa/data/**"
+      - "mapa/package.json"
+      - "mapa/tests/**"
       - "firestore.rules"
       - "firebase.json"
       - ".github/workflows/backend-tests.yml"
