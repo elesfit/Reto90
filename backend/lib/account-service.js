@@ -70,20 +70,23 @@ export async function registerParticipant(env, input, { editionId, dependencies 
     if (!reserved.created) throw new Error("Registration could not be completed");
     created.push(usernamePath);
 
-    await deps.createPrivateDocument(env, privatePath, deps.firestoreFields({
+    const privatePathCreated = await deps.createPrivateDocument(env, privatePath, deps.firestoreFields({
       email, usernameLower: username, createdAt: new Date(),
     }));
+    if (!privatePathCreated.created) throw new Error("Registration could not be completed");
     created.push(privatePath);
 
-    await deps.createPrivateDocument(env, participantPath, deps.firestoreFields({
+    const participantPathCreated = await deps.createPrivateDocument(env, participantPath, deps.firestoreFields({
       usernameLower: username, accountStatus: "active",
       createdAt: new Date(), updatedAt: new Date(),
     }));
+    if (!participantPathCreated.created) throw new Error("Registration could not be completed");
     created.push(participantPath);
 
-    await deps.createPrivateDocument(env, enrollmentPath, deps.firestoreFields({
+    const enrollmentPathCreated = await deps.createPrivateDocument(env, enrollmentPath, deps.firestoreFields({
       uid, editionId: safeEditionId, status: "pending", createdAt: new Date(),
     }));
+    if (!enrollmentPathCreated.created) throw new Error("Registration could not be completed");
     created.push(enrollmentPath);
     return { ok: true, enrollmentStatus: "pending" };
   } catch {
@@ -92,7 +95,7 @@ export async function registerParticipant(env, input, { editionId, dependencies 
     for (const path of created.reverse()) {
       try { await deps.deletePrivateDocument(env, path); } catch { /* reconciliation required */ }
     }
-    try { await deleteAuthUser(apiKey, idToken); } catch { /* reconciliation required */ }
+    try { await deps.deleteAuthUser(apiKey, idToken); } catch { /* reconciliation required */ }
     throw new Error("Registration could not be completed");
   }
 }
