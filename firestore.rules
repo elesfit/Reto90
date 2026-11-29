@@ -27,9 +27,11 @@ service cloud.firestore {
         && enrollmentIsApproved(uid, editionId);
     }
 
-    function editionIsActive(editionId) {
+    function editionIsWritable(editionId) {
       return exists(/databases/$(database)/documents/editions/$(editionId))
-        && get(/databases/$(database)/documents/editions/$(editionId)).data.status == 'active';
+        && get(/databases/$(database)/documents/editions/$(editionId)).data.status == 'active'
+        && request.time >= get(/databases/$(database)/documents/editions/$(editionId)).data.startAt
+        && request.time < get(/databases/$(database)/documents/editions/$(editionId)).data.endAt;
     }
 
     match /editions/{editionId} {
@@ -39,7 +41,7 @@ service cloud.firestore {
       match /participants/{uid}/progress/{progressId} {
         allow read: if isAdmin() || hasEditionAccess(uid, editionId);
         allow create, update, delete: if isAdmin()
-          || (hasEditionAccess(uid, editionId) && editionIsActive(editionId));
+          || (hasEditionAccess(uid, editionId) && editionIsWritable(editionId));
       }
     }
 
