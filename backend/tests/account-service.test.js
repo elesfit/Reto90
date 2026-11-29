@@ -1,0 +1,140 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition,
+} from "../lib/account-service.js";
+
+const env = { FIREBASE_WEB_API_KEY: "public-test-key" };
+const doc = (fields) => ({ fields: Object.fromEntries(Object.entries(fields).map(([k,v]) => [k, typeof v === "string" ? { stringValue: v } : { booleanValue: v }])) });
+function baseDeps(overrides = {}) {
+  return {
+    createAuthUser: async () => ({ ok: true, data: { localId: "uid-1", idToken: "id-token" } }),
+    deleteAuthUser: async () => ({ ok: true }),
+    createPrivateDocument: async () => ({ created: true }),
+    deletePrivateDocument: async () => ({ deleted: true }),
+    firestoreFields: (v) => v,
+    getPrivateDocument: async () => null,
+    signInWithEmailAndPassword: async () => ({ ok: true }),
+    sendPasswordReset: async () => ({ ok: true }),
+    createFirebaseCustomToken: async () => "custom-token",
+    verifyFirebaseIdToken: async () => ({ ok: true, uid: "uid-1" }),
+    ...overrides,
+  };
+}
+
+test("registration creates a pending enrollment and never returns private identifiers", async () => {
+  const writes = [];
+  const deps = baseDeps({ createPrivateDocument: async (_env, path, fields) => { writes.push({ path, fields }); return { created: true }; } });
+  const result = await registerParticipant(env, {
+    username: "Test.User", email: "PRIVATE@example.com", password: "password123",
+    role: "admin", accountStatus: "suspended", status: "approved", uid: "attacker",
+  }, { editionId: "ELESFIT_90", dependencies: deps });
+  assert.deepEqual(result, { ok: true, enrollmentStatus: "pending" });
+  assert.deepEqual(writes.map(x => x.path), [
+    "usernames/test.user", "privateAccounts/uid-1", "participants/uid-1", "enrollments/ELESFIT_90_uid-1",
+  ]);
+  assert.equal(writes[1].fields.email, "private@example.com");
+  assert.equal(writes[2].fields.accountStatus, "active");
+  assert.equal(writes[3].fields.status, "pending");
+  assert.equal("role" in writes[2].fields, false);
+});
+
+test("registration compensates Auth identity when username reservation collides", async () => {
+  const deleted = [];
+  const deps = baseDeps({
+    createPrivateDocument: async () => ({ created: false }),
+    deleteAuthUser: async (_key, token) => { deleted.push(token); return { ok: true }; },
+  });
+  await assert.rejects(registerParticipant(env, {
+    username: "test.user", email: "test@example.com", password: "password123",
+  }, { editionId: "ELESFIT_90", dependencies: deps }), /could not be completed/);
+  assert.deepEqual(deleted, ["id-token"]);
+});
+
+test("registration cleans up only documents created by this attempt, in reverse order", async () => {
+  const writes = [];
+  const deleted = [];
+  let count = 0;
+  const deps = baseDeps({
+    createPrivateDocument: async (_env, path) => {
+      count++;
+      writes.push(path);
+      if (count === 3) throw new Error("provider failure");
+      return { created: true };
+    },
+    deletePrivateDocument: async (_env, path) => { deleted.push(path); },
+    deleteAuthUser: async () => {},
+  });
+  await assert.rejects(registerParticipant(env, {
+    username: "test.user", email: "test@example.com", password: "password123",
+  }, { editionId: "ELESFIT_90", dependencies: deps }), /could not be completed/);
+  assert.deepEqual(deleted, ["privateAccounts/uid-1", "usernames/test.user"]);
+});
+
+test("login resolves username privately and returns only a custom token", async () => {
+  const lookedUp = [];
+  let signInEmail;
+  const deps = baseDeps({
+    getPrivateDocument: async (_env, path) => {
+      lookedUp.push(path);
+      if (path === "usernames/test.user") return doc({ uid: "uid-1" });
+      if (path === "privateAccounts/uid-1") return doc({ email: "private@example.com" });
+      if (path === "participants/uid-1") return doc({ accountStatus: "active" });
+      return null;
+    },
+    signInWithEmailAndPassword: async (_key, email) => { signInEmail = email; return { ok: true }; },
+  });
+  const result = await loginWithUsername(env, "Test.User", "password123", { dependencies: deps });
+  assert.deepEqual(result, { ok: true, customToken: "custom-token" });
+  assert.equal(signInEmail, "private@example.com");
+  assert.deepEqual(lookedUp, ["usernames/test.user", "privateAccounts/uid-1", "participants/uid-1"]);
+  assert.equal(JSON.stringify(result).includes("private@example.com"), false);
+});
+
+test("login rejects suspended accounts after valid credentials", async () => {
+  const deps = baseDeps({
+    getPrivateDocument: async (_env, path) => {
+      if (path === "usernames/test.user") return doc({ uid: "uid-1" });
+      if (path === "privateAccounts/uid-1") return doc({ email: "private@example.com" });
+      return doc({ accountStatus: "suspended" });
+    },
+  });
+  await assert.rejects(loginWithUsername(env, "test.user", "password123", { dependencies: deps }), /Invalid username or password/);
+});
+
+test("password recovery returns the same public response for unknown usernames", async () => {
+  const result = await requestPasswordReset(env, "unknown.user", {
+    dependencies: baseDeps({ getPrivateDocument: async () => null }),
+  });
+  assert.deepEqual(result, { ok: true, message: "If the account exists, recovery instructions will be sent." });
+});
+
+test("edition authorization denies invalid identity and pending enrollment", async () => {
+  const invalid = await authorizeParticipantEdition(env, "token", "ELESFIT_90", {
+    dependencies: baseDeps({ verifyFirebaseIdToken: async () => ({ ok: false }) }),
+  });
+  assert.deepEqual(invalid, { ok: false, status: 401 });
+
+  const pending = await authorizeParticipantEdition(env, "token", "ELESFIT_90", {
+    dependencies: baseDeps({
+      getPrivateDocument: async (_env, path) => {
+        if (path === "participants/uid-1") return doc({ accountStatus: "active" });
+        if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "pending" });
+        return doc({ status: "active", startAt: new Date(Date.now()-1000).toISOString(), endAt: new Date(Date.now()+100000).toISOString() });
+      },
+    }),
+  });
+  assert.deepEqual(pending, { ok: false, status: 403 });
+});
+
+test("edition authorization permits approved active participants but only writes in the active window", async () => {
+  const dependencies = baseDeps({
+    getPrivateDocument: async (_env, path) => {
+      if (path === "participants/uid-1") return doc({ accountStatus: "active" });
+      if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved" });
+      return doc({ status: "active", startAt: new Date(Date.now()-1000).toISOString(), endAt: new Date(Date.now()+100000).toISOString() });
+    },
+  });
+  assert.deepEqual(await authorizeParticipantEdition(env, "token", "ELESFIT_90", { dependencies }), { ok: true, uid: "uid-1" });
+  assert.deepEqual(await authorizeParticipantEdition(env, "token", "ELESFIT_90", { write: true, dependencies }), { ok: true, uid: "uid-1" });
+});
