@@ -1,0 +1,101 @@
+/**
+ * Browser-side client for the ELESFIT 90 authentication API.
+ *
+ * This module deliberately does not persist credentials or tokens itself.
+ * Firebase Auth owns the session persistence; the Worker remains the
+ * authority for username lookup, account state, enrollment and edition access.
+ */
+const API_BASE = "https://api.elesfit.com.ar";
+
+function normalizeApiBase(value) {
+  const url = new URL(value || API_BASE);
+  if (url.protocol !== "https:" || url.hostname !== "api.elesfit.com.ar" || url.pathname !== "/" || url.search || url.hash) {
+    throw new Error("Invalid authentication API origin");
+  }
+  return url.origin;
+}
+
+async function parseResponse(response) {
+  let data;
+  try { data = await response.json(); } catch { data = null; }
+  if (!response.ok || !data || data.ok !== true) {
+    const error = new Error("No se pudo completar la operación. Revisá los datos e intentá nuevamente.");
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+export function createAuthClient({
+  firebaseAuth,
+  signInWithCustomToken,
+  fetchImpl = globalThis.fetch,
+  apiBase = API_BASE,
+} = {}) {
+  const base = normalizeApiBase(apiBase);
+  if (typeof fetchImpl !== "function") throw new Error("Fetch is unavailable");
+
+  async function post(path, body, token) {
+    const headers = { "Content-Type": "application/json" };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const response = await fetchImpl(`${base}${path}`, {
+      method: "POST",
+      mode: "cors",
+      credentials: "omit",
+      cache: "no-store",
+      redirect: "error",
+      headers,
+      body: JSON.stringify(body),
+    });
+    return parseResponse(response);
+  }
+
+  return Object.freeze({
+    async register({ username, email, password }) {
+      if (typeof username !== "string" || typeof email !== "string" || typeof password !== "string") {
+        throw new Error("Completá usuario, correo y contraseña.");
+      }
+      return post("/auth/register", { username, email, password });
+    },
+
+    async login({ username, password }) {
+      if (!firebaseAuth || typeof signInWithCustomToken !== "function") {
+        throw new Error("La autenticación de Firebase no está inicializada.");
+      }
+      const result = await post("/auth/login", { username, password });
+      if (typeof result.customToken !== "string" || !result.customToken) {
+        throw new Error("No se pudo iniciar sesión.");
+      }
+      // Firebase Auth persists the session according to its configured
+      // persistence. The custom token is never written to local/session storage.
+      await signInWithCustomToken(firebaseAuth, result.customToken);
+      return { ok: true };
+    },
+
+    async recover(username) {
+      if (typeof username !== "string") throw new Error("Ingresá tu usuario.");
+      const result = await post("/auth/recovery", { username });
+      return { ok: true, message: result.message };
+    },
+
+    async authorizeEdition({ write = false } = {}) {
+      const user = firebaseAuth?.currentUser;
+      if (!user || typeof user.getIdToken !== "function") {
+        throw new Error("Necesitás iniciar sesión.");
+      }
+      const idToken = await user.getIdToken();
+      const result = await post("/edition/authorize", {}, idToken);
+      if (write && result.access !== "read-write") {
+        return { ok: false, access: "read-only", editionId: result.editionId };
+      }
+      return { ok: true, access: result.access, editionId: result.editionId };
+    },
+
+    async signOut(signOutFunction) {
+      if (!firebaseAuth || typeof signOutFunction !== "function") {
+        throw new Error("La autenticación de Firebase no está inicializada.");
+      }
+      await signOutFunction(firebaseAuth);
+    },
+  });
+}
