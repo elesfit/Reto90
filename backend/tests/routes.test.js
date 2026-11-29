@@ -69,6 +69,24 @@ test("registration, login and recovery return 429 when a configured limiter reje
   }
 });
 
+test("rate limiting checks both the client IP and the account identifier", async () => {
+  let calls = 0;
+  const binding = { limit: async () => ({ success: ++calls === 1 }) };
+  const result = await handleApiRequest(post("/auth/login", {
+    username: "test.user", password: "password123",
+  }), { LOGIN_LIMITER: binding });
+  assert.equal(calls, 2);
+  assert.equal(result.status, 429);
+});
+
+test("limiter infrastructure errors return 503 rather than a rate-limit denial", async () => {
+  const binding = { limit: async () => { throw new Error("binding unavailable"); } };
+  const result = await handleApiRequest(post("/auth/login", {
+    username: "test.user", password: "password123",
+  }), { LOGIN_LIMITER: binding });
+  assert.equal(result.status, 503);
+});
+
 test("edition authorization requires a Firebase bearer token", async () => {
   const result = await handleApiRequest(post("/edition/authorize", {}), {});
   assert.equal(result.status, 401);
