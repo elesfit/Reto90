@@ -7,6 +7,7 @@ on:
     paths:
       - "backend/**"
       - "mapa/auth-client.js"
+      - "mapa/data/**"
       - "mapa/package.json"
       - "mapa/tests/**"
       - "firestore.rules"
@@ -45,9 +46,9 @@ jobs:
       - name: Run backend unit tests
         working-directory: backend
         run: npm test
-      - name: Run browser authentication client tests
+      - name: Run browser authentication and local storage tests
         working-directory: backend
-        run: node --test ../mapa/tests/auth-client.test.js
+        run: node --test ../mapa/tests/auth-client.test.js ../mapa/tests/local-store.test.js
       - name: Run Firestore Security Rules Emulator tests
         working-directory: backend
         run: npm run test:rules
