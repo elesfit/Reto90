@@ -18,7 +18,7 @@ function baseDeps(overrides = {}) {
     sendPasswordReset: async () => ({ ok: true }),
     sendEmailVerification: async () => ({ ok: true }),
     createFirebaseCustomToken: async () => "custom-token",
-    verifyFirebaseIdToken: async () => ({ ok: true, uid: "uid-1" }),
+    verifyFirebaseIdToken: async () => ({ ok: true, uid: "uid-1", emailVerified: true }),
     ...overrides,
   };
 }
@@ -191,4 +191,11 @@ test("login rejects a valid password if Firebase identity differs from username 
     signInWithEmailAndPassword: async () => ({ ok: true, data: { localId: "uid-authenticated" } }),
   });
   await assert.rejects(loginWithUsername(env, "test.user", "password123", { dependencies: deps }), /Invalid username or password/);
+});
+
+test("edition authorization rejects an unverified email even with an otherwise valid identity", async () => {
+  const result = await authorizeParticipantEdition(env, "token", "ELESFIT_90", {
+    dependencies: baseDeps({ verifyFirebaseIdToken: async () => ({ ok: true, uid: "uid-1", emailVerified: false }) }),
+  });
+  assert.deepEqual(result, { ok: false, status: 403 });
 });
