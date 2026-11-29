@@ -73,4 +73,10 @@ test("JSON body parser rejects malformed Content-Length headers", async () => {
     body: "{}"
   });
   await assert.rejects(readJsonBody(req), /Request body too large/);
+  const valid = new Request("https://api.elesfit.com.ar/test", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Content-Length": "2" },
+    body: "{}"
+  });
+  assert.deepEqual(await readJsonBody(valid), {});
 });
