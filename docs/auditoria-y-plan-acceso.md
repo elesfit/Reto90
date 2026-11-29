@@ -124,3 +124,39 @@ Los nombres son una propuesta lógica, no colecciones desplegadas.
 5. Diseñar y probar la importación de los datos locales existentes antes de cambiar el acceso de participantes reales.
 
 **Estado:** auditoría inicial documentada. No se modificó `mapa/index.html`, `mapa/sw.js`, el Apps Script ni la rama `main`.
+
+
+## Auditoría complementaria del Apps Script de fotografías
+
+Código revisado: receptor HTTP de Google Apps Script compartido por el propietario. La revisión cubre el código fuente recibido; no certifica la configuración de despliegue, la propiedad real de las carpetas ni los permisos de Google Drive.
+
+### Flujo actual
+- `doPost` analiza JSON y compara `d.k` con una clave estática.
+- Crea o reutiliza carpetas bajo la raíz de Drive: reto, grupo y persona.
+- Construye la carpeta de persona con nombre recibido y los primeros cuatro caracteres del ID recibido.
+- Envía a papelera archivos existentes con el mismo nombre y crea un archivo nuevo desde Base64.
+- `doGet` responde `{ok:true}` como comprobación básica del endpoint.
+
+### Hallazgos
+1. La clave estática no autentica participantes y, al estar incluida en el frontend, puede copiarse y reutilizarse.
+2. No existe validación de sesión, identidad, cuenta activa, edición ni inscripción aprobada.
+3. Grupo, nombre, ID y nombre de archivo son datos controlados por el cliente; pueden falsificarse.
+4. No hay límites explícitos de tamaño, frecuencia o cantidad de solicitudes/fotos.
+5. El contenido se guarda como `image/jpeg` sin verificar firma, MIME real ni decodificación segura de imagen.
+6. La operación de reemplazo envía a papelera todos los archivos de ese nombre dentro de la carpeta seleccionada, sin verificar que el solicitante sea su propietario.
+7. Los errores se devuelven al cliente mediante `String(err)`, exponiendo detalles internos innecesarios.
+8. La búsqueda/creación de carpetas no establece una relación fiable entre UID autenticado y carpeta del participante.
+9. El endpoint GET confirma que el script responde, pero no prueba que una solicitud esté autorizada.
+
+### Requisitos para el reemplazo
+- Retirar la clave compartida del cliente y revocarla al migrar.
+- Exigir token de autenticación verificable en backend.
+- Resolver participante y edición desde registros del servidor; ignorar identidad/grupo enviados por el cliente.
+- Verificar cuenta activa y estado de inscripción aprobado para la edición solicitada.
+- Aplicar límites de tamaño, frecuencia, formato y cantidad; validar el contenido real de la imagen.
+- Autorizar cualquier reemplazo usando UID, edición y registro de foto; nunca confiar solo en el nombre del archivo.
+- Registrar auditoría de cargas y reemplazos, y devolver errores genéricos al cliente.
+- Mantener Drive detrás del backend, con permisos restringidos; no publicar enlaces ni carpetas por defecto.
+
+### Alcance y precaución
+Este código no modifica archivos existentes por sí solo durante la auditoría. No se cambió el despliegue productivo ni se alteró el Apps Script. Antes de migrar habrá que revisar también los permisos efectivos de Drive y la configuración de implementación (quién puede ejecutar y quién tiene acceso), sin compartir credenciales ni tokens privados.
