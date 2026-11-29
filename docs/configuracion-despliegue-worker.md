@@ -1,0 +1,91 @@
+# ELESFIT 90 — configuración de despliegue del Worker
+
+Este documento prepara la configuración; **no autoriza ni realiza un despliegue**. El Worker publicado debe permanecer en el scaffold hasta completar las verificaciones y recibir autorización expresa para publicar.
+
+## Estado del código
+
+La entrada `backend/cloudflare-worker.js` enruta a `backend/routes.js`. Rutas implementadas:
+
+| Método | Ruta | Función |
+|---|---|---|
+| POST | `/auth/register` | Crea cuenta y deja inscripción pendiente; envía verificación de email |
+| POST | `/auth/login` | Resuelve username de forma privada y devuelve custom token Firebase |
+| POST | `/auth/recovery` | Solicita recuperación sin revelar si existe la cuenta |
+| POST | `/edition/authorize` | Verifica ID token, email, cuenta, inscripción y edición |
+| GET | `/health` | Estado técnico, no acredita acceso |
+
+El ID de edición está fijado en servidor como `ELESFIT_90`; no se acepta desde el navegador. No existe endpoint público de aprobación administrativa.
+
+## Configuración requerida en Cloudflare
+
+Antes de activar las rutas, el Worker necesita tres Rate Limiting bindings independientes:
+
+- `REGISTER_LIMITER`
+- `LOGIN_LIMITER`
+- `RECOVERY_LIMITER`
+
+Cada binding debe tener un namespace ID numérico, único para su función y distinto de los otros dos. La API de Cloudflare permite ventanas de 10 o 60 segundos y sus contadores son aproximados por ubicación; por eso son una capa de mitigación de abuso, no un límite global estricto. La implementación consume un contador por IP y otro por identificador de cuenta para cada solicitud.
+
+Ejemplo de estructura Wrangler (reemplazar cada namespace ID por uno elegido en la cuenta Cloudflare; no copiar IDs de ejemplo):
+
+```toml
+[[ratelimits]]
+name = "REGISTER_LIMITER"
+namespace_id = "<NAMESPACE_ID_REGISTRO>"
+[ratelimits.simple]
+limit = 10
+period = 60
+
+[[ratelimits]]
+name = "LOGIN_LIMITER"
+namespace_id = "<NAMESPACE_ID_LOGIN>"
+[ratelimits.simple]
+limit = 8
+period = 60
+
+[[ratelimits]]
+name = "RECOVERY_LIMITER"
+namespace_id = "<NAMESPACE_ID_RECUPERACION>"
+[ratelimits.simple]
+limit = 4
+period = 60
+```
+
+Los umbrales son una configuración inicial conservadora que debe observarse y ajustarse con tráfico real. Cloudflare documenta que los límites son aproximados y se aplican por ubicación.
+
+## Secretos y variables del Worker
+
+Variables/secretos esperados:
+
+- `FIREBASE_WEB_API_KEY`: configuración pública de la aplicación Firebase; debe coincidir con `mapa/firebase-config.js`.
+- `FIREBASE_SERVICE_ACCOUNT_JSON`: secreto JSON de una cuenta de servicio dedicada del proyecto `elesfit-90`, con clave privada y permisos mínimos de Firestore. Solo se agrega como Worker Secret, nunca a Git, Pages, HTML, logs o chat.
+
+La cuenta de servicio debe tener el rol mínimo de acceso de datos requerido para Firestore (evaluar `roles/datastore.user`), no Owner ni Editor de proyecto. La clave privada no se debe generar ni distribuir hasta que se haya revisado el método de creación, almacenamiento, rotación y revocación. No habilitar facturación ni planes pagos para resolver esta etapa.
+
+No existe aún un procedimiento de emisión de claims administrativos. No asignar `admin: true` a participantes ni exponer operaciones administrativas en este Worker.
+
+## Configuración Firebase / Firestore
+
+- Proyecto: `elesfit-90`.
+- API key pública: coincide con `mapa/firebase-config.js`.
+- Dominio autorizado: `elesfit.com.ar`.
+- Colección de edición: `editions/ELESFIT_90`.
+- Las reglas de `firestore.rules` siguen siendo borrador. No desplegarlas hasta completar el plan de pruebas y revisión de datos públicos.
+- El correo debe estar verificado para autorizar el progreso.
+- El cliente nunca escribe `participants`, `privateAccounts`, `usernames` ni `enrollments`.
+
+## Secuencia de activación pendiente
+
+1. Configurar los tres bindings de rate limit y revisar sus umbrales.
+2. Crear una cuenta de servicio dedicada y asignarle permisos mínimos.
+3. Agregar los secretos al Worker desde Cloudflare; nunca pegarlos en el chat.
+4. Preparar un entorno de prueba separado y cuentas ficticias.
+5. Validar registro, verificación, login, recuperación, inscripción pendiente y autorización denegada.
+6. Implementar y probar la integración Firebase SDK/Firestore del mapa y el aislamiento local/offline por UID.
+7. Reemplazar el envío de fotos por un backend autenticado; no reutilizar la clave pública del Apps Script actual.
+8. Revisar el esquema real de documentos de edición antes de desplegar reglas.
+9. Recién entonces solicitar autorización para desplegar. No tocar `main` ni producción antes de esa autorización.
+
+## Condición de seguridad actual
+
+Si falta cualquiera de los bindings de rate limit, registro/login/recuperación responden 503 y no continúan. Si faltan los secretos o la cuenta de servicio, las operaciones internas fallan cerradas. El Worker desplegado no cambia por commits en esta rama mientras no se configure una integración de despliegue.
