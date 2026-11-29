@@ -2,9 +2,9 @@
  * Trusted account workflows. Do not expose directly as routes until HTTP
  * validation, abuse controls, and integration tests are complete.
  */
-import { normalizeUsername, validateRegistrationInput } from "./account-policy.js";
+import { normalizeUsername, validateRegistrationInput, canAccessEdition, canWriteEdition } from "./account-policy.js";
 import {
-  createAuthUser, signInWithEmailAndPassword, sendPasswordReset, deleteAuthUser,
+  createAuthUser, signInWithEmailAndPassword, sendPasswordReset, deleteAuthUser, verifyFirebaseIdToken,
 } from "./firebase-auth-rest.js";
 import {
   getPrivateDocument, createPrivateDocument, deletePrivateDocument, firestoreFields,
@@ -127,4 +127,46 @@ export async function requestPasswordReset(env, usernameInput) {
     // Deliberately swallow lookup/provider errors for a non-enumerating response.
   }
   return { ok: true, message: "If the account exists, recovery instructions will be sent." };
+}
+
+
+function documentFields(document) {
+  const source = document?.fields || {};
+  const result = {};
+  for (const [key, value] of Object.entries(source)) {
+    if (Object.hasOwn(value, "stringValue")) result[key] = value.stringValue;
+    else if (Object.hasOwn(value, "booleanValue")) result[key] = value.booleanValue;
+    else if (Object.hasOwn(value, "integerValue")) result[key] = Number(value.integerValue);
+    else if (Object.hasOwn(value, "doubleValue")) result[key] = value.doubleValue;
+    else if (Object.hasOwn(value, "timestampValue")) result[key] = value.timestampValue;
+  }
+  return result;
+}
+
+/**
+ * Server-side gate for sensitive participant operations (e.g. photo upload).
+ * The edition ID must come from trusted route/config context, not the body.
+ */
+export async function authorizeParticipantEdition(env, idToken, editionId, { write = false } = {}) {
+  const safeEditionId = assertEditionId(editionId);
+  const apiKey = requiredApiKey(env);
+  const identity = await verifyFirebaseIdToken(apiKey, idToken);
+  if (!identity.ok) return { ok: false, status: 401 };
+  const uid = identity.uid;
+  const [participantDoc, enrollmentDoc, editionDoc] = await Promise.all([
+    getPrivateDocument(env, `participants/${uid}`),
+    getPrivateDocument(env, `enrollments/${safeEditionId}_${uid}`),
+    getPrivateDocument(env, `editions/${safeEditionId}`),
+  ]);
+  const account = documentFields(participantDoc);
+  const enrollment = documentFields(enrollmentDoc);
+  const edition = documentFields(editionDoc);
+  // Verify the relationship fields too; do not rely on a coincidentally named doc.
+  if (enrollment.uid !== uid || enrollment.editionId !== safeEditionId) {
+    return { ok: false, status: 403 };
+  }
+  const allowed = write
+    ? canWriteEdition({ account, enrollment, edition })
+    : canAccessEdition({ account, enrollment, edition });
+  return allowed ? { ok: true, uid } : { ok: false, status: 403 };
 }
