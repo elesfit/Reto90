@@ -1,12 +1,12 @@
 # Modelo de datos y permisos — ELESFIT 90
 
-Estado: propuesta técnica para implementación y pruebas. Firebase ya está configurado; el esquema de negocio aún no está completo ni desplegado.
+Estado: propuesta técnica para implementación y pruebas. Firebase está configurado; el esquema de negocio aún no está desplegado.
 
 ## Principios obligatorios
 
 - Una cuenta permanente por participante, reutilizable en distintas ediciones.
 - El nombre de usuario es único y se utiliza para iniciar sesión.
-- El correo es obligatorio y se utiliza para recuperación; no se publica ni se devuelve al cliente.
+- El correo es obligatorio para recuperación, pero se mantiene separado de los datos visibles al cliente.
 - Cuenta, inscripción y edición son entidades independientes.
 - Cada edición requiere inscripción y aprobación de pago por separado.
 - Sin inscripción aprobada no se entrega el mapa, ni siquiera en modo local/offline.
@@ -18,14 +18,20 @@ Estado: propuesta técnica para implementación y pruebas. Firebase ya está con
 ## Colecciones propuestas
 
 ### `participants/{uid}`
-Registro privado de cuenta:
-- `usernameLower`: nombre de usuario normalizado, único.
-- `email`: correo privado de recuperación.
+Perfil mínimo consultable por el propio participante:
+- `usernameLower`: nombre de usuario normalizado.
 - `accountStatus`: `active` o `suspended`.
 - `createdAt`, `updatedAt`.
-- Datos mínimos de perfil necesarios para operar el servicio.
+- Datos de perfil estrictamente necesarios para mostrar la experiencia.
 
-El UID lo asigna Firebase Authentication. El participante puede consultar su propio registro, pero no editar estado, correo, verificación, rol ni UID. Los cambios administrativos pasan por backend confiable.
+No incluir email, contraseña, tokens, claves de recuperación ni metadatos privados. El participante puede leer su documento, pero no modificar estado, identidad, rol ni UID. Los cambios administrativos pasan por backend confiable.
+
+### `privateAccounts/{uid}`
+Datos privados solo para backend:
+- `email`: correo de Firebase Auth, usado para recuperación y verificación.
+- Metadatos privados estrictamente necesarios para gestionar la cuenta.
+
+Las reglas de Firestore deniegan toda lectura y escritura desde clientes. Solo el Worker accede con credenciales de servidor.
 
 ### `usernames/{usernameLower}`
 Índice privado para resolver el nombre de usuario:
