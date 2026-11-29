@@ -806,7 +806,7 @@ function go(v){
  if(v==="inicio"||v==="mapa")renderHome();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();scrollTo(0,0);
 }
 $$(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
-$("#go-map").onclick=()=>go("mapa");$("#go-evolution").onclick=()=>go("progreso");$("#go-shop").onclick=()=>go("compras");$("[data-open-shop]").forEach(b=>b.onclick=()=>go("compras"));
+$("#go-map").onclick=()=>go("mapa");$("#go-evolution").onclick=()=>go("progreso");$("#go-shop").onclick=()=>go("compras");$$("[data-open-shop]").forEach(b=>b.onclick=()=>go("compras"));
 /* ---------- bienvenida ---------- */
 function welcome(){
   fillGrupos($("#w-grupo")); $$('[data-seg="lugar"] button').forEach(b => b.classList.toggle("on", b.dataset.v === S.lugar));
