@@ -1,108 +1,88 @@
 # Autenticación por nombre de usuario — ELESFIT 90
 
-Estado: diseño técnico previo a implementación. No hay funciones desplegadas ni proyecto Firebase configurado.
+Estado: diseño actualizado para Cloudflare Workers. Firebase Authentication está configurado; los endpoints aún no están implementados.
+
+La decisión de arquitectura completa está en `docs/decision-auth-worker.md`.
 
 ## Decisión de arquitectura
 
-Usar Firebase Authentication como autoridad de credenciales y sesiones, con un endpoint HTTPS en Cloud Functions para permitir el inicio de sesión por nombre de usuario sin revelar el correo real.
+Usar Firebase Authentication como autoridad de credenciales y sesiones, con Cloudflare Worker como backend HTTPS. Firebase Authentication almacena la contraseña; Firestore no almacena contraseñas ni hashes propios.
 
-Firebase Authentication almacena la contraseña de forma segura. Firestore no almacena contraseñas ni hashes propios.
+Firebase Auth no ofrece username/password genérico de forma nativa. El Worker resuelve username mediante índice privado, valida la contraseña con Identity Toolkit REST y devuelve un Firebase custom token. El cliente lo intercambia mediante Firebase JS SDK `signInWithCustomToken()`.
 
-### Alta de cuenta
+## Alta de cuenta
 
-1. El cliente envía username, email y password por HTTPS al endpoint de registro.
-2. El backend normaliza y valida el username, valida formato del email y política de contraseña.
-3. El backend comprueba que el username no esté ocupado mediante una operación atómica/transacción sobre el índice privado.
-4. El backend crea la cuenta en Firebase Authentication con email y password. El email queda sin verificar hasta completar el flujo.
-5. El backend crea `participants/{uid}` y `usernames/{usernameLower}`; si falla una escritura posterior, ejecuta compensación segura o deja una tarea de reconciliación.
-6. Se envía verificación de correo al email real. No se muestra públicamente ni se devuelve en respuestas de login.
-7. La cuenta queda `active` o `pendingVerification` según la política final. En ambos casos no obtiene acceso al mapa sin inscripción aprobada.
+1. El cliente envía username, email y password por HTTPS al Worker.
+2. El Worker normaliza y valida username, email y política de contraseña.
+3. El Worker comprueba que username no esté ocupado mediante índice privado y control de concurrencia.
+4. El Worker crea la cuenta en Firebase Authentication mediante Identity Toolkit REST.
+5. El Worker crea `participants/{uid}` y `usernames/{usernameLower}` en Firestore mediante operación backend confiable.
+6. Si falla una escritura posterior, ejecuta compensación segura o deja una tarea de reconciliación; la cuenta queda sin acceso hasta completar el proceso.
+7. Se envía verificación de correo. El correo nunca se muestra públicamente ni se devuelve en respuestas de login.
+8. La cuenta no obtiene acceso al mapa sin inscripción aprobada.
 
-No permitir que el cliente elija UID, rol, accountStatus o campos administrativos.
+## Inicio de sesión
 
-### Inicio de sesión
+1. El cliente envía username y password al Worker.
+2. El Worker normaliza username y busca `usernames/{usernameLower}`.
+3. El Worker obtiene el email privado de `participants/{uid}`; nunca devuelve ese email al cliente.
+4. El Worker verifica la contraseña contra Firebase Authentication mediante `accounts:signInWithPassword`.
+5. Comprueba que el UID autenticado coincida con el UID del índice, que la cuenta esté activa y que el correo cumpla la política de verificación.
+6. El Worker firma un Firebase custom token de vida breve para ese UID.
+7. El cliente usa `signInWithCustomToken()` para iniciar su sesión Firebase.
+8. Firestore Security Rules validan UID, cuenta e inscripción cada vez que se accede a datos protegidos.
 
-1. El cliente envía username y password al endpoint HTTPS.
-2. El backend normaliza el username y busca el UID en `usernames/{usernameLower}`.
-3. El backend obtiene el email privado del participante usando Admin SDK; no devuelve ese email al cliente.
-4. El backend verifica la contraseña contra Firebase Authentication mediante el endpoint oficial Identity Toolkit `accounts:signInWithPassword` usando el email resuelto y la Web API Key del proyecto.
-5. El backend comprueba que el UID autenticado coincida con el UID del índice y que la cuenta no esté suspendida.
-6. Si todo es correcto, el backend emite un Firebase custom token con Admin SDK.
-7. El cliente utiliza `signInWithCustomToken()` para iniciar su sesión Firebase.
-8. Las reglas Firestore validan UID, cuenta e inscripción cada vez que se accede a datos protegidos.
-
-El custom token es temporal para iniciar sesión; Firebase emite la sesión normal del cliente. Nunca registrar username+password ni tokens en logs.
-
-### Recuperación de contraseña
+## Recuperación de contraseña
 
 1. El usuario introduce su nombre de usuario, no su correo.
-2. El backend resuelve el email privado y solicita a Firebase Auth enviar el correo de restablecimiento.
-3. La respuesta al cliente es genérica, exista o no el usuario, para evitar enumeración de cuentas.
+2. El Worker resuelve el email privado y solicita a Firebase Auth enviar el correo de restablecimiento.
+3. La respuesta al cliente es genérica, exista o no el usuario.
 4. El enlace se envía únicamente al correo asociado a la cuenta.
-5. Aplicar límites por IP y username; no revelar el correo en la respuesta.
-
-### Verificación de correo
-
-- La cuenta debe verificar el correo antes de habilitar funciones sensibles y antes de permitir recuperación confiable.
-- El backend debe comprobar el estado de verificación consultando Firebase Authentication; no confiar en un booleano enviado por el cliente.
-- La política exacta de acceso a pantallas de perfil/inscripción mientras el correo está pendiente se define en el producto; el mapa permanece bloqueado.
+5. Aplicar límites por IP y username; no revelar el correo.
 
 ## Endpoints previstos
 
-Todos HTTPS y protegidos con Firebase App Check cuando sea compatible. Los endpoints de credenciales también requieren límites de frecuencia y respuestas genéricas.
-
 | Endpoint | Entrada | Resultado |
 |---|---|---|
-| `registerAccount` | username, email, password | cuenta creada y verificación enviada |
-| `loginWithUsername` | username, password | custom token o error genérico |
-| `requestPasswordReset` | username | respuesta genérica; email enviado si corresponde |
-| `getMyAccess` | sesión Firebase | estado de cuenta, ediciones e inscripciones propias |
-| `adminApproveEnrollment` | UID, editionId, decisión | cambia estado de inscripción; solo admin |
-| `adminSetAccountStatus` | UID, estado | activa/suspende; solo admin |
+| `POST /auth/register` | username, email, password | cuenta creada y verificación enviada |
+| `POST /auth/login` | username, password | custom token o error genérico |
+| `POST /auth/recovery` | username | respuesta genérica; email enviado si corresponde |
+| `GET /me/access` | sesión Firebase | estado de cuenta, ediciones e inscripciones propias |
+| `POST /admin/enrollments/review` | UID, editionId, decisión | cambia estado de inscripción; solo admin |
+| `POST /admin/participants/status` | UID, estado | activa/suspende; solo admin |
 
-No permitir operaciones administrativas desde Firestore cliente. Los endpoints administrativos verifican custom claim `admin: true` y registran quién hizo el cambio.
+Los nombres son rutas propuestas, no endpoints activos.
 
 ## Controles antiabuso
 
 - Normalizar username (trim + minúsculas) y aplicar longitud/caracteres permitidos.
-- Índice de username único; transacción para evitar colisiones concurrentes.
-- Contraseña con longitud mínima robusta y sin límites artificiales bajos.
-- Mensajes de error genéricos para usuario inexistente y contraseña incorrecta.
+- Índice de username único; operación transaccional/condición de creación para evitar colisiones.
+- Contraseña con política robusta compatible con Firebase Auth.
+- Mensajes genéricos para usuario inexistente y contraseña incorrecta.
 - Rate limiting por IP y username; retrasos/protección contra fuerza bruta.
 - App Check como defensa adicional, nunca como sustituto de autenticación.
-- CORS restringido a los dominios oficiales de ELESFIT cuando el endpoint lo requiera.
+- CORS restringido a dominios oficiales.
 - Validación estricta de tipos, tamaños y campos.
-- No escribir contraseñas, correos privados, custom tokens ni ID tokens en logs.
-- Secretos de servidor en Secret Manager o configuración segura del entorno, nunca en GitHub ni frontend.
-- No usar una cuenta de servicio descargada ni subir claves JSON al repositorio.
+- No registrar contraseñas, correos privados, custom tokens, ID tokens ni secretos.
+- Secretos de servidor exclusivamente en Cloudflare Worker Secrets, nunca en GitHub ni frontend.
+- No guardar ni subir claves JSON al repositorio.
 
-## Consideraciones y límites
+## Consideraciones de seguridad
 
-- La verificación de contraseña se delega a Firebase Authentication; no se implementa un hash de contraseña casero.
-- La función de login debe comprobar que el UID devuelto por Firebase Auth coincide con el UID asociado al username, para evitar inconsistencias.
-- Si el usuario cambia su correo, el backend debe actualizar el registro privado y mantener coherencia con Auth.
-- Si se elimina una cuenta, se debe liberar el username de forma controlada y respetar retención legal/operativa de progreso.
-- La suspensión de cuenta bloquea el acceso a datos mediante reglas y backend; para cortar sesiones existentes también habrá que revocar refresh tokens y comprobar estado de cuenta en operaciones sensibles.
-- No existe modo offline antes de una autorización válida. Para modo offline futuro, usar autorización temporal con vencimiento y política de revocación; no confiar indefinidamente en un permiso guardado localmente.
+- La cuenta de servicio usada para Firestore y firma custom token tiene impacto elevado. Debe recibir IAM mínimo compatible, guardarse como secreto del Worker y no utilizarse desde el navegador.
+- Firestore REST autenticado como cuenta de servicio omite Security Rules. Las rutas privilegiadas del Worker deben ser cerradas y validadas; el progreso ordinario del cliente usa Firebase SDK bajo Security Rules.
+- La suspensión debe bloquear nuevas sesiones y accesos protegidos; revocar refresh tokens para sesiones ya emitidas y comprobar estado en operaciones sensibles.
+- La creación en Auth y Firestore no es una transacción única; implementar compensación y reconciliación.
+- No existe modo offline antes de una autorización válida. Para modo offline futuro, usar autorización temporal con vencimiento y política de revocación.
 
 ## Criterios de aceptación antes de desplegar
 
 - Dos cuentas no pueden registrar el mismo username con variaciones de mayúsculas/minúsculas.
-- La respuesta de login y recuperación nunca revela el email real.
+- Login y recuperación nunca revelan email.
 - Usuario/contraseña incorrectos producen respuesta genérica.
-- La contraseña no aparece en Firestore, logs, repositorio ni respuestas.
+- Contraseña no aparece en Firestore, logs, repositorio ni respuestas.
 - Cuenta suspendida no recibe sesión nueva ni puede leer progreso.
 - Cuenta activa sin inscripción aprobada no puede leer ni descargar el mapa.
 - Inscripción aprobada para edición A no habilita edición B.
-- Un usuario no puede cambiar su UID, rol, estado o inscripción desde el navegador.
-- Las pruebas cubren abuso de frecuencia, username inexistente, correo no verificado, sesiones revocadas y errores parciales durante el registro.
-
-## Dependencias para implementación
-
-Antes de desplegar:
-1. Crear proyecto Firebase solo con autorización explícita del propietario.
-2. Revisar proveedor Email/Password en Authentication.
-3. Confirmar dominios autorizados y URL de recuperación/verificación.
-4. Revisar costos y decidir si se habilitará Blaze para Cloud Functions.
-5. Configurar emuladores y pruebas automatizadas antes de cualquier despliegue.
-6. Crear funciones en una rama de desarrollo, sin credenciales ni secretos en el repositorio.
+- Un usuario no puede cambiar UID, rol, estado o inscripción desde el navegador.
+- Pruebas cubren abuso de frecuencia, username inexistente, correo no verificado, sesiones revocadas y errores parciales.
