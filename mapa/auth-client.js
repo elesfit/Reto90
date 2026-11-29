@@ -6,6 +6,7 @@
  * authority for username lookup, account state, enrollment and edition access.
  */
 const API_BASE = "https://api.elesfit.com.ar";
+const EDITION_ID = "ELESFIT_90";
 
 function normalizeApiBase(value) {
   const url = new URL(value || API_BASE);
@@ -85,6 +86,10 @@ export function createAuthClient({
       }
       const idToken = await user.getIdToken();
       const result = await post("/edition/authorize", {}, idToken);
+      if (result.authorized !== true || result.editionId !== EDITION_ID ||
+          !["read-write", "read-only"].includes(result.access)) {
+        throw new Error("No se pudo validar el acceso a esta edición.");
+      }
       if (write && result.access !== "read-write") {
         return { ok: false, access: "read-only", editionId: result.editionId };
       }
