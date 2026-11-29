@@ -21,7 +21,7 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== C).map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => key.startsWith("reto90-") && key !== C).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
