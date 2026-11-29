@@ -140,7 +140,7 @@ export function createProgressRepository({
 
     async remove(progressId) {
       const reference = currentPath(progressId);
-      if (authorization.access !== "read-write") {
+      if (accessGrant.access !== "read-write") {
         throw new Error("Esta edición está disponible en modo de solo lectura.");
       }
       await deleteDoc(reference);
