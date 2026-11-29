@@ -965,8 +965,8 @@ async function checkRestore(){
 /* ---------- navegación ---------- */
 function go(v){
   if (v === "semana") { openWeek(currentWeek().n); return; }
-  $(".view").forEach(x => x.classList.toggle("on", x.id === "v-" + v));
-  $(".nav button").forEach(b => b.classList.toggle("on", b.dataset.v === (v === "compras" ? "perfil" : v)));
+  $$(".view").forEach(x => x.classList.toggle("on", x.id === "v-" + v));
+  $$(".nav button").forEach(b => b.classList.toggle("on", b.dataset.v === (v === "compras" ? "perfil" : v)));
   if (v === "inicio") renderDashboard(); if (v === "mapa") renderHome(); if (v === "progreso") renderProg(); if (v === "compras") renderShop(); if (v === "perfil") renderPerfil();
   scrollTo(0,0);
 }
