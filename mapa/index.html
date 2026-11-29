@@ -334,6 +334,25 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 @media(min-width:700px){.dash-grid{grid-template-columns:repeat(3,1fr)}.dash-action{min-height:150px;align-items:flex-start;flex-direction:column}.dash-action>i{display:none}.dash-action>span:nth-child(2){margin-top:4px}.dash-action .dash-icon{width:46px;height:46px}}
 @media(max-width:380px){.activity-days{gap:4px}.activity-day i{width:29px;height:29px}.dash-action{padding:10px}.dash-action em{font-size:9px}}
 
+
+/* 90-day consistency calendar */
+.calendar-card{padding:15px}
+.cal-head{display:flex;align-items:end;justify-content:space-between;gap:8px;margin-bottom:13px}
+.cal-head small{font-size:9px;letter-spacing:.15em;color:var(--r);font-weight:700}
+.cal-head h3{font:600 19px Oswald;text-transform:uppercase;margin-top:4px}
+.cal-head>b{font-size:10px;color:var(--soft);font-weight:500}
+.cal-weekdays,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.cal-weekdays{margin-bottom:6px}
+.cal-weekdays span{text-align:center;color:var(--g);font-size:9px;font-weight:600}
+.cal-day{aspect-ratio:1;border-radius:6px;background:#252525;border:1px solid #303030;display:grid;place-items:center;font-size:8px;color:#777;min-width:0}
+.cal-day.complete{background:linear-gradient(145deg,#f05d64,#A13036);border-color:#e6454d;color:#fff;box-shadow:0 2px 7px rgba(230,69,77,.14)}
+.cal-day.partial{background:rgba(230,69,77,.13);border-color:rgba(230,69,77,.55);color:#ff858a}
+.cal-day.future{opacity:.3}
+.cal-legend{display:flex;gap:13px;flex-wrap:wrap;margin-top:13px;padding-top:11px;border-top:1px solid var(--ln)}
+.cal-legend span{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--soft)}
+.cal-legend i{width:8px;height:8px;border-radius:3px;background:#303030}
+.cal-legend i.complete{background:var(--r)}.cal-legend i.partial{background:rgba(230,69,77,.25);border:1px solid var(--r)}
+
 </style>
 </head>
 <body>
@@ -864,13 +883,19 @@ async function sendWeek(n){
   open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(t + (files.length ? "\n\n(Te mando las fotos aparte)" : ""))}`, "_blank");
 }
 
+/* ---------- calendario de constancia ---------- */
+function activityCalendar(){
+  let cells="";
+  for(let n=1;n<=13;n++){const ws=weekStart(n);for(let i=0;i<7;i++){const w=S.w[n]||{p:[],h:[]},ok=dayOk(w,i,n),partial=!!((w.p||[])[i]||((w.h||[])[i])),future=dayState(n,i)==="fut",d=new Date(ws.getTime()+i*864e5);const cls=ok?"complete":partial?"partial":future?"future":"empty";cells+='<span class="cal-day '+cls+'" title="Semana '+n+' · '+d.toLocaleDateString("es-AR")+'">'+d.getDate()+"</span>";}}
+  return '<div class="pcard calendar-card"><div class="cal-head"><div><small>VISTA GENERAL</small><h3>90 días de constancia</h3></div><b>13 semanas</b></div><div class="cal-weekdays"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal-grid">'+cells+'</div><div class="cal-legend"><span><i class="complete"></i>Completado</span><span><i class="partial"></i>Parcial</span><span><i class="empty"></i>Pendiente</span></div></div>';
+}
 /* ---------- progreso ---------- */
 async function renderProg(){
   const el = $("#prog"), ks = [1,5,9,13], lab = {1:"Día 1",5:"Día 30",9:"Día 60",13:"Día 90"};
   const has = ks.filter(k => S.c[k] && Object.keys(S.c[k]).length);
   // peso: controles + pesos semanales
   const pts = []; for (let n=1;n<=13;n++){ const v = parseFloat((S.c[n]&&S.c[n].peso) || (S.w[n]&&S.w[n].pw)); if (v > 0) pts.push([n, v]); }
-  let h = `<div class="ctls">${ks.map(k => `<button data-ctl="${k}" class="${ctDone(k)?"ok":""}"><b>${lab[k]}</b><span>${ctDone(k) ? "Completo ✓" : ctOpen(k) ? "Cargar fotos y medidas" : "Desde el " + fmt(ctFrom(k))}</span></button>`).join("")}</div>`;
+  let h = activityCalendar() + `<div class="ctls">${ks.map(k => `<button data-ctl="${k}" class="${ctDone(k)?"ok":""}"><b>${lab[k]}</b><span>${ctDone(k) ? "Completo ✓" : ctOpen(k) ? "Cargar fotos y medidas" : "Desde el " + fmt(ctFrom(k))}</span></button>`).join("")}</div>`;
   if (pts.length >= 2) {
     const W0 = 320, H0 = 150, pad = 26, vs = pts.map(p=>p[1]), mn = Math.min(...vs) - .5, mx = Math.max(...vs) + .5;
     const X = n => pad + (n-1) / 12 * (W0 - pad*2), Y = v => H0 - 22 - (v - mn) / (mx - mn) * (H0 - 44);
