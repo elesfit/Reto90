@@ -83,7 +83,7 @@ test("login resolves username privately and returns only a custom token", async 
       if (path === "participants/uid-1") return doc({ accountStatus: "active" });
       return null;
     },
-    signInWithEmailAndPassword: async (_key, email) => { signInEmail = email; return { ok: true, data: { localId: "uid-1" } }; },
+    signInWithEmailAndPassword: async (_key, email) => { signInEmail = email; return { ok: true, data: { localId: "uid-1", emailVerified: true } }; },
   });
   const result = await loginWithUsername(env, "Test.User", "password123", { dependencies: deps });
   assert.deepEqual(result, { ok: true, customToken: "custom-token" });
