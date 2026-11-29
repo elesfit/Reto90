@@ -60,6 +60,7 @@ test("account switch unmounts previous user before authorizing next", async () =
   await new Promise(resolve => setImmediate(resolve));
   h.auth.currentUser = { uid: "user-b" };
   h.emit(h.auth.currentUser);
+  assert.equal(h.boot.getState().mounted, false, "old UI is locked synchronously");
   await new Promise(resolve => setImmediate(resolve));
   const unmountIndex = h.calls.indexOf("unmount");
   const secondMountIndex = h.calls.findIndex(x => Array.isArray(x) && x[0] === "mount" && x[1] === "user-b");
