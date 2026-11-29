@@ -47,6 +47,28 @@ test("login and recovery fail closed without their rate-limit bindings", async (
   assert.equal(recovery.status, 503);
 });
 
+test("registration, login and recovery return 429 when a configured limiter rejects the request", async () => {
+  const denied = { limit: async () => ({ success: false }) };
+  const env = {
+    REGISTER_LIMITER: denied,
+    LOGIN_LIMITER: denied,
+    RECOVERY_LIMITER: denied,
+  };
+  const registration = await handleApiRequest(post("/auth/register", {
+    username: "test.user", email: "test@example.com", password: "password123",
+  }), env);
+  const login = await handleApiRequest(post("/auth/login", {
+    username: "test.user", password: "password123",
+  }), env);
+  const recovery = await handleApiRequest(post("/auth/recovery", {
+    username: "test.user",
+  }), env);
+  for (const result of [registration, login, recovery]) {
+    assert.equal(result.status, 429);
+    assert.deepEqual(await result.json(), { ok: false, error: "Too many requests" });
+  }
+});
+
 test("edition authorization requires a Firebase bearer token", async () => {
   const result = await handleApiRequest(post("/edition/authorize", {}), {});
   assert.equal(result.status, 401);
