@@ -11,15 +11,20 @@ El Worker utilizará Firebase Identity Toolkit REST para registro e inicio de se
 ## Flujo de login por username
 
 1. El navegador envía username y password por HTTPS al Worker.
-2. El Worker normaliza username y lee `usernames/{usernameLower}` y `participants/{uid}` usando Firestore REST autenticado como backend.
-3. El Worker obtiene el email privado desde el documento de participante; no lo devuelve al navegador.
+2. El Worker normaliza username y lee `usernames/{usernameLower}` y `privateAccounts/{uid}` usando Firestore REST autenticado como backend.
+3. El Worker obtiene el email privado desde `privateAccounts/{uid}`; no lo devuelve al navegador.
 4. El Worker llama a Identity Toolkit `accounts:signInWithPassword` con email y password.
 5. Compara el UID devuelto por Firebase Auth con el UID del índice y verifica `accountStatus`, `emailVerified` y demás condiciones de cuenta.
 6. Si procede, el Worker firma un Firebase custom token para ese UID y lo devuelve al navegador.
 7. El frontend usa Firebase JS SDK `signInWithCustomToken()`. A partir de ahí, las lecturas/escrituras del participante se realizan con el SDK y Firebase ID token, para que Firestore Security Rules se apliquen.
 8. El frontend solo habilita el mapa cuando `getMyAccess` confirma cuenta activa, inscripción aprobada y edición correspondiente. La autorización se vuelve a comprobar en cada acceso a datos; el estado visual no es una barrera de seguridad.
 
-La API REST documenta tanto `signInWithPassword` como el intercambio de custom token y la renovación de tokens. Firebase documenta expresamente el patrón de servidor que recibe username/password y devuelve custom token para `signInWithCustomToken()`.
+## Separación de datos privados
+
+- `participants/{uid}` contiene solo perfil mínimo visible para el propio participante y estado de cuenta necesario para reglas.
+- `privateAccounts/{uid}` contiene email privado y metadatos de cuenta que nunca se exponen mediante Firestore SDK al navegador.
+- `usernames/{usernameLower}` es índice privado username→UID, solo backend.
+- Contraseñas nunca se guardan en Firestore.
 
 ## Acceso privilegiado a Firestore
 
