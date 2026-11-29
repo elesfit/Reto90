@@ -1,76 +1,54 @@
 # Backend con Cloudflare Workers — ELESFIT 90
 
-Estado: propuesta de arquitectura. No hay Workers creados ni desplegados. No se modificó Firebase, el mapa ni la rama de producción.
+Estado: Worker scaffold creado y publicado en Cloudflare; dominio `api.elesfit.com.ar` asociado y endpoint `/health` verificado. El scaffold solo responde salud/CORS: no autentica, no accede a Firestore y no autoriza el mapa. La arquitectura de autenticación está documentada en `docs/decision-auth-worker.md`. No hay backend funcional todavía.
 
-## Objetivo
+## Estado real de infraestructura
 
-Evaluar Cloudflare Workers como backend HTTPS para ELESFIT 90, aprovechando que el dominio elesfit.com.ar está administrado en Cloudflare y evitando habilitar Firebase Blaze de entrada.
+- Frontend: GitHub Pages bajo `elesfit.com.ar`.
+- Backend: Cloudflare Worker `elesfit-90-api`, asociado a `api.elesfit.com.ar`.
+- Identidad y contraseñas: Firebase Authentication Email/Password habilitado.
+- Base de datos: Cloud Firestore Standard, base `(default)`, región `southamerica-west1`.
+- Proyecto Firebase: `elesfit-90`.
+- Firestore Security Rules siguen denegando todo acceso cliente; no desplegar cambios todavía.
+- No se ha configurado ningún secreto de servicio en Cloudflare.
+- No se ha conectado GitHub al Worker para despliegue automático.
 
 ## Arquitectura objetivo
 
-- Frontend: GitHub Pages bajo elesfit.com.ar.
-- Backend HTTPS: Cloudflare Worker bajo un subdominio propio (por ejemplo, api.elesfit.com.ar).
+- Frontend: GitHub Pages bajo `elesfit.com.ar`.
+- Backend HTTPS: Cloudflare Worker bajo `api.elesfit.com.ar`.
 - Identidad y contraseñas: Firebase Authentication Email/Password.
-- Datos de negocio y progreso: Cloud Firestore.
+- Datos de negocio y progreso: Cloud Firestore como única base de datos.
 - Almacenamiento de fotos: integración posterior, con autorización del Worker y sin usar el endpoint público antiguo como autoridad.
+- No incorporar Cloudflare D1 ni Firebase Cloud Functions.
 
-## Flujo de inicio de sesión por username
+## Flujo username/password
 
-Firebase Authentication no admite username/password genérico de forma nativa. El Worker debe:
+El Worker resuelve username mediante índice privado, obtiene email privado, valida credenciales con Identity Toolkit REST, comprueba UID/estado y emite un Firebase custom token. El navegador usa Firebase JS SDK `signInWithCustomToken()`; las operaciones ordinarias de progreso se hacen con Firebase SDK y quedan sujetas a Firestore Security Rules. El email privado nunca se devuelve al cliente.
 
-1. Recibir username y password por HTTPS.
-2. Normalizar username y resolver el email privado desde un índice que solo el backend pueda consultar.
-3. Llamar a Firebase Identity Toolkit REST `accounts:signInWithPassword` con email y password.
-4. Validar la respuesta y el estado de cuenta mediante datos privados confiables.
-5. Devolver al cliente únicamente los tokens de sesión necesarios y datos mínimos de estado; nunca devolver el email privado.
-6. Aplicar límites por IP y username, respuestas genéricas y CORS limitado al dominio oficial.
-
-La sesión de Firebase resultante permite que Firestore Security Rules aplique las comprobaciones de UID, cuenta e inscripción. La implementación debe probar revocación y expiración de sesiones, no solo el login inicial.
-
-## Alta, índice privado y operaciones administrativas
-
-El punto más delicado no es el login: es crear y mantener de forma atómica el índice username → email/UID y los documentos privados de Firestore sin exponer credenciales privilegiadas.
-
-Antes de implementar se debe elegir y probar un mecanismo de backend confiable para Firestore:
-- Acceso REST a Firestore autenticado con credenciales de servicio guardadas exclusivamente como secretos del Worker, con rotación y privilegios mínimos; o
-- Un servicio backend gestionado alternativo que no requiera guardar una clave privada de cuenta de servicio de larga duración.
-
-Nunca guardar credenciales de servicio, claves privadas, contraseñas ni tokens en GitHub, HTML, JavaScript público o Firestore. Nunca dar permisos administrativos al cliente.
-
-Las operaciones de alta, recuperación, aprobación de pago, suspensión y actualización de username/email deben pasar por el backend. No se habilitan hasta tener validación de autorización y pruebas.
+La cuenta de servicio del Worker se utilizará únicamente en operaciones backend cerradas, como índice privado, alta y administración. Las llamadas Firestore REST con credenciales de servicio omiten Security Rules y dependen de IAM; por eso la clave debe permanecer como secreto del Worker, con privilegios mínimos, y las rutas deben estar estrictamente controladas. Ver decisión completa en `docs/decision-auth-worker.md`.
 
 ## Reglas de Firestore
 
-Las reglas actuales del proyecto Firebase permanecen en modo denegar por defecto. No desplegar el borrador de `firestore.rules` hasta:
-- definir el esquema definitivo de identidad e índice privado;
-- validar que las reglas consulten correctamente el estado de cuenta e inscripción;
+Las reglas actuales permanecen en modo denegar por defecto. No desplegar el borrador de `firestore.rules` hasta:
+- completar esquema definitivo;
+- revisar reglas de acceso, suspensión, inscripción y edición;
 - probar acceso permitido y denegado con Firebase Emulator Suite;
-- revisar límites de lecturas, costos y comportamiento ante sesiones revocadas.
-
-Cloudflare Worker no reemplaza Firestore Security Rules. Los datos privados no deben exponerse a través de endpoints alternativos sin autenticar y autorizar cada solicitud.
-
-## Dominio y despliegue
-
-El Worker podrá asociarse a un subdominio como `api.elesfit.com.ar` desde Cloudflare. Esto requiere acceso del propietario a la cuenta de Cloudflare y una acción explícita de configuración DNS/ruta. No se ha creado ningún registro DNS ni Worker.
+- revisar lecturas, límites y comportamiento ante sesiones revocadas.
 
 ## Costos y límites
 
-No asumir que el servicio será gratuito ni habilitar planes pagos automáticamente. Antes de desplegar:
-- revisar los límites y precios vigentes de Cloudflare Workers y cualquier producto adicional utilizado;
-- revisar los límites gratuitos de Firebase Authentication y Firestore;
-- estimar uso esperado y establecer alertas/límites donde estén disponibles;
-- obtener aprobación explícita antes de activar facturación o contratar un plan.
+No asumir que el servicio será gratuito ni habilitar planes pagos automáticamente. Revisar límites y precios vigentes de Cloudflare Workers, Firebase Authentication y Firestore antes de producción. Obtener aprobación explícita antes de activar facturación o contratar un plan.
 
-## Plan de implementación
+## Próximos pasos
 
-1. Confirmar acceso al panel Cloudflare y posibilidad de crear un Worker.
-2. Diseñar y probar la capa privada de identidad e índice username.
-3. Implementar login por username y recuperación por email con respuestas genéricas.
-4. Implementar alta y operaciones administrativas seguras.
-5. Completar y probar Firestore Security Rules en emulador.
-6. Integrar el frontend en una rama de desarrollo.
-7. Probar aislamiento entre participantes, inscripciones y ediciones.
-8. Desplegar en subdominio de prueba antes de cualquier cambio de producción.
+1. Implementar utilidades seguras de Firestore REST y firma de custom token en el Worker, sin secretos en GitHub.
+2. Implementar registro, login por username y recuperación.
+3. Implementar alta/administración y autorización de inscripción.
+4. Completar y probar Firestore Security Rules en emulador.
+5. Integrar frontend en la rama de desarrollo.
+6. Probar aislamiento entre participantes, inscripciones y ediciones.
+7. Desplegar en entorno de prueba antes de cualquier cambio de producción.
 
 ## Restricciones vigentes
 
