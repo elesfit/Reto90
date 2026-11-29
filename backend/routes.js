@@ -1,0 +1,101 @@
+import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition } from "./lib/account-service.js";
+import { enforceRateLimit } from "./lib/rate-limit.js";
+import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOrigin } from "./lib/http-boundary.js";
+
+const EDITION_ID = "ELESFIT_90";
+const USERNAME_RE = /^[a-z0-9._-]{3,24}$/;
+
+function response(data, status, origin) { return jsonResponse(data, status, origin); }
+function validString(value, min, max) { return typeof value === "string" && value.length >= min && value.length <= max; }
+async function digest(value) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function limitRequest(env, bindingName, purpose, request, identity = "") {
+  const binding = env[bindingName];
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const ipKey = await digest(`${purpose}:ip:${ip}`);
+  const ipResult = await enforceRateLimit(binding, ipKey);
+  if (!ipResult.allowed) return false;
+  if (identity) {
+    const identityKey = await digest(`${purpose}:identity:${identity.toLowerCase()}`);
+    const identityResult = await enforceRateLimit(binding, identityKey);
+    if (!identityResult.allowed) return false;
+  }
+  return true;
+}
+function genericFailure(origin, status = 400) {
+  return response({ ok: false, error: "Request could not be completed" }, status, origin);
+}
+function rateLimitUnavailable(origin) {
+  return response({ ok: false, error: "Service temporarily unavailable" }, 503, origin);
+}
+
+export async function handleApiRequest(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  const preflight = corsPreflight(request);
+  if (preflight) return preflight;
+  if (!isAllowedOrigin(origin)) return response({ ok: false, error: "Forbidden" }, 403, origin);
+  if (request.method !== "POST") return response({ ok: false, error: "Not found" }, 404, origin);
+
+  const path = new URL(request.url).pathname;
+  if (!["/auth/register", "/auth/login", "/auth/recovery", "/edition/authorize"].includes(path)) {
+    return response({ ok: false, error: "Not found" }, 404, origin);
+  }
+
+  let body;
+  try { body = await readJsonBody(request); }
+  catch { return genericFailure(origin, 400); }
+
+  try {
+    if (path === "/auth/register") {
+      if (!validString(body.username, 3, 24) || !validString(body.email, 5, 254) ||
+          !validString(body.password, 8, 128) || !USERNAME_RE.test(body.username.toLowerCase())) {
+        return genericFailure(origin, 400);
+      }
+      if (!await limitRequest(env, "REGISTER_LIMITER", "register", request, body.username)) {
+        return rateLimitUnavailable(origin);
+      }
+      const result = await registerParticipant(env, {
+        username: body.username, email: body.email, password: body.password,
+      }, { editionId: EDITION_ID });
+      return response(result, 201, origin);
+    }
+
+    if (path === "/auth/login") {
+      if (!validString(body.username, 3, 24) || !validString(body.password, 1, 128)) {
+        return genericFailure(origin, 401);
+      }
+      if (!await limitRequest(env, "LOGIN_LIMITER", "login", request, body.username)) {
+        return rateLimitUnavailable(origin);
+      }
+      const result = await loginWithUsername(env, body.username, body.password);
+      return response(result, 200, origin);
+    }
+
+    if (path === "/auth/recovery") {
+      if (!validString(body.username, 3, 24)) return genericFailure(origin, 400);
+      if (!await limitRequest(env, "RECOVERY_LIMITER", "recovery", request, body.username)) {
+        return rateLimitUnavailable(origin);
+      }
+      return response(await requestPasswordReset(env, body.username), 200, origin);
+    }
+
+    const token = readBearerToken(request);
+    if (!token) return response({ ok: false, authorized: false }, 401, origin);
+    const readable = await authorizeParticipantEdition(env, token, EDITION_ID);
+    if (!readable.ok) return response({ ok: false, authorized: false }, readable.status, origin);
+    const writable = await authorizeParticipantEdition(env, token, EDITION_ID, { write: true });
+    return response({
+      ok: true, authorized: true, editionId: EDITION_ID,
+      access: writable.ok ? "read-write" : "read-only",
+    }, 200, origin);
+  } catch {
+    // Do not leak provider errors, usernames, email addresses, tokens or identifiers.
+    if (path === "/auth/login") return genericFailure(origin, 401);
+    if (path === "/auth/recovery") {
+      return response({ ok: true, message: "If the account exists, recovery instructions will be sent." }, 200, origin);
+    }
+    return genericFailure(origin, 400);
+  }
+}
