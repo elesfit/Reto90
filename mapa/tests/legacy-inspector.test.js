@@ -8,18 +8,20 @@ test("returns a read-only preview and never treats legacy identity/group as trus
   assert.equal(preview.controlCount,1);
   assert.equal(preview.loadCount,1);
   assert.equal(preview.photoMarkerCount,2);
+  assert.deepEqual(preview.issues,[]);
   assert.equal(preview.identityTrusted,false);
   assert.equal(preview.editionTrusted,false);
   assert.equal(preview.writesPerformed,false);
   assert.deepEqual(source.name,"Participante");
 });
 test("reports unknown keys and malformed structures without mutating source", () => {
-  const source = {w:{"x":{oops:true}},c:{"1":{secret:"x"}},L:{"bad-key":"5"}};
+  const source = {w:{"x":{oops:true}},c:{"1":{secret:"x"}},L:{"bad-key":"5"},f:{"bad":{fr:true}}};
   const before = JSON.stringify(source);
   const preview = inspectLegacyProgress(source);
   assert.ok(preview.issues.some(x=>x.code==="invalid_week"));
   assert.ok(preview.issues.some(x=>x.code==="unknown_key"));
   assert.ok(preview.issues.some(x=>x.code==="invalid_load_key"));
+  assert.ok(preview.issues.some(x=>x.code==="invalid_photo_group"));
   assert.equal(JSON.stringify(source),before);
 });
 test("rejects non-object, unserializable and oversized input", () => {
