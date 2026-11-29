@@ -85,7 +85,7 @@ export function firestoreFields(values) {
     if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(key)) throw new Error("Invalid Firestore field");
     if (typeof value === "string") fields[key] = { stringValue: value };
     else if (typeof value === "boolean") fields[key] = { booleanValue: value };
-    else if (typeof value === "number" && Number.isFinite(value)) fields[key] = { integerValue: String(Math.trunc(value)) };
+    else if (typeof value === "number" && Number.isFinite(value)) fields[key] = Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value };
     else if (value instanceof Date && Number.isFinite(value.getTime())) fields[key] = { timestampValue: value.toISOString() };
     else throw new Error("Unsupported Firestore field value");
   }
