@@ -99,3 +99,10 @@ Las pruebas cubren un estado válido, estructuras malformadas, claves desconocid
 Se añadió `mapa/data/legacy-photo-inspector.js`. Recibe entradas Blob previamente exportadas desde el object store legacy abierto en modo readonly y genera un manifiesto local: clave permitida, tamaño, MIME declarado y detectado, y huella SHA-256. Rechaza claves inesperadas/duplicadas, blobs ausentes, formatos no reconocidos y tamaños fuera de límite; acota cantidad y volumen total. No modifica IndexedDB, no sube archivos, no vincula UID/edición y no selecciona proveedor remoto.
 
 La validación actual reconoce firmas JPEG, PNG y WebP. La decodificación completa de imagen y dimensiones quedan como verificación adicional pendiente antes de cualquier importación. Las pruebas usan blobs ficticios y no acceden a datos reales de participantes.
+
+
+## 9. Lector explícito de IndexedDB (implementado, solo lectura)
+
+Se añadió `mapa/data/legacy-photo-reader.js`. El lector exige que el navegador soporte `indexedDB.databases()` para comprobar que `elesfit-fotos` ya existe antes de abrirla; si no puede demostrarlo, falla cerrado y no intenta abrirla. No especifica versión, cancela cualquier evento de actualización, usa exclusivamente una transacción `readonly`, limita el listado a 65 claves para detectar excesos sobre el máximo de 64, recupera cada Blob y cierra la conexión.
+
+La lectura solo ocurre cuando se invoca explícitamente `readEntries()`; no se conecta al arranque del mapa ni inspecciona automáticamente datos de participantes. La prueba usa un IndexedDB simulado y comprueba modo readonly, apertura sin versión, ausencia de apertura si la base no existe, límite de claves y cierre. En navegadores sin `databases()` la inspección no está disponible por diseño: se deberá usar una exportación explícita, no relajar la protección.
