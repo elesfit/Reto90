@@ -75,3 +75,12 @@ test("stop unsubscribes, unmounts and invalidates pending callbacks", async () =
   assert.ok(h.calls.includes("unsubscribe"));
   assert.equal(h.boot.getState().mounted, false);
 });
+
+
+test("authorization for a different edition never mounts the map", async () => {
+  const h = setup({ authorization: { authorized: true, editionId: "ABR27", access: "read-write" } });
+  h.boot.start(); h.emit(h.auth.currentUser);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.boot.getState().mounted, false);
+  assert.equal(h.calls.some(x => Array.isArray(x) && x[0] === "mount"), false);
+});
