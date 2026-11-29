@@ -1,0 +1,75 @@
+# ELESFIT 90 — administración segura de cuentas e inscripciones
+
+Este documento define el siguiente bloque de implementación. No habilita endpoints ni modifica Firebase/Cloudflare.
+
+## Principios
+
+- La aprobación de pago/inscripción es una decisión administrativa; nunca se acepta desde el navegador del participante.
+- No existe un administrador inicial implícito ni una cuenta maestra con contraseña fija.
+- No se asigna `admin: true` por un campo editable en Firestore ni por parámetros de registro.
+- Las operaciones administrativas se ejecutan exclusivamente en el Worker, después de autenticar y autorizar al operador.
+- El panel no recibe ni almacena claves privadas, secretos de servicio, contraseñas de participantes ni tokens de larga duración.
+- Toda mutación debe ser auditable, idempotente cuando sea posible y limitada a una edición y UID concretos.
+
+## Modelo de estados
+
+### Cuenta
+- `active`: puede iniciar sesión y acceder a las ediciones autorizadas.
+- `suspended`: el acceso a progreso queda bloqueado por reglas y autorización de servidor.
+
+### Inscripción
+- `pending`: creada al registrarse; no habilita el mapa.
+- `approved`: habilita acceso solo si la cuenta está activa y la edición está activa dentro de su ventana.
+- `rejected`: no habilita el mapa.
+
+### Edición
+- `upcoming`: no permite acceso ni escritura.
+- `active`: permite acceso a inscriptos aprobados dentro de startAt/endAt.
+- `finished`: permite consulta histórica de solo lectura.
+
+La aprobación de una nueva edición siempre crea una inscripción distinta. No debe copiarse automáticamente la aprobación de una edición anterior.
+
+## Identidad administrativa — requisito previo
+
+Antes de implementar las rutas de administración debe existir una forma verificable de establecer quién es administrador. La opción prevista es una allowlist de UID de Firebase administrada fuera del cliente, con asignación de custom claims mediante un proceso privilegiado y auditado. No se debe confiar en un documento `participants/{uid}` modificable por el usuario ni permitir que el propio panel se conceda privilegios.
+
+La identidad administrativa inicial debe verificarse por un procedimiento de titularidad de cuenta fuera de banda. Hasta completar ese paso, las rutas administrativas deben permanecer ausentes y el sistema debe fallar cerrado.
+
+## Endpoints propuestos (no implementados)
+
+- `GET /admin/editions/:editionId/enrollments?status=pending`: lista paginada y mínima de solicitudes; nunca incluye email privado ni credenciales.
+- `POST /admin/enrollments/approve`: recibe solo el identificador de inscripción y una nota administrativa opcional; el servidor obtiene UID/edición del documento y valida el estado actual.
+- `POST /admin/enrollments/reject`: misma validación, con motivo interno limitado y sin exponerlo al participante.
+- `POST /admin/accounts/suspend` y `/admin/accounts/activate`: cambian únicamente el estado de cuenta; requieren motivo y auditoría.
+- `GET /admin/audit`: consulta paginada, solo para administradores.
+
+Ninguna ruta acepta del navegador UID, rol, estado anterior, fecha de aprobación, estado de cuenta ni edición como fuente de autoridad. Los identificadores se validan y el servidor vuelve a leer los documentos antes de mutar.
+
+## Auditoría
+
+Cada operación registra actor UID, acción, objetivo UID, edición cuando aplique, estado anterior/nuevo, timestamp del servidor y motivo. No registrar email, contraseñas, tokens, claves ni cuerpos completos de solicitudes. Los registros de auditoría son append-only desde el punto de vista de las rutas administrativas; el cliente no tiene acceso de escritura.
+
+## Concurrencia e idempotencia
+
+La aprobación/rechazo debe usar una transacción Firestore o una precondición `updateTime` para evitar que dos operadores sobrescriban decisiones simultáneas. Repetir una aprobación ya aplicada debe devolver un resultado idempotente sin duplicar auditoría como si fuera una nueva decisión. Rechazar una inscripción ya aprobada debe requerir una acción explícita de revocación distinta.
+
+## Pruebas obligatorias
+
+- Un participante autenticado no puede invocar ninguna operación administrativa.
+- Un usuario sin claim administrativo no puede listar inscripciones ni cambiar estados.
+- El claim administrativo no se obtiene por registro ni por edición de documentos propios.
+- Un administrador solo modifica el UID/inscripción objetivo obtenido desde Firestore.
+- No se puede aprobar una inscripción inexistente, de otra edición o ya rechazada mediante una mutación genérica.
+- La suspensión bloquea progreso aunque el usuario conserve un ID token válido.
+- Las operaciones concurrentes no permiten aprobar y rechazar silenciosamente la misma inscripción.
+- Los datos privados y secretos no aparecen en respuestas ni auditoría.
+
+## Dependencias pendientes
+
+1. Definir y verificar al primer administrador por un procedimiento de titularidad fuera de banda.
+2. Resolver firma de custom claims y acceso privilegiado sin distribuir claves privadas innecesarias.
+3. Implementar transacciones/condiciones de escritura y auditoría.
+4. Construir el panel autenticado.
+5. Probar con cuentas ficticias en un proyecto/entorno aislado.
+
+Hasta completar estas dependencias, no desplegar reglas administrativas ni activar endpoints de aprobación.
