@@ -117,7 +117,7 @@ export async function loginWithUsername(env, usernameInput, password, { dependen
   const email = stringField(privateAccount, "email");
   if (!email) throw new Error("Invalid username or password");
   const signedIn = await deps.signInWithEmailAndPassword(apiKey, email, password);
-  if (!signedIn.ok) throw new Error("Invalid username or password");
+  if (!signedIn.ok || signedIn.data?.localId !== uid) throw new Error("Invalid username or password");
   const participant = await deps.getPrivateDocument(env, `participants/${uid}`);
   if (stringField(participant, "accountStatus") !== "active") {
     throw new Error("Invalid username or password");
