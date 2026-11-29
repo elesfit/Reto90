@@ -1,12 +1,12 @@
 # Modelo de datos y permisos — ELESFIT 90
 
-Estado: propuesta técnica para revisión. No está desplegada y no requiere todavía un proyecto Firebase.
+Estado: propuesta técnica para implementación y pruebas. Firebase ya está configurado; el esquema de negocio aún no está completo ni desplegado.
 
 ## Principios obligatorios
 
 - Una cuenta permanente por participante, reutilizable en distintas ediciones.
 - El nombre de usuario es único y se utiliza para iniciar sesión.
-- El correo es obligatorio y se utiliza para recuperación de acceso; no se publica en el catálogo.
+- El correo es obligatorio y se utiliza para recuperación; no se publica ni se devuelve al cliente.
 - Cuenta, inscripción y edición son entidades independientes.
 - Cada edición requiere inscripción y aprobación de pago por separado.
 - Sin inscripción aprobada no se entrega el mapa, ni siquiera en modo local/offline.
@@ -20,19 +20,19 @@ Estado: propuesta técnica para revisión. No está desplegada y no requiere tod
 ### `participants/{uid}`
 Registro privado de cuenta:
 - `usernameLower`: nombre de usuario normalizado, único.
-- `email`: correo de recuperación.
+- `email`: correo privado de recuperación.
 - `accountStatus`: `active` o `suspended`.
 - `createdAt`, `updatedAt`.
 - Datos mínimos de perfil necesarios para operar el servicio.
 
-El UID lo asigna el sistema de autenticación. El participante puede consultar su propio registro, pero no editar estado, correo verificado, rol ni UID. Los cambios administrativos pasan por backend confiable.
+El UID lo asigna Firebase Authentication. El participante puede consultar su propio registro, pero no editar estado, correo, verificación, rol ni UID. Los cambios administrativos pasan por backend confiable.
 
 ### `usernames/{usernameLower}`
 Índice privado para resolver el nombre de usuario:
 - `uid`: UID de Firebase Authentication.
 - `createdAt`.
 
-Solo backend con Admin SDK puede leer o escribir este índice. Nunca se habilita lectura directa desde el navegador.
+Solo backend confiable puede leer o escribir este índice. Nunca se habilita lectura directa desde el navegador.
 
 ### `editions/{editionId}`
 Catálogo de ediciones:
@@ -77,12 +77,6 @@ Tener una cuenta activa no significa tener acceso a una edición. Una inscripci�
 6. Edición finalizada: lectura histórica autorizada; sin nuevas escrituras de progreso.
 7. Administración: operaciones sensibles mediante backend y rol administrativo confiable (custom claim), nunca mediante un campo editable por el cliente.
 
-## Autenticación con nombre de usuario
-
-Firebase Authentication utiliza identificadores de autenticación propios; no ofrece directamente un flujo nativo genérico de usuario/contraseña. Por eso el login con username debe resolverse mediante un backend seguro que valide credenciales y emita/gestione una sesión de Firebase. No se debe devolver el correo privado al cliente como atajo ni almacenar contraseñas en Firestore.
-
-El mecanismo definitivo de registro, login y recuperación debe seleccionarse y probarse antes de escribir funciones de producción. La recuperación se enviará al correo verificado del participante.
-
 ## Fotos y Google Drive
 
 - El navegador enviará la foto junto con un token de sesión válido.
@@ -95,8 +89,8 @@ El mecanismo definitivo de registro, login y recuperación debe seleccionarse y 
 
 ## Límites de esta entrega
 
-- Estas reglas son una primera barrera de seguridad de Firestore, no implementan todavía el login ni el panel administrativo.
-- Los administradores requieren custom claims asignados desde entorno confiable.
-- El acceso al mapa, a IndexedDB, a Service Worker y a la sincronización offline deberá condicionarse a una autorización de servidor vigente. Ocultar botones no es control de acceso.
+- El modelo no implementa todavía login, administración ni panel.
+- Las reglas de Firestore no están desplegadas y deben probarse en Emulator Suite.
+- El acceso al mapa, IndexedDB, Service Worker y sincronización offline debe condicionarse a autorización vigente del servidor.
+- Las llamadas Firestore REST con credenciales de servicio omiten Security Rules; deben limitarse a rutas backend controladas y depender de IAM mínimo. El progreso ordinario del cliente debe pasar por Firebase SDK bajo Security Rules.
 - La carga de fotos debe pasar por backend autenticado; estas reglas no protegen por sí solas el endpoint Apps Script actual.
-- No desplegar reglas ni crear proyecto Firebase hasta revisar el plan de autenticación, costos y pruebas.
