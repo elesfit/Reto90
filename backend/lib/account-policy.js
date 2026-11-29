@@ -42,11 +42,11 @@ export function canAccessEdition({ account, enrollment, edition, now = Date.now(
 }
 
 export function canWriteEdition({ account, enrollment, edition, now = Date.now() }) {
-  if (!account || account.status !== "active") return false;
+  if (!account || account.accountStatus !== "active") return false;
   if (!enrollment || enrollment.status !== "approved") return false;
   if (!edition || edition.status !== "active") return false;
-  const startsAt = Date.parse(edition.startsAt);
-  const endsAt = Date.parse(edition.endsAt);
+  const startsAt = Date.parse(edition.startAt);
+  const endsAt = Date.parse(edition.endAt);
   return Number.isFinite(startsAt) && Number.isFinite(endsAt) &&
     endsAt > startsAt && now >= startsAt && now < endsAt;
 }
