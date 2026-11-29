@@ -19,5 +19,6 @@ test("Firestore field encoder rejects unsupported values and unsafe field names"
   assert.throws(() => firestoreFields({ bad: undefined }));
   assert.throws(() => firestoreFields({ "nested.field": "x" }));
   assert.throws(() => firestoreFields({ n: Number.NaN }));
+  assert.throws(() => firestoreFields({ n: Number.MAX_SAFE_INTEGER + 1 }), /Unsafe Firestore integer/);
   assert.throws(() => firestoreFields([]));
 });
