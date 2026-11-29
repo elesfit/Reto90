@@ -51,3 +51,32 @@ test("malformed edition windows fail closed", () => {
   assert.equal(canAccessEdition({ account, enrollment: approved, edition: broken }), false);
   assert.equal(canWriteEdition({ account, enrollment: approved, edition: broken }), false);
 });
+
+
+test("edition access enforces inclusive start and exclusive end instants", () => {
+  const start = Date.parse(activeEdition.startAt);
+  const end = Date.parse(activeEdition.endAt);
+  assert.equal(canAccessEdition({ account, enrollment: approved, edition: activeEdition, now: start - 1 }), false);
+  assert.equal(canWriteEdition({ account, enrollment: approved, edition: activeEdition, now: start - 1 }), false);
+  assert.equal(canAccessEdition({ account, enrollment: approved, edition: activeEdition, now: start }), true);
+  assert.equal(canWriteEdition({ account, enrollment: approved, edition: activeEdition, now: start }), true);
+  assert.equal(canAccessEdition({ account, enrollment: approved, edition: activeEdition, now: end - 1 }), true);
+  assert.equal(canWriteEdition({ account, enrollment: approved, edition: activeEdition, now: end - 1 }), true);
+  assert.equal(canAccessEdition({ account, enrollment: approved, edition: activeEdition, now: end }), false);
+  assert.equal(canWriteEdition({ account, enrollment: approved, edition: activeEdition, now: end }), false);
+});
+
+test("finished edition history still requires an active account and approved enrollment", () => {
+  const finished = { ...activeEdition, status: "finished" };
+  assert.equal(canAccessEdition({ account, enrollment: approved, edition: finished }), true);
+  assert.equal(canAccessEdition({ account: { accountStatus: "suspended" }, enrollment: approved, edition: finished }), false);
+  assert.equal(canAccessEdition({ account, enrollment: { status: "pending" }, edition: finished }), false);
+  assert.equal(canWriteEdition({ account, enrollment: approved, edition: finished }), false);
+});
+
+test("unknown edition states and reversed date windows fail closed", () => {
+  assert.equal(canAccessEdition({ account, enrollment: approved, edition: { ...activeEdition, status: "paused" } }), false);
+  const reversed = { ...activeEdition, startAt: activeEdition.endAt, endAt: activeEdition.startAt };
+  assert.equal(canAccessEdition({ account, enrollment: approved, edition: reversed }), false);
+  assert.equal(canWriteEdition({ account, enrollment: approved, edition: reversed }), false);
+});
