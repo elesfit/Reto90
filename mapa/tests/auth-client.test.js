@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createAuthClient } from "../auth-client.js";
+
+const ok = (data, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => data });
+
+test("login exchanges username credentials for Firebase session without returning custom token", async () => {
+  const calls = [];
+  let signedIn;
+  const client = createAuthClient({
+    firebaseAuth: {},
+    signInWithCustomToken: async (_auth, token) => { signedIn = token; },
+    fetchImpl: async (url, init) => { calls.push({ url, init }); return ok({ ok: true, customToken: "one-time-custom-token" }); },
+  });
+  const result = await client.login({ username: "athlete", password: "password123" });
+  assert.deepEqual(result, { ok: true });
+  assert.equal(signedIn, "one-time-custom-token");
+  assert.equal(calls[0].url, "https://api.elesfit.com.ar/auth/login");
+  assert.equal(calls[0].init.credentials, "omit");
+  assert.equal(calls[0].init.cache, "no-store");
+  assert.equal(calls[0].init.redirect, "error");
+  assert.equal(calls[0].init.headers.Authorization, undefined);
+  assert.equal(JSON.stringify(result).includes("one-time-custom-token"), false);
+});
+
+test("edition authorization sends the current Firebase ID token, never a client UID", async () => {
+  const calls = [];
+  const client = createAuthClient({
+    firebaseAuth: { currentUser: { getIdToken: async () => "firebase-id-token" } },
+    signInWithCustomToken: async () => {},
+    fetchImpl: async (url, init) => { calls.push({ url, init }); return ok({ ok: true, authorized: true, editionId: "ELESFIT_90", access: "read-write" }); },
+  });
+  const result = await client.authorizeEdition({ write: true });
+  assert.deepEqual(result, { ok: true, access: "read-write", editionId: "ELESFIT_90" });
+  assert.equal(calls[0].init.headers.Authorization, "Bearer firebase-id-token");
+  assert.deepEqual(JSON.parse(calls[0].init.body), {});
+});
+
+test("write authorization refuses a read-only finished edition", async () => {
+  const client = createAuthClient({
+    firebaseAuth: { currentUser: { getIdToken: async () => "token" } },
+    fetchImpl: async () => ok({ ok: true, authorized: true, editionId: "ELESFIT_90", access: "read-only" }),
+  });
+  assert.deepEqual(await client.authorizeEdition({ write: true }), { ok: false, access: "read-only", editionId: "ELESFIT_90" });
+});
+
+test("recovery response does not reveal account existence", async () => {
+  const client = createAuthClient({ fetchImpl: async () => ok({ ok: true, message: "If the account exists, recovery instructions will be sent." }) });
+  assert.deepEqual(await client.recover("athlete"), { ok: true, message: "If the account exists, recovery instructions will be sent." });
+});
+
+test("client rejects non-HTTPS or foreign API origins", () => {
+  assert.throws(() => createAuthClient({ apiBase: "http://api.elesfit.com.ar" }), /Invalid authentication API origin/);
+  assert.throws(() => createAuthClient({ apiBase: "https://attacker.example" }), /Invalid authentication API origin/);
+});
+
+test("failed API responses are reduced to a generic client error", async () => {
+  const client = createAuthClient({ fetchImpl: async () => ok({ ok: false, error: "private provider details" }, 401) });
+  await assert.rejects(client.recover("athlete"), error => {
+    assert.match(error.message, /No se pudo completar/);
+    assert.equal(error.message.includes("private provider details"), false);
+    return true;
+  });
+});
+
+test("login requires Firebase Auth integration and never exposes API custom token", async () => {
+  const client = createAuthClient({ fetchImpl: async () => ok({ ok: true, customToken: "token" }) });
+  await assert.rejects(client.login({ username: "athlete", password: "password123" }), /Firebase no está inicializada/);
+});
