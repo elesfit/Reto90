@@ -6,6 +6,9 @@ on:
       - auth-access-control
     paths:
       - "backend/**"
+      - "mapa/auth-client.js"
+      - "mapa/package.json"
+      - "mapa/tests/**"
       - "firestore.rules"
       - "firebase.json"
       - ".github/workflows/backend-tests.yml"
@@ -42,6 +45,9 @@ jobs:
       - name: Run backend unit tests
         working-directory: backend
         run: npm test
+      - name: Run browser authentication client tests
+        working-directory: backend
+        run: node --test ../mapa/tests/auth-client.test.js
       - name: Run Firestore Security Rules Emulator tests
         working-directory: backend
         run: npm run test:rules
