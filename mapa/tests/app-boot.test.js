@@ -8,7 +8,7 @@ function setup({ user = { uid: "user-a" }, authorization, authorizeError = false
   const auth = { currentUser: user };
   const boot = createProtectedBoot({
     auth,
-    onAuthStateChanged: (_auth, next) => { listener = next; return () => calls.push("unsubscribe"); },
+    onIdTokenChanged: (_auth, next) => { listener = next; return () => calls.push("unsubscribe"); },
     authorizeEdition: async () => {
       calls.push("authorize");
       if (authorizeError) throw new Error("network");
