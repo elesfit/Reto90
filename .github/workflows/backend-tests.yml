@@ -7,12 +7,14 @@ on:
     paths:
       - "backend/**"
       - "firestore.rules"
+      - "firebase.json"
   pull_request:
     branches:
       - main
     paths:
       - "backend/**"
       - "firestore.rules"
+      - "firebase.json"
 
 permissions:
   contents: read
@@ -27,6 +29,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run backend tests
+      - name: Set up Java for Firebase Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install emulator test dependencies
+        working-directory: backend
+        run: npm install --no-save --package-lock=false firebase-tools @firebase/rules-unit-testing firebase
+      - name: Run backend unit tests
         working-directory: backend
         run: npm test
+      - name: Run Firestore Security Rules Emulator tests
+        working-directory: backend
+        run: npm run test:rules
