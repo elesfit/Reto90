@@ -477,7 +477,7 @@ function renderPath(c,M){
    const idx=n-1,y=ph.y+120+i*83,x=xs[idx%4],p=weekPct(n),current=(!c.before&&c.n===n)||(!!c.before&&n===1),future=!c.before&&n>c.n,complete=p===100;
    coords.push({x,y,n});const side=x>50?'left':x<50?'right':(idx%2?'left':'right'),label=complete?' · COMPLETA':current?' · ESTÁS ACÁ':'';
    parts.push('<button class="route-stop '+(complete?'complete ':'')+(current?'current ':'')+(future?'future':'')+'" style="left:'+x+'%;top:'+y+'px" data-w="'+n+'" aria-label="Semana '+n+', '+p+' por ciento"><span class="route-number">'+String(n).padStart(2,'0')+'</span><span class="route-week">SEMANA</span></button>');
-   parts.push('<div class="route-caption '+side+'" style="top:'+y+'px"><b>SEMANA '+n+'</b><span>'+fmt(weekStart(n))+' · '+p+'%'+label+'</span></div>');
+   parts.push('<div class="route-caption '+side+'" style="top:'+y+'px;'+(side==='left'?'right:calc('+(100-x)+'% + 44px)':'left:calc('+x+'% + 44px)')+'"><b>SEMANA '+n+'</b><span>'+fmt(weekStart(n))+' · '+p+'%'+label+'</span></div>');
   });
  });
  parts.push('<div class="route-finish '+(M[3].on?'unlocked':'')+'" style="top:1550px"><img src="../assets/v/trofeo.webp" alt="Meta"></div>');
