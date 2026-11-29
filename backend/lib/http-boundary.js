@@ -16,7 +16,7 @@ export function jsonResponse(data, status = 200, origin = "") {
 export async function readJsonBody(request, maxBytes = MAX_JSON_BODY_BYTES) {
   const lengthHeader = request.headers.get("Content-Length");
   if (lengthHeader !== null) {
-    if (!/^\\d+$/.test(lengthHeader) || Number(lengthHeader) > maxBytes) {
+    if (!/^\d+$/.test(lengthHeader) || Number(lengthHeader) > maxBytes) {
       throw new Error("Request body too large");
     }
   }
