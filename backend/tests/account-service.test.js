@@ -14,8 +14,9 @@ function baseDeps(overrides = {}) {
     deletePrivateDocument: async () => ({ deleted: true }),
     firestoreFields: (v) => v,
     getPrivateDocument: async () => null,
-    signInWithEmailAndPassword: async () => ({ ok: true, data: { localId: "uid-1" } }),
+    signInWithEmailAndPassword: async () => ({ ok: true, data: { localId: "uid-1", emailVerified: true } }),
     sendPasswordReset: async () => ({ ok: true }),
+    sendEmailVerification: async () => ({ ok: true }),
     createFirebaseCustomToken: async () => "custom-token",
     verifyFirebaseIdToken: async () => ({ ok: true, uid: "uid-1" }),
     ...overrides,
@@ -89,6 +90,30 @@ test("login resolves username privately and returns only a custom token", async 
   assert.equal(signInEmail, "private@example.com");
   assert.deepEqual(lookedUp, ["usernames/test.user", "privateAccounts/uid-1", "participants/uid-1"]);
   assert.equal(JSON.stringify(result).includes("private@example.com"), false);
+});
+
+test("login rejects valid credentials until Firebase email verification is complete", async () => {
+  const deps = baseDeps({
+    getPrivateDocument: async (_env, path) => {
+      if (path === "usernames/test.user") return doc({ uid: "uid-1" });
+      if (path === "privateAccounts/uid-1") return doc({ email: "private@example.com" });
+      return doc({ accountStatus: "active" });
+    },
+    signInWithEmailAndPassword: async () => ({ ok: true, data: { localId: "uid-1", emailVerified: false } }),
+  });
+  await assert.rejects(loginWithUsername(env, "test.user", "password123", { dependencies: deps }), /Invalid username or password/);
+});
+
+test("registration rejects and compensates if verification email cannot be sent", async () => {
+  const deleted = [];
+  const deps = baseDeps({
+    sendEmailVerification: async () => ({ ok: false }),
+    deleteAuthUser: async (_key, token) => { deleted.push(token); },
+  });
+  await assert.rejects(registerParticipant(env, {
+    username: "new.user", email: "new@example.com", password: "password123",
+  }, { editionId: "ELESFIT_90", dependencies: deps }), /could not be completed/);
+  assert.deepEqual(deleted, ["id-token"]);
 });
 
 test("login rejects suspended accounts after valid credentials", async () => {
