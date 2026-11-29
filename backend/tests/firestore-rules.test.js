@@ -1,0 +1,102 @@
+import test, { before, after, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import {
+  initializeTestEnvironment, assertSucceeds, assertFails,
+} from "@firebase/rules-unit-testing";
+import { doc, getDoc, setDoc, Timestamp } from "firebase/firestore";
+import fs from "node:fs";
+
+const PROJECT_ID = "demo-elesfit-90";
+const EDITION = "ELESFIT_90";
+const NOW = Timestamp.fromDate(new Date("2027-02-01T12:00:00.000Z"));
+let testEnv;
+
+before(async () => {
+  testEnv = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: { rules: fs.readFileSync(new URL("../../firestore.rules", import.meta.url), "utf8") },
+  });
+});
+
+after(async () => {
+  await testEnv?.cleanup();
+});
+
+async function seed({ accountStatus = "active", enrollmentStatus = "approved", editionStatus = "active",
+  startAt = "2027-01-04T03:00:00.000Z", endAt = "2027-04-04T03:00:00.000Z" } = {}) {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "participants/user-1"), { accountStatus });
+    await setDoc(doc(db, `enrollments/${EDITION}_user-1`), {
+      uid: "user-1", editionId: EDITION, status: enrollmentStatus,
+    });
+    await setDoc(doc(db, `editions/${EDITION}`), {
+      status: editionStatus,
+      startAt: Timestamp.fromDate(new Date(startAt)),
+      endAt: Timestamp.fromDate(new Date(endAt)),
+    });
+  });
+}
+
+function participantDb(uid = "user-1") {
+  return testEnv.authenticatedContext(uid, { email: `${uid}@example.test` }).firestore();
+}
+
+test("approved active participant can read and write only their own progress in the active window", async () => {
+  await seed();
+  const own = doc(participantDb(), `editions/${EDITION}/participants/user-1/progress/day-1`);
+  const other = doc(participantDb(), `editions/${EDITION}/participants/user-2/progress/day-1`);
+  await assertSucceeds(setDoc(own, { completed: true }));
+  await assertSucceeds(getDoc(own));
+  await assertFails(getDoc(other));
+  await assertFails(setDoc(other, { completed: true }));
+});
+
+test("pending enrollment and suspended account cannot access progress", async () => {
+  await seed({ enrollmentStatus: "pending" });
+  const pendingDb = participantDb();
+  await assertFails(getDoc(doc(pendingDb, `editions/${EDITION}/participants/user-1/progress/day-1`)));
+  await testEnv.clearFirestore();
+  await seed({ accountStatus: "suspended" });
+  await assertFails(getDoc(doc(participantDb(), `editions/${EDITION}/participants/user-1/progress/day-1`)));
+});
+
+test("upcoming and out-of-window editions deny progress access", async () => {
+  await seed({ editionStatus: "upcoming" });
+  await assertFails(getDoc(doc(participantDb(), `editions/${EDITION}/participants/user-1/progress/day-1`)));
+  await testEnv.clearFirestore();
+  await seed({ startAt: "2027-02-02T00:00:00.000Z" });
+  await assertFails(getDoc(doc(participantDb(), `editions/${EDITION}/participants/user-1/progress/day-1`)));
+  await testEnv.clearFirestore();
+  await seed({ endAt: "2027-02-01T11:59:59.000Z" });
+  await assertFails(getDoc(doc(participantDb(), `editions/${EDITION}/participants/user-1/progress/day-1`)));
+});
+
+test("finished edition remains readable but is read-only", async () => {
+  await seed({ editionStatus: "finished" });
+  const progress = doc(participantDb(), `editions/${EDITION}/participants/user-1/progress/day-1`);
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), `editions/${EDITION}/participants/user-1/progress/day-1`), { completed: true });
+  });
+  await assertSucceeds(getDoc(progress));
+  await assertFails(setDoc(progress, { completed: false }));
+});
+
+test("private account data is never readable from client SDK", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "privateAccounts/user-1"), { email: "private@example.test" });
+    await setDoc(doc(context.firestore(), "usernames/learner"), { uid: "user-1" });
+  });
+  const db = participantDb();
+  await assertFails(getDoc(doc(db, "privateAccounts/user-1")));
+  await assertFails(getDoc(doc(db, "usernames/learner")));
+});
+
+test("participant cannot edit account or enrollment approval state", async () => {
+  await seed();
+  const db = participantDb();
+  await assertFails(setDoc(doc(db, "participants/user-1"), { accountStatus: "active" }));
+  await assertFails(setDoc(doc(db, `enrollments/${EDITION}_user-1`), {
+    uid: "user-1", editionId: EDITION, status: "approved",
+  }));
+});
