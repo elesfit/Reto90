@@ -52,7 +52,10 @@ service cloud.firestore {
     }
 
     match /editions/{editionId} {
-      // Public catalog documents may contain only these non-sensitive fields.\n      allow read: if resource.data.keys().hasOnly([\n        'title', 'startAt', 'endAt', 'status', 'description'\n      ]);
+      // Public catalog documents may contain only these non-sensitive fields.
+      allow read: if resource.data.keys().hasOnly([
+        'title', 'startAt', 'endAt', 'status', 'description'
+      ]);
       allow create, update, delete: if isAdmin();
 
       match /participants/{uid}/progress/{progressId} {
