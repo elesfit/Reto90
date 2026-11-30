@@ -117,7 +117,7 @@ async function loadAudit(reset = true) {
   } catch (error) {
     auditStatus(error.message, "error");
     if (error.status === 401 || error.status === 403) {
-      $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = true;
+      $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true;
       $("#login").hidden = false;
       loginStatus(error.message, "error");
       try { await signOut(auth); } catch {}
@@ -142,7 +142,7 @@ async function load(reset = true) {
   } catch (error) {
     status(error.message, "error");
     if (error.status === 401 || error.status === 403) {
-      $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = true; $("#login").hidden = false;
+      $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false;
       loginStatus(error.message, "error");
       try { await signOut(auth); } catch {}
     }
@@ -162,7 +162,7 @@ $("#login-form").addEventListener("submit", async (event) => {
 });
 async function showDashboard() {
   $("#login").hidden = true; $("#dashboard").hidden = false;
-  $("#account-tools").hidden = false; $("#audit-panel").hidden = false;
+  $("#account-tools").hidden = false; $("#audit-panel").hidden = false; $("#ranking-review").hidden = false;
   await Promise.all([load(true), loadAudit(true)]);
 }
 $("#refresh").addEventListener("click", () => load(true));
@@ -185,6 +185,39 @@ $("#account-form").addEventListener("submit", async (event) => {
     await loadAudit(true);
   } catch (error) { $("#account-status").textContent = error.message; }
   finally { buttons.forEach(button => button.disabled = false); }
+});
+$("#ranking-review-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = $("#review-submit");
+  const statusNode = $("#review-status");
+  const review = {
+    username: $("#review-username").value.trim(),
+    score: Number($("#review-score").value),
+    strengthScore: Number($("#review-strength").value),
+    completedControls: Number($("#review-controls").value),
+    reason: $("#review-reason").value.trim(),
+  };
+  if (!review.username || !Number.isFinite(review.score) || !Number.isFinite(review.strengthScore) ||
+      !Number.isInteger(review.completedControls) || review.completedControls < 0 || review.completedControls > 4 ||
+      review.score < 0 || review.score > 100 || review.strengthScore < 0 || review.strengthScore > 100 ||
+      review.reason.length < 3 || review.reason.length > 120) {
+    statusNode.textContent = "Revisá los valores: puntajes 0–100, controles 0–4 y motivo obligatorio.";
+    statusNode.className = "status error";
+    return;
+  }
+  button.disabled = true;
+  statusNode.textContent = "Guardando revisión y auditoría…";
+  statusNode.className = "status";
+  try {
+    const result = await admin.saveRankingReview(review);
+    statusNode.textContent = `Revisión guardada para ${result.username}. Ranking actualizado en la próxima sincronización.`;
+    statusNode.className = "status success";
+    $("#review-reason").value = "";
+    await loadAudit(true);
+  } catch (error) {
+    statusNode.textContent = error.message;
+    statusNode.className = "status error";
+  } finally { button.disabled = false; }
 });
 $("#logout").addEventListener("click", async () => { await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
 try {
