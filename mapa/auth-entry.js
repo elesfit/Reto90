@@ -99,7 +99,7 @@ const boot = createProtectedBoot({
   },
   async mountApp(context) {
     const module = await import("./legacy-app.js");
-    legacyCleanup = module.mountLegacyApp({ ...context, authorization: { ...context.authorization, authorized: true } });
+    legacyCleanup = module.mountLegacyApp({ ...context, authorization: { ...context.authorization, authorized: true }, authClient: client });
     mountedUid = context.uid;
   },
   unmountApp() { try { legacyCleanup?.(); } finally { legacyCleanup = null; mountedUid = null; } },
