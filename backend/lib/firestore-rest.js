@@ -4,9 +4,14 @@
  * Never accept arbitrary document paths from a browser request.
  */
 import { getGoogleAccessToken, getServiceAccount } from "./google-auth.js";
-const PROJECT_ID = "elesfit-90";
 const DATABASE_ID = "(default)";
-const ROOT = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/${DATABASE_ID}/documents`;
+function firestoreContext(env) {
+  const projectId = env?.FIREBASE_PROJECT_ID || "elesfit-90";
+  if (typeof projectId !== "string" || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId) || getServiceAccount(env).project_id !== projectId) {
+    throw new Error("Firestore project mismatch");
+  }
+  return { projectId, root: `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${DATABASE_ID}/documents` };
+}
 
 export function validateDocumentPath(path) {
   if (typeof path !== "string" || path.length > 512 || path.startsWith("/") ||
@@ -17,9 +22,9 @@ export function validateDocumentPath(path) {
   return path.split("/").map(encodeURIComponent).join("/");
 }
 async function firestoreRequest(env, path, options = {}) {
-  if (getServiceAccount(env).project_id !== PROJECT_ID) throw new Error("Firestore project mismatch");
+  const { root } = firestoreContext(env);
   const token = await getGoogleAccessToken(env);
-  const response = await fetch(`${ROOT}/${validateDocumentPath(path)}`, {
+  const response = await fetch(`${root}/${validateDocumentPath(path)}`, {
     ...options,
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(options.headers || {}) },
   });
@@ -32,14 +37,14 @@ export async function getPrivateDocument(env, path) {
   return firestoreRequest(env, path, { method: "GET" });
 }
 export async function createPrivateDocument(env, path, fields) {
-  if (getServiceAccount(env).project_id !== PROJECT_ID) throw new Error("Firestore project mismatch");
+  const { root } = firestoreContext(env);
   const encodedPath = validateDocumentPath(path);
   if (!fields || typeof fields !== "object" || Array.isArray(fields)) throw new Error("Invalid Firestore fields");
   const segments = encodedPath.split("/");
   const documentId = segments.pop();
   const parentPath = segments.join("/");
   const token = await getGoogleAccessToken(env);
-  const url = new URL(`${ROOT}/${parentPath}`);
+  const url = new URL(`${root}/${parentPath}`);
   url.searchParams.set("documentId", decodeURIComponent(documentId));
   const response = await fetch(url.toString(), {
     method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -50,9 +55,9 @@ export async function createPrivateDocument(env, path, fields) {
   return { created: true, document: await response.json() };
 }
 export async function deletePrivateDocument(env, path) {
-  if (getServiceAccount(env).project_id !== PROJECT_ID) throw new Error("Firestore project mismatch");
+  const { root } = firestoreContext(env);
   const token = await getGoogleAccessToken(env);
-  const response = await fetch(`${ROOT}/${validateDocumentPath(path)}`, {
+  const response = await fetch(`${root}/${validateDocumentPath(path)}`, {
     method: "DELETE", headers: { Authorization: `Bearer ${token}` },
   });
   if (response.status === 404) return { deleted: false };
@@ -75,11 +80,11 @@ export function firestoreFields(values) {
   return fields;
 }
 export async function updatePrivateDocument(env, path, fields) {
-  if (getServiceAccount(env).project_id !== PROJECT_ID) throw new Error("Firestore project mismatch");
+  const { root } = firestoreContext(env);
   const encodedPath = validateDocumentPath(path);
   if (!fields || typeof fields !== "object" || Array.isArray(fields) || Object.keys(fields).length === 0) throw new Error("Invalid Firestore fields");
   const token = await getGoogleAccessToken(env);
-  const url = new URL(ROOT + "/" + encodedPath);
+  const url = new URL(root + "/" + encodedPath);
   for (const key of Object.keys(fields)) {
     if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(key)) throw new Error("Invalid Firestore field");
     url.searchParams.append("updateMask.fieldPaths", key);
@@ -97,12 +102,12 @@ export async function updatePrivateDocument(env, path, fields) {
  * (requires the document not to exist). This is used for admin state + audit.
  */
 export async function commitPrivateWrites(env, writes) {
-  if (getServiceAccount(env).project_id !== PROJECT_ID) throw new Error("Firestore project mismatch");
+  const { root } = firestoreContext(env);
   if (!Array.isArray(writes) || writes.length < 1 || writes.length > 10) throw new Error("Invalid Firestore write batch");
   const encoded = writes.map((write) => {
     const path = validateDocumentPath(write.path);
     if (!write.fields || typeof write.fields !== "object" || Array.isArray(write.fields)) throw new Error("Invalid Firestore write fields");
-    const name = `projects/${PROJECT_ID}/databases/${DATABASE_ID}/documents/${path}`;
+    const name = `projects/${firestoreContext(env).projectId}/databases/${DATABASE_ID}/documents/${path}`;
     const update = { name, fields: write.fields };
     if (write.mode === "create") return { update, currentDocument: { exists: false } };
     if (write.mode === "update" && typeof write.updateTime === "string" && write.updateTime.length <= 64) {
@@ -113,7 +118,7 @@ export async function commitPrivateWrites(env, writes) {
     throw new Error("Invalid Firestore write precondition");
   });
   const token = await getGoogleAccessToken(env);
-  const response = await fetch(`${ROOT}:commit`, {
+  const response = await fetch(`${root}:commit`, {
     method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ writes: encoded }),
   });
@@ -127,9 +132,9 @@ export async function listPrivateDocuments(env, collectionPath, pageSize = 100, 
   if (!parts.length || parts.length % 2 !== 1 || parts.some((part) => !part || part === "." || part === ".." || part.length > 150)) throw new Error("Invalid internal Firestore collection path");
   if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) throw new Error("Invalid Firestore page size");
   if (typeof pageToken !== "string" || pageToken.length > 2048) throw new Error("Invalid Firestore page token");
-  if (getServiceAccount(env).project_id !== PROJECT_ID) throw new Error("Firestore project mismatch");
+  const { root } = firestoreContext(env);
   const token = await getGoogleAccessToken(env);
-  const url = new URL(ROOT + "/" + parts.map(encodeURIComponent).join("/"));
+  const url = new URL(root + "/" + parts.map(encodeURIComponent).join("/"));
   url.searchParams.set("pageSize", String(pageSize));
   if (pageToken) url.searchParams.set("pageToken", pageToken);
   const response = await fetch(url.toString(), { method: "GET", headers: { Authorization: `Bearer ${token}` } });
