@@ -17,7 +17,7 @@ El snapshot del cliente calcula las 38 sesiones obligatorias del calendario real
 
 El leaderboard requiere sesión autenticada, filtra por el grupo asignado en servidor y revalida inscripción, consentimiento y estado de la edición. Lecturas y escrituras requieren `RANKING_LIMITER`; la autorización de edición requiere `EDITION_LIMITER`. El Worker y sus bindings todavía no están desplegados.
 
-La rama incluye API administrativa protegida para listar, aprobar y rechazar inscripciones, asignar cohortes, suspender/reactivar cuentas y consultar auditoría. El panel estático en `mapa/admin/` cubre estas acciones. Falta verificar y configurar el primer administrador, el binding `ADMIN_LIMITER`, los permisos IAM y probarlo en staging. No se debe activar el backend antiguo D1 ni fusionar/desplegar hasta completar esos pasos y las pruebas end-to-end.
+La rama incluye API administrativa protegida para listar, aprobar y rechazar inscripciones, asignar cohortes, suspender/reactivar cuentas, consultar auditoría y registrar/corregir la revisión del ranking. El panel estático en `mapa/admin/` incluye el formulario de revisión: puntaje de medidas/fotos (0–100), fuerza (0–100), controles completados (0–4) y motivo. El servidor resuelve el usuario a UID, verifica cuenta activa e inscripción aprobada, exige administrador verificado + allowlist y escribe revisión y auditoría en un único commit Firestore con precondición de concurrencia. Falta verificar y configurar el primer administrador, el binding `ADMIN_LIMITER`, los permisos IAM y probarlo en staging. No se debe activar el backend antiguo D1 ni fusionar/desplegar hasta completar esos pasos y las pruebas end-to-end.
 
 ## Pasos en segundo plano
 
