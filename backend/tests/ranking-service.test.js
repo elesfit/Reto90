@@ -79,7 +79,7 @@ test("progress stores server-computed score and derives UID from verified sessio
 });
 
 test("leaderboard rechecks consent and omits UID and private fields", async () => {
-  const result = await getRankingLeaderboard({}, {
+  const result = await getRankingLeaderboard({}, "token", {
     dependencies: {
       ...base,
       listPrivateDocuments: async () => ({ documents: [doc({
