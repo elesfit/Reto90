@@ -3,14 +3,14 @@ import {
   getAuth, setPersistence, browserLocalPersistence, onIdTokenChanged,
   signInWithCustomToken, signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { firebaseConfig } from "./firebase-config.js";
+import { firebaseConfig, apiBase } from "./firebase-config.js";
 import { createAuthClient } from "./auth-client.js";
 import { createProtectedBoot } from "./app-boot.js";
 
 const root = document.getElementById("access-root");
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const client = createAuthClient({ firebaseAuth: auth, signInWithCustomToken });
+const client = createAuthClient({ firebaseAuth: auth, signInWithCustomToken, apiBase });
 let mountedUid = null;
 let legacyCleanup = null;
 let formMode = "login";
