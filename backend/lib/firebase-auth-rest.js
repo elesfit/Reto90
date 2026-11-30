@@ -54,7 +54,7 @@ export async function getFirebaseAdminClaim(env, uid, { getAccessToken = getGoog
   const response = await fetchImpl(`${IDENTITY_TOOLKIT}/accounts:lookup`, {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ localId: [uid], targetProjectId: "elesfit-90" }),
+    body: JSON.stringify({ localId: [uid], targetProjectId: env?.FIREBASE_PROJECT_ID || "elesfit-90" }),
   });
   if (!response.ok) throw new Error("Firebase administrator lookup failed");
   const data = await response.json();
