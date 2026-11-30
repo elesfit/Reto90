@@ -15,6 +15,17 @@ Este coordinador es un punto de entrada separado para integrar la aplicación he
 7. Si falla la red, la autorización o el estado de sesión, el mapa permanece desmontado.
 8. `stop()` cancela la suscripción, invalida respuestas pendientes y desmonta la instancia.
 
+## Estado de integración (rama `auth-access-control`)
+
+- `index.html` ya no ejecuta el JavaScript del mapa de forma inline. Muestra una pantalla de acceso y carga `auth-entry.js` como módulo.
+- `auth-entry.js` inicializa Firebase Auth con persistencia explícita, ofrece inicio de sesión, solicitud de alta y recuperación, y solicita autorización al Worker.
+- `legacy-app.js` solo se importa dinámicamente después de una autorización válida. Sus datos locales y fotos se separan por UID + edición.
+- Se retiró del cliente el envío automático de fotos al Apps Script heredado y la importación automática de respaldos antiguos. Los datos previos permanecen intactos; la migración todavía no está implementada.
+- Las renovaciones de token del mismo UID revalidan sin volver a montar la aplicación; un cambio de cuenta fuerza una recarga para evitar reutilizar memoria de otra sesión.
+- En acceso `read-only`, el guardado local queda desactivado.
+
+Esta integración es un primer corte funcional en la rama de trabajo, todavía no es una versión lista para producción.
+
 ## Integración pendiente
 
 El módulo es un coordinador, no una pantalla de login ni un control de servidor. Todavía no está conectado a `index.html`; el script inline legado sigue siendo ejecutado por la página actual. Por eso no debe publicarse como si ya protegiera el mapa.
