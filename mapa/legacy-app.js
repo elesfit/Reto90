@@ -229,7 +229,7 @@ export function mountLegacyApp({ uid, authorization } = {}) {
     history.pushState({sheet:1}, "");
   }
   function updSheet(){ $("#s-pct").textContent = weekPct(openW) + "%"; }
-  function closeSheet(fromPop){ if (!$("#sheet").classList.contains("on")) return; stopPedometer(); $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); renderHome(); if (!fromPop && history.state && history.state.sheet) history.back(); }
+  function closeSheet(fromPop){ if (!$("#sheet").classList.contains("on")) return; stopPedometer(false); $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); renderHome(); if (!fromPop && history.state && history.state.sheet) history.back(); }
   $("#s-body").addEventListener("click", e => {
     const b = e.target.closest("[data-act]"); if (!b) return;
     const w = W(openW), a = b.dataset.act, before = medals().filter(m=>m.on).length, wpBefore = weekPct(openW);
@@ -300,21 +300,55 @@ export function mountLegacyApp({ uid, authorization } = {}) {
     }
     ed.hidden = false;
     ed.innerHTML = `<b class="os">${name}</b>
-      <div class="fld"><label>Pasos del día · meta ${nf(PASOS[phaseOf(n)-1])}</label><input inputmode="numeric" data-steps="${i}" value="${w.p[i] || ""}" placeholder="Se completa con el contador o manualmente"></div><div class="pedometer-box"><div><b id="step-live">${nf(w.p[i]||0)}</b><small>PASOS CONTADOS HOY</small></div><button class="btn" data-act="step-start" data-i="${i}">Iniciar contador</button><button class="btn ghost" data-act="step-stop">Detener</button></div><p class="small">El contador usa el sensor de movimiento mientras la app está abierta. No cuenta con la app cerrada ni en segundo plano.</p>
+      <div class="fld"><label>Pasos del día · meta ${nf(PASOS[phaseOf(n)-1])}</label><input inputmode="numeric" data-steps="${i}" value="${w.p[i] || ""}" placeholder="Se completa con el contador o manualmente"></div><div class="pedometer-box"><div><b id="step-live">${nf(w.p[i]||0)}</b><small>PASOS CONTADOS HOY</small></div><button class="btn" data-act="step-start" data-i="${i}">Iniciar contador</button><button class="btn ghost" data-act="step-stop">Detener</button></div><p class="small">En la app Android nativa puede seguir contando con la pantalla apagada. En el navegador web, el contador solo funciona mientras la app permanece abierta.</p>
       <button class="tg" data-act="food" data-i="${i}"><span class="chk ${w.h[i]?"on":""}" style="pointer-events:none">${ICK}</span><span>Cumplí el hábito de comida de la fase</span></button>`;
     ed.querySelector("input").focus({preventScroll:true});
+    void attachNativeReader(i);
   }
   $("#s-close").onclick = () => closeSheet(); $("#sbg").onclick = () => closeSheet();
   addEventListener("popstate", () => closeSheet(true));
   $("#path").addEventListener("click", e => { const n = e.target.closest("[data-w]"); if (n) openWeek(+n.dataset.w); });
   $("#go-week").onclick = () => go("semana");
   
-  let pedometer=null, stepLast=0, stepCount=0, stepIndex=0, stepAbove=false, stepWakeLock=null;
+  let pedometer=null, stepLast=0, stepCount=0, stepIndex=0, stepAbove=false, stepWakeLock=null, nativePoll=null;
+  const nativeStepCounter = () => window.Capacitor?.Plugins?.StepCounter || null;
+  function todayIndexForWeek(n){
+    const start=weekStart(n),now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate()),first=new Date(start.getFullYear(),start.getMonth(),start.getDate());
+    return Math.round((today-first)/86400000);
+  }
+  async function attachNativeReader(i){
+    const plugin=nativeStepCounter(),actual=todayIndexForWeek(openW);
+    if(nativePoll){clearInterval(nativePoll);nativePoll=null;}
+    if(!plugin||actual<0||actual>6||(openW===13&&actual>5)||i!==actual)return;
+    const paint=async()=>{
+      try{
+        const value=await plugin.getToday({uid,editionId});
+        const count=Math.max(0,Math.floor(Number(value.steps)||0));
+        W(openW).p[actual]=count;save();
+        const live=$("#step-live"),input=$('[data-steps="'+actual+'"]');
+        if(live)live.textContent=nf(count);if(input)input.value=count;
+      }catch{}
+    };
+    await paint();
+    nativePoll=setInterval(paint,5000);
+  }
   async function keepStepScreenOn(){
     if(!("wakeLock" in navigator))return;
     try{if(stepWakeLock)await stepWakeLock.release();stepWakeLock=await navigator.wakeLock.request("screen");stepWakeLock.addEventListener("release",()=>{stepWakeLock=null;});}catch(e){stepWakeLock=null;}
   }
   async function startPedometer(i){
+    if(READ_ONLY){toast("Esta edición está en modo de solo lectura");return;}
+    const plugin=nativeStepCounter(),actual=todayIndexForWeek(openW);
+    if(plugin){
+      if(actual<0||actual>6||(openW===13&&actual>5)||i!==actual){toast("El contador nativo registra únicamente los pasos de hoy. Para otro día, cargalos manualmente.");return;}
+      stopPedometer(false);
+      try{
+        await plugin.start({uid,editionId});
+        await attachNativeReader(i);
+        toast("Contador nativo activo. Sigue contando con la pantalla apagada y la app minimizada.");
+      }catch(error){toast(error?.message||"No se pudo iniciar el contador nativo.");}
+      return;
+    }
     if(!window.DeviceMotionEvent){toast("Este navegador no ofrece sensor de movimiento");return;}
     try{if(typeof DeviceMotionEvent.requestPermission==="function"){const p=await DeviceMotionEvent.requestPermission();if(p!=="granted"){toast("Necesitás permitir el sensor de movimiento");return;}}}catch(e){toast("No se pudo activar el sensor");return;}
     stopPedometer();stepIndex=i;stepCount=+(W(openW).p[i]||0);stepLast=0;stepAbove=false;
@@ -323,7 +357,12 @@ export function mountLegacyApp({ uid, authorization } = {}) {
     window.addEventListener("devicemotion",pedometer,{passive:true});
     toast(stepWakeLock?"Contador activo. Mantengo la pantalla encendida.":"Contador activo. Dejá la app abierta y la pantalla encendida.");
   }
-  function stopPedometer(){if(pedometer)window.removeEventListener("devicemotion",pedometer);pedometer=null;if(stepWakeLock){stepWakeLock.release().catch(()=>{});stepWakeLock=null;}}
+  function stopPedometer(stopNative=true){
+    if(nativePoll){clearInterval(nativePoll);nativePoll=null;}
+    if(pedometer)window.removeEventListener("devicemotion",pedometer);pedometer=null;
+    if(stepWakeLock){stepWakeLock.release().catch(()=>{});stepWakeLock=null;}
+    if(stopNative){const plugin=nativeStepCounter();if(plugin)plugin.stop({uid,editionId}).catch(()=>{});}
+  }
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&pedometer)keepStepScreenOn();});
   function renderRanking(){const el=$("#v-ranking");if(!el)return;const note=el.querySelector(".rank-empty");if(note)note.dataset.status="pending";}
   async function sendWeek(n){
