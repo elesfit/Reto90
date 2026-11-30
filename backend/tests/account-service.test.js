@@ -178,7 +178,7 @@ test("edition authorization permits approved active participants but only writes
     },
   });
   assert.deepEqual(await authorizeParticipantEdition(env, "token", "ELESFIT_90", { dependencies }), { ok: true, uid: "uid-1", groupId: "ene27" });
-  assert.deepEqual(await authorizeParticipantEdition(env, "token", "ELESFIT_90", { write: true, dependencies }), { ok: true, uid: "uid-1" });
+  assert.deepEqual(await authorizeParticipantEdition(env, "token", "ELESFIT_90", { write: true, dependencies }), { ok: true, uid: "uid-1", groupId: "ene27" });
 });
 
 test("login rejects a valid password if Firebase identity differs from username index UID", async () => {
