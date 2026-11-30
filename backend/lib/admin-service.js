@@ -198,8 +198,12 @@ export async function saveAdminRankingReview(env, idToken, input, { dependencies
     return { ok: false, status: 404 };
   }
   const reviewPath = REVIEW_PATH + "/" + uid;
-  const previous = await deps.getPrivateDocument(env, reviewPath);
+  const [previous, progressDocument] = await Promise.all([
+    deps.getPrivateDocument(env, reviewPath),
+    deps.getPrivateDocument(env, "editions/" + EDITION_ID + "/rankingProgress/" + uid),
+  ]);
   const old = fieldsOf(previous);
+  const currentProgress = fieldsOf(progressDocument);
   const now = new Date();
   const reviewFields = deps.firestoreFields({
     score, strengthScore, completedControls, reviewedAt: now, reviewedBy: actorUid,
@@ -218,8 +222,30 @@ export async function saveAdminRankingReview(env, idToken, input, { dependencies
        { mode: "create", path: "adminAudit/" + auditId, fields: auditFields }]
     : [{ mode: "create", path: reviewPath, fields: reviewFields },
        { mode: "create", path: "adminAudit/" + auditId, fields: auditFields }];
+  let rankingUpdated = false;
+  if (progressDocument?.updateTime) {
+    try {
+      const ranking = calculateRankingScore({
+        workouts: currentProgress.workouts,
+        plannedWorkouts: currentProgress.plannedWorkouts,
+        stepDays: currentProgress.stepDays,
+        plannedStepDays: currentProgress.plannedStepDays,
+        strengthScore, completedControls,
+      }, score);
+      writes.push({
+        mode: "update",
+        path: "editions/" + EDITION_ID + "/rankingProgress/" + uid,
+        updateTime: progressDocument.updateTime,
+        fields: deps.firestoreFields({ ...ranking, updatedAt: now }),
+      });
+      rankingUpdated = true;
+    } catch {
+      // Preserve the review and audit; the next valid participant sync will
+      // recompute the leaderboard from the reviewed values.
+    }
+  }
   const committed = await deps.commitPrivateWrites(env, writes);
   return committed.committed
-    ? { ok: true, username, score, strengthScore, completedControls, reviewedAt: now.toISOString() }
+    ? { ok: true, username, score, strengthScore, completedControls, rankingUpdated, reviewedAt: now.toISOString() }
     : { ok: false, status: 409 };
 }
