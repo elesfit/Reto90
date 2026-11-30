@@ -88,7 +88,8 @@ export function createAuthClient({
       const idToken = await user.getIdToken();
       const result = await post("/edition/authorize", {}, idToken);
       if (result.authorized !== true || result.editionId !== EDITION_ID ||
-          !["read-write", "read-only"].includes(result.access) ||\n          !["ene27", "abr27"].includes(result.groupId)) {
+          !["read-write", "read-only"].includes(result.access) ||
+          !["ene27", "abr27"].includes(result.groupId)) {
         throw new Error("No se pudo validar el acceso a esta edición.");
       }
       if (write && result.access !== "read-write") {
@@ -121,8 +122,10 @@ export function createAuthClient({
     },
 
     async getRankingLeaderboard() {
+      const token = await currentIdToken();
       const response = await fetchImpl(`${base}/v1/ranking/leaderboard`, {
         method: "GET", mode: "cors", credentials: "omit", cache: "no-store", redirect: "error",
+        headers: { Authorization: `Bearer ${token}` },
       });
       return parseResponse(response);
     },
