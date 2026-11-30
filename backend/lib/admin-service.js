@@ -28,7 +28,9 @@ async function requireAdmin(env, idToken, deps) {
   const identity = await deps.verifyFirebaseIdToken(env.FIREBASE_WEB_API_KEY, idToken);
   if (!identity.ok) return null;
   const allowed = isAllowlistedAdministratorUid(identity.uid, env.ADMIN_UID_ALLOWLIST);
-  if (!isAuthorizedAdministrator({ tokenAdminClaim: identity.adminClaim, allowlistedUid: allowed, emailVerified: identity.emailVerified })) return null;
+  if (!allowed || identity.emailVerified !== true) return null;
+  const adminClaim = await deps.getFirebaseAdminClaim(env, identity.uid);
+  if (!isAuthorizedAdministrator({ tokenAdminClaim: adminClaim, allowlistedUid: allowed, emailVerified: identity.emailVerified })) return null;
   return identity.uid;
 }
 export async function listAdminEnrollments(env, idToken, { pageSize = 50, pageToken = "", dependencies = defaults } = {}) {
