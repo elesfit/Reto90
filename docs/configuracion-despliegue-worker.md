@@ -16,19 +16,19 @@ La entrada `backend/cloudflare-worker.js` enruta a `backend/routes.js`. Rutas im
 | POST | `/v1/ranking/consent` | Guarda o retira consentimiento de ranking con sesión autenticada |
 | GET | `/v1/ranking/consent` | Consulta el consentimiento de la sesión autenticada |
 | POST | `/v1/ranking/progress` | Valida y calcula progreso del participante autenticado |
-| GET | `/v1/ranking/leaderboard` | Devuelve solo datos públicos de participantes activos, inscriptos aprobados y con consentimiento vigente; solo en ediciones activas o finalizadas |
+| GET | `/v1/ranking/leaderboard` | Devuelve solo el grupo asignado en servidor al participante autenticado, con consentimiento vigente |\n| GET | `/admin/enrollments` | Lista paginada y mínima de inscripciones pendientes; requiere claim administrativo verificado + allowlist |\n| POST | `/admin/enrollments/approve` | Aprueba una inscripción pendiente y asigna `ene27` o `abr27`; estado y auditoría en un commit atómico |\n| POST | `/admin/enrollments/reject` | Rechaza una inscripción pendiente con motivo; estado y auditoría en un commit atómico |
 
-El ID de edición está fijado en servidor como `ELESFIT_90`; no se acepta desde el navegador. No existe endpoint público de aprobación administrativa.
+El ID de edición está fijado en servidor como `ELESFIT_90`; no se acepta desde el navegador. Las rutas administrativas están implementadas en la rama, protegidas por claim Auth consultado con credencial de servicio + allowlist exacta de UID y rate limit dedicado. No están desplegadas ni operativas en producción.
 
 ## Configuración requerida en Cloudflare
 
-Antes de activar las rutas, el Worker necesita cinco Rate Limiting bindings independientes:
+Antes de activar las rutas, el Worker necesita seis Rate Limiting bindings independientes:
 
 - `REGISTER_LIMITER`
 - `LOGIN_LIMITER`
 - `RECOVERY_LIMITER`
 - `EDITION_LIMITER` (para autorización de acceso a la edición)
-- `RANKING_LIMITER` (para lecturas del estado/leaderboard y escrituras de consentimiento/progreso)
+- `RANKING_LIMITER` (para lecturas del estado y leaderboard, y escrituras de consentimiento/progreso)\n- `ADMIN_LIMITER` (para listar y resolver inscripciones desde el panel administrativo)
 
 Cada binding debe tener un namespace ID numérico, único para su función y distinto de los demás. La API de Cloudflare permite ventanas de 10 o 60 segundos y sus contadores son aproximados por ubicación; por eso son una capa de mitigación de abuso, no un límite global estricto. La implementación consume un contador por IP en cada ruta limitada y agrega otro contador por identificador de cuenta en registro, login y recuperación.
 
@@ -71,18 +71,18 @@ limit = 60
 period = 60
 ```
 
-Para `RANKING_LIMITER`, usar inicialmente 60 solicitudes por minuto por IP para lecturas y escrituras del ranking, y ajustar según tráfico. Los umbrales son una configuración inicial conservadora que debe observarse y ajustarse con tráfico real. Cloudflare documenta que los límites son aproximados y se aplican por ubicación.
+Para `RANKING_LIMITER`, usar inicialmente 60 solicitudes por minuto por IP para lecturas y escrituras del ranking. Para `ADMIN_LIMITER`, comenzar con 30 solicitudes por minuto por IP. Ajustar según tráfico y auditoría. Los umbrales son una configuración inicial conservadora que debe observarse y ajustarse con tráfico real. Cloudflare documenta que los límites son aproximados y se aplican por ubicación.
 
 ## Secretos y variables del Worker
 
 Variables/secretos esperados:
 
 - `FIREBASE_WEB_API_KEY`: configuración pública de la aplicación Firebase; debe coincidir con `mapa/firebase-config.js`.
-- `FIREBASE_SERVICE_ACCOUNT_JSON`: secreto JSON de una cuenta de servicio dedicada del proyecto `elesfit-90`, con clave privada y permisos mínimos de Firestore. Solo se agrega como Worker Secret, nunca a Git, Pages, HTML, logs o chat.
+- `FIREBASE_SERVICE_ACCOUNT_JSON`: secreto JSON de una cuenta de servicio dedicada del proyecto `elesfit-90`, con clave privada y permisos mínimos para Firestore y lectura de usuarios de Firebase Auth (`firebaseauth.users.get`). Solo se agrega como Worker Secret, nunca a Git, Pages, HTML, logs o chat.\n- `ADMIN_UID_ALLOWLIST`: lista separada por comas de UID de Firebase autorizados como administradores. Mantener vacía hasta verificar al titular fuera de banda y asignar `admin: true` como custom claim por un proceso privilegiado y auditado.
 
-La cuenta de servicio debe tener el rol mínimo de acceso de datos requerido para Firestore (evaluar `roles/datastore.user`), no Owner ni Editor de proyecto. La clave privada no se debe generar ni distribuir hasta que se haya revisado el método de creación, almacenamiento, rotación y revocación. No habilitar facturación ni planes pagos para resolver esta etapa.
+La cuenta de servicio debe tener el rol mínimo de acceso de datos requerido para Firestore (evaluar `roles/datastore.user`) y permiso `firebaseauth.users.get` para consultar claims desde Identity Toolkit, no Owner ni Editor de proyecto. La clave privada no se debe generar ni distribuir hasta que se haya revisado el método de creación, almacenamiento, rotación y revocación. No habilitar facturación ni planes pagos para resolver esta etapa.
 
-No existe aún un procedimiento de emisión de claims administrativos. No asignar `admin: true` a participantes ni exponer operaciones administrativas en este Worker.
+El Worker consulta el claim administrativo con una llamada de Identity Toolkit autenticada con la cuenta de servicio; no confía en campos enviados por el cliente ni en datos del perfil Firestore. La allowlist `ADMIN_UID_ALLOWLIST` debe coincidir además con el UID del administrador. No asignar `admin: true` hasta verificar fuera de banda la cuenta titular y registrar el procedimiento.
 
 ## Configuración Firebase / Firestore
 
@@ -96,19 +96,19 @@ No existe aún un procedimiento de emisión de claims administrativos. No asigna
 
 ## Secuencia de activación pendiente
 
-1. Configurar los cinco bindings de rate limit y revisar sus umbrales.
+1. Configurar los seis bindings de rate limit y revisar sus umbrales.
 2. Crear una cuenta de servicio dedicada y asignarle permisos mínimos.
 3. Agregar los secretos al Worker desde Cloudflare; nunca pegarlos en el chat.
 4. Preparar un entorno de prueba separado y cuentas ficticias.
 5. Validar registro, verificación, login, recuperación, inscripción pendiente y autorización denegada.
-6. Implementar la aprobación administrativa segura y definir cómo se asigna cada inscripción a una cohorte/grupo desde el servidor. El selector local del mapa no es una fuente de autoridad.
-7. No declarar oficial el ranking hasta segmentar por cohorte, completar la revisión del entrenador y reducir la posibilidad de manipular los contadores que hoy llegan del cliente.
-8. Completar la integración Firebase del mapa y el aislamiento local/offline por UID; validar el comportamiento con pérdida de conexión.
-9. Reemplazar el envío de fotos por un backend autenticado; no reutilizar la clave pública del Apps Script actual.
-10. Revisar el esquema real de documentos de edición y desplegar las reglas solo después de las pruebas del Emulator Suite.
-11. Probar el APK en teléfonos Android reales: permisos, pantalla apagada, app minimizada, cambio de día, logout y cambio de cuenta.
-12. Recién entonces solicitar autorización para desplegar. No tocar `main` ni producción antes de esa autorización.
+6. Verificar fuera de banda el UID administrador, asignar el custom claim mediante procedimiento privilegiado y configurar `ADMIN_UID_ALLOWLIST`.\n7. Probar en staging el panel administrativo/API: listar pendientes, aprobar y rechazar, concurrencia, auditoría atómica y asignación exclusiva de `ene27`/`abr27`. El selector local del mapa está bloqueado y la autorización devuelve el grupo del servidor.
+8. No declarar oficial el ranking hasta segmentar por cohorte, completar la revisión del entrenador y reducir la posibilidad de manipular los contadores que hoy llegan del cliente.
+9. Completar la integración Firebase del mapa y el aislamiento local/offline por UID; validar el comportamiento con pérdida de conexión.
+10. Reemplazar el envío de fotos por un backend autenticado; no reutilizar la clave pública del Apps Script actual.
+11. Revisar el esquema real de documentos de edición y desplegar las reglas solo después de las pruebas del Emulator Suite.
+12. Probar el APK en teléfonos Android reales: permisos, pantalla apagada, app minimizada, cambio de día, logout y cambio de cuenta.
+13. Recién entonces solicitar autorización para desplegar. No tocar `main` ni producción antes de esa autorización.
 
 ## Condición de seguridad actual
 
-Si falta cualquiera de los bindings de rate limit, o el binding falla, registro/login/recuperación, autorización de edición y lecturas/escrituras del ranking responden 503 y no continúan. Si un límite configurado rechaza la solicitud, la API responde 429. Si faltan los secretos o la cuenta de servicio, las operaciones internas fallan cerradas. El Worker desplegado no cambia por commits en esta rama mientras no se configure una integración de despliegue.
+Si falta cualquiera de los bindings de rate limit, o el binding falla, registro/login/recuperación, autorización de edición, lecturas/escrituras del ranking y operaciones administrativas responden 503 y no continúan. Si un límite configurado rechaza la solicitud, la API responde 429. Si faltan los secretos o la cuenta de servicio, las operaciones internas fallan cerradas. El Worker desplegado no cambia por commits en esta rama mientras no se configure una integración de despliegue.
