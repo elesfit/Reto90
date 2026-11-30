@@ -21,7 +21,7 @@ El ID de edición está fijado en servidor como `ELESFIT_90`; no se acepta desde
 
 ## Configuración requerida en Cloudflare
 
-Antes de activar las rutas, el Worker necesita tres Rate Limiting bindings independientes:
+Antes de activar las rutas, el Worker necesita cuatro Rate Limiting bindings independientes:
 
 - `REGISTER_LIMITER`
 - `LOGIN_LIMITER`
@@ -79,7 +79,7 @@ No existe aún un procedimiento de emisión de claims administrativos. No asigna
 
 ## Secuencia de activación pendiente
 
-1. Configurar los tres bindings de rate limit y revisar sus umbrales.
+1. Configurar los cuatro bindings de rate limit y revisar sus umbrales.
 2. Crear una cuenta de servicio dedicada y asignarle permisos mínimos.
 3. Agregar los secretos al Worker desde Cloudflare; nunca pegarlos en el chat.
 4. Preparar un entorno de prueba separado y cuentas ficticias.
