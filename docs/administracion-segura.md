@@ -33,7 +33,7 @@ El Worker no decodifica un JWT sin verificarlo, no acepta roles del navegador y 
 - `POST /admin/accounts/suspend` y `POST /admin/accounts/activate`: resuelven usuario desde el índice privado, cambian estado con precondición `updateTime` y registran motivo + auditoría atómicamente.
 - `GET /admin/audit?pageSize=50&pageToken=...`: consulta paginada y sanitizada de eventos administrativos.
 
-Las tres rutas exigen token, claim, allowlist y `ADMIN_LIMITER`. El endpoint de listado aplica paginación acotada. Las mutaciones usan `documents:commit` con precondición `updateTime` para evitar decisiones concurrentes y crean el evento `adminAudit` en el mismo commit. La actualización usa máscara de campos para preservar UID, edición y fecha de creación.
+Todas las rutas administrativas exigen token, email verificado, claim, allowlist y `ADMIN_LIMITER`. El endpoint de listado aplica paginación acotada. Las mutaciones usan `documents:commit` con precondición `updateTime` para evitar decisiones concurrentes y crean el evento `adminAudit` en el mismo commit. La actualización usa máscara de campos para preservar UID, edición y fecha de creación.
 
 El panel visual de administración está creado en `mapa/admin/`: permite resolver inscripciones, asignar cohortes, suspender/reactivar cuentas y consultar auditoría. No tiene acceso hasta que se configure un administrador verificado.
 
