@@ -64,3 +64,23 @@ test("admin client exposes audit and account status operations with bearer authe
   assert.deepEqual(JSON.parse(calls[1].init.body), { username: "athlete", reason: "Solicitud de revisión" });
   assert.deepEqual(JSON.parse(calls[2].init.body), { username: "athlete", reason: "Revisión completada" });
 });
+
+
+test("admin client sends trainer review values only to the protected review endpoint", async () => {
+  const calls = [];
+  const client = createAdminClient({
+    firebaseAuth: { currentUser: { getIdToken: async () => "admin-id-token" } },
+    fetchImpl: async (url, init) => { calls.push({ url, init }); return ok({ ok: true, username: "athlete", rankingUpdated: true }); },
+  });
+  const review = {
+    username: "athlete", score: 82.5, strengthScore: 76,
+    completedControls: 4, reason: "Fotos y controles verificados",
+  };
+  const result = await client.saveRankingReview(review);
+  assert.equal(result.rankingUpdated, true);
+  assert.match(calls[0].url, /admin\/ranking\/review$/);
+  assert.equal(calls[0].init.method, "POST");
+  assert.equal(calls[0].init.headers.Authorization, "Bearer admin-id-token");
+  assert.deepEqual(JSON.parse(calls[0].init.body), review);
+  assert.equal(calls[0].init.credentials, "omit");
+});
