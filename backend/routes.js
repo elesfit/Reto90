@@ -45,12 +45,20 @@ export async function handleApiRequest(request, env) {
   if (request.method === "GET" && path === "/v1/ranking/consent") {
     const token = readBearerToken(request);
     if (!token) return response({ ok: false }, 401, origin);
+    let allowed;
+    try { allowed = await limitRequest(env, "RANKING_LIMITER", "ranking-read", request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
     try {
       const result = await getRankingConsent(env, token);
       return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
     } catch { return genericFailure(origin, 503); }
   }
   if (request.method === "GET" && path === "/v1/ranking/leaderboard") {
+    let allowed;
+    try { allowed = await limitRequest(env, "RANKING_LIMITER", "ranking-read", request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
     try { return response(await getRankingLeaderboard(env), 200, origin); }
     catch { return genericFailure(origin, 503); }
   }
