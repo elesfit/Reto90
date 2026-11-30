@@ -19,7 +19,7 @@ La entrada `backend/cloudflare-worker.js` enruta a `backend/routes.js`. Rutas im
 | GET | `/v1/ranking/leaderboard` | Devuelve solo el grupo asignado en servidor al participante autenticado, con consentimiento vigente |
 | GET | `/admin/enrollments` | Lista paginada y mínima de inscripciones pendientes; requiere claim administrativo verificado + allowlist |
 | POST | `/admin/enrollments/approve` | Aprueba una inscripción pendiente y asigna `ene27` o `abr27`; estado y auditoría en un commit atómico |
-| POST | `/admin/enrollments/reject` | Rechaza una inscripción pendiente con motivo; estado y auditoría en un commit atómico |
+| POST | `/admin/enrollments/reject` | Rechaza una inscripción pendiente con motivo; estado y auditoría en un commit atómico |\n| POST | `/admin/accounts/suspend` / `/admin/accounts/activate` | Suspende/reactiva una cuenta por username; estado y auditoría en un commit atómico |\n| GET | `/admin/audit` | Lista eventos de auditoría paginados y sanitizados, solo para administradores |
 
 El ID de edición está fijado en servidor como `ELESFIT_90`; no se acepta desde el navegador. Las rutas administrativas están implementadas en la rama, protegidas por claim Auth consultado con credencial de servicio + allowlist exacta de UID y rate limit dedicado. No están desplegadas ni operativas en producción.
 
@@ -32,7 +32,7 @@ Antes de activar las rutas, el Worker necesita seis Rate Limiting bindings indep
 - `RECOVERY_LIMITER`
 - `EDITION_LIMITER` (para autorización de acceso a la edición)
 - `RANKING_LIMITER` (para lecturas del estado y leaderboard, y escrituras de consentimiento/progreso)
-- `ADMIN_LIMITER` (para listar y resolver inscripciones desde el panel administrativo)
+- `ADMIN_LIMITER` (para listar/resolver inscripciones, gestionar estado de cuentas y consultar auditoría desde el panel administrativo)
 
 Cada binding debe tener un namespace ID numérico, único para su función y distinto de los demás. La API de Cloudflare permite ventanas de 10 o 60 segundos y sus contadores son aproximados por ubicación; por eso son una capa de mitigación de abuso, no un límite global estricto. La implementación consume un contador por IP en cada ruta limitada y agrega otro contador por identificador de cuenta en registro, login y recuperación.
 
@@ -107,7 +107,7 @@ El Worker consulta el claim administrativo con una llamada de Identity Toolkit a
 4. Preparar un entorno de prueba separado y cuentas ficticias.
 5. Validar registro, verificación, login, recuperación, inscripción pendiente y autorización denegada.
 6. Verificar fuera de banda el UID administrador, asignar el custom claim mediante procedimiento privilegiado y configurar `ADMIN_UID_ALLOWLIST`.
-7. Probar en staging el panel administrativo/API: listar pendientes, aprobar y rechazar, concurrencia, auditoría atómica y asignación exclusiva de `ene27`/`abr27`. El selector local del mapa está bloqueado y la autorización devuelve el grupo del servidor.
+7. Probar en staging el panel administrativo/API: listar pendientes, aprobar/rechazar, suspender/reactivar cuentas, consultar auditoría, concurrencia, auditoría atómica y asignación exclusiva de `ene27`/`abr27`. El selector local del mapa está bloqueado y la autorización devuelve el grupo del servidor.
 8. No declarar oficial el ranking hasta segmentar por cohorte, completar la revisión del entrenador y reducir la posibilidad de manipular los contadores que hoy llegan del cliente.
 9. Completar la integración Firebase del mapa y el aislamiento local/offline por UID; validar el comportamiento con pérdida de conexión.
 10. Reemplazar el envío de fotos por un backend autenticado; no reutilizar la clave pública del Apps Script actual.
