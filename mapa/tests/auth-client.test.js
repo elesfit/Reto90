@@ -107,3 +107,19 @@ test("ranking client methods reuse Firebase ID token and never accept participan
   assert.deepEqual(leaderboard.entries, []);
   assert.equal("participantId" in JSON.parse(calls[1].init.body), false);
 });
+
+
+test("ranking consent lookup uses the current Firebase bearer token", async () => {
+  const calls = [];
+  const client = createAuthClient({
+    firebaseAuth: { currentUser: { getIdToken: async () => "firebase-id-token" } },
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init });
+      return ok({ ok: true, consent: true, displayName: "Nombre Público" });
+    },
+  });
+  const result = await client.getRankingConsent();
+  assert.equal(result.consent, true);
+  assert.equal(calls[0].url, "https://api.elesfit.com.ar/v1/ranking/consent");
+  assert.equal(calls[0].init.headers.Authorization, "Bearer firebase-id-token");
+});
