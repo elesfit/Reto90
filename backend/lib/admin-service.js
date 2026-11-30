@@ -1,6 +1,6 @@
 import { verifyFirebaseIdToken, getFirebaseAdminClaim } from "./firebase-auth-rest.js";
 import { normalizeUsername } from "./account-policy.js";
-import { calculateRankingScore } from "./ranking-policy.js";
+import { calculateRankingScore, validateProgressInput, calculateProgressWindow } from "./ranking-policy.js";
 import { getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 import {
   ALLOWED_GROUP_IDS, isAllowlistedAdministratorUid, isAuthorizedAdministrator,
@@ -227,13 +227,15 @@ export async function saveAdminRankingReview(env, idToken, input, { dependencies
   let rankingUpdated = false;
   if (progressDocument?.updateTime) {
     try {
-      const ranking = calculateRankingScore({
+      const authoritativeWindow = calculateProgressWindow(enrollment.groupId);
+      const reviewedProgress = validateProgressInput({
         workouts: currentProgress.workouts,
-        plannedWorkouts: currentProgress.plannedWorkouts,
+        plannedWorkouts: authoritativeWindow.plannedWorkouts,
         stepDays: currentProgress.stepDays,
-        plannedStepDays: currentProgress.plannedStepDays,
+        plannedStepDays: authoritativeWindow.plannedStepDays,
         strengthScore, completedControls,
-      }, score);
+      }, authoritativeWindow);
+      const ranking = calculateRankingScore(reviewedProgress, score);
       writes.push({
         mode: "update",
         path: "editions/" + EDITION_ID + "/rankingProgress/" + uid,
