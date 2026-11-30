@@ -63,9 +63,15 @@ async function submitForm(event) {
     button.disabled = false;
   }
 }
+async function cleanupMountedApp() {
+  const cleanup = legacyCleanup;
+  legacyCleanup = null;
+  mountedUid = null;
+  if (cleanup) { try { await cleanup(); } catch {} }
+}
 document.addEventListener("click", async event => {
   if (!event.target.closest("#auth-signout")) return;
-  try { await signOut(auth); } finally { location.reload(); }
+  try { await cleanupMountedApp(); await signOut(auth); } finally { location.reload(); }
 });
 
 function renderGate({ state, detail }) {
@@ -79,7 +85,7 @@ function renderGate({ state, detail }) {
   else {
     shell(`<h1>Acceso no habilitado.</h1><p>${detail || "No pudimos validar tu acceso. Revisá tu conexión o volvé a iniciar sesión."}</p><button class="auth-primary" id="auth-retry" type="button">Volver a intentar</button><div class="auth-links"><button id="auth-logout" type="button">Cerrar sesión</button></div>`);
     root.querySelector("#auth-retry").addEventListener("click", () => location.reload());
-    root.querySelector("#auth-logout").addEventListener("click", async () => { try { await signOut(auth); } catch {} location.reload(); });
+    root.querySelector("#auth-logout").addEventListener("click", async () => { try { await cleanupMountedApp(); await signOut(auth); } catch {} location.reload(); });
   }
 }
 const boot = createProtectedBoot({
@@ -87,7 +93,10 @@ const boot = createProtectedBoot({
   onIdTokenChanged(instance, callback, onError) {
     return onIdTokenChanged(instance, user => {
       if (mountedUid && user?.uid !== mountedUid) {
-        try { legacyCleanup?.(); } finally { legacyCleanup = null; mountedUid = null; location.reload(); }
+        const cleanup = legacyCleanup;
+        legacyCleanup = null;
+        mountedUid = null;
+        void (async () => { try { if (cleanup) await cleanup(); } finally { location.reload(); } })();
         return;
       }
       callback(user);
@@ -102,7 +111,12 @@ const boot = createProtectedBoot({
     legacyCleanup = module.mountLegacyApp({ ...context, authorization: { ...context.authorization, authorized: true }, authClient: client, firebaseProjectId: firebaseConfig.projectId });
     mountedUid = context.uid;
   },
-  unmountApp() { try { legacyCleanup?.(); } finally { legacyCleanup = null; mountedUid = null; } },
+  unmountApp() {
+    const cleanup = legacyCleanup;
+    legacyCleanup = null;
+    mountedUid = null;
+    return cleanup?.();
+  },
   renderGate,
   signOut: async () => signOut(auth),
   expectedEditionId: "ELESFIT_90"
