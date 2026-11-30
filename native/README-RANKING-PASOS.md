@@ -36,6 +36,8 @@ El método nativo `getToday()` también exige que el namespace consultado sea el
 
 El servicio también comprueba el resultado de `SensorManager.registerListener()`: si Android rechaza el registro o falla el inicio del foreground service, limpia la sesión y no informa que el contador está funcionando. Antes de iniciar una nueva lectura elimina la suscripción anterior para evitar registros duplicados al volver a abrir el contador.
 
+La interfaz del mapa espera hasta 2,4 segundos a que `getToday()` confirme `running=true` después de solicitar el inicio. Si el servicio no queda operativo, muestra un error en lugar de anunciar falsamente que el contador está activo. Se añadieron pruebas estáticas de regresión para este contrato y para el aislamiento de lectura/logout del plugin Android.
+
 ## Verificaciones
 
 - CI del 30 de noviembre de 2026: 90 pruebas backend, 49 pruebas de cliente/HTML y 8 pruebas de Firestore Rules Emulator aprobadas (147 total).
