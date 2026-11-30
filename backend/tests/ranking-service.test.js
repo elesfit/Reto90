@@ -1,0 +1,90 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { setRankingConsent, updateRankingProgress, getRankingLeaderboard } from "../lib/ranking-service.js";
+
+const profile = { fields: {
+  accountStatus: { stringValue: "active" },
+  rankingConsent: { booleanValue: true },
+  rankingDisplayName: { stringValue: "Atleta Uno" },
+} };
+const doc = (fields) => ({ fields: Object.fromEntries(Object.entries(fields).map(([k,v]) => [k,
+  typeof v === "string" ? { stringValue: v } :
+  typeof v === "boolean" ? { booleanValue: v } :
+  Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }])) });
+const base = {
+  authorize: async () => ({ ok: true, uid: "uid-1" }),
+  getPrivateDocument: async (_env, path) => path === "participants/uid-1" ? profile : null,
+  updatePrivateDocument: async () => ({ ok: true }),
+  createPrivateDocument: async () => ({ created: true }),
+  deletePrivateDocument: async () => ({ deleted: true }),
+  listPrivateDocuments: async () => ({ documents: [] }),
+  firestoreFields: (v) => v,
+};
+const progress = {
+  workouts: 8, plannedWorkouts: 10, completedControls: 4,
+  stepDays: 8, plannedStepDays: 10, strengthScore: 80,
+};
+
+test("consent cannot be enabled for a pending or unauthorized enrollment", async () => {
+  const result = await setRankingConsent({}, "token", true, "Atleta Uno", {
+    dependencies: { ...base, authorize: async () => ({ ok: false, status: 403 }) },
+  });
+  assert.deepEqual(result, { ok: false, status: 403 });
+});
+
+test("consent stores a validated public name and revocation removes the ranking snapshot", async () => {
+  const writes = [];
+  const deleted = [];
+  const deps = {
+    ...base,
+    updatePrivateDocument: async (_env, path, fields) => writes.push({ path, fields }),
+    deletePrivateDocument: async (_env, path) => deleted.push(path),
+  };
+  assert.deepEqual(await setRankingConsent({}, "token", true, " Atleta   Uno ", { dependencies: deps }),
+    { ok: true, consent: true, displayName: "Atleta Uno" });
+  assert.equal(writes[0].fields.rankingConsent, true);
+  assert.equal(writes[0].fields.rankingDisplayName, "Atleta Uno");
+  assert.deepEqual(await setRankingConsent({}, "token", false, null, { dependencies: deps }),
+    { ok: true, consent: false });
+  assert.equal(writes[1].fields.rankingConsent, false);
+  assert.deepEqual(deleted, ["editions/ELESFIT_90/rankingProgress/uid-1"]);
+});
+
+test("progress rejects missing consent and does not trust participant identity", async () => {
+  const result = await updateRankingProgress({}, "token", progress, {
+    dependencies: { ...base, getPrivateDocument: async () => doc({ accountStatus: "active", rankingConsent: false }) },
+  });
+  assert.deepEqual(result, { ok: false, status: 403 });
+});
+
+test("progress stores server-computed score and derives UID from verified session", async () => {
+  let stored;
+  const result = await updateRankingProgress({}, "token", progress, {
+    dependencies: {
+      ...base,
+      getPrivateDocument: async (_env, path) => path === "participants/uid-1" ? profile : doc({ score: 90 }),
+      createPrivateDocument: async (_env, path, fields) => { stored = { path, fields }; return { created: true }; },
+    },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(stored.path, "editions/ELESFIT_90/rankingProgress/uid-1");
+  assert.equal(stored.fields.uid, "uid-1");
+  assert.equal(stored.fields.total, 87);
+  assert.equal("participantId" in stored.fields, false);
+});
+
+test("leaderboard rechecks consent and omits UID and private fields", async () => {
+  const result = await getRankingLeaderboard({}, {
+    dependencies: {
+      ...base,
+      listPrivateDocuments: async () => ({ documents: [doc({
+        uid: "uid-1", displayName: "Atleta Uno", total: 88, eligible: true,
+        compliance: 90, updatedAt: "2026-11-30T00:00:00.000Z", email: "private@example.com",
+      })] }),
+    },
+  });
+  assert.equal(result.entries[0].displayName, "Atleta Uno");
+  assert.equal(result.entries[0].score, 88);
+  assert.equal("uid" in result.entries[0], false);
+  assert.equal("email" in result.entries[0], false);
+});
