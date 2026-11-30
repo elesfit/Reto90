@@ -10,7 +10,13 @@ async function parse(response) {
   }
   return data;
 }
-export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch } = {}) {
+export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, apiBase = API_BASE } = {}) {
+  const api = new URL(apiBase);
+  if (api.protocol !== "https:" || !["api.elesfit.com.ar", "api-staging.elesfit.com.ar"].includes(api.hostname) ||
+      api.pathname !== "/" || api.search || api.hash || api.username || api.password) {
+    throw new Error("Invalid admin API origin");
+  }
+  const base = api.origin;
   async function token() {
     const user = firebaseAuth?.currentUser;
     if (!user || typeof user.getIdToken !== "function") throw new Error("Iniciá sesión para continuar.");
@@ -24,7 +30,7 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch }
       headers["Content-Type"] = "application/json";
       init.body = JSON.stringify(body);
     }
-    return parse(await fetchImpl(`${API_BASE}${path}`, init));
+    return parse(await fetchImpl(`${base}${path}`, init));
   }
   return Object.freeze({
     listPending({ pageToken = "" } = {}) {
