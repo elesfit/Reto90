@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<title>Administración · ELESFIT 90</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--panel:#121212;--panel2:#1b1b1b;--fg:#fff;--muted:#aaa;--line:#ffffff18;--red:#E6454D;--darkred:#A13036}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#401216 0,transparent 45%),var(--bg);color:var(--fg);font:14px Poppins,system-ui,sans-serif;min-height:100vh}
+.wrap{width:min(760px,calc(100% - 32px));margin:auto;padding:28px 0 60px}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:24px;gap:12px}
+.brand{font:600 19px Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase}.brand span{color:var(--red)}
+.kicker{font-size:10px;letter-spacing:.18em;color:var(--red);font-weight:700;text-transform:uppercase}
+h1{font:600 clamp(28px,7vw,40px)/1.05 Oswald,sans-serif;text-transform:uppercase;margin:8px 0}
+p{color:var(--muted);line-height:1.6}
+.panel,.login{background:linear-gradient(145deg,#171717,#0c0c0c);border:1px solid var(--line);border-radius:22px;padding:20px;margin-top:20px;box-shadow:0 18px 60px #0008}
+label{display:block;color:var(--muted);font-size:12px;margin:14px 0 6px}
+input,select{width:100%;min-height:46px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;color:var(--fg);font:inherit}
+button{border:0;border-radius:11px;min-height:44px;padding:0 16px;background:var(--red);color:white;font:600 12px Poppins,sans-serif;text-transform:uppercase;letter-spacing:.06em;cursor:pointer}
+button.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--fg)}
+button:disabled{opacity:.45;cursor:wait}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.status{min-height:24px;color:var(--muted);font-size:12px;margin:12px 0}
+.status.error{color:#ff8a8f}.status.success{color:#9bd4a8}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+.topline strong{font:500 20px Oswald,sans-serif;text-transform:uppercase}
+.item{border:1px solid var(--line);border-radius:16px;background:#0b0b0b;padding:16px;margin:12px 0}
+.item-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.item h3{font:500 19px Oswald,sans-serif;margin:0;text-transform:uppercase;overflow-wrap:anywhere}
+.item small{color:var(--muted)}
+.item-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.item-grid label{margin:0}
+.item-grid .full{grid-column:1/-1}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:24px;text-align:center;color:var(--muted)}
+footer{color:#666;text-align:center;font-size:10px;margin-top:28px;letter-spacing:.1em}
+[hidden]{display:none!important}
+@media(max-width:520px){.wrap{width:calc(100% - 24px);padding-top:18px}.panel,.login{padding:16px}.item-grid{grid-template-columns:1fr}.item-grid .full{grid-column:auto}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header><div class="brand">ELESFIT <span>90</span> / ADMIN</div><div class="kicker">Acceso restringido</div></header>
+<section id="login" class="login">
+  <div class="kicker">Panel de administración</div>
+  <h1>Gestión de inscripciones</h1>
+  <p>Ingresá con tu usuario y contraseña de ELESFIT. Solo las cuentas autorizadas pueden consultar y resolver solicitudes.</p>
+  <form id="login-form">
+    <label for="username">Usuario</label><input id="username" name="username" autocomplete="username" minlength="3" maxlength="24" required>
+    <label for="password">Contraseña</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+    <div class="actions"><button id="login-button" type="submit">Ingresar</button></div>
+  </form>
+  <div id="login-status" class="status" role="status"></div>
+</section>
+<section id="dashboard" class="panel" hidden>
+  <div class="topline"><div><div class="kicker">ELESFIT 90 · 2027</div><strong>Solicitudes pendientes</strong></div><button id="logout" class="secondary" type="button">Cerrar sesión</button></div>
+  <p>Revisá cada solicitud y asigná la cohorte correcta antes de aprobar. La decisión queda registrada en el servidor.</p>
+  <div id="panel-status" class="status" role="status"></div>
+  <div id="items"></div>
+  <div class="actions"><button id="more" class="secondary" type="button" hidden>Cargar más</button><button id="refresh" class="secondary" type="button">Actualizar lista</button></div>
+</section>
+<footer>PRIVADO · LAS ACCIONES QUEDAN REGISTRADAS · ELESFIT</footer>
+</main>
+<script type="module" src="./admin.js"></script>
+</body>
+</html>
