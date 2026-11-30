@@ -114,3 +114,59 @@ test("suspended or missing participant account cannot be approved", async () => 
   assert.deepEqual(result, { ok: false, status: 403 });
   assert.equal(commits, 0);
 });
+
+test("account suspension updates the participant and creates audit in one atomic commit", async () => {
+  let writes;
+  const result = await (await import("../lib/admin-service.js")).changeAdminAccountStatus(
+    env, "id-token", "Test.User", "suspended", "Solicitud de revisión",
+    { dependencies: deps({
+      getPrivateDocument: async (_env, path) => {
+        if (path === "usernames/test.user") return doc({ uid: "uid-1" });
+        if (path === "participants/uid-1") return doc({ accountStatus: "active" }, "2026-11-30T12:00:00.000000Z");
+        return null;
+      },
+      commitPrivateWrites: async (_env, value) => { writes = value; return { committed: true }; },
+    }) },
+  );
+  assert.deepEqual(result, { ok: true, accountStatus: "suspended" });
+  assert.equal(writes.length, 2);
+  assert.equal(writes[0].path, "participants/uid-1");
+  assert.equal(writes[0].updateTime, "2026-11-30T12:00:00.000000Z");
+  assert.equal(writes[0].fields.accountStatus, "suspended");
+  assert.equal(writes[1].mode, "create");
+  assert.equal(writes[1].fields.action, "account.suspended");
+  assert.equal(writes[1].fields.targetUsername, "test.user");
+});
+
+test("account status transition requires a reason and refuses duplicate state", async () => {
+  const service = await import("../lib/admin-service.js");
+  const dependencies = deps({
+    getPrivateDocument: async (_env, path) => {
+      if (path === "usernames/test.user") return doc({ uid: "uid-1" });
+      if (path === "participants/uid-1") return doc({ accountStatus: "suspended" });
+      return null;
+    },
+  });
+  await assert.rejects(service.changeAdminAccountStatus(env, "id-token", "test.user", "suspended", "Motivo", { dependencies }), /already/);
+  await assert.rejects(service.changeAdminAccountStatus(env, "id-token", "test.user", "active", " ", { dependencies }), /reason/);
+});
+
+test("admin audit listing returns only sanitized administrative event fields", async () => {
+  const service = await import("../lib/admin-service.js");
+  const result = await service.listAdminAudit(env, "id-token", {
+    dependencies: deps({
+      listPrivateDocuments: async () => ({
+        documents: [
+          { fields: { action: { stringValue: "enrollment.approved" }, targetUsername: { stringValue: "athlete" }, groupId: { stringValue: "ene27" }, createdAt: { stringValue: "2026-11-29T10:00:00Z" }, email: { stringValue: "private@example.com" } } },
+          { fields: { action: { stringValue: "account.suspended" }, targetUsername: { stringValue: "other" }, createdAt: { stringValue: "2026-11-30T10:00:00Z" } } },
+        ],
+        nextPageToken: "next",
+      }),
+    }),
+  });
+  assert.equal(result.events.length, 2);
+  assert.equal(result.events[0].action, "account.suspended");
+  assert.equal(result.events[1].groupId, "ene27");
+  assert.equal(JSON.stringify(result).includes("private@example.com"), false);
+  assert.equal(result.nextPageToken, "next");
+});
