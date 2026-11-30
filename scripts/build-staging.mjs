@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { cp, mkdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -62,6 +62,15 @@ export async function buildStaging({ env = process.env, rootDir = defaultRoot, o
   await mkdir(output, { recursive: true });
   await cp(path.join(root, "mapa"), path.join(output, "mapa"), { recursive: true });
   await cp(path.join(root, "assets"), path.join(output, "assets"), { recursive: true });
+  const workerPath = path.join(output, "mapa", "sw.js");
+  const workerSource = await readFile(workerPath, "utf8");
+  const stagingWorker = workerSource
+    .replace('const C = "reto90-shell-v7";', 'const C = "reto90-staging-shell-v1";')
+    .replace('key.startsWith("reto90-")', 'key.startsWith("reto90-staging-")');
+  if (stagingWorker === workerSource || !stagingWorker.includes('key.startsWith("reto90-staging-")')) {
+    throw new Error("Could not isolate the staging service-worker cache");
+  }
+  await writeFile(workerPath, stagingWorker, { encoding: "utf8", flag: "w" });
   const configSource = [
     "// Generated staging-only Firebase configuration. Do not commit real staging values.",
     `export const firebaseConfig = ${JSON.stringify(firebaseConfig, null, 2)};`,
