@@ -52,7 +52,7 @@ export async function handleApiRequest(request, env) {
     const token = readBearerToken(request);
     if (!token) return response({ ok: false }, 401, origin);
     const rawSize = requestUrl.searchParams.get("pageSize") || "50";
-    if (!/^\\d{1,2}$/.test(rawSize)) return genericFailure(origin, 400);
+    if (!/^\d{1,2}$/.test(rawSize)) return genericFailure(origin, 400);
     const pageSize = Math.min(50, Math.max(1, Number(rawSize)));
     const pageToken = requestUrl.searchParams.get("pageToken") || "";
     if (pageToken.length > 2048) return genericFailure(origin, 400);
@@ -123,7 +123,7 @@ export async function handleApiRequest(request, env) {
     const token = readBearerToken(request);
     if (!token) return response({ ok: false, authorized: false }, 401, origin);
 
-    if (path === "/v1/ranking/consent" || path === "/v1/ranking/progress") {
+    if (path === "/admin/enrollments/approve" || path === "/admin/enrollments/reject") {\n      let allowed;\n      try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-write", request); }\n      catch { return rateLimitUnavailable(origin); }\n      if (!allowed) return rateLimited(origin);\n      if (!validString(body.enrollmentId, 1, 180)) return genericFailure(origin, 400);\n      const result = path.endsWith("/approve")\n        ? await approveAdminEnrollment(env, token, body.enrollmentId, body.groupId)\n        : await rejectAdminEnrollment(env, token, body.enrollmentId, body.reason);\n      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);\n    }\n\n    if (path === "/v1/ranking/consent" || path === "/v1/ranking/progress") {
       let allowed;
       try { allowed = await limitRequest(env, "RANKING_LIMITER", "ranking", request); }
       catch { return rateLimitUnavailable(origin); }
