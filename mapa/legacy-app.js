@@ -5,8 +5,8 @@ import { createRankingProgressSnapshot } from "./ranking-progress.js";
  * después de que Firebase + Worker autoricen UID y edición.
  * El progreso y las fotos se particionan por UID/edición.
  */
-export function mountLegacyApp({ uid, authorization, authClient: rankingClient } = {}) {
-  if (typeof uid !== "string" || !uid || authorization?.authorized !== true ||
+export function mountLegacyApp({ uid, authorization, authClient: rankingClient, firebaseProjectId } = {}) {
+  if (typeof uid !== "string" || !uid || typeof firebaseProjectId !== "string" || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(firebaseProjectId) || authorization?.authorized !== true ||
       authorization.editionId !== "ELESFIT_90" ||
       !["read-write", "read-only"].includes(authorization.access)) {
     throw new Error("No se puede montar el mapa sin una autorización válida.");
@@ -32,7 +32,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient }
   const PASOS = [7000,8000,9000,9000];
   const nf = v => Number(v).toLocaleString("es-AR");
   const CONTROL = {1:"Día 1",5:"Día 30",9:"Día 60",13:"Día 90"};
-  const KEY = `elesfit-mapa-v1:${uid}:${editionId}`;
+  const KEY = `elesfit-mapa-v1:${firebaseProjectId}:${uid}:${editionId}`;
   const NOW = (() => { const q = new URLSearchParams(location.search).get("hoy"); return q ? new Date(q + "T12:00:00-03:00").getTime() : Date.now(); })();
   const TESTS = [["peso","Peso","kg"],["cin","Cintura","cm"],["cad","Cadera","cm"],["flex","Flexiones máximas","reps"],["sent","Sentadillas en 60 s","reps"],["pla","Plancha","seg"],["gob","Goblet: reps máx.","reps"],["gkg","Goblet: peso usado","kg"]];
   const POSES = [["fr","Frente"],["pe","Perfil"],["es","Espalda"]];
@@ -153,7 +153,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient }
   }
   function drawLine(el){}
   /* ---------- fotos (quedan en este celular) ---------- */
-  let dbp; const DB = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open(`elesfit-fotos:${uid}:${editionId}`, 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  let dbp; const DB = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open(`elesfit-fotos:${firebaseProjectId}:${uid}:${editionId}`, 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
   async function fput(k, b){ if (READ_ONLY) return; const d = await DB(); return new Promise((res, rej) => { const t = d.transaction("f", "readwrite"); t.objectStore("f").put(b, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
   async function fget(k){ try { const d = await DB(); return await new Promise(res => { const q = d.transaction("f").objectStore("f").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch(e) { return null; } }
   async function shrink(file, max = 1200){
