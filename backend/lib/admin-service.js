@@ -154,9 +154,9 @@ const REVIEW_PATH = "editions/" + EDITION_ID + "/rankingReviews";
 function validReviewReason(value) {
   if (typeof value !== "string") throw new Error("A review reason is required");
   const reason = value.trim();
-  if (reason.length < 3 || reason.length > 120 || /[\\u0000-\\u001f]/.test(reason) ||
-      /[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i.test(reason) ||
-      /\\+?\\d[\\d\\s().-]{7,}\\d/.test(reason)) throw new Error("Invalid review reason");
+  if (reason.length < 3 || reason.length > 120 || /[\u0000-\u001f]/.test(reason) ||
+      /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(reason) ||
+      /\+?\d[\d\s().-]{7,}\d/.test(reason)) throw new Error("Invalid review reason");
   return reason;
 }
 function validReviewNumber(value, min, max) {
