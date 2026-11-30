@@ -143,6 +143,12 @@ export async function listAdminAudit(env, idToken, { pageSize = 50, pageToken = 
       fromStatus: event.fromStatus || null,
       toStatus: event.toStatus || null,
       groupId: event.groupId || null,
+      previousScore: Number.isFinite(event.previousScore) ? event.previousScore : null,
+      score: Number.isFinite(event.score) ? event.score : null,
+      previousStrengthScore: Number.isFinite(event.previousStrengthScore) ? event.previousStrengthScore : null,
+      strengthScore: Number.isFinite(event.strengthScore) ? event.strengthScore : null,
+      previousCompletedControls: Number.isInteger(event.previousCompletedControls) ? event.previousCompletedControls : null,
+      completedControls: Number.isInteger(event.completedControls) ? event.completedControls : null,
       reason: event.reason || null,
       createdAt: event.createdAt,
     }));
