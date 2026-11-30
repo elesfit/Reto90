@@ -63,6 +63,11 @@ async function submitForm(event) {
     button.disabled = false;
   }
 }
+document.addEventListener("click", async event => {
+  if (!event.target.closest("#auth-signout")) return;
+  try { await signOut(auth); } finally { location.reload(); }
+});
+
 function renderGate({ state, detail }) {
   if (state === "ready" || state === "read-only") {
     document.body.classList.add("authorized"); root.hidden = true; return;
