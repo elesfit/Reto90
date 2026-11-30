@@ -44,10 +44,11 @@ jobs:
           cache: npm
           cache-dependency-path: native/package-lock.json
       - name: Install dependencies and prepare Android project
-        working-directory: native
         env:
           ELESFIT_ANDROID_STAGING: "1"
         run: |
+          cd "$GITHUB_WORKSPACE/native"
+          test -s package-lock.json || { echo "No se encontró native/package-lock.json" >&2; exit 1; }
           npm ci --no-audit --no-fund
           bash scripts/prepare-android.sh
       - name: Build debug APK
