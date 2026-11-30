@@ -61,6 +61,8 @@ async function decideEnrollment(env, idToken, enrollmentId, decision, value, { d
   if (!document || typeof document.updateTime !== "string") return { ok: false, status: 404 };
   const enrollment = fieldsOf(document);
   if (enrollment.uid !== target.uid || enrollment.editionId !== EDITION_ID) return { ok: false, status: 404 };
+  const participant = fieldsOf(await deps.getPrivateDocument(env, "participants/" + target.uid));
+  if (participant.accountStatus !== "active") return { ok: false, status: 403 };
   const plan = decision === "approve"
     ? planEnrollmentApproval(enrollment, value)
     : planEnrollmentRejection(enrollment, value);
