@@ -10,6 +10,7 @@ import {
   getPrivateDocument, createPrivateDocument, deletePrivateDocument, firestoreFields,
 } from "./firestore-rest.js";
 import { createFirebaseCustomToken } from "./google-auth.js";
+import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
 
 function stringField(document, name) {
   const value = document?.fields?.[name]?.stringValue;
@@ -193,5 +194,5 @@ export async function authorizeParticipantEdition(env, idToken, editionId, { wri
   const allowed = write
     ? canWriteEdition({ account, enrollment, edition })
     : canAccessEdition({ account, enrollment, edition });
-  return allowed ? { ok: true, uid } : { ok: false, status: 403 };
+  return allowed && ALLOWED_GROUP_IDS.includes(enrollment.groupId)\n    ? { ok: true, uid, groupId: enrollment.groupId }\n    : { ok: false, status: 403 };
 }
