@@ -38,7 +38,7 @@ jobs:
       - name: Install dependencies and prepare Android project
         working-directory: native
         run: |
-          npm ci
+          npm install --no-audit --no-fund
           bash scripts/prepare-android.sh
       - name: Build debug APK
         working-directory: native/android
