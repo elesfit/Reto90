@@ -324,18 +324,27 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const plugin=nativeStepCounter(),actual=todayIndexForWeek(openW);
     if(nativePoll){clearInterval(nativePoll);nativePoll=null;}
     if(!plugin||actual<0||actual>6||(openW===13&&actual>5)||i!==actual)return;
-    const paint=async()=>{
+    const paint=async(value)=>{
+      const current=value||await plugin.getToday({uid,editionId});
+      const count=Math.max(0,Math.floor(Number(current.steps)||0));
+      const previous=Number(W(openW).p[actual]||0);
+      if(count!==previous){W(openW).p[actual]=count;save();}
+      const live=$("#step-live"),input=$('[data-steps="'+actual+'"]');
+      if(live)live.textContent=nf(count);if(input)input.value=count;
+    };
+    // startForegroundService() returns before Android finishes registering
+    // the hardware sensor. Confirm the service reports running before telling
+    // the participant that background counting is active.
+    let ready=false;
+    for(let attempt=0;attempt<16;attempt++){
       try{
         const value=await plugin.getToday({uid,editionId});
-        const count=Math.max(0,Math.floor(Number(value.steps)||0));
-        const previous=Number(W(openW).p[actual]||0);
-        if(count!==previous){W(openW).p[actual]=count;save();}
-        const live=$("#step-live"),input=$('[data-steps="'+actual+'"]');
-        if(live)live.textContent=nf(count);if(input)input.value=count;
+        if(value.running===true){await paint(value);ready=true;break;}
       }catch{}
-    };
-    await paint();
-    nativePoll=setInterval(paint,15000);
+      if(attempt<15)await new Promise(resolve=>setTimeout(resolve,150));
+    }
+    if(!ready)throw new Error("Android no pudo confirmar que el sensor de pasos quedó activo. Revisá los permisos y volvé a intentarlo.");
+    nativePoll=setInterval(()=>paint().catch(()=>{}),15000);
   }
   async function keepStepScreenOn(){
     if(!("wakeLock" in navigator))return;
