@@ -9,3 +9,4 @@ export const firebaseConfig = {
   messagingSenderId: "176737167259",
   appId: "1:176737167259:web:c8bf2419c289fcd5caa33e"
 };
+export const apiBase = "https://api.elesfit.com.ar";
