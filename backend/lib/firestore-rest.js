@@ -106,7 +106,9 @@ export async function commitPrivateWrites(env, writes) {
     const update = { name, fields: write.fields };
     if (write.mode === "create") return { update, currentDocument: { exists: false } };
     if (write.mode === "update" && typeof write.updateTime === "string" && write.updateTime.length <= 64) {
-      const fieldPaths = Object.keys(write.fields);\n      if (!fieldPaths.length || fieldPaths.some((key) => !/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(key))) throw new Error("Invalid Firestore update mask");\n      return { update, updateMask: { fieldPaths }, currentDocument: { updateTime: write.updateTime } };
+      const fieldPaths = Object.keys(write.fields);
+      if (!fieldPaths.length || fieldPaths.some((key) => !/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(key))) throw new Error("Invalid Firestore update mask");
+      return { update, updateMask: { fieldPaths }, currentDocument: { updateTime: write.updateTime } };
     }
     throw new Error("Invalid Firestore write precondition");
   });
