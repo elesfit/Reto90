@@ -194,5 +194,7 @@ export async function authorizeParticipantEdition(env, idToken, editionId, { wri
   const allowed = write
     ? canWriteEdition({ account, enrollment, edition })
     : canAccessEdition({ account, enrollment, edition });
-  return allowed && ALLOWED_GROUP_IDS.includes(enrollment.groupId)\n    ? { ok: true, uid, groupId: enrollment.groupId }\n    : { ok: false, status: 403 };
+  return allowed && ALLOWED_GROUP_IDS.includes(enrollment.groupId)
+    ? { ok: true, uid, groupId: enrollment.groupId }
+    : { ok: false, status: 403 };
 }
