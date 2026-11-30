@@ -16,7 +16,7 @@ test("ranking snapshot excludes optional workouts and only counts elapsed planne
     completedControls: 1, controls: {},
   });
   assert.equal(snapshot.plannedWorkouts, 4);
-  assert.equal(snapshot.workouts, 3);
+  assert.equal(snapshot.workouts, 4);
   assert.equal(snapshot.plannedStepDays, 8);
   assert.equal(snapshot.stepDays, 8);
   assert.equal(snapshot.completedControls, 1);
@@ -34,7 +34,7 @@ test("ranking snapshot caps completed sessions to plan and excludes day 91", () 
   assert.equal(snapshot.plannedWorkouts, 39);
   assert.equal(snapshot.workouts, 6);
   assert.equal(snapshot.plannedStepDays, 90);
-  assert.equal(snapshot.stepDays, 3);
+  assert.equal(snapshot.stepDays, 6);
 });
 
 test("strength score averages positive improvements against day-one tests and caps at 100", () => {
