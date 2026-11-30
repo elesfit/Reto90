@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateProgressInput, calculateRankingScore } from "../lib/ranking-policy.js";
+import { validateProgressInput, calculateRankingScore, calculateProgressWindow } from "../lib/ranking-policy.js";
 
 const valid = {
   workouts: 8, plannedWorkouts: 10, completedControls: 4,
@@ -41,4 +41,30 @@ test("zero planned workouts is never eligible", () => {
     stepDays: 0, plannedStepDays: 0, strengthScore: 0,
   });
   assert.equal(result.eligible, false);
+});
+
+test("server ranking calendar uses Argentina dates and the assigned cohort", () => {
+  const beforeStart = calculateProgressWindow("ene27", new Date("2027-01-04T02:59:00.000Z"));
+  assert.deepEqual(beforeStart, { elapsedDays: 0, plannedWorkouts: 0, plannedStepDays: 0 });
+  const firstDayElapsed = calculateProgressWindow("ene27", new Date("2027-01-05T03:00:00.000Z"));
+  assert.deepEqual(firstDayElapsed, { elapsedDays: 1, plannedWorkouts: 1, plannedStepDays: 1 });
+  const otherCohort = calculateProgressWindow("abr27", new Date("2027-04-13T03:00:00.000Z"));
+  assert.deepEqual(otherCohort, { elapsedDays: 1, plannedWorkouts: 1, plannedStepDays: 1 });
+  const finalWindow = calculateProgressWindow("ene27", new Date("2027-04-04T03:00:00.000Z"));
+  assert.deepEqual(finalWindow, { elapsedDays: 90, plannedWorkouts: 38, plannedStepDays: 90 });
+  assert.throws(() => calculateProgressWindow("unknown", new Date("2027-01-05T03:00:00.000Z")), /cohort/);
+});
+
+test("authoritative progress window ignores client-supplied future denominators", () => {
+  const result = validateProgressInput({
+    workouts: 1, plannedWorkouts: 90, completedControls: 0,
+    stepDays: 1, plannedStepDays: 90, strengthScore: 0,
+  }, { plannedWorkouts: 1, plannedStepDays: 1 });
+  assert.deepEqual(result, {
+    workouts: 1, plannedWorkouts: 1, completedControls: 0,
+    stepDays: 1, plannedStepDays: 1, strengthScore: 0,
+  });
+  assert.throws(() => validateProgressInput({
+    ...valid, workouts: 2, plannedWorkouts: 90, stepDays: 8, plannedStepDays: 90,
+  }, { plannedWorkouts: 1, plannedStepDays: 1 }), /workouts/);
 });
