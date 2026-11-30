@@ -90,6 +90,12 @@ public class StepCounterPlugin extends Plugin {
   @PluginMethod public void getToday(PluginCall call) {
     String name = namespace(call);
     if (name == null) return;
+    // Do not expose another participant's dormant local counter by accepting
+    // an arbitrary UID from JavaScript. Reads are limited to the active session.
+    if (!StepCounterService.isActiveNamespace(getContext(), name)) {
+      call.reject("No hay un contador activo para esta sesión");
+      return;
+    }
     android.content.SharedPreferences prefs = getContext().getSharedPreferences(name, Context.MODE_PRIVATE);
     call.resolve(new JSObject()
       .put("steps", prefs.getInt("today_steps", 0))
