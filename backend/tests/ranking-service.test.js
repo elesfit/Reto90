@@ -13,7 +13,12 @@ const doc = (fields) => ({ fields: Object.fromEntries(Object.entries(fields).map
   Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }])) });
 const base = {
   authorize: async () => ({ ok: true, uid: "uid-1" }),
-  getPrivateDocument: async (_env, path) => path === "participants/uid-1" ? profile : null,
+  getPrivateDocument: async (_env, path) => {
+    if (path === "participants/uid-1") return profile;
+    if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved" });
+    if (path === "editions/ELESFIT_90") return doc({ status: "active" });
+    return null;
+  },
   updatePrivateDocument: async () => ({ ok: true }),
   createPrivateDocument: async () => ({ created: true }),
   deletePrivateDocument: async () => ({ deleted: true }),
@@ -99,4 +104,50 @@ test("ranking consent status is read from the authenticated participant profile"
   });
   assert.deepEqual(result, { ok: true, consent: true, displayName: "Nombre Público" });
   assert.equal("email" in result, false);
+});
+
+
+test("leaderboard excludes participants whose enrollment is no longer approved", async () => {
+  const result = await getRankingLeaderboard({}, {
+    dependencies: {
+      ...base,
+      getPrivateDocument: async (_env, path) => {
+        if (path === "editions/ELESFIT_90") return doc({ status: "active" });
+        if (path === "participants/uid-1") return profile;
+        if (path === "enrollments/ELESFIT_90_uid-1") return doc({
+          uid: "uid-1", editionId: "ELESFIT_90", status: "rejected",
+        });
+        return null;
+      },
+      listPrivateDocuments: async () => ({ documents: [doc({
+        uid: "uid-1", displayName: "Atleta Uno", total: 88, eligible: true,
+      })] }),
+    },
+  });
+  assert.deepEqual(result.entries, []);
+});
+
+test("leaderboard remains available for a finished edition but not an upcoming one", async () => {
+  let editionStatus = "finished", listCalls = 0;
+  const dependencies = {
+    ...base,
+    getPrivateDocument: async (_env, path) => {
+      if (path === "editions/ELESFIT_90") return doc({ status: editionStatus });
+      if (path === "participants/uid-1") return profile;
+      if (path === "enrollments/ELESFIT_90_uid-1") return doc({
+        uid: "uid-1", editionId: "ELESFIT_90", status: "approved",
+      });
+      return null;
+    },
+    listPrivateDocuments: async () => {
+      listCalls++;
+      return { documents: [doc({ uid: "uid-1", displayName: "Atleta Uno", total: 88, eligible: true })] };
+    },
+  };
+  const finished = await getRankingLeaderboard({}, { dependencies });
+  assert.equal(finished.entries.length, 1);
+  editionStatus = "upcoming";
+  const upcoming = await getRankingLeaderboard({}, { dependencies });
+  assert.deepEqual(upcoming.entries, []);
+  assert.equal(listCalls, 1);
 });
