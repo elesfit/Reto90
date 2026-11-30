@@ -32,6 +32,8 @@ El servicio usa `START_STICKY` para recuperarse de una muerte inesperada del pro
 
 El workflow Android ahora instala dependencias con `npm ci`, cancela builds anteriores de la misma rama y publica el artefacto con nombre `elesfit90-android-staging-debug`. Los cambios recientes del ciclo de vida y este workflow requieren una nueva compilación CI antes de distribuir cualquier APK.
 
+El método nativo `getToday()` también exige que el namespace consultado sea el activo en ese momento; no permite leer directamente el contador local de otra cuenta usando un UID arbitrario desde JavaScript. La app solo lo consulta después de iniciar el contador para la sesión autenticada.
+
 ## Verificaciones
 
 - CI del 30 de noviembre de 2026: 90 pruebas backend, 49 pruebas de cliente/HTML y 8 pruebas de Firestore Rules Emulator aprobadas (147 total).
