@@ -29,7 +29,7 @@ test("rejection requires a reason and does not delete the account", () => {
   assert.equal(plan.to, "rejected");
   assert.equal(plan.reason, "Pago no acreditado");
   assert.equal("deleteAccount" in plan, false);
-  assert.throws(() => planEnrollmentRejection(pending, " "), /reason/);
+  assert.throws(() => planEnrollmentRejection(pending, " "), /reason/);\n  assert.throws(() => planEnrollmentRejection(pending, "Enviar a atleta@example.com"), /Invalid reason/);
   assert.throws(() => planEnrollmentRejection({ ...pending, status: "approved" }, "Motivo"), /not pending/);
 });
 test("account status changes require a valid transition and reason", () => {
