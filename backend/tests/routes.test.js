@@ -147,7 +147,7 @@ test("ranking reads fail closed when shared rate limiting is not configured", as
   assert.equal(leaderboard.status, 503);
 
   const consent = await handleApiRequest(new Request("https://api.elesfit.com.ar/v1/ranking/consent", {
-    method: "GET", headers: { Origin: origin, Authorization: "Bearer firebase-token" },
+    method: "GET", headers: { Origin: origin, Authorization: "Bearer " + "a".repeat(120) },
   }), {});
   assert.equal(consent.status, 503);
 });
