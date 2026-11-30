@@ -77,6 +77,7 @@ async function decideEnrollment(env, idToken, enrollmentId, decision, value, { d
   const auditFields = deps.firestoreFields({
     actorUid, action: decision === "approve" ? "enrollment.approved" : "enrollment.rejected",
     targetUid: target.uid, editionId: EDITION_ID, fromStatus: plan.from, toStatus: plan.to,
+    ...(typeof participant.usernameLower === "string" ? { targetUsername: participant.usernameLower } : {}),
     ...(decision === "approve" ? { groupId: plan.groupId } : { reason: plan.reason }),
     createdAt: now,
   });
