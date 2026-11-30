@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mi mapa · Reto ELESFIT 90</title>
-<meta name="description" content="Tu mapa del Reto ELESFIT 90: marcá tus entrenamientos, tus hábitos y tus cargas, y mirá cuánto te falta para el día 90.">
+<meta name="description" content="Tu mapa del Reto ELESFIT 90: marcá tus entrenamientos, registrá tus pasos, seguí tu nutrición y mirá tu evolución durante 90 días.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
@@ -268,6 +268,110 @@ html[data-theme="light"] body:after{opacity:.04}
 .ctls button b{display:block;font-family:Oswald;text-transform:uppercase;font-size:15px}.ctls button span{font-size:11px;color:var(--soft)}
 .ctls button.ok{border-color:var(--r)}.ctls button.ok span{color:var(--r);font-weight:600}
 #ctl-blk{scroll-margin-top:120px}.alert[hidden]{display:none!important}
+/* ELESFIT APP SHELL */
+.wrap{width:min(620px,100% - 32px);margin-inline:auto}.top .wrap{height:62px}.top img{height:29px;width:auto;object-fit:contain}.top .ttl{font-size:13px;letter-spacing:.1em}.view{padding:22px 0 34px}.sh{margin:24px 0 13px;align-items:center}.sh h2{font-size:22px}.small,.view>p.small{font-size:12px;line-height:1.65;color:var(--soft)}
+.hello{min-height:260px;border-radius:22px;padding:22px;isolation:isolate;background:linear-gradient(115deg,rgba(20,7,8,.98),rgba(18,18,18,.95) 62%,rgba(35,12,14,.86)),url('../assets/reto90-hero.webp') right 10px center/190px auto no-repeat;border-color:rgba(230,69,77,.22);box-shadow:0 18px 55px rgba(0,0,0,.24);position:relative;overflow:hidden}.hello:after{content:"";position:absolute;right:-40px;top:-70px;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(230,69,77,.18),transparent 68%);z-index:-1;pointer-events:none}.hello h1{font-size:clamp(24px,7vw,34px);max-width:100%;overflow-wrap:anywhere;margin:10px 0 6px}.hello .st{font-size:12px;max-width:88%;line-height:1.6}.hello .big{margin-top:22px;max-width:75%}.hello .big .tk{font-size:66px;line-height:.8}.hello .big p{font-size:11px;max-width:115px}.hello .bar{height:7px;max-width:76%;background:rgba(255,255,255,.12)}.hello .phs{max-width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:17px}.hello .ph small{font-size:7px;letter-spacing:.035em}.hello .ph small b{font-size:8px}.hello .next{max-width:78%;margin-top:18px}
+.btn{border-radius:12px;min-height:46px;font-size:12px;letter-spacing:.055em}.btn.ghost{background:rgba(255,255,255,.045);border-color:var(--ln)}.pcard,.card{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:16px;margin-top:12px}.card h3,.pcard h3{font-size:17px;margin-bottom:8px}.card p,.pcard p{font-size:12px;color:var(--soft);line-height:1.7}.ctlc{background:linear-gradient(110deg,rgba(230,69,77,.11),var(--card) 72%);border-color:rgba(230,69,77,.22)}
+.meds{gap:8px}.med{font-size:10px}.med .m{width:58px;height:58px}.med .m.mimg{width:58px;height:58px}.med .m.mimg em{right:0}.med .m.mimg img{object-fit:contain;padding:7px}
+.nav{background:rgba(8,8,8,.94);border-top:1px solid var(--ln);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);padding-bottom:env(safe-area-inset-bottom)}html[data-theme="light"] .nav{background:rgba(255,255,255,.94)}.nav .wrap{height:66px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;gap:2px}.nav button{min-width:0;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:9px;font-weight:500;color:var(--g);border-radius:12px}.nav button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.nav button.on{color:var(--r);background:rgba(230,69,77,.08)}
+.sheet{border-radius:24px 24px 0 0;background:var(--bg);border:1px solid var(--ln);border-bottom:0;max-height:90dvh}.sheet .grab{background:var(--bg);border-bottom:1px solid var(--ln)}.sheet .hd{padding-top:12px;padding-bottom:12px}.sheet .hd h3{font-size:24px}.sheet .tk{color:var(--r);font-size:34px}.sheet #s-body{padding-top:16px;padding-bottom:calc(28px + env(safe-area-inset-bottom))}.sheet .card,.sheet .pcard{margin-top:12px}.sheet-bg{background:rgba(0,0,0,.72);backdrop-filter:blur(4px)}
+.days{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.days .day{min-width:0;width:100%}.fld{margin:12px 0}.fld label,.f{font-size:11px;color:var(--soft);font-weight:600;letter-spacing:.03em}.inp,input.inp,textarea.inp,select.inp{background:var(--card2);border:1px solid var(--ln);border-radius:12px;min-height:46px;padding:11px 13px;font-size:13px;width:100%}.seg{background:var(--card2);border:1px solid var(--ln);border-radius:12px;padding:4px;gap:4px}.seg button{border-radius:9px;font-size:12px}.seg button.on{background:var(--r);color:#fff}.tg,.it{border:1px solid var(--ln);background:var(--card);border-radius:12px;padding:12px;font-size:12px}.tg{margin:8px 0}.chk{border-color:var(--g)}.chk.on{background:var(--r);border-color:var(--r)}
+.shop h4{font-family:Oswald;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--r);margin:20px 0 8px}.shop .it{width:100%;display:flex;align-items:center;text-align:left;gap:10px;margin:7px 0;min-height:48px}.shop .it.on{border-color:rgba(230,69,77,.3);background:rgba(230,69,77,.07)}.shop .it.on>span:last-child{text-decoration:line-through;color:var(--g)}
+.ptab{font-size:11px}.ptab th{color:var(--g);font-size:10px}.ptab td{padding:10px 7px;border-bottom:1px solid var(--ln)}.cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.cal-head small{font-size:8px;letter-spacing:.13em;color:var(--r);font-weight:600}.cal-head h3{font-size:18px}.cal-head>b{font-size:9px;color:var(--g);white-space:nowrap}.cal-weekdays,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.cal-weekdays{margin-top:14px}.cal-weekdays span{text-align:center;color:var(--g);font-size:9px}.cal-grid{margin-top:7px}.cal-day{aspect-ratio:1;display:grid;place-items:center;border-radius:7px;background:var(--card2);font-size:10px;color:var(--g);min-width:0}.cal-day.complete{background:rgba(230,69,77,.2);border:1px solid rgba(230,69,77,.45);color:#fff}.cal-day.partial{background:rgba(212,175,55,.13);border:1px solid rgba(212,175,55,.35);color:#D4AF37}.cal-day.future{opacity:.38}.cal-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:13px;color:var(--g);font-size:9px}.cal-legend i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:5px;background:var(--card2)}.cal-legend i.complete{background:var(--r)}.cal-legend i.partial{background:#D4AF37}.ctls button{border-radius:12px;background:var(--card);border:1px solid var(--ln)}.ctls button.ok{border-color:rgba(230,69,77,.42)}.cmp figure{border-radius:12px;overflow:hidden}
+.welcome{background:radial-gradient(ellipse at 50% 15%,rgba(230,69,77,.15),transparent 48%),var(--bg);overflow:auto}.welcome>.wrap{padding-top:max(36px,env(safe-area-inset-top));padding-bottom:40px}.welcome>.wrap>img{height:44px;width:auto;object-fit:contain;object-position:left;margin-bottom:26px}.welcome h1{font-size:32px}.welcome .tk{font-size:84px;color:var(--r)}.welcome .card{border-color:rgba(230,69,77,.2);background:rgba(18,18,18,.92)}.toast{border:1px solid rgba(230,69,77,.3);background:#171717}.ex{padding:8px}
+#v-inicio .home-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}#v-inicio .shortcut{display:flex;align-items:center;gap:11px;text-align:left;min-height:70px;padding:12px;border-radius:15px;background:var(--card);border:1px solid var(--ln);font-size:11px;font-weight:600}#v-inicio .shortcut .sicon{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:10px;background:rgba(230,69,77,.12);color:var(--r);font-family:Oswald;font-size:18px}#v-inicio .shortcut small{display:block;font-size:9px;color:var(--g);font-weight:400;margin-top:2px}
+#v-inicio .home-status{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px;padding:13px 15px;background:var(--card);border:1px solid var(--ln);border-radius:14px}#v-inicio .home-status b{font-family:Oswald;font-size:15px;text-transform:uppercase}#v-inicio .home-status span{font-size:10px;color:var(--soft);text-align:right}
+#v-mapa .map-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:4px 0 16px}#v-mapa .map-intro h1{font-size:27px}#v-mapa .map-intro p{font-size:11px;color:var(--soft);margin-top:5px}#v-mapa .map-total{font-family:Teko;font-size:32px;color:var(--r);line-height:.9;white-space:nowrap}#v-mapa .map-total small{display:block;font-family:Poppins;font-size:8px;color:var(--g);text-align:right;letter-spacing:.1em}#v-mapa .map-legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--g);font-size:9px;margin:12px 0 0}#v-mapa .map-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--g)}#v-mapa .map-legend .lg-now{background:var(--r);box-shadow:0 0 8px rgba(230,69,77,.55)}#v-mapa .map-legend .lg-done{background:var(--fg)}
+#v-mapa .route-map{position:relative;height:1610px;max-width:100%;overflow:hidden;margin:0 -5px;background:linear-gradient(180deg,rgba(0,0,0,.76),rgba(0,0,0,.58)),url("../assets/v/tx-hormigon-v.webp") center/cover,radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.025),transparent 70%);border:1px solid var(--ln);border-radius:20px;box-shadow:inset 0 0 80px rgba(0,0,0,.4)}#v-mapa .route-map:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 8%,rgba(230,69,77,.13),transparent 38%),linear-gradient(90deg,transparent 49.8%,rgba(255,255,255,.025) 50%,transparent 50.2%);pointer-events:none}#v-mapa .route-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}#v-mapa .route-track{fill:none;stroke:rgba(255,255,255,.13);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1.5 5}#v-mapa .route-fill{fill:none;stroke:var(--r);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(230,69,77,.3))}
+#v-mapa .route-phase-label{position:absolute;left:0;right:0;height:42px;display:flex;align-items:center;justify-content:center;pointer-events:none}#v-mapa .route-phase-label>div{display:flex;align-items:center;gap:10px;background:rgba(12,12,12,.94);backdrop-filter:blur(12px);border:1px solid rgba(230,69,77,.3);border-radius:999px;padding:7px 13px;box-shadow:0 8px 22px rgba(0,0,0,.35)}#v-mapa .route-phase-label img{width:28px;height:28px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,.18)}#v-mapa .route-phase-label small{font-family:Teko;font-size:13px;line-height:1;color:var(--r);letter-spacing:.1em}#v-mapa .route-phase-label b{font-family:Oswald;font-size:12px;letter-spacing:.06em;text-transform:uppercase}#v-mapa .route-phase-label em{font-style:normal;color:var(--g);font-size:9px}
+#v-mapa .route-stop{position:absolute;z-index:2;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:#171717;display:grid;place-items:center;color:var(--g);box-shadow:0 8px 20px rgba(0,0,0,.3)}#v-mapa .route-stop:before{content:"";position:absolute;inset:5px;border:1px solid rgba(255,255,255,.09);border-radius:50%}#v-mapa .route-stop .route-number{font-family:Teko;font-size:30px;line-height:1}#v-mapa .route-stop .route-week{position:absolute;bottom:8px;font-size:7px;letter-spacing:.13em;text-transform:uppercase;color:var(--g)}#v-mapa .route-stop.complete{color:#fff;border-color:var(--r);background:linear-gradient(145deg,#351013,#171717);box-shadow:0 0 0 3px rgba(230,69,77,.08),0 0 22px rgba(230,69,77,.16)}#v-mapa .route-stop.current{color:#fff;border:2px solid var(--r);background:linear-gradient(145deg,#50171b,#1b1011);box-shadow:0 0 0 5px rgba(230,69,77,.11),0 0 28px rgba(230,69,77,.4);animation:routePulse 2.8s ease-in-out infinite}#v-mapa .route-stop.future{opacity:.72}#v-mapa .route-stop.complete .route-week,#v-mapa .route-stop.current .route-week{color:#fff}
+#v-mapa .route-caption{position:absolute;z-index:1;transform:translateY(-50%);width:112px;text-align:left;pointer-events:none}#v-mapa .route-caption.left{right:calc(50% + 44px);text-align:right}#v-mapa .route-caption.right{left:calc(50% + 44px)}#v-mapa .route-caption b{display:block;font-family:Oswald;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--fg)}#v-mapa .route-caption span{display:block;font-size:9px;color:var(--g);margin-top:3px}
+#v-mapa .route-stars{position:absolute;display:flex;gap:4px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--g)}#v-mapa .route-star.earned{color:#D4AF37;text-shadow:0 0 8px rgba(212,175,55,.32)}#v-mapa .route-finish{position:absolute;left:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(212,175,55,.35);background:var(--card);z-index:2}#v-mapa .route-finish img{width:39px;height:39px;object-fit:contain;opacity:.75}#v-mapa .route-finish.unlocked{box-shadow:0 0 25px rgba(212,175,55,.2);border-color:#D4AF37}
+@keyframes routePulse{50%{box-shadow:0 0 0 8px rgba(230,69,77,.05),0 0 35px rgba(230,69,77,.5)}}@media(max-width:370px){#v-mapa .route-stop{width:58px;height:58px}#v-mapa .route-caption{width:94px}#v-mapa .route-caption.left{right:calc(50% + 38px)}#v-mapa .route-caption.right{left:calc(50% + 38px)}#v-mapa .route-caption b{font-size:11px}}@media(prefers-reduced-motion:reduce){#v-mapa .route-stop.current{animation:none}}
+
+/* ELESFIT 90 · módulos ampliados */
+.workout-hero{display:flex;gap:12px;align-items:center;padding:10px;background:var(--card);border:1px solid var(--ln);border-radius:14px;margin:12px 0}.workout-hero img{width:88px;height:78px;object-fit:cover;border-radius:9px}.workout-hero small,.workout-hero b,.workout-hero span{display:block}.workout-hero small{font:11px Teko;color:var(--r);letter-spacing:.1em}.workout-hero b{font:14px Oswald}.workout-hero span{font-size:9px;color:var(--g);margin-top:4px}
+
+.module-nav{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;margin-bottom:6px}.module-nav button{white-space:nowrap;border:1px solid var(--ln);border-radius:999px;padding:7px 10px;font:11px Oswald;color:var(--soft)}.module-nav button:first-child{color:var(--r);border-color:rgba(230,69,77,.4)}
+
+.home-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0}.home-metrics>div{background:var(--card);border:1px solid var(--ln);border-radius:15px;padding:12px 10px}.home-metrics small,.home-metrics span{display:block;color:var(--g);font-size:9px}.home-metrics b{display:block;font:32px Teko;color:var(--r);line-height:1.1}.home-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}.home-feature-grid button{overflow:hidden;text-align:left;background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:0 0 10px}.home-feature-grid img{width:100%;height:78px;object-fit:cover;display:block;margin-bottom:8px}.home-feature-grid b,.home-feature-grid small{display:block;padding:0 9px}.home-feature-grid b{font:14px Oswald}.home-feature-grid small{font-size:9px;color:var(--g)}
+.feature-hero{display:flex;align-items:center;gap:15px;margin:10px 0 20px;padding:14px;border-radius:18px;border:1px solid var(--ln);background:linear-gradient(120deg,rgba(230,69,77,.12),transparent 65%),var(--card)}.feature-hero>img{width:104px;height:118px;object-fit:cover;border-radius:12px}.feature-hero small{font:12px Teko;color:var(--r);letter-spacing:.14em}.feature-hero h1{font:26px Oswald;line-height:1.08}.feature-hero h1 em{color:var(--r);font-style:normal}.feature-hero p{font-size:11px;color:var(--soft);margin-top:7px}.download-card{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid rgba(230,69,77,.45);border-radius:16px;background:linear-gradient(110deg,rgba(230,69,77,.13),var(--card));color:var(--fg);text-decoration:none}.download-card img{width:62px;height:62px;object-fit:cover;border-radius:10px}.download-card span{flex:1}.download-card b,.download-card small{display:block}.download-card b{font:14px Oswald}.download-card small{font-size:10px;color:var(--soft);margin-top:4px}.download-card strong{font:17px Teko;color:var(--r)}.nutrition-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.nutrition-grid article{background:var(--card);border:1px solid var(--ln);border-radius:13px;padding:8px}.nutrition-grid img{width:100%;height:70px;object-fit:cover;border-radius:8px}.nutrition-grid b,.nutrition-grid small{display:block}.nutrition-grid b{font:12px Oswald;margin-top:7px}.nutrition-grid small{font-size:9px;color:var(--soft);line-height:1.4;margin-top:4px}.anatomy-atlas-wrap{margin:12px 0;border:1px solid var(--ln);border-radius:16px;overflow:hidden;background:#0c0c0c}.anatomy-atlas{display:block;width:100%;height:auto;max-height:620px;object-fit:contain}.atlas-caption{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 12px;background:#121212}.atlas-caption span{font:11px Oswald;color:#fff}.atlas-caption i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#E6454D;margin-right:6px}.atlas-caption small{font-size:9px;color:#8C8C8C}.anatomy-note{display:grid;gap:4px;background:var(--card);border-left:3px solid var(--r);padding:12px;margin:14px 0}.anatomy-note b{font:14px Oswald}.anatomy-note span{font-size:10px;color:var(--soft)}.anatomy-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.anatomy-grid article{background:var(--card);border:1px solid var(--ln);border-radius:15px;padding:10px}.anatomy-grid article>b,.anatomy-grid article>small{display:block}.anatomy-grid article>b{font:13px Oswald;margin-top:8px}.anatomy-grid article>small{font-size:9px;color:var(--soft);margin-top:4px}.muscle-figure{height:220px;position:relative;border-radius:10px;background:radial-gradient(ellipse at 50% 40%,#292929,#111);overflow:hidden}.muscle-figure:before{content:"";position:absolute;left:50%;top:10px;transform:translateX(-50%);width:76px;height:195px;background:linear-gradient(90deg,#777,#bbb 48%,#666);clip-path:polygon(38% 0,62% 0,68% 10%,83% 14%,100% 28%,86% 39%,78% 31%,73% 49%,70% 72%,62% 100%,52% 100%,50% 70%,48% 100%,38% 100%,30% 72%,27% 49%,22% 31%,14% 39%,0 28%,17% 14%,32% 10%);opacity:.75}.muscle-figure.back:before{filter:brightness(.8)}.muscle-dot{position:absolute;z-index:1;background:var(--r);box-shadow:0 0 10px rgba(230,69,77,.55);opacity:.9}.muscle-dot.chest{width:29px;height:18px;left:calc(50% - 31px);top:52px;border-radius:50% 35% 45% 45%}.muscle-dot.shoulder{width:15px;height:20px;left:calc(50% - 48px);top:45px;border-radius:50%}.muscle-dot.arms{width:11px;height:55px;left:calc(50% - 55px);top:70px;border-radius:12px;box-shadow:110px 0 0 var(--r)}.muscle-dot.abs{width:28px;height:55px;left:calc(50% - 14px);top:75px;border-radius:8px}.muscle-dot.quads{width:17px;height:60px;left:calc(50% - 20px);top:138px;border-radius:9px;box-shadow:23px 0 0 var(--r)}.muscle-dot.lats{width:42px;height:58px;left:calc(50% - 21px);top:60px;clip-path:polygon(50% 0,100% 18%,80% 100%,50% 75%,20% 100%,0 18%)}.muscle-dot.rear{width:18px;height:17px;left:calc(50% - 39px);top:48px;border-radius:50%;box-shadow:60px 0 0 var(--r)}.muscle-dot.triceps{width:10px;height:48px;left:calc(50% - 54px);top:72px;border-radius:10px;box-shadow:108px 0 0 var(--r)}.muscle-dot.glutes{width:43px;height:27px;left:calc(50% - 21px);top:116px;border-radius:35% 35% 45% 45%}.muscle-dot.hams{width:16px;height:50px;left:calc(50% - 19px);top:145px;border-radius:10px;box-shadow:22px 0 0 var(--r)}.muscle-dot.calves{width:11px;height:30px;left:calc(50% - 17px);top:188px;border-radius:8px;box-shadow:19px 0 0 var(--r)}.anatomy-list{display:grid;gap:8px;margin-top:12px}.anatomy-list div{background:var(--card);padding:12px;border-radius:12px;border:1px solid var(--ln)}.anatomy-list b,.anatomy-list span{display:block}.anatomy-list b{font:13px Oswald;color:var(--r)}.anatomy-list span{font-size:11px;color:var(--soft);margin-top:3px}.rank-podium{display:flex;align-items:end;justify-content:center;gap:8px;margin:22px 0}.rank-podium>div{width:31%;min-height:126px;border:1px solid var(--ln);border-radius:13px 13px 5px 5px;background:linear-gradient(180deg,rgba(255,255,255,.08),var(--card));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}.rank-podium .first{min-height:158px;border-color:rgba(212,175,55,.55);background:linear-gradient(180deg,rgba(212,175,55,.16),var(--card))}.rank-podium span{font:30px Teko;color:var(--r)}.rank-podium b{font:20px Oswald}.rank-podium small{font-size:9px;color:var(--g)}.rank-empty{border:1px dashed rgba(230,69,77,.5)}.rank-empty>b{font:14px Oswald;color:var(--r)}.rank-empty p{font-size:11px;color:var(--soft);margin-top:8px}.criteria{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 0}.criteria span{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:10px 7px;text-align:center;font-size:9px;color:var(--soft)}.criteria b{display:block;font:24px Teko;color:var(--r)}
+.exr-sets{display:block;padding:12px 0;border-bottom:1px solid var(--ln)}.ex-title b,.ex-title span,.ex-title small{display:block}.ex-title b{font-size:13px}.ex-title span,.ex-title small{font-size:10px;color:var(--g)}.set-head,.set-row{display:grid;grid-template-columns:38px 1fr 1fr 36px;gap:7px;align-items:center;margin-top:7px}.set-head{font:10px Oswald;color:var(--g);letter-spacing:.08em}.set-row>b{text-align:center;font:19px Teko;color:var(--r)}.set-row input{width:100%;min-width:0;height:36px;border:1px solid var(--ln);border-radius:8px;background:var(--card);padding:0 7px;font-size:12px}.set-done{width:34px;height:34px;border:1px solid var(--ln);border-radius:9px;display:grid;place-items:center;color:var(--g)}.set-done svg{width:16px;height:16px}.set-done.on{background:var(--r);color:white;border-color:var(--r)}.pedometer-box{display:flex;align-items:center;gap:7px;flex-wrap:wrap;background:var(--card);border:1px solid var(--ln);border-radius:13px;padding:10px;margin:10px 0}.pedometer-box>div{flex:1;min-width:100px}.pedometer-box b{display:block;font:30px Teko;color:var(--r)}.pedometer-box small{display:block;font-size:8px;color:var(--g)}.pedometer-box .btn{font-size:10px;padding:8px 10px}.pedometer-box .btn.ghost{border:1px solid var(--ln)}
+@media(max-width:370px){.feature-hero{gap:10px;padding:10px}.feature-hero>img{width:82px;height:102px}.feature-hero h1{font-size:22px}.home-feature-grid img{height:62px}.nutrition-grid small{font-size:8px}.set-head,.set-row{grid-template-columns:30px 1fr 1fr 32px;gap:5px}}
+
+
+/* Nutrición visual + registro interactivo */
+.plate-visual{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;background:linear-gradient(135deg,rgba(230,69,77,.08),transparent 55%),var(--card);border:1px solid var(--ln);border-radius:18px;padding:14px}.plate-art{width:min(100%,220px);aspect-ratio:1;border-radius:50%;margin:auto;position:relative;overflow:hidden;border:8px solid #292929;background:conic-gradient(from -90deg,#647f4b 0 50%,#c79a63 50% 75%,#d7b34b 75% 100%);box-shadow:0 8px 22px rgba(0,0,0,.3),inset 0 0 0 3px rgba(255,255,255,.2)}.plate-art:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(255,255,255,.75)}.plate-art:before{content:"";position:absolute;left:50%;right:0;top:50%;height:2px;background:rgba(255,255,255,.75)}.plate-half,.plate-quarter{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.4);text-align:center}.plate-half{left:8%;top:35%;width:38%;height:30%}.plate-quarter.protein{left:53%;top:12%;width:40%;height:30%}.plate-quarter.carbs{left:53%;top:58%;width:40%;height:30%}.plate-art b{font:34px Teko;line-height:.8}.plate-art small{font:7px Poppins;font-weight:700;letter-spacing:.04em}.plate-side{display:grid;gap:10px}.plate-side>div{display:grid;grid-template-columns:10px 1fr;column-gap:7px;align-items:center}.plate-side i{grid-row:span 2;width:9px;height:9px;border-radius:50%}.plate-side i.veg{background:#829B62}.plate-side i.pro{background:#C79A63}.plate-side i.carb{background:#D7B34B}.plate-side i.fat{background:var(--r)}.plate-side b{font:10px Oswald}.plate-side span{font-size:9px;color:var(--soft);line-height:1.35}.hand-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.hand-grid article{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:10px 5px;text-align:center}.hand-grid b,.hand-grid span,.hand-grid small{display:block}.hand-grid b{font:14px Teko;color:var(--r)}.hand-grid span{font:9px Oswald}.hand-grid small{font-size:8px;color:var(--g);margin-top:3px}.nutri-week{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;background:var(--card);border:1px solid var(--ln);border-radius:14px;margin:10px 0}.nutri-week b{font:16px Oswald}.nutri-week button{width:34px;height:34px;border:1px solid var(--ln);border-radius:9px;background:var(--card2);font-size:18px}.nutri-progress{font-size:10px;color:var(--soft);margin:4px 0 12px}.nutri-habit{padding:11px;background:var(--card);border:1px solid var(--ln);border-radius:13px;margin:7px 0}.nutri-habit-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}.nutri-habit-head b{font-size:11px}.nutri-habit-head small{font-size:8px;color:var(--r);white-space:nowrap}.nutri-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.nutri-days button{min-width:0;aspect-ratio:1;border-radius:8px;border:1px solid var(--ln);background:var(--card2);color:var(--g);font:10px Oswald}.nutri-days button.on{background:var(--r);border-color:var(--r);color:white}.nutri-days button:disabled{opacity:.25}.nutri-plan{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--ln);border-radius:13px;background:var(--card);margin-top:10px;text-align:left;width:100%;font-size:11px}.nutri-plan .chk{flex:none}.nutri-plan.on{border-color:rgba(230,69,77,.5);background:rgba(230,69,77,.08)}
+@media(max-width:370px){.plate-visual{grid-template-columns:1fr}.plate-art{width:190px}.plate-side{grid-template-columns:1fr 1fr}.hand-grid{gap:5px}.hand-grid article{padding:8px 3px}}
+
+/* Recetario ELESFIT · catálogo visual e interactivo */
+.recipe-intro{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:24px 0 10px}.recipe-intro h2{font:24px Oswald}.recipe-intro p{font-size:10px;color:var(--soft);margin-top:5px;max-width:290px}
+.recipe-count{font:26px Teko;color:var(--r);white-space:nowrap}
+.recipe-search{display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:0 12px;margin:12px 0}.recipe-search span{color:var(--g);font-size:18px}.recipe-search input{width:100%;height:44px;background:transparent;border:0;outline:0;font-size:12px}
+.recipe-filters{display:flex;gap:7px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.recipe-filters button{flex:0 0 auto;border:1px solid var(--ln);border-radius:999px;padding:8px 12px;font:11px Oswald;color:var(--soft)}.recipe-filters button.on{background:var(--r);border-color:var(--r);color:#fff}
+.recipe-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.recipe-card{overflow:hidden;text-align:left;border:1px solid var(--ln);border-radius:15px;background:var(--card);color:var(--fg);min-width:0}.recipe-card img{display:block;width:100%;height:122px;object-fit:cover;background:#191919}.recipe-card .recipe-info{padding:10px}.recipe-card small{display:block;font:10px Teko;letter-spacing:.1em;color:var(--r)}.recipe-card b{display:block;font:14px Oswald;line-height:1.12;min-height:32px;margin:3px 0 7px}.recipe-card span{font-size:9px;color:var(--soft)}.recipe-card:active{transform:scale(.985)}
+.recipe-empty{grid-column:1/-1;text-align:center;padding:28px 12px;border:1px dashed var(--ln);border-radius:14px;color:var(--soft);font-size:12px}
+.recipe-modal{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.82);backdrop-filter:blur(9px);display:none;align-items:flex-end;justify-content:center;padding:16px 12px calc(12px + env(safe-area-inset-bottom))}.recipe-modal.on{display:flex}.recipe-dialog{position:relative;width:min(560px,100%);max-height:88dvh;overflow:auto;background:var(--bg);border:1px solid var(--ln);border-radius:22px 22px 16px 16px;box-shadow:0 20px 80px #0009}.recipe-dialog>img{width:100%;height:220px;object-fit:cover;display:block}.recipe-dialog-body{padding:18px}.recipe-dialog-kicker{font:12px Teko;color:var(--r);letter-spacing:.14em}.recipe-dialog h2{font:28px Oswald;margin:3px 0 8px}.recipe-meta{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 18px}.recipe-meta span{background:var(--card);border:1px solid var(--ln);border-radius:99px;padding:6px 10px;font-size:10px;color:var(--soft)}.recipe-dialog h3{font:16px Oswald;margin:18px 0 8px}.recipe-dialog ul{padding-left:18px;color:var(--soft);font-size:12px;line-height:1.8}.recipe-dialog p{font-size:12px;color:var(--soft);line-height:1.7}.recipe-close{position:absolute;right:12px;top:12px;width:38px;height:38px;border-radius:50%;background:#000b;border:1px solid #ffffff55;color:#fff;font-size:22px;z-index:2}.recipe-tip{padding:12px;border-left:3px solid var(--r);background:var(--card);border-radius:0 10px 10px 0;margin-top:16px;font-size:10px;color:var(--soft)}
+@media(min-width:480px){.recipe-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.recipe-card img{height:138px}}
+
+
+.nutri-planner{margin:16px 0;background:var(--card);border:1px solid var(--ln);border-radius:16px;overflow:hidden}.nutri-planner-head{padding:14px;background:linear-gradient(110deg,rgba(230,69,77,.14),transparent 72%);border-bottom:1px solid var(--ln)}.nutri-planner-head small{font:11px Teko;letter-spacing:.12em;color:var(--r)}.nutri-planner-head h3{font:20px Oswald;margin-top:2px}.nutri-planner-head p{font-size:10px;color:var(--soft);margin-top:5px}
+.meal-week{display:grid;gap:0}.meal-day{display:grid;grid-template-columns:42px 1fr;gap:10px;padding:10px 12px;border-bottom:1px solid var(--ln)}.meal-day:last-child{border-bottom:0}.meal-day>strong{font:18px Teko;color:var(--r)}.meal-day div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.meal-day span{font-size:9px;color:var(--soft);line-height:1.4}.meal-day span b{display:block;color:var(--fg);font:10px Oswald;margin-bottom:3px}
+.prep-list,.pantry-list{display:grid;gap:7px;margin:10px 0}.prep-item,.pantry-item{display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid var(--ln);border-radius:11px;background:var(--card)}.prep-item input,.pantry-item input{accent-color:var(--r);width:17px;height:17px;flex:0 0 auto;margin-top:1px}.prep-item span,.pantry-item span{font-size:11px;color:var(--soft);line-height:1.45}.prep-item input:checked+span,.pantry-item input:checked+span{text-decoration:line-through;opacity:.55}
+.pantry-group{margin:13px 0}.pantry-group h4{font:13px Oswald;margin-bottom:7px;color:var(--r)}.pantry-progress{font:13px Teko;color:var(--soft);margin-top:8px}
+
+
+/* Nutrición simplificada: plato editorial con fotografía real */
+.plate-intro{font-size:12px;color:var(--soft);margin:-4px 0 12px;max-width:440px}
+.plate-photo-card{position:relative;overflow:hidden;border:1px solid var(--ln);border-radius:22px;background:#080808;box-shadow:0 18px 44px -26px rgba(0,0,0,.9)}
+.plate-photo-card img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:center}
+.plate-photo-shade{position:absolute;inset:35% 0 0;background:linear-gradient(180deg,transparent,rgba(0,0,0,.76))}
+.plate-photo-title{position:absolute;left:16px;right:16px;bottom:15px;color:#fff;display:grid;gap:4px;text-shadow:0 2px 8px #0008}
+.plate-photo-title small{font:10px Oswald;letter-spacing:.16em;color:#ffb5b8}
+.plate-photo-title b{font:clamp(17px,5vw,23px) Oswald;letter-spacing:.02em}
+.plate-guide{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.plate-guide>div{display:flex;gap:9px;align-items:flex-start;padding:12px;background:var(--card);border:1px solid var(--ln);border-radius:14px;min-width:0}
+.plate-guide i{width:9px;height:9px;flex:none;border-radius:50%;margin-top:4px;background:var(--r)}
+.plate-guide i.veg{background:#8b9b62}.plate-guide i.pro{background:#A13036}.plate-guide i.carb{background:#c69b65}.plate-guide i.fat{background:#D4AF37}
+.plate-guide span{display:grid;gap:4px;min-width:0}.plate-guide b{font:12px Oswald;letter-spacing:.04em}.plate-guide small{font-size:10px;line-height:1.45;color:var(--soft)}
+.plate-footnote{font-size:10px;line-height:1.55;color:var(--g);margin-top:12px}
+@media(max-width:370px){.plate-guide{grid-template-columns:1fr}.plate-photo-title b{font-size:18px}}
+
+/* ===== ELESFIT APP · detalles premium y reconocimientos ===== */
+:root{--gold:#D4AF37;--gold-soft:rgba(212,175,55,.14);--gold-line:rgba(212,175,55,.28);--gold-glow:rgba(212,175,55,.2)}
+.top{box-shadow:0 8px 28px -22px rgba(212,175,55,.24)}
+.prog-top i{background:linear-gradient(90deg,var(--rd),var(--r) 72%,#D4AF37);box-shadow:0 0 10px rgba(212,175,55,.18)}
+.hello{border-color:rgba(212,175,55,.22);box-shadow:0 22px 58px -38px rgba(212,175,55,.22),0 18px 55px rgba(0,0,0,.24)}
+.hello:after{background:radial-gradient(circle at 30% 30%,rgba(212,175,55,.2),transparent 68%),radial-gradient(circle,rgba(230,69,77,.18),transparent 68%);width:260px;height:260px;right:-54px;top:-84px}
+.hello .big .tk{background:linear-gradient(110deg,#ff858a 0%,#E6454D 58%,#f2d16b 125%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.hello .bar{background:rgba(255,255,255,.12)}
+.hello .bar i{background:linear-gradient(90deg,#A13036,#E6454D 65%,#D4AF37);box-shadow:0 0 12px rgba(212,175,55,.22)}
+.home-status{border-color:rgba(212,175,55,.22)!important;box-shadow:0 14px 35px -28px rgba(212,175,55,.22)}
+.home-shortcuts .shortcut{transition:border-color .25s,box-shadow .25s,transform .25s}
+.home-shortcuts .shortcut .sicon{background:linear-gradient(145deg,rgba(230,69,77,.18),rgba(212,175,55,.12));border:1px solid rgba(212,175,55,.12)}
+.med.on .m{background:linear-gradient(145deg,#fff0b1 0%,#f2d16b 24%,#D4AF37 56%,#9c7a1c 82%,#e8c766 100%);color:#171208;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 10px 28px -8px rgba(212,175,55,.5)}
+.med.on .m:after{border-color:rgba(35,24,4,.32)}
+.med.on{color:var(--fg)}
+.route-map{border-color:rgba(212,175,55,.18);box-shadow:inset 0 0 90px rgba(0,0,0,.42),0 18px 44px -34px rgba(212,175,55,.16)}
+#v-mapa .route-map:before{background:radial-gradient(ellipse at 50% 8%,rgba(230,69,77,.13),transparent 38%),radial-gradient(ellipse at 50% 94%,rgba(212,175,55,.10),transparent 32%),linear-gradient(90deg,transparent 49.8%,rgba(255,255,255,.025) 50%,transparent 50.2%)}
+#v-mapa .route-phase-label>div{border-color:rgba(212,175,55,.3);box-shadow:0 8px 24px rgba(0,0,0,.38),0 0 24px rgba(212,175,55,.055)}
+#v-mapa .route-phase-label small{color:#D4AF37}
+#v-mapa .route-stop.complete{border-color:rgba(212,175,55,.62);box-shadow:0 0 0 3px rgba(212,175,55,.08),0 0 22px rgba(212,175,55,.14)}
+#v-mapa .route-stop.complete:before{border-color:rgba(212,175,55,.28)}
+#v-mapa .route-finish{background:radial-gradient(circle at 32% 25%,#29210b,#121212 72%);border-color:rgba(212,175,55,.52);box-shadow:0 0 24px rgba(212,175,55,.12)}
+#v-mapa .route-finish.unlocked{box-shadow:0 0 0 4px rgba(212,175,55,.08),0 0 34px rgba(212,175,55,.3)}
+#v-mapa .route-stars{filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+.nav button{position:relative}
+.nav button.on{color:var(--r);background:linear-gradient(180deg,rgba(212,175,55,.065),rgba(230,69,77,.055))}
+.nav button.on:before{content:"";position:absolute;top:4px;left:calc(50% - 12px);width:24px;height:2px;border-radius:3px;background:linear-gradient(90deg,var(--r),#D4AF37);box-shadow:0 0 10px rgba(212,175,55,.3)}
+.sheet{box-shadow:0 -18px 70px rgba(0,0,0,.35),0 -2px 24px rgba(212,175,55,.06)}
+.plate-photo-card{border-color:rgba(212,175,55,.24);box-shadow:0 24px 58px -34px rgba(0,0,0,.95),0 0 26px rgba(212,175,55,.06)}
+.plate-photo-shade{background:linear-gradient(180deg,transparent 35%,rgba(0,0,0,.8))}
+.plate-photo-title small{color:#f2d16b}
+.plate-guide>div{border-color:rgba(212,175,55,.14);background:linear-gradient(145deg,rgba(212,175,55,.035),var(--card) 60%)}
+.plate-guide i.fat{box-shadow:0 0 10px rgba(212,175,55,.35)}
+@media(hover:hover){.home-shortcuts .shortcut:hover{transform:translateY(-2px);border-color:rgba(212,175,55,.32);box-shadow:0 16px 34px -26px rgba(212,175,55,.22)}}
+@media(prefers-reduced-motion:reduce){.home-shortcuts .shortcut{transition:none!important}}
 </style>
 </head>
 <body>
@@ -283,93 +387,46 @@ html[data-theme="light"] body:after{opacity:.04}
 </header>
 
 <main class="wrap">
-  <!-- MAPA -->
-  <section class="view on" id="v-mapa">
-    <div class="hello">
-      <small id="h-when">Reto ELESFIT 90</small>
-      <h1 id="h-name">Hola</h1>
-      <p class="st" id="h-st"></p>
-      <div class="big"><div class="tk" id="h-pct">0<span>%</span></div><p>de tu reto completado</p></div>
-      <div class="bar"><i id="h-bar"></i></div>
-      <div class="phs">
-        <div class="ph"><small>Fase 1 <b id="p1t">0%</b></small><div class="bar"><i id="p1"></i></div></div>
-        <div class="ph"><small>Fase 2 <b id="p2t">0%</b></small><div class="bar"><i id="p2"></i></div></div>
-        <div class="ph"><small>Fase 3 <b id="p3t">0%</b></small><div class="bar"><i id="p3"></i></div></div>
-      </div>
-      <div class="next"><button class="btn" id="go-week"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>Abrir mi semana</span></button></div>
-    </div>
-    <div id="ctl-card"></div>
-    <div class="alert" id="bk-alert" hidden><span>Hace días que no guardás un respaldo de tu progreso.</span><button id="bk-now">Guardar</button></div>
+<section class="view on" id="v-inicio">
+<div class="hello"><small id="h-when">RETO ELESFIT 90</small><h1 id="h-name">Hola</h1><p class="st" id="h-st"></p><div class="big"><div class="tk" id="h-pct">0<span>%</span></div><p>de tu reto completado</p></div><div class="bar"><i id="h-bar"></i></div><div class="phs"><div class="ph"><small>BASE <b id="p1t">0%</b></small><div class="bar"><i id="p1"></i></div></div><div class="ph"><small>CONSTRUCCIÓN <b id="p2t">0%</b></small><div class="bar"><i id="p2"></i></div></div><div class="ph"><small>INTENSIDAD <b id="p3t">0%</b></small><div class="bar"><i id="p3"></i></div></div><div class="ph"><small>CIERRE <b id="p4t">0%</b></small><div class="bar"><i id="p4"></i></div></div></div><div class="next"><button class="btn" id="go-week"><span>ABRIR MI SEMANA</span></button></div></div>
+<div class="home-status"><b>Tu recorrido de 90 días</b><span>13 semanas · 4 fases</span></div><div class="home-metrics"><div><small>ENTRENAMIENTOS</small><b id="home-workouts">0</b><span>sesiones hechas</span></div><div><small>CONSTANCIA</small><b id="home-habits">0%</b><span>hábitos cumplidos</span></div><div><small>PASOS</small><b id="home-steps">0</b><span>registrados</span></div></div><div class="home-feature-grid"><button data-go="nutricion"><img src="../assets/v/libro-recetas.webp" alt=""><b>Nutrición</b><small>Guía y comidas</small></button><button data-go="anatomia"><img src="../assets/v/medidas.webp" alt=""><b>Anatomía</b><small>Grupos musculares</small></button><button data-go="ranking"><img src="../assets/v/trofeo.webp" alt=""><b>Ranking</b><small>Posiciones del grupo</small></button></div>
+<div class="home-shortcuts"><button class="shortcut" id="go-map"><span class="sicon">↗</span><span>Ver mi recorrido<small>Avance de cada semana</small></span></button><button class="shortcut" id="go-evolution"><span class="sicon">↗</span><span>Mi evolución<small>Medidas, fotos y constancia</small></span></button></div>
+<div id="ctl-card"></div><div class="alert" id="bk-alert" hidden><span>Hace días que no guardás un respaldo de tu progreso.</span><button id="bk-now">Guardar</button></div>
+<div class="sh"><h2>Mis <em>logros</em></h2><span id="med-c">0 de 4</span></div><div class="meds" id="meds"></div>
+<div class="sh"><h2>Accesos <em>rápidos</em></h2></div><button class="shortcut" id="go-shop" style="width:100%"><span class="sicon">+</span><span>Lista de compras<small>Organizá lo que necesitás para la semana</small></span></button>
+</section>
+<section class="view" id="v-mapa"><div class="map-intro"><div><h1>MI <em>RECORRIDO</em></h1><p>13 semanas. Un objetivo: llegar al día 90.</p></div><div class="map-total" id="map-total">0%<small>COMPLETADO</small></div></div>
+<div class="pcard" style="padding:13px 15px;margin:0"><div class="sh" style="margin:0 0 7px"><b class="os" style="font-size:12px">PROGRESO DEL RETO</b><span id="map-count">0 / 13 semanas</span></div><div class="bar"><i id="map-bar"></i></div><div class="map-legend"><span><i class="lg-done"></i>Completado</span><span><i class="lg-now"></i>Semana actual</span><span><i></i>Pendiente</span></div></div>
+<div class="sh"><h2>El <em>camino</em></h2><span>Tocá una semana</span></div><div class="route-map" id="path"></div></section>
+<section class="view" id="v-progreso"><div class="sh" style="margin-top:6px"><h2>Mi <em>evolución</em></h2></div><p class="small" style="margin-top:0">Tus controles de los días 1, 30, 60 y 90. Registrá tus números, fotos y constancia.</p><div id="prog"></div></section>
+<section class="view" id="v-nutricion">
+<div class="module-nav"><button data-go="perfil">← MÁS</button><button data-go="nutricion">NUTRICIÓN</button><button data-go="anatomia">ANATOMÍA</button><button data-go="ranking">RANKING</button></div>
+<div class="feature-hero"><img src="../assets/v/libro-recetas.webp" alt="Guía de alimentación ELESFIT"><div><small>RETO ELESFIT 90</small><h1>NUTRICIÓN <em>SIMPLE</em></h1><p>Una guía práctica para acompañar tus entrenamientos durante estos 90 días. Sin registros ni tareas extra.</p></div></div>
+<a class="download-card" href="https://d2ol7oe51mr4n9.cloudfront.net/user_3MbVkDx4dmiRUsmrEkYGOR2pasD/168519ea-08ca-42a5-be59-066a066188f2.pdf" target="_blank" rel="noopener"><img src="../assets/v/tablet-cocina.webp" alt="Vista previa de la guía de alimentación"><span><b>GUÍA DE ALIMENTACIÓN ELESFIT</b><small>PDF descargable · 10 recetas · guía visual del plato y recomendaciones prácticas.</small></span><strong>DESCARGAR PDF ↓</strong></a>
+<div class="sh"><h2>El plato <em>ELESFIT</em></h2><span>Guía visual</span></div>
+<p class="plate-intro">Una referencia simple para armar tus comidas principales. No necesitás pesar ni registrar cada alimento.</p>
+<div class="plate-photo-card"><img src="https://d8j0ntlcm91z4.cloudfront.net/user_3MbVkDx4dmiRUsmrEkYGOR2pasD/hf_20261130_014712_4e719d2b-624e-403f-a48e-4dc1fec13d0b.png" alt="Plato real con verduras, pollo grillado y papas con arroz, distribuido en proporciones equilibradas"><div class="plate-photo-shade"></div><div class="plate-photo-title"><small>COMPOSICIÓN ORIENTATIVA</small><b>MITAD · UN CUARTO · UN CUARTO</b></div></div>
+<div class="plate-guide">
+<div><i class="veg"></i><span><b>½ · VERDURAS</b><small>Variedad de colores, crudas o cocidas.</small></span></div>
+<div><i class="pro"></i><span><b>¼ · PROTEÍNA</b><small>Pollo, carne, pescado, huevos o legumbres.</small></span></div>
+<div><i class="carb"></i><span><b>¼ · HIDRATOS</b><small>Arroz, papa, pasta, pan o cereales.</small></span></div>
+<div><i class="fat"></i><span><b>SUMÁ GRASAS</b><small>Aceite, palta, frutos secos o semillas, en una porción moderada.</small></span></div>
+</div>
+<p class="plate-footnote">No es una regla rígida: adaptá las cantidades a tu apetito, actividad y las indicaciones de tu profesional.</p>
+</section>
+<section class="view" id="v-anatomia"><div class="module-nav"><button data-go="perfil">← MÁS</button><button data-go="nutricion">NUTRICIÓN</button><button data-go="anatomia">ANATOMÍA</button><button data-go="ranking">RANKING</button></div><div class="feature-hero"><img src="../assets/v/medidas.webp" alt="Atlas anatómico"><div><small>APRENDÉ A ENTRENAR</small><h1>ATLAS <em>MUSCULAR</em></h1><p>Identificá los principales grupos musculares y entendé qué estás trabajando.</p></div></div><div class="anatomy-note"><b>MAPA DE GRUPOS MUSCULARES</b><span>Referencia educativa general. La activación cambia según el ejercicio, la técnica y la anatomía individual.</span></div><div class="anatomy-atlas-wrap"><img class="anatomy-atlas" src="../assets/v/anatomia-muscular.webp" alt="Ilustración anatómica anterior y posterior con grupos musculares destacados en rojo"><div class="atlas-caption"><span><i></i>GRUPOS MUSCULARES DESTACADOS</span><small>Vista anterior y posterior</small></div></div><div class="anatomy-list"><div><b>01 · TORSO</b><span>Pectorales, espalda, hombros, bíceps y tríceps.</span></div><div><b>02 · CORE</b><span>Recto abdominal, oblicuos y musculatura profunda del tronco.</span></div><div><b>03 · PIERNAS</b><span>Cuádriceps, isquiotibiales, glúteos, aductores y pantorrillas.</span></div></div></section>
+<section class="view" id="v-ranking"><div class="module-nav"><button data-go="perfil">← MÁS</button><button data-go="nutricion">NUTRICIÓN</button><button data-go="anatomia">ANATOMÍA</button><button data-go="ranking">RANKING</button></div><div class="feature-hero"><img src="../assets/v/trofeo.webp" alt="Trofeo"><div><small>RETO ELESFIT 90</small><h1>RANKING <em>DEL GRUPO</em></h1><p>Reconocimiento a la constancia, la evolución y el esfuerzo.</p></div></div><div class="rank-podium"><div><span>02</span><b>—</b><small>SEGUNDO</small></div><div class="first"><span>01</span><b>—</b><small>PRIMERO</small></div><div><span>03</span><b>—</b><small>TERCERO</small></div></div><div class="pcard rank-empty"><b>LOS PUESTOS SE ACTUALIZARÁN CON DATOS REALES</b><p>El ranking necesita recibir los controles, las mejoras de fuerza y la constancia de todos los participantes desde una base de datos compartida. Esta versión todavía no tiene esa conexión, por eso no muestra nombres ni posiciones inventadas.</p></div><div class="criteria"><span><b>40%</b> fotos y medidas</span><span><b>30%</b> fuerza</span><span><b>30%</b> cumplimiento</span></div><p class="small">Criterios definidos en la página oficial del Reto ELESFIT 90. Para participar se requiere completar al menos el 80% de los entrenamientos y los cuatro controles.</p></section>
+<section class="view" id="v-compras"><div class="sh" style="margin-top:6px"><h2>Lista de <em>compras</em></h2><button class="ex" id="shop-reset" style="color:var(--r);font-size:12px;font-weight:600">Desmarcar</button></div><p class="small" style="margin-top:0">Marcá lo que ya tenés. Tu lista queda guardada en este dispositivo.</p><div class="pcard" style="margin-top:14px"><div class="sh" style="margin:0"><b class="os" style="font-size:13px">TU LISTA</b><span id="shop-count">0 productos</span></div></div><div class="shop" id="shop"></div></section>
+<section class="view" id="v-perfil"><div class="sh" style="margin-top:6px"><h2>Más <em>opciones</em></h2></div>
+<div class="card"><h3>Tus <em>datos</em></h3><label class="f" for="pf-name">Tu nombre</label><input class="inp" id="pf-name" autocomplete="given-name" placeholder="Tu nombre"><label class="f">Dónde entrenás</label><div class="seg" data-seg="lugar"><button data-v="gym">Gimnasio</button><button data-v="casa">Casa</button></div><label class="f" for="pf-grupo">Tu grupo</label><select class="inp" id="pf-grupo"></select></div>
+<div class="card" id="fs-card" hidden><h3>Tus <em>fotos</em></h3><p>Tus fotos de control y capturas de pasos se pueden enviar a la carpeta privada de Leandro. Solo él las ve.</p><button class="tg" id="fs-tg" style="margin-top:12px"><span class="chk" id="fs-chk" style="pointer-events:none"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Enviar mis fotos a Leandro automáticamente</span></button><p class="small" id="fs-st"></p></div>
+<div class="card"><h3>Herramientas</h3><p>Accedé a los recursos que acompañan tu reto.</p><div class="stack"><button class="btn ghost" data-open-shop>Lista de compras</button><button class="btn ghost" data-go="nutricion">Nutrición y comidas</button><button class="btn ghost" data-go="anatomia">Atlas muscular</button><button class="btn ghost" data-go="ranking">Ranking del grupo</button></div></div>
+<div class="card"><h3>Tu <em>respaldo</em></h3><p>Tu progreso se guarda en este celular. Guardá un respaldo semanal: si cambiás de celular o se borra el navegador, podés recuperar tus datos.</p><div class="stack"><button class="btn" id="bk-wa">Mandarme el respaldo por WhatsApp</button><button class="btn ghost" id="bk-copy">Copiar link de respaldo</button></div><p class="small" id="bk-last">Todavía no guardaste ningún respaldo.</p></div>
+<div class="card"><h3>Instalá la app</h3><p id="inst-txt">En Android: tocá los tres puntos de Chrome y elegí «Agregar a la pantalla principal». En iPhone: en Safari tocá «Compartir» y después «Agregar a inicio».</p><div class="stack"><button class="btn ghost" id="inst-btn" hidden>Instalar ahora</button></div></div>
+<div class="card"><h3>Dudas</h3><p>Escribile a Leandro o preguntá en el grupo del reto.</p><div class="stack"><a class="btn ghost" id="wa-q" target="_blank" rel="noopener">Escribir a Leandro</a></div></div>
+<p class="small" style="text-align:center;margin:20px 0">RETO ELESFIT 90 · <a href="../" style="color:var(--r)">Página del reto</a></p></section></main>
 
-    <div class="sh"><h2>Mis <em>logros</em></h2><span id="med-c">0 de 4</span></div>
-    <div class="meds" id="meds"></div>
-
-    <div class="sh"><h2>El <em>camino</em></h2><span>Tocá una semana</span></div>
-    <div class="path" id="path"></div>
-  </section>
-
-  <!-- COMPRAS -->
-  <section class="view" id="v-progreso">
-    <div class="sh" style="margin-top:6px"><h2>Mi <em>progreso</em></h2></div>
-    <p class="small" style="margin-top:0">Tus números de los días 1, 30, 60 y 90. Se cargan en el control de cada fase.</p>
-    <div id="prog"></div>
-  </section>
-
-  <section class="view" id="v-compras">
-    <div class="sh" style="margin-top:6px"><h2><img src="../assets/v/ic/carrito.webp" alt="" style="width:34px;height:34px;vertical-align:-8px;margin-right:4px">Lista de <em>compras</em></h2><button class="ex" id="shop-reset" style="color:var(--r);font-size:12px;font-weight:600">Desmarcar todo</button></div>
-    <p class="small" style="margin-top:0">La base para una semana. Tildá lo que ya tenés en el carrito.</p>
-    <div class="shop" id="shop"></div>
-  </section>
-
-  <!-- PERFIL -->
-  <section class="view" id="v-perfil">
-    <div class="card">
-      <h3>Tus datos</h3>
-      <label class="f" for="pf-name">Tu nombre</label>
-      <input class="inp" id="pf-name" autocomplete="given-name" placeholder="Tu nombre">
-      <label class="f">Dónde entrenás</label>
-      <div class="seg" data-seg="lugar"><button data-v="gym">Gimnasio</button><button data-v="casa">Casa</button></div>
-      <label class="f" for="pf-grupo">Tu grupo</label>
-      <select class="inp" id="pf-grupo"></select>
-    </div>
-    <div class="card" id="fs-card" hidden>
-      <h3>Tus <em>fotos</em></h3>
-      <p>Tus fotos de control y tus capturas de pasos se pueden enviar solas a la carpeta privada de Leandro. Solo él las ve.</p>
-      <button class="tg" id="fs-tg" style="margin-top:12px"><span class="chk" id="fs-chk" style="pointer-events:none"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Enviar mis fotos a Leandro automáticamente</span></button>
-      <p class="small" id="fs-st"></p>
-    </div>
-    <div class="card">
-      <h3>Tu <em>respaldo</em></h3>
-      <p>Tu progreso se guarda en este celular. Guardá un respaldo cada semana: es un link con todo tu avance. Si cambiás de celular o se borra el navegador, lo abrís y recuperás todo.</p>
-      <div class="stack">
-        <button class="btn" id="bk-wa"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Mandarme el respaldo por WhatsApp</span></button>
-        <button class="btn ghost" id="bk-copy">Copiar link de respaldo</button>
-      </div>
-      <p class="small" id="bk-last">Todavía no guardaste ningún respaldo.</p>
-    </div>
-    <div class="card">
-      <h3>Instalala como <em>app</em></h3>
-      <p id="inst-txt">En Android: tocá los tres puntos de Chrome y elegí «Agregar a la pantalla principal». En iPhone: en Safari tocá «Compartir» y después «Agregar a inicio».</p>
-      <div class="stack"><button class="btn ghost" id="inst-btn" hidden>Instalar ahora</button></div>
-    </div>
-    <div class="card">
-      <h3>Dudas</h3>
-      <p>Escribile a Leandro o preguntá en el grupo del reto.</p>
-      <div class="stack"><a class="btn ghost" id="wa-q" target="_blank" rel="noopener">Escribir a Leandro</a></div>
-    </div>
-    <p class="small" style="text-align:center">Reto ELESFIT 90 · <a href="../" style="color:var(--r)">Página del reto</a></p>
-  </section>
-</main>
-
-<nav class="nav" aria-label="Secciones">
-  <div class="wrap">
-    <button data-v="mapa" class="on"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Mapa</button>
-    <button data-v="semana"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M9 15l2 2 4-4"/></svg>Mi semana</button>
-    <button data-v="progreso"><svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M5 16l5-5 4 3 6-7"/><path d="M15 7h5v5"/></svg>Progreso</button>
-    <button data-v="compras"><svg viewBox="0 0 24 24"><path d="M5 7h14l-1.5 12a2 2 0 0 1-2 1.8h-7a2 2 0 0 1-2-1.8z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg>Compras</button>
-    <button data-v="perfil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Perfil</button>
-  </div>
-</nav>
+<nav class="nav" aria-label="Secciones"><div class="wrap"><button data-v="inicio" class="on"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Inicio</button><button data-v="mapa"><svg viewBox="0 0 24 24"><path d="M4 19c4-1 4-7 8-7s4-6 8-7"/><circle cx="4" cy="19" r="2"/><circle cx="20" cy="5" r="2"/></svg>Recorrido</button><button data-v="semana"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M9 15l2 2 4-4"/></svg>Semana</button><button data-v="progreso"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l5-5 4 3 6-7M15 7h5v5"/></svg>Evolución</button><button data-v="perfil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Más</button></div></nav>
 
 <div class="sheet-bg" id="sbg"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="s-title">
@@ -430,7 +487,7 @@ const ICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || null; } catch(e) { S = null; }
 if (!S) S = {v:1, name:"", lugar:"gym", grupo:CONFIG.grupos[0].id, w:{}, L:{}, shop:{}, bk:0};
-S.c = S.c || {}; S.f = S.f || {}; S.q = S.q || []; S.up = S.up || {}; S.id = S.id || Math.random().toString(36).slice(2, 10);
+S.c = S.c || {}; S.f = S.f || {}; S.nh = S.nh || {}; S.nplan = S.nplan || {}; S.sets = S.sets || {}; S.q = S.q || []; S.up = S.up || {}; S.id = S.id || Math.random().toString(36).slice(2, 10);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast("No se pudo guardar en este navegador"); } };
 const W = n => { const w = (S.w[n] = S.w[n] || {s:[0,0,0,0], h:[0,0,0,0,0,0,0], ci:0, ct:0, nt:""}); w.p = w.p || [0,0,0,0,0,0,0]; return w; };
 const C = n => (S.c[n] = S.c[n] || {});
@@ -497,7 +554,7 @@ function renderHome(){
   else if (c.day > 91) { $("#h-when").textContent = "Reto terminado"; $("#h-st").textContent = "Completaste los 90 días. Mandá tu control final a Leandro."; }
   else { $("#h-when").textContent = "Día " + c.day + " de 90 · Fase " + Math.min(3,phaseOf(c.n)); $("#h-st").textContent = "Estás en la semana " + c.n + " de 13."; }
   $("#h-pct").innerHTML = tp + "<span>%</span>";
-  requestAnimationFrame(() => { $("#h-bar").style.width = tp + "%"; $("#ptop").style.width = tp + "%"; [1,2,3].forEach(p => { const v = phasePct(p); $("#p"+p).style.width = v + "%"; $("#p"+p+"t").textContent = v + "%"; }); });
+  requestAnimationFrame(() => { $("#h-bar").style.width = tp + "%"; $("#ptop").style.width = tp + "%"; [1,2,3].forEach(p => { const v = phasePct(p); $("#p"+p).style.width = v + "%"; $("#p"+p+"t").textContent = v + "%"; }); $("#p4").style.width = weekPct(13) + "%"; $("#p4t").textContent = weekPct(13) + "%"; });
   $("#go-week span").textContent = c.before ? "Ver mi semana 1" : "Abrir mi semana " + c.n;
   const M = medals();
   const MI={S1:"medalla-bronce",F1:"medalla-plata",F2:"medalla-oro","90":"trofeo"};
@@ -507,48 +564,36 @@ function renderHome(){
   const nk = [1,5,9,13].find(k => !ctDone(k));
   $("#ctl-card").innerHTML = nk ? `<div class="pcard ctlc"><img src="../assets/v/ic/camara.webp" alt=""><div><small>${ctOpen(nk) ? "Ya podés cargarlo" : "Se habilita el " + fmt(ctFrom(nk))}</small><b>Control del ${CONTROL[nk].toLowerCase()}</b><span>Peso, medidas, pruebas de fuerza y 3 fotos.${ctOpen(nk) && ctMissing(nk).length < needT().length + 3 ? " Te falta: " + ctMissing(nk).length + "." : ""}</span></div><button class="btn" data-ctl="${nk}">${ctOpen(nk) ? "Cargar" : "Ver"}</button></div>` : "";
   renderPath(c, M);
+  const sessions=Object.values(S.w).reduce((a,w)=>a+(w.s||[]).filter(Boolean).length,0), habits=Object.values(S.w).reduce((a,w)=>a+(w.h||[]).filter(Boolean).length,0), steps=Object.values(S.w).reduce((a,w)=>a+(w.p||[]).reduce((x,y)=>x+(+y||0),0),0);
+  if($("#home-workouts"))$("#home-workouts").textContent=sessions;
+  if($("#home-habits"))$("#home-habits").textContent=(habits?Math.round(habits/Math.max(1,Object.values(S.w).reduce((a,w)=>a+(w.h||[]).length,0))*100):0)+"%";
+  if($("#home-steps"))$("#home-steps").textContent=steps>=1000?(steps/1000).toFixed(1).replace(".",",")+"k":steps;
 }
 $("#ctl-card").addEventListener("click", e => { const b = e.target.closest("[data-ctl]"); if (b) openControl(+b.dataset.ctl); });
 function openControl(k){ openWeek(k); setTimeout(() => { const el = $("#ctl-blk"); if (el) el.scrollIntoView({behavior:"smooth", block:"start"}); }, 350); }
-function renderPath(c, M){
-  const X = [50, 24, 50, 76];
-  let rows = [], k = 0;
-  const ban = (t, s) => rows.push(`<div class="row ban"><div class="os">${t}</div><br><p>${s}</p></div>`);
-  const node = (html, side) => { const x = X[k++ % 4]; rows.push(`<div class="row">${html.replace("{X}", x)}${side ? `<div class="side" style="${x>50?"left:8px":"right:8px;text-align:right"}">${side}</div>` : ""}</div>`); };
-  const wk = n => {
-    const p = weekPct(n), cur = !c.before && c.n === n || (c.before && n === 1), fut = !c.before && n > c.n;
-    const ctl = CONTROL[n] ? `<span class="ctl">${CONTROL[n]}</span>` : "";
-    const ws = weekStart(n);
-    return node(`<button class="node ${p===100?"done":""} ${cur?"cur":""} ${fut?"fut":""}" style="left:{X}%;--p:${p}" data-w="${n}" aria-label="Semana ${n}, ${p}% completo">${cur?'<span class="flag">Estás acá</span>':""}<span class="in"><span><b>${n}</b><small>Sem</small></span></span>${ctl}</button>`,
-      `<b>Semana ${n}</b>${fmt(ws)} · ${p}%`);
-  };
-  const med = (m, label) => node(`<div class="node medal ${m.on?"on":""}" style="left:{X}%"><span class="in"><b>${m.k}</b></span></div>`, `<b>${label}</b>${m.on?"Logro desbloqueado":"Completá la fase al 80%"}`);
-  ban("Fase 1 · Base", "Semanas 1 a 4 · técnica y hábito");
-  [1,2,3,4].forEach(wk); med(M[1], "Logro fase 1");
-  ban("Fase 2 · Construcción", "Semanas 5 a 8 · subir cargas");
-  [5,6,7,8].forEach(wk); med(M[2], "Logro fase 2");
-  ban("Fase 3 · Intensidad", "Semanas 9 a 12 · sacar el máximo");
-  [9,10,11,12].forEach(wk);
-  ban("Cierre", "Semana 13 · descarga y pruebas finales");
-  wk(13);
-  const fin = M[3].on;
-  rows.push(`<div class="row" style="height:130px"><div class="node goal medal ${fin?"on":""}" style="left:50%"><span class="in"><b>90</b></span></div></div>`);
-  const el = $("#path");
-  el.innerHTML = rows.join("") + '<svg class="ln" aria-hidden="true"></svg>';
-  drawLine(el);
+function renderPath(c,M){
+ const phases=[{n:1,title:"BASE",img:"gimnasio-rojo.webp",weeks:[1,2,3,4],y:0},{n:2,title:"CONSTRUCCIÓN",img:"equipo.webp",weeks:[5,6,7,8],y:450},{n:3,title:"INTENSIDAD",img:"montana.webp",weeks:[9,10,11,12],y:900},{n:4,title:"CIERRE",img:"trofeo.webp",weeks:[13],y:1350}];
+ const coords=[],parts=[],xs=[50,76,50,24];
+ phases.forEach(ph=>{
+  const v=Math.round(ph.weeks.reduce((a,n)=>a+weekPct(n),0)/ph.weeks.length),stars=[34,67,100].map(t=>v>=t);
+  parts.push('<div class="route-phase-label" style="top:'+(ph.y+12)+'px"><div><img src="../assets/v/'+ph.img+'" alt=""><small>FASE 0'+ph.n+'</small><b>'+ph.title+'</b><em>'+v+'%</em></div></div>');
+  parts.push('<div class="route-stars" style="left:50%;top:'+(ph.y+56)+'px;transform:translate(-50%,-50%)">'+stars.map(on=>'<span class="route-star '+(on?'earned':'')+'">★</span>').join('')+'</div>');
+  ph.weeks.forEach((n,i)=>{
+   const idx=n-1,y=ph.y+120+i*83,x=xs[idx%4],p=weekPct(n),current=(!c.before&&c.n===n)||(!!c.before&&n===1),future=!c.before&&n>c.n,complete=p===100;
+   coords.push({x,y,n});const side=x>50?'left':x<50?'right':(idx%2?'left':'right'),label=complete?' · COMPLETA':current?' · ESTÁS ACÁ':'';
+   parts.push('<button class="route-stop '+(complete?'complete ':'')+(current?'current ':'')+(future?'future':'')+'" style="left:'+x+'%;top:'+y+'px" data-w="'+n+'" aria-label="Semana '+n+', '+p+' por ciento"><span class="route-number">'+String(n).padStart(2,'0')+'</span><span class="route-week">SEMANA</span></button>');
+   parts.push('<div class="route-caption '+side+'" style="top:'+y+'px;'+(side==='left'?'right:calc('+(100-x)+'% + 44px)':'left:calc('+x+'% + 44px)')+'"><b>SEMANA '+n+'</b><span>'+fmt(weekStart(n))+' · '+p+'%'+label+'</span></div>');
+  });
+ });
+ parts.push('<div class="route-finish '+(M[3].on?'unlocked':'')+'" style="top:1550px"><img src="../assets/v/trofeo.webp" alt="Meta"></div>');
+ const el=$("#path");el.innerHTML='<svg class="route-svg" viewBox="0 0 100 1610" preserveAspectRatio="none"><path class="route-track" id="route-track"></path><path class="route-fill" id="route-fill"></path></svg>'+parts.join('');
+ let d=coords.length?'M'+coords[0].x+','+coords[0].y:'';for(let i=1;i<coords.length;i++){const a=coords[i-1],b=coords[i],mid=(a.y+b.y)/2;d+=' C'+a.x+','+mid+' '+b.x+','+mid+' '+b.x+','+b.y;}const track=$("#route-track"),fill=$("#route-fill");track.setAttribute('d',d);fill.setAttribute('d',d);
+ try{const len=track.getTotalLength();fill.style.strokeDasharray=(len*totalPct()/100)+' '+len}catch(e){}
+ $("#map-total").innerHTML=totalPct()+'%<small>COMPLETADO</small>';
+ $("#map-count").textContent=Array.from({length:13},(_,i)=>weekPct(i+1)===100).filter(Boolean).length+' / 13 semanas completas';
+ $("#map-bar").style.width=totalPct()+'%';
 }
-function drawLine(el){
-  const svg = el.querySelector("svg.ln"), b = el.getBoundingClientRect();
-  const pts = [...el.querySelectorAll(".node")].map(n => { const r = n.getBoundingClientRect(); return {x:r.left - b.left + r.width/2, y:r.top - b.top + r.height/2, done:n.classList.contains("done") || n.classList.contains("on"), p:+getComputedStyle(n).getPropertyValue("--p")||0}; });
-  if (pts.length < 2) return;
-  let d = `M${pts[0].x},${pts[0].y}`;
-  for (let i=1;i<pts.length;i++){ const a=pts[i-1], c=pts[i], my=(a.y+c.y)/2; d += ` C${a.x},${my} ${c.x},${my} ${c.x},${c.y}`; }
-  let last = 0; pts.forEach((p,i) => { if (p.done || p.p > 0) last = i; });
-  let dp = `M${pts[0].x},${pts[0].y}`;
-  for (let i=1;i<=last;i++){ const a=pts[i-1], c=pts[i], my=(a.y+c.y)/2; dp += ` C${a.x},${my} ${c.x},${my} ${c.x},${c.y}`; }
-  svg.innerHTML = `<path d="${d}" fill="none" stroke="var(--ln)" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12"/>` + (last ? `<path d="${dp}" fill="none" stroke="var(--r)" stroke-width="6" stroke-linecap="round"/>` : "");
-}
-
+function drawLine(el){}
 /* ---------- fotos (quedan en este celular) ---------- */
 let dbp; const DB = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open("elesfit-fotos", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
 async function fput(k, b){ const d = await DB(); return new Promise((res, rej) => { const t = d.transaction("f", "readwrite"); t.objectStore("f").put(b, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
@@ -604,6 +649,7 @@ function openWeek(n){
   let h = "";
   if (ws8 === "fut") h += `<div class="lockmsg"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Esta semana arranca el ${fmt(ws)}. Podés mirar las rutinas, pero se marca recién cuando empiece.</span></div>`;
   if (ws8 === "closed") h += `<div class="lockmsg"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Esta semana ya cerró. Lo que marcaste queda guardado.</span></div>`;
+  h += `<div class="workout-hero"><img src="../assets/v/${casa?"casa-living.webp":"gimnasio-rojo.webp"}" alt="${casa?"Entrenamiento en casa":"Entrenamiento en gimnasio"}"><div><small>FASE 0${p} · ${p===1?"BASE":p===2?"CONSTRUCCIÓN":p===3?"INTENSIDAD":"CIERRE"}</small><b>${casa?"ENTRENÁ EN CASA":"ENTRENÁ EN EL GIMNASIO"}</b><span>Rutinas guiadas · registrá cada serie y cada carga</span></div></div>`;
   h += "@@CTL@@";
   h += '<div class="blk"><h4>Entrenamientos</h4>';
   slots(n).forEach((s,i) => {
@@ -613,8 +659,9 @@ function openWeek(n){
     if (ex) {
       h += '<div class="exl">' + ex.map((e,j) => {
         let pres = e[2]; if (s.half) pres = pres.replace(/^4 ×/,"2 ×").replace(/^3 ×/,"2 ×").replace(/^2 ×/,"1–2 ×");
-        const key = s.r+"|"+j+"|"+n, v = S.L[key] || "", pv = prevLoad(s.r, j, n);
-        return `<div class="exr"><div><b>${esc(casa?e[1]:e[0])}</b><span>${esc(pres)}</span></div><input inputmode="text" data-l="${key}" value="${esc(v)}" placeholder="${pv?esc("Antes: "+pv):"kg × reps"}" aria-label="Carga de ${esc(casa?e[1]:e[0])}"></div>`;
+        const key = s.r+"|"+j+"|"+n, v = S.L[key] || "", pv = prevLoad(s.r, j, n), count = Math.max(1, +(pres.match(/^(\d+)/)||[0,3])[1]);
+        const saved = S.sets[key] || (v ? [{kg:(v.match(/([\d.,]+)/)||[])[1]||"",reps:(v.match(/×\s*(\d+)/)||[])[1]||"",done:0}] : []);
+        return `<div class="exr exr-sets"><div class="ex-title"><b>${esc(casa?e[1]:e[0])}</b><span>${esc(pres)}</span>${pv?`<small>Última vez: ${esc(pv)}</small>`:""}</div><div class="set-head"><span>SERIE</span><span>PESO (KG)</span><span>REPS</span><span>OK</span></div>${Array.from({length:count},(_,si)=>{const z=saved[si]||{};return `<div class="set-row"><b>${String(si+1).padStart(2,"0")}</b><input inputmode="decimal" type="number" min="0" step="0.5" data-set="${key}" data-si="${si}" data-field="kg" value="${esc(z.kg||"")}" placeholder="kg"><input inputmode="numeric" type="number" min="0" step="1" data-set="${key}" data-si="${si}" data-field="reps" value="${esc(z.reps||"")}" placeholder="reps"><button class="set-done ${z.done?"on":""}" data-act="setdone" data-set-done="${key}" data-si="${si}" aria-label="Completar serie ${si+1}">${ICK}</button></div>`}).join("")}</div>`;
       }).join("") + `<p class="tip">Anotá el peso y las repeticiones de tu mejor serie, por ejemplo «20 kg × 12». La semana que viene vas a ver acá lo que hiciste.</p></div>`;
     }
     h += '</div>';
@@ -655,7 +702,7 @@ function openWeek(n){
   history.pushState({sheet:1}, "");
 }
 function updSheet(){ $("#s-pct").textContent = weekPct(openW) + "%"; }
-function closeSheet(fromPop){ if (!$("#sheet").classList.contains("on")) return; $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); renderHome(); if (!fromPop && history.state && history.state.sheet) history.back(); }
+function closeSheet(fromPop){ if (!$("#sheet").classList.contains("on")) return; stopPedometer(); $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); renderHome(); if (!fromPop && history.state && history.state.sheet) history.back(); }
 $("#s-body").addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const w = W(openW), a = b.dataset.act, before = medals().filter(m=>m.on).length, wpBefore = weekPct(openW);
@@ -672,6 +719,9 @@ $("#s-body").addEventListener("click", e => {
     w.s[i] = w.s[i]?0:1; b.classList.toggle("on", !!w.s[i]); if (w.s[i]) vib();
   }
   if (a === "day") { dayEditor(+b.dataset.i); return; }
+  if (a === "setdone" && b.dataset.setDone) { const k=b.dataset.setDone,i=+b.dataset.si; S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; const z=S.sets[k][i]; if(!z.kg||!z.reps){toast("Completá el peso y las repeticiones");return;} z.done=z.done?0:1; b.classList.toggle("on",!!z.done); save(); return; }
+  if (a === "step-start") { startPedometer(+b.dataset.i); return; }
+  if (a === "step-stop") { stopPedometer(); return; }
   if (a === "food") { const i = +b.dataset.i; if (dayState(openW,i) !== "open") return; w.h[i] = w.h[i]?0:1; b.querySelector(".chk").classList.toggle("on", !!w.h[i]); paintDays(); }
   if (a === "ci") { if (!w.ci) { toast("Se marca al tocar «Mandar mi semana a Leandro»"); return; } w.ci = 0; b.classList.remove("on"); }
   save(); updSheet();
@@ -682,6 +732,7 @@ $("#s-body").addEventListener("click", e => {
 $("#s-body").addEventListener("input", e => {
   const t = e.target;
   if (t.dataset.l !== undefined) { const v = t.value.trim(); if (v) S.L[t.dataset.l] = v; else delete S.L[t.dataset.l]; save(); }
+  if (t.dataset.set) { const k=t.dataset.set, i=+t.dataset.si, f=t.dataset.field; S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; S.sets[k][i][f]=t.value; const first=S.sets[k].find(z=>z&&z.kg&&z.reps); if(first)S.L[k]=first.kg+" kg × "+first.reps;else delete S.L[k]; save(); }
   if (t.dataset.act === "nt") { W(openW).nt = t.value; save(); }
   if (t.dataset.pw) { W(openW).pw = t.value.replace(",", ".").trim(); save(); }
   if (t.dataset.c) { const v = t.value.replace(",", ".").trim(); const c = C(openW); if (v) c[t.dataset.c] = v; else delete c[t.dataset.c]; save(); ctStatus(); }
@@ -722,15 +773,32 @@ function dayEditor(i){
   }
   ed.hidden = false;
   ed.innerHTML = `<b class="os">${name}</b>
-    <div class="fld"><label>Pasos que marcó tu celular ese día (meta ${nf(PASOS[phaseOf(n)-1])})</label><input inputmode="numeric" data-steps="${i}" value="${w.p[i] || ""}" placeholder="Ej: 8.450"></div>
+    <div class="fld"><label>Pasos del día · meta ${nf(PASOS[phaseOf(n)-1])}</label><input inputmode="numeric" data-steps="${i}" value="${w.p[i] || ""}" placeholder="Se completa con el contador o manualmente"></div><div class="pedometer-box"><div><b id="step-live">${nf(w.p[i]||0)}</b><small>PASOS CONTADOS HOY</small></div><button class="btn" data-act="step-start" data-i="${i}">Iniciar contador</button><button class="btn ghost" data-act="step-stop">Detener</button></div><p class="small">El contador usa el sensor de movimiento mientras la app está abierta. No cuenta con la app cerrada ni en segundo plano.</p>
     <button class="tg" data-act="food" data-i="${i}"><span class="chk ${w.h[i]?"on":""}" style="pointer-events:none">${ICK}</span><span>Cumplí el hábito de comida de la fase</span></button>`;
   ed.querySelector("input").focus({preventScroll:true});
 }
 $("#s-close").onclick = () => closeSheet(); $("#sbg").onclick = () => closeSheet();
 addEventListener("popstate", () => closeSheet(true));
 $("#path").addEventListener("click", e => { const n = e.target.closest("[data-w]"); if (n) openWeek(+n.dataset.w); });
-$("#go-week").onclick = () => openWeek(currentWeek().n);
+$("#go-week").onclick = () => go("semana");
 
+let pedometer=null, stepLast=0, stepCount=0, stepIndex=0, stepAbove=false, stepWakeLock=null;
+async function keepStepScreenOn(){
+  if(!("wakeLock" in navigator))return;
+  try{if(stepWakeLock)await stepWakeLock.release();stepWakeLock=await navigator.wakeLock.request("screen");stepWakeLock.addEventListener("release",()=>{stepWakeLock=null;});}catch(e){stepWakeLock=null;}
+}
+async function startPedometer(i){
+  if(!window.DeviceMotionEvent){toast("Este navegador no ofrece sensor de movimiento");return;}
+  try{if(typeof DeviceMotionEvent.requestPermission==="function"){const p=await DeviceMotionEvent.requestPermission();if(p!=="granted"){toast("Necesitás permitir el sensor de movimiento");return;}}}catch(e){toast("No se pudo activar el sensor");return;}
+  stopPedometer();stepIndex=i;stepCount=+(W(openW).p[i]||0);stepLast=0;stepAbove=false;
+  await keepStepScreenOn();
+  pedometer=e=>{const a=e.accelerationIncludingGravity;if(!a)return;const mag=Math.sqrt((a.x||0)**2+(a.y||0)**2+(a.z||0)**2);const now=Date.now();if(mag>12.1&&!stepAbove&&now-stepLast>280){stepCount++;stepLast=now;W(openW).p[i]=stepCount;save();const live=$("#step-live"),inp=$('[data-steps="'+i+'"]');if(live)live.textContent=nf(stepCount);if(inp)inp.value=stepCount;stepAbove=true;}if(mag<10.5)stepAbove=false;};
+  window.addEventListener("devicemotion",pedometer,{passive:true});
+  toast(stepWakeLock?"Contador activo. Mantengo la pantalla encendida.":"Contador activo. Dejá la app abierta y la pantalla encendida.");
+}
+function stopPedometer(){if(pedometer)window.removeEventListener("devicemotion",pedometer);pedometer=null;if(stepWakeLock){stepWakeLock.release().catch(()=>{});stepWakeLock=null;}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&pedometer)keepStepScreenOn();});
+function renderRanking(){const el=$("#v-ranking");if(!el)return;const note=el.querySelector(".rank-empty");if(note)note.dataset.status="pending";}
 async function sendWeek(n){
   const w = W(n), sl = slots(n), done = sl.filter((s,i)=>!s.opt && w.s[i]).length, base = sl.filter(s=>!s.opt).length;
   const DL = ["L","M","X","J","V","S","D"];
@@ -762,12 +830,17 @@ async function sendWeek(n){
 }
 
 /* ---------- progreso ---------- */
+function activityCalendar(){
+ let cells="";
+ for(let n=1;n<=13;n++){const ws=weekStart(n);for(let i=0;i<7;i++){if(n===13&&i===6)continue;const w=S.w[n]||{p:[],h:[]},ok=dayOk(w,i,n),partial=!!((w.p||[])[i]||((w.h||[])[i])),future=dayState(n,i)==="fut",d=new Date(ws.getTime()+i*864e5),cls=ok?"complete":partial?"partial":future?"future":"empty";cells+='<span class="cal-day '+cls+'" title="Semana '+n+' · '+d.toLocaleDateString("es-AR")+'">'+d.getDate()+'</span>';}}
+ return '<div class="pcard calendar-card"><div class="cal-head"><div><small>VISTA GENERAL</small><h3>90 días de constancia</h3></div><b>13 semanas</b></div><div class="cal-weekdays"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal-grid">'+cells+'</div><div class="cal-legend"><span><i class="complete"></i>Completado</span><span><i class="partial"></i>Parcial</span><span><i></i>Pendiente</span></div></div>';
+}
 async function renderProg(){
   const el = $("#prog"), ks = [1,5,9,13], lab = {1:"Día 1",5:"Día 30",9:"Día 60",13:"Día 90"};
   const has = ks.filter(k => S.c[k] && Object.keys(S.c[k]).length);
   // peso: controles + pesos semanales
   const pts = []; for (let n=1;n<=13;n++){ const v = parseFloat((S.c[n]&&S.c[n].peso) || (S.w[n]&&S.w[n].pw)); if (v > 0) pts.push([n, v]); }
-  let h = `<div class="ctls">${ks.map(k => `<button data-ctl="${k}" class="${ctDone(k)?"ok":""}"><b>${lab[k]}</b><span>${ctDone(k) ? "Completo ✓" : ctOpen(k) ? "Cargar fotos y medidas" : "Desde el " + fmt(ctFrom(k))}</span></button>`).join("")}</div>`;
+  let h = activityCalendar() + `<div class="ctls">${ks.map(k => `<button data-ctl="${k}" class="${ctDone(k)?"ok":""}"><b>${lab[k]}</b><span>${ctDone(k) ? "Completo ✓" : ctOpen(k) ? "Cargar fotos y medidas" : "Desde el " + fmt(ctFrom(k))}</span></button>`).join("")}</div>`;
   if (pts.length >= 2) {
     const W0 = 320, H0 = 150, pad = 26, vs = pts.map(p=>p[1]), mn = Math.min(...vs) - .5, mx = Math.max(...vs) + .5;
     const X = n => pad + (n-1) / 12 * (W0 - pad*2), Y = v => H0 - 22 - (v - mn) / (mx - mn) * (H0 - 44);
@@ -806,7 +879,7 @@ async function renderProg(){
 function renderShop(){
   $("#shop").innerHTML = Object.entries(SHOP).map(([g,its]) => `<h4>${g}</h4>` + its.map(it => `<button class="it ${S.shop[it]?"on":""}" data-it="${esc(it)}"><span class="chk ${S.shop[it]?"on":""}">${ICK}</span><span>${esc(it)}</span></button>`).join("")).join("");
 }
-$("#shop").addEventListener("click", e => { const b = e.target.closest("[data-it]"); if (!b) return; const k = b.dataset.it; S.shop[k] = S.shop[k]?0:1; save(); b.classList.toggle("on"); b.querySelector(".chk").classList.toggle("on"); });
+$("#shop").addEventListener("click", e => { const b = e.target.closest("[data-it]"); if (!b) return; const k = b.dataset.it; S.shop[k] = S.shop[k]?0:1; save(); b.classList.toggle("on"); b.querySelector(".chk").classList.toggle("on"); $("#shop-count").textContent=Object.values(S.shop).filter(Boolean).length+" productos marcados"; });
 $("#shop-reset").onclick = () => { S.shop = {}; save(); renderShop(); };
 
 /* ---------- perfil ---------- */
@@ -854,20 +927,20 @@ async function checkRestore(){
     const d = await unpack(m[1]);
     history.replaceState(null, "", location.pathname);
     const has = Object.keys(S.w).length > 0;
-    if (!has || confirm("¿Querés reemplazar el progreso de este celular por el del respaldo?")) { S = Object.assign({w:{},L:{},shop:{},c:{},f:{}}, d); save(); toast("Progreso recuperado"); }
+    if (!has || confirm("¿Querés reemplazar el progreso de este celular por el del respaldo?")) { S = Object.assign({w:{},L:{},sets:{},shop:{},c:{},f:{}}, d); S.sets = S.sets || {}; save(); toast("Progreso recuperado"); }
   } catch(e) { toast("El link de respaldo no es válido"); }
 }
 
 /* ---------- navegación ---------- */
 function go(v){
-  if (v === "semana") { openWeek(currentWeek().n); return; }
-  $$(".view").forEach(x => x.classList.toggle("on", x.id === "v-" + v));
-  $$(".nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
-  if (v === "mapa") renderHome(); if (v === "progreso") renderProg(); if (v === "compras") renderShop(); if (v === "perfil") renderPerfil();
-  scrollTo(0,0);
+ if(v==="semana"){openWeek(currentWeek().n);$$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==="semana"));return}
+ $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
+ $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+ if(v==="inicio"||v==="mapa")renderHome();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();if(v==="ranking")renderRanking();if(v==="anatomia"){}scrollTo(0,0);
 }
-$$(".nav button").forEach(b => b.onclick = () => go(b.dataset.v));
-
+$$(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
+$("#go-map").onclick=()=>go("mapa");$("#go-evolution").onclick=()=>go("progreso");$("#go-shop").onclick=()=>go("compras");$$("[data-open-shop]").forEach(b=>b.onclick=()=>go("compras"));
+document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b){const v=b.dataset.go;if(v==="semana")go("semana");else go(v);}});
 /* ---------- bienvenida ---------- */
 function welcome(){
   fillGrupos($("#w-grupo")); $$('[data-seg="lugar"] button').forEach(b => b.classList.toggle("on", b.dataset.v === S.lugar));
