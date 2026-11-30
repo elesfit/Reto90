@@ -256,3 +256,50 @@ test("ranking progress replaces client plan denominators with the server calenda
   assert.equal(stored.fields.workouts, 1);
   assert.equal(stored.fields.stepDays, 1);
 });
+
+
+test("leaderboard paginates before sorting so later Firestore pages are not hidden", async () => {
+  const calls = [];
+  const result = await getRankingLeaderboard({}, "token", {
+    dependencies: {
+      ...base,
+      listPrivateDocuments: async (_env, path, pageSize, pageToken) => {
+        calls.push({ path, pageSize, pageToken });
+        if (!pageToken) return { documents: [doc({
+          uid: "uid-first", groupId: "ene27", displayName: "Primero", total: 40, eligible: false,
+        })], nextPageToken: "next-page" };
+        return { documents: [doc({
+          uid: "uid-1", groupId: "ene27", displayName: "Atleta Uno", total: 95, eligible: true,
+        })] };
+      },
+      getPrivateDocument: async (_env, path) => {
+        if (path === "editions/ELESFIT_90") return doc({ status: "active" });
+        if (path === "participants/uid-1") return profile;
+        if (path === "enrollments/ELESFIT_90_uid-1") return doc({
+          uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27",
+        });
+        return null;
+      },
+    },
+  });
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].pageSize, 100);
+  assert.equal(calls[1].pageToken, "next-page");
+  assert.equal(result.entries.length, 1);
+  assert.equal(result.entries[0].score, 95);
+});
+
+test("leaderboard fails closed when pagination exceeds the bounded 1000-document scan", async () => {
+  let calls = 0;
+  const result = await getRankingLeaderboard({}, "token", {
+    dependencies: {
+      ...base,
+      listPrivateDocuments: async () => {
+        calls++;
+        return { documents: [], nextPageToken: `page-${calls}` };
+      },
+    },
+  });
+  assert.deepEqual(result, { ok: false, status: 503 });
+  assert.equal(calls, 10);
+});
