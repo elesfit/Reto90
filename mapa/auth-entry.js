@@ -86,7 +86,10 @@ const boot = createProtectedBoot({
   auth,
   onIdTokenChanged(instance, callback, onError) {
     return onIdTokenChanged(instance, user => {
-      if (mountedUid && user?.uid !== mountedUid) { location.reload(); return; }
+      if (mountedUid && user?.uid !== mountedUid) {
+        try { legacyCleanup?.(); } finally { legacyCleanup = null; mountedUid = null; location.reload(); }
+        return;
+      }
       callback(user);
     }, onError);
   },
