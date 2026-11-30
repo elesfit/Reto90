@@ -40,6 +40,20 @@ test("registration creates a pending enrollment and never returns private identi
   assert.equal("role" in writes[2].fields, false);
 });
 
+test("staging registration refuses the production Firebase API key before creating an Auth user", async () => {
+  let called = false;
+  const deps = baseDeps({ createAuthUser: async () => { called = true; return { ok: true, data: { localId: "uid", idToken: "token" } }; } });
+  const stagingEnv = {
+    ELESFIT_ENVIRONMENT: "staging",
+    FIREBASE_PROJECT_ID: "elesfit-90-staging",
+    FIREBASE_WEB_API_KEY: "AIzaSyDomvtDYTUvj4f6aowv85oWQHi9zkGjWBk",
+  };
+  await assert.rejects(registerParticipant(stagingEnv, {
+    username: "test.user", email: "test@example.com", password: "password123",
+  }, { editionId: "ELESFIT_90", dependencies: deps }), /Authentication is not configured/);
+  assert.equal(called, false);
+});
+
 test("registration compensates Auth identity when username reservation collides", async () => {
   const deleted = [];
   const deps = baseDeps({
