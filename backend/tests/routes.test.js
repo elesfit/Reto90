@@ -138,3 +138,16 @@ test("ranking consent status requires an authenticated Firebase bearer token", a
   }), {});
   assert.equal(missingToken.status, 401);
 });
+
+
+test("ranking reads fail closed when shared rate limiting is not configured", async () => {
+  const leaderboard = await handleApiRequest(new Request("https://api.elesfit.com.ar/v1/ranking/leaderboard", {
+    method: "GET", headers: { Origin: origin },
+  }), {});
+  assert.equal(leaderboard.status, 503);
+
+  const consent = await handleApiRequest(new Request("https://api.elesfit.com.ar/v1/ranking/consent", {
+    method: "GET", headers: { Origin: origin, Authorization: "Bearer firebase-token" },
+  }), {});
+  assert.equal(consent.status, 503);
+});
