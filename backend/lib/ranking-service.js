@@ -27,8 +27,8 @@ function fieldsOf(document) {
 }
 function publicName(value) {
   if (typeof value !== "string") throw new Error("Invalid display name");
-  const name = value.normalize("NFKC").trim().replace(/\\s+/g, " ");
-  if (name.length < 2 || name.length > 40 || /[<>\\u0000-\\u001f]/.test(name)) {
+  const name = value.normalize("NFKC").trim().replace(/\s+/g, " ");
+  if (name.length < 2 || name.length > 40 || /[<>\u0000-\u001f]/.test(name)) {
     throw new Error("Invalid display name");
   }
   return name;
