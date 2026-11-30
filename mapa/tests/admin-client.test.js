@@ -33,6 +33,18 @@ test("admin decisions send only enrollment ID and selected cohort or reason", as
   assert.equal(calls[0].init.headers.Authorization, "Bearer firebase-id-token");
 });
 
+test("admin client uses the isolated staging Worker and rejects foreign APIs", async () => {
+  const calls = [];
+  const client = createAdminClient({
+    apiBase: "https://api-staging.elesfit.com.ar",
+    firebaseAuth: { currentUser: { getIdToken: async () => "staging-id-token" } },
+    fetchImpl: async (url, init) => { calls.push({ url, init }); return ok({ ok: true, items: [] }); },
+  });
+  await client.listPending();
+  assert.match(calls[0].url, /^https:\/\/api-staging\.elesfit\.com\.ar/);
+  assert.throws(() => createAdminClient({ apiBase: "https://attacker.example" }), /Invalid admin API origin/);
+});
+
 test("admin API client fails closed without a signed-in account", async () => {
   const client = createAdminClient({ firebaseAuth: { currentUser: null }, fetchImpl: async () => { throw new Error("must not fetch"); } });
   await assert.rejects(client.listPending(), /Iniciá sesión/);
