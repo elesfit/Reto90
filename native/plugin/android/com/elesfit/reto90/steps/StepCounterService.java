@@ -45,6 +45,15 @@ public class StepCounterService extends Service implements SensorEventListener {
     return namespace.equals(active);
   }
 
+  // Clear the restart marker only for the session that is actually active.
+  // commit() is intentional: logout must be durable before stopService returns.
+  public static boolean clearActiveNamespace(Context context, String namespace) {
+    if (context == null || namespace == null) return false;
+    SharedPreferences meta = context.getSharedPreferences(META_PREFS, Context.MODE_PRIVATE);
+    if (!namespace.equals(meta.getString(META_NAMESPACE, null))) return false;
+    return meta.edit().remove(META_NAMESPACE).commit();
+  }
+
   @Override public void onCreate() {
     super.onCreate();
     sensorManager = (SensorManager)getSystemService(Context.SENSOR_SERVICE);
@@ -53,17 +62,33 @@ public class StepCounterService extends Service implements SensorEventListener {
   }
 
   @Override public int onStartCommand(Intent intent, int flags, int startId) {
-    String namespace = null;
-    if (intent != null && intent.hasExtra(EXTRA_UID) && intent.hasExtra(EXTRA_EDITION_ID)) {
+    String namespace;
+    if (intent == null) {
+      // START_STICKY restarts the service with a null Intent after process death.
+      // Resume only if the last authenticated app session had explicitly left it running.
+      namespace = getSharedPreferences(META_PREFS, MODE_PRIVATE).getString(META_NAMESPACE, null);
+      if (namespace == null) {
+        stopSelf();
+        return START_NOT_STICKY;
+      }
+      SharedPreferences previous = getSharedPreferences(namespace, MODE_PRIVATE);
+      if (!previous.getBoolean("running", false)) {
+        stopSelf();
+        return START_NOT_STICKY;
+      }
+    } else {
+      if (!intent.hasExtra(EXTRA_UID) || !intent.hasExtra(EXTRA_EDITION_ID)) {
+        stopSelf();
+        return START_NOT_STICKY;
+      }
       try {
         namespace = preferencesName(intent.getStringExtra(EXTRA_UID), intent.getStringExtra(EXTRA_EDITION_ID));
       } catch (IllegalArgumentException invalid) {
         stopSelf();
         return START_NOT_STICKY;
       }
-    } else {
-      namespace = getSharedPreferences(META_PREFS, MODE_PRIVATE).getString(META_NAMESPACE, null);
     }
+
     if (namespace == null || sensor == null) {
       stopSelf();
       return START_NOT_STICKY;
@@ -113,6 +138,7 @@ public class StepCounterService extends Service implements SensorEventListener {
   @Override public void onDestroy() {
     if (sensorManager != null) sensorManager.unregisterListener(this);
     if (prefs != null) prefs.edit().putBoolean("running", false).apply();
+    if (activeNamespace != null) clearActiveNamespace(this, activeNamespace);
     super.onDestroy();
   }
 
