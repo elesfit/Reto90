@@ -13,6 +13,7 @@ const defaults = {
   authorize: authorizeParticipantEdition,
   getPrivateDocument, createPrivateDocument, updatePrivateDocument,
   deletePrivateDocument, listPrivateDocuments, firestoreFields,
+  progressWindow: calculateProgressWindow,
 };
 
 function fieldsOf(document) {
