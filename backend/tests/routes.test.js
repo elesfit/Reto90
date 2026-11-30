@@ -210,3 +210,12 @@ test("admin ranking review endpoint enforces shared rate limiting", async () => 
   assert.equal(result.status, 429);
   assert.deepEqual(await result.json(), { ok: false, error: "Too many requests" });
 });
+
+
+test("admin ranking review rejects out-of-range values at the HTTP boundary", async () => {
+  const result = await handleApiRequest(post("/admin/ranking/review", {
+    username: "athlete", score: 101, strengthScore: 70, completedControls: 4, reason: "Control revisado",
+  }, { Authorization: "Bearer " + "a".repeat(120) }), { ADMIN_LIMITER: { limit: async () => ({ success: true }) } });
+  assert.equal(result.status, 400);
+  assert.deepEqual(await result.json(), { ok: false, error: "Request could not be completed" });
+});
