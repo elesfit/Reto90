@@ -9,7 +9,8 @@ export function mountLegacyApp({ uid, authorization } = {}) {
     throw new Error("No se puede montar el mapa sin una autorización válida.");
   }
   const editionId = authorization.editionId;
-  const mountedUid = uid;
+  const READ_ONLY = authorization.access === "read-only";
+  if (READ_ONLY) document.body.classList.add("read-only");
   /* ====== CONFIGURACIÓN ====== */
   const CONFIG = {
     whatsapp: "5491169128457",
@@ -40,7 +41,7 @@ export function mountLegacyApp({ uid, authorization } = {}) {
   try { S = JSON.parse(localStorage.getItem(KEY)) || null; } catch(e) { S = null; }
   if (!S) S = {v:1, name:"", lugar:"gym", grupo:CONFIG.grupos[0].id, w:{}, L:{}, shop:{}, bk:0};
   S.c = S.c || {}; S.f = S.f || {}; S.nh = S.nh || {}; S.nplan = S.nplan || {}; S.sets = S.sets || {}; S.q = S.q || []; S.up = S.up || {}; S.id = S.id || Math.random().toString(36).slice(2, 10);
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast("No se pudo guardar en este navegador"); } };
+  const save = () => { if (READ_ONLY) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast("No se pudo guardar en este navegador"); } };
   const W = n => { const w = (S.w[n] = S.w[n] || {s:[0,0,0,0], h:[0,0,0,0,0,0,0], ci:0, ct:0, nt:""}); w.p = w.p || [0,0,0,0,0,0,0]; return w; };
   const C = n => (S.c[n] = S.c[n] || {});
   const today = () => Math.floor((NOW - startDate()) / 864e5);           // día del reto, 0 = primer lunes
@@ -148,7 +149,7 @@ export function mountLegacyApp({ uid, authorization } = {}) {
   function drawLine(el){}
   /* ---------- fotos (quedan en este celular) ---------- */
   let dbp; const DB = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open(`elesfit-fotos:${uid}:${editionId}`, 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
-  async function fput(k, b){ const d = await DB(); return new Promise((res, rej) => { const t = d.transaction("f", "readwrite"); t.objectStore("f").put(b, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+  async function fput(k, b){ if (READ_ONLY) return; const d = await DB(); return new Promise((res, rej) => { const t = d.transaction("f", "readwrite"); t.objectStore("f").put(b, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
   async function fget(k){ try { const d = await DB(); return await new Promise(res => { const q = d.transaction("f").objectStore("f").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch(e) { return null; } }
   async function shrink(file, max = 1200){
     let bmp; try { bmp = await createImageBitmap(file, {imageOrientation:"from-image"}); } catch(e) { bmp = await createImageBitmap(file); }
@@ -494,5 +495,6 @@ export function mountLegacyApp({ uid, authorization } = {}) {
   
   return () => {
     try { if (typeof stopPedometer === "function") stopPedometer(); } catch {}
+    document.body.classList.remove("read-only");
   };
 }
