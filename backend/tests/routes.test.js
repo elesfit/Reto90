@@ -106,3 +106,27 @@ test("preflight permits only the configured site and POST", async () => {
   assert.equal(result.status, 204);
   assert.equal(result.headers.get("Access-Control-Allow-Origin"), origin);
 });
+
+
+test("ranking write routes require a Firebase bearer token and fail closed without rate limiting", async () => {
+  const missingToken = await handleApiRequest(post("/v1/ranking/progress", {
+    workouts: 0, plannedWorkouts: 0, completedControls: 0,
+    stepDays: 0, plannedStepDays: 0, strengthScore: 0,
+  }), {});
+  assert.equal(missingToken.status, 401);
+
+  const token = "x".repeat(150);
+  const noLimiter = await handleApiRequest(post("/v1/ranking/progress", {
+    workouts: 0, plannedWorkouts: 0, completedControls: 0,
+    stepDays: 0, plannedStepDays: 0, strengthScore: 0,
+  }, { Authorization: "Bearer " + token }), {});
+  assert.equal(noLimiter.status, 503);
+  assert.deepEqual(await noLimiter.json(), { ok: false, error: "Service temporarily unavailable" });
+});
+
+test("leaderboard GET is exposed only to the canonical site origin", async () => {
+  const denied = await handleApiRequest(new Request("https://api.elesfit.com.ar/v1/ranking/leaderboard", {
+    method: "GET", headers: { Origin: "https://evil.example" },
+  }), {});
+  assert.equal(denied.status, 403);
+});
