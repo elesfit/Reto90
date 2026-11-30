@@ -156,11 +156,36 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   let dbp; const DB = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open(`elesfit-fotos:${firebaseProjectId}:${uid}:${editionId}`, 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
   async function fput(k, b){ if (READ_ONLY) return; const d = await DB(); return new Promise((res, rej) => { const t = d.transaction("f", "readwrite"); t.objectStore("f").put(b, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
   async function fget(k){ try { const d = await DB(); return await new Promise(res => { const q = d.transaction("f").objectStore("f").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch(e) { return null; } }
+  const MAX_PHOTO_INPUT_BYTES = 20 * 1024 * 1024;
+  const MAX_PHOTO_OUTPUT_BYTES = 8 * 1024 * 1024;
+  const MAX_PHOTO_PIXELS = 40_000_000;
   async function shrink(file, max = 1200){
-    let bmp; try { bmp = await createImageBitmap(file, {imageOrientation:"from-image"}); } catch(e) { bmp = await createImageBitmap(file); }
-    const k = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
-    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-    return new Promise(res => c.toBlob(res, "image/jpeg", .82));
+    if (!(file instanceof Blob) || !file.size || file.size > MAX_PHOTO_INPUT_BYTES ||
+        !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      throw new Error("Formato o tamaño de fotografía no admitido");
+    }
+    const bmp = await createImageBitmap(file, {imageOrientation:"from-image"});
+    try {
+      if (!bmp.width || !bmp.height || bmp.width * bmp.height > MAX_PHOTO_PIXELS) {
+        throw new Error("La fotografía supera el límite de resolución");
+      }
+      const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bmp.width * scale));
+      canvas.height = Math.max(1, Math.round(bmp.height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("No se pudo procesar la fotografía");
+      context.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      return await new Promise((resolve, reject) => {
+        canvas.toBlob(blob => {
+          if (!blob) return reject(new Error("No se pudo comprimir la fotografía"));
+          if (blob.size > MAX_PHOTO_OUTPUT_BYTES) return reject(new Error("La fotografía comprimida supera el límite"));
+          resolve(blob);
+        }, "image/jpeg", .82);
+      });
+    } finally {
+      bmp.close?.();
+    }
   }
   const urls = {}; async function furl(k){ if (urls[k]) return urls[k]; const b = await fget(k); return b ? (urls[k] = URL.createObjectURL(b)) : ""; }
   /* Las fotos quedan locales y aisladas por UID/edición. La subida remota se habilitará con un endpoint privado autenticado. */
@@ -627,6 +652,12 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   
   return async () => {
     try { if (typeof stopPedometer === "function") await stopPedometer(); } catch {}
+    for (const url of Object.values(urls)) {
+      try { URL.revokeObjectURL(url); } catch {}
+    }
+    for (const key of Object.keys(urls)) delete urls[key];
+    try { if (dbp) (await dbp).close(); } catch {}
+    dbp = null;
     document.body.classList.remove("read-only");
   };
 }
