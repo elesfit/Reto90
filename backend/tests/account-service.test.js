@@ -173,11 +173,11 @@ test("edition authorization permits approved active participants but only writes
   const dependencies = baseDeps({
     getPrivateDocument: async (_env, path) => {
       if (path === "participants/uid-1") return doc({ accountStatus: "active" });
-      if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved" });
+      if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27" });
       return doc({ status: "active", startAt: new Date(Date.now()-1000).toISOString(), endAt: new Date(Date.now()+100000).toISOString() });
     },
   });
-  assert.deepEqual(await authorizeParticipantEdition(env, "token", "ELESFIT_90", { dependencies }), { ok: true, uid: "uid-1" });
+  assert.deepEqual(await authorizeParticipantEdition(env, "token", "ELESFIT_90", { dependencies }), { ok: true, uid: "uid-1", groupId: "ene27" });
   assert.deepEqual(await authorizeParticipantEdition(env, "token", "ELESFIT_90", { write: true, dependencies }), { ok: true, uid: "uid-1" });
 });
 
