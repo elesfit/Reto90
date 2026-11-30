@@ -1,0 +1,132 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import {
+  getAuth, setPersistence, browserLocalPersistence, signOut,
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { firebaseConfig } from "../firebase-config.js";
+import { createAuthClient } from "../auth-client.js";
+import { createAdminClient } from "../admin-client.js";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const authClient = createAuthClient({ firebaseAuth: auth });
+const admin = createAdminClient({ firebaseAuth: auth });
+const $ = (selector) => document.querySelector(selector);
+let nextPageToken = "";
+let loading = false;
+
+function status(message, kind = "") {
+  const node = $("#panel-status");
+  node.textContent = message;
+  node.className = "status" + (kind ? " " + kind : "");
+}
+function loginStatus(message, kind = "") {
+  const node = $("#login-status");
+  node.textContent = message;
+  node.className = "status" + (kind ? " " + kind : "");
+}
+function make(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function renderItem(item) {
+  const card = make("article", "item");
+  const head = make("div", "item-head");
+  const info = document.createElement("div");
+  info.append(make("h3", "", item.username || "Participante"));
+  info.append(make("small", "", item.createdAt ? new Date(item.createdAt).toLocaleString("es-AR") : "Fecha no disponible"));
+  head.append(info);
+  card.append(head);
+
+  const grid = make("div", "item-grid");
+  const groupLabel = make("label", "");
+  groupLabel.append(document.createTextNode("Asignar cohorte"));
+  const group = document.createElement("select");
+  for (const [value, label] of [["ene27", "Enero 2027"], ["abr27", "Abril 2027"]]) {
+    const option = document.createElement("option");
+    option.value = value; option.textContent = label; group.append(option);
+  }
+  groupLabel.append(group);
+  grid.append(groupLabel);
+
+  const reasonLabel = make("label", "");
+  reasonLabel.append(document.createTextNode("Motivo de rechazo (si corresponde)"));
+  const reason = document.createElement("input");
+  reason.type = "text"; reason.maxLength = 500; reason.placeholder = "Motivo obligatorio para rechazar";
+  reasonLabel.append(reason);
+  grid.append(reasonLabel);
+
+  const actions = make("div", "actions full");
+  const approve = make("button", "", "Aprobar solicitud");
+  const reject = make("button", "secondary", "Rechazar");
+  approve.type = reject.type = "button";
+  approve.addEventListener("click", async () => {
+    approve.disabled = reject.disabled = true;
+    status("Guardando aprobación…");
+    try {
+      await admin.approve(item.enrollmentId, group.value);
+      card.remove();
+      status("Inscripción aprobada y cohorte asignada. Auditoría registrada.", "success");
+      if (!$("#items").children.length) $("#items").append(make("div", "empty", "No quedan solicitudes en esta página."));
+    } catch (error) { status(error.message, "error"); approve.disabled = reject.disabled = false; }
+  });
+  reject.addEventListener("click", async () => {
+    if (reason.value.trim().length < 3) { status("Ingresá un motivo de al menos 3 caracteres.", "error"); reason.focus(); return; }
+    approve.disabled = reject.disabled = true;
+    status("Guardando rechazo…");
+    try {
+      await admin.reject(item.enrollmentId, reason.value.trim());
+      card.remove();
+      status("Solicitud rechazada. Auditoría registrada.", "success");
+      if (!$("#items").children.length) $("#items").append(make("div", "empty", "No quedan solicitudes en esta página."));
+    } catch (error) { status(error.message, "error"); approve.disabled = reject.disabled = false; }
+  });
+  actions.append(approve, reject);
+  grid.append(actions);
+  card.append(grid);
+  return card;
+}
+async function load(reset = true) {
+  if (loading) return;
+  loading = true;
+  $("#refresh").disabled = $("#more").disabled = true;
+  if (reset) { $("#items").replaceChildren(); nextPageToken = ""; }
+  status("Consultando solicitudes…");
+  try {
+    const result = await admin.listPending({ pageToken: reset ? "" : nextPageToken });
+    for (const item of result.items) $("#items").append(renderItem(item));
+    nextPageToken = result.nextPageToken || "";
+    $("#more").hidden = !nextPageToken;
+    if (!$("#items").children.length) $("#items").append(make("div", "empty", "No hay inscripciones pendientes."));
+    status(`${result.items.length} solicitud(es) en esta página.`, "success");
+  } catch (error) {
+    status(error.message, "error");
+    if (error.status === 401 || error.status === 403) {
+      $("#dashboard").hidden = true; $("#login").hidden = false;
+    }
+  } finally {
+    loading = false; $("#refresh").disabled = $("#more").disabled = false;
+  }
+}
+$("#login-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = $("#login-button");
+  button.disabled = true; loginStatus("Validando credenciales…");
+  try {
+    await authClient.login({ username: $("#username").value.trim(), password: $("#password").value });
+    await showDashboard();
+  } catch (error) { loginStatus(error.message, "error"); }
+  finally { button.disabled = false; }
+});
+async function showDashboard() {
+  $("#login").hidden = true; $("#dashboard").hidden = false;
+  await load(true);
+}
+$("#refresh").addEventListener("click", () => load(true));
+$("#more").addEventListener("click", () => load(false));
+$("#logout").addEventListener("click", async () => { await signOut(auth); $("#dashboard").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
+try {
+  await setPersistence(auth, browserLocalPersistence);
+  if (auth.currentUser) await showDashboard();
+} catch { loginStatus("No se pudo inicializar la sesión segura.", "error"); }
