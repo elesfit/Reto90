@@ -1,6 +1,6 @@
 # ELESFIT 90 — runbook de staging seguro
 
-Estado: guía operativa. No crea recursos, no cambia secretos, no despliega y no modifica producción.
+Estado: guía operativa. No crea recursos, no cambia secretos, no despliega y no modifica producción. El generador `scripts/build-staging.mjs` está incluido en el PR #8; hasta que ese PR se integre, ejecutarlo únicamente desde la rama `auth-access-control`.
 
 ## Objetivo y aislamiento
 
@@ -69,7 +69,7 @@ Ejecutar:
 node scripts/build-staging.mjs
 ```
 
-El comando exige todas las variables, rechaza el projectId de producción, rechaza el API productivo y crea dist-staging/ con copias de mapa/ y assets/ y una firebase-config.js generada para staging. Si falta una variable o no coincide el entorno, el build se detiene sin recurrir a producción. No subir las variables ni el archivo generado al repositorio. Publicar el contenido de dist-staging bajo /Reto90-staging/ en el origen canónico, manteniendo intacta la ruta /Reto90/.
+El comando exige todas las variables, rechaza el projectId de producción, rechaza el API productivo y crea dist-staging/ con copias de mapa/ y assets/ y una firebase-config.js generada para staging. También cambia el nombre/prefijo de caché del service worker a reto90-staging-* para que al activar staging no borre las cachés de producción. El almacenamiento local se particiona por projectId Firebase + UID + edición. Si falta una variable o no coincide el entorno, el build se detiene sin recurrir a producción. No subir las variables ni el archivo generado al repositorio. Publicar el contenido de dist-staging bajo /Reto90-staging/ en el origen canónico, manteniendo intacta la ruta /Reto90/.
 
 ## 3. Configurar variables y secretos del Worker de staging
 
