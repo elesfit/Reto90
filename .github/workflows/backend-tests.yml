@@ -7,6 +7,10 @@ on:
     paths:
       - "backend/**"
       - "mapa/auth-client.js"
+      - "mapa/auth-entry.js"
+      - "mapa/app-boot.js"
+      - "mapa/legacy-app.js"
+      - "mapa/index.html"
       - "mapa/data/**"
       - "mapa/package.json"
       - "mapa/tests/**"
@@ -52,7 +56,7 @@ jobs:
         run: npm test
       - name: Run browser authentication and local storage tests
         working-directory: backend
-        run: node --test ../mapa/tests/auth-client.test.js ../mapa/tests/local-store.test.js ../mapa/tests/progress-repository.test.js ../mapa/tests/app-boot.test.js ../mapa/tests/legacy-inspector.test.js ../mapa/tests/legacy-photo-inspector.test.js ../mapa/tests/legacy-photo-reader.test.js
+        run: node --test ../mapa/tests/auth-client.test.js ../mapa/tests/legacy-app.test.js ../mapa/tests/local-store.test.js ../mapa/tests/progress-repository.test.js ../mapa/tests/app-boot.test.js ../mapa/tests/legacy-inspector.test.js ../mapa/tests/legacy-photo-inspector.test.js ../mapa/tests/legacy-photo-reader.test.js
       - name: Run Firestore Security Rules Emulator tests
         working-directory: backend
         run: npm run test:rules
