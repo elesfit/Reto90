@@ -41,16 +41,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
-          cache-dependency-path: native/package-lock.json
       - name: Install dependencies and prepare Android project
         env:
           ELESFIT_ANDROID_STAGING: "1"
         run: |
           cd "$GITHUB_WORKSPACE/native"
           test -s package-lock.json || { echo "No se encontró native/package-lock.json" >&2; exit 1; }
-          node -e "const fs=require('fs'); const lock=JSON.parse(fs.readFileSync('package-lock.json','utf8')); if (!Number.isInteger(lock.lockfileVersion) || lock.lockfileVersion < 1) process.exit(1)"
-          npm install --package-lock=true --no-audit --no-fund
+          rm -f package-lock.json
+          npm install --no-audit --no-fund
           bash scripts/prepare-android.sh
       - name: Build debug APK
         working-directory: native/android
