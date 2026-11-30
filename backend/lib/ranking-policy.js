@@ -15,20 +15,56 @@ const score = (value, name) => {
   return Math.round(value * 100) / 100;
 };
 
-export function validateProgressInput(input) {
+const GROUP_STARTS = Object.freeze({
+  ene27: "2027-01-04",
+  abr27: "2027-04-12",
+});
+
+function argentinaDate(now) {
+  if (!(now instanceof Date) || !Number.isFinite(now.getTime())) throw new Error("Invalid ranking date");
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(now);
+  const values = Object.fromEntries(parts.filter(part => part.type !== "literal").map(part => [part.type, Number(part.value)]));
+  return Date.UTC(values.year, values.month - 1, values.day);
+}
+
+/** Server-authoritative calendar window; the browser cannot advance the plan with a forged date. */
+export function calculateProgressWindow(groupId, now = new Date()) {
+  const start = GROUP_STARTS[groupId];
+  if (!start) throw new Error("Invalid ranking cohort");
+  const [year, month, day] = start.split("-").map(Number);
+  const elapsedDays = Math.max(0, Math.min(90,
+    Math.floor((argentinaDate(now) - Date.UTC(year, month - 1, day)) / 86400000)));
+  let plannedWorkouts = 0;
+  for (let absoluteDay = 0; absoluteDay < elapsedDays; absoluteDay++) {
+    const week = Math.floor(absoluteDay / 7);
+    const weekday = absoluteDay % 7;
+    if ((weekday === 0 || weekday === 2 || (weekday === 4 && week < 12))) plannedWorkouts++;
+  }
+  return Object.freeze({ elapsedDays, plannedWorkouts, plannedStepDays: elapsedDays });
+}
+
+export function validateProgressInput(input, authoritativeWindow = null) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid progress");
   const allowed = new Set([
     "workouts", "plannedWorkouts", "completedControls",
     "stepDays", "plannedStepDays", "strengthScore",
   ]);
   for (const key of Object.keys(input)) if (!allowed.has(key)) throw new Error("Unexpected progress field");
-  const workouts = finiteInt(input.workouts, 0, 100, "workouts");
-  const plannedWorkouts = finiteInt(input.plannedWorkouts, 0, 100, "planned workouts");
+  const clientPlannedWorkouts = finiteInt(input.plannedWorkouts, 0, 100, "planned workouts");
+  const clientPlannedStepDays = finiteInt(input.plannedStepDays, 0, 100, "planned step days");
+  const plannedWorkouts = authoritativeWindow
+    ? finiteInt(authoritativeWindow.plannedWorkouts, 0, 38, "authoritative planned workouts")
+    : clientPlannedWorkouts;
+  const plannedStepDays = authoritativeWindow
+    ? finiteInt(authoritativeWindow.plannedStepDays, 0, 90, "authoritative planned step days")
+    : clientPlannedStepDays;
+  const workouts = finiteInt(input.workouts, 0, plannedWorkouts, "workouts");
   const completedControls = finiteInt(input.completedControls, 0, 4, "completed controls");
-  const plannedStepDays = finiteInt(input.plannedStepDays, 0, 100, "planned step days");
   const stepDays = finiteInt(input.stepDays, 0, plannedStepDays, "step days");
   const strengthScore = score(input.strengthScore, "strength score");
-  if (workouts > plannedWorkouts) throw new Error("Workouts exceed plan");
   return { workouts, plannedWorkouts, completedControls, stepDays, plannedStepDays, strengthScore };
 }
 
