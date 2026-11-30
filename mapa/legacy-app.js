@@ -362,11 +362,14 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     window.addEventListener("devicemotion",pedometer,{passive:true});
     toast(stepWakeLock?"Contador activo. Mantengo la pantalla encendida.":"Contador activo. Dejá la app abierta y la pantalla encendida.");
   }
-  function stopPedometer(stopNative=true){
+  async function stopPedometer(stopNative=true){
     if(nativePoll){clearInterval(nativePoll);nativePoll=null;}
     if(pedometer)window.removeEventListener("devicemotion",pedometer);pedometer=null;
     if(stepWakeLock){stepWakeLock.release().catch(()=>{});stepWakeLock=null;}
-    if(stopNative){const plugin=nativeStepCounter();if(plugin)plugin.stop({uid,editionId}).catch(()=>{});}
+    if(stopNative){
+      const plugin=nativeStepCounter();
+      if(plugin){try{await plugin.stop({uid,editionId});}catch{}}
+    }
   }
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&pedometer)keepStepScreenOn();});
   function rankingSnapshot(){
@@ -613,8 +616,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     document.fonts && document.fonts.ready.then(() => drawLine($("#path")));
   })();
   
-  return () => {
-    try { if (typeof stopPedometer === "function") stopPedometer(); } catch {}
+  return async () => {
+    try { if (typeof stopPedometer === "function") await stopPedometer(); } catch {}
     document.body.classList.remove("read-only");
   };
 }
