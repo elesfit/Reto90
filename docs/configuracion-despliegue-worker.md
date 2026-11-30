@@ -96,15 +96,18 @@ No existe aún un procedimiento de emisión de claims administrativos. No asigna
 
 ## Secuencia de activación pendiente
 
-1. Configurar los cuatro bindings de rate limit y revisar sus umbrales.
+1. Configurar los cinco bindings de rate limit y revisar sus umbrales.
 2. Crear una cuenta de servicio dedicada y asignarle permisos mínimos.
 3. Agregar los secretos al Worker desde Cloudflare; nunca pegarlos en el chat.
 4. Preparar un entorno de prueba separado y cuentas ficticias.
 5. Validar registro, verificación, login, recuperación, inscripción pendiente y autorización denegada.
-6. Implementar y probar la integración Firebase SDK/Firestore del mapa y el aislamiento local/offline por UID.
-7. Reemplazar el envío de fotos por un backend autenticado; no reutilizar la clave pública del Apps Script actual.
-8. Revisar el esquema real de documentos de edición antes de desplegar reglas.
-9. Recién entonces solicitar autorización para desplegar. No tocar `main` ni producción antes de esa autorización.
+6. Implementar la aprobación administrativa segura y definir cómo se asigna cada inscripción a una cohorte/grupo desde el servidor. El selector local del mapa no es una fuente de autoridad.
+7. No declarar oficial el ranking hasta segmentar por cohorte, completar la revisión del entrenador y reducir la posibilidad de manipular los contadores que hoy llegan del cliente.
+8. Completar la integración Firebase del mapa y el aislamiento local/offline por UID; validar el comportamiento con pérdida de conexión.
+9. Reemplazar el envío de fotos por un backend autenticado; no reutilizar la clave pública del Apps Script actual.
+10. Revisar el esquema real de documentos de edición y desplegar las reglas solo después de las pruebas del Emulator Suite.
+11. Probar el APK en teléfonos Android reales: permisos, pantalla apagada, app minimizada, cambio de día, logout y cambio de cuenta.
+12. Recién entonces solicitar autorización para desplegar. No tocar `main` ni producción antes de esa autorización.
 
 ## Condición de seguridad actual
 
