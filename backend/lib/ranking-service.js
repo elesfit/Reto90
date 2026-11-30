@@ -96,13 +96,24 @@ export async function updateRankingProgress(env, idToken, input, { dependencies 
 
 export async function getRankingLeaderboard(env, { dependencies = defaults } = {}) {
   const deps = dependencies;
+  const edition = fieldsOf(await deps.getPrivateDocument(env, "editions/" + EDITION_ID));
+  if (!["active", "finished"].includes(edition.status)) {
+    return { ok: true, entries: [], updatedAt: null };
+  }
   const page = await deps.listPrivateDocuments(env, RANKING_PATH, 100);
   const candidates = (page.documents || []).map(fieldsOf)
-    .filter((p) => typeof p.uid === "string" && typeof p.displayName === "string");
+    .filter((p) => typeof p.uid === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(p.uid) &&
+      typeof p.displayName === "string");
   const verified = await Promise.all(candidates.map(async (p) => {
-    const profile = fieldsOf(await deps.getPrivateDocument(env, `participants/${p.uid}`));
+    const [profileDocument, enrollmentDocument] = await Promise.all([
+      deps.getPrivateDocument(env, "participants/" + p.uid),
+      deps.getPrivateDocument(env, "enrollments/" + EDITION_ID + "_" + p.uid),
+    ]);
+    const profile = fieldsOf(profileDocument), enrollment = fieldsOf(enrollmentDocument);
     return profile.accountStatus === "active" && profile.rankingConsent === true &&
-      profile.rankingDisplayName === p.displayName ? p : null;
+      profile.rankingDisplayName === p.displayName &&
+      enrollment.uid === p.uid && enrollment.editionId === EDITION_ID &&
+      enrollment.status === "approved" ? p : null;
   }));
   const entries = verified.filter(Boolean)
     .sort((a, b) => Number(b.eligible) - Number(a.eligible) ||
