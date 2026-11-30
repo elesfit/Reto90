@@ -158,7 +158,6 @@ export async function listAdminAudit(env, idToken, { pageSize = 50, pageToken = 
 }
 
 
-const REVIEW_PATH = "editions/" + EDITION_ID + "/rankingReviews";
 function validReviewReason(value) {
   if (typeof value !== "string") throw new Error("A review reason is required");
   const reason = value.trim();
