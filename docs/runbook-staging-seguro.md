@@ -91,8 +91,9 @@ No asignar admin: true ni completar ADMIN_UID_ALLOWLIST hasta:
 2. Verificar su email.
 3. Confirmar su UID desde Firebase Console por un canal seguro.
 4. Asignar el custom claim mediante un procedimiento privilegiado y auditado (Admin SDK o proceso administrativo seguro).
-5. Añadir exactamente ese UID a la allowlist del Worker staging.
-6. Probar por separado los casos negativos: claim sin allowlist y allowlist sin claim deben ser denegados.
+5. Crear `adminAccess/{uid}` con `enabled: true` mediante una escritura privilegiada del proyecto staging; Firestore Rules exige ese registro además del claim, email verificado y perfil activo.
+6. Añadir exactamente ese UID a la allowlist del Worker staging.
+7. Probar por separado los casos negativos: claim sin allowlist, allowlist sin claim y claim sin documento `adminAccess` deben ser denegados.
 
 No compartir UID privado, tokens, claves o credenciales por chat. El administrador inicial de producción es una operación separada y no forma parte de este runbook.
 
