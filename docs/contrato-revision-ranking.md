@@ -33,11 +33,9 @@ Los entrenamientos y pasos aún proceden de la sincronización del cliente. La p
 
 ## Próximo trabajo requerido
 
-1. Crear endpoints administrativos autenticados para registrar y corregir las revisiones.
-2. Exigir claim administrativo, allowlist, correo verificado, rate limiting y auditoría atómica.
-3. Añadir historial inmutable de revisión con actor, fecha, valores anteriores/nuevos y motivo no sensible.
-4. Definir evidencia de controles (fotos/medidas) y política de retención con almacenamiento privado; hoy las fotos permanecen locales.
-5. Añadir pruebas de autorización, concurrencia, revocación y aislamiento por cohorte.
-6. Diseñar eventos de entrenamientos/pasos verificables desde backend antes de activar premios.
+1. Probar el endpoint y panel de revisión en staging con una cuenta administrativa real; la ruta requiere `ADMIN_LIMITER`.
+2. Definir evidencia de controles (fotos/medidas) y política de retención con almacenamiento privado; hoy las fotos permanecen locales.
+3. Añadir pruebas end-to-end de concurrencia, revocación y aislamiento por cohorte.
+4. Diseñar eventos de entrenamientos/pasos verificables desde backend antes de activar premios.
 
 No escribir estos campos desde el frontend ni exponer documentos privados en el leaderboard.
