@@ -95,7 +95,7 @@ const boot = createProtectedBoot({
   },
   authorizeEdition: async () => {
     const result = await client.authorizeEdition();
-    return { authorized: result.ok === true, access: result.access, editionId: result.editionId };
+    return { authorized: result.ok === true, access: result.access, editionId: result.editionId, groupId: result.groupId };
   },
   async mountApp(context) {
     const module = await import("./legacy-app.js");
