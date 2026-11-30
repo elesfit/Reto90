@@ -14,6 +14,7 @@ function fieldsOf(document) {
     if (Object.hasOwn(value, "stringValue")) out[key] = value.stringValue;
     else if (Object.hasOwn(value, "booleanValue")) out[key] = value.booleanValue;
     else if (Object.hasOwn(value, "integerValue")) out[key] = Number(value.integerValue);
+    else if (Object.hasOwn(value, "doubleValue")) out[key] = value.doubleValue;
     else if (Object.hasOwn(value, "timestampValue")) out[key] = value.timestampValue;
   }
   return out;
@@ -146,4 +147,73 @@ export async function listAdminAudit(env, idToken, { pageSize = 50, pageToken = 
       createdAt: event.createdAt,
     }));
   return { ok: true, events, nextPageToken: page.nextPageToken || null };
+}
+
+
+const REVIEW_PATH = "editions/" + EDITION_ID + "/rankingReviews";
+function validReviewReason(value) {
+  if (typeof value !== "string") throw new Error("A review reason is required");
+  const reason = value.trim();
+  if (reason.length < 3 || reason.length > 120 || /[\\u0000-\\u001f]/.test(reason) ||
+      /[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i.test(reason) ||
+      /\\+?\\d[\\d\\s().-]{7,}\\d/.test(reason)) throw new Error("Invalid review reason");
+  return reason;
+}
+function validReviewNumber(value, min, max) {
+  return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
+}
+
+/**
+ * Trainer-only review write. Resolves a username server-side, verifies active
+ * participant + approved ELESFIT_90 enrollment, and commits review + audit
+ * atomically. No client-supplied UID or arbitrary Firestore path is accepted.
+ */
+export async function saveAdminRankingReview(env, idToken, input, { dependencies = defaults } = {}) {
+  const deps = dependencies;
+  const actorUid = await requireAdmin(env, idToken, deps);
+  if (!actorUid) return { ok: false, status: 403 };
+  const username = normalizeUsername(input?.username);
+  const score = input?.score, strengthScore = input?.strengthScore, completedControls = input?.completedControls;
+  if (!validReviewNumber(score, 0, 100) || !validReviewNumber(strengthScore, 0, 100) ||
+      !Number.isInteger(completedControls) || completedControls < 0 || completedControls > 4) {
+    throw new Error("Invalid trainer review values");
+  }
+  const reason = validReviewReason(input?.reason);
+  const usernameIndex = fieldsOf(await deps.getPrivateDocument(env, "usernames/" + username));
+  const uid = usernameIndex.uid;
+  if (typeof uid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return { ok: false, status: 404 };
+  const [participantDocument, enrollmentDocument] = await Promise.all([
+    deps.getPrivateDocument(env, "participants/" + uid),
+    deps.getPrivateDocument(env, "enrollments/" + EDITION_ID + "_" + uid),
+  ]);
+  const participant = fieldsOf(participantDocument), enrollment = fieldsOf(enrollmentDocument);
+  if (!participantDocument || participant.accountStatus !== "active" ||
+      enrollment.uid !== uid || enrollment.editionId !== EDITION_ID || enrollment.status !== "approved") {
+    return { ok: false, status: 404 };
+  }
+  const reviewPath = REVIEW_PATH + "/" + uid;
+  const previous = await deps.getPrivateDocument(env, reviewPath);
+  const old = fieldsOf(previous);
+  const now = new Date();
+  const reviewFields = deps.firestoreFields({
+    score, strengthScore, completedControls, reviewedAt: now, reviewedBy: actorUid,
+    reviewReason: reason,
+  });
+  const auditId = crypto.randomUUID();
+  const auditFields = deps.firestoreFields({
+    actorUid, action: "ranking.review.saved", targetUid: uid, targetUsername: username,
+    editionId: EDITION_ID, previousScore: validReviewNumber(old.score, 0, 100) ? old.score : 0,
+    score, previousStrengthScore: validReviewNumber(old.strengthScore, 0, 100) ? old.strengthScore : 0,
+    strengthScore, previousCompletedControls: Number.isInteger(old.completedControls) ? old.completedControls : 0,
+    completedControls, reason, createdAt: now,
+  });
+  const writes = previous?.updateTime
+    ? [{ mode: "update", path: reviewPath, updateTime: previous.updateTime, fields: reviewFields },
+       { mode: "create", path: "adminAudit/" + auditId, fields: auditFields }]
+    : [{ mode: "create", path: reviewPath, fields: reviewFields },
+       { mode: "create", path: "adminAudit/" + auditId, fields: auditFields }];
+  const committed = await deps.commitPrivateWrites(env, writes);
+  return committed.committed
+    ? { ok: true, username, score, strengthScore, completedControls, reviewedAt: now.toISOString() }
+    : { ok: false, status: 409 };
 }
