@@ -170,7 +170,10 @@ test("admin audit listing returns only sanitized administrative event fields", a
     }),
   });
   assert.equal(result.events.length, 2);
-  assert.equal(result.events[0].action, "account.suspended");
+  assert.equal(result.events[0].action, "ranking.review.saved");
+  assert.equal(result.events[0].score, 82.5);
+  assert.equal(result.events[0].previousScore, 70);
+  assert.equal(result.events[0].completedControls, 4);
   assert.equal(result.events[1].groupId, "ene27");
   assert.equal(JSON.stringify(result).includes("private@example.com"), false);
   assert.equal(result.nextPageToken, "next");
