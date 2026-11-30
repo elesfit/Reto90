@@ -84,3 +84,19 @@ test("authorization for a different edition never mounts the map", async () => {
   assert.equal(h.boot.getState().mounted, false);
   assert.equal(h.calls.some(x => Array.isArray(x) && x[0] === "mount"), false);
 });
+
+
+test("same authenticated user token refresh revalidates without remounting the map", async () => {
+  const h = setup();
+  h.boot.start();
+  h.emit(h.auth.currentUser);
+  await new Promise(resolve => setImmediate(resolve));
+  const mountsBefore = h.calls.filter(x => Array.isArray(x) && x[0] === "mount").length;
+  h.emit(h.auth.currentUser);
+  await new Promise(resolve => setImmediate(resolve));
+  const mountsAfter = h.calls.filter(x => Array.isArray(x) && x[0] === "mount").length;
+  assert.equal(mountsBefore, 1);
+  assert.equal(mountsAfter, 1);
+  assert.equal(h.calls.includes("unmount"), false);
+  assert.equal(h.boot.getState().mounted, true);
+});
