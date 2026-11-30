@@ -40,15 +40,16 @@ export function createAuthClient({
     const headers = { "Content-Type": "application/json" };
     if (token) headers.Authorization = `Bearer ${token}`;
     const response = await fetchImpl(`${base}${path}`, {
-      method: "POST",
-      mode: "cors",
-      credentials: "omit",
-      cache: "no-store",
-      redirect: "error",
-      headers,
-      body: JSON.stringify(body),
+      method: "POST", mode: "cors", credentials: "omit", cache: "no-store",
+      redirect: "error", headers, body: JSON.stringify(body),
     });
     return parseResponse(response);
+  }
+
+  async function currentIdToken() {
+    const user = firebaseAuth?.currentUser;
+    if (!user || typeof user.getIdToken !== "function") throw new Error("Necesitás iniciar sesión.");
+    return user.getIdToken();
   }
 
   return Object.freeze({
@@ -94,6 +95,27 @@ export function createAuthClient({
         return { ok: false, access: "read-only", editionId: result.editionId };
       }
       return { ok: true, access: result.access, editionId: result.editionId };
+    },
+
+    async setRankingConsent({ consent, displayName } = {}) {
+      if (typeof consent !== "boolean") throw new Error("Consentimiento inválido.");
+      const token = await currentIdToken();
+      return post("/v1/ranking/consent", { consent, displayName }, token);
+    },
+
+    async syncRankingProgress(progress) {
+      if (!progress || typeof progress !== "object" || Array.isArray(progress)) {
+        throw new Error("Progreso inválido.");
+      }
+      const token = await currentIdToken();
+      return post("/v1/ranking/progress", progress, token);
+    },
+
+    async getRankingLeaderboard() {
+      const response = await fetchImpl(`${base}/v1/ranking/leaderboard`, {
+        method: "GET", mode: "cors", credentials: "omit", cache: "no-store", redirect: "error",
+      });
+      return parseResponse(response);
     },
 
     async signOut(signOutFunction) {
