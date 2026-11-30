@@ -26,7 +26,7 @@ Antes de activar las rutas, el Worker necesita cuatro Rate Limiting bindings ind
 - `REGISTER_LIMITER`
 - `LOGIN_LIMITER`
 - `RECOVERY_LIMITER`
-- `RANKING_LIMITER` (para escrituras de consentimiento/progreso)
+- `RANKING_LIMITER` (para lecturas del estado/leaderboard y escrituras de consentimiento/progreso)
 
 Cada binding debe tener un namespace ID numérico, único para su función y distinto de los demás. La API de Cloudflare permite ventanas de 10 o 60 segundos y sus contadores son aproximados por ubicación; por eso son una capa de mitigación de abuso, no un límite global estricto. La implementación consume un contador por IP y otro por identificador de cuenta para cada solicitud.
 
@@ -62,7 +62,7 @@ limit = 60
 period = 60
 ```
 
-Para `RANKING_LIMITER`, usar inicialmente 60 escrituras por minuto por IP y ajustar según tráfico. Los umbrales son una configuración inicial conservadora que debe observarse y ajustarse con tráfico real. Cloudflare documenta que los límites son aproximados y se aplican por ubicación.
+Para `RANKING_LIMITER`, usar inicialmente 60 solicitudes por minuto por IP para lecturas y escrituras del ranking, y ajustar según tráfico. Los umbrales son una configuración inicial conservadora que debe observarse y ajustarse con tráfico real. Cloudflare documenta que los límites son aproximados y se aplican por ubicación.
 
 ## Secretos y variables del Worker
 
@@ -99,4 +99,4 @@ No existe aún un procedimiento de emisión de claims administrativos. No asigna
 
 ## Condición de seguridad actual
 
-Si falta cualquiera de los bindings de rate limit, o el binding falla, registro/login/recuperación responden 503 y no continúan. Si un límite configurado rechaza la solicitud, la API responde 429. Si faltan los secretos o la cuenta de servicio, las operaciones internas fallan cerradas. El Worker desplegado no cambia por commits en esta rama mientras no se configure una integración de despliegue.
+Si falta cualquiera de los bindings de rate limit, o el binding falla, registro/login/recuperación y lecturas/escrituras del ranking responden 503 y no continúan. Si un límite configurado rechaza la solicitud, la API responde 429. Si faltan los secretos o la cuenta de servicio, las operaciones internas fallan cerradas. El Worker desplegado no cambia por commits en esta rama mientras no se configure una integración de despliegue.
