@@ -23,7 +23,7 @@ La rama incluye API administrativa protegida para listar, aprobar y rechazar ins
 
 La PWA no puede mantener sensores activos cuando Android suspende la página. El contenedor Android Capacitor incluye el plugin `StepCounter` y un servicio foreground que usa `Sensor.TYPE_STEP_COUNTER`, persiste el total diario y muestra una notificación visible.
 
-La integración del mapa utiliza el plugin nativo cuando está disponible y conserva el contador por movimiento como alternativa para navegador. El contador nativo solo registra el día actual; los días anteriores se cargan manualmente. El total nativo se particiona por UID autenticado + edición para impedir que dos cuentas compartan los pasos guardados en el mismo teléfono.
+La integración del mapa utiliza el plugin nativo cuando está disponible y conserva el contador por movimiento como alternativa para navegador. El contador nativo solo registra el día actual; los días anteriores se cargan manualmente. El total nativo se particiona por UID autenticado + edición para impedir que dos cuentas compartan los pasos guardados en el mismo teléfono. El servicio conserva la última lectura acumulada del sensor al cambiar de fecha y suma el delta al nuevo día; así no descarta los primeros pasos registrados después de medianoche. Si el dispositivo se reinicia y el sensor vuelve a cero, el servicio detecta el reinicio y establece una nueva referencia.
 
 El mapa refresca el contador cada 15 segundos y solo persiste/sincroniza cuando cambia el total, para evitar escrituras repetidas. El servicio nativo puede continuar contando con la pantalla apagada y la app minimizada; debe probarse en teléfonos Android reales, porque el comportamiento también depende del fabricante y de sus políticas de batería.
 
