@@ -54,6 +54,15 @@ public class StepCounterService extends Service implements SensorEventListener {
     return meta.edit().remove(META_NAMESPACE).commit();
   }
 
+  // Clear stale session state when Android cannot safely resume the sensor service.
+  private void clearStoredSession() {
+    SharedPreferences meta = getSharedPreferences(META_PREFS, MODE_PRIVATE);
+    String namespace = meta.getString(META_NAMESPACE, null);
+    if (namespace == null) return;
+    getSharedPreferences(namespace, MODE_PRIVATE).edit().putBoolean("running", false).apply();
+    meta.edit().remove(META_NAMESPACE).commit();
+  }
+
   @Override public void onCreate() {
     super.onCreate();
     sensorManager = (SensorManager)getSystemService(Context.SENSOR_SERVICE);
@@ -73,23 +82,27 @@ public class StepCounterService extends Service implements SensorEventListener {
       }
       SharedPreferences previous = getSharedPreferences(namespace, MODE_PRIVATE);
       if (!previous.getBoolean("running", false)) {
+        clearStoredSession();
         stopSelf();
         return START_NOT_STICKY;
       }
     } else {
       if (!intent.hasExtra(EXTRA_UID) || !intent.hasExtra(EXTRA_EDITION_ID)) {
+        clearStoredSession();
         stopSelf();
         return START_NOT_STICKY;
       }
       try {
         namespace = preferencesName(intent.getStringExtra(EXTRA_UID), intent.getStringExtra(EXTRA_EDITION_ID));
       } catch (IllegalArgumentException invalid) {
+        clearStoredSession();
         stopSelf();
         return START_NOT_STICKY;
       }
     }
 
     if (namespace == null || sensor == null) {
+      clearStoredSession();
       stopSelf();
       return START_NOT_STICKY;
     }
