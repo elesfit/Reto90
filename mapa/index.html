@@ -699,15 +699,22 @@ addEventListener("popstate", () => closeSheet(true));
 $("#path").addEventListener("click", e => { const n = e.target.closest("[data-w]"); if (n) openWeek(+n.dataset.w); });
 $("#go-week").onclick = () => go("semana");
 
-let pedometer=null, stepLast=0, stepCount=0, stepIndex=0, stepAbove=false;
+let pedometer=null, stepLast=0, stepCount=0, stepIndex=0, stepAbove=false, stepWakeLock=null;
+async function keepStepScreenOn(){
+  if(!("wakeLock" in navigator))return;
+  try{if(stepWakeLock)await stepWakeLock.release();stepWakeLock=await navigator.wakeLock.request("screen");stepWakeLock.addEventListener("release",()=>{stepWakeLock=null;});}catch(e){stepWakeLock=null;}
+}
 async function startPedometer(i){
   if(!window.DeviceMotionEvent){toast("Este navegador no ofrece sensor de movimiento");return;}
   try{if(typeof DeviceMotionEvent.requestPermission==="function"){const p=await DeviceMotionEvent.requestPermission();if(p!=="granted"){toast("Necesitás permitir el sensor de movimiento");return;}}}catch(e){toast("No se pudo activar el sensor");return;}
   stopPedometer();stepIndex=i;stepCount=+(W(openW).p[i]||0);stepLast=0;stepAbove=false;
+  await keepStepScreenOn();
   pedometer=e=>{const a=e.accelerationIncludingGravity;if(!a)return;const mag=Math.sqrt((a.x||0)**2+(a.y||0)**2+(a.z||0)**2);const now=Date.now();if(mag>12.1&&!stepAbove&&now-stepLast>280){stepCount++;stepLast=now;W(openW).p[i]=stepCount;save();const live=$("#step-live"),inp=$('[data-steps="'+i+'"]');if(live)live.textContent=nf(stepCount);if(inp)inp.value=stepCount;stepAbove=true;}if(mag<10.5)stepAbove=false;};
-  window.addEventListener("devicemotion",pedometer,{passive:true});toast("Contador activo. Dejá la app abierta mientras caminás.");
+  window.addEventListener("devicemotion",pedometer,{passive:true});
+  toast(stepWakeLock?"Contador activo. Mantengo la pantalla encendida.":"Contador activo. Dejá la app abierta y la pantalla encendida.");
 }
-function stopPedometer(){if(pedometer)window.removeEventListener("devicemotion",pedometer);pedometer=null;}
+function stopPedometer(){if(pedometer)window.removeEventListener("devicemotion",pedometer);pedometer=null;if(stepWakeLock){stepWakeLock.release().catch(()=>{});stepWakeLock=null;}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&pedometer)keepStepScreenOn();});
 function renderRanking(){const el=$("#v-ranking");if(!el)return;const note=el.querySelector(".rank-empty");if(note)note.dataset.status="pending";}
 async function sendWeek(n){
   const w = W(n), sl = slots(n), done = sl.filter((s,i)=>!s.opt && w.s[i]).length, base = sl.filter(s=>!s.opt).length;
