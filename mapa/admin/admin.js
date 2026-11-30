@@ -142,7 +142,7 @@ async function load(reset = true) {
   } catch (error) {
     status(error.message, "error");
     if (error.status === 401 || error.status === 403) {
-      $("#dashboard").hidden = true; $("#login").hidden = false;
+      $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = true; $("#login").hidden = false;
       loginStatus(error.message, "error");
       try { await signOut(auth); } catch {}
     }
@@ -186,7 +186,7 @@ $("#account-form").addEventListener("submit", async (event) => {
   } catch (error) { $("#account-status").textContent = error.message; }
   finally { buttons.forEach(button => button.disabled = false); }
 });
-$("#logout").addEventListener("click", async () => { await signOut(auth); $("#dashboard").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
+$("#logout").addEventListener("click", async () => { await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
 try {
   await setPersistence(auth, browserLocalPersistence);
   if (auth.currentUser) await showDashboard();
