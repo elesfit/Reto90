@@ -21,11 +21,12 @@ El ID de edición está fijado en servidor como `ELESFIT_90`; no se acepta desde
 
 ## Configuración requerida en Cloudflare
 
-Antes de activar las rutas, el Worker necesita cuatro Rate Limiting bindings independientes:
+Antes de activar las rutas, el Worker necesita cinco Rate Limiting bindings independientes:
 
 - `REGISTER_LIMITER`
 - `LOGIN_LIMITER`
 - `RECOVERY_LIMITER`
+- `EDITION_LIMITER` (para autorización de acceso a la edición)
 - `RANKING_LIMITER` (para lecturas del estado/leaderboard y escrituras de consentimiento/progreso)
 
 Cada binding debe tener un namespace ID numérico, único para su función y distinto de los demás. La API de Cloudflare permite ventanas de 10 o 60 segundos y sus contadores son aproximados por ubicación; por eso son una capa de mitigación de abuso, no un límite global estricto. La implementación consume un contador por IP y otro por identificador de cuenta para cada solicitud.
@@ -52,6 +53,13 @@ name = "RECOVERY_LIMITER"
 namespace_id = "<NAMESPACE_ID_RECUPERACION>"
 [ratelimits.simple]
 limit = 4
+period = 60
+
+[[ratelimits]]
+name = "EDITION_LIMITER"
+namespace_id = "<NAMESPACE_ID_EDICION>"
+[ratelimits.simple]
+limit = 60
 period = 60
 
 [[ratelimits]]
@@ -99,4 +107,4 @@ No existe aún un procedimiento de emisión de claims administrativos. No asigna
 
 ## Condición de seguridad actual
 
-Si falta cualquiera de los bindings de rate limit, o el binding falla, registro/login/recuperación y lecturas/escrituras del ranking responden 503 y no continúan. Si un límite configurado rechaza la solicitud, la API responde 429. Si faltan los secretos o la cuenta de servicio, las operaciones internas fallan cerradas. El Worker desplegado no cambia por commits en esta rama mientras no se configure una integración de despliegue.
+Si falta cualquiera de los bindings de rate limit, o el binding falla, registro/login/recuperación, autorización de edición y lecturas/escrituras del ranking responden 503 y no continúan. Si un límite configurado rechaza la solicitud, la API responde 429. Si faltan los secretos o la cuenta de servicio, las operaciones internas fallan cerradas. El Worker desplegado no cambia por commits en esta rama mientras no se configure una integración de despliegue.
