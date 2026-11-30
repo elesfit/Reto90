@@ -89,9 +89,12 @@ export async function updateRankingProgress(env, idToken, input, { dependencies 
   // server document; otherwise they remain zero and cannot qualify the user.
   const submitted = validateProgressInput(input);
   const review = fieldsOf(await deps.getPrivateDocument(env, `${REVIEW_PATH}/${access.uid}`));
-  const reviewScore = typeof review.score === "number" ? review.score : 0;
-  const reviewedControls = Number.isInteger(review.completedControls)
-    ? Math.max(0, Math.min(4, review.completedControls)) : 0;
+  const reviewScore = typeof review.score === "number" &&
+    Number.isFinite(review.score) && review.score >= 0 && review.score <= 100
+    ? review.score : 0;
+  const reviewedControls = Number.isInteger(review.completedControls) &&
+    review.completedControls >= 0 && review.completedControls <= 4
+    ? review.completedControls : 0;
   const reviewedStrength = typeof review.strengthScore === "number" &&
     Number.isFinite(review.strengthScore) && review.strengthScore >= 0 && review.strengthScore <= 100
     ? review.strengthScore : 0;
