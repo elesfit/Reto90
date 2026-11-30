@@ -11,7 +11,7 @@ La interfaz del mapa ya incluye:
 - Consulta de leaderboard, sin exponer UID, correo ni datos privados.
 - Verificación en servidor del estado de cuenta, consentimiento, inscripción aprobada y ciclo de vida de la edición antes de mostrar una entrada.
 
-El snapshot calcula las 38 sesiones obligatorias del calendario real, excluye el día C opcional, las pruebas finales y las sesiones futuras. Cuenta los días que alcanzaron la meta de pasos y los cuatro controles. El score de fuerza es provisional: compara los cinco tests con el control inicial y limita cada mejora al 100%.
+El snapshot del cliente calcula las 38 sesiones obligatorias del calendario real, excluye el día C opcional, las pruebas finales y las sesiones futuras. Cuenta los días que alcanzaron la meta de pasos. El cliente puede calcular un valor orientativo de fuerza y controles para la interfaz, pero el backend ignora esos dos valores al puntuar: solo acepta `strengthScore` y `completedControls` desde el documento privado de revisión del entrenador. Si faltan o son inválidos, valen cero.
 
 **El ranking que existe hoy es una vista técnica, no una clasificación oficial.** La inscripción aprobada recibe `groupId` desde el servidor (`ene27` o `abr27`); la autorización devuelve esa cohorte, el cliente no puede cambiarla y el leaderboard devuelve únicamente el grupo del usuario autenticado. No deben usarse los puestos para premios hasta completar la revisión del entrenador para el 40% de medidas/fotos y una fase antifraude que derive más métricas de eventos verificables en servidor.
 
