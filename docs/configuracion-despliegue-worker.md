@@ -53,6 +53,13 @@ namespace_id = "<NAMESPACE_ID_RECUPERACION>"
 [ratelimits.simple]
 limit = 4
 period = 60
+
+[[ratelimits]]
+name = "RANKING_LIMITER"
+namespace_id = "<NAMESPACE_ID_RANKING>"
+[ratelimits.simple]
+limit = 60
+period = 60
 ```
 
 Para `RANKING_LIMITER`, usar inicialmente 60 escrituras por minuto por IP y ajustar según tráfico. Los umbrales son una configuración inicial conservadora que debe observarse y ajustarse con tráfico real. Cloudflare documenta que los límites son aproximados y se aplican por ubicación.
