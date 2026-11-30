@@ -347,3 +347,32 @@ test("trainer review reports a conflict when another write changes the review or
   assert.equal(writes.length, 3);
   assert.deepEqual(result, { ok: false, status: 409 });
 });
+
+
+test("admin API rejects non-allowlisted UID, unverified email and inactive administrator profile", async () => {
+  const cases = [
+    ["UID outside the exact allowlist", deps({
+      verifyFirebaseIdToken: async () => ({ ok: true, uid: "other-admin", emailVerified: true }),
+    })],
+    ["unverified administrator email", deps({
+      verifyFirebaseIdToken: async () => ({ ok: true, uid: "admin-uid", emailVerified: false }),
+    })],
+    ["suspended administrator profile", deps({
+      getPrivateDocument: async (_env, path) => path === "participants/admin-uid"
+        ? doc({ accountStatus: "suspended" })
+        : doc({ accountStatus: "active", usernameLower: "test.user" }),
+    })],
+  ];
+  for (const [label, dependencies] of cases) {
+    let commits = 0;
+    const guarded = {
+      ...dependencies,
+      commitPrivateWrites: async () => { commits++; return { committed: true }; },
+    };
+    const result = await approveAdminEnrollment(
+      env, "id-token", "ELESFIT_90_uid-1", "ene27", { dependencies: guarded },
+    );
+    assert.deepEqual(result, { ok: false, status: 403 }, label);
+    assert.equal(commits, 0, label);
+  }
+});
