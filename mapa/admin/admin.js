@@ -106,7 +106,7 @@ async function loadAudit(reset = true) {
       const card = make("article", "item");
       card.append(make("h3", "", event.action || "Evento administrativo"));
       card.append(make("small", "", event.createdAt ? new Date(event.createdAt).toLocaleString("es-AR") : "Fecha no disponible"));
-      const detail = [event.targetUsername, event.fromStatus && event.toStatus ? event.fromStatus + " → " + event.toStatus : "", event.groupId, event.reason].filter(Boolean).join(" · ");
+      const reviewChange = event.score !== null && event.score !== undefined ? `Medidas ${event.previousScore ?? "—"} → ${event.score} · Fuerza ${event.previousStrengthScore ?? "—"} → ${event.strengthScore} · Controles ${event.previousCompletedControls ?? "—"} → ${event.completedControls}` : "";\n      const detail = [event.targetUsername, event.fromStatus && event.toStatus ? event.fromStatus + " → " + event.toStatus : "", event.groupId, reviewChange, event.reason].filter(Boolean).join(" · ");
       card.append(make("p", "", detail || "Sin detalles adicionales"));
       $("#audit-items").append(card);
     }
