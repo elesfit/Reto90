@@ -51,7 +51,12 @@ public class StepCounterService extends Service implements SensorEventListener {
     if (context == null || namespace == null) return false;
     SharedPreferences meta = context.getSharedPreferences(META_PREFS, Context.MODE_PRIVATE);
     if (!namespace.equals(meta.getString(META_NAMESPACE, null))) return false;
-    return meta.edit().remove(META_NAMESPACE).commit();
+    if (!meta.edit().remove(META_NAMESPACE).commit()) return false;
+    // Persist the stopped state before returning to the logout caller; getToday()
+    // must not briefly report an active counter after the restart marker is gone.
+    context.getSharedPreferences(namespace, Context.MODE_PRIVATE)
+      .edit().putBoolean("running", false).commit();
+    return true;
   }
 
   // Clear stale session state when Android cannot safely resume the sensor service.
@@ -59,7 +64,7 @@ public class StepCounterService extends Service implements SensorEventListener {
     SharedPreferences meta = getSharedPreferences(META_PREFS, MODE_PRIVATE);
     String namespace = meta.getString(META_NAMESPACE, null);
     if (namespace == null) return;
-    getSharedPreferences(namespace, MODE_PRIVATE).edit().putBoolean("running", false).apply();
+    getSharedPreferences(namespace, MODE_PRIVATE).edit().putBoolean("running", false).commit();
     meta.edit().remove(META_NAMESPACE).commit();
   }
 
