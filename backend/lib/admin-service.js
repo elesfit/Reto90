@@ -9,7 +9,7 @@ import {
 
 const EDITION_ID = "ELESFIT_90";
 const REVIEW_PATH = `editions/${EDITION_ID}/rankingReviews`;
-const defaults = { verifyFirebaseIdToken, getFirebaseAdminClaim, getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields };
+const defaults = { verifyFirebaseIdToken, getFirebaseAdminClaim, getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields, now: () => new Date() };
 function fieldsOf(document) {
   const out = {};
   for (const [key, value] of Object.entries(document?.fields || {})) {
@@ -206,7 +206,7 @@ export async function saveAdminRankingReview(env, idToken, input, { dependencies
   ]);
   const old = fieldsOf(previous);
   const currentProgress = fieldsOf(progressDocument);
-  const now = new Date();
+  const now = deps.now();
   const reviewFields = deps.firestoreFields({
     score, strengthScore, completedControls, reviewedAt: now, reviewedBy: actorUid,
     reviewReason: reason,
