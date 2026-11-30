@@ -141,7 +141,7 @@ test("leaderboard remains available for a finished edition but not an upcoming o
     },
     listPrivateDocuments: async () => {
       listCalls++;
-      return { documents: [doc({ uid: "uid-1", displayName: "Atleta Uno", total: 88, eligible: true })] };
+      return { documents: [doc({ uid: "uid-1", groupId: "ene27", displayName: "Atleta Uno", total: 88, eligible: true })] };
     },
   };
   const finished = await getRankingLeaderboard({}, "token", { dependencies });
