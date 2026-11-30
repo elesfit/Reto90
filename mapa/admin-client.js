@@ -38,5 +38,16 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch }
     reject(enrollmentId, reason) {
       return request("/admin/enrollments/reject", "POST", { enrollmentId, reason });
     },
+    listAudit({ pageToken = "" } = {}) {
+      const query = new URLSearchParams({ pageSize: "50" });
+      if (pageToken) query.set("pageToken", pageToken);
+      return request(`/admin/audit?${query}`);
+    },
+    suspend(username, reason) {
+      return request("/admin/accounts/suspend", "POST", { username, reason });
+    },
+    activate(username, reason) {
+      return request("/admin/accounts/activate", "POST", { username, reason });
+    },
   });
 }
