@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import {
-  getAuth, setPersistence, browserLocalPersistence, signOut,
+  getAuth, setPersistence, browserLocalPersistence, signInWithCustomToken, signOut,
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { firebaseConfig } from "../firebase-config.js";
 import { createAuthClient } from "../auth-client.js";
@@ -8,7 +8,7 @@ import { createAdminClient } from "../admin-client.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const authClient = createAuthClient({ firebaseAuth: auth });
+const authClient = createAuthClient({ firebaseAuth: auth, signInWithCustomToken });
 const admin = createAdminClient({ firebaseAuth: auth });
 const $ = (selector) => document.querySelector(selector);
 let nextPageToken = "";
