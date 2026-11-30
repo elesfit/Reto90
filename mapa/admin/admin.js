@@ -104,6 +104,8 @@ async function load(reset = true) {
     status(error.message, "error");
     if (error.status === 401 || error.status === 403) {
       $("#dashboard").hidden = true; $("#login").hidden = false;
+      loginStatus(error.message, "error");
+      try { await signOut(auth); } catch {}
     }
   } finally {
     loading = false; $("#refresh").disabled = $("#more").disabled = false;
