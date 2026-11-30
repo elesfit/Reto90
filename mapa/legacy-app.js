@@ -385,8 +385,16 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient }
   async function renderRanking(){
     const root=$("#v-ranking");if(!root)return;
     const status=$("#rank-consent-status"),name=$("#rank-display-name"),list=$("#rank-list"),podium=$("#rank-podium");
-    if(name&&!name.value)name.value=S.rankingDisplayName||S.name||"";
+    try{
+      const consentState=await rankingClient.getRankingConsent();
+      S.rankingConsent=consentState.consent===true;
+      S.rankingDisplayName=consentState.displayName||"";
+    }catch{}
+    if(name)name.value=S.rankingDisplayName||name.value||S.name||"";
     if(status)status.textContent=S.rankingConsent?"Tu participación está activada. Podés retirarla cuando quieras.":"La participación es voluntaria. Tu nombre público y puntaje solo se muestran si aceptás.";
+    const consentOn=$("#rank-consent-on"),consentOff=$("#rank-consent-off");
+    if(consentOn)consentOn.textContent=S.rankingConsent?"Actualizar nombre público":"Quiero participar";
+    if(consentOff)consentOff.hidden=!S.rankingConsent;
     if(!root.dataset.rankingBound){
       root.dataset.rankingBound="1";
       $("#rank-consent-on")?.addEventListener("click",async()=>{
@@ -419,6 +427,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient }
     if(list)list.innerHTML='<div class="pcard rank-empty"><b>ACTUALIZANDO CLASIFICACIÓN…</b></div>';
     try{
       const data=await rankingClient.getRankingLeaderboard(),rows=Array.isArray(data.entries)?data.entries:[];
+      const updated=$("#rank-updated");
+      if(updated)updated.textContent=data.updatedAt?"ACTUALIZADO "+new Date(data.updatedAt).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"}):"CLASIFICACIÓN DE LA EDICIÓN";
       if(podium){
         const top=[{rank:2,item:rows.find(x=>x.rank===2),label:"SEGUNDO"},{rank:1,item:rows.find(x=>x.rank===1),label:"PRIMERO"},{rank:3,item:rows.find(x=>x.rank===3),label:"TERCERO"}];
         podium.innerHTML=top.map(x=>'<div class="'+(x.rank===1?'first':'')+'"><span>0'+x.rank+'</span><b>'+(x.item?esc(x.item.displayName):'—')+'</b><small>'+x.label+'</small></div>').join('');
