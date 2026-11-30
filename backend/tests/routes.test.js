@@ -175,3 +175,15 @@ test("admin enrollment list requires an authenticated token and limiter", async 
   }), { ADMIN_LIMITER: { limit: async () => ({ success: true }) } });
   assert.equal(missingToken.status, 401);
 });
+
+test("admin account and audit routes require the dedicated limiter", async () => {
+  const token = "a".repeat(120);
+  const suspend = await handleApiRequest(post("/admin/accounts/suspend", {
+    username: "athlete", reason: "Solicitud de revisión",
+  }, { Authorization: "Bearer " + token }), {});
+  const audit = await handleApiRequest(new Request("https://api.elesfit.com.ar/admin/audit", {
+    method: "GET", headers: { Origin: origin, Authorization: "Bearer " + token },
+  }), {});
+  assert.equal(suspend.status, 503);
+  assert.equal(audit.status, 503);
+});
