@@ -43,5 +43,7 @@ test("native Android plugin isolates reads and logout from other participant nam
   assert.match(plugin, /StepCounterService\.clearActiveNamespace\(getContext\(\), requestedNamespace\)/);
   assert.match(service, /registered = sensorManager\.registerListener\(this, sensor, SensorManager\.SENSOR_DELAY_NORMAL\)/);
   assert.match(service, /if \(!registered\)/);
+  assert.match(service, /stopSelf\(startId\)/);
+  assert.doesNotMatch(service, /stopSelf\(\);/);
   assert.match(service, /getSharedPreferences\(namespace, Context\.MODE_PRIVATE\)[\s\S]*?putBoolean\("running", false\)\.commit\(\)/);
 });
