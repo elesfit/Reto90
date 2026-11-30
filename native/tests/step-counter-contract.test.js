@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const service = await readFile(new URL("../plugin/android/com/elesfit/reto90/steps/StepCounterService.java", import.meta.url), "utf8");
+const plugin = await readFile(new URL("../plugin/android/com/elesfit/reto90/steps/StepCounterPlugin.java", import.meta.url), "utf8");
+
+test("sticky restart requires the previous authenticated namespace and running marker", () => {
+  assert.match(service, /if \(intent == null\)[\s\S]*?getString\(META_NAMESPACE, null\)/);
+  assert.match(service, /if \(!previous\.getBoolean\("running", false\)\)[\s\S]*?return START_NOT_STICKY;/);
+  assert.match(service, /return START_STICKY;/);
+});
+
+test("logout clears the restart marker synchronously before stopping the service", () => {
+  assert.match(service, /if \(!meta\.edit\(\)\.remove\(META_NAMESPACE\)\.commit\(\)\) return false;/);
+  assert.match(plugin, /stopped = StepCounterService\.clearActiveNamespace\(getContext\(\), requestedNamespace\);\s*if \(stopped\) getContext\(\)\.stopService/);
+  assert.match(service, /if \(activeNamespace != null\) clearActiveNamespace\(this, activeNamespace\);/);
+});
+
+test("a participant can only read or stop the currently active namespace", () => {
+  assert.match(plugin, /if \(!StepCounterService\.isActiveNamespace\(getContext\(\), name\)\)[\s\S]*?call\.reject/);
+  assert.match(plugin, /boolean activeSession = StepCounterService\.isActiveNamespace\(getContext\(\), requestedNamespace\);[\s\S]*?if \(activeSession\)/);
+});
+
+test("sensor registration failures never leave the service marked as running", () => {
+  assert.match(service, /registered = sensorManager\.registerListener\(this, sensor, SensorManager\.SENSOR_DELAY_NORMAL\);/);
+  assert.match(service, /if \(!registered\)[\s\S]*?clearActiveNamespace\(this, namespace\)[\s\S]*?stopSelf\(startId\);[\s\S]*?return START_NOT_STICKY;/);
+  assert.match(service, /sensorManager\.unregisterListener\(this\);\s*registered = sensorManager\.registerListener/);
+});
+
+test("step data is namespaced by both participant UID and edition", () => {
+  assert.match(service, /PREFS_PREFIX \+ editionId \+ "_" \+ uid/);
+  assert.match(service, /uid\.matches\("\[A-Za-z0-9_-\]\{1,128\}"\)/);
+  assert.match(service, /editionId\.matches\("\[A-Za-z0-9_-\]\{1,64\}"\)/);
+});
