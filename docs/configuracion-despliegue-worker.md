@@ -25,7 +25,8 @@ Antes de activar las rutas, el Worker necesita cuatro Rate Limiting bindings ind
 
 - `REGISTER_LIMITER`
 - `LOGIN_LIMITER`
-- `RECOVERY_LIMITER`\n- `RANKING_LIMITER` (para escrituras de consentimiento/progreso)
+- `RECOVERY_LIMITER`
+- `RANKING_LIMITER` (para escrituras de consentimiento/progreso)
 
 Cada binding debe tener un namespace ID numérico, único para su función y distinto de los demás. La API de Cloudflare permite ventanas de 10 o 60 segundos y sus contadores son aproximados por ubicación; por eso son una capa de mitigación de abuso, no un límite global estricto. La implementación consume un contador por IP y otro por identificador de cuenta para cada solicitud.
 
