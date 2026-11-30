@@ -28,11 +28,18 @@ const defaultDependencies = {
   createFirebaseCustomToken,
 };
 
+const PRODUCTION_FIREBASE_API_KEY = "AIzaSyDomvtDYTUvj4f6aowv85oWQHi9zkGjWBk";
 function requiredApiKey(env) {
-  if (typeof env.FIREBASE_WEB_API_KEY !== "string" || !env.FIREBASE_WEB_API_KEY) {
+  const mode = env?.ELESFIT_ENVIRONMENT || "production";
+  const projectId = env?.FIREBASE_PROJECT_ID || "elesfit-90";
+  const apiKey = env?.FIREBASE_WEB_API_KEY;
+  if (!["production", "staging"].includes(mode) ||
+      typeof apiKey !== "string" || !apiKey ||
+      (mode === "production" && projectId !== "elesfit-90") ||
+      (mode === "staging" && (!env?.FIREBASE_PROJECT_ID || projectId === "elesfit-90" || apiKey === PRODUCTION_FIREBASE_API_KEY))) {
     throw new Error("Authentication is not configured");
   }
-  return env.FIREBASE_WEB_API_KEY;
+  return apiKey;
 }
 
 /**
