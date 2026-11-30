@@ -15,3 +15,18 @@ test("map HTML has balanced script elements and loads the auth entry module", ()
   assert.equal(depth, 0, "all script elements must be closed");
   assert.equal(tags.filter(tag => /type="module"\s+src="auth-entry\.js"/i.test(tag)).length, 1);
 });
+
+
+const authEntry = await readFile(new URL("../auth-entry.js", import.meta.url), "utf8");
+const legacyApp = await readFile(new URL("../legacy-app.js", import.meta.url), "utf8");
+
+test("logout awaits native step service cleanup before signing out", () => {
+  assert.match(legacyApp, /async function stopPedometer\(stopNative=true\)/);
+  assert.match(legacyApp, /return async \(\) => \{\s*try \{ if \(typeof stopPedometer === "function"\) await stopPedometer\(\)/);
+  assert.match(authEntry, /await cleanupMountedApp\(\); await signOut\(auth\)/);
+});
+
+test("account switch awaits previous user's native cleanup before reloading", () => {
+  assert.match(authEntry, /if \(mountedUid && user\?\.uid !== mountedUid\)[\s\S]*?await cleanup\(\)[\s\S]*?location\.reload\(\)/);
+  assert.match(authEntry, /legacyCleanup = null;\s*mountedUid = null;/);
+});
