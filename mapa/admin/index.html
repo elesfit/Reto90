@@ -76,6 +76,21 @@ footer{color:#666;text-align:center;font-size:10px;margin-top:28px;letter-spacin
   </form>
   <div id="account-status" class="status" role="status"></div>
 </section>
+<section id="ranking-review" class="panel" hidden>
+  <div class="kicker">Revisión del entrenador</div><h1>Evaluación para ranking</h1>
+  <p>Registrá medidas/fotos, fuerza y controles después de revisar la evidencia del participante. Cada cambio queda auditado.</p>
+  <form id="ranking-review-form">
+    <label for="review-username">Usuario del participante</label><input id="review-username" name="username" minlength="3" maxlength="24" required>
+    <div class="item-grid">
+      <label>Puntuación medidas/fotos (0–100)<input id="review-score" type="number" min="0" max="100" step="0.1" required></label>
+      <label>Puntuación fuerza (0–100)<input id="review-strength" type="number" min="0" max="100" step="0.1" required></label>
+      <label>Controles completados (0–4)<input id="review-controls" type="number" min="0" max="4" step="1" required></label>
+      <label>Motivo de revisión<input id="review-reason" maxlength="120" minlength="3" required></label>
+    </div>
+    <div class="actions"><button id="review-submit" type="submit">Guardar revisión</button></div>
+  </form>
+  <div id="review-status" class="status" role="status"></div>
+</section>
 <section id="audit-panel" class="panel" hidden>
   <div class="topline"><div><div class="kicker">Registro append-only</div><strong>Auditoría administrativa</strong></div><button id="audit-refresh" class="secondary" type="button">Actualizar</button></div>
   <div id="audit-status" class="status" role="status"></div>
