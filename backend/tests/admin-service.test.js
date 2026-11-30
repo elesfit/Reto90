@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { approveAdminEnrollment, rejectAdminEnrollment, listAdminEnrollments } from "../lib/admin-service.js";
+import { approveAdminEnrollment, rejectAdminEnrollment, listAdminEnrollments, saveAdminRankingReview } from "../lib/admin-service.js";
 
 const env = { FIREBASE_WEB_API_KEY: "test", ADMIN_UID_ALLOWLIST: "admin-uid" };
 const adminIdentity = { ok: true, uid: "admin-uid", emailVerified: true };
 const doc = (fields, updateTime = "2026-11-30T12:00:00.000000Z") => ({
   updateTime, fields: Object.fromEntries(Object.entries(fields).map(([key, value]) => [
-    key, typeof value === "string" ? { stringValue: value } : { booleanValue: value },
+    key, typeof value === "string" ? { stringValue: value } : typeof value === "number" ? (Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value }) : { booleanValue: value },
   ])),
 });
 function deps(overrides = {}) {
@@ -197,5 +197,95 @@ test("administrator cannot suspend their own account", async () => {
     }) },
   );
   assert.deepEqual(result, { ok: false, status: 409 });
+  assert.equal(commits, 0);
+});
+
+
+test("trainer review requires verified administrator and allowlisted UID", async () => {
+  let commits = 0;
+  const result = await saveAdminRankingReview(env, "id-token", {
+    username: "test.user", score: 80, strengthScore: 75, completedControls: 4, reason: "Control mensual revisado",
+  }, { dependencies: deps({
+    getFirebaseAdminClaim: async () => false,
+    commitPrivateWrites: async () => { commits++; return { committed: true }; },
+  }) });
+  assert.deepEqual(result, { ok: false, status: 403 });
+  assert.equal(commits, 0);
+});
+
+test("trainer review verifies approved participant and atomically stores private review plus audit", async () => {
+  let writes;
+  const result = await saveAdminRankingReview(env, "id-token", {
+    username: "Test.User", score: 82.5, strengthScore: 76, completedControls: 4,
+    reason: "Fotos y controles verificados",
+  }, { dependencies: deps({
+    getPrivateDocument: async (_env, path) => {
+      if (path === "usernames/test.user") return doc({ uid: "uid-1" });
+      if (path === "participants/uid-1") return doc({ accountStatus: "active", usernameLower: "test.user" });
+      if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27" });
+      if (path === "editions/ELESFIT_90/rankingReviews/uid-1") return null;
+      return doc({ accountStatus: "active" });
+    },
+    commitPrivateWrites: async (_env, value) => { writes = value; return { committed: true }; },
+  }) });
+  assert.equal(result.ok, true);
+  assert.equal(result.score, 82.5);
+  assert.equal(writes.length, 2);
+  assert.equal(writes[0].mode, "create");
+  assert.equal(writes[0].path, "editions/ELESFIT_90/rankingReviews/uid-1");
+  assert.equal(writes[0].fields.score, 82.5);
+  assert.equal(writes[0].fields.strengthScore, 76);
+  assert.equal(writes[0].fields.completedControls, 4);
+  assert.equal(writes[1].mode, "create");
+  assert.equal(writes[1].fields.action, "ranking.review.saved");
+  assert.equal(writes[1].fields.actorUid, "admin-uid");
+  assert.equal(writes[1].fields.targetUid, "uid-1");
+});
+
+test("trainer review correction uses updateTime and writes audit in same commit", async () => {
+  let writes;
+  await saveAdminRankingReview(env, "id-token", {
+    username: "test.user", score: 90, strengthScore: 88, completedControls: 3, reason: "Corrección tras nueva evidencia",
+  }, { dependencies: deps({
+    getPrivateDocument: async (_env, path) => {
+      if (path === "usernames/test.user") return doc({ uid: "uid-1" });
+      if (path === "participants/uid-1") return doc({ accountStatus: "active" });
+      if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved" });
+      if (path === "editions/ELESFIT_90/rankingReviews/uid-1") return doc({ score: 82, strengthScore: 70, completedControls: 2 });
+      return doc({ accountStatus: "active" });
+    },
+    commitPrivateWrites: async (_env, value) => { writes = value; return { committed: true }; },
+  }) });
+  assert.equal(writes[0].mode, "update");
+  assert.equal(writes[0].updateTime, "2026-11-30T12:00:00.000000Z");
+  assert.equal(writes[1].fields.previousScore, 82);
+  assert.equal(writes[1].fields.score, 90);
+});
+
+test("trainer review rejects invalid ranges and non-sensitive reason requirements", async () => {
+  let commits = 0;
+  await assert.rejects(saveAdminRankingReview(env, "id-token", {
+    username: "test.user", score: 101, strengthScore: 50, completedControls: 4, reason: "Revisión correcta",
+  }, { dependencies: deps({ commitPrivateWrites: async () => { commits++; return { committed: true }; } }) }), /Invalid trainer review values/);
+  await assert.rejects(saveAdminRankingReview(env, "id-token", {
+    username: "test.user", score: 80, strengthScore: 50, completedControls: 4, reason: "a@b.com",
+  }, { dependencies: deps() }), /Invalid review reason/);
+  assert.equal(commits, 0);
+});
+
+test("trainer review refuses unapproved enrollments", async () => {
+  let commits = 0;
+  const result = await saveAdminRankingReview(env, "id-token", {
+    username: "test.user", score: 80, strengthScore: 50, completedControls: 4, reason: "Revisión correcta",
+  }, { dependencies: deps({
+    getPrivateDocument: async (_env, path) => {
+      if (path === "usernames/test.user") return doc({ uid: "uid-1" });
+      if (path === "participants/uid-1") return doc({ accountStatus: "active" });
+      if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "pending" });
+      return null;
+    },
+    commitPrivateWrites: async () => { commits++; return { committed: true }; },
+  }) });
+  assert.deepEqual(result, { ok: false, status: 404 });
   assert.equal(commits, 0);
 });
