@@ -25,3 +25,12 @@ test("production service worker never deletes the staging cache namespace", asyn
   const source = await readFile(new URL("../sw.js", import.meta.url), "utf8");
   assert.match(source, /key\.startsWith\("reto90-"\) && !key\.startsWith\("reto90-staging-"\)/);
 });
+
+test("native step counter confirms Android service readiness before showing success", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../legacy-app.js", import.meta.url), "utf8");
+  assert.match(source, /for\(let attempt=0;attempt<16;attempt\+\+\)/);
+  assert.match(source, /value\.running===true/);
+  assert.match(source, /if\(!ready\)throw new Error\("Android no pudo confirmar/);
+  assert.match(source, /await attachNativeReader\(i\);\s*toast\("Contador nativo activo/);
+});
