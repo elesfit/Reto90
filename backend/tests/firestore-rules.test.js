@@ -162,3 +162,14 @@ test("Firestore admin access requires claim, verified email, active profile and 
   }).firestore();
   await assertFails(setDoc(doc(suspendedAdmin, "participants/user-5"), { accountStatus: "active" }));
 });
+
+test("admin access registry is private and cannot be self-enabled by a client", async () => {
+  await seed();
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "adminAccess/user-1"), { enabled: false });
+  });
+  const db = participantDb();
+  await assertFails(getDoc(doc(db, "adminAccess/user-1")));
+  await assertFails(setDoc(doc(db, "adminAccess/user-1"), { enabled: true }));
+  await assertFails(setDoc(doc(db, "adminAccess/user-2"), { enabled: true }));
+});
