@@ -1,5 +1,5 @@
 import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition } from "./lib/account-service.js";
-import { setRankingConsent, updateRankingProgress, getRankingLeaderboard } from "./lib/ranking-service.js";
+import { setRankingConsent, getRankingConsent, updateRankingProgress, getRankingLeaderboard } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
 import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOrigin } from "./lib/http-boundary.js";
 
@@ -42,6 +42,14 @@ export async function handleApiRequest(request, env) {
   if (!isAllowedOrigin(origin)) return response({ ok: false, error: "Forbidden" }, 403, origin);
 
   const path = new URL(request.url).pathname;
+  if (request.method === "GET" && path === "/v1/ranking/consent") {
+    const token = readBearerToken(request);
+    if (!token) return response({ ok: false }, 401, origin);
+    try {
+      const result = await getRankingConsent(env, token);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    } catch { return genericFailure(origin, 503); }
+  }
   if (request.method === "GET" && path === "/v1/ranking/leaderboard") {
     try { return response(await getRankingLeaderboard(env), 200, origin); }
     catch { return genericFailure(origin, 503); }
