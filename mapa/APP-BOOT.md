@@ -11,7 +11,7 @@ Este coordinador es un punto de entrada separado para integrar la aplicación he
 3. El cliente consulta la autorización de la edición al Worker usando la sesión Firebase vigente.
 4. Se exige una respuesta válida: `authorized: true`, edición identificada y acceso `read-write` o `read-only`.
 5. Solo entonces se invoca `mountApp({uid, authorization})`.
-6. Si cambia la cuenta, se desmonta primero la instancia anterior; la nueva sesión debe volver a autorizarse.
+6. Si cambia la cuenta, se desmonta primero la instancia anterior; la nueva sesión debe volver a autorizarse. El desmontaje espera la detención del servicio nativo de pasos antes de recargar o cerrar sesión.
 7. Si falla la red, la autorización o el estado de sesión, el mapa permanece desmontado.
 8. `stop()` cancela la suscripción, invalida respuestas pendientes y desmonta la instancia.
 
@@ -21,7 +21,7 @@ Este coordinador es un punto de entrada separado para integrar la aplicación he
 - `auth-entry.js` inicializa Firebase Auth con persistencia explícita, ofrece inicio de sesión, solicitud de alta y recuperación, y solicita autorización al Worker.
 - `legacy-app.js` solo se importa dinámicamente después de una autorización válida. Sus datos locales y fotos se separan por UID + edición.
 - Se retiró del cliente el envío automático de fotos al Apps Script heredado y la importación automática de respaldos antiguos. Los datos previos permanecen intactos; la migración todavía no está implementada.
-- Las renovaciones de token del mismo UID revalidan sin volver a montar la aplicación; un cambio de cuenta fuerza una recarga para evitar reutilizar memoria de otra sesión.
+- Las renovaciones de token del mismo UID revalidan sin volver a montar la aplicación; un cambio de cuenta fuerza una recarga para evitar reutilizar memoria de otra sesión. Antes del logout/cambio de UID, `legacyCleanup` espera `StepCounter.stop()` para que el servicio foreground no continúe vinculado a la sesión anterior.
 - En acceso `read-only`, el guardado local queda desactivado.
 
 Esta integración es un primer corte funcional en la rama de trabajo, todavía no es una versión lista para producción.
