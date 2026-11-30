@@ -1,9 +1,11 @@
+import { createRankingProgressSnapshot } from "./ranking-progress.js";
+
 /**
  * Aplicación heredada encapsulada: solo se evalúa mediante import dinámico
  * después de que Firebase + Worker autoricen UID y edición.
  * El progreso y las fotos se particionan por UID/edición.
  */
-export function mountLegacyApp({ uid, authorization } = {}) {
+export function mountLegacyApp({ uid, authorization, authClient: rankingClient } = {}) {
   if (typeof uid !== "string" || !uid || authorization?.authorized !== true ||
       authorization.editionId !== "ELESFIT_90" ||
       !["read-write", "read-only"].includes(authorization.access)) {
@@ -42,7 +44,8 @@ export function mountLegacyApp({ uid, authorization } = {}) {
   try { S = JSON.parse(localStorage.getItem(KEY)) || null; } catch(e) { S = null; }
   if (!S) S = {v:1, name:"", lugar:"gym", grupo:CONFIG.grupos[0].id, w:{}, L:{}, shop:{}, bk:0};
   S.c = S.c || {}; S.f = S.f || {}; S.nh = S.nh || {}; S.nplan = S.nplan || {}; S.sets = S.sets || {}; S.q = S.q || []; S.up = S.up || {}; S.id = S.id || Math.random().toString(36).slice(2, 10);
-  const save = () => { if (READ_ONLY) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast("No se pudo guardar en este navegador"); } };
+  let rankingSyncTimer = null;
+  const save = () => { if (READ_ONLY) return; try { localStorage.setItem(KEY, JSON.stringify(S)); scheduleRankingSync(); } catch(e) { toast("No se pudo guardar en este navegador"); } };
   const W = n => { const w = (S.w[n] = S.w[n] || {s:[0,0,0,0], h:[0,0,0,0,0,0,0], ci:0, ct:0, nt:""}); w.p = w.p || [0,0,0,0,0,0,0]; return w; };
   const C = n => (S.c[n] = S.c[n] || {});
   const today = () => Math.floor((NOW - startDate()) / 864e5);           // día del reto, 0 = primer lunes
@@ -364,7 +367,71 @@ export function mountLegacyApp({ uid, authorization } = {}) {
     if(stopNative){const plugin=nativeStepCounter();if(plugin)plugin.stop({uid,editionId}).catch(()=>{});}
   }
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&pedometer)keepStepScreenOn();});
-  function renderRanking(){const el=$("#v-ranking");if(!el)return;const note=el.querySelector(".rank-empty");if(note)note.dataset.status="pending";}
+  function rankingSnapshot(){
+    const current=currentWeek();
+    const elapsed=current.before?0:Math.max(0,Math.min(90,current.day));
+    return createRankingProgressSnapshot({
+      weeks:S.w,elapsedDays:elapsed,slotsForWeek:slots,
+      stepGoalForWeek:n=>PASOS[phaseOf(n)-1]||0,
+      completedControls:[1,5,9,13].filter(ctDone).length,
+      controls:S.c
+    });
+  }
+  function scheduleRankingSync(){
+    if(!rankingClient||!S.rankingConsent||READ_ONLY)return;
+    clearTimeout(rankingSyncTimer);
+    rankingSyncTimer=setTimeout(()=>rankingClient.syncRankingProgress(rankingSnapshot()).catch(()=>{}),1200);
+  }
+  async function renderRanking(){
+    const root=$("#v-ranking");if(!root)return;
+    const status=$("#rank-consent-status"),name=$("#rank-display-name"),list=$("#rank-list"),podium=$("#rank-podium");
+    if(name&&!name.value)name.value=S.rankingDisplayName||S.name||"";
+    if(status)status.textContent=S.rankingConsent?"Tu participación está activada. Podés retirarla cuando quieras.":"La participación es voluntaria. Tu nombre público y puntaje solo se muestran si aceptás.";
+    if(!root.dataset.rankingBound){
+      root.dataset.rankingBound="1";
+      $("#rank-consent-on")?.addEventListener("click",async()=>{
+        if(READ_ONLY){if(status)status.textContent="Esta edición está cerrada y no admite cambios.";return;}
+        const displayName=name?.value.trim()||"";
+        if(displayName.length<2){if(status)status.textContent="Escribí el nombre que querés mostrar en el ranking.";return;}
+        const button=$("#rank-consent-on");button.disabled=true;
+        try{
+          await rankingClient.setRankingConsent({consent:true,displayName});
+          S.rankingConsent=true;S.rankingDisplayName=displayName;save();
+          if(status)status.textContent="Listo. Aceptaste participar del ranking de la edición.";
+          scheduleRankingSync();await renderRanking();
+        }catch{if(status)status.textContent="El servicio de ranking todavía no está disponible. Intentá más tarde.";}
+        finally{button.disabled=false;}
+      });
+      $("#rank-consent-off")?.addEventListener("click",async()=>{
+        if(!rankingClient){if(status)status.textContent="El servicio de ranking todavía no está disponible.";return;}
+        const button=$("#rank-consent-off");button.disabled=true;
+        try{
+          await rankingClient.setRankingConsent({consent:false});
+          S.rankingConsent=false;delete S.rankingDisplayName;save();
+          if(status)status.textContent="Retiraste tu consentimiento. Tu registro fue quitado de la clasificación.";
+          await renderRanking();
+        }catch{if(status)status.textContent="No se pudo actualizar tu consentimiento. Intentá más tarde.";}
+        finally{button.disabled=false;}
+      });
+      $("#rank-refresh")?.addEventListener("click",()=>void renderRanking());
+    }
+    if(!rankingClient){if(list)list.innerHTML='<div class="pcard rank-empty"><b>RANKING NO DISPONIBLE</b><p>No se pudo inicializar el cliente de acceso.</p></div>';return;}
+    if(list)list.innerHTML='<div class="pcard rank-empty"><b>ACTUALIZANDO CLASIFICACIÓN…</b></div>';
+    try{
+      const data=await rankingClient.getRankingLeaderboard(),rows=Array.isArray(data.entries)?data.entries:[];
+      if(podium){
+        const top=[{rank:2,item:rows.find(x=>x.rank===2),label:"SEGUNDO"},{rank:1,item:rows.find(x=>x.rank===1),label:"PRIMERO"},{rank:3,item:rows.find(x=>x.rank===3),label:"TERCERO"}];
+        podium.innerHTML=top.map(x=>'<div class="'+(x.rank===1?'first':'')+'"><span>0'+x.rank+'</span><b>'+(x.item?esc(x.item.displayName):'—')+'</b><small>'+x.label+'</small></div>').join('');
+      }
+      if(list)list.innerHTML=rows.length?rows.map(item=>{
+        const rank=Number(item.rank)||0;
+        const special=rank===4&&item.eligible?'<span class="rank-badge p4">FINALISTA · 4.º PUESTO</span>':rank===5&&item.eligible?'<span class="rank-badge p5">DESTACADO · 5.º PUESTO</span>':'';
+        return '<article class="rank-row"><span class="pos">'+String(rank).padStart(2,'0')+'</span><span class="avatar">'+esc((item.displayName||'E').trim().slice(0,1).toUpperCase())+'</span><span class="who"><b>'+esc(item.displayName||'Participante')+'</b><small>'+esc(item.status||'En progreso')+'</small>'+special+'</span><strong class="score">'+Math.round(Number(item.score)||0)+'<small> pts</small></strong></article>';
+      }).join(''):'<div class="pcard rank-empty"><b>TODAVÍA NO HAY PARTICIPANTES</b><p>La clasificación se completará cuando los participantes acepten y registren su progreso.</p></div>';
+    }catch{
+      if(list)list.innerHTML='<div class="pcard rank-empty"><b>RANKING EN PREPARACIÓN</b><p>El servicio compartido todavía no está desplegado. La participación y la clasificación se activarán cuando esté disponible.</p></div>';
+    }
+  }
   async function sendWeek(n){
     const w = W(n), sl = slots(n), done = sl.filter((s,i)=>!s.opt && w.s[i]).length, base = sl.filter(s=>!s.opt).length;
     const DL = ["L","M","X","J","V","S","D"];
