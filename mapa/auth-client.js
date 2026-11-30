@@ -111,6 +111,15 @@ export function createAuthClient({
       return post("/v1/ranking/progress", progress, token);
     },
 
+    async getRankingConsent() {
+      const token = await currentIdToken();
+      const response = await fetchImpl(`${base}/v1/ranking/consent`, {
+        method: "GET", mode: "cors", credentials: "omit", cache: "no-store", redirect: "error",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return parseResponse(response);
+    },
+
     async getRankingLeaderboard() {
       const response = await fetchImpl(`${base}/v1/ranking/leaderboard`, {
         method: "GET", mode: "cors", credentials: "omit", cache: "no-store", redirect: "error",
