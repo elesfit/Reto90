@@ -19,6 +19,15 @@ Los datos enviados desde el cliente se autentican con token individual, pero las
 
 
 ## Revisión del entrenador
+
+Primero, ELESFIT puede consultar los participantes y sus métricas (sin fotos ni medidas privadas) usando la clave administrativa:
+
+```bash
+curl "https://TU-WORKER/v1/admin/participants?group=GRUPO" \
+  -H 'X-Admin-Key: TU_CLAVE_ADMIN'
+```
+
+La respuesta incluye `participantId`, nombre, grupo, entrenamientos, controles, días que alcanzaron la meta de pasos y puntuaciones. Ese identificador se usa para registrar la revisión manual.
 Después de revisar los controles privados, ELESFIT asigna el puntaje de fotos/medidas (0 a 100) con la clave administrativa:
 
 ```bash
