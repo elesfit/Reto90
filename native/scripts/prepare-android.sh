@@ -39,12 +39,12 @@ permissions = [
 for permission in permissions:
     tag = f'<uses-permission android:name="{permission}" />'
     if permission not in source:
-        source = source.replace("<application", tag + "\\n    <application", 1)
+        source = source.replace("<application", tag + "\n    <application", 1)
 
 service = ('<service android:name="com.elesfit.reto90.steps.StepCounterService" '
            'android:exported="false" android:foregroundServiceType="health" />')
 if "com.elesfit.reto90.steps.StepCounterService" not in source:
-    source = source.replace("</application>", "    " + service + "\\n</application>")
+    source = source.replace("</application>", "    " + service + "\n</application>")
 
 manifest.write_text(source)
 PY
