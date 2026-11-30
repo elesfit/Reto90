@@ -58,6 +58,8 @@ if not main_activity.exists():
     main_activity = candidates[0]
 
 activity_source = main_activity.read_text()
+if "import com.getcapacitor.BridgeActivity;" not in activity_source:
+    raise SystemExit("MainActivity no importa BridgeActivity")
 if "import android.os.Bundle;" not in activity_source:
     activity_source = activity_source.replace(
         "import com.getcapacitor.BridgeActivity;",
