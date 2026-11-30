@@ -1,6 +1,7 @@
 import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition } from "./lib/account-service.js";
 import { setRankingConsent, getRankingConsent, updateRankingProgress, getRankingLeaderboard } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
+import { listAdminEnrollments, approveAdminEnrollment, rejectAdminEnrollment } from "./lib/admin-service.js";
 import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOrigin } from "./lib/http-boundary.js";
 
 const EDITION_ID = "ELESFIT_90";
@@ -41,7 +42,25 @@ export async function handleApiRequest(request, env) {
   if (preflight) return preflight;
   if (!isAllowedOrigin(origin)) return response({ ok: false, error: "Forbidden" }, 403, origin);
 
-  const path = new URL(request.url).pathname;
+  const requestUrl = new URL(request.url);
+  const path = requestUrl.pathname;
+  if (request.method === "GET" && path === "/admin/enrollments") {
+    let allowed;
+    try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-read", request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    const token = readBearerToken(request);
+    if (!token) return response({ ok: false }, 401, origin);
+    const rawSize = requestUrl.searchParams.get("pageSize") || "50";
+    if (!/^\\d{1,2}$/.test(rawSize)) return genericFailure(origin, 400);
+    const pageSize = Math.min(50, Math.max(1, Number(rawSize)));
+    const pageToken = requestUrl.searchParams.get("pageToken") || "";
+    if (pageToken.length > 2048) return genericFailure(origin, 400);
+    try {
+      const result = await listAdminEnrollments(env, token, { pageSize, pageToken });
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    } catch { return genericFailure(origin, 503); }
+  }
   if (request.method === "GET" && path === "/v1/ranking/consent") {
     const token = readBearerToken(request);
     if (!token) return response({ ok: false }, 401, origin);
