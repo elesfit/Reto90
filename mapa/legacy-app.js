@@ -217,7 +217,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
         <h6>Cuerpo</h6><div class="cgrid">${needT().slice(0,3).map(fld).join("")}</div>
         <h6>Pruebas de fuerza</h6><div class="cgrid">${needT().slice(3).map(fld).join("")}</div>
         <h6>Fotos</h6><div class="pics">${POSES.map(q => `<label class="pic" data-pk="c${n}-${q[0]}"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>${q[1]}</span><input type="file" accept="image/*" data-ph="c${n}-${q[0]}"></label>`).join("")}</div>
-        <p class="rule"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Misma luz, misma ropa y a la misma hora. Cintura a la altura del ombligo, sin apretar la cinta. Se guardan en tu celular y, si aceptaste el envío automático, le llegan solas a Leandro.</span></p>
+        <p class="rule"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Misma luz, misma ropa y a la misma hora. Cintura a la altura del ombligo, sin apretar la cinta. Las fotos quedan guardadas en este dispositivo. Para enviárselas a Leandro, usá «Mandar mi semana a Leandro» y adjuntalas desde la opción de compartir.</span></p>
         <div class="cst ${miss.length?"":"ok"}" id="cst">${miss.length?"Falta: "+miss.join(", "):"Control completo ✓"}</div>`}</div></div>`;
     }
     h += `<div class="line"><button class="chk ${w.ci?"on":""}" data-act="ci" aria-label="Marcar check-in hecho">${ICK}</button><div class="lbl"><b>Check-in del domingo</b><span>Se marca al mandarle tu semana a Leandro.</span></div></div>`;
