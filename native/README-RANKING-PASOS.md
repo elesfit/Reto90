@@ -25,7 +25,7 @@ La PWA no puede mantener sensores activos cuando Android suspende la página. El
 
 La integración del mapa utiliza el plugin nativo cuando está disponible y conserva el contador por movimiento como alternativa para navegador. El contador nativo solo registra el día actual; los días anteriores se cargan manualmente. El total nativo se particiona por UID autenticado + edición para impedir que dos cuentas compartan los pasos guardados en el mismo teléfono. El servicio conserva la última lectura acumulada del sensor al cambiar de fecha y suma el delta al nuevo día; así no descarta los primeros pasos registrados después de medianoche. Si el dispositivo se reinicia y el sensor vuelve a cero, el servicio detecta el reinicio y establece una nueva referencia.
 
-El mapa refresca el contador cada 15 segundos y solo persiste/sincroniza cuando cambia el total, para evitar escrituras repetidas. El servicio nativo puede continuar contando con la pantalla apagada y la app minimizada; debe probarse en teléfonos Android reales, porque el comportamiento también depende del fabricante y de sus políticas de batería.
+El mapa refresca el contador cada 15 segundos y solo persiste/sincroniza cuando cambia el total, para evitar escrituras repetidas. El servicio nativo puede continuar contando con la pantalla apagada y la app minimizada; debe probarse en teléfonos Android reales, porque el comportamiento también depende del fabricante y de sus políticas de batería. Al cerrar sesión o cambiar de UID, el desmontaje espera la llamada `StepCounter.stop()` antes de recargar, para no dejar el servicio foreground asociado a la sesión anterior.
 
 ## Verificaciones
 
