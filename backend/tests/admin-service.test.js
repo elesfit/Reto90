@@ -105,9 +105,11 @@ test("suspended or missing participant account cannot be approved", async () => 
   let commits = 0;
   const result = await approveAdminEnrollment(env, "id-token", "ELESFIT_90_uid-1", "ene27", {
     dependencies: deps({
-      getPrivateDocument: async (_env, path) => path === "enrollments/ELESFIT_90_uid-1"
-        ? doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "pending" })
-        : doc({ accountStatus: "suspended" }),
+      getPrivateDocument: async (_env, path) => {
+        if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "pending" });
+        if (path === "participants/admin-uid") return doc({ accountStatus: "active" });
+        return doc({ accountStatus: "suspended" });
+      },
       commitPrivateWrites: async () => { commits++; return { committed: true }; },
     }),
   });
@@ -122,6 +124,7 @@ test("account suspension updates the participant and creates audit in one atomic
     { dependencies: deps({
       getPrivateDocument: async (_env, path) => {
         if (path === "usernames/test.user") return doc({ uid: "uid-1" });
+        if (path === "participants/admin-uid") return doc({ accountStatus: "active" });
         if (path === "participants/uid-1") return doc({ accountStatus: "active" }, "2026-11-30T12:00:00.000000Z");
         return null;
       },
@@ -143,6 +146,7 @@ test("account status transition requires a reason and refuses duplicate state", 
   const dependencies = deps({
     getPrivateDocument: async (_env, path) => {
       if (path === "usernames/test.user") return doc({ uid: "uid-1" });
+      if (path === "participants/admin-uid") return doc({ accountStatus: "active" });
       if (path === "participants/uid-1") return doc({ accountStatus: "suspended" });
       return null;
     },
