@@ -77,7 +77,13 @@ public class StepCounterPlugin extends Plugin {
     String requestedNamespace = namespace(call);
     if (requestedNamespace == null) return;
     boolean activeSession = StepCounterService.isActiveNamespace(getContext(), requestedNamespace);
-    if (activeSession) getContext().stopService(new Intent(getContext(), StepCounterService.class));
+    if (activeSession) {
+      // Remove the sticky-restart marker before stopping so logout cannot revive
+      // the previous participant's sensor service after Android process death.
+      if (StepCounterService.clearActiveNamespace(getContext(), requestedNamespace)) {
+        getContext().stopService(new Intent(getContext(), StepCounterService.class));
+      }
+    }
     call.resolve(new JSObject().put("stopped", activeSession));
   }
 
