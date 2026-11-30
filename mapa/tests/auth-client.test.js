@@ -81,3 +81,29 @@ test("login requires Firebase Auth integration and never exposes API custom toke
   const client = createAuthClient({ fetchImpl: async () => ok({ ok: true, customToken: "token" }) });
   await assert.rejects(client.login({ username: "athlete", password: "password123" }), /Firebase no está inicializada/);
 });
+
+
+test("ranking client methods reuse Firebase ID token and never accept participant identity", async () => {
+  const calls = [];
+  const client = createAuthClient({
+    firebaseAuth: { currentUser: { getIdToken: async () => "firebase-id-token" } },
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init });
+      if (init.method === "GET") return ok({ ok: true, entries: [], updatedAt: null });
+      if (url.endsWith("/consent")) return ok({ ok: true, consent: true, displayName: "Atleta" });
+      return ok({ ok: true, score: 80, eligible: true });
+    },
+  });
+  await client.setRankingConsent({ consent: true, displayName: "Atleta" });
+  await client.syncRankingProgress({
+    workouts: 8, plannedWorkouts: 10, completedControls: 4,
+    stepDays: 8, plannedStepDays: 10, strengthScore: 80,
+  });
+  const leaderboard = await client.getRankingLeaderboard();
+  assert.equal(calls[0].init.headers.Authorization, "Bearer firebase-id-token");
+  assert.equal(calls[1].init.headers.Authorization, "Bearer firebase-id-token");
+  assert.equal(calls[2].init.method, "GET");
+  assert.equal(calls[2].init.credentials, "omit");
+  assert.deepEqual(leaderboard.entries, []);
+  assert.equal("participantId" in JSON.parse(calls[1].init.body), false);
+});
