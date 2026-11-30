@@ -39,7 +39,7 @@ Los límites son valores iniciales de prueba, no garantías globales ni controle
 En Firebase Console:
 1. Seleccionar el proyecto aislado de staging.
 2. Habilitar Authentication con Email/Password.
-3. Agregar únicamente el dominio/origen de staging a Authentication → Settings → Authorized domains.
+3. Agregar el origen canónico https://elesfit.com.ar a Authentication → Settings → Authorized domains en el proyecto staging (la app de pruebas se publica bajo /Reto90-staging/ en ese mismo origen). No es necesario habilitar un host adicional para la app.
 4. Crear Firestore en modo seguro; no importar datos reales.
 5. Mantener reglas deny-by-default hasta ejecutar y aprobar las pruebas de reglas.
 6. Registrar la Web API Key del proyecto para configurar el Worker y el cliente de staging. Es una configuración pública, pero no debe confundirse con una clave de producción.
