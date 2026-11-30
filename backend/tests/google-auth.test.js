@@ -62,7 +62,8 @@ test("staging Worker accepts only a service account from its selected Firebase p
     }),
   });
   assert.equal(account.project_id, "elesfit-90-staging");
-  assert.throws(() => isolated.getServiceAccount({
+  const mismatch = await import("../lib/google-auth.js?isolated-staging-mismatch-test");
+  assert.throws(() => mismatch.getServiceAccount({
     ELESFIT_ENVIRONMENT: "staging",
     FIREBASE_PROJECT_ID: "elesfit-90-staging",
     FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
