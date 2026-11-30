@@ -1,3 +1,4 @@
+// Regression tests for the shared ranking snapshot, including elapsed-session boundaries.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRankingProgressSnapshot } from "../../mapa/ranking-progress.js";
