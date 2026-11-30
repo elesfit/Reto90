@@ -1,4 +1,4 @@
-import { verifyFirebaseIdToken } from "./firebase-auth-rest.js";
+import { verifyFirebaseIdToken, getFirebaseAdminClaim } from "./firebase-auth-rest.js";
 import { getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 import {
   isAllowlistedAdministratorUid, isAuthorizedAdministrator,
@@ -6,7 +6,7 @@ import {
 } from "./admin-policy.js";
 
 const EDITION_ID = "ELESFIT_90";
-const defaults = { verifyFirebaseIdToken, getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields };
+const defaults = { verifyFirebaseIdToken, getFirebaseAdminClaim, getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields };
 function fieldsOf(document) {
   const out = {};
   for (const [key, value] of Object.entries(document?.fields || {})) {
