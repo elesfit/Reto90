@@ -66,3 +66,15 @@ test("photo UI never promises automatic upload while remote storage is unavailab
   assert.match(app, /No hay sincronización automática activa/);
   assert.doesNotMatch(app + html, /Enviar mis fotos a Leandro automáticamente|le llegan solas a Leandro|carpeta privada de Leandro/);
 });
+
+test("local photo processing enforces bounded input and releases resources on unmount", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../legacy-app.js", import.meta.url), "utf8");
+  assert.match(source, /MAX_PHOTO_INPUT_BYTES = 20 \* 1024 \* 1024/);
+  assert.match(source, /MAX_PHOTO_OUTPUT_BYTES = 8 \* 1024 \* 1024/);
+  assert.match(source, /MAX_PHOTO_PIXELS = 40_000_000/);
+  assert.match(source, /\["image\/jpeg", "image\/png", "image\/webp"\]\.includes\(file\.type\)/);
+  assert.match(source, /bmp\.close\?\.\(\)/);
+  assert.match(source, /URL\.revokeObjectURL\(url\)/);
+  assert.match(source, /if \(dbp\) \(await dbp\)\.close\(\)/);
+});
