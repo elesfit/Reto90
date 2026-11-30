@@ -15,9 +15,10 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/participants/$(uid)).data.accountStatus == 'active';
     }
 
-    // Defense in depth for direct Firestore admin access: a stale admin claim
-    // alone must not bypass verified-email and active-account requirements.
-    // The Worker additionally enforces the server-side UID allowlist.
+    // Defense in depth for direct Firestore admin access: a claim alone is
+    // insufficient. Require verified email, active participant profile and a
+    // server-managed adminAccess/{uid} registry document. The Worker separately
+    // enforces ADMIN_UID_ALLOWLIST for every administrative API request.
     function isAdmin() {
       return emailIsVerified()
         && participantIsActive(request.auth.uid)
