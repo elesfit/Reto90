@@ -6,6 +6,7 @@ on:
       - auth-access-control
     paths:
       - "backend/**"
+      - "scripts/**"
       - "mapa/auth-client.js"
       - "mapa/auth-entry.js"
       - "mapa/app-boot.js"
@@ -23,6 +24,7 @@ on:
       - main
     paths:
       - "backend/**"
+      - "scripts/**"
       - "mapa/auth-client.js"
       - "mapa/auth-entry.js"
       - "mapa/app-boot.js"
