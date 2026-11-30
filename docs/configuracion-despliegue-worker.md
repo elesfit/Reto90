@@ -13,6 +13,9 @@ La entrada `backend/cloudflare-worker.js` enruta a `backend/routes.js`. Rutas im
 | POST | `/auth/recovery` | Solicita recuperación sin revelar si existe la cuenta |
 | POST | `/edition/authorize` | Verifica ID token, email, cuenta, inscripción y edición |
 | GET | `/health` | Estado técnico, no acredita acceso |
+| POST | `/v1/ranking/consent` | Guarda o retira consentimiento de ranking con sesión autenticada |
+| POST | `/v1/ranking/progress` | Valida y calcula progreso del participante autenticado |
+| GET | `/v1/ranking/leaderboard` | Devuelve solo datos públicos de participantes con consentimiento vigente |
 
 El ID de edición está fijado en servidor como `ELESFIT_90`; no se acepta desde el navegador. No existe endpoint público de aprobación administrativa.
 
@@ -22,9 +25,9 @@ Antes de activar las rutas, el Worker necesita tres Rate Limiting bindings indep
 
 - `REGISTER_LIMITER`
 - `LOGIN_LIMITER`
-- `RECOVERY_LIMITER`
+- `RECOVERY_LIMITER`\n- `RANKING_LIMITER` (para escrituras de consentimiento/progreso)
 
-Cada binding debe tener un namespace ID numérico, único para su función y distinto de los otros dos. La API de Cloudflare permite ventanas de 10 o 60 segundos y sus contadores son aproximados por ubicación; por eso son una capa de mitigación de abuso, no un límite global estricto. La implementación consume un contador por IP y otro por identificador de cuenta para cada solicitud.
+Cada binding debe tener un namespace ID numérico, único para su función y distinto de los demás. La API de Cloudflare permite ventanas de 10 o 60 segundos y sus contadores son aproximados por ubicación; por eso son una capa de mitigación de abuso, no un límite global estricto. La implementación consume un contador por IP y otro por identificador de cuenta para cada solicitud.
 
 Ejemplo de estructura Wrangler (reemplazar cada namespace ID por uno elegido en la cuenta Cloudflare; no copiar IDs de ejemplo):
 
@@ -51,7 +54,7 @@ limit = 4
 period = 60
 ```
 
-Los umbrales son una configuración inicial conservadora que debe observarse y ajustarse con tráfico real. Cloudflare documenta que los límites son aproximados y se aplican por ubicación.
+Para `RANKING_LIMITER`, usar inicialmente 60 escrituras por minuto por IP y ajustar según tráfico. Los umbrales son una configuración inicial conservadora que debe observarse y ajustarse con tráfico real. Cloudflare documenta que los límites son aproximados y se aplican por ubicación.
 
 ## Secretos y variables del Worker
 
