@@ -227,7 +227,7 @@ export async function saveAdminRankingReview(env, idToken, input, { dependencies
   let rankingUpdated = false;
   if (progressDocument?.updateTime) {
     try {
-      const authoritativeWindow = calculateProgressWindow(enrollment.groupId);
+      const authoritativeWindow = calculateProgressWindow(enrollment.groupId, now);
       const reviewedProgress = validateProgressInput({
         workouts: currentProgress.workouts,
         plannedWorkouts: authoritativeWindow.plannedWorkouts,
