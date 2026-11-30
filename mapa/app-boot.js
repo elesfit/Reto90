@@ -44,7 +44,8 @@ export function createProtectedBoot({
 
   async function processUser(user, ticket) {
     if (stopped || ticket !== generation) return;
-    clearMounted();
+    const sameUserMounted = !!(mounted && user?.uid && activeUid === user.uid);
+    if (!sameUserMounted) clearMounted();
 
     if (!user) {
       gate("signed-out");
@@ -62,12 +63,13 @@ export function createProtectedBoot({
       if (!result || result.authorized !== true ||
           !["read-write", "read-only"].includes(result.access) ||
           result.editionId !== expectedEditionId) {
+        clearMounted();
         gate("blocked", "No hay una autorización válida para esta edición.");
         return;
       }
       // Ensure the session did not change while the Worker request was running.
       if (auth.currentUser?.uid !== user.uid) return;
-      await mountApp({ uid: user.uid, authorization: Object.freeze({ ...result }) });
+      if (!sameUserMounted) await mountApp({ uid: user.uid, authorization: Object.freeze({ ...result }) });
       if (stopped || ticket !== generation || auth.currentUser?.uid !== user.uid) {
         try { unmountApp(); } finally { mounted = false; }
         return;
@@ -86,7 +88,7 @@ export function createProtectedBoot({
   function enqueue(user) {
     const ticket = ++generation;
     // Lock the current UI synchronously on every auth event, before queued work.
-    clearMounted();
+    if (user?.uid !== activeUid) clearMounted();
     gate(user ? "checking" : "signed-out");
     serial = serial.then(() => processUser(user, ticket)).catch(() => {
       if (!stopped && ticket === generation) gate("blocked");
