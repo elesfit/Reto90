@@ -4,9 +4,11 @@ Estado: endurecimiento de servidor y primer flujo de carga administrativa implem
 
 ## Fuente de verdad
 
-El participante puede sincronizar únicamente actividad declarada:
-- `workouts` y `plannedWorkouts`
-- `stepDays` y `plannedStepDays`
+El participante puede sincronizar actividad declarada:
+- `workouts`: entrenamientos completados declarados por el cliente.
+- `stepDays`: días en los que el cliente declara haber alcanzado la meta de pasos.
+
+Los denominadores `plannedWorkouts` y `plannedStepDays` que envía el navegador se validan por formato, pero se ignoran para el cálculo. El servidor los deriva de la cohorte asignada y de la fecha actual en `America/Argentina/Buenos_Aires`: inicio `ene27` el 4 de enero de 2027, inicio `abr27` el 12 de abril de 2027, calendario de 38 entrenamientos y máximo de 90 días de pasos. El cliente no puede adelantar la fecha ni aumentar el calendario previsto.
 
 Los valores enviados por el navegador `strengthScore` y `completedControls` se validan por formato, pero NO se usan para otorgar puntos ni elegibilidad. El servidor los reemplaza por valores del documento privado:
 
@@ -29,7 +31,7 @@ Si un campo falta o está fuera de rango, el servidor usa cero. Nunca recorta un
 
 ## Limitación que bloquea la clasificación oficial
 
-Los entrenamientos y pasos aún proceden de la sincronización del cliente. La puntuación de fuerza y los controles ya no pueden autoadjudicarse, pero los eventos de actividad todavía necesitan verificación adicional y auditoría. No usar el ranking para premios ni decisiones oficiales.
+Los entrenamientos completados y los días con meta de pasos alcanzada aún proceden de la sincronización del cliente: un participante podría declarar eventos que no ocurrieron. El servidor ahora limita esos valores al calendario ya transcurrido de su cohorte y calcula los denominadores, pero esto no demuestra que la actividad haya ocurrido. La puntuación de fuerza y los controles ya no pueden autoadjudicarse. No usar el ranking para premios ni decisiones oficiales hasta incorporar verificación adicional y auditoría de eventos.
 
 ## Próximo trabajo requerido
 
