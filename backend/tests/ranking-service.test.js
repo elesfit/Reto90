@@ -127,6 +127,32 @@ test("ranking uses only bounded trainer-reviewed strength and controls", async (
   assert.equal(stored.fields.eligible, true);
 });
 
+
+test("malformed trainer review values fail closed instead of granting eligibility", async () => {
+  let stored;
+  await updateRankingProgress({}, "token", progress, {
+    dependencies: {
+      ...base,
+      getPrivateDocument: async (_env, path) => {
+        if (path === "participants/uid-1") return profile;
+        if (path === "editions/ELESFIT_90") return doc({ status: "active" });
+        if (path === "enrollments/ELESFIT_90_uid-1") return doc({
+          uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27",
+        });
+        if (path === "editions/ELESFIT_90/rankingReviews/uid-1") return doc({
+          score: 140, strengthScore: 150, completedControls: 99,
+        });
+        return null;
+      },
+      createPrivateDocument: async (_env, path, fields) => { stored = { path, fields }; return { created: true }; },
+    },
+  });
+  assert.equal(stored.fields.measures, 0);
+  assert.equal(stored.fields.strengthScore, 0);
+  assert.equal(stored.fields.completedControls, 0);
+  assert.equal(stored.fields.eligible, false);
+});
+
 test("leaderboard rechecks consent and omits UID and private fields", async () => {
   const result = await getRankingLeaderboard({}, "token", {
     dependencies: {
