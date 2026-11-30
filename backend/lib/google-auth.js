@@ -1,6 +1,7 @@
 /**
  * Google service-account primitives for Cloudflare Workers.
  * Required Worker secret: FIREBASE_SERVICE_ACCOUNT_JSON.
+ * Optional environment selector: FIREBASE_PROJECT_ID (defaults to production).
  * Web Crypto only; no Node.js crypto dependency.
  */
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
@@ -11,6 +12,11 @@ let cachedAccessToken = null;
 let cachedAccessTokenExpiresAt = 0;
 let cachedSigningKeyPromise = null;
 let cachedServiceAccount = null;
+function expectedProjectId(env) {
+  const value = env?.FIREBASE_PROJECT_ID || "elesfit-90";
+  if (typeof value !== "string" || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(value)) throw new Error("Server authentication is not configured");
+  return value;
+}
 function b64url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -25,13 +31,15 @@ function pemToArrayBuffer(pem) {
   return bytes.buffer;
 }
 export function getServiceAccount(env) {
-  if (cachedServiceAccount) return cachedServiceAccount;
+  const projectId = expectedProjectId(env);
+  if (cachedServiceAccount) {
+    if (cachedServiceAccount.project_id !== projectId) throw new Error("Server authentication is not configured");
+    return cachedServiceAccount;
+  }
   if (!env.FIREBASE_SERVICE_ACCOUNT_JSON) throw new Error("Server authentication is not configured");
   let account;
   try { account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON); } catch { throw new Error("Server authentication is not configured"); }
-  if (typeof account.client_email !== "string" || typeof account.private_key !== "string" || account.project_id !== "elesfit-90") {
-    throw new Error("Server authentication is not configured");
-  }
+  if (typeof account.client_email !== "string" || typeof account.private_key !== "string" || account.project_id !== projectId) throw new Error("Server authentication is not configured");
   cachedServiceAccount = account;
   return account;
 }
