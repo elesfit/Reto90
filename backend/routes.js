@@ -1,7 +1,7 @@
 import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition } from "./lib/account-service.js";
 import { setRankingConsent, getRankingConsent, updateRankingProgress, getRankingLeaderboard } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
-import { listAdminEnrollments, approveAdminEnrollment, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit } from "./lib/admin-service.js";
+import { listAdminEnrollments, approveAdminEnrollment, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, saveAdminRankingReview } from "./lib/admin-service.js";
 import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOrigin } from "./lib/http-boundary.js";
 
 const EDITION_ID = "ELESFIT_90";
@@ -112,7 +112,7 @@ export async function handleApiRequest(request, env) {
     "/auth/register", "/auth/login", "/auth/recovery", "/edition/authorize",
     "/v1/ranking/consent", "/v1/ranking/progress",
     "/admin/enrollments/approve", "/admin/enrollments/reject",
-    "/admin/accounts/suspend", "/admin/accounts/activate",
+    "/admin/accounts/suspend", "/admin/accounts/activate", "/admin/ranking/review",
   ].includes(path)) return response({ ok: false, error: "Not found" }, 404, origin);
 
   let body;
@@ -165,6 +165,18 @@ export async function handleApiRequest(request, env) {
       const result = path.endsWith("/approve")
         ? await approveAdminEnrollment(env, token, body.enrollmentId, body.groupId)
         : await rejectAdminEnrollment(env, token, body.enrollmentId, body.reason);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    }
+
+    if (path === "/admin/ranking/review") {
+      let allowed;
+      try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-ranking-review", request); }
+      catch { return rateLimitUnavailable(origin); }
+      if (!allowed) return rateLimited(origin);
+      if (!validString(body.username, 3, 24) || !validString(body.reason, 3, 120) ||
+          typeof body.score !== "number" || typeof body.strengthScore !== "number" ||
+          !Number.isInteger(body.completedControls)) return genericFailure(origin, 400);
+      const result = await saveAdminRankingReview(env, token, body);
       return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
     }
 
