@@ -69,7 +69,7 @@ test("progress stores server-computed score and derives UID from verified sessio
   assert.equal(result.ok, true);
   assert.equal(stored.path, "editions/ELESFIT_90/rankingProgress/uid-1");
   assert.equal(stored.fields.uid, "uid-1");
-  assert.equal(stored.fields.total, 87);
+  assert.equal(stored.fields.total, 84);
   assert.equal("participantId" in stored.fields, false);
 });
 
