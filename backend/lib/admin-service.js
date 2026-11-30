@@ -101,6 +101,7 @@ export async function changeAdminAccountStatus(env, idToken, usernameInput, next
   const usernameIndex = fieldsOf(await deps.getPrivateDocument(env, "usernames/" + username));
   const uid = usernameIndex.uid;
   if (typeof uid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return { ok: false, status: 404 };
+  if (uid === actorUid && nextStatus === "suspended") return { ok: false, status: 409 };
   const path = "participants/" + uid;
   const document = await deps.getPrivateDocument(env, path);
   if (!document || typeof document.updateTime !== "string") return { ok: false, status: 404 };
