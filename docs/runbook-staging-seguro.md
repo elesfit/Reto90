@@ -43,7 +43,9 @@ En Firebase Console:
 4. Crear Firestore en modo seguro; no importar datos reales.
 5. Mantener reglas deny-by-default hasta ejecutar y aprobar las pruebas de reglas.
 6. Registrar la Web API Key del proyecto para configurar el Worker y el cliente de staging. Es una configuración pública, pero no debe confundirse con una clave de producción.
-7. El archivo fuente mapa/firebase-config.js permanece fijado al proyecto de producción. Para staging, usar exclusivamente el generador scripts/build-staging.mjs: genera dist-staging/mapa/firebase-config.js a partir de variables de entorno, sin modificar el archivo fuente. No editar manualmente ni reemplazar el archivo productivo.\n8. Publicar el contenido de dist-staging bajo una ruta independiente del mismo origen permitido por CORS: https://elesfit.com.ar/Reto90-staging/ (la app quedará en /Reto90-staging/mapa/). El Worker staging debe usar el host api-staging.elesfit.com.ar. No servir el frontend desde otro origen mientras CORS esté limitado a https://elesfit.com.ar.\n9. Antes de probar, verificar en el archivo generado y en la pestaña Network del navegador que projectId/authDomain sean del proyecto staging y las solicitudes vayan a api-staging.elesfit.com.ar. Si aparece elesfit-90 como projectId o api.elesfit.com.ar como API, detener las pruebas.
+7. El archivo fuente mapa/firebase-config.js permanece fijado al proyecto de producción. Para staging, usar exclusivamente el generador scripts/build-staging.mjs: genera dist-staging/mapa/firebase-config.js a partir de variables de entorno, sin modificar el archivo fuente. No editar manualmente ni reemplazar el archivo productivo.
+8. Publicar el contenido de dist-staging bajo una ruta independiente del mismo origen permitido por CORS: https://elesfit.com.ar/Reto90-staging/ (la app quedará en /Reto90-staging/mapa/). El Worker staging debe usar el host api-staging.elesfit.com.ar. No servir el frontend desde otro origen mientras CORS esté limitado a https://elesfit.com.ar.
+9. Antes de probar, verificar en el archivo generado y en la pestaña Network del navegador que projectId/authDomain sean del proyecto staging y las solicitudes vayan a api-staging.elesfit.com.ar. Si aparece elesfit-90 como projectId o api.elesfit.com.ar como API, detener las pruebas.
 
 Cuenta de servicio:
 - Crear una cuenta dedicada a staging, no reutilizar una cuenta de producción.
@@ -74,7 +76,9 @@ El comando exige todas las variables, rechaza el projectId y la API key de produ
 ## 3. Configurar variables y secretos del Worker de staging
 
 Configurar únicamente en el Worker de staging:
-- ELESFIT_ENVIRONMENT=staging: obligatorio para que el Worker exija un proyecto no productivo.\n- FIREBASE_PROJECT_ID: ID exacto del proyecto Firebase staging (debe coincidir con project_id de la cuenta de servicio).\n- FIREBASE_WEB_API_KEY: Web API Key del Firebase staging.
+- ELESFIT_ENVIRONMENT=staging: obligatorio para que el Worker exija un proyecto no productivo.
+- FIREBASE_PROJECT_ID: ID exacto del proyecto Firebase staging (debe coincidir con project_id de la cuenta de servicio).
+- FIREBASE_WEB_API_KEY: Web API Key del Firebase staging.
 - FIREBASE_SERVICE_ACCOUNT_JSON: secreto de la cuenta de servicio staging, si el método aprobado requiere JSON.
 - ADMIN_UID_ALLOWLIST: mantener vacío hasta completar la verificación del administrador y el bootstrap privilegiado.
 
