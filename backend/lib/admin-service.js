@@ -3,7 +3,7 @@ import { normalizeUsername } from "./account-policy.js";
 import { calculateRankingScore } from "./ranking-policy.js";
 import { getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 import {
-  isAllowlistedAdministratorUid, isAuthorizedAdministrator,
+  ALLOWED_GROUP_IDS, isAllowlistedAdministratorUid, isAuthorizedAdministrator,
   planEnrollmentApproval, planEnrollmentRejection, planAccountStatusChange,
 } from "./admin-policy.js";
 
@@ -194,8 +194,9 @@ export async function saveAdminRankingReview(env, idToken, input, { dependencies
     deps.getPrivateDocument(env, "enrollments/" + EDITION_ID + "_" + uid),
   ]);
   const participant = fieldsOf(participantDocument), enrollment = fieldsOf(enrollmentDocument);
-  if (!participantDocument || participant.accountStatus !== "active" ||
-      enrollment.uid !== uid || enrollment.editionId !== EDITION_ID || enrollment.status !== "approved") {
+  if (!participantDocument || participant.accountStatus !== "active" || participant.rankingConsent !== true ||
+      enrollment.uid !== uid || enrollment.editionId !== EDITION_ID || enrollment.status !== "approved" ||
+      !ALLOWED_GROUP_IDS.includes(enrollment.groupId)) {
     return { ok: false, status: 404 };
   }
   const reviewPath = REVIEW_PATH + "/" + uid;
