@@ -79,13 +79,16 @@ public class StepCounterService extends Service implements SensorEventListener {
     long raw = (long)event.values[0];
     int total = prefs.getInt("today_steps", 0);
     long last = prefs.getLong("last_raw", -1L);
-    if (!today.equals(saved)) {
-      total = 0;
-      last = raw;
-    } else if (last < 0 || raw < last) {
+    // Keep the last hardware counter across local midnight. TYPE_STEP_COUNTER
+    // is cumulative since boot; resetting its baseline here used to discard
+    // the first delta recorded after midnight (often the first steps of the day).
+    if (!today.equals(saved)) total = 0;
+    if (last < 0 || raw < last) {
+      // First sample, or the device rebooted and the hardware counter reset.
       last = raw;
     } else if (raw > last) {
-      total += (int)(raw - last);
+      long updatedTotal = (long)total + (raw - last);
+      total = (int)Math.min(Integer.MAX_VALUE, updatedTotal);
       last = raw;
     }
     prefs.edit().putString("day", today).putInt("today_steps", total)
