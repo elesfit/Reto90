@@ -21,7 +21,9 @@ service cloud.firestore {
     function isAdmin() {
       return emailIsVerified()
         && participantIsActive(request.auth.uid)
-        && request.auth.token.get('admin', false) == true;
+        && request.auth.token.get('admin', false) == true
+        && exists(/databases/$(database)/documents/adminAccess/$(request.auth.uid))
+        && get(/databases/$(database)/documents/adminAccess/$(request.auth.uid)).data.enabled == true;
     }
 
     function enrollmentIsApproved(uid, editionId) {
