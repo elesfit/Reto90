@@ -47,3 +47,10 @@ test("native Android plugin isolates reads and logout from other participant nam
   assert.doesNotMatch(service, /stopSelf\(\);/);
   assert.match(service, /getSharedPreferences\(namespace, Context\.MODE_PRIVATE\)[\s\S]*?putBoolean\("running", false\)\.commit\(\)/);
 });
+
+test("native step counter resets its daily baseline without crediting an ambiguous midnight delta", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const service = await readFile(new URL("../../native/plugin/android/com/elesfit/reto90/steps/StepCounterService.java", import.meta.url), "utf8");
+  assert.match(service, /if \(!today\.equals\(saved\)\) \{[\s\S]*?total = 0;[\s\S]*?last = raw;/);
+  assert.match(service, /ambiguous[\s\S]*?cross-midnight delta/);
+});
