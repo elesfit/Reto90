@@ -1,3 +1,4 @@
+// Regression coverage for the ranking snapshot consumed by the authenticated map.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRankingProgressSnapshot } from "../ranking-progress.js";
