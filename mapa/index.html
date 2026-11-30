@@ -915,7 +915,7 @@ function renderRecipes(){
  const el=$("#recipe-grid");if(!el)return;
  const list=RECIPES.map((r,i)=>({...r,id:i+1})).filter(r=>(recipeFilter==="TODAS"||r.c===recipeFilter)&&(!recipeQuery||[r.n,r.i,r.c].join(" ").toLowerCase().includes(recipeQuery)));
  el.innerHTML=list.length?list.map(r=>'<button class="recipe-card" data-recipe="'+r.id+'"><img loading="lazy" src="../assets/v/food/r'+String(r.id).padStart(2,"0")+'.webp" alt="'+esc(r.n)+'"><span class="recipe-info"><small>'+r.c+' · '+r.t+'</small><b>'+esc(r.n)+'</b><span>'+r.p+' · VER RECETA ↗</span></span></button>').join(""):'<div class="recipe-empty">No encontramos recetas con esa búsqueda. Probá con otro nombre o ingrediente.</div>';
- $("#recipe-filters button").forEach(b=>b.classList.toggle("on",b.dataset.rfilter===recipeFilter));
+ $$("#recipe-filters button").forEach(b=>b.classList.toggle("on",b.dataset.rfilter===recipeFilter));
 }
 function openRecipe(id){
  const r=RECIPES[id-1];if(!r)return;
