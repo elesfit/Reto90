@@ -38,6 +38,8 @@ El servicio también comprueba el resultado de `SensorManager.registerListener()
 
 La interfaz del mapa espera hasta 2,4 segundos a que `getToday()` confirme `running=true` después de solicitar el inicio. Si el servicio no queda operativo, muestra un error en lugar de anunciar falsamente que el contador está activo. Se añadieron pruebas estáticas de regresión para este contrato y para el aislamiento de lectura/logout del plugin Android.
 
+Los caminos de error del servicio detienen únicamente el `startId` que falló (`stopSelf(startId)`), para que una orden inválida antigua no cierre una solicitud de inicio posterior de otra sesión.
+
 ## Verificaciones
 
 - CI backend/navegador/Firestore Rules del commit `34137d7`: 190 pruebas aprobadas, 0 fallos (122 backend + 60 cliente/HTML + 8 Firestore Rules Emulator). Los cambios recientes no modifican el backend; se añadieron dos pruebas estáticas de regresión al conjunto de cliente, aún pendientes de ejecución CI.
