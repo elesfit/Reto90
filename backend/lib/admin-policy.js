@@ -1,10 +1,21 @@
 /**
  * Pure administrative state-transition policy.
  * No authentication, I/O, or Firestore mutation occurs here.
- * Callers must enforce both a verified admin claim and server-side allowlist.
+ * Callers must enforce a verified Auth custom claim and server-side UID allowlist.
  */
 const ENROLLMENT_STATES = new Set(["pending", "approved", "rejected"]);
 const ACCOUNT_STATES = new Set(["active", "suspended"]);
+export const ALLOWED_GROUP_IDS = Object.freeze(["ene27", "abr27"]);
+export function validateAdminGroupId(value) {
+  if (!ALLOWED_GROUP_IDS.includes(value)) throw new Error("Invalid cohort");
+  return value;
+}
+export function isAllowlistedAdministratorUid(uid, configuredAllowlist) {
+  if (typeof uid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(uid) ||
+      typeof configuredAllowlist !== "string" || configuredAllowlist.length > 4096) return false;
+  const allowed = configuredAllowlist.split(",").map((item) => item.trim()).filter(Boolean);
+  return allowed.includes(uid);
+}
 function requireCurrent(value, allowed, label) {
   if (!allowed.has(value)) throw new Error(`Invalid current ${label} state`);
 }
@@ -14,10 +25,13 @@ function requireReason(value) {
   if (reason.length < 3 || reason.length > 500) throw new Error("Invalid reason");
   return reason;
 }
-export function planEnrollmentApproval(enrollment) {
+export function planEnrollmentApproval(enrollment, groupId) {
   requireCurrent(enrollment?.status, ENROLLMENT_STATES, "enrollment");
   if (enrollment.status !== "pending") throw new Error("Enrollment is not pending");
-  return Object.freeze({ from: "pending", to: "approved", uid: enrollment.uid, editionId: enrollment.editionId });
+  return Object.freeze({
+    from: "pending", to: "approved", uid: enrollment.uid,
+    editionId: enrollment.editionId, groupId: validateAdminGroupId(groupId),
+  });
 }
 export function planEnrollmentRejection(enrollment, reason) {
   requireCurrent(enrollment?.status, ENROLLMENT_STATES, "enrollment");
