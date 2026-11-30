@@ -12,7 +12,7 @@ function setup({ user = { uid: "user-a" }, authorization, authorizeError = false
     authorizeEdition: async () => {
       calls.push("authorize");
       if (authorizeError) throw new Error("network");
-      return authorization ?? { authorized: true, editionId: "ELESFIT_90", access: "read-write" };
+      return authorization ?? { authorized: true, editionId: "ELESFIT_90", access: "read-write", groupId: "ene27" };
     },
     mountApp: async context => calls.push(["mount", context.uid, context.authorization.access]),
     unmountApp: () => calls.push("unmount"),
@@ -47,7 +47,7 @@ test("Worker/network error fails closed", async () => {
 });
 
 test("finished edition mounts in read-only state", async () => {
-  const h = setup({ authorization: { authorized: true, editionId: "ELESFIT_90", access: "read-only" } });
+  const h = setup({ authorization: { authorized: true, editionId: "ELESFIT_90", access: "read-only", groupId: "abr27" } });
   h.boot.start(); h.emit(h.auth.currentUser);
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(h.boot.getState().access, "read-only");
@@ -99,4 +99,12 @@ test("same authenticated user token refresh revalidates without remounting the m
   assert.equal(mountsAfter, 1);
   assert.equal(h.calls.includes("unmount"), false);
   assert.equal(h.boot.getState().mounted, true);
+});
+
+test("authorization without a server-assigned cohort never mounts the map", async () => {
+  const h = setup({ authorization: { authorized: true, editionId: "ELESFIT_90", access: "read-write" } });
+  h.boot.start(); h.emit(h.auth.currentUser);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.boot.getState().mounted, false);
+  assert.equal(h.calls.some(x => Array.isArray(x) && x[0] === "mount"), false);
 });
