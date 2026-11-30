@@ -39,7 +39,7 @@ test("edition authorization sends the current Firebase ID token, never a client 
 test("write authorization refuses a read-only finished edition", async () => {
   const client = createAuthClient({
     firebaseAuth: { currentUser: { getIdToken: async () => "token" } },
-    fetchImpl: async () => ok({ ok: true, authorized: true, editionId: "ELESFIT_90", access: "read-only" }),
+    fetchImpl: async () => ok({ ok: true, authorized: true, editionId: "ELESFIT_90", access: "read-only", groupId: "abr27" }),
   });
   assert.deepEqual(await client.authorizeEdition({ write: true }), { ok: false, access: "read-only", editionId: "ELESFIT_90", groupId: "abr27" });
 });
