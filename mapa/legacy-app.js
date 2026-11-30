@@ -392,6 +392,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient }
     }catch{}
     if(name)name.value=S.rankingDisplayName||name.value||S.name||"";
     if(status)status.textContent=S.rankingConsent?"Tu participación está activada. Podés retirarla cuando quieras.":"La participación es voluntaria. Tu nombre público y puntaje solo se muestran si aceptás.";
+    if(S.rankingConsent) scheduleRankingSync();
     const consentOn=$("#rank-consent-on"),consentOff=$("#rank-consent-off");
     if(consentOn)consentOn.textContent=S.rankingConsent?"Actualizar nombre público":"Quiero participar";
     if(consentOff)consentOff.hidden=!S.rankingConsent;
