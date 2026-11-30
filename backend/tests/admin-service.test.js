@@ -288,6 +288,7 @@ test("trainer review refuses unapproved enrollments", async () => {
     username: "test.user", score: 80, strengthScore: 50, completedControls: 4, reason: "Revisión correcta",
   }, { dependencies: deps({
     getPrivateDocument: async (_env, path) => {
+      if (path === "participants/admin-uid") return doc({ accountStatus: "active" });
       if (path === "usernames/test.user") return doc({ uid: "uid-1" });
       if (path === "participants/uid-1") return doc({ accountStatus: "active", rankingConsent: true });
       if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "pending", groupId: "ene27" });
@@ -306,6 +307,7 @@ test("trainer review is unavailable when participant has not consented to rankin
     username: "test.user", score: 80, strengthScore: 70, completedControls: 4, reason: "Control revisado",
   }, { dependencies: deps({
     getPrivateDocument: async (_env, path) => {
+      if (path === "participants/admin-uid") return doc({ accountStatus: "active" });
       if (path === "usernames/test.user") return doc({ uid: "uid-1" });
       if (path === "participants/uid-1") return doc({ accountStatus: "active", rankingConsent: false });
       if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27" });
@@ -325,6 +327,7 @@ test("trainer review reports a conflict when another write changes the review or
     reason: "Nueva evaluación verificada",
   }, { dependencies: deps({
     getPrivateDocument: async (_env, path) => {
+      if (path === "participants/admin-uid") return doc({ accountStatus: "active" });
       if (path === "usernames/test.user") return doc({ uid: "uid-1" });
       if (path === "participants/uid-1") return doc({ accountStatus: "active", rankingConsent: true });
       if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27" });
