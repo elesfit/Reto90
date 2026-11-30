@@ -29,6 +29,12 @@ Este documento define el siguiente bloque de implementación. No habilita endpoi
 
 La aprobación de una nueva edición siempre crea una inscripción distinta. No debe copiarse automáticamente la aprobación de una edición anterior.
 
+### Cohorte / grupo
+- La inscripción aprobada debe contener un `groupId` asignado por el administrador desde una lista cerrada de cohortes configuradas en servidor (actualmente `ene27` y `abr27`).
+- El participante no puede elegir ni cambiar el grupo como dato autoritativo desde el mapa. El selector local actual solo sirve para organizar la vista y no valida una cohorte.
+- La autorización de edición debe devolver el `groupId` verificado desde la inscripción; el mapa debe usarlo para calcular fechas y el leaderboard debe consultar exclusivamente ese grupo.
+- Un cambio de cohorte posterior requiere una operación administrativa auditada y recalcular el progreso relativo a la fecha de inicio correspondiente.
+
 ## Identidad administrativa — requisito previo
 
 Antes de implementar las rutas de administración debe existir una forma verificable de establecer quién es administrador. La opción prevista es una allowlist de UID de Firebase administrada fuera del cliente, con asignación de custom claims mediante un proceso privilegiado y auditado. No se debe confiar en un documento `participants/{uid}` modificable por el usuario ni permitir que el propio panel se conceda privilegios.
@@ -38,7 +44,7 @@ La identidad administrativa inicial debe verificarse por un procedimiento de tit
 ## Endpoints propuestos (no implementados)
 
 - `GET /admin/editions/:editionId/enrollments?status=pending`: lista paginada y mínima de solicitudes; nunca incluye email privado ni credenciales.
-- `POST /admin/enrollments/approve`: recibe solo el identificador de inscripción y una nota administrativa opcional; el servidor obtiene UID/edición del documento y valida el estado actual.
+- `POST /admin/enrollments/approve`: recibe el identificador de inscripción, el `groupId` elegido de la lista permitida y una nota administrativa opcional; el servidor obtiene UID/edición del documento y valida el estado actual.
 - `POST /admin/enrollments/reject`: misma validación, con motivo interno limitado y sin exponerlo al participante.
 - `POST /admin/accounts/suspend` y `/admin/accounts/activate`: cambian únicamente el estado de cuenta; requieren motivo y auditoría.
 - `GET /admin/audit`: consulta paginada, solo para administradores.
@@ -58,7 +64,7 @@ La aprobación/rechazo debe usar una transacción Firestore o una precondición 
 - Un participante autenticado no puede invocar ninguna operación administrativa.
 - Un usuario sin claim administrativo no puede listar inscripciones ni cambiar estados.
 - El claim administrativo no se obtiene por registro ni por edición de documentos propios.
-- Un administrador solo modifica el UID/inscripción objetivo obtenido desde Firestore.
+- Un administrador solo modifica el UID/inscripción objetivo obtenido desde Firestore y solo puede asignar un `groupId` incluido en la lista cerrada del servidor.
 - No se puede aprobar una inscripción inexistente, de otra edición o ya rechazada mediante una mutación genérica.
 - La suspensión bloquea progreso aunque el usuario conserve un ID token válido.
 - Las operaciones concurrentes no permiten aprobar y rechazar silenciosamente la misma inscripción.
