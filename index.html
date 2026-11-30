@@ -414,8 +414,8 @@ footer{padding:60px 0 120px;overflow:hidden}
   .flow{margin-top:18px}
   .inc .wrap{gap:28px}
   .inc .phone{width:170px}
-  .feat{grid-template-columns:1fr 1fr!important;gap:10px;margin-top:22px}
-  .ft{align-items:center;gap:10px;padding:12px}
+  .feat{width:100%;max-width:100%;min-width:0;box-sizing:border-box;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px;margin-top:22px}
+  .ft{width:100%;max-width:100%;min-width:0;box-sizing:border-box;align-items:center;gap:10px;padding:12px}
   .ft i{width:34px;height:34px;flex:0 0 34px}
   .ft span{display:none}
   .ft:last-child{grid-column:span 2}
