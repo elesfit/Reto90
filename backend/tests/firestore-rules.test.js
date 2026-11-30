@@ -125,8 +125,11 @@ test("public edition reads are limited to an explicit safe metadata allowlist", 
 });
 
 
-test("Firestore admin claim also requires verified email and an active admin profile", async () => {
+test("Firestore admin access requires claim, verified email, active profile and server registry", async () => {
   await seed();
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "adminAccess/user-1"), { enabled: true });
+  });
   const verifiedAdmin = testEnv.authenticatedContext("user-1", {
     email: "user-1@example.test", email_verified: true, admin: true,
   }).firestore();
@@ -138,9 +141,24 @@ test("Firestore admin claim also requires verified email and an active admin pro
   await assertFails(setDoc(doc(unverifiedAdmin, "participants/user-3"), { accountStatus: "active" }));
 
   await testEnv.clearFirestore();
+  await seed();
+  const claimWithoutRegistry = testEnv.authenticatedContext("user-1", {
+    email: "user-1@example.test", email_verified: true, admin: true,
+  }).firestore();
+  await assertFails(setDoc(doc(claimWithoutRegistry, "participants/user-3"), { accountStatus: "active" }));
+
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "adminAccess/user-1"), { enabled: false });
+  });
+  await assertFails(setDoc(doc(claimWithoutRegistry, "participants/user-4"), { accountStatus: "active" }));
+
+  await testEnv.clearFirestore();
   await seed({ accountStatus: "suspended" });
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "adminAccess/user-1"), { enabled: true });
+  });
   const suspendedAdmin = testEnv.authenticatedContext("user-1", {
     email: "user-1@example.test", email_verified: true, admin: true,
   }).firestore();
-  await assertFails(setDoc(doc(suspendedAdmin, "participants/user-4"), { accountStatus: "active" }));
+  await assertFails(setDoc(doc(suspendedAdmin, "participants/user-5"), { accountStatus: "active" }));
 });
