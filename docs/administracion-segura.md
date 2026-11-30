@@ -1,6 +1,6 @@
 # ELESFIT 90 — administración segura de cuentas e inscripciones
 
-Este documento define el siguiente bloque de implementación. No habilita endpoints ni modifica Firebase/Cloudflare.
+Este documento define el diseño de seguridad y el orden de implementación. No habilita endpoints ni modifica Firebase/Cloudflare.
 
 ## Principios
 
@@ -27,55 +27,60 @@ Este documento define el siguiente bloque de implementación. No habilita endpoi
 - `active`: permite acceso a inscriptos aprobados dentro de startAt/endAt.
 - `finished`: permite consulta histórica de solo lectura.
 
-La aprobación de una nueva edición siempre crea una inscripción distinta. No debe copiarse automáticamente la aprobación de una edición anterior.
-
 ### Cohorte / grupo
-- La inscripción aprobada debe contener un `groupId` asignado por el administrador desde una lista cerrada de cohortes configuradas en servidor (actualmente `ene27` y `abr27`).
-- El participante no puede elegir ni cambiar el grupo como dato autoritativo desde el mapa. El selector local actual solo sirve para organizar la vista y no valida una cohorte.
+- La inscripción aprobada debe contener un `groupId` asignado por el administrador desde la lista cerrada del servidor: `ene27` o `abr27`.
+- El participante no puede elegir ni cambiar el grupo como dato autoritativo desde el mapa.
 - La autorización de edición debe devolver el `groupId` verificado desde la inscripción; el mapa debe usarlo para calcular fechas y el leaderboard debe consultar exclusivamente ese grupo.
 - Un cambio de cohorte posterior requiere una operación administrativa auditada y recalcular el progreso relativo a la fecha de inicio correspondiente.
 
-## Identidad administrativa — requisito previo
+## Identidad administrativa — endurecimiento implementado parcialmente
 
-Antes de implementar las rutas de administración debe existir una forma verificable de establecer quién es administrador. La opción prevista es una allowlist de UID de Firebase administrada fuera del cliente, con asignación de custom claims mediante un proceso privilegiado y auditado. No se debe confiar en un documento `participants/{uid}` modificable por el usuario ni permitir que el propio panel se conceda privilegios.
+La verificación de ID token continúa delegándose a Firebase Identity Toolkit `accounts:lookup`; el Worker no decodifica el JWT ni confía en su payload sin verificar. El helper ahora extrae `admin === true` desde `customAttributes` del registro de Auth devuelto por Firebase. Ese atributo es administrado por Firebase Auth, no por el perfil Firestore del participante.
 
-La identidad administrativa inicial debe verificarse por un procedimiento de titularidad de cuenta fuera de banda. Hasta completar ese paso, las rutas administrativas deben permanecer ausentes y el sistema debe fallar cerrado.
+La política también incorpora una allowlist exacta de UID desde el secreto de Worker `ADMIN_UID_ALLOWLIST` (UID separados por coma). Para autorizar a un administrador se deben cumplir simultáneamente:
+1. ID token válido según Firebase.
+2. Email verificado.
+3. Custom claim `admin: true` presente en el registro Auth verificado.
+4. UID incluido exactamente en `ADMIN_UID_ALLOWLIST`.
+
+La política pura y las pruebas de extracción del claim/allowlist están implementadas. **Todavía no existe middleware administrativo ni endpoint que use esta verificación.** No agregar el UID ni asignar el custom claim hasta que el titular de la cuenta haya sido verificado fuera de banda y se haya definido un procedimiento privilegiado y auditado para asignar claims. Nunca almacenar claves privadas en el repositorio ni compartirlas por chat.
 
 ## Endpoints propuestos (no implementados)
 
 - `GET /admin/editions/:editionId/enrollments?status=pending`: lista paginada y mínima de solicitudes; nunca incluye email privado ni credenciales.
-- `POST /admin/enrollments/approve`: recibe el identificador de inscripción, el `groupId` elegido de la lista permitida y una nota administrativa opcional; el servidor obtiene UID/edición del documento y valida el estado actual.
-- `POST /admin/enrollments/reject`: misma validación, con motivo interno limitado y sin exponerlo al participante.
+- `POST /admin/enrollments/approve`: recibe el identificador de inscripción, el `groupId` elegido de la lista permitida y un código de motivo; el servidor obtiene UID/edición del documento y valida el estado actual.
+- `POST /admin/enrollments/reject`: misma validación, con código de motivo interno.
 - `POST /admin/accounts/suspend` y `/admin/accounts/activate`: cambian únicamente el estado de cuenta; requieren motivo y auditoría.
 - `GET /admin/audit`: consulta paginada, solo para administradores.
 
 Ninguna ruta acepta del navegador UID, rol, estado anterior, fecha de aprobación, estado de cuenta ni edición como fuente de autoridad. Los identificadores se validan y el servidor vuelve a leer los documentos antes de mutar.
 
-## Auditoría
+## Auditoría, atomicidad y concurrencia
 
-Cada operación registra actor UID, acción, objetivo UID, edición cuando aplique, estado anterior/nuevo, timestamp del servidor y motivo. No registrar email, contraseñas, tokens, claves ni cuerpos completos de solicitudes. Los registros de auditoría son append-only desde el punto de vista de las rutas administrativas; el cliente no tiene acceso de escritura.
+Cada operación registra actor UID, acción, objetivo UID, edición cuando aplique, estado anterior/nuevo, timestamp del servidor y código de motivo. No registrar email, contraseñas, tokens, claves ni cuerpos completos de solicitudes. Los registros de auditoría son append-only desde el punto de vista de las rutas administrativas; el cliente no tiene acceso de escritura.
 
-## Concurrencia e idempotencia
-
-La aprobación/rechazo debe usar una transacción Firestore o una precondición `updateTime` para evitar que dos operadores sobrescriban decisiones simultáneas. Repetir una aprobación ya aplicada debe devolver un resultado idempotente sin duplicar auditoría como si fuera una nueva decisión. Rechazar una inscripción ya aprobada debe requerir una acción explícita de revocación distinta.
+La aprobación/rechazo debe ejecutarse en una única transacción Firestore que incluya la mutación de inscripción y la creación del evento de auditoría, con lectura previa del estado. Repetir una aprobación ya aplicada debe devolver un resultado idempotente sin duplicar auditoría como si fuera una nueva decisión. Rechazar una inscripción ya aprobada requiere una acción explícita de revocación distinta. No sustituir transacciones por un patrón read-then-PATCH.
 
 ## Pruebas obligatorias
 
 - Un participante autenticado no puede invocar ninguna operación administrativa.
-- Un usuario sin claim administrativo no puede listar inscripciones ni cambiar estados.
+- Un usuario sin custom claim administrativo no puede listar inscripciones ni cambiar estados.
 - El claim administrativo no se obtiene por registro ni por edición de documentos propios.
 - Un administrador solo modifica el UID/inscripción objetivo obtenido desde Firestore y solo puede asignar un `groupId` incluido en la lista cerrada del servidor.
 - No se puede aprobar una inscripción inexistente, de otra edición o ya rechazada mediante una mutación genérica.
 - La suspensión bloquea progreso aunque el usuario conserve un ID token válido.
 - Las operaciones concurrentes no permiten aprobar y rechazar silenciosamente la misma inscripción.
 - Los datos privados y secretos no aparecen en respuestas ni auditoría.
+- La lista de inscripciones y auditoría aplica paginación con cursor validado y límites estrictos.
 
 ## Dependencias pendientes
 
-1. Definir y verificar al primer administrador por un procedimiento de titularidad fuera de banda.
-2. Resolver firma de custom claims y acceso privilegiado sin distribuir claves privadas innecesarias.
-3. Implementar transacciones/condiciones de escritura y auditoría.
-4. Construir el panel autenticado.
-5. Probar con cuentas ficticias en un proyecto/entorno aislado.
+1. Verificar fuera de banda la titularidad del primer administrador y definir asignación de custom claim segura.
+2. Configurar `ADMIN_UID_ALLOWLIST` como secreto del Worker, solo después de verificar el UID.
+3. Implementar middleware de autorización y rate limiter administrativo fail-closed.
+4. Implementar transacciones Firestore y endpoints de inscripción/cuenta/auditoría.
+5. Devolver `groupId` desde autorización y filtrar ranking por cohorte desde servidor.
+6. Construir panel autenticado con controles de privacidad.
+7. Probar con cuentas ficticias en un proyecto/entorno aislado.
 
-Hasta completar estas dependencias, no desplegar reglas administrativas ni activar endpoints de aprobación.
+Hasta completar estas dependencias, las rutas administrativas deben permanecer ausentes y no se deben desplegar reglas administrativas ni endpoints de aprobación.
