@@ -4,7 +4,7 @@
  */
 export const MAX_JSON_BODY_BYTES = 16 * 1024;
 export const ALLOWED_ORIGIN = "https://elesfit.com.ar";
-const ALLOWED_METHODS = new Set(["POST", "OPTIONS"]);
+const ALLOWED_METHODS = new Set(["GET", "POST", "OPTIONS"]);
 const ALLOWED_HEADERS = new Set(["authorization", "content-type"]);
 
 export function isAllowedOrigin(origin) {
