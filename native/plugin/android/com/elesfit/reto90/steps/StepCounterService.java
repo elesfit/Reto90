@@ -24,6 +24,7 @@ public class StepCounterService extends Service implements SensorEventListener {
   private SensorManager sensorManager;
   private Sensor sensor;
   private SharedPreferences prefs;
+  private String activeNamespace;
 
   public static String preferencesName(String uid, String editionId) {
     if (uid == null || !uid.matches("[A-Za-z0-9_-]{1,128}") ||
@@ -35,6 +36,13 @@ public class StepCounterService extends Service implements SensorEventListener {
 
   private String day() {
     return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+  }
+
+  public static boolean isActiveNamespace(Context context, String namespace) {
+    if (context == null || namespace == null) return false;
+    String active = context.getSharedPreferences(META_PREFS, Context.MODE_PRIVATE)
+      .getString(META_NAMESPACE, null);
+    return namespace.equals(active);
   }
 
   @Override public void onCreate() {
@@ -61,6 +69,10 @@ public class StepCounterService extends Service implements SensorEventListener {
       stopSelf();
       return START_NOT_STICKY;
     }
+    if (prefs != null && activeNamespace != null && !activeNamespace.equals(namespace)) {
+      prefs.edit().putBoolean("running", false).apply();
+    }
+    activeNamespace = namespace;
     prefs = getSharedPreferences(namespace, MODE_PRIVATE);
     Notification notification = notification(prefs.getInt("today_steps", 0));
     if (Build.VERSION.SDK_INT >= 34) {
