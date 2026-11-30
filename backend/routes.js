@@ -117,6 +117,11 @@ export async function handleApiRequest(request, env) {
       return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
     }
 
+    let editionAllowed;
+    try { editionAllowed = await limitRequest(env, "EDITION_LIMITER", "edition-authorize", request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!editionAllowed) return rateLimited(origin);
+
     const readable = await authorizeParticipantEdition(env, token, EDITION_ID);
     if (!readable.ok) return response({ ok: false, authorized: false }, readable.status, origin);
     const writable = await authorizeParticipantEdition(env, token, EDITION_ID, { write: true });
