@@ -82,33 +82,33 @@ public class StepCounterService extends Service implements SensorEventListener {
       // Resume only if the last authenticated app session had explicitly left it running.
       namespace = getSharedPreferences(META_PREFS, MODE_PRIVATE).getString(META_NAMESPACE, null);
       if (namespace == null) {
-        stopSelf();
+        stopSelf(startId);
         return START_NOT_STICKY;
       }
       SharedPreferences previous = getSharedPreferences(namespace, MODE_PRIVATE);
       if (!previous.getBoolean("running", false)) {
         clearStoredSession();
-        stopSelf();
+        stopSelf(startId);
         return START_NOT_STICKY;
       }
     } else {
       if (!intent.hasExtra(EXTRA_UID) || !intent.hasExtra(EXTRA_EDITION_ID)) {
         clearStoredSession();
-        stopSelf();
+        stopSelf(startId);
         return START_NOT_STICKY;
       }
       try {
         namespace = preferencesName(intent.getStringExtra(EXTRA_UID), intent.getStringExtra(EXTRA_EDITION_ID));
       } catch (IllegalArgumentException invalid) {
         clearStoredSession();
-        stopSelf();
+        stopSelf(startId);
         return START_NOT_STICKY;
       }
     }
 
     if (namespace == null || sensor == null) {
       clearStoredSession();
-      stopSelf();
+      stopSelf(startId);
       return START_NOT_STICKY;
     }
     if (prefs != null && activeNamespace != null && !activeNamespace.equals(namespace)) {
@@ -126,7 +126,7 @@ public class StepCounterService extends Service implements SensorEventListener {
       }
     } catch (RuntimeException startFailure) {
       clearActiveNamespace(this, namespace);
-      stopSelf();
+      stopSelf(startId);
       return START_NOT_STICKY;
     }
 
@@ -142,7 +142,7 @@ public class StepCounterService extends Service implements SensorEventListener {
     if (!registered) {
       clearActiveNamespace(this, namespace);
       stopForeground(true);
-      stopSelf();
+      stopSelf(startId);
       return START_NOT_STICKY;
     }
     prefs.edit().putBoolean("running", true).apply();
