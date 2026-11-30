@@ -130,3 +130,11 @@ test("leaderboard GET is exposed only to the canonical site origin", async () =>
   }), {});
   assert.equal(denied.status, 403);
 });
+
+
+test("ranking consent status requires an authenticated Firebase bearer token", async () => {
+  const missingToken = await handleApiRequest(new Request("https://api.elesfit.com.ar/v1/ranking/consent", {
+    method: "GET", headers: { Origin: "https://elesfit.com.ar" },
+  }), {});
+  assert.equal(missingToken.status, 401);
+});
