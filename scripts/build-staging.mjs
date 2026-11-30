@@ -19,6 +19,8 @@ export function resolveStagingConfig(env = process.env) {
   for (const key of required) {
     if (typeof env[key] !== "string" || !env[key].trim()) throw new Error(`Missing staging configuration: ${key}`);
   }
+  const apiKey = env.ELESFIT_STAGING_FIREBASE_API_KEY.trim();
+  if (apiKey === "AIzaSyDomvtDYTUvj4f6aowv85oWQHi9zkGjWBk") throw new Error("Staging build cannot use the production Firebase API key");
   const projectId = env.ELESFIT_STAGING_FIREBASE_PROJECT_ID.trim();
   const authDomain = env.ELESFIT_STAGING_FIREBASE_AUTH_DOMAIN.trim();
   const api = new URL(env.ELESFIT_STAGING_API_BASE_URL.trim());
@@ -40,7 +42,7 @@ export function resolveStagingConfig(env = process.env) {
   if (!appId.startsWith(`1:${messagingSenderId}:web:`) || !/^1:\d{5,20}:web:[A-Za-z0-9]+$/i.test(appId)) throw new Error("Invalid staging Firebase app ID");
   return Object.freeze({
     firebaseConfig: Object.freeze({
-      apiKey: env.ELESFIT_STAGING_FIREBASE_API_KEY.trim(),
+      apiKey,
       authDomain,
       projectId,
       storageBucket,
