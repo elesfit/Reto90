@@ -24,6 +24,7 @@ const base = {
   deletePrivateDocument: async () => ({ deleted: true }),
   listPrivateDocuments: async () => ({ documents: [] }),
   firestoreFields: (v) => v,
+  progressWindow: () => ({ plannedWorkouts: 10, plannedStepDays: 10 }),
 };
 const progress = {
   workouts: 8, plannedWorkouts: 10, completedControls: 4,
@@ -228,4 +229,30 @@ test("leaderboard remains available for a finished edition but not an upcoming o
   const upcoming = await getRankingLeaderboard({}, "token", { dependencies });
   assert.deepEqual(upcoming.entries, []);
   assert.equal(listCalls, 1);
+});
+
+test("ranking progress replaces client plan denominators with the server calendar", async () => {
+  let stored;
+  const result = await updateRankingProgress({}, "token", {
+    workouts: 1, plannedWorkouts: 90, completedControls: 4,
+    stepDays: 1, plannedStepDays: 90, strengthScore: 99,
+  }, {
+    dependencies: {
+      ...base,
+      progressWindow: () => ({ plannedWorkouts: 1, plannedStepDays: 1 }),
+      getPrivateDocument: async (_env, path) => {
+        if (path === "participants/uid-1") return profile;
+        if (path === "editions/ELESFIT_90/rankingReviews/uid-1") return doc({
+          score: 50, strengthScore: 0, completedControls: 0,
+        });
+        return null;
+      },
+      createPrivateDocument: async (_env, path, fields) => { stored = { path, fields }; return { created: true }; },
+    },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(stored.fields.plannedWorkouts, 1);
+  assert.equal(stored.fields.plannedStepDays, 1);
+  assert.equal(stored.fields.workouts, 1);
+  assert.equal(stored.fields.stepDays, 1);
 });
