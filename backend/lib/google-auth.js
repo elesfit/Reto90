@@ -13,8 +13,14 @@ let cachedAccessTokenExpiresAt = 0;
 let cachedSigningKeyPromise = null;
 let cachedServiceAccount = null;
 function expectedProjectId(env) {
+  const mode = env?.ELESFIT_ENVIRONMENT || "production";
   const value = env?.FIREBASE_PROJECT_ID || "elesfit-90";
-  if (typeof value !== "string" || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(value)) throw new Error("Server authentication is not configured");
+  if (!["production", "staging"].includes(mode) ||
+      typeof value !== "string" || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(value) ||
+      (mode === "production" && value !== "elesfit-90") ||
+      (mode === "staging" && (!env?.FIREBASE_PROJECT_ID || value === "elesfit-90"))) {
+    throw new Error("Server authentication is not configured");
+  }
   return value;
 }
 function b64url(bytes) {
