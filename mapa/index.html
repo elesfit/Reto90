@@ -944,8 +944,8 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeRecipe();});
 
 function renderNutriExtras(){
  const prep=S.nutriPrep||[],pantry=S.nutriPantry||[];
- $("#nutri-prep [data-prep]").forEach(x=>x.checked=!!prep[+x.dataset.prep]);
- $("#nutri-pantry [data-pantry]").forEach(x=>x.checked=!!pantry[+x.dataset.pantry]);
+ $$("#nutri-prep [data-prep]").forEach(x=>x.checked=!!prep[+x.dataset.prep]);
+ $$("#nutri-pantry [data-pantry]").forEach(x=>x.checked=!!pantry[+x.dataset.pantry]);
  const done=pantry.filter(Boolean).length,el=$("#pantry-progress");if(el)el.textContent=done+" de 5 grupos listos";
 }
 $("#nutri-prep").addEventListener("change",e=>{const x=e.target.closest("[data-prep]");if(!x)return;S.nutriPrep=S.nutriPrep||[];S.nutriPrep[+x.dataset.prep]=x.checked?1:0;save();});
