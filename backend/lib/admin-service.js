@@ -1,8 +1,9 @@
 import { verifyFirebaseIdToken, getFirebaseAdminClaim } from "./firebase-auth-rest.js";
+import { normalizeUsername } from "./account-policy.js";
 import { getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 import {
   isAllowlistedAdministratorUid, isAuthorizedAdministrator,
-  planEnrollmentApproval, planEnrollmentRejection,
+  planEnrollmentApproval, planEnrollmentRejection, planAccountStatusChange,
 } from "./admin-policy.js";
 
 const EDITION_ID = "ELESFIT_90";
@@ -88,4 +89,57 @@ export function approveAdminEnrollment(env, idToken, enrollmentId, groupId, opti
 }
 export function rejectAdminEnrollment(env, idToken, enrollmentId, reason, options) {
   return decideEnrollment(env, idToken, enrollmentId, "reject", reason, options);
+}
+
+export async function changeAdminAccountStatus(env, idToken, usernameInput, nextStatus, reason, { dependencies = defaults } = {}) {
+  const deps = dependencies;
+  const actorUid = await requireAdmin(env, idToken, deps);
+  if (!actorUid) return { ok: false, status: 403 };
+  const username = normalizeUsername(usernameInput);
+  const usernameIndex = fieldsOf(await deps.getPrivateDocument(env, "usernames/" + username));
+  const uid = usernameIndex.uid;
+  if (typeof uid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return { ok: false, status: 404 };
+  const path = "participants/" + uid;
+  const document = await deps.getPrivateDocument(env, path);
+  if (!document || typeof document.updateTime !== "string") return { ok: false, status: 404 };
+  const account = fieldsOf(document);
+  const plan = planAccountStatusChange(account, nextStatus, reason);
+  const now = new Date();
+  const auditId = crypto.randomUUID();
+  const result = await deps.commitPrivateWrites(env, [
+    {
+      mode: "update", path, updateTime: document.updateTime,
+      fields: deps.firestoreFields({ accountStatus: plan.to, updatedAt: now }),
+    },
+    {
+      mode: "create", path: "adminAudit/" + auditId,
+      fields: deps.firestoreFields({
+        actorUid, action: plan.to === "suspended" ? "account.suspended" : "account.activated",
+        targetUid: uid, targetUsername: username, fromStatus: plan.from, toStatus: plan.to,
+        reason: plan.reason, createdAt: now,
+      }),
+    },
+  ]);
+  return result.committed ? { ok: true, accountStatus: plan.to } : { ok: false, status: 409 };
+}
+
+export async function listAdminAudit(env, idToken, { pageSize = 50, pageToken = "", dependencies = defaults } = {}) {
+  const deps = dependencies;
+  const actorUid = await requireAdmin(env, idToken, deps);
+  if (!actorUid) return { ok: false, status: 403 };
+  const page = await deps.listPrivateDocuments(env, "adminAudit", pageSize, pageToken);
+  const events = (page.documents || []).map(fieldsOf)
+    .filter((event) => typeof event.action === "string" && typeof event.createdAt === "string")
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+    .map((event) => ({
+      action: event.action,
+      actorUid: event.actorUid || null,
+      targetUsername: event.targetUsername || null,
+      fromStatus: event.fromStatus || null,
+      toStatus: event.toStatus || null,
+      groupId: event.groupId || null,
+      reason: event.reason || null,
+      createdAt: event.createdAt,
+    }));
+  return { ok: true, events, nextPageToken: page.nextPageToken || null };
 }
