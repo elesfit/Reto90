@@ -15,7 +15,7 @@ function deps(overrides = {}) {
     getFirebaseAdminClaim: async () => true,
     getPrivateDocument: async (_env, path) => path === "enrollments/ELESFIT_90_uid-1"
       ? doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "pending" })
-      : doc({ usernameLower: "test.user" }),
+      : doc({ accountStatus: "active", usernameLower: "test.user" }),
     listPrivateDocuments: async () => ({ documents: [], nextPageToken: null }),
     commitPrivateWrites: async () => ({ committed: true }),
     firestoreFields: (fields) => fields,
@@ -99,4 +99,18 @@ test("administrator enrollment listing returns minimal pending data only", async
     nextPageToken: "next-page",
   });
   assert.equal(JSON.stringify(result).includes("email"), false);
+});
+
+test("suspended or missing participant account cannot be approved", async () => {
+  let commits = 0;
+  const result = await approveAdminEnrollment(env, "id-token", "ELESFIT_90_uid-1", "ene27", {
+    dependencies: deps({
+      getPrivateDocument: async (_env, path) => path === "enrollments/ELESFIT_90_uid-1"
+        ? doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "pending" })
+        : doc({ accountStatus: "suspended" }),
+      commitPrivateWrites: async () => { commits++; return { committed: true }; },
+    }),
+  });
+  assert.deepEqual(result, { ok: false, status: 403 });
+  assert.equal(commits, 0);
 });
