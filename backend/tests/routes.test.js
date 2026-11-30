@@ -219,3 +219,41 @@ test("admin ranking review rejects out-of-range values at the HTTP boundary", as
   assert.equal(result.status, 400);
   assert.deepEqual(await result.json(), { ok: false, error: "Request could not be completed" });
 });
+
+
+const ADMIN_ROUTE_CASES = [
+  ["GET", "/admin/enrollments", null],
+  ["GET", "/admin/audit", null],
+  ["POST", "/admin/enrollments/approve", { enrollmentId: "ELESFIT_90_uid-1", groupId: "ene27" }],
+  ["POST", "/admin/enrollments/reject", { enrollmentId: "ELESFIT_90_uid-1", reason: "Solicitud incompleta" }],
+  ["POST", "/admin/accounts/suspend", { username: "athlete", reason: "Solicitud de revisión" }],
+  ["POST", "/admin/accounts/activate", { username: "athlete", reason: "Solicitud de revisión" }],
+  ["POST", "/admin/ranking/review", { username: "athlete", score: 80, strengthScore: 70, completedControls: 4, reason: "Control revisado" }],
+];
+
+function adminRouteRequest(method, path, body) {
+  const authorization = "Bearer " + "a".repeat(120);
+  if (method === "GET") return new Request("https://api.elesfit.com.ar" + path, {
+    method, headers: { Origin: origin, Authorization: authorization },
+  });
+  return post(path, body, { Authorization: authorization });
+}
+
+test("every administrative route fails closed when ADMIN_LIMITER is missing", async () => {
+  for (const [method, path, body] of ADMIN_ROUTE_CASES) {
+    const result = await handleApiRequest(adminRouteRequest(method, path, body), {});
+    assert.equal(result.status, 503, method + " " + path);
+    assert.deepEqual(await result.json(), { ok: false, error: "Service temporarily unavailable" }, method + " " + path);
+  }
+});
+
+test("every administrative route is blocked by a rejecting shared ADMIN_LIMITER", async () => {
+  let calls = 0;
+  const env = { ADMIN_LIMITER: { limit: async () => { calls++; return { success: false }; } } };
+  for (const [method, path, body] of ADMIN_ROUTE_CASES) {
+    const result = await handleApiRequest(adminRouteRequest(method, path, body), env);
+    assert.equal(result.status, 429, method + " " + path);
+    assert.deepEqual(await result.json(), { ok: false, error: "Too many requests" }, method + " " + path);
+  }
+  assert.equal(calls, ADMIN_ROUTE_CASES.length);
+});
