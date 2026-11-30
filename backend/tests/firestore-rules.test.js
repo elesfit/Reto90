@@ -123,3 +123,24 @@ test("public edition reads are limited to an explicit safe metadata allowlist", 
   });
   await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), `editions/${EDITION}`)));
 });
+
+
+test("Firestore admin claim also requires verified email and an active admin profile", async () => {
+  await seed();
+  const verifiedAdmin = testEnv.authenticatedContext("user-1", {
+    email: "user-1@example.test", email_verified: true, admin: true,
+  }).firestore();
+  await assertSucceeds(setDoc(doc(verifiedAdmin, "participants/user-2"), { accountStatus: "active" }));
+
+  const unverifiedAdmin = testEnv.authenticatedContext("user-1", {
+    email: "user-1@example.test", email_verified: false, admin: true,
+  }).firestore();
+  await assertFails(setDoc(doc(unverifiedAdmin, "participants/user-3"), { accountStatus: "active" }));
+
+  await testEnv.clearFirestore();
+  await seed({ accountStatus: "suspended" });
+  const suspendedAdmin = testEnv.authenticatedContext("user-1", {
+    email: "user-1@example.test", email_verified: true, admin: true,
+  }).firestore();
+  await assertFails(setDoc(doc(suspendedAdmin, "participants/user-4"), { accountStatus: "active" }));
+});
