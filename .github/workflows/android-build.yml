@@ -41,6 +41,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Run native step-counter lifecycle contract tests
+        working-directory: native
+        run: node --test tests/step-counter-contract.test.js
       - name: Install dependencies and prepare Android project
         env:
           ELESFIT_ANDROID_STAGING: "1"
