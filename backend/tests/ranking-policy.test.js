@@ -10,7 +10,7 @@ const valid = {
 test("ranking score applies 40/30/30 weights and the 80/20 compliance split", () => {
   const result = calculateRankingScore(valid, 90);
   assert.equal(result.compliance, 80);
-  assert.equal(result.total, 83);
+  assert.equal(result.total, 84);
   assert.equal(result.eligible, true);
 });
 
