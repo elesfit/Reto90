@@ -95,11 +95,14 @@ export async function updateRankingProgress(env, idToken, input, { dependencies 
   return { ok: true, score: result.total, eligible: result.eligible, updatedAt: now.toISOString() };
 }
 
-export async function getRankingLeaderboard(env, { dependencies = defaults } = {}) {
+export async function getRankingLeaderboard(env, idToken, { dependencies = defaults } = {}) {
   const deps = dependencies;
+  const access = await deps.authorize(env, idToken, EDITION_ID);
+  if (!access.ok) return { ok: false, status: access.status };
+  if (!ALLOWED_GROUP_IDS.includes(access.groupId)) return { ok: false, status: 403 };
   const edition = fieldsOf(await deps.getPrivateDocument(env, "editions/" + EDITION_ID));
   if (!["active", "finished"].includes(edition.status)) {
-    return { ok: true, entries: [], updatedAt: null };
+    return { ok: true, groupId: access.groupId, entries: [], updatedAt: null };
   }
   const page = await deps.listPrivateDocuments(env, RANKING_PATH, 100);
   const candidates = (page.documents || []).map(fieldsOf)
