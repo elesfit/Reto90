@@ -211,7 +211,7 @@ $("#ranking-review-form").addEventListener("submit", async (event) => {
   statusNode.className = "status";
   try {
     const result = await admin.saveRankingReview(review);
-    statusNode.textContent = `Revisión guardada para ${result.username}. Ranking actualizado en la próxima sincronización.`;
+    statusNode.textContent = `Revisión guardada para ${result.username}. ${result.rankingUpdated ? "Ranking actualizado inmediatamente." : "El ranking se recalculará en la próxima sincronización válida."}`;
     statusNode.className = "status success";
     $("#review-reason").value = "";
     await loadAudit(true);
