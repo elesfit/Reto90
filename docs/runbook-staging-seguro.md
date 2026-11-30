@@ -43,6 +43,7 @@ En Firebase Console:
 4. Crear Firestore en modo seguro; no importar datos reales.
 5. Mantener reglas deny-by-default hasta ejecutar y aprobar las pruebas de reglas.
 6. Registrar la Web API Key del proyecto para configurar el Worker y el cliente de staging. Es una configuración pública, pero no debe confundirse con una clave de producción.
+7. Atención: el archivo actual mapa/firebase-config.js contiene la configuración del proyecto Firebase de producción (elesfit-90). El frontend de staging todavía no tiene un mecanismo de configuración separado. Antes de probar el login, preparar un build/artefacto de staging con la configuración del proyecto staging, sin modificar el archivo ni el sitio de producción. Verificar en el navegador que authDomain y projectId correspondan al proyecto staging; si siguen mostrando elesfit-90, detener las pruebas.
 
 Cuenta de servicio:
 - Crear una cuenta dedicada a staging, no reutilizar una cuenta de producción.
