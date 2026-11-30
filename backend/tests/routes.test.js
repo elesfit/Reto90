@@ -151,3 +151,12 @@ test("ranking reads fail closed when shared rate limiting is not configured", as
   }), {});
   assert.equal(consent.status, 503);
 });
+
+
+test("edition authorization fails closed when its shared limiter is missing", async () => {
+  const result = await handleApiRequest(post("/edition/authorize", {}, {
+    Authorization: "Bearer firebase-token",
+  }), {});
+  assert.equal(result.status, 503);
+  assert.deepEqual(await result.json(), { ok: false, error: "Service temporarily unavailable" });
+});
