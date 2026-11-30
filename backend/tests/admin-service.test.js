@@ -170,3 +170,27 @@ test("admin audit listing returns only sanitized administrative event fields", a
   assert.equal(JSON.stringify(result).includes("private@example.com"), false);
   assert.equal(result.nextPageToken, "next");
 });
+
+test("suspended administrator cannot access admin routes", async () => {
+  const result = await listAdminEnrollments(env, "id-token", {
+    dependencies: deps({ getPrivateDocument: async () => doc({ accountStatus: "suspended" }) }),
+  });
+  assert.deepEqual(result, { ok: false, status: 403 });
+});
+
+test("administrator cannot suspend their own account", async () => {
+  let commits = 0;
+  const result = await (await import("../lib/admin-service.js")).changeAdminAccountStatus(
+    env, "id-token", "admin.user", "suspended", "Cambio de rol",
+    { dependencies: deps({
+      getPrivateDocument: async (_env, path) => {
+        if (path === "usernames/admin.user") return doc({ uid: "admin-uid" });
+        if (path === "participants/admin-uid") return doc({ accountStatus: "active" });
+        return null;
+      },
+      commitPrivateWrites: async () => { commits++; return { committed: true }; },
+    }) },
+  );
+  assert.deepEqual(result, { ok: false, status: 409 });
+  assert.equal(commits, 0);
+});
