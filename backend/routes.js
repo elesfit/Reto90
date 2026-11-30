@@ -174,8 +174,12 @@ export async function handleApiRequest(request, env) {
       catch { return rateLimitUnavailable(origin); }
       if (!allowed) return rateLimited(origin);
       if (!validString(body.username, 3, 24) || !validString(body.reason, 3, 120) ||
-          typeof body.score !== "number" || typeof body.strengthScore !== "number" ||
-          !Number.isInteger(body.completedControls)) return genericFailure(origin, 400);
+          typeof body.score !== "number" || !Number.isFinite(body.score) || body.score < 0 || body.score > 100 ||
+          typeof body.strengthScore !== "number" || !Number.isFinite(body.strengthScore) ||
+          body.strengthScore < 0 || body.strengthScore > 100 ||
+          !Number.isInteger(body.completedControls) || body.completedControls < 0 || body.completedControls > 4) {
+        return genericFailure(origin, 400);
+      }
       const result = await saveAdminRankingReview(env, token, body);
       return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
     }
