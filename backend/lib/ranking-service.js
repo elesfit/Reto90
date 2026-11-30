@@ -1,0 +1,106 @@
+import { authorizeParticipantEdition } from "./account-service.js";
+import {
+  getPrivateDocument, createPrivateDocument, updatePrivateDocument,
+  deletePrivateDocument, listPrivateDocuments, firestoreFields,
+} from "./firestore-rest.js";
+import { validateProgressInput, calculateRankingScore } from "./ranking-policy.js";
+
+const EDITION_ID = "ELESFIT_90";
+const RANKING_PATH = `editions/${EDITION_ID}/rankingProgress`;
+const REVIEW_PATH = `editions/${EDITION_ID}/rankingReviews`;
+const defaults = {
+  authorize: authorizeParticipantEdition,
+  getPrivateDocument, createPrivateDocument, updatePrivateDocument,
+  deletePrivateDocument, listPrivateDocuments, firestoreFields,
+};
+
+function fieldsOf(document) {
+  const out = {};
+  for (const [key, value] of Object.entries(document?.fields || {})) {
+    if (Object.hasOwn(value, "stringValue")) out[key] = value.stringValue;
+    else if (Object.hasOwn(value, "booleanValue")) out[key] = value.booleanValue;
+    else if (Object.hasOwn(value, "integerValue")) out[key] = Number(value.integerValue);
+    else if (Object.hasOwn(value, "doubleValue")) out[key] = value.doubleValue;
+    else if (Object.hasOwn(value, "timestampValue")) out[key] = value.timestampValue;
+  }
+  return out;
+}
+function publicName(value) {
+  if (typeof value !== "string") throw new Error("Invalid display name");
+  const name = value.normalize("NFKC").trim().replace(/\\s+/g, " ");
+  if (name.length < 2 || name.length > 40 || /[<>\\u0000-\\u001f]/.test(name)) {
+    throw new Error("Invalid display name");
+  }
+  return name;
+}
+async function upsert(env, path, values, deps) {
+  const fields = deps.firestoreFields(values);
+  const created = await deps.createPrivateDocument(env, path, fields);
+  if (!created.created) await deps.updatePrivateDocument(env, path, fields);
+}
+
+export async function setRankingConsent(env, idToken, enabled, displayName, { dependencies = defaults } = {}) {
+  const deps = dependencies;
+  if (typeof enabled !== "boolean") throw new Error("Invalid consent");
+  const access = await deps.authorize(env, idToken, EDITION_ID, { write: enabled });
+  if (!access.ok) return { ok: false, status: access.status };
+  const path = `participants/${access.uid}`;
+  const profile = fieldsOf(await deps.getPrivateDocument(env, path));
+  if (profile.accountStatus !== "active") return { ok: false, status: 403 };
+  const now = new Date();
+  if (!enabled) {
+    await deps.updatePrivateDocument(env, path, deps.firestoreFields({
+      rankingConsent: false, rankingUpdatedAt: now,
+    }));
+    await deps.deletePrivateDocument(env, `${RANKING_PATH}/${access.uid}`);
+    return { ok: true, consent: false };
+  }
+  const name = publicName(displayName);
+  await deps.updatePrivateDocument(env, path, deps.firestoreFields({
+    rankingConsent: true, rankingDisplayName: name, rankingUpdatedAt: now,
+  }));
+  return { ok: true, consent: true, displayName: name };
+}
+
+export async function updateRankingProgress(env, idToken, input, { dependencies = defaults } = {}) {
+  const deps = dependencies;
+  const access = await deps.authorize(env, idToken, EDITION_ID, { write: true });
+  if (!access.ok) return { ok: false, status: access.status };
+  const profile = fieldsOf(await deps.getPrivateDocument(env, `participants/${access.uid}`));
+  if (profile.accountStatus !== "active" || profile.rankingConsent !== true ||
+      typeof profile.rankingDisplayName !== "string") return { ok: false, status: 403 };
+  const progress = validateProgressInput(input);
+  const review = fieldsOf(await deps.getPrivateDocument(env, `${REVIEW_PATH}/${access.uid}`));
+  const reviewScore = typeof review.score === "number" ? review.score : 0;
+  const result = calculateRankingScore(progress, reviewScore);
+  const now = new Date();
+  await upsert(env, `${RANKING_PATH}/${access.uid}`, {
+    uid: access.uid, displayName: profile.rankingDisplayName, ...result, updatedAt: now,
+  }, deps);
+  return { ok: true, score: result.total, eligible: result.eligible, updatedAt: now.toISOString() };
+}
+
+export async function getRankingLeaderboard(env, { dependencies = defaults } = {}) {
+  const deps = dependencies;
+  const page = await deps.listPrivateDocuments(env, RANKING_PATH, 100);
+  const candidates = (page.documents || []).map(fieldsOf)
+    .filter((p) => typeof p.uid === "string" && typeof p.displayName === "string");
+  const verified = await Promise.all(candidates.map(async (p) => {
+    const profile = fieldsOf(await deps.getPrivateDocument(env, `participants/${p.uid}`));
+    return profile.accountStatus === "active" && profile.rankingConsent === true &&
+      profile.rankingDisplayName === p.displayName ? p : null;
+  }));
+  const entries = verified.filter(Boolean)
+    .sort((a, b) => Number(b.eligible) - Number(a.eligible) ||
+      (b.total || 0) - (a.total || 0) ||
+      (b.compliance || 0) - (a.compliance || 0) ||
+      String(a.updatedAt || "").localeCompare(String(b.updatedAt || "")))
+    .slice(0, 100)
+    .map((p, index) => ({
+      rank: index + 1, displayName: p.displayName,
+      score: p.total || 0, eligible: p.eligible === true,
+      status: p.eligible === true ? "Clasificado" : "En progreso",
+      updatedAt: p.updatedAt || null,
+    }));
+  return { entries, updatedAt: entries[0]?.updatedAt || null };
+}
