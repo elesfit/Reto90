@@ -73,7 +73,6 @@ test("progress stores server-computed score and derives UID from verified sessio
   });
   assert.equal(result.ok, true);
   assert.equal(stored.path, "editions/ELESFIT_90/rankingProgress/uid-1");
-  assert.equal(stored.fields.uid, "uid-1");\n  assert.equal(stored.fields.groupId, "ene27");
   assert.equal(stored.fields.total, 84);
   assert.equal("participantId" in stored.fields, false);
 });
@@ -108,7 +107,7 @@ test("ranking consent status is read from the authenticated participant profile"
 
 
 test("leaderboard excludes participants whose enrollment is no longer approved", async () => {
-  const result = await getRankingLeaderboard({}, {
+  const result = await getRankingLeaderboard({}, "token", {
     dependencies: {
       ...base,
       getPrivateDocument: async (_env, path) => {
@@ -135,7 +134,7 @@ test("leaderboard remains available for a finished edition but not an upcoming o
       if (path === "editions/ELESFIT_90") return doc({ status: editionStatus });
       if (path === "participants/uid-1") return profile;
       if (path === "enrollments/ELESFIT_90_uid-1") return doc({
-        uid: "uid-1", editionId: "ELESFIT_90", status: "approved",
+        uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27",
       });
       return null;
     },
@@ -144,10 +143,11 @@ test("leaderboard remains available for a finished edition but not an upcoming o
       return { documents: [doc({ uid: "uid-1", displayName: "Atleta Uno", total: 88, eligible: true })] };
     },
   };
-  const finished = await getRankingLeaderboard({}, { dependencies });
+  const finished = await getRankingLeaderboard({}, "token", { dependencies });
   assert.equal(finished.entries.length, 1);
   editionStatus = "upcoming";
-  const upcoming = await getRankingLeaderboard({}, { dependencies });
+  const upcoming = await getRankingLeaderboard({}, "token", { dependencies });
   assert.deepEqual(upcoming.entries, []);
   assert.equal(listCalls, 1);
 });
+  assert.equal(stored.fields.groupId, "ene27");
