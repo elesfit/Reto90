@@ -9,7 +9,7 @@ import { createAdminClient } from "../admin-client.js";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const authClient = createAuthClient({ firebaseAuth: auth, signInWithCustomToken, apiBase });
-const admin = createAdminClient({ firebaseAuth: auth });
+const admin = createAdminClient({ firebaseAuth: auth, apiBase });
 const $ = (selector) => document.querySelector(selector);
 let nextPageToken = "";
 let loading = false;
