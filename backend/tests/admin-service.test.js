@@ -1,0 +1,102 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { approveAdminEnrollment, rejectAdminEnrollment, listAdminEnrollments } from "../lib/admin-service.js";
+
+const env = { FIREBASE_WEB_API_KEY: "test", ADMIN_UID_ALLOWLIST: "admin-uid" };
+const adminIdentity = { ok: true, uid: "admin-uid", emailVerified: true };
+const doc = (fields, updateTime = "2026-11-30T12:00:00.000000Z") => ({
+  updateTime, fields: Object.fromEntries(Object.entries(fields).map(([key, value]) => [
+    key, typeof value === "string" ? { stringValue: value } : { booleanValue: value },
+  ])),
+});
+function deps(overrides = {}) {
+  return {
+    verifyFirebaseIdToken: async () => adminIdentity,
+    getFirebaseAdminClaim: async () => true,
+    getPrivateDocument: async (_env, path) => path === "enrollments/ELESFIT_90_uid-1"
+      ? doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "pending" })
+      : doc({ usernameLower: "test.user" }),
+    listPrivateDocuments: async () => ({ documents: [], nextPageToken: null }),
+    commitPrivateWrites: async () => ({ committed: true }),
+    firestoreFields: (fields) => fields,
+    ...overrides,
+  };
+}
+
+test("participant without verified admin claim cannot list or mutate enrollments", async () => {
+  let commits = 0;
+  const dependencies = deps({ getFirebaseAdminClaim: async () => false, commitPrivateWrites: async () => { commits++; return { committed: true }; } });
+  assert.deepEqual(await listAdminEnrollments(env, "id-token", { dependencies }), { ok: false, status: 403 });
+  assert.deepEqual(await approveAdminEnrollment(env, "id-token", "ELESFIT_90_uid-1", "ene27", { dependencies }), { ok: false, status: 403 });
+  assert.equal(commits, 0);
+});
+
+test("administrator approval assigns only the requested closed cohort and atomically writes audit", async () => {
+  let committedWrites;
+  const result = await approveAdminEnrollment(env, "id-token", "ELESFIT_90_uid-1", "abr27", {
+    dependencies: deps({ commitPrivateWrites: async (_env, writes) => { committedWrites = writes; return { committed: true }; } }),
+  });
+  assert.deepEqual(result, { ok: true, status: "approved", groupId: "abr27" });
+  assert.equal(committedWrites.length, 2);
+  assert.equal(committedWrites[0].mode, "update");
+  assert.equal(committedWrites[0].path, "enrollments/ELESFIT_90_uid-1");
+  assert.equal(committedWrites[0].updateTime, "2026-11-30T12:00:00.000000Z");
+  assert.equal(committedWrites[0].fields.groupId, "abr27");
+  assert.equal(committedWrites[0].fields.status, "approved");
+  assert.equal(committedWrites[1].mode, "create");
+  assert.match(committedWrites[1].path, /^adminAudit\//);
+  assert.equal(committedWrites[1].fields.actorUid, "admin-uid");
+  assert.equal(committedWrites[1].fields.targetUid, "uid-1");
+  assert.equal(committedWrites[1].fields.groupId, "abr27");
+});
+
+test("approval rejects non-allowlisted cohort and never writes", async () => {
+  let commits = 0;
+  await assert.rejects(approveAdminEnrollment(env, "id-token", "ELESFIT_90_uid-1", "other", {
+    dependencies: deps({ commitPrivateWrites: async () => { commits++; return { committed: true }; } }),
+  }), /cohort/);
+  assert.equal(commits, 0);
+});
+
+test("approval uses Firestore updateTime precondition to prevent concurrent decisions", async () => {
+  const result = await approveAdminEnrollment(env, "id-token", "ELESFIT_90_uid-1", "ene27", {
+    dependencies: deps({ commitPrivateWrites: async () => ({ committed: false }) }),
+  });
+  assert.deepEqual(result, { ok: false, status: 409 });
+});
+
+test("rejection requires a reason and writes status plus audit atomically", async () => {
+  let writes;
+  const result = await rejectAdminEnrollment(env, "id-token", "ELESFIT_90_uid-1", "Inscripción incompleta", {
+    dependencies: deps({ commitPrivateWrites: async (_env, value) => { writes = value; return { committed: true }; } }),
+  });
+  assert.deepEqual(result, { ok: true, status: "rejected" });
+  assert.equal(writes.length, 2);
+  assert.equal(writes[0].fields.status, "rejected");
+  assert.equal(writes[0].fields.rejectionReason, "Inscripción incompleta");
+  assert.equal(writes[1].fields.action, "enrollment.rejected");
+  assert.equal(writes[1].fields.reason, "Inscripción incompleta");
+});
+
+test("administrator enrollment listing returns minimal pending data only", async () => {
+  const result = await listAdminEnrollments(env, "id-token", {
+    dependencies: deps({
+      listPrivateDocuments: async () => ({
+        documents: [{
+          name: "projects/elesfit-90/databases/(default)/documents/enrollments/ELESFIT_90_uid-1",
+          fields: {
+            uid: { stringValue: "uid-1" }, editionId: { stringValue: "ELESFIT_90" },
+            status: { stringValue: "pending" }, createdAt: { stringValue: "2026-11-29T10:00:00Z" },
+          },
+        }],
+        nextPageToken: "next-page",
+      }),
+    }),
+  });
+  assert.deepEqual(result, {
+    ok: true,
+    items: [{ enrollmentId: "ELESFIT_90_uid-1", username: "test.user", status: "pending", createdAt: "2026-11-29T10:00:00Z" }],
+    nextPageToken: "next-page",
+  });
+  assert.equal(JSON.stringify(result).includes("email"), false);
+});
