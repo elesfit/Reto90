@@ -74,7 +74,7 @@ El comando exige todas las variables, rechaza el projectId de producción, recha
 ## 3. Configurar variables y secretos del Worker de staging
 
 Configurar únicamente en el Worker de staging:
-- FIREBASE_PROJECT_ID: ID exacto del proyecto Firebase staging (debe coincidir con project_id de la cuenta de servicio).\n- FIREBASE_WEB_API_KEY: Web API Key del Firebase staging.
+- ELESFIT_ENVIRONMENT=staging: obligatorio para que el Worker exija un proyecto no productivo.\n- FIREBASE_PROJECT_ID: ID exacto del proyecto Firebase staging (debe coincidir con project_id de la cuenta de servicio).\n- FIREBASE_WEB_API_KEY: Web API Key del Firebase staging.
 - FIREBASE_SERVICE_ACCOUNT_JSON: secreto de la cuenta de servicio staging, si el método aprobado requiere JSON.
 - ADMIN_UID_ALLOWLIST: mantener vacío hasta completar la verificación del administrador y el bootstrap privilegiado.
 
