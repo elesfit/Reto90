@@ -71,7 +71,7 @@ export async function handleApiRequest(request, env) {
     const token = readBearerToken(request);
     if (!token) return response({ ok: false }, 401, origin);
     const rawSize = requestUrl.searchParams.get("pageSize") || "50";
-    if (!/^\\d{1,2}$/.test(rawSize)) return genericFailure(origin, 400);
+    if (!/^\d{1,2}$/.test(rawSize)) return genericFailure(origin, 400);
     const pageSize = Math.min(50, Math.max(1, Number(rawSize)));
     const pageToken = requestUrl.searchParams.get("pageToken") || "";
     if (pageToken.length > 2048) return genericFailure(origin, 400);
