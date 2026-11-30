@@ -32,6 +32,7 @@ test("staging build writes generated config only into isolated output", async ()
     await mkdir(path.join(rootDir, "assets"), { recursive: true });
     await writeFile(path.join(rootDir, "mapa", "index.html"), "<main>staging</main>");
     await writeFile(path.join(rootDir, "mapa", "firebase-config.js"), "export const firebaseConfig = { projectId: 'elesfit-90' };");
+    await writeFile(path.join(rootDir, "mapa", "sw.js"), 'const C = "reto90-shell-v7";\nconst KEYS = keys.filter(key => key.startsWith("reto90-") && key !== C);');
     await writeFile(path.join(rootDir, "assets", "marker.txt"), "asset");
     const result = await buildStaging({ env: validEnv, rootDir, outDir });
     assert.equal(result.firebaseProjectId, "elesfit-90-staging");
@@ -41,6 +42,10 @@ test("staging build writes generated config only into isolated output", async ()
     assert.doesNotMatch(generated, /AIzaSyDomvtDYTUvj4f6aowv85oWQHi9zkGjWBk/);
     assert.equal(await readFile(path.join(outDir, "mapa", "index.html"), "utf8"), "<main>staging</main>");
     assert.equal(await readFile(path.join(outDir, "assets", "marker.txt"), "utf8"), "asset");
+    const stagingWorker = await readFile(path.join(outDir, "mapa", "sw.js"), "utf8");
+    assert.match(stagingWorker, /reto90-staging-shell-v1/);
+    assert.match(stagingWorker, /key\\.startsWith\\("reto90-staging-"\\)/);
+    assert.doesNotMatch(stagingWorker, /key\\.startsWith\\("reto90-"\\)/);
     assert.match(await readFile(path.join(rootDir, "mapa", "firebase-config.js"), "utf8"), /elesfit-90/);
   } finally {
     await rm(rootDir, { recursive: true, force: true });
