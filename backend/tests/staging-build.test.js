@@ -22,6 +22,7 @@ test("staging config accepts only a separate Firebase project and dedicated HTTP
   assert.throws(() => resolveStagingConfig({ ...validEnv, ELESFIT_STAGING_FIREBASE_PROJECT_ID: "elesfit-90", ELESFIT_STAGING_FIREBASE_AUTH_DOMAIN: "elesfit-90.firebaseapp.com" }), /non-production/);
   assert.throws(() => resolveStagingConfig({ ...validEnv, ELESFIT_STAGING_API_BASE_URL: "https://api.elesfit.com.ar" }), /api-staging/);
   assert.throws(() => resolveStagingConfig({ ...validEnv, ELESFIT_STAGING_API_BASE_URL: "http://api-staging.elesfit.com.ar" }), /api-staging/);
+  assert.throws(() => resolveStagingConfig({ ...validEnv, ELESFIT_STAGING_FIREBASE_API_KEY: "AIzaSyDomvtDYTUvj4f6aowv85oWQHi9zkGjWBk" }), /production Firebase API key/);
 });
 
 test("staging build writes generated config only into isolated output", async () => {
