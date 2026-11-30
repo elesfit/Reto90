@@ -160,3 +160,18 @@ test("edition authorization fails closed when its shared limiter is missing", as
   assert.equal(result.status, 503);
   assert.deepEqual(await result.json(), { ok: false, error: "Service temporarily unavailable" });
 });
+
+test("admin routes fail closed without their dedicated rate limiter", async () => {
+  const response = await handleApiRequest(post("/admin/enrollments/approve", {
+    enrollmentId: "ELESFIT_90_uid-1", groupId: "ene27",
+  }, { Authorization: "Bearer " + "a".repeat(120) }), {});
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { ok: false, error: "Service temporarily unavailable" });
+});
+
+test("admin enrollment list requires an authenticated token and limiter", async () => {
+  const missingToken = await handleApiRequest(new Request("https://api.elesfit.com.ar/admin/enrollments", {
+    method: "GET", headers: { Origin: origin },
+  }), { ADMIN_LIMITER: { limit: async () => ({ success: true }) } });
+  assert.equal(missingToken.status, 401);
+});
