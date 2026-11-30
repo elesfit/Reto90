@@ -16,7 +16,7 @@ La entrada `backend/cloudflare-worker.js` enruta a `backend/routes.js`. Rutas im
 | POST | `/v1/ranking/consent` | Guarda o retira consentimiento de ranking con sesión autenticada |
 | GET | `/v1/ranking/consent` | Consulta el consentimiento de la sesión autenticada |
 | POST | `/v1/ranking/progress` | Valida y calcula progreso del participante autenticado |
-| GET | `/v1/ranking/leaderboard` | Devuelve solo datos públicos de participantes con consentimiento vigente |
+| GET | `/v1/ranking/leaderboard` | Devuelve solo datos públicos de participantes activos, inscriptos aprobados y con consentimiento vigente; solo en ediciones activas o finalizadas |
 
 El ID de edición está fijado en servidor como `ELESFIT_90`; no se acepta desde el navegador. No existe endpoint público de aprobación administrativa.
 
