@@ -34,6 +34,8 @@ El workflow Android ahora instala dependencias con `npm ci`, cancela builds ante
 
 El método nativo `getToday()` también exige que el namespace consultado sea el activo en ese momento; no permite leer directamente el contador local de otra cuenta usando un UID arbitrario desde JavaScript. La app solo lo consulta después de iniciar el contador para la sesión autenticada.
 
+El servicio también comprueba el resultado de `SensorManager.registerListener()`: si Android rechaza el registro o falla el inicio del foreground service, limpia la sesión y no informa que el contador está funcionando. Antes de iniciar una nueva lectura elimina la suscripción anterior para evitar registros duplicados al volver a abrir el contador.
+
 ## Verificaciones
 
 - CI del 30 de noviembre de 2026: 90 pruebas backend, 49 pruebas de cliente/HTML y 8 pruebas de Firestore Rules Emulator aprobadas (147 total).
