@@ -60,7 +60,7 @@ function renderItem(item) {
   const reasonLabel = make("label", "");
   reasonLabel.append(document.createTextNode("Motivo de rechazo (si corresponde)"));
   const reason = document.createElement("input");
-  reason.type = "text"; reason.maxLength = 500; reason.placeholder = "Motivo obligatorio para rechazar";
+  reason.type = "text"; reason.maxLength = 120; reason.placeholder = "Motivo obligatorio para rechazar";
   reasonLabel.append(reason);
   grid.append(reasonLabel);
 
