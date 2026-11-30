@@ -29,7 +29,9 @@ El Worker no decodifica un JWT sin verificarlo, no acepta roles del navegador y 
 
 - `GET /admin/enrollments?pageSize=50&pageToken=...`: lista paginada de solicitudes pendientes de `ELESFIT_90`. Devuelve username, estado, fecha e identificador interno de inscripción; no devuelve email ni UID.
 - `POST /admin/enrollments/approve`: recibe `enrollmentId` y `groupId`; el servidor obtiene UID/edición del documento, valida estado `pending` y asigna solo `ene27` o `abr27`.
-- `POST /admin/enrollments/reject`: recibe `enrollmentId` y motivo obligatorio; solo rechaza inscripciones pendientes.\n- `POST /admin/accounts/suspend` y `POST /admin/accounts/activate`: resuelven usuario desde el índice privado, cambian estado con precondición `updateTime` y registran motivo + auditoría atómicamente.\n- `GET /admin/audit?pageSize=50&pageToken=...`: consulta paginada y sanitizada de eventos administrativos.
+- `POST /admin/enrollments/reject`: recibe `enrollmentId` y motivo obligatorio; solo rechaza inscripciones pendientes.
+- `POST /admin/accounts/suspend` y `POST /admin/accounts/activate`: resuelven usuario desde el índice privado, cambian estado con precondición `updateTime` y registran motivo + auditoría atómicamente.
+- `GET /admin/audit?pageSize=50&pageToken=...`: consulta paginada y sanitizada de eventos administrativos.
 
 Las tres rutas exigen token, claim, allowlist y `ADMIN_LIMITER`. El endpoint de listado aplica paginación acotada. Las mutaciones usan `documents:commit` con precondición `updateTime` para evitar decisiones concurrentes y crean el evento `adminAudit` en el mismo commit. La actualización usa máscara de campos para preservar UID, edición y fecha de creación.
 
