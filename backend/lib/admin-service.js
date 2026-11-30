@@ -32,6 +32,8 @@ async function requireAdmin(env, idToken, deps) {
   if (!allowed || identity.emailVerified !== true) return null;
   const adminClaim = await deps.getFirebaseAdminClaim(env, identity.uid);
   if (!isAuthorizedAdministrator({ tokenAdminClaim: adminClaim, allowlistedUid: allowed, emailVerified: identity.emailVerified })) return null;
+  const adminProfile = fieldsOf(await deps.getPrivateDocument(env, "participants/" + identity.uid));
+  if (adminProfile.accountStatus !== "active") return null;
   return identity.uid;
 }
 export async function listAdminEnrollments(env, idToken, { pageSize = 50, pageToken = "", dependencies = defaults } = {}) {
