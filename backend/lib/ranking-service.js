@@ -102,5 +102,5 @@ export async function getRankingLeaderboard(env, { dependencies = defaults } = {
       status: p.eligible === true ? "Clasificado" : "En progreso",
       updatedAt: p.updatedAt || null,
     }));
-  return { entries, updatedAt: entries[0]?.updatedAt || null };
+  return { ok: true, entries, updatedAt: entries[0]?.updatedAt || null };
 }
