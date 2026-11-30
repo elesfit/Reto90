@@ -14,6 +14,7 @@ La entrada `backend/cloudflare-worker.js` enruta a `backend/routes.js`. Rutas im
 | POST | `/edition/authorize` | Verifica ID token, email, cuenta, inscripción y edición |
 | GET | `/health` | Estado técnico, no acredita acceso |
 | POST | `/v1/ranking/consent` | Guarda o retira consentimiento de ranking con sesión autenticada |
+| GET | `/v1/ranking/consent` | Consulta el consentimiento de la sesión autenticada |
 | POST | `/v1/ranking/progress` | Valida y calcula progreso del participante autenticado |
 | GET | `/v1/ranking/leaderboard` | Devuelve solo datos públicos de participantes con consentimiento vigente |
 
