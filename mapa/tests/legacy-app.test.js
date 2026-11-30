@@ -57,3 +57,12 @@ test("native step counter resets its daily baseline without crediting an ambiguo
   assert.match(service, /invalid\/stale start request[\s\S]*?never[\s\S]*?clear the active marker/);
   assert.match(service, /if \(namespace != null\) clearActiveNamespace\(this, namespace\)/);
 });
+
+test("photo UI never promises automatic upload while remote storage is unavailable", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const app = await readFile(new URL("../legacy-app.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(app, /Las fotos quedan guardadas en este dispositivo/);
+  assert.match(app, /No hay sincronización automática activa/);
+  assert.doesNotMatch(app + html, /Enviar mis fotos a Leandro automáticamente|le llegan solas a Leandro|carpeta privada de Leandro/);
+});
