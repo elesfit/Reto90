@@ -200,3 +200,13 @@ test("admin ranking review endpoint is registered and fails closed without admin
   }, { Authorization: "Bearer " + "a".repeat(120) }), {});
   assert.equal(noLimiter.status, 503);
 });
+
+
+test("admin ranking review endpoint enforces shared rate limiting", async () => {
+  const denied = { limit: async () => ({ success: false }) };
+  const result = await handleApiRequest(post("/admin/ranking/review", {
+    username: "athlete", score: 80, strengthScore: 70, completedControls: 4, reason: "Control revisado",
+  }, { Authorization: "Bearer " + "a".repeat(120) }), { ADMIN_LIMITER: denied });
+  assert.equal(result.status, 429);
+  assert.deepEqual(await result.json(), { ok: false, error: "Too many requests" });
+});
