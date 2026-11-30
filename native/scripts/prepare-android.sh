@@ -47,6 +47,52 @@ if "com.elesfit.reto90.steps.StepCounterService" not in source:
     source = source.replace("</application>", "    " + service + "\n</application>")
 
 manifest.write_text(source)
+
+# Register the locally copied Java plugin explicitly. Capacitor does not
+# discover a source file copied into the app module unless it is registered.
+main_activity = Path("android/app/src/main/java/com/elesfit/reto90/MainActivity.java")
+if not main_activity.exists():
+    candidates = list(Path("android/app/src/main/java").rglob("MainActivity.java"))
+    if len(candidates) != 1:
+        raise SystemExit("No se pudo localizar MainActivity.java para registrar StepCounterPlugin")
+    main_activity = candidates[0]
+
+activity_source = main_activity.read_text()
+if "import android.os.Bundle;" not in activity_source:
+    activity_source = activity_source.replace(
+        "import com.getcapacitor.BridgeActivity;",
+        "import com.getcapacitor.BridgeActivity;\\nimport android.os.Bundle;",
+        1,
+    )
+if "import com.elesfit.reto90.steps.StepCounterPlugin;" not in activity_source:
+    activity_source = activity_source.replace(
+        "import com.getcapacitor.BridgeActivity;",
+        "import com.getcapacitor.BridgeActivity;\\nimport com.elesfit.reto90.steps.StepCounterPlugin;",
+        1,
+    )
+
+if "registerPlugin(StepCounterPlugin.class)" not in activity_source:
+    import re
+    on_create = re.search(r"(public\\s+void\\s+onCreate\\s*\\(\\s*Bundle\\s+savedInstanceState\\s*\\)\\s*\\{)", activity_source)
+    if on_create:
+        insert_at = on_create.end()
+        activity_source = activity_source[:insert_at] + "\\n    registerPlugin(StepCounterPlugin.class);" + activity_source[insert_at:]
+    else:
+        class_open = re.search(r"(public\\s+class\\s+MainActivity\\s+extends\\s+BridgeActivity\\s*\\{)", activity_source)
+        if not class_open:
+            raise SystemExit("MainActivity no tiene la estructura BridgeActivity esperada")
+        insert_at = class_open.end()
+        activity_source = activity_source[:insert_at] + """
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(StepCounterPlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+""" + activity_source[insert_at:]
+
+if "registerPlugin(StepCounterPlugin.class)" not in activity_source:
+    raise SystemExit("StepCounterPlugin no quedó registrado en MainActivity")
+main_activity.write_text(activity_source)
 PY
 
 npx cap sync android
