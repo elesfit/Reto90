@@ -10,13 +10,18 @@ service cloud.firestore {
       return signedIn() && request.auth.token.get('email_verified', false) == true;
     }
 
-    function isAdmin() {
-      return signedIn() && request.auth.token.get('admin', false) == true;
-    }
-
     function participantIsActive(uid) {
       return exists(/databases/$(database)/documents/participants/$(uid))
         && get(/databases/$(database)/documents/participants/$(uid)).data.accountStatus == 'active';
+    }
+
+    // Defense in depth for direct Firestore admin access: a stale admin claim
+    // alone must not bypass verified-email and active-account requirements.
+    // The Worker additionally enforces the server-side UID allowlist.
+    function isAdmin() {
+      return emailIsVerified()
+        && participantIsActive(request.auth.uid)
+        && request.auth.token.get('admin', false) == true;
     }
 
     function enrollmentIsApproved(uid, editionId) {
