@@ -224,7 +224,7 @@ test("trainer review verifies approved participant and atomically stores private
   }, { dependencies: deps({
     getPrivateDocument: async (_env, path) => {
       if (path === "usernames/test.user") return doc({ uid: "uid-1" });
-      if (path === "participants/uid-1") return doc({ accountStatus: "active", usernameLower: "test.user" });
+      if (path === "participants/uid-1") return doc({ accountStatus: "active", usernameLower: "test.user", rankingConsent: true });
       if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27" });
       if (path === "editions/ELESFIT_90/rankingReviews/uid-1") return null;
       if (path === "editions/ELESFIT_90/rankingProgress/uid-1") return doc({ workouts: 8, plannedWorkouts: 10, stepDays: 8, plannedStepDays: 10, groupId: "ene27", displayName: "Atleta" });
