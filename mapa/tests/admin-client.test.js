@@ -37,3 +37,18 @@ test("admin API client fails closed without a signed-in account", async () => {
   const client = createAdminClient({ firebaseAuth: { currentUser: null }, fetchImpl: async () => { throw new Error("must not fetch"); } });
   await assert.rejects(client.listPending(), /Iniciá sesión/);
 });
+
+test("admin client exposes audit and account status operations with bearer authentication", async () => {
+  const calls = [];
+  const client = createAdminClient({
+    firebaseAuth: { currentUser: { getIdToken: async () => "admin-id-token" } },
+    fetchImpl: async (url, init) => { calls.push({ url, init }); return ok({ ok: true, events: [] }); },
+  });
+  await client.listAudit({ pageToken: "audit-next" });
+  await client.suspend("athlete", "Solicitud de revisión");
+  await client.activate("athlete", "Revisión completada");
+  assert.match(calls[0].url, /admin\/audit/);
+  assert.equal(calls[0].init.headers.Authorization, "Bearer admin-id-token");
+  assert.deepEqual(JSON.parse(calls[1].init.body), { username: "athlete", reason: "Solicitud de revisión" });
+  assert.deepEqual(JSON.parse(calls[2].init.body), { username: "athlete", reason: "Revisión completada" });
+});
