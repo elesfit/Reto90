@@ -63,6 +63,13 @@ test("recovery response does not reveal account existence", async () => {
   assert.deepEqual(await client.recover("athlete"), { ok: true, message: "If the account exists, recovery instructions will be sent." });
 });
 
+test("client accepts the dedicated staging Worker origin", async () => {
+  const calls = [];
+  const client = createAuthClient({ apiBase: "https://api-staging.elesfit.com.ar", fetchImpl: async url => { calls.push(url); return ok({ ok: true, message: "ok" }); } });
+  await client.recover("athlete");
+  assert.equal(calls[0], "https://api-staging.elesfit.com.ar/auth/recovery");
+});
+
 test("client rejects non-HTTPS or foreign API origins", () => {
   assert.throws(() => createAuthClient({ apiBase: "http://api.elesfit.com.ar" }), /Invalid authentication API origin/);
   assert.throws(() => createAuthClient({ apiBase: "https://attacker.example" }), /Invalid authentication API origin/);
