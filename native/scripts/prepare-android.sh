@@ -98,3 +98,20 @@ main_activity.write_text(activity_source)
 PY
 
 npx cap sync android
+
+capacitor_config="android/app/src/main/assets/capacitor.config.json"
+if [ ! -f "$capacitor_config" ]; then
+  echo "No se generó capacitor.config.json" >&2
+  exit 1
+fi
+if [ "${ELESFIT_ANDROID_STAGING:-}" = "1" ]; then
+  grep -Fq "https://elesfit.com.ar/Reto90-staging/mapa/" "$capacitor_config" || {
+    echo "El APK de staging no apunta a la ruta web aislada" >&2
+    exit 1
+  }
+else
+  grep -Fq "https://elesfit.com.ar/Reto90/mapa/" "$capacitor_config" || {
+    echo "La URL web de producción no coincide con la configuración esperada" >&2
+    exit 1
+  }
+fi
