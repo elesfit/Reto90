@@ -24,7 +24,6 @@ cp -R plugin/android/com android/app/src/main/java/
 
 python3 - <<'PY'
 from pathlib import Path
-import re
 
 manifest = Path("android/app/src/main/AndroidManifest.xml")
 if not manifest.exists():
@@ -40,7 +39,7 @@ permissions = [
 for permission in permissions:
     tag = f'<uses-permission android:name="{permission}" />'
     if permission not in source:
-        source = re.sub(r"(<application\\b)", tag + r"\\n    \\1", source, count=1)
+        source = source.replace("<application", tag + "\\n    <application", 1)
 
 service = ('<service android:name="com.elesfit.reto90.steps.StepCounterService" '
            'android:exported="false" android:foregroundServiceType="health" />')
