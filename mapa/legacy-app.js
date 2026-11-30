@@ -42,7 +42,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient }
   /* ---------- datos ---------- */
   let S;
   try { S = JSON.parse(localStorage.getItem(KEY)) || null; } catch(e) { S = null; }
-  if (!S) S = {v:1, name:"", lugar:"gym", grupo:authorization.groupId, w:{}, L:{}, shop:{}, bk:0};\n  S.grupo = authorization.groupId; // The server-approved cohort is authoritative, never localStorage.
+  if (!S) S = {v:1, name:"", lugar:"gym", grupo:authorization.groupId, w:{}, L:{}, shop:{}, bk:0};
+  S.grupo = authorization.groupId; // The server-approved cohort is authoritative, never localStorage.
   S.c = S.c || {}; S.f = S.f || {}; S.nh = S.nh || {}; S.nplan = S.nplan || {}; S.sets = S.sets || {}; S.q = S.q || []; S.up = S.up || {}; S.id = S.id || Math.random().toString(36).slice(2, 10);
   let rankingSyncTimer = null;
   const save = () => { if (READ_ONLY) return; try { localStorage.setItem(KEY, JSON.stringify(S)); scheduleRankingSync(); } catch(e) { toast("No se pudo guardar en este navegador"); } };
