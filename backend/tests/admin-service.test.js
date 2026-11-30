@@ -19,6 +19,7 @@ function deps(overrides = {}) {
     listPrivateDocuments: async () => ({ documents: [], nextPageToken: null }),
     commitPrivateWrites: async () => ({ committed: true }),
     firestoreFields: (fields) => fields,
+    now: () => new Date("2027-01-15T03:00:00.000Z"),
     ...overrides,
   };
 }
