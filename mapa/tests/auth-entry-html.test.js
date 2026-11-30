@@ -30,3 +30,10 @@ test("account switch awaits previous user's native cleanup before reloading", ()
   assert.match(authEntry, /if \(mountedUid && user\?\.uid !== mountedUid\)[\s\S]*?await cleanup\(\)[\s\S]*?location\.reload\(\)/);
   assert.match(authEntry, /legacyCleanup = null;\s*mountedUid = null;/);
 });
+
+test("dynamic authentication notices are rendered as text, never HTML", () => {
+  assert.match(authEntry, /root\.querySelector\("#auth-message"\)\.textContent = message;/);
+  assert.match(authEntry, /root\.querySelector\("#auth-gate-detail"\)\.textContent = detail/);
+  assert.doesNotMatch(authEntry, /id="auth-message"[^>]*>\$\{message\}/);
+  assert.doesNotMatch(authEntry, /<p id="auth-gate-detail">\$\{detail/);
+});
