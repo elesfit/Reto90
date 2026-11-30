@@ -48,7 +48,7 @@ public class StepCounterService extends Service implements SensorEventListener {
   // Clear the restart marker only for the session that is actually active.
   // commit() is intentional: logout must be durable before stopService returns.
   public static boolean clearActiveNamespace(Context context, String namespace) {
-    if (context == null || namespace == null) return false;
+    if (context == null || namespace == null || !namespace.startsWith(PREFS_PREFIX)) return false;
     SharedPreferences meta = context.getSharedPreferences(META_PREFS, Context.MODE_PRIVATE);
     if (!namespace.equals(meta.getString(META_NAMESPACE, null))) return false;
     if (!meta.edit().remove(META_NAMESPACE).commit()) return false;
@@ -57,15 +57,6 @@ public class StepCounterService extends Service implements SensorEventListener {
     context.getSharedPreferences(namespace, Context.MODE_PRIVATE)
       .edit().putBoolean("running", false).commit();
     return true;
-  }
-
-  // Clear stale session state when Android cannot safely resume the sensor service.
-  private void clearStoredSession() {
-    SharedPreferences meta = getSharedPreferences(META_PREFS, MODE_PRIVATE);
-    String namespace = meta.getString(META_NAMESPACE, null);
-    if (namespace == null) return;
-    getSharedPreferences(namespace, MODE_PRIVATE).edit().putBoolean("running", false).commit();
-    meta.edit().remove(META_NAMESPACE).commit();
   }
 
   @Override public void onCreate() {
@@ -81,33 +72,33 @@ public class StepCounterService extends Service implements SensorEventListener {
       // START_STICKY restarts the service with a null Intent after process death.
       // Resume only if the last authenticated app session had explicitly left it running.
       namespace = getSharedPreferences(META_PREFS, MODE_PRIVATE).getString(META_NAMESPACE, null);
-      if (namespace == null) {
+      if (namespace == null || !namespace.matches("elesfit_native_steps_[A-Za-z0-9_-]{1,64}_[A-Za-z0-9_-]{1,128}")) {
         stopSelf(startId);
         return START_NOT_STICKY;
       }
       SharedPreferences previous = getSharedPreferences(namespace, MODE_PRIVATE);
       if (!previous.getBoolean("running", false)) {
-        clearStoredSession();
+        clearActiveNamespace(this, namespace);
         stopSelf(startId);
         return START_NOT_STICKY;
       }
     } else {
       if (!intent.hasExtra(EXTRA_UID) || !intent.hasExtra(EXTRA_EDITION_ID)) {
-        clearStoredSession();
+        // An invalid/stale start request has no trustworthy namespace; never
+        // clear the active marker because it may belong to a newer account.
         stopSelf(startId);
         return START_NOT_STICKY;
       }
       try {
         namespace = preferencesName(intent.getStringExtra(EXTRA_UID), intent.getStringExtra(EXTRA_EDITION_ID));
       } catch (IllegalArgumentException invalid) {
-        clearStoredSession();
         stopSelf(startId);
         return START_NOT_STICKY;
       }
     }
 
     if (namespace == null || sensor == null) {
-      clearStoredSession();
+      if (namespace != null) clearActiveNamespace(this, namespace);
       stopSelf(startId);
       return START_NOT_STICKY;
     }
