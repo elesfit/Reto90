@@ -10,7 +10,7 @@ const EDITION_ID = "ELESFIT_90";
 
 function normalizeApiBase(value) {
   const url = new URL(value || API_BASE);
-  if (url.protocol !== "https:" || url.hostname !== "api.elesfit.com.ar" || url.pathname !== "/" || url.search || url.hash) {
+  if (url.protocol !== "https:" || !["api.elesfit.com.ar", "api-staging.elesfit.com.ar"].includes(url.hostname) || url.pathname !== "/" || url.search || url.hash || url.username || url.password) {
     throw new Error("Invalid authentication API origin");
   }
   return url.origin;
