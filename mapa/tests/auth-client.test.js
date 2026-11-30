@@ -28,10 +28,10 @@ test("edition authorization sends the current Firebase ID token, never a client 
   const client = createAuthClient({
     firebaseAuth: { currentUser: { getIdToken: async () => "firebase-id-token" } },
     signInWithCustomToken: async () => {},
-    fetchImpl: async (url, init) => { calls.push({ url, init }); return ok({ ok: true, authorized: true, editionId: "ELESFIT_90", access: "read-write" }); },
+    fetchImpl: async (url, init) => { calls.push({ url, init }); return ok({ ok: true, authorized: true, editionId: "ELESFIT_90", access: "read-write", groupId: "ene27" }); },
   });
   const result = await client.authorizeEdition({ write: true });
-  assert.deepEqual(result, { ok: true, access: "read-write", editionId: "ELESFIT_90" });
+  assert.deepEqual(result, { ok: true, access: "read-write", editionId: "ELESFIT_90", groupId: "ene27" });
   assert.equal(calls[0].init.headers.Authorization, "Bearer firebase-id-token");
   assert.deepEqual(JSON.parse(calls[0].init.body), {});
 });
@@ -41,7 +41,7 @@ test("write authorization refuses a read-only finished edition", async () => {
     firebaseAuth: { currentUser: { getIdToken: async () => "token" } },
     fetchImpl: async () => ok({ ok: true, authorized: true, editionId: "ELESFIT_90", access: "read-only" }),
   });
-  assert.deepEqual(await client.authorizeEdition({ write: true }), { ok: false, access: "read-only", editionId: "ELESFIT_90" });
+  assert.deepEqual(await client.authorizeEdition({ write: true }), { ok: false, access: "read-only", editionId: "ELESFIT_90", groupId: "abr27" });
 });
 
 test("authorization rejects an API response with the wrong edition or missing authorization", async () => {
