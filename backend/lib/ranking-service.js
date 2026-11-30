@@ -122,21 +122,41 @@ export async function getRankingLeaderboard(env, idToken, { dependencies = defau
   if (!["active", "finished"].includes(edition.status)) {
     return { ok: true, groupId: access.groupId, entries: [], updatedAt: null };
   }
-  const page = await deps.listPrivateDocuments(env, RANKING_PATH, 100);
-  const candidates = (page.documents || []).map(fieldsOf)
+  // Firestore listDocuments is paginated. Never rank only the first page:
+  // document-name order is not score order and would hide later participants.
+  const rankingDocuments = [];
+  let pageToken = "";
+  let hasMore = false;
+  for (let pageNumber = 0; pageNumber < 10; pageNumber++) {
+    const page = await deps.listPrivateDocuments(env, RANKING_PATH, 100, pageToken);
+    rankingDocuments.push(...(page.documents || []));
+    pageToken = typeof page.nextPageToken === "string" ? page.nextPageToken : "";
+    if (!pageToken) break;
+    if (pageNumber === 9) hasMore = true;
+  }
+  // Fail closed rather than publish a misleading partial ranking if the
+  // edition grows beyond the bounded scan capacity (1,000 participants).
+  if (hasMore) return { ok: false, status: 503 };
+  const candidates = rankingDocuments.map(fieldsOf)
     .filter((p) => typeof p.uid === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(p.uid) &&
       typeof p.displayName === "string" && p.groupId === access.groupId);
-  const verified = await Promise.all(candidates.map(async (p) => {
-    const [profileDocument, enrollmentDocument] = await Promise.all([
-      deps.getPrivateDocument(env, "participants/" + p.uid),
-      deps.getPrivateDocument(env, "enrollments/" + EDITION_ID + "_" + p.uid),
-    ]);
-    const profile = fieldsOf(profileDocument), enrollment = fieldsOf(enrollmentDocument);
-    return profile.accountStatus === "active" && profile.rankingConsent === true &&
-      profile.rankingDisplayName === p.displayName &&
-      enrollment.uid === p.uid && enrollment.editionId === EDITION_ID &&
-      enrollment.status === "approved" && enrollment.groupId === access.groupId ? p : null;
-  }));
+  const verified = [];
+  // Bound concurrent Firestore reads; each candidate needs profile + enrollment checks.
+  for (let offset = 0; offset < candidates.length; offset += 25) {
+    const batch = candidates.slice(offset, offset + 25);
+    const results = await Promise.all(batch.map(async (p) => {
+      const [profileDocument, enrollmentDocument] = await Promise.all([
+        deps.getPrivateDocument(env, "participants/" + p.uid),
+        deps.getPrivateDocument(env, "enrollments/" + EDITION_ID + "_" + p.uid),
+      ]);
+      const profile = fieldsOf(profileDocument), enrollment = fieldsOf(enrollmentDocument);
+      return profile.accountStatus === "active" && profile.rankingConsent === true &&
+        profile.rankingDisplayName === p.displayName &&
+        enrollment.uid === p.uid && enrollment.editionId === EDITION_ID &&
+        enrollment.status === "approved" && enrollment.groupId === access.groupId ? p : null;
+    }));
+    verified.push(...results);
+  }
   const entries = verified.filter(Boolean)
     .sort((a, b) => Number(b.eligible) - Number(a.eligible) ||
       (b.total || 0) - (a.total || 0) ||
