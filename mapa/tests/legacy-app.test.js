@@ -53,4 +53,7 @@ test("native step counter resets its daily baseline without crediting an ambiguo
   const service = await readFile(new URL("../../native/plugin/android/com/elesfit/reto90/steps/StepCounterService.java", import.meta.url), "utf8");
   assert.match(service, /if \(!today\.equals\(saved\)\) \{[\s\S]*?total = 0;[\s\S]*?last = raw;/);
   assert.match(service, /ambiguous[\s\S]*?cross-midnight delta/);
+  assert.doesNotMatch(service, /clearStoredSession/);
+  assert.match(service, /invalid\/stale start request[\s\S]*?never[\s\S]*?clear the active marker/);
+  assert.match(service, /if \(namespace != null\) clearActiveNamespace\(this, namespace\)/);
 });
