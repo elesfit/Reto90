@@ -29,13 +29,17 @@ export function createProtectedBoot({
   let activeUid = null;
   let lastAuthorization = null;
   let serial = Promise.resolve();
+  let pendingUnmount = Promise.resolve();
 
   function clearMounted() {
     if (mounted) {
-      try { unmountApp(); } finally { mounted = false; }
+      try { pendingUnmount = Promise.resolve(unmountApp()).catch(() => {}); }
+      catch { pendingUnmount = Promise.resolve(); }
+      finally { mounted = false; }
     }
     activeUid = null;
     lastAuthorization = null;
+    return pendingUnmount;
   }
 
   function gate(state, detail) {
@@ -45,7 +49,7 @@ export function createProtectedBoot({
   async function processUser(user, ticket) {
     if (stopped || ticket !== generation) return;
     const sameUserMounted = !!(mounted && user?.uid && activeUid === user.uid);
-    if (!sameUserMounted) clearMounted();
+    if (!sameUserMounted) await clearMounted();
 
     if (!user) {
       gate("signed-out");
@@ -64,7 +68,7 @@ export function createProtectedBoot({
           !["read-write", "read-only"].includes(result.access) ||
           result.editionId !== expectedEditionId ||
           !["ene27", "abr27"].includes(result.groupId)) {
-        clearMounted();
+        await clearMounted();
         gate("blocked", "No hay una autorización válida para esta edición.");
         return;
       }
@@ -72,7 +76,7 @@ export function createProtectedBoot({
       if (auth.currentUser?.uid !== user.uid) return;
       if (!sameUserMounted) await mountApp({ uid: user.uid, authorization: Object.freeze({ ...result }) });
       if (stopped || ticket !== generation || auth.currentUser?.uid !== user.uid) {
-        try { unmountApp(); } finally { mounted = false; }
+        try { await unmountApp(); } finally { mounted = false; }
         return;
       }
       mounted = true;
@@ -81,7 +85,7 @@ export function createProtectedBoot({
       gate(result.access === "read-only" ? "read-only" : "ready");
     } catch {
       if (stopped || ticket !== generation) return;
-      clearMounted();
+      await clearMounted();
       gate("blocked", "No se pudo verificar el acceso. Volvé a intentarlo con conexión.");
     }
   }
