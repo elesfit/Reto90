@@ -145,7 +145,7 @@ export async function handleApiRequest(request, env) {
     if (!readable.ok) return response({ ok: false, authorized: false }, readable.status, origin);
     const writable = await authorizeParticipantEdition(env, token, EDITION_ID, { write: true });
     return response({
-      ok: true, authorized: true, editionId: EDITION_ID,
+      ok: true, authorized: true, editionId: EDITION_ID, groupId: readable.groupId,
       access: writable.ok ? "read-write" : "read-only",
     }, 200, origin);
   } catch {
