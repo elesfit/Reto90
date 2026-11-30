@@ -327,13 +327,14 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient }
       try{
         const value=await plugin.getToday({uid,editionId});
         const count=Math.max(0,Math.floor(Number(value.steps)||0));
-        W(openW).p[actual]=count;save();
+        const previous=Number(W(openW).p[actual]||0);
+        if(count!==previous){W(openW).p[actual]=count;save();}
         const live=$("#step-live"),input=$('[data-steps="'+actual+'"]');
         if(live)live.textContent=nf(count);if(input)input.value=count;
       }catch{}
     };
     await paint();
-    nativePoll=setInterval(paint,5000);
+    nativePoll=setInterval(paint,15000);
   }
   async function keepStepScreenOn(){
     if(!("wakeLock" in navigator))return;
