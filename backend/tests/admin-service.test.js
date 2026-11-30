@@ -258,8 +258,8 @@ test("trainer review correction uses updateTime and writes audit in same commit"
   }, { dependencies: deps({
     getPrivateDocument: async (_env, path) => {
       if (path === "usernames/test.user") return doc({ uid: "uid-1" });
-      if (path === "participants/uid-1") return doc({ accountStatus: "active" });
-      if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved" });
+      if (path === "participants/uid-1") return doc({ accountStatus: "active", rankingConsent: true });
+      if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27" });
       if (path === "editions/ELESFIT_90/rankingReviews/uid-1") return doc({ score: 82, strengthScore: 70, completedControls: 2 });
       return doc({ accountStatus: "active" });
     },
@@ -289,8 +289,8 @@ test("trainer review refuses unapproved enrollments", async () => {
   }, { dependencies: deps({
     getPrivateDocument: async (_env, path) => {
       if (path === "usernames/test.user") return doc({ uid: "uid-1" });
-      if (path === "participants/uid-1") return doc({ accountStatus: "active" });
-      if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "pending" });
+      if (path === "participants/uid-1") return doc({ accountStatus: "active", rankingConsent: true });
+      if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "pending", groupId: "ene27" });
       return null;
     },
     commitPrivateWrites: async () => { commits++; return { committed: true }; },
