@@ -29,7 +29,7 @@ Antes de activar las rutas, el Worker necesita cinco Rate Limiting bindings inde
 - `EDITION_LIMITER` (para autorización de acceso a la edición)
 - `RANKING_LIMITER` (para lecturas del estado/leaderboard y escrituras de consentimiento/progreso)
 
-Cada binding debe tener un namespace ID numérico, único para su función y distinto de los demás. La API de Cloudflare permite ventanas de 10 o 60 segundos y sus contadores son aproximados por ubicación; por eso son una capa de mitigación de abuso, no un límite global estricto. La implementación consume un contador por IP y otro por identificador de cuenta para cada solicitud.
+Cada binding debe tener un namespace ID numérico, único para su función y distinto de los demás. La API de Cloudflare permite ventanas de 10 o 60 segundos y sus contadores son aproximados por ubicación; por eso son una capa de mitigación de abuso, no un límite global estricto. La implementación consume un contador por IP en cada ruta limitada y agrega otro contador por identificador de cuenta en registro, login y recuperación.
 
 Ejemplo de estructura Wrangler (reemplazar cada namespace ID por uno elegido en la cuenta Cloudflare; no copiar IDs de ejemplo):
 
