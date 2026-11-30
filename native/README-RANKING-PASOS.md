@@ -2,9 +2,22 @@
 
 ## Arquitectura actual
 
-El ranking nuevo de esta rama utiliza Firebase Auth + Firestore a través de `https://api.elesfit.com.ar`, implementado en `backend/routes.js` y `backend/lib/ranking-service.js`. No se debe activar el backend antiguo D1 de `backend/ranking/` ni copiar `mapa/ranking-background.js` de la rama anterior: aquel flujo usa tokens, códigos de invitación e identidades enviadas por el navegador y no es compatible con la autorización Firebase actual.
+El ranking de esta rama utiliza Firebase Auth + Firestore a través de `https://api.elesfit.com.ar`, implementado en `backend/routes.js` y `backend/lib/ranking-service.js`. No se debe activar el backend antiguo D1 de `backend/ranking/` ni copiar `mapa/ranking-background.js` de la rama anterior: aquel flujo usa tokens, códigos de invitación e identidades enviadas por el navegador y no es compatible con la autorización Firebase actual.
 
-El cliente autenticado ya tiene métodos para consentimiento, sincronización de progreso y consulta de leaderboard. La pantalla de ranking y el envío de progreso todavía deben integrarse. El componente de fuerza requiere cerrar una fórmula que no se invente ni se cambie sin aprobación; los contadores de entrenamiento y pasos también deberán migrarse a eventos verificables en servidor antes de considerar el ranking antifraude.
+La interfaz del mapa ya incluye:
+- Consentimiento voluntario, nombre público y revocación.
+- Consulta del estado de consentimiento desde el servidor.
+- Sincronización del snapshot de progreso cuando existe consentimiento.
+- Consulta de leaderboard, sin exponer UID, correo ni datos privados.
+- Verificación en servidor del estado de cuenta, consentimiento, inscripción aprobada y ciclo de vida de la edición antes de mostrar una entrada.
+
+El snapshot calcula las 38 sesiones obligatorias del calendario real, excluye el día C opcional, las pruebas finales y las sesiones futuras. Cuenta los días que alcanzaron la meta de pasos y los cuatro controles. El score de fuerza es provisional: compara los cinco tests con el control inicial y limita cada mejora al 100%.
+
+**El ranking que existe hoy es una vista técnica, no una clasificación oficial.** La asignación de cohortes/grupos todavía no está vinculada a la inscripción en el servidor; por eso no deben usarse los puestos actuales para premios. También falta la revisión del entrenador para el 40% de medidas/fotos y una fase antifraude que derive más métricas de eventos verificables en servidor.
+
+El leaderboard público revalida la inscripción y el estado de la edición. Lecturas y escrituras requieren `RANKING_LIMITER`; la autorización de edición requiere `EDITION_LIMITER`. El Worker y sus bindings todavía no están desplegados.
+
+No se debe activar el backend antiguo D1 ni fusionar la rama hasta completar asignación de cohortes, administración, despliegue seguro y pruebas end-to-end.
 
 ## Pasos en segundo plano
 
@@ -12,9 +25,13 @@ La PWA no puede mantener sensores activos cuando Android suspende la página. El
 
 La integración del mapa utiliza el plugin nativo cuando está disponible y conserva el contador por movimiento como alternativa para navegador. El contador nativo solo registra el día actual; los días anteriores se cargan manualmente. El total nativo se particiona por UID autenticado + edición para impedir que dos cuentas compartan los pasos guardados en el mismo teléfono.
 
-## Pendiente
+El mapa refresca el contador cada 15 segundos y solo persiste/sincroniza cuando cambia el total, para evitar escrituras repetidas. El servicio nativo puede continuar contando con la pantalla apagada y la app minimizada; debe probarse en teléfonos Android reales, porque el comportamiento también depende del fabricante y de sus políticas de batería.
 
-- Compilar el APK en CI y revisar el artefacto.
-- Probar en teléfono Android real: permisos, pantalla apagada, app minimizada, reinicio del proceso, cambio de día, logout y cambio de cuenta.
-- Conectar ranking y progreso al backend Firebase nuevo, sin reutilizar el servicio D1 antiguo.
-- Desplegar y configurar el Worker, límites compartidos y secretos mediante el panel de Cloudflare antes de pruebas end-to-end.
+## Verificaciones
+
+- CI del 30 de noviembre de 2026: 82 pruebas backend, 48 pruebas de cliente/HTML y 8 pruebas de Firestore Rules Emulator aprobadas.
+- Compilación Android debug y subida del artefacto aprobadas en GitHub Actions.
+- Pendiente prueba física: permisos, pantalla apagada, app minimizada, cambio de día, cierre de sesión, cambio de cuenta y sensor no compatible.
+- Pendiente: configurar Cloudflare, desplegar Worker en un entorno de prueba y completar el recorrido registro/verificación/aprobación/login.
+
+El APK debug no es una versión de distribución firmada. No distribuirlo ni probarlo con participantes reales hasta que el frontend autenticado y el Worker estén desplegados y validados.
