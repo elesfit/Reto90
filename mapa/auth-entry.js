@@ -33,8 +33,9 @@ function renderForm(mode = "login", message = "") {
     ${login || register ? `<div class="auth-field"><label for="auth-password">Contraseña</label><input id="auth-password" name="password" type="password" autocomplete="${register ? "new-password" : "current-password"}" minlength="8" maxlength="128" required></div>` : ""}
     ${register ? '<div class="auth-field"><label for="auth-confirm">Repetí la contraseña</label><input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></div>' : ""}
     <button class="auth-primary" type="submit">${login ? "Ingresar" : register ? "Enviar solicitud" : "Solicitar recuperación"}</button>
-    <p class="auth-error" id="auth-message" role="status">${message}</p></form>
+    <p class="auth-error" id="auth-message" role="status"></p></form>
     <nav class="auth-links" aria-label="Opciones de acceso">${login ? '<button type="button" data-mode="register">Crear cuenta</button><button type="button" data-mode="recover">Olvidé mi contraseña</button>' : '<button type="button" data-mode="login">Volver a ingresar</button>'}</nav>`);
+  root.querySelector("#auth-message").textContent = message;
   root.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => renderForm(button.dataset.mode)));
   root.querySelector("#auth-form").addEventListener("submit", submitForm);
 }
@@ -83,7 +84,8 @@ function renderGate({ state, detail }) {
   if (state === "checking") shell('<div class="auth-status"><strong>Verificando acceso</strong><span>Comprobamos tu sesión y tu inscripción.</span></div>');
   else if (state === "signed-out") { renderForm("login", notice); notice = ""; }
   else {
-    shell(`<h1>Acceso no habilitado.</h1><p>${detail || "No pudimos validar tu acceso. Revisá tu conexión o volvé a iniciar sesión."}</p><button class="auth-primary" id="auth-retry" type="button">Volver a intentar</button><div class="auth-links"><button id="auth-logout" type="button">Cerrar sesión</button></div>`);
+    shell('<h1>Acceso no habilitado.</h1><p id="auth-gate-detail"></p><button class="auth-primary" id="auth-retry" type="button">Volver a intentar</button><div class="auth-links"><button id="auth-logout" type="button">Cerrar sesión</button></div>');
+    root.querySelector("#auth-gate-detail").textContent = detail || "No pudimos validar tu acceso. Revisá tu conexión o volvé a iniciar sesión.";
     root.querySelector("#auth-retry").addEventListener("click", () => location.reload());
     root.querySelector("#auth-logout").addEventListener("click", async () => { try { await cleanupMountedApp(); await signOut(auth); } catch {} location.reload(); });
   }
