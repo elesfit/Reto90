@@ -29,7 +29,7 @@ El mapa refresca el contador cada 15 segundos y solo persiste/sincroniza cuando 
 
 ## Verificaciones
 
-- CI del 30 de noviembre de 2026: 89 pruebas backend, 49 pruebas de cliente/HTML y 8 pruebas de Firestore Rules Emulator aprobadas (146 total).
+- CI del 30 de noviembre de 2026: 90 pruebas backend, 49 pruebas de cliente/HTML y 8 pruebas de Firestore Rules Emulator aprobadas (147 total).
 - Compilación Android debug y subida del artefacto aprobadas en GitHub Actions.
 - Pendiente prueba física: permisos, pantalla apagada, app minimizada, cambio de día, cierre de sesión, cambio de cuenta y sensor no compatible.
 - Pendiente: configurar Cloudflare, desplegar Worker en un entorno de prueba y completar el recorrido registro/verificación/aprobación/login.
