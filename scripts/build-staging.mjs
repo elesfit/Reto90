@@ -34,14 +34,16 @@ export function resolveStagingConfig(env = process.env) {
   }
   const messagingSenderId = env.ELESFIT_STAGING_FIREBASE_MESSAGING_SENDER_ID.trim();
   if (!/^\d{5,20}$/.test(messagingSenderId)) throw new Error("Invalid staging Firebase messaging sender ID");
+  const storageBucket = env.ELESFIT_STAGING_FIREBASE_STORAGE_BUCKET.trim();
+  if (![`${projectId}.firebasestorage.app`, `${projectId}.appspot.com`].includes(storageBucket)) throw new Error("Staging storage bucket must belong to the staging project");
   const appId = env.ELESFIT_STAGING_FIREBASE_APP_ID.trim();
-  if (!/^1:\d{5,20}:web:[A-Za-z0-9]+$/i.test(appId)) throw new Error("Invalid staging Firebase app ID");
+  if (!appId.startsWith(`1:${messagingSenderId}:web:`) || !/^1:\d{5,20}:web:[A-Za-z0-9]+$/i.test(appId)) throw new Error("Invalid staging Firebase app ID");
   return Object.freeze({
     firebaseConfig: Object.freeze({
       apiKey: env.ELESFIT_STAGING_FIREBASE_API_KEY.trim(),
       authDomain,
       projectId,
-      storageBucket: env.ELESFIT_STAGING_FIREBASE_STORAGE_BUCKET.trim(),
+      storageBucket,
       messagingSenderId,
       appId,
     }),
@@ -52,7 +54,8 @@ export function resolveStagingConfig(env = process.env) {
 export async function buildStaging({ env = process.env, rootDir = defaultRoot, outDir = path.resolve(rootDir, "dist-staging") } = {}) {
   const { firebaseConfig, apiBase } = resolveStagingConfig(env);
   const root = path.resolve(rootDir), output = path.resolve(outDir);
-  if (output === root || output.startsWith(root + path.sep) === false && root.startsWith(output + path.sep)) {
+  const mapaSource = path.join(root, "mapa"), assetsSource = path.join(root, "assets");
+  if (output === root || root.startsWith(output + path.sep) || output === mapaSource || output.startsWith(mapaSource + path.sep) || output === assetsSource || output.startsWith(assetsSource + path.sep)) {
     throw new Error("Staging output path overlaps the source repository");
   }
   await rm(output, { recursive: true, force: true });
