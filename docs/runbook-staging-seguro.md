@@ -43,7 +43,7 @@ En Firebase Console:
 4. Crear Firestore en modo seguro; no importar datos reales.
 5. Mantener reglas deny-by-default hasta ejecutar y aprobar las pruebas de reglas.
 6. Registrar la Web API Key del proyecto para configurar el Worker y el cliente de staging. Es una configuración pública, pero no debe confundirse con una clave de producción.
-7. Atención: el archivo actual mapa/firebase-config.js contiene la configuración del proyecto Firebase de producción (elesfit-90). El frontend de staging todavía no tiene un mecanismo de configuración separado. Antes de probar el login, preparar un build/artefacto de staging con la configuración del proyecto staging, sin modificar el archivo ni el sitio de producción. Verificar en el navegador que authDomain y projectId correspondan al proyecto staging; si siguen mostrando elesfit-90, detener las pruebas.
+7. El archivo fuente mapa/firebase-config.js permanece fijado al proyecto de producción. Para staging, usar exclusivamente el generador scripts/build-staging.mjs: genera dist-staging/mapa/firebase-config.js a partir de variables de entorno, sin modificar el archivo fuente. No editar manualmente ni reemplazar el archivo productivo.\n8. Publicar el contenido de dist-staging bajo una ruta independiente del mismo origen permitido por CORS: https://elesfit.com.ar/Reto90-staging/ (la app quedará en /Reto90-staging/mapa/). El Worker staging debe usar el host api-staging.elesfit.com.ar. No servir el frontend desde otro origen mientras CORS esté limitado a https://elesfit.com.ar.\n9. Antes de probar, verificar en el archivo generado y en la pestaña Network del navegador que projectId/authDomain sean del proyecto staging y las solicitudes vayan a api-staging.elesfit.com.ar. Si aparece elesfit-90 como projectId o api.elesfit.com.ar como API, detener las pruebas.
 
 Cuenta de servicio:
 - Crear una cuenta dedicada a staging, no reutilizar una cuenta de producción.
@@ -52,14 +52,33 @@ Cuenta de servicio:
 - Si se requiere JSON de cuenta de servicio, cargarlo directamente como Worker Secret desde el panel seguro. No pegarlo en ChatGPT, tickets, GitHub, Pages, archivos del repositorio ni logs.
 - No asignar privilegios Owner o Editor de proyecto como atajo.
 
+## 2.1 Generar el frontend de staging sin tocar producción
+
+En un checkout limpio de la rama de trabajo, preparar estas variables de entorno únicamente en el entorno local/CI de staging:
+- ELESFIT_STAGING_FIREBASE_API_KEY
+- ELESFIT_STAGING_FIREBASE_AUTH_DOMAIN
+- ELESFIT_STAGING_FIREBASE_PROJECT_ID
+- ELESFIT_STAGING_FIREBASE_STORAGE_BUCKET
+- ELESFIT_STAGING_FIREBASE_MESSAGING_SENDER_ID
+- ELESFIT_STAGING_FIREBASE_APP_ID
+- ELESFIT_STAGING_API_BASE_URL=https://api-staging.elesfit.com.ar
+
+Ejecutar:
+
+```sh
+node scripts/build-staging.mjs
+```
+
+El comando exige todas las variables, rechaza el projectId de producción, rechaza el API productivo y crea dist-staging/ con copias de mapa/ y assets/ y una firebase-config.js generada para staging. Si falta una variable o no coincide el entorno, el build se detiene sin recurrir a producción. No subir las variables ni el archivo generado al repositorio. Publicar el contenido de dist-staging bajo /Reto90-staging/ en el origen canónico, manteniendo intacta la ruta /Reto90/.
+
 ## 3. Configurar variables y secretos del Worker de staging
 
 Configurar únicamente en el Worker de staging:
-- FIREBASE_WEB_API_KEY: Web API Key del Firebase staging.
+- FIREBASE_PROJECT_ID: ID exacto del proyecto Firebase staging (debe coincidir con project_id de la cuenta de servicio).\n- FIREBASE_WEB_API_KEY: Web API Key del Firebase staging.
 - FIREBASE_SERVICE_ACCOUNT_JSON: secreto de la cuenta de servicio staging, si el método aprobado requiere JSON.
 - ADMIN_UID_ALLOWLIST: mantener vacío hasta completar la verificación del administrador y el bootstrap privilegiado.
 
-No copiar valores de producción. No incluir valores reales en este documento ni en Git.
+No copiar valores de producción. No incluir valores reales en este documento ni en Git. El backend usa FIREBASE_PROJECT_ID para construir las rutas Firestore y consultar los custom claims en el proyecto correcto; si falta, conserva el valor de producción solo para el Worker productivo.
 
 ## 4. Bootstrap administrativo controlado
 
