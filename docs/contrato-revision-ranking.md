@@ -41,3 +41,8 @@ Los entrenamientos completados y los días con meta de pasos alcanzada aún proc
 4. Diseñar eventos de entrenamientos/pasos verificables desde backend antes de activar premios.
 
 No escribir estos campos desde el frontend ni exponer documentos privados en el leaderboard.
+
+
+## Lectura del leaderboard
+
+La lectura de Firestore pagina la colección completa antes de ordenar (hasta 1.000 documentos por consulta); si hay más, el endpoint falla con 503 en lugar de presentar un ranking parcial. Las verificaciones de perfil/inscripción se ejecutan en lotes acotados para limitar concurrencia. El leaderboard vuelve a comprobar consentimiento, estado de cuenta e inscripción aprobada antes de exponer cada entrada y no publica UID, correo ni datos privados.
