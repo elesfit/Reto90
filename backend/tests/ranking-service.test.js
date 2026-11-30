@@ -15,7 +15,7 @@ const base = {
   authorize: async () => ({ ok: true, uid: "uid-1", groupId: "ene27" }),
   getPrivateDocument: async (_env, path) => {
     if (path === "participants/uid-1") return profile;
-    if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27", groupId: "ene27" });
+    if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27" });
     if (path === "editions/ELESFIT_90") return doc({ status: "active" });
     return null;
   },
@@ -74,6 +74,7 @@ test("progress stores server-computed score and derives UID from verified sessio
   assert.equal(result.ok, true);
   assert.equal(stored.path, "editions/ELESFIT_90/rankingProgress/uid-1");
   assert.equal(stored.fields.total, 84);
+  assert.equal(stored.fields.groupId, "ene27");
   assert.equal("participantId" in stored.fields, false);
 });
 
@@ -150,4 +151,3 @@ test("leaderboard remains available for a finished edition but not an upcoming o
   assert.deepEqual(upcoming.entries, []);
   assert.equal(listCalls, 1);
 });
-  assert.equal(stored.fields.groupId, "ene27");
