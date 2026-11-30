@@ -1,0 +1,498 @@
+/**
+ * Aplicación heredada encapsulada: solo se evalúa mediante import dinámico
+ * después de que Firebase + Worker autoricen UID y edición.
+ * El progreso y las fotos se particionan por UID/edición.
+ */
+export function mountLegacyApp({ uid, authorization } = {}) {
+  if (typeof uid !== "string" || !uid || authorization?.authorized !== true ||
+      typeof authorization.editionId !== "string" || !authorization.editionId) {
+    throw new Error("No se puede montar el mapa sin una autorización válida.");
+  }
+  const editionId = authorization.editionId;
+  const mountedUid = uid;
+  /* ====== CONFIGURACIÓN ====== */
+  const CONFIG = {
+    whatsapp: "5491169128457",
+    grupos: [
+      {id:"ene27", label:"Enero 2027 · 4 de enero", inicio:"2027-01-04"},
+      {id:"abr27", label:"Abril 2027 · 12 de abril", inicio:"2027-04-12"}
+    ]
+  };
+  /* =========================== */
+  const R = {"f1a": [["Sentadilla goblet", "Sentadilla goblet con mochila o mancuerna", "3 × 10–15"], ["Press de pecho en máquina", "Flexiones inclinadas en mesa o banco", "3 × 10–15"], ["Remo en polea sentado", "Remo con mancuerna o banda", "3 × 10–15"], ["Hip thrust en máquina o banco", "Puente de glúteos", "3 × 12–15"], ["Plancha", "Plancha", "3 × 20–40 s"]], "f1b": [["Prensa", "Zancada estática", "3 × 10–15"], ["Jalón al pecho", "Remo con banda o remo invertido bajo una mesa firme", "3 × 10–15"], ["Peso muerto rumano con mancuernas", "Peso muerto rumano con mochila", "3 × 10–15"], ["Press de hombro con mancuernas, sentado", "Press de hombro con banda o mancuernas", "3 × 10–15"], ["Dead bug", "Dead bug", "3 × 8 por lado"]], "f2a": [["Sentadilla con barra o en Smith", "Sentadilla búlgara", "3 × 8–12"], ["Press de banca con mancuernas", "Flexiones (completas o de rodillas)", "3 × 8–12"], ["Remo con barra", "Remo unilateral con mancuerna o mochila", "3 × 8–12"], ["Curl femoral en máquina", "Curl femoral deslizante con toalla", "3 × 10–12"], ["Elevaciones laterales", "Elevaciones laterales con banda o botellas", "3 × 12–15"], ["Curl de bíceps con mancuernas", "Curl de bíceps con banda o mochila", "2 × 10–12"]], "f2b": [["Peso muerto rumano con barra", "Peso muerto rumano a una pierna", "3 × 8–12"], ["Jalón al pecho o dominadas asistidas", "Dominadas asistidas con banda o remo invertido", "3 × 8–12"], ["Press inclinado con mancuernas", "Flexiones lentas (3 segundos al bajar)", "3 × 8–12"], ["Zancadas caminando", "Zancadas hacia atrás", "3 × 10 por pierna"], ["Extensión de tríceps en polea", "Fondos en silla", "2 × 10–12"], ["Plancha lateral", "Plancha lateral", "3 × 20–30 s por lado"]], "f3a": [["Sentadilla con barra o en Smith", "Sentadilla búlgara", "4 × 6–10"], ["Press de banca con mancuernas", "Flexiones (completas o de rodillas)", "4 × 6–10"], ["Remo con barra", "Remo unilateral con mancuerna o mochila", "4 × 6–10"], ["Curl femoral en máquina", "Curl femoral deslizante con toalla", "3 × 10–15"], ["Elevaciones laterales", "Elevaciones laterales con banda o botellas", "3 × 10–15"], ["Curl de bíceps con mancuernas", "Curl de bíceps con banda o mochila", "3 × 10–15"]], "f3b": [["Peso muerto rumano con barra", "Peso muerto rumano a una pierna", "4 × 6–10"], ["Jalón al pecho o dominadas asistidas", "Dominadas asistidas con banda o remo invertido", "4 × 6–10"], ["Press inclinado con mancuernas", "Flexiones lentas (3 segundos al bajar)", "4 × 6–10"], ["Zancadas caminando", "Zancadas hacia atrás", "3 × 10–12 por pierna"], ["Extensión de tríceps en polea", "Fondos en silla", "3 × 10–15"], ["Plancha lateral", "Plancha lateral", "3 × 30–40 s por lado"]], "fc": [["Hip thrust", "Puente de glúteos a una pierna", "3 × 10–15"], ["Elevaciones laterales", "Elevaciones laterales con banda", "3 × 12–15"], ["Curl de bíceps + extensión de tríceps (alternados)", "Igual, con banda", "3 × 10–12"], ["Abdominal en polea o crunch", "Crunch inverso", "3 × 12–15"]]};
+  const SHOP = {"Proteínas":["Pechuga o muslo de pollo","Carne magra (nalga, peceto)","Huevos (maple)","Atún al natural (latas)","Merluza (filet)","Yogur natural","Queso untable o cottage","Lentejas o garbanzos"],
+  "Hidratos":["Arroz","Fideos","Papa y batata","Avena","Pan integral","Bananas","Fruta de estación"],
+  "Verduras":["Lechuga y tomate","Zanahoria","Zapallito y calabaza","Cebolla y morrón","Brócoli o espinaca","Verduras congeladas"],
+  "Otros":["Aceite de oliva","Maní o frutos secos","Especias (orégano, pimentón, ajo)","Limón","Caldo casero o en cubos bajos en sodio"]};
+  const HABITS = ["Proteína en cada comida y 2 litros de agua","+ verdura dos veces por día y menos picoteo","+ planificar la semana y manejar el fin de semana"];
+  const PASOS = [7000,8000,9000,9000];
+  const nf = v => Number(v).toLocaleString("es-AR");
+  const CONTROL = {1:"Día 1",5:"Día 30",9:"Día 60",13:"Día 90"};
+  const KEY = `elesfit-mapa-v1:${uid}:${editionId}`;
+  const NOW = (() => { const q = new URLSearchParams(location.search).get("hoy"); return q ? new Date(q + "T12:00:00-03:00").getTime() : Date.now(); })();
+  const TESTS = [["peso","Peso","kg"],["cin","Cintura","cm"],["cad","Cadera","cm"],["flex","Flexiones máximas","reps"],["sent","Sentadillas en 60 s","reps"],["pla","Plancha","seg"],["gob","Goblet: reps máx.","reps"],["gkg","Goblet: peso usado","kg"]];
+  const POSES = [["fr","Frente"],["pe","Perfil"],["es","Espalda"]];
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const ICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  
+  /* ---------- datos ---------- */
+  let S;
+  try { S = JSON.parse(localStorage.getItem(KEY)) || null; } catch(e) { S = null; }
+  if (!S) S = {v:1, name:"", lugar:"gym", grupo:CONFIG.grupos[0].id, w:{}, L:{}, shop:{}, bk:0};
+  S.c = S.c || {}; S.f = S.f || {}; S.nh = S.nh || {}; S.nplan = S.nplan || {}; S.sets = S.sets || {}; S.q = S.q || []; S.up = S.up || {}; S.id = S.id || Math.random().toString(36).slice(2, 10);
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast("No se pudo guardar en este navegador"); } };
+  const W = n => { const w = (S.w[n] = S.w[n] || {s:[0,0,0,0], h:[0,0,0,0,0,0,0], ci:0, ct:0, nt:""}); w.p = w.p || [0,0,0,0,0,0,0]; return w; };
+  const C = n => (S.c[n] = S.c[n] || {});
+  const today = () => Math.floor((NOW - startDate()) / 864e5);           // día del reto, 0 = primer lunes
+  const dayAbs = (n,i) => (n-1)*7 + i;
+  const dayState = (n,i) => { const t = today(), a = dayAbs(n,i); return a > t ? "fut" : t - a > 1 ? "past" : "open"; };
+  const weekState = n => { const t = today(), a = dayAbs(n,0); return t < a ? "fut" : t > a + 8 ? "closed" : "open"; };
+  const dayOk = (w,i,n) => (w.p && w.p[i] >= PASOS[phaseOf(n)-1]) && !!w.h[i];
+  const habitDays = (n) => { const w = S.w[n]; if (!w) return 0; let k = 0; for (let i=0;i<7;i++) if (dayOk(w,i,n)) k++; return k; };
+  const needT = () => TESTS.filter(t => S.lugar === "casa" ? !t[0].startsWith("g") : true);
+  function ctMissing(n){
+    const c = S.c[n] || {}, f = S.f[n] || {}, m = [];
+    needT().forEach(t => { if (!(+c[t[0]] > 0)) m.push(t[1].toLowerCase()); });
+    POSES.forEach(p => { if (!f[p[0]]) m.push("foto de " + p[1].toLowerCase()); });
+    return m;
+  }
+  const ctFrom = n => new Date(weekStart(n).getTime() - (n === 1 ? 3 : 0) * 864e5);
+  const ctOpen = n => today() >= dayAbs(n,0) - (n === 1 ? 3 : 0);
+  const ctDone = n => !!CONTROL[n] && ctMissing(n).length === 0;
+  const loadsOf = (r, n) => R[r].filter((e,j) => S.L[r+"|"+j+"|"+n]).length;
+  const needLoads = r => Math.ceil(R[r].length / 2);
+  const grupo = () => CONFIG.grupos.find(g => g.id === S.grupo) || CONFIG.grupos[0];
+  const startDate = () => new Date(grupo().inicio + "T00:00:00-03:00");
+  const phaseOf = n => n <= 4 ? 1 : n <= 8 ? 2 : n <= 12 ? 3 : 4;
+  const fmt = d => d.toLocaleDateString("es-AR", {day:"numeric", month:"short"}).replace(".", "");
+  const weekStart = n => new Date(startDate().getTime() + (n-1)*7*864e5);
+  function slots(n){
+    const p = phaseOf(n);
+    if (n === 13) return [{d:"Lunes", t:"Rutina A · mitad de las series", r:"f3a", half:1},{d:"Miércoles", t:"Rutina B · mitad de las series", r:"f3b", half:1},{d:"Viernes", t:"Pruebas finales, fotos y medidas", r:null}];
+    const L = n % 2 ? ["A","B","A"] : ["B","A","B"], D = ["Lunes","Miércoles","Viernes"];
+    const out = L.map((l,i) => ({d:D[i], t:"Rutina " + l, r:"f" + p + l.toLowerCase()}));
+    if (p === 3) out.push({d:"Sábado · opcional", t:"Día C · 30 minutos", r:"fc", opt:1});
+    return out;
+  }
+  function weekPct(n){
+    const w = S.w[n]; if (!w) return 0;
+    let tot = 5, ok = (w.s[0]?1:0) + (w.s[1]?1:0) + (w.s[2]?1:0) + (habitDays(n) >= 5 ? 1 : 0) + (w.ci?1:0);
+    if (CONTROL[n]) { tot++; ok += ctDone(n)?1:0; }
+    return Math.round(ok/tot*100);
+  }
+  const phasePct = p => { const ws = p===1?[1,2,3,4]:p===2?[5,6,7,8]:[9,10,11,12,13]; return Math.round(ws.reduce((a,n)=>a+weekPct(n),0)/ws.length); };
+  const totalPct = () => { let a=0; for (let n=1;n<=13;n++) a+=weekPct(n); return Math.round(a/13); };
+  function currentWeek(){
+    const d = today();
+    if (d < 0) return {n:1, before:-d};
+    return {n:Math.min(13, Math.floor(d/7)+1), day:d+1};
+  }
+  function medals(){
+    const w1 = S.w[1], t = n => S.w[n] ? S.w[n].s.slice(0,3).filter(Boolean).length : 0;
+    const all = ws => ws.every(n => weekPct(n) >= 80);
+    return [
+      {k:"S1", t:"Semana 1", on: t(1) === 3},
+      {k:"F1", t:"Fase 1", on: all([1,2,3,4])},
+      {k:"F2", t:"Fase 2", on: all([5,6,7,8])},
+      {k:"90", t:"Día 90", on: all([9,10,11,12]) && S.w[13] && S.w[13].s[2] && ctDone(13)}
+    ];
+  }
+  
+  /* ---------- render mapa ---------- */
+  function renderHome(){
+    const c = currentWeek(), tp = totalPct();
+    $("#h-name").innerHTML = S.name ? "Hola, <em>" + esc(S.name) + "</em>" : "Hola";
+    if (c.before) { $("#h-when").textContent = grupo().label.split(" · ")[0]; $("#h-st").textContent = "Faltan " + c.before + (c.before===1?" día":" días") + " para arrancar. Mirá tu semana 1 y prepará todo."; }
+    else if (c.day > 91) { $("#h-when").textContent = "Reto terminado"; $("#h-st").textContent = "Completaste los 90 días. Mandá tu control final a Leandro."; }
+    else { $("#h-when").textContent = "Día " + c.day + " de 90 · Fase " + Math.min(3,phaseOf(c.n)); $("#h-st").textContent = "Estás en la semana " + c.n + " de 13."; }
+    $("#h-pct").innerHTML = tp + "<span>%</span>";
+    requestAnimationFrame(() => { $("#h-bar").style.width = tp + "%"; $("#ptop").style.width = tp + "%"; [1,2,3].forEach(p => { const v = phasePct(p); $("#p"+p).style.width = v + "%"; $("#p"+p+"t").textContent = v + "%"; }); $("#p4").style.width = weekPct(13) + "%"; $("#p4t").textContent = weekPct(13) + "%"; });
+    $("#go-week span").textContent = c.before ? "Ver mi semana 1" : "Abrir mi semana " + c.n;
+    const M = medals();
+    const MI={S1:"medalla-bronce",F1:"medalla-plata",F2:"medalla-oro","90":"trofeo"};
+    $("#meds").innerHTML = M.map(m => `<div class="med ${m.on?"on":""}"><div class="m mimg"><img src="../assets/v/${MI[m.k]}.webp" alt=""><em>${m.k}</em>${m.on?"":"<i class=\"lk\"></i>"}</div>${m.t}</div>`).join("");
+    $("#med-c").textContent = M.filter(m=>m.on).length + " de 4";
+    $("#bk-alert").hidden = !(tp > 0 && Date.now() - (S.bk||0) > 7*864e5);
+    const nk = [1,5,9,13].find(k => !ctDone(k));
+    $("#ctl-card").innerHTML = nk ? `<div class="pcard ctlc"><img src="../assets/v/ic/camara.webp" alt=""><div><small>${ctOpen(nk) ? "Ya podés cargarlo" : "Se habilita el " + fmt(ctFrom(nk))}</small><b>Control del ${CONTROL[nk].toLowerCase()}</b><span>Peso, medidas, pruebas de fuerza y 3 fotos.${ctOpen(nk) && ctMissing(nk).length < needT().length + 3 ? " Te falta: " + ctMissing(nk).length + "." : ""}</span></div><button class="btn" data-ctl="${nk}">${ctOpen(nk) ? "Cargar" : "Ver"}</button></div>` : "";
+    renderPath(c, M);
+    const sessions=Object.values(S.w).reduce((a,w)=>a+(w.s||[]).filter(Boolean).length,0), habits=Object.values(S.w).reduce((a,w)=>a+(w.h||[]).filter(Boolean).length,0), steps=Object.values(S.w).reduce((a,w)=>a+(w.p||[]).reduce((x,y)=>x+(+y||0),0),0);
+    if($("#home-workouts"))$("#home-workouts").textContent=sessions;
+    if($("#home-habits"))$("#home-habits").textContent=(habits?Math.round(habits/Math.max(1,Object.values(S.w).reduce((a,w)=>a+(w.h||[]).length,0))*100):0)+"%";
+    if($("#home-steps"))$("#home-steps").textContent=steps>=1000?(steps/1000).toFixed(1).replace(".",",")+"k":steps;
+  }
+  $("#ctl-card").addEventListener("click", e => { const b = e.target.closest("[data-ctl]"); if (b) openControl(+b.dataset.ctl); });
+  function openControl(k){ openWeek(k); setTimeout(() => { const el = $("#ctl-blk"); if (el) el.scrollIntoView({behavior:"smooth", block:"start"}); }, 350); }
+  function renderPath(c,M){
+   const phases=[{n:1,title:"BASE",img:"gimnasio-rojo.webp",weeks:[1,2,3,4],y:0},{n:2,title:"CONSTRUCCIÓN",img:"equipo.webp",weeks:[5,6,7,8],y:450},{n:3,title:"INTENSIDAD",img:"montana.webp",weeks:[9,10,11,12],y:900},{n:4,title:"CIERRE",img:"trofeo.webp",weeks:[13],y:1350}];
+   const coords=[],parts=[],xs=[50,76,50,24];
+   phases.forEach(ph=>{
+    const v=Math.round(ph.weeks.reduce((a,n)=>a+weekPct(n),0)/ph.weeks.length),stars=[34,67,100].map(t=>v>=t);
+    parts.push('<div class="route-phase-label" style="top:'+(ph.y+12)+'px"><div><img src="../assets/v/'+ph.img+'" alt=""><small>FASE 0'+ph.n+'</small><b>'+ph.title+'</b><em>'+v+'%</em></div></div>');
+    parts.push('<div class="route-stars" style="left:50%;top:'+(ph.y+56)+'px;transform:translate(-50%,-50%)">'+stars.map(on=>'<span class="route-star '+(on?'earned':'')+'">★</span>').join('')+'</div>');
+    ph.weeks.forEach((n,i)=>{
+     const idx=n-1,y=ph.y+120+i*83,x=xs[idx%4],p=weekPct(n),current=(!c.before&&c.n===n)||(!!c.before&&n===1),future=!c.before&&n>c.n,complete=p===100;
+     coords.push({x,y,n});const side=x>50?'left':x<50?'right':(idx%2?'left':'right'),label=complete?' · COMPLETA':current?' · ESTÁS ACÁ':'';
+     parts.push('<button class="route-stop '+(complete?'complete ':'')+(current?'current ':'')+(future?'future':'')+'" style="left:'+x+'%;top:'+y+'px" data-w="'+n+'" aria-label="Semana '+n+', '+p+' por ciento"><span class="route-number">'+String(n).padStart(2,'0')+'</span><span class="route-week">SEMANA</span></button>');
+     parts.push('<div class="route-caption '+side+'" style="top:'+y+'px;'+(side==='left'?'right:calc('+(100-x)+'% + 44px)':'left:calc('+x+'% + 44px)')+'"><b>SEMANA '+n+'</b><span>'+fmt(weekStart(n))+' · '+p+'%'+label+'</span></div>');
+    });
+   });
+   parts.push('<div class="route-finish '+(M[3].on?'unlocked':'')+'" style="top:1550px"><img src="../assets/v/trofeo.webp" alt="Meta"></div>');
+   const el=$("#path");el.innerHTML='<svg class="route-svg" viewBox="0 0 100 1610" preserveAspectRatio="none"><path class="route-track" id="route-track"></path><path class="route-fill" id="route-fill"></path></svg>'+parts.join('');
+   let d=coords.length?'M'+coords[0].x+','+coords[0].y:'';for(let i=1;i<coords.length;i++){const a=coords[i-1],b=coords[i],mid=(a.y+b.y)/2;d+=' C'+a.x+','+mid+' '+b.x+','+mid+' '+b.x+','+b.y;}const track=$("#route-track"),fill=$("#route-fill");track.setAttribute('d',d);fill.setAttribute('d',d);
+   try{const len=track.getTotalLength();fill.style.strokeDasharray=(len*totalPct()/100)+' '+len}catch(e){}
+   $("#map-total").innerHTML=totalPct()+'%<small>COMPLETADO</small>';
+   $("#map-count").textContent=Array.from({length:13},(_,i)=>weekPct(i+1)===100).filter(Boolean).length+' / 13 semanas completas';
+   $("#map-bar").style.width=totalPct()+'%';
+  }
+  function drawLine(el){}
+  /* ---------- fotos (quedan en este celular) ---------- */
+  let dbp; const DB = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open(`elesfit-fotos:${uid}:${editionId}`, 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  async function fput(k, b){ const d = await DB(); return new Promise((res, rej) => { const t = d.transaction("f", "readwrite"); t.objectStore("f").put(b, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+  async function fget(k){ try { const d = await DB(); return await new Promise(res => { const q = d.transaction("f").objectStore("f").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch(e) { return null; } }
+  async function shrink(file, max = 1200){
+    let bmp; try { bmp = await createImageBitmap(file, {imageOrientation:"from-image"}); } catch(e) { bmp = await createImageBitmap(file); }
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    return new Promise(res => c.toBlob(res, "image/jpeg", .82));
+  }
+  const urls = {}; async function furl(k){ if (urls[k]) return urls[k]; const b = await fget(k); return b ? (urls[k] = URL.createObjectURL(b)) : ""; }
+  /* Las fotos quedan locales y aisladas por UID/edición. La subida remota se habilitará con un endpoint privado autenticado. */
+  function queueUpload() {}
+  
+  async function paintPics(root){ for (const el of root.querySelectorAll("[data-pk]")) { const u = await furl(el.dataset.pk); if (u) { el.style.backgroundImage = `url(${u})`; el.classList.add("has"); if (S.up[el.dataset.pk]) el.dataset.up = "1"; } } }
+  
+  /* ---------- hoja de la semana ---------- */
+  let openW = 0;
+  function prevLoad(r, i, n){ for (let k=n-1;k>=1;k--){ const v = S.L[r+"|"+i+"|"+k]; if (v) return v; } return ""; }
+  function openWeek(n){
+    openW = n; const w = W(n), p = phaseOf(n), ws = weekStart(n), we = new Date(ws.getTime()+6*864e5);
+    $("#s-sub").textContent = (p===4 ? "Cierre" : "Fase " + p) + " · " + fmt(ws) + " al " + fmt(we);
+    $("#s-title").textContent = "Semana " + n;
+    const casa = S.lugar === "casa";
+    const ws8 = weekState(n);
+    let h = "";
+    if (ws8 === "fut") h += `<div class="lockmsg"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Esta semana arranca el ${fmt(ws)}. Podés mirar las rutinas, pero se marca recién cuando empiece.</span></div>`;
+    if (ws8 === "closed") h += `<div class="lockmsg"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Esta semana ya cerró. Lo que marcaste queda guardado.</span></div>`;
+    h += `<div class="workout-hero"><img src="../assets/v/${casa?"casa-living.webp":"gimnasio-rojo.webp"}" alt="${casa?"Entrenamiento en casa":"Entrenamiento en gimnasio"}"><div><small>FASE 0${p} · ${p===1?"BASE":p===2?"CONSTRUCCIÓN":p===3?"INTENSIDAD":"CIERRE"}</small><b>${casa?"ENTRENÁ EN CASA":"ENTRENÁ EN EL GIMNASIO"}</b><span>Rutinas guiadas · registrá cada serie y cada carga</span></div></div>`;
+    h += "@@CTL@@";
+    h += '<div class="blk"><h4>Entrenamientos</h4>';
+    slots(n).forEach((s,i) => {
+      const ex = s.r ? R[s.r] : null;
+      const sub = ex ? `${s.d} · anotá al menos ${needLoads(s.r)} cargas para marcarlo` : s.d + " · se marca solo al completar el control";
+      h += `<div class="ses" data-i="${i}"><div class="top2"><button class="chk ${w.s[i]?"on":""}" data-act="ses" data-i="${i}" aria-label="Marcar ${s.t} como hecho">${ICK}</button><div class="lbl"><b>${s.t}</b><span>${sub}</span></div>${ex?`<button class="ex" data-act="tog">Ver rutina</button>`:""}</div>`;
+      if (ex) {
+        h += '<div class="exl">' + ex.map((e,j) => {
+          let pres = e[2]; if (s.half) pres = pres.replace(/^4 ×/,"2 ×").replace(/^3 ×/,"2 ×").replace(/^2 ×/,"1–2 ×");
+          const key = s.r+"|"+j+"|"+n, v = S.L[key] || "", pv = prevLoad(s.r, j, n), count = Math.max(1, +(pres.match(/^(\d+)/)||[0,3])[1]);
+          const saved = S.sets[key] || (v ? [{kg:(v.match(/([\d.,]+)/)||[])[1]||"",reps:(v.match(/×\s*(\d+)/)||[])[1]||"",done:0}] : []);
+          return `<div class="exr exr-sets"><div class="ex-title"><b>${esc(casa?e[1]:e[0])}</b><span>${esc(pres)}</span>${pv?`<small>Última vez: ${esc(pv)}</small>`:""}</div><div class="set-head"><span>SERIE</span><span>PESO (KG)</span><span>REPS</span><span>OK</span></div>${Array.from({length:count},(_,si)=>{const z=saved[si]||{};return `<div class="set-row"><b>${String(si+1).padStart(2,"0")}</b><input inputmode="decimal" type="number" min="0" step="0.5" data-set="${key}" data-si="${si}" data-field="kg" value="${esc(z.kg||"")}" placeholder="kg"><input inputmode="numeric" type="number" min="0" step="1" data-set="${key}" data-si="${si}" data-field="reps" value="${esc(z.reps||"")}" placeholder="reps"><button class="set-done ${z.done?"on":""}" data-act="setdone" data-set-done="${key}" data-si="${si}" aria-label="Completar serie ${si+1}">${ICK}</button></div>`}).join("")}</div>`;
+        }).join("") + `<p class="tip">Anotá el peso y las repeticiones de tu mejor serie, por ejemplo «20 kg × 12». La semana que viene vas a ver acá lo que hiciste.</p></div>`;
+      }
+      h += '</div>';
+    });
+    h += '</div>';
+    const hp = Math.min(3, p), meta = PASOS[p-1];
+    h += `<div class="blk"><h4>Hábito de la fase</h4><p class="habit"><b>${HABITS.slice(0,hp).join(" ")}</b><br>Meta: ${nf(meta)} pasos por día. Cada día anotá los pasos que marca tu celular y si cumpliste el hábito de comida. Cuenta el día que cumple las dos cosas (con 5 de 7 ya está).</p>
+    <div class="days">${["L","M","M","J","V","S","D"].map((d,i)=>{ const st = dayState(n,i), ok = dayOk(w,i,n), has = w.p[i] > 0 || w.h[i];
+      return `<button class="day ${ok?"on":has?"part":""} ${st==="open"?"open":""} ${st!=="open"&&!has?"lock":""}" data-act="day" data-i="${i}" aria-label="Día ${i+1}">${d}<small>${w.p[i]>0?(w.p[i]>=1000?(w.p[i]/1000).toFixed(1).replace(".0","").replace(".",",")+"k":w.p[i]):"–"}</small></button>`; }).join("")}</div>
+    <div class="dayed" id="dayed" hidden></div>
+    <p class="rule"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Solo se puede cargar hoy y ayer, no días futuros ni días viejos. Así tu mapa muestra lo que hiciste de verdad.</span></p>
+    <h6 style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);font-weight:600;margin:16px 0 8px">Captura de tus pasos · cuenta para el ranking</h6>
+    ${ws8==="fut"?`<div class="lockmsg"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Se habilita cuando empieza la semana.</span></div>`:`<label class="pic wide" data-pk="sc-${n}"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Subí la captura del resumen semanal de pasos (Google Fit, Salud o el contador de tu celular). Sin captura, la semana no suma al cumplimiento del ranking.</span><input type="file" accept="image/*" data-ph="sc-${n}"></label>`}</div>`;
+    h += '<div class="blk"><h4>Seguimiento</h4>';
+    let ctlH = "";
+    if (CONTROL[n]) {
+      const c = C(n), prev = [1,5,9].filter(k => k < n && S.c[k]).pop();
+      const fld = t => { const pv = prev && S.c[prev][t[0]]; return `<div class="fld"><label>${t[1]} (${t[2]})</label><input inputmode="decimal" data-c="${t[0]}" value="${esc(c[t[0]]||"")}" placeholder="${pv?"Antes: "+esc(pv):""}"></div>`; };
+      const miss = ctMissing(n);
+      ctlH = `<div class="blk" id="ctl-blk"><h4>Fotos, medidas y pruebas</h4><div class="cform"><h5>Control del ${CONTROL[n].toLowerCase()}</h5><p class="sub">Siempre la misma versión, el mismo peso y la misma técnica, así la comparación es real.</p>
+        ${!ctOpen(n)?`<div class="lockmsg" style="margin:12px 0 0"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Se habilita el ${fmt(ctFrom(n))}. Acá vas a cargar tu peso, cintura, cadera, pruebas de fuerza y 3 fotos (frente, perfil y espalda).</span></div>`:`
+        <h6>Cuerpo</h6><div class="cgrid">${needT().slice(0,3).map(fld).join("")}</div>
+        <h6>Pruebas de fuerza</h6><div class="cgrid">${needT().slice(3).map(fld).join("")}</div>
+        <h6>Fotos</h6><div class="pics">${POSES.map(q => `<label class="pic" data-pk="c${n}-${q[0]}"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>${q[1]}</span><input type="file" accept="image/*" data-ph="c${n}-${q[0]}"></label>`).join("")}</div>
+        <p class="rule"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Misma luz, misma ropa y a la misma hora. Cintura a la altura del ombligo, sin apretar la cinta. Se guardan en tu celular y, si aceptaste el envío automático, le llegan solas a Leandro.</span></p>
+        <div class="cst ${miss.length?"":"ok"}" id="cst">${miss.length?"Falta: "+miss.join(", "):"Control completo ✓"}</div>`}</div></div>`;
+    }
+    h += `<div class="line"><button class="chk ${w.ci?"on":""}" data-act="ci" aria-label="Marcar check-in hecho">${ICK}</button><div class="lbl"><b>Check-in del domingo</b><span>Se marca al mandarle tu semana a Leandro.</span></div></div>`;
+    h += `<div class="fld" style="margin-bottom:10px"><label>Peso de esta semana (opcional, en ayunas)</label><input inputmode="decimal" data-pw="1" value="${esc(w.pw||"")}" placeholder="kg"></div>`;
+    h += `<button class="btn" data-act="send" style="width:100%;margin-top:4px"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Mandar mi semana a Leandro</button></div>`;
+    h += `<div class="blk"><h4>Notas de la semana</h4><textarea data-act="nt" placeholder="Cómo te sentiste, qué te costó, qué querés preguntar...">${esc(w.nt||"")}</textarea></div>`;
+    h = h.replace("@@CTL@@", ctlH);
+    $("#s-body").innerHTML = h;
+    paintPics($("#s-body"));
+    updSheet();
+    $("#sheet").classList.add("on"); $("#sbg").classList.add("on");
+    $("#sheet").scrollTop = 0;
+    history.pushState({sheet:1}, "");
+  }
+  function updSheet(){ $("#s-pct").textContent = weekPct(openW) + "%"; }
+  function closeSheet(fromPop){ if (!$("#sheet").classList.contains("on")) return; stopPedometer(); $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); renderHome(); if (!fromPop && history.state && history.state.sheet) history.back(); }
+  $("#s-body").addEventListener("click", e => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const w = W(openW), a = b.dataset.act, before = medals().filter(m=>m.on).length, wpBefore = weekPct(openW);
+    if (a === "tog") { b.closest(".ses").classList.toggle("open"); b.textContent = b.closest(".ses").classList.contains("open") ? "Ocultar" : "Ver rutina"; return; }
+    if (a === "send") { sendWeek(openW); return; }
+    if (a === "ses") {
+      const i = +b.dataset.i, sl = slots(openW)[i], st = weekState(openW);
+      if (!w.s[i]) {
+        if (st === "fut") { toast("Esta semana todavía no empezó"); return; }
+        if (st === "closed") { toast("Esta semana ya cerró"); return; }
+        if (!sl.r && !ctDone(openW)) { toast("Completá primero el control del día 90"); return; }
+        if (sl.r && loadsOf(sl.r, openW) < needLoads(sl.r)) { const ses = b.closest(".ses"); ses.classList.add("open"); ses.querySelector(".ex").textContent = "Ocultar"; toast("Anotá al menos " + needLoads(sl.r) + " cargas para marcarlo"); const f = [...ses.querySelectorAll("input")].find(x => !x.value); if (f) f.focus(); return; }
+      }
+      w.s[i] = w.s[i]?0:1; b.classList.toggle("on", !!w.s[i]); if (w.s[i]) vib();
+    }
+    if (a === "day") { dayEditor(+b.dataset.i); return; }
+    if (a === "setdone" && b.dataset.setDone) { const k=b.dataset.setDone,i=+b.dataset.si; S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; const z=S.sets[k][i]; if(!z.kg||!z.reps){toast("Completá el peso y las repeticiones");return;} z.done=z.done?0:1; b.classList.toggle("on",!!z.done); save(); return; }
+    if (a === "step-start") { startPedometer(+b.dataset.i); return; }
+    if (a === "step-stop") { stopPedometer(); return; }
+    if (a === "food") { const i = +b.dataset.i; if (dayState(openW,i) !== "open") return; w.h[i] = w.h[i]?0:1; b.querySelector(".chk").classList.toggle("on", !!w.h[i]); paintDays(); }
+    if (a === "ci") { if (!w.ci) { toast("Se marca al tocar «Mandar mi semana a Leandro»"); return; } w.ci = 0; b.classList.remove("on"); }
+    save(); updSheet();
+    const after = medals().filter(m=>m.on).length;
+    if (after > before) { confetti(); toast("¡Nuevo logro desbloqueado!"); }
+    else if (weekPct(openW) === 100 && wpBefore < 100) { confetti(); toast("¡Semana " + openW + " completa!"); }
+  });
+  $("#s-body").addEventListener("input", e => {
+    const t = e.target;
+    if (t.dataset.l !== undefined) { const v = t.value.trim(); if (v) S.L[t.dataset.l] = v; else delete S.L[t.dataset.l]; save(); }
+    if (t.dataset.set) { const k=t.dataset.set, i=+t.dataset.si, f=t.dataset.field; S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; S.sets[k][i][f]=t.value; const first=S.sets[k].find(z=>z&&z.kg&&z.reps); if(first)S.L[k]=first.kg+" kg × "+first.reps;else delete S.L[k]; save(); }
+    if (t.dataset.act === "nt") { W(openW).nt = t.value; save(); }
+    if (t.dataset.pw) { W(openW).pw = t.value.replace(",", ".").trim(); save(); }
+    if (t.dataset.c) { const v = t.value.replace(",", ".").trim(); const c = C(openW); if (v) c[t.dataset.c] = v; else delete c[t.dataset.c]; save(); ctStatus(); }
+    if (t.dataset.steps !== undefined) { const i = +t.dataset.steps; if (dayState(openW,i) !== "open") return; W(openW).p[i] = Math.min(99999, parseInt(t.value.replace(/\D/g,"")) || 0); save(); paintDays(); updSheet(); }
+  });
+  $("#s-body").addEventListener("change", async e => {
+    const t = e.target; if (!t.dataset.ph || !t.files || !t.files[0]) return;
+    const k = t.dataset.ph, lab = t.closest("label");
+    try {
+      const b = await shrink(t.files[0]); await fput(k, b);
+      if (urls[k]) URL.revokeObjectURL(urls[k]); urls[k] = URL.createObjectURL(b);
+      lab.style.backgroundImage = `url(${urls[k]})`; lab.classList.add("has");
+      const m = k.match(/^c(\d+)-(\w+)$/); if (m) { (S.f[m[1]] = S.f[m[1]] || {})[m[2]] = 1; } else S.sc = Object.assign(S.sc || {}, {[k]:1});
+      save(); ctStatus(); updSheet(); toast("Foto guardada");
+      // No se envían fotos a endpoints heredados sin autorización por UID.
+    } catch(err) { toast("No se pudo guardar la foto"); }
+  });
+  function ctStatus(){
+    const el = $("#cst"); if (!el) return; const m = ctMissing(openW), before = medals().filter(x=>x.on).length;
+    el.className = "cst" + (m.length ? "" : " ok"); el.textContent = m.length ? "Falta: " + m.join(", ") : "Control completo ✓";
+    updSheet(); if (!m.length && el.dataset.done !== "1") { el.dataset.done = "1"; confetti(); toast("¡Control completo!"); }
+  }
+  function paintDays(){
+    const w = W(openW);
+    $$("#s-body .day").forEach((d,i) => { const ok = dayOk(w,i,openW), has = w.p[i] > 0 || w.h[i];
+      d.classList.toggle("on", ok); d.classList.toggle("part", !ok && !!has);
+      d.querySelector("small").textContent = w.p[i] > 0 ? (w.p[i] >= 1000 ? (w.p[i]/1000).toFixed(1).replace(".0","").replace(".",",") + "k" : w.p[i]) : "–"; });
+    updSheet();
+  }
+  function dayEditor(i){
+    const n = openW, w = W(n), st = dayState(n,i), ed = $("#dayed"), dd = new Date(weekStart(n).getTime() + i*864e5);
+    const name = dd.toLocaleDateString("es-AR", {weekday:"long", day:"numeric", month:"short"}).replace(".", "");
+    $$("#s-body .day").forEach((d,k) => d.classList.toggle("sel", k === i));
+    if (st !== "open") {
+      ed.hidden = false;
+      ed.innerHTML = `<b class="os">${name}</b><p class="small" style="margin:0">${st === "fut" ? "Este día todavía no llegó. Lo vas a poder cargar ese mismo día o al día siguiente." : (w.p[i] > 0 ? "Pasos: " + nf(w.p[i]) + " · Comida: " + (w.h[i] ? "cumplido" : "no") + ". " : "") + "Ya pasó el plazo para cargar este día (hoy y ayer)."}</p>`;
+      return;
+    }
+    ed.hidden = false;
+    ed.innerHTML = `<b class="os">${name}</b>
+      <div class="fld"><label>Pasos del día · meta ${nf(PASOS[phaseOf(n)-1])}</label><input inputmode="numeric" data-steps="${i}" value="${w.p[i] || ""}" placeholder="Se completa con el contador o manualmente"></div><div class="pedometer-box"><div><b id="step-live">${nf(w.p[i]||0)}</b><small>PASOS CONTADOS HOY</small></div><button class="btn" data-act="step-start" data-i="${i}">Iniciar contador</button><button class="btn ghost" data-act="step-stop">Detener</button></div><p class="small">El contador usa el sensor de movimiento mientras la app está abierta. No cuenta con la app cerrada ni en segundo plano.</p>
+      <button class="tg" data-act="food" data-i="${i}"><span class="chk ${w.h[i]?"on":""}" style="pointer-events:none">${ICK}</span><span>Cumplí el hábito de comida de la fase</span></button>`;
+    ed.querySelector("input").focus({preventScroll:true});
+  }
+  $("#s-close").onclick = () => closeSheet(); $("#sbg").onclick = () => closeSheet();
+  addEventListener("popstate", () => closeSheet(true));
+  $("#path").addEventListener("click", e => { const n = e.target.closest("[data-w]"); if (n) openWeek(+n.dataset.w); });
+  $("#go-week").onclick = () => go("semana");
+  
+  let pedometer=null, stepLast=0, stepCount=0, stepIndex=0, stepAbove=false, stepWakeLock=null;
+  async function keepStepScreenOn(){
+    if(!("wakeLock" in navigator))return;
+    try{if(stepWakeLock)await stepWakeLock.release();stepWakeLock=await navigator.wakeLock.request("screen");stepWakeLock.addEventListener("release",()=>{stepWakeLock=null;});}catch(e){stepWakeLock=null;}
+  }
+  async function startPedometer(i){
+    if(!window.DeviceMotionEvent){toast("Este navegador no ofrece sensor de movimiento");return;}
+    try{if(typeof DeviceMotionEvent.requestPermission==="function"){const p=await DeviceMotionEvent.requestPermission();if(p!=="granted"){toast("Necesitás permitir el sensor de movimiento");return;}}}catch(e){toast("No se pudo activar el sensor");return;}
+    stopPedometer();stepIndex=i;stepCount=+(W(openW).p[i]||0);stepLast=0;stepAbove=false;
+    await keepStepScreenOn();
+    pedometer=e=>{const a=e.accelerationIncludingGravity;if(!a)return;const mag=Math.sqrt((a.x||0)**2+(a.y||0)**2+(a.z||0)**2);const now=Date.now();if(mag>12.1&&!stepAbove&&now-stepLast>280){stepCount++;stepLast=now;W(openW).p[i]=stepCount;save();const live=$("#step-live"),inp=$('[data-steps="'+i+'"]');if(live)live.textContent=nf(stepCount);if(inp)inp.value=stepCount;stepAbove=true;}if(mag<10.5)stepAbove=false;};
+    window.addEventListener("devicemotion",pedometer,{passive:true});
+    toast(stepWakeLock?"Contador activo. Mantengo la pantalla encendida.":"Contador activo. Dejá la app abierta y la pantalla encendida.");
+  }
+  function stopPedometer(){if(pedometer)window.removeEventListener("devicemotion",pedometer);pedometer=null;if(stepWakeLock){stepWakeLock.release().catch(()=>{});stepWakeLock=null;}}
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&pedometer)keepStepScreenOn();});
+  function renderRanking(){const el=$("#v-ranking");if(!el)return;const note=el.querySelector(".rank-empty");if(note)note.dataset.status="pending";}
+  async function sendWeek(n){
+    const w = W(n), sl = slots(n), done = sl.filter((s,i)=>!s.opt && w.s[i]).length, base = sl.filter(s=>!s.opt).length;
+    const DL = ["L","M","X","J","V","S","D"];
+    let t = `✅ Check-in Reto ELESFIT 90 · Semana ${n}\nNombre: ${S.name||"-"}\nEntreno en: ${S.lugar==="casa"?"casa":"gimnasio"}\nEntrenamientos: ${done}/${base}`;
+    if (sl[3] && w.s[3]) t += " + día C";
+    const cargas = Object.keys(S.L).filter(k => k.endsWith("|" + n)).length; if (cargas) t += ` (${cargas} cargas anotadas)`;
+    t += `\nPasos (meta ${nf(PASOS[phaseOf(n)-1])}): ` + DL.map((d,i) => d + " " + (w.p[i] ? nf(w.p[i]) : "–")).join(" · ");
+    t += `\nHábito de comida: ${w.h.filter(Boolean).length}/7 días · Días cumplidos: ${habitDays(n)}/7`;
+    if (w.pw) t += `\nPeso de la semana: ${w.pw} kg`;
+    if (CONTROL[n]) {
+      const c = S.c[n] || {}, b = n > 1 ? S.c[1] || {} : {};
+      t += `\n\n📏 Control ${CONTROL[n].toLowerCase()}:` + needT().map(x => c[x[0]] ? `\n${x[1]}: ${c[x[0]]} ${x[2]}` + (b[x[0]] ? ` (día 1: ${b[x[0]]})` : "") : "").join("");
+      const m = ctMissing(n); if (m.length) t += `\nFalta: ${m.join(", ")}`;
+    }
+    t += `\n\nProgreso total del reto: ${totalPct()}%`;
+    if (w.nt) t += `\nNotas: ${w.nt}`;
+    const keys = (CONTROL[n] ? POSES.map(p => `c${n}-${p[0]}`) : []).concat([`sc-${n}`]);
+    const files = [];
+    for (const k of keys) { const b = await fget(k); if (b) files.push(new File([b], `semana${n}-${k}.jpg`, {type:"image/jpeg"})); }
+    const mark = () => { if (!w.ci) { w.ci = 1; save(); const c = $('[data-act="ci"]'); if (c) c.classList.add("on"); updSheet(); } };
+    if (files.length && navigator.canShare && navigator.canShare({files})) {
+      try { await navigator.clipboard.writeText(t); } catch(e){}
+      try { await navigator.share({files, text:t}); mark(); toast("Elegí el chat de Leandro. Si no aparece el texto, pegalo: ya está copiado."); }
+      catch(e) { if (e.name !== "AbortError") { open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(t)}`, "_blank"); mark(); } }
+      return;
+    }
+    mark();
+    open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(t + (files.length ? "\n\n(Te mando las fotos aparte)" : ""))}`, "_blank");
+  }
+  
+  /* ---------- progreso ---------- */
+  function activityCalendar(){
+   let cells="";
+   for(let n=1;n<=13;n++){const ws=weekStart(n);for(let i=0;i<7;i++){if(n===13&&i===6)continue;const w=S.w[n]||{p:[],h:[]},ok=dayOk(w,i,n),partial=!!((w.p||[])[i]||((w.h||[])[i])),future=dayState(n,i)==="fut",d=new Date(ws.getTime()+i*864e5),cls=ok?"complete":partial?"partial":future?"future":"empty";cells+='<span class="cal-day '+cls+'" title="Semana '+n+' · '+d.toLocaleDateString("es-AR")+'">'+d.getDate()+'</span>';}}
+   return '<div class="pcard calendar-card"><div class="cal-head"><div><small>VISTA GENERAL</small><h3>90 días de constancia</h3></div><b>13 semanas</b></div><div class="cal-weekdays"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal-grid">'+cells+'</div><div class="cal-legend"><span><i class="complete"></i>Completado</span><span><i class="partial"></i>Parcial</span><span><i></i>Pendiente</span></div></div>';
+  }
+  async function renderProg(){
+    const el = $("#prog"), ks = [1,5,9,13], lab = {1:"Día 1",5:"Día 30",9:"Día 60",13:"Día 90"};
+    const has = ks.filter(k => S.c[k] && Object.keys(S.c[k]).length);
+    // peso: controles + pesos semanales
+    const pts = []; for (let n=1;n<=13;n++){ const v = parseFloat((S.c[n]&&S.c[n].peso) || (S.w[n]&&S.w[n].pw)); if (v > 0) pts.push([n, v]); }
+    let h = activityCalendar() + `<div class="ctls">${ks.map(k => `<button data-ctl="${k}" class="${ctDone(k)?"ok":""}"><b>${lab[k]}</b><span>${ctDone(k) ? "Completo ✓" : ctOpen(k) ? "Cargar fotos y medidas" : "Desde el " + fmt(ctFrom(k))}</span></button>`).join("")}</div>`;
+    if (pts.length >= 2) {
+      const W0 = 320, H0 = 150, pad = 26, vs = pts.map(p=>p[1]), mn = Math.min(...vs) - .5, mx = Math.max(...vs) + .5;
+      const X = n => pad + (n-1) / 12 * (W0 - pad*2), Y = v => H0 - 22 - (v - mn) / (mx - mn) * (H0 - 44);
+      const d = pts.map((p,i) => (i?"L":"M") + X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join(" ");
+      const dif = (vs[vs.length-1] - vs[0]);
+      h += `<div class="pcard"><div class="sh" style="margin:0 0 6px"><h2 style="font-size:18px">Peso</h2><span>${dif>0?"+":""}${dif.toFixed(1).replace(".",",")} kg desde el inicio</span></div>
+      <svg class="ch" viewBox="0 0 ${W0} ${H0}"><path d="M${pad},${H0-22}H${W0-pad}" stroke="var(--ln)"/><path d="${d}" fill="none" stroke="var(--r)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      ${pts.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" fill="var(--r)"/><text x="${X(p[0])}" y="${Y(p[1])-9}" font-size="10" text-anchor="middle" fill="var(--fg)" font-family="Poppins">${String(p[1]).replace(".",",")}</text>`).join("")}
+      ${[1,5,9,13].map(n => `<text x="${X(n)}" y="${H0-6}" font-size="9" text-anchor="middle" fill="var(--g)" font-family="Poppins">S${n}</text>`).join("")}</svg></div>`;
+    }
+    if (!has.length) h += `<div class="pcard"><p class="empty">Todavía no cargaste ningún control. El primero es el día 1: abrí tu semana 1 y completá peso, medidas, pruebas y fotos.</p><button class="btn" style="width:100%;margin-top:6px" data-ctl="1">Ir a mi control del día 1</button></div>`;
+    else {
+      h += `<div class="pcard" style="overflow-x:auto"><table class="ptab"><tr><th></th>${ks.map(k=>`<th>${lab[k].replace("Día ","D")}</th>`).join("")}<th>Cambio</th></tr>`;
+      needT().forEach(t => {
+        const vals = ks.map(k => S.c[k] && S.c[k][t[0]] ? parseFloat(S.c[k][t[0]]) : null), fv = vals.filter(v => v != null);
+        const dlt = fv.length >= 2 ? fv[fv.length-1] - fv[0] : null;
+        h += `<tr><td>${t[1]}<br><small style="color:var(--g)">${t[2]}</small></td>${vals.map(v => `<td>${v==null?"–":String(v).replace(".",",")}</td>`).join("")}<td class="dl">${dlt==null?"–":(dlt>0?"+":"")+(Math.round(dlt*10)/10).toString().replace(".",",")}</td></tr>`;
+      });
+      h += `</table></div>`;
+      const fk = ks.filter(k => S.f[k] && Object.keys(S.f[k]).length);
+      if (fk.length) {
+        const a = fk[0], b = fk[fk.length-1];
+        h += `<div class="pcard"><div class="sh" style="margin:0 0 10px"><h2 style="font-size:18px">Fotos</h2><span>${lab[a]}${a!==b?" vs "+lab[b]:""}</span></div>`;
+        for (const p of POSES) {
+          const u1 = await furl(`c${a}-${p[0]}`), u2 = a !== b ? await furl(`c${b}-${p[0]}`) : "";
+          h += `<div class="cmp"><figure>${u1?`<img src="${u1}" alt="">`:`<div class="ph0">Sin foto</div>`}<figcaption>${p[1]} · ${lab[a]}</figcaption></figure><figure>${a!==b?(u2?`<img src="${u2}" alt="">`:`<div class="ph0">Sin foto</div>`):`<div class="ph0">${lab[[5,9,13].find(k=>k>a)||13]}</div>`}<figcaption>${a!==b?p[1]+" · "+lab[b]:"Próximo control"}</figcaption></figure></div>`;
+        }
+        h += `<p class="small" style="margin:0">Las fotos quedan guardadas solo en este celular. El link de respaldo guarda tus números, no las fotos.</p></div>`;
+      }
+    }
+    el.innerHTML = h;
+    el.onclick = e => { const b = e.target.closest("[data-ctl]"); if (b) openControl(+b.dataset.ctl); };
+  }
+  
+  /* ---------- compras ---------- */
+  function renderShop(){
+    $("#shop").innerHTML = Object.entries(SHOP).map(([g,its]) => `<h4>${g}</h4>` + its.map(it => `<button class="it ${S.shop[it]?"on":""}" data-it="${esc(it)}"><span class="chk ${S.shop[it]?"on":""}">${ICK}</span><span>${esc(it)}</span></button>`).join("")).join("");
+  }
+  $("#shop").addEventListener("click", e => { const b = e.target.closest("[data-it]"); if (!b) return; const k = b.dataset.it; S.shop[k] = S.shop[k]?0:1; save(); b.classList.toggle("on"); b.querySelector(".chk").classList.toggle("on"); $("#shop-count").textContent=Object.values(S.shop).filter(Boolean).length+" productos marcados"; });
+  $("#shop-reset").onclick = () => { S.shop = {}; save(); renderShop(); };
+  
+  /* ---------- perfil ---------- */
+  function fillGrupos(sel){ sel.innerHTML = CONFIG.grupos.map(g => `<option value="${g.id}">${g.label}</option>`).join(""); sel.value = S.grupo; }
+  function renderPerfil(){
+    $("#pf-name").value = S.name; fillGrupos($("#pf-grupo"));
+    $$('[data-seg="lugar"] button').forEach(b => b.classList.toggle("on", b.dataset.v === S.lugar));
+    $("#bk-last").textContent = S.bk ? "Último respaldo: " + new Date(S.bk).toLocaleDateString("es-AR",{day:"numeric",month:"long"}) + "." : "Todavía no guardaste ningún respaldo.";
+    if ($("#fs-card")) $("#fs-card").hidden = true;
+    $("#fs-st").textContent = S.share === 1 ? (S.q.length ? S.q.length + " foto(s) esperando conexión para enviarse." : "Todas tus fotos están enviadas.") : "Desactivado: mandale tus fotos por WhatsApp.";
+    $("#wa-q").href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent("Hola Leandro, tengo una duda del Reto ELESFIT 90")}`;
+  }
+  $("#pf-name").addEventListener("input", e => { S.name = e.target.value.trim(); save(); });
+  $("#pf-grupo").addEventListener("change", e => { S.grupo = e.target.value; save(); toast("Grupo actualizado"); });
+  $$('[data-seg="lugar"]').forEach(sg => sg.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.lugar = b.dataset.v; save(); $$('[data-seg="lugar"] button').forEach(x => x.classList.toggle("on", x.dataset.v === S.lugar)); }));
+  
+  /* ---------- respaldo ---------- */
+  const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  const unb64u = s => Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")), c => c.charCodeAt(0));
+  async function pack(){
+    const data = new TextEncoder().encode(JSON.stringify(S));
+    if ("CompressionStream" in window) { const s = new Blob([data]).stream().pipeThrough(new CompressionStream("deflate-raw")); return "z" + b64u(await new Response(s).arrayBuffer()); }
+    return "j" + b64u(data);
+  }
+  async function unpack(code){
+    const raw = unb64u(code.slice(1));
+    if (code[0] === "z") { const s = new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw")); return JSON.parse(await new Response(s).text()); }
+    return JSON.parse(new TextDecoder().decode(raw));
+  }
+  async function backupLink(){ return location.origin + location.pathname + "#r=" + await pack(); }
+  async function doBackup(kind){
+    try {
+      const link = await backupLink();
+      S.bk = Date.now(); save(); renderPerfil(); $("#bk-alert").hidden = true;
+      if (kind === "copy") { await navigator.clipboard.writeText(link); toast("Link copiado. Guardalo en un lugar seguro."); }
+      else open("https://wa.me/?text=" + encodeURIComponent("Mi respaldo del Reto ELESFIT 90 (" + new Date().toLocaleDateString("es-AR") + "). Abrilo para recuperar mi progreso:\n" + link), "_blank");
+    } catch(e) { toast("No se pudo crear el respaldo"); }
+  }
+  $("#bk-wa").onclick = () => doBackup("wa"); $("#bk-copy").onclick = () => doBackup("copy");
+  $("#bk-now").onclick = () => doBackup("wa");
+  async function checkRestore(){
+    if (location.hash.includes("r=")) {
+      toast("Encontramos un respaldo anterior. La importación segura estará disponible cuando terminemos la migración; tus datos originales no se modificaron.");
+    }
+  }
+  
+  /* ---------- navegación ---------- */
+  function go(v){
+   if(v==="semana"){openWeek(currentWeek().n);$$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==="semana"));return}
+   $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
+   $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+   if(v==="inicio"||v==="mapa")renderHome();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();if(v==="ranking")renderRanking();if(v==="anatomia"){}scrollTo(0,0);
+  }
+  $$(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
+  $("#go-map").onclick=()=>go("mapa");$("#go-evolution").onclick=()=>go("progreso");$("#go-shop").onclick=()=>go("compras");$$("[data-open-shop]").forEach(b=>b.onclick=()=>go("compras"));
+  document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b){const v=b.dataset.go;if(v==="semana")go("semana");else go(v);}});
+  /* ---------- bienvenida ---------- */
+  function welcome(){
+    fillGrupos($("#w-grupo")); $$('[data-seg="lugar"] button').forEach(b => b.classList.toggle("on", b.dataset.v === S.lugar));
+    $("#welcome").classList.add("on");
+    $("#w-go").onclick = () => { const n = $("#w-name").value.trim(); if (!n) { $("#w-name").focus(); toast("Escribí tu nombre"); return; } S.name = n; S.grupo = $("#w-grupo").value; save(); $("#welcome").classList.remove("on"); renderHome(); };
+  }
+  
+  /* ---------- extras ---------- */
+  function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  let tt; function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2400); }
+  const vib = () => { try { navigator.vibrate && navigator.vibrate(15); } catch(e){} };
+  function confetti(){
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const c = $("#conf"), x = c.getContext("2d"); c.width = innerWidth; c.height = innerHeight;
+    const P = Array.from({length:90}, () => ({x:innerWidth/2, y:innerHeight*.55, vx:(Math.random()-.5)*14, vy:-Math.random()*15-6, s:Math.random()*7+4, r:Math.random()*6, c:["#E6454D","#ffffff","#D4AF37","#f2d16b","#A13036"][Math.floor(Math.random()*4)]}));
+    let f = 0; (function loop(){ x.clearRect(0,0,c.width,c.height); P.forEach(p => { p.x+=p.vx; p.y+=p.vy; p.vy+=.45; p.r+=.1; x.save(); x.translate(p.x,p.y); x.rotate(p.r); x.fillStyle=p.c; x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); x.restore(); }); if (++f < 110) requestAnimationFrame(loop); else x.clearRect(0,0,c.width,c.height); })();
+  }
+  $("#thm").onclick = () => { const r = document.documentElement, n = r.getAttribute("data-theme") === "light" ? "dark" : "light"; r.setAttribute("data-theme", n); try { localStorage.setItem("elesfit-theme", n); } catch(e){} renderHome(); };
+  let dp; addEventListener("beforeinstallprompt", e => { e.preventDefault(); dp = e; $("#inst-btn").hidden = false; });
+  $("#inst-btn").onclick = async () => { if (!dp) return; dp.prompt(); dp = null; $("#inst-btn").hidden = true; };
+  addEventListener("resize", () => { if ($("#v-mapa").classList.contains("on")) drawLine($("#path")); });
+  if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
+  
+  /* ---------- inicio ---------- */
+  (async () => {
+    await checkRestore();
+    renderHome();
+    if (!S.name) welcome();
+    document.fonts && document.fonts.ready.then(() => drawLine($("#path")));
+  })();
+  
+  return () => {
+    try { if (typeof stopPedometer === "function") stopPedometer(); } catch {}
+  };
+}
