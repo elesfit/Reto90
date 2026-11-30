@@ -62,7 +62,8 @@ export function createProtectedBoot({
       if (stopped || ticket !== generation) return;
       if (!result || result.authorized !== true ||
           !["read-write", "read-only"].includes(result.access) ||
-          result.editionId !== expectedEditionId ||\n          !["ene27", "abr27"].includes(result.groupId)) {
+          result.editionId !== expectedEditionId ||
+          !["ene27", "abr27"].includes(result.groupId)) {
         clearMounted();
         gate("blocked", "No hay una autorización válida para esta edición.");
         return;
@@ -130,7 +131,8 @@ export function createProtectedBoot({
         mounted,
         uid: activeUid,
         access: lastAuthorization?.access ?? null,
-        editionId: lastAuthorization?.editionId ?? null,\n        groupId: lastAuthorization?.groupId ?? null,
+        editionId: lastAuthorization?.editionId ?? null,
+        groupId: lastAuthorization?.groupId ?? null,
       });
     },
   });
