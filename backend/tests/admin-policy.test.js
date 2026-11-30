@@ -1,11 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { planEnrollmentApproval, planEnrollmentRejection, planAccountStatusChange, isAuthorizedAdministrator } from "../lib/admin-policy.js";
+import {
+  planEnrollmentApproval, planEnrollmentRejection, planAccountStatusChange,
+  isAuthorizedAdministrator, isAllowlistedAdministratorUid, validateAdminGroupId,
+} from "../lib/admin-policy.js";
 const pending = { uid: "uid-1", editionId: "ELESFIT_90", status: "pending" };
-test("approval plans only a pending enrollment and preserves identity", () => {
-  assert.deepEqual(planEnrollmentApproval(pending), { from: "pending", to: "approved", uid: "uid-1", editionId: "ELESFIT_90" });
-  assert.throws(() => planEnrollmentApproval({ ...pending, status: "approved" }), /not pending/);
-  assert.throws(() => planEnrollmentApproval({ ...pending, status: "rejected" }), /not pending/);
+test("approval requires a pending enrollment and a server-allowlisted cohort", () => {
+  assert.deepEqual(planEnrollmentApproval(pending, "ene27"), {
+    from: "pending", to: "approved", uid: "uid-1", editionId: "ELESFIT_90", groupId: "ene27",
+  });
+  assert.throws(() => planEnrollmentApproval(pending, "custom"), /cohort/);
+  assert.throws(() => planEnrollmentApproval({ ...pending, status: "approved" }, "ene27"), /not pending/);
+  assert.throws(() => planEnrollmentApproval({ ...pending, status: "rejected" }, "ene27"), /not pending/);
+});
+test("only exact configured Firebase UIDs are allowlisted", () => {
+  assert.equal(isAllowlistedAdministratorUid("uid-admin", "uid-one, uid-admin"), true);
+  assert.equal(isAllowlistedAdministratorUid("uid-admin", "uid-admin2"), false);
+  assert.equal(isAllowlistedAdministratorUid("uid-admin", ""), false);
+  assert.equal(isAllowlistedAdministratorUid("bad uid", "bad uid"), false);
+});
+test("cohort list is closed to the two configured editions", () => {
+  assert.equal(validateAdminGroupId("ene27"), "ene27");
+  assert.equal(validateAdminGroupId("abr27"), "abr27");
+  assert.throws(() => validateAdminGroupId(""), /cohort/);
 });
 test("rejection requires a reason and does not delete the account", () => {
   const plan = planEnrollmentRejection(pending, "Pago no acreditado");
