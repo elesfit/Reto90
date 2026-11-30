@@ -118,13 +118,31 @@ public class StepCounterService extends Service implements SensorEventListener {
     prefs = getSharedPreferences(namespace, MODE_PRIVATE);
     getSharedPreferences(META_PREFS, MODE_PRIVATE).edit().putString(META_NAMESPACE, namespace).apply();
     Notification notification = notification(prefs.getInt("today_steps", 0));
-    if (Build.VERSION.SDK_INT >= 34) {
-      ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH);
-    } else {
-      startForeground(NOTIFICATION_ID, notification);
+    try {
+      if (Build.VERSION.SDK_INT >= 34) {
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH);
+      } else {
+        startForeground(NOTIFICATION_ID, notification);
+      }
+    } catch (RuntimeException startFailure) {
+      clearActiveNamespace(this, namespace);
+      stopSelf();
+      return START_NOT_STICKY;
+    }
+
+    boolean registered;
+    try {
+      registered = sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL);
+    } catch (RuntimeException sensorFailure) {
+      registered = false;
+    }
+    if (!registered) {
+      clearActiveNamespace(this, namespace);
+      stopForeground(true);
+      stopSelf();
+      return START_NOT_STICKY;
     }
     prefs.edit().putBoolean("running", true).apply();
-    sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL);
     return START_STICKY;
   }
 
