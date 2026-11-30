@@ -12,14 +12,14 @@ const authClient = createAuthClient({ firebaseAuth: auth, signInWithCustomToken 
 const admin = createAdminClient({ firebaseAuth: auth });
 const $ = (selector) => document.querySelector(selector);
 let nextPageToken = "";
-let loading = false;
+let loading = false;\nlet auditPageToken = "";\nlet auditLoading = false;
 
 function status(message, kind = "") {
   const node = $("#panel-status");
   node.textContent = message;
   node.className = "status" + (kind ? " " + kind : "");
 }
-function loginStatus(message, kind = "") {
+function auditStatus(message, kind = "") {\n  const node = $("#audit-status");\n  node.textContent = message;\n  node.className = "status" + (kind ? " " + kind : "");\n}\nfunction loginStatus(message, kind = "") {
   const node = $("#login-status");
   node.textContent = message;
   node.className = "status" + (kind ? " " + kind : "");
@@ -87,6 +87,38 @@ function renderItem(item) {
   card.append(grid);
   return card;
 }
+async function loadAudit(reset = true) {
+  if (auditLoading) return;
+  auditLoading = true;
+  $("#audit-refresh").disabled = $("#audit-more").disabled = true;
+  if (reset) { $("#audit-items").replaceChildren(); auditPageToken = ""; }
+  auditStatus("Consultando auditoría…");
+  try {
+    const result = await admin.listAudit({ pageToken: reset ? "" : auditPageToken });
+    for (const event of result.events) {
+      const card = make("article", "item");
+      card.append(make("h3", "", event.action || "Evento administrativo"));
+      card.append(make("small", "", event.createdAt ? new Date(event.createdAt).toLocaleString("es-AR") : "Fecha no disponible"));
+      const detail = [event.targetUsername, event.fromStatus && event.toStatus ? event.fromStatus + " → " + event.toStatus : "", event.groupId, event.reason].filter(Boolean).join(" · ");
+      card.append(make("p", "", detail || "Sin detalles adicionales"));
+      $("#audit-items").append(card);
+    }
+    auditPageToken = result.nextPageToken || "";
+    $("#audit-more").hidden = !auditPageToken;
+    if (!$("#audit-items").children.length) $("#audit-items").append(make("div", "empty", "Todavía no hay eventos registrados."));
+    auditStatus(`${result.events.length} evento(s) en esta página.`, "success");
+  } catch (error) {
+    auditStatus(error.message, "error");
+    if (error.status === 401 || error.status === 403) {
+      $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = true;
+      $("#login").hidden = false;
+      loginStatus(error.message, "error");
+      try { await signOut(auth); } catch {}
+    }
+  } finally {
+    auditLoading = false; $("#audit-refresh").disabled = $("#audit-more").disabled = false;
+  }
+}
 async function load(reset = true) {
   if (loading) return;
   loading = true;
@@ -126,7 +158,7 @@ async function showDashboard() {
   await load(true);
 }
 $("#refresh").addEventListener("click", () => load(true));
-$("#more").addEventListener("click", () => load(false));
+$("#more").addEventListener("click", () => load(false));\n$("#audit-refresh").addEventListener("click", () => loadAudit(true));\n$("#audit-more").addEventListener("click", () => loadAudit(false));\n$("#account-form").addEventListener("submit", async (event) => {\n  event.preventDefault();\n  const submitter = event.submitter;\n  const username = $("#account-username").value.trim();\n  const reason = $("#account-reason").value.trim();\n  if (reason.length < 3) { $("#account-status").textContent = "Ingresá un motivo de al menos 3 caracteres."; return; }\n  const buttons = [...event.currentTarget.querySelectorAll("button")]; buttons.forEach(button => button.disabled = true);\n  $("#account-status").textContent = "Actualizando cuenta…";\n  try {\n    if (submitter?.value === "suspend") await admin.suspend(username, reason);\n    else await admin.activate(username, reason);\n    $("#account-status").textContent = submitter?.value === "suspend" ? "Cuenta suspendida." : "Cuenta reactivada.";\n    $("#account-reason").value = "";\n    await loadAudit(true);\n  } catch (error) { $("#account-status").textContent = error.message; }\n  finally { buttons.forEach(button => button.disabled = false); }\n});
 $("#logout").addEventListener("click", async () => { await signOut(auth); $("#dashboard").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
 try {
   await setPersistence(auth, browserLocalPersistence);
