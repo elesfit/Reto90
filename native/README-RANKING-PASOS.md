@@ -27,6 +27,11 @@ La integración del mapa utiliza el plugin nativo cuando está disponible y cons
 
 El mapa refresca el contador cada 15 segundos y solo persiste/sincroniza cuando cambia el total, para evitar escrituras repetidas. El servicio nativo puede continuar contando con la pantalla apagada y la app minimizada; debe probarse en teléfonos Android reales, porque el comportamiento también depende del fabricante y de sus políticas de batería. Al cerrar sesión o cambiar de UID, el desmontaje espera la llamada `StepCounter.stop()` antes de recargar, para no dejar el servicio foreground asociado a la sesión anterior.
 
+
+El servicio usa `START_STICKY` para recuperarse de una muerte inesperada del proceso, pero solo reanuda si Android lo recrea con `Intent` nulo, conserva un namespace activo y ese namespace seguía marcado como `running`. En logout, el plugin elimina el marcador de reinicio y persiste `running=false` antes de detener el servicio; si el sensor no existe o el estado guardado no permite reanudar, limpia el namespace y no deja un contador reportado como activo. Esto evita que una cuenta anterior reaparezca tras cerrar sesión o que el cliente lea temporalmente un estado activo obsoleto.
+
+El workflow Android ahora instala dependencias con `npm ci`, cancela builds anteriores de la misma rama y publica el artefacto con nombre `elesfit90-android-staging-debug`. Los cambios recientes del ciclo de vida y este workflow requieren una nueva compilación CI antes de distribuir cualquier APK.
+
 ## Verificaciones
 
 - CI del 30 de noviembre de 2026: 90 pruebas backend, 49 pruebas de cliente/HTML y 8 pruebas de Firestore Rules Emulator aprobadas (147 total).
