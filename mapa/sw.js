@@ -1,4 +1,4 @@
-const C = "reto90-shell-v6";
+const C = "reto90-shell-v7";
 const SHELL = [
   "./",
   "./index.html",
@@ -6,7 +6,9 @@ const SHELL = [
   "./icon-192.png",
   "./icon-512.png",
   "../assets/logo-elesfit.png",
-  "../assets/favicon-32.png"
+  "../assets/favicon-32.png",
+  "../assets/reto90-hero.webp",
+  "../assets/guia-comidas-elesfit.pdf"
 ];
 const SHELL_URLS = new Set(SHELL.map(path => new URL(path, self.registration.scope).href));
 
@@ -45,7 +47,7 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // Only immutable app-shell assets are eligible for cache reads.
+  // Only explicitly listed public app-shell assets are cacheable.
   // Dynamic documents, user data, and API responses are never cached.
   if (!SHELL_URLS.has(url.href)) return;
   event.respondWith(
