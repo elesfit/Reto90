@@ -143,6 +143,10 @@ Usar cuentas ficticias y documentar resultado, fecha, entorno y evidencia sin PI
 - Cambiar de cuenta no recupera datos de la cuenta anterior.
 - Sin conexión y sin autorización revalidada, el mapa privado no se abre como fallback del almacenamiento legado.
 - La cola de fotos no debe enviarse a Apps Script público ni aceptar una clave compartida expuesta en JavaScript.
+- Las fotografías locales aceptan JPEG, PNG o WebP; el archivo original está limitado a 20 MiB, la imagen decodificada a 40 megapíxeles y el resultado JPEG comprimido a 8 MiB. Al desmontar el mapa se revocan las URLs temporales y se cierra la conexión IndexedDB. Estos límites protegen el procesamiento local, no sustituyen validación del lado servidor.
+- El almacenamiento actual sigue siendo IndexedDB local particionado por proyecto Firebase + UID + edición; no está cifrado por la aplicación ni sincronizado con el entrenador. El envío manual por el participante es explícito. No declarar las fotos como recibidas ni disponibles para el entrenador por el mero hecho de guardarlas localmente.
+- Antes de habilitar R2, implementar rutas autenticadas que obtengan UID desde Firebase ID token y edición desde configuración del servidor; validar inscripción/cuenta activa y permiso de escritura; limitar bytes y MIME real por firma; generar object keys no predecibles del lado servidor; asociar metadata de UID/edición/fecha; restringir lectura al propio participante y al administrador autorizado; registrar auditoría, cuotas y política de borrado. No exponer URLs públicas ni aceptar bucket/key suministrados por el navegador.
+
 
 ### Android físico
 El APK generado por el workflow de esta rama debe apuntar a staging, no a producción. `native/capacitor.config.ts` selecciona la ruta aislada cuando `ELESFIT_ANDROID_STAGING=1`; el workflow Android de esta rama ya establece esa variable.
