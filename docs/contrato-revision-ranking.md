@@ -46,3 +46,5 @@ No escribir estos campos desde el frontend ni exponer documentos privados en el 
 ## Lectura del leaderboard
 
 La lectura de Firestore pagina la colección completa antes de ordenar (hasta 1.000 documentos por consulta); si hay más, el endpoint falla con 503 en lugar de presentar un ranking parcial. Las verificaciones de perfil/inscripción se ejecutan en lotes acotados para limitar concurrencia. El leaderboard vuelve a comprobar consentimiento, estado de cuenta e inscripción aprobada antes de exponer cada entrada y no publica UID, correo ni datos privados.
+
+La recalculación que ejecuta el panel administrativo al guardar una revisión usa el mismo calendario autoritativo por cohorte y fecha de Argentina. No reutiliza los denominadores almacenados en snapshots anteriores; si los eventos declarados no caben en la ventana actual, conserva la revisión/auditoría y no publica una recalculación inválida.
