@@ -73,9 +73,58 @@ test("progress stores server-computed score and derives UID from verified sessio
   });
   assert.equal(result.ok, true);
   assert.equal(stored.path, "editions/ELESFIT_90/rankingProgress/uid-1");
-  assert.equal(stored.fields.total, 84);
+  assert.equal(stored.fields.total, 60);\n  assert.equal(stored.fields.strengthScore, 0);\n  assert.equal(stored.fields.completedControls, 0);\n  assert.equal(stored.fields.eligible, false);
   assert.equal(stored.fields.groupId, "ene27");
   assert.equal("participantId" in stored.fields, false);
+});
+
+
+test("participant cannot self-award trainer-reviewed strength or control completion", async () => {
+  let stored;
+  const forged = { ...progress, strengthScore: 100, completedControls: 4 };
+  const result = await updateRankingProgress({}, "token", forged, {
+    dependencies: {
+      ...base,
+      getPrivateDocument: async (_env, path) => {
+        if (path === "participants/uid-1") return profile;
+        if (path === "editions/ELESFIT_90") return doc({ status: "active" });
+        if (path === "enrollments/ELESFIT_90_uid-1") return doc({
+          uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27",
+        });
+        if (path === "editions/ELESFIT_90/rankingReviews/uid-1") return doc({ score: 90 });
+        return null;
+      },
+      createPrivateDocument: async (_env, path, fields) => { stored = { path, fields }; return { created: true }; },
+    },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(stored.fields.strengthScore, 0);
+  assert.equal(stored.fields.completedControls, 0);
+  assert.equal(stored.fields.eligible, false);
+});
+
+test("ranking uses only bounded trainer-reviewed strength and controls", async () => {
+  let stored;
+  await updateRankingProgress({}, "token", progress, {
+    dependencies: {
+      ...base,
+      getPrivateDocument: async (_env, path) => {
+        if (path === "participants/uid-1") return profile;
+        if (path === "editions/ELESFIT_90") return doc({ status: "active" });
+        if (path === "enrollments/ELESFIT_90_uid-1") return doc({
+          uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27",
+        });
+        if (path === "editions/ELESFIT_90/rankingReviews/uid-1") return doc({
+          score: 90, strengthScore: 80, completedControls: 4,
+        });
+        return null;
+      },
+      createPrivateDocument: async (_env, path, fields) => { stored = { path, fields }; return { created: true }; },
+    },
+  });
+  assert.equal(stored.fields.strengthScore, 80);
+  assert.equal(stored.fields.completedControls, 4);
+  assert.equal(stored.fields.eligible, true);
 });
 
 test("leaderboard rechecks consent and omits UID and private fields", async () => {
