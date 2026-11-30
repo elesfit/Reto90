@@ -33,7 +33,7 @@ El Worker no decodifica un JWT sin verificarlo, no acepta roles del navegador y 
 
 Las tres rutas exigen token, claim, allowlist y `ADMIN_LIMITER`. El endpoint de listado aplica paginación acotada. Las mutaciones usan `documents:commit` con precondición `updateTime` para evitar decisiones concurrentes y crean el evento `adminAudit` en el mismo commit. La actualización usa máscara de campos para preservar UID, edición y fecha de creación.
 
-Todavía no están implementados el panel visual, suspensión/reactivación de cuentas ni endpoint de consulta de auditoría.
+El panel visual de inscripciones ya está creado en `mapa/admin/`; todavía faltan suspensión/reactivación de cuentas y endpoint de consulta de auditoría. El panel no tiene acceso hasta que se configure un administrador verificado.
 
 ## Cohortes y ranking
 
