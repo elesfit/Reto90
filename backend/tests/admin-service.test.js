@@ -316,3 +316,24 @@ test("trainer review is unavailable when participant has not consented to rankin
   assert.deepEqual(result, { ok: false, status: 404 });
   assert.equal(commits, 0);
 });
+
+
+test("trainer review reports a conflict when another write changes the review or ranking snapshot", async () => {
+  let writes;
+  const result = await saveAdminRankingReview(env, "id-token", {
+    username: "test.user", score: 88, strengthScore: 82, completedControls: 4,
+    reason: "Nueva evaluación verificada",
+  }, { dependencies: deps({
+    getPrivateDocument: async (_env, path) => {
+      if (path === "usernames/test.user") return doc({ uid: "uid-1" });
+      if (path === "participants/uid-1") return doc({ accountStatus: "active", rankingConsent: true });
+      if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27" });
+      if (path === "editions/ELESFIT_90/rankingReviews/uid-1") return doc({ score: 82, strengthScore: 76, completedControls: 3 });
+      if (path === "editions/ELESFIT_90/rankingProgress/uid-1") return doc({ workouts: 8, plannedWorkouts: 10, stepDays: 8, plannedStepDays: 10 });
+      return null;
+    },
+    commitPrivateWrites: async (_env, value) => { writes = value; return { committed: false }; },
+  }) });
+  assert.equal(writes.length, 3);
+  assert.deepEqual(result, { ok: false, status: 409 });
+});
