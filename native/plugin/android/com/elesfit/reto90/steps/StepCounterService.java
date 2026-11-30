@@ -57,7 +57,6 @@ public class StepCounterService extends Service implements SensorEventListener {
     if (intent != null && intent.hasExtra(EXTRA_UID) && intent.hasExtra(EXTRA_EDITION_ID)) {
       try {
         namespace = preferencesName(intent.getStringExtra(EXTRA_UID), intent.getStringExtra(EXTRA_EDITION_ID));
-        getSharedPreferences(META_PREFS, MODE_PRIVATE).edit().putString(META_NAMESPACE, namespace).apply();
       } catch (IllegalArgumentException invalid) {
         stopSelf();
         return START_NOT_STICKY;
@@ -74,6 +73,7 @@ public class StepCounterService extends Service implements SensorEventListener {
     }
     activeNamespace = namespace;
     prefs = getSharedPreferences(namespace, MODE_PRIVATE);
+    getSharedPreferences(META_PREFS, MODE_PRIVATE).edit().putString(META_NAMESPACE, namespace).apply();
     Notification notification = notification(prefs.getInt("today_steps", 0));
     if (Build.VERSION.SDK_INT >= 34) {
       ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH);
