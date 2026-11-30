@@ -1,0 +1,21 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mountLegacyApp } from "../legacy-app.js";
+
+test("legacy map module can be imported without executing the app", () => {
+  assert.equal(typeof mountLegacyApp, "function");
+});
+
+test("legacy map refuses to mount without a Worker authorization", () => {
+  assert.throws(() => mountLegacyApp({ uid: "participant-a", authorization: null }), /autorización válida/);
+  assert.throws(() => mountLegacyApp({ uid: "participant-a", authorization: { authorized: true, editionId: "OTHER" } }), /autorización válida/);
+});
+
+test("legacy storage is namespaced by authenticated UID and edition", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../legacy-app.js", import.meta.url), "utf8");
+  assert.match(source, /elesfit-mapa-v1:\$\{uid\}:\$\{editionId\}/);
+  assert.match(source, /elesfit-fotos:\$\{uid\}:\$\{editionId\}/);
+  assert.doesNotMatch(source, /script\.google\.com\/macros/);
+  assert.doesNotMatch(source, /flushUploads|askShare\(/);
+});
