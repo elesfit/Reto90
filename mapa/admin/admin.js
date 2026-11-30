@@ -2,13 +2,13 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 import {
   getAuth, setPersistence, browserLocalPersistence, signInWithCustomToken, signOut,
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { firebaseConfig } from "../firebase-config.js";
+import { firebaseConfig, apiBase } from "../firebase-config.js";
 import { createAuthClient } from "../auth-client.js";
 import { createAdminClient } from "../admin-client.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const authClient = createAuthClient({ firebaseAuth: auth, signInWithCustomToken });
+const authClient = createAuthClient({ firebaseAuth: auth, signInWithCustomToken, apiBase });
 const admin = createAdminClient({ firebaseAuth: auth });
 const $ = (selector) => document.querySelector(selector);
 let nextPageToken = "";
