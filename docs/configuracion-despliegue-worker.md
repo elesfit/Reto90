@@ -87,6 +87,8 @@ Variables/secretos esperados:
 - `FIREBASE_WEB_API_KEY`: configuración pública de la aplicación Firebase; debe coincidir con `mapa/firebase-config.js`.
 - `FIREBASE_SERVICE_ACCOUNT_JSON`: secreto JSON de una cuenta de servicio dedicada del proyecto `elesfit-90`, con clave privada y permisos mínimos para Firestore y lectura de usuarios de Firebase Auth (`firebaseauth.users.get`). Solo se agrega como Worker Secret, nunca a Git, Pages, HTML, logs o chat.
 - `ADMIN_UID_ALLOWLIST`: lista separada por comas de UID de Firebase autorizados como administradores. Mantener vacía hasta verificar al titular fuera de banda y asignar `admin: true` como custom claim por un proceso privilegiado y auditado.
+- La lectura/escritura administrativa directa mediante Firebase SDK exige además un documento `adminAccess/{uid}` con `enabled: true`, creado exclusivamente por un proceso privilegiado. Firestore Rules también exige claim `admin: true`, email verificado y perfil activo. Este registro no sustituye `ADMIN_UID_ALLOWLIST`: ambas puertas deben mantenerse sincronizadas. Para revocar acceso, retirar el UID de la allowlist y deshabilitar/eliminar el documento `adminAccess/{uid}`, además de retirar el custom claim.
+
 
 La cuenta de servicio debe tener el rol mínimo de acceso de datos requerido para Firestore (evaluar `roles/datastore.user`) y permiso `firebaseauth.users.get` para consultar claims desde Identity Toolkit, no Owner ni Editor de proyecto. La clave privada no se debe generar ni distribuir hasta que se haya revisado el método de creación, almacenamiento, rotación y revocación. No habilitar facturación ni planes pagos para resolver esta etapa.
 
