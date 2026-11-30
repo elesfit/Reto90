@@ -15,7 +15,7 @@ El snapshot calcula las 38 sesiones obligatorias del calendario real, excluye el
 
 **El ranking que existe hoy es una vista técnica, no una clasificación oficial.** La inscripción aprobada recibe `groupId` desde el servidor (`ene27` o `abr27`); la autorización devuelve esa cohorte, el cliente no puede cambiarla y el leaderboard devuelve únicamente el grupo del usuario autenticado. No deben usarse los puestos para premios hasta completar la revisión del entrenador para el 40% de medidas/fotos y una fase antifraude que derive más métricas de eventos verificables en servidor.
 
-El leaderboard público revalida la inscripción y el estado de la edición. Lecturas y escrituras requieren `RANKING_LIMITER`; la autorización de edición requiere `EDITION_LIMITER`. El Worker y sus bindings todavía no están desplegados.
+El leaderboard requiere sesión autenticada, filtra por el grupo asignado en servidor y revalida inscripción, consentimiento y estado de la edición. Lecturas y escrituras requieren `RANKING_LIMITER`; la autorización de edición requiere `EDITION_LIMITER`. El Worker y sus bindings todavía no están desplegados.
 
 La rama incluye API administrativa protegida para listar, aprobar y rechazar inscripciones, commit atómico con auditoría y un panel estático en `mapa/admin/`. Falta verificar y configurar el primer administrador, el binding `ADMIN_LIMITER`, los permisos IAM y probarlo en staging. No se debe activar el backend antiguo D1 ni fusionar/desplegar hasta completar esos pasos y las pruebas end-to-end.
 
