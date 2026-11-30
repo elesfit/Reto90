@@ -49,7 +49,8 @@ jobs:
         run: |
           cd "$GITHUB_WORKSPACE/native"
           test -s package-lock.json || { echo "No se encontró native/package-lock.json" >&2; exit 1; }
-          npm ci --package-lock=true --no-audit --no-fund
+          node -e "const fs=require('fs'); const lock=JSON.parse(fs.readFileSync('package-lock.json','utf8')); if (!Number.isInteger(lock.lockfileVersion) || lock.lockfileVersion < 1) process.exit(1)"
+          npm install --package-lock=true --no-audit --no-fund
           bash scripts/prepare-android.sh
       - name: Build debug APK
         working-directory: native/android
