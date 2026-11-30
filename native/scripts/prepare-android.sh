@@ -61,24 +61,24 @@ activity_source = main_activity.read_text()
 if "import android.os.Bundle;" not in activity_source:
     activity_source = activity_source.replace(
         "import com.getcapacitor.BridgeActivity;",
-        "import com.getcapacitor.BridgeActivity;\\nimport android.os.Bundle;",
+        "import com.getcapacitor.BridgeActivity;\nimport android.os.Bundle;",
         1,
     )
 if "import com.elesfit.reto90.steps.StepCounterPlugin;" not in activity_source:
     activity_source = activity_source.replace(
         "import com.getcapacitor.BridgeActivity;",
-        "import com.getcapacitor.BridgeActivity;\\nimport com.elesfit.reto90.steps.StepCounterPlugin;",
+        "import com.getcapacitor.BridgeActivity;\nimport com.elesfit.reto90.steps.StepCounterPlugin;",
         1,
     )
 
 if "registerPlugin(StepCounterPlugin.class)" not in activity_source:
     import re
-    on_create = re.search(r"(public\\s+void\\s+onCreate\\s*\\(\\s*Bundle\\s+savedInstanceState\\s*\\)\\s*\\{)", activity_source)
+    on_create = re.search(r"(public\s+void\s+onCreate\s*\(\s*Bundle\s+savedInstanceState\s*\)\s*\{)", activity_source)
     if on_create:
         insert_at = on_create.end()
-        activity_source = activity_source[:insert_at] + "\\n    registerPlugin(StepCounterPlugin.class);" + activity_source[insert_at:]
+        activity_source = activity_source[:insert_at] + "\n    registerPlugin(StepCounterPlugin.class);" + activity_source[insert_at:]
     else:
-        class_open = re.search(r"(public\\s+class\\s+MainActivity\\s+extends\\s+BridgeActivity\\s*\\{)", activity_source)
+        class_open = re.search(r"(public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)", activity_source)
         if not class_open:
             raise SystemExit("MainActivity no tiene la estructura BridgeActivity esperada")
         insert_at = class_open.end()
