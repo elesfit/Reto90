@@ -19,7 +19,9 @@ La entrada `backend/cloudflare-worker.js` enruta a `backend/routes.js`. Rutas im
 | GET | `/v1/ranking/leaderboard` | Devuelve solo el grupo asignado en servidor al participante autenticado, con consentimiento vigente |
 | GET | `/admin/enrollments` | Lista paginada y mínima de inscripciones pendientes; requiere claim administrativo verificado + allowlist |
 | POST | `/admin/enrollments/approve` | Aprueba una inscripción pendiente y asigna `ene27` o `abr27`; estado y auditoría en un commit atómico |
-| POST | `/admin/enrollments/reject` | Rechaza una inscripción pendiente con motivo; estado y auditoría en un commit atómico |\n| POST | `/admin/accounts/suspend` / `/admin/accounts/activate` | Suspende/reactiva una cuenta por username; estado y auditoría en un commit atómico |\n| GET | `/admin/audit` | Lista eventos de auditoría paginados y sanitizados, solo para administradores |
+| POST | `/admin/enrollments/reject` | Rechaza una inscripción pendiente con motivo; estado y auditoría en un commit atómico |
+| POST | `/admin/accounts/suspend` / `/admin/accounts/activate` | Suspende/reactiva una cuenta por username; estado y auditoría en un commit atómico |
+| GET | `/admin/audit` | Lista eventos de auditoría paginados y sanitizados, solo para administradores |
 
 El ID de edición está fijado en servidor como `ELESFIT_90`; no se acepta desde el navegador. Las rutas administrativas están implementadas en la rama, protegidas por claim Auth consultado con credencial de servicio + allowlist exacta de UID y rate limit dedicado. No están desplegadas ni operativas en producción.
 
