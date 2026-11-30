@@ -3,7 +3,7 @@ import {
   getPrivateDocument, createPrivateDocument, updatePrivateDocument,
   deletePrivateDocument, listPrivateDocuments, firestoreFields,
 } from "./firestore-rest.js";
-import { validateProgressInput, calculateRankingScore } from "./ranking-policy.js";
+import { validateProgressInput, calculateRankingScore, calculateProgressWindow } from "./ranking-policy.js";
 import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
 
 const EDITION_ID = "ELESFIT_90";
@@ -87,7 +87,8 @@ export async function updateRankingProgress(env, idToken, input, { dependencies 
   // Participant-submitted controls and strength are informational only.
   // Eligibility and the strength component must come from a trainer-reviewed
   // server document; otherwise they remain zero and cannot qualify the user.
-  const submitted = validateProgressInput(input);
+  const authoritativeWindow = deps.progressWindow(access.groupId);
+  const submitted = validateProgressInput(input, authoritativeWindow);
   const review = fieldsOf(await deps.getPrivateDocument(env, `${REVIEW_PATH}/${access.uid}`));
   const reviewScore = typeof review.score === "number" &&
     Number.isFinite(review.score) && review.score >= 0 && review.score <= 100
