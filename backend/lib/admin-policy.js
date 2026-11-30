@@ -22,7 +22,7 @@ function requireCurrent(value, allowed, label) {
 function requireReason(value) {
   if (typeof value !== "string") throw new Error("A reason is required");
   const reason = value.trim();
-  if (reason.length < 3 || reason.length > 120 || /[\\u0000-\\u001f]/.test(reason) || /[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i.test(reason) || /\\+?\\d[\\d\\s().-]{7,}\\d/.test(reason)) throw new Error("Invalid reason");
+  if (reason.length < 3 || reason.length > 120 || /[\u0000-\u001f]/.test(reason) || /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(reason) || /\+?\d[\d\s().-]{7,}\d/.test(reason)) throw new Error("Invalid reason");
   return reason;
 }
 export function planEnrollmentApproval(enrollment, groupId) {
