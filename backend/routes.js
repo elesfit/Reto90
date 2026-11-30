@@ -44,6 +44,7 @@ export async function handleApiRequest(request, env) {
 
   const requestUrl = new URL(request.url);
   const path = requestUrl.pathname;
+
   if (request.method === "GET" && path === "/admin/enrollments") {
     let allowed;
     try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-read", request); }
@@ -61,6 +62,7 @@ export async function handleApiRequest(request, env) {
       return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
     } catch { return genericFailure(origin, 503); }
   }
+
   if (request.method === "GET" && path === "/v1/ranking/consent") {
     const token = readBearerToken(request);
     if (!token) return response({ ok: false }, 401, origin);
@@ -73,19 +75,25 @@ export async function handleApiRequest(request, env) {
       return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
     } catch { return genericFailure(origin, 503); }
   }
+
   if (request.method === "GET" && path === "/v1/ranking/leaderboard") {
+    const token = readBearerToken(request);
+    if (!token) return response({ ok: false }, 401, origin);
     let allowed;
     try { allowed = await limitRequest(env, "RANKING_LIMITER", "ranking-read", request); }
     catch { return rateLimitUnavailable(origin); }
     if (!allowed) return rateLimited(origin);
-    try { return response(await getRankingLeaderboard(env), 200, origin); }
-    catch { return genericFailure(origin, 503); }
+    try {
+      const result = await getRankingLeaderboard(env, token);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    } catch { return genericFailure(origin, 503); }
   }
-  if (request.method !== "POST") return response({ ok: false, error: "Not found" }, 404, origin);
 
+  if (request.method !== "POST") return response({ ok: false, error: "Not found" }, 404, origin);
   if (![
     "/auth/register", "/auth/login", "/auth/recovery", "/edition/authorize",
     "/v1/ranking/consent", "/v1/ranking/progress",
+    "/admin/enrollments/approve", "/admin/enrollments/reject",
   ].includes(path)) return response({ ok: false, error: "Not found" }, 404, origin);
 
   let body;
@@ -98,7 +106,9 @@ export async function handleApiRequest(request, env) {
           !validString(body.password, 8, 128) || !USERNAME_RE.test(body.username.toLowerCase())) {
         return genericFailure(origin, 400);
       }
-      let allowed; try { allowed = await limitRequest(env, "REGISTER_LIMITER", "register", request, body.username); } catch { return rateLimitUnavailable(origin); }
+      let allowed;
+      try { allowed = await limitRequest(env, "REGISTER_LIMITER", "register", request, body.username); }
+      catch { return rateLimitUnavailable(origin); }
       if (!allowed) return rateLimited(origin);
       const result = await registerParticipant(env, {
         username: body.username, email: body.email, password: body.password,
@@ -108,14 +118,18 @@ export async function handleApiRequest(request, env) {
 
     if (path === "/auth/login") {
       if (!validString(body.username, 3, 24) || !validString(body.password, 1, 128)) return genericFailure(origin, 401);
-      let allowed; try { allowed = await limitRequest(env, "LOGIN_LIMITER", "login", request, body.username); } catch { return rateLimitUnavailable(origin); }
+      let allowed;
+      try { allowed = await limitRequest(env, "LOGIN_LIMITER", "login", request, body.username); }
+      catch { return rateLimitUnavailable(origin); }
       if (!allowed) return rateLimited(origin);
       return response(await loginWithUsername(env, body.username, body.password), 200, origin);
     }
 
     if (path === "/auth/recovery") {
       if (!validString(body.username, 3, 24)) return genericFailure(origin, 400);
-      let allowed; try { allowed = await limitRequest(env, "RECOVERY_LIMITER", "recovery", request, body.username); } catch { return rateLimitUnavailable(origin); }
+      let allowed;
+      try { allowed = await limitRequest(env, "RECOVERY_LIMITER", "recovery", request, body.username); }
+      catch { return rateLimitUnavailable(origin); }
       if (!allowed) return rateLimited(origin);
       return response(await requestPasswordReset(env, body.username), 200, origin);
     }
@@ -123,7 +137,19 @@ export async function handleApiRequest(request, env) {
     const token = readBearerToken(request);
     if (!token) return response({ ok: false, authorized: false }, 401, origin);
 
-    if (path === "/admin/enrollments/approve" || path === "/admin/enrollments/reject") {\n      let allowed;\n      try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-write", request); }\n      catch { return rateLimitUnavailable(origin); }\n      if (!allowed) return rateLimited(origin);\n      if (!validString(body.enrollmentId, 1, 180)) return genericFailure(origin, 400);\n      const result = path.endsWith("/approve")\n        ? await approveAdminEnrollment(env, token, body.enrollmentId, body.groupId)\n        : await rejectAdminEnrollment(env, token, body.enrollmentId, body.reason);\n      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);\n    }\n\n    if (path === "/v1/ranking/consent" || path === "/v1/ranking/progress") {
+    if (path === "/admin/enrollments/approve" || path === "/admin/enrollments/reject") {
+      let allowed;
+      try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-write", request); }
+      catch { return rateLimitUnavailable(origin); }
+      if (!allowed) return rateLimited(origin);
+      if (!validString(body.enrollmentId, 1, 180)) return genericFailure(origin, 400);
+      const result = path.endsWith("/approve")
+        ? await approveAdminEnrollment(env, token, body.enrollmentId, body.groupId)
+        : await rejectAdminEnrollment(env, token, body.enrollmentId, body.reason);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    }
+
+    if (path === "/v1/ranking/consent" || path === "/v1/ranking/progress") {
       let allowed;
       try { allowed = await limitRequest(env, "RANKING_LIMITER", "ranking", request); }
       catch { return rateLimitUnavailable(origin); }
