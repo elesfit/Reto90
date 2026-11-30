@@ -298,3 +298,21 @@ test("trainer review refuses unapproved enrollments", async () => {
   assert.deepEqual(result, { ok: false, status: 404 });
   assert.equal(commits, 0);
 });
+
+
+test("trainer review is unavailable when participant has not consented to ranking", async () => {
+  let commits = 0;
+  const result = await saveAdminRankingReview(env, "id-token", {
+    username: "test.user", score: 80, strengthScore: 70, completedControls: 4, reason: "Control revisado",
+  }, { dependencies: deps({
+    getPrivateDocument: async (_env, path) => {
+      if (path === "usernames/test.user") return doc({ uid: "uid-1" });
+      if (path === "participants/uid-1") return doc({ accountStatus: "active", rankingConsent: false });
+      if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27" });
+      return null;
+    },
+    commitPrivateWrites: async () => { commits++; return { committed: true }; },
+  }) });
+  assert.deepEqual(result, { ok: false, status: 404 });
+  assert.equal(commits, 0);
+});
