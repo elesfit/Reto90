@@ -219,7 +219,7 @@ $("#ranking-review-form").addEventListener("submit", async (event) => {
     statusNode.className = "status error";
   } finally { button.disabled = false; }
 });
-$("#logout").addEventListener("click", async () => { await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
+$("#logout").addEventListener("click", async () => { await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
 try {
   await setPersistence(auth, browserLocalPersistence);
   if (auth.currentUser) await showDashboard();
