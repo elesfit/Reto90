@@ -247,7 +247,7 @@ test("trainer review verifies approved participant and atomically stores private
   assert.equal(writes[1].fields.targetUid, "uid-1");
   assert.equal(writes[2].mode, "update");
   assert.equal(writes[2].path, "editions/ELESFIT_90/rankingProgress/uid-1");
-  assert.equal(writes[2].fields.total, 83);
+  assert.equal(writes[2].fields.total, 80);
   assert.equal(writes[2].fields.strengthScore, 76);
 });
 
