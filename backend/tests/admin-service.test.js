@@ -163,7 +163,7 @@ test("admin audit listing returns only sanitized administrative event fields", a
       listPrivateDocuments: async () => ({
         documents: [
           { fields: { action: { stringValue: "enrollment.approved" }, targetUsername: { stringValue: "athlete" }, groupId: { stringValue: "ene27" }, createdAt: { stringValue: "2026-11-29T10:00:00Z" }, email: { stringValue: "private@example.com" } } },
-          { fields: { action: { stringValue: "account.suspended" }, targetUsername: { stringValue: "other" }, createdAt: { stringValue: "2026-11-30T10:00:00Z" } } },
+          { fields: { action: { stringValue: "ranking.review.saved" }, targetUsername: { stringValue: "athlete" }, previousScore: { integerValue: "70" }, score: { doubleValue: 82.5 }, previousStrengthScore: { integerValue: "65" }, strengthScore: { integerValue: "75" }, previousCompletedControls: { integerValue: "2" }, completedControls: { integerValue: "4" }, reason: { stringValue: "Control revisado" }, createdAt: { stringValue: "2026-11-30T10:00:00Z" } } },
         ],
         nextPageToken: "next",
       }),
