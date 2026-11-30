@@ -29,9 +29,10 @@ Esta integración es un primer corte funcional en la rama de trabajo, todavía n
 ## Pendiente antes de producción
 
 - La autorización se revalida al renovar el token, pero falta revalidar también al volver a primer plano y antes de operaciones sensibles.
-- El progreso todavía no se sincroniza con Firestore y no se reemplazó por completo el repositorio local.
+- El progreso se envía al ranking Firestore cuando el participante otorga consentimiento, pero el mapa todavía conserva su repositorio local como fuente principal; la migración completa del progreso a Firestore está pendiente.
 - La migración no destructiva de `elesfit-mapa-v1` y `elesfit-fotos` aún no está implementada. Los datos originales se conservan y no se importan automáticamente.
 - El envío remoto de fotos quedó desactivado hasta contar con un endpoint privado autenticado.
+- El ranking usa la API Firebase nueva y un snapshot de entrenamientos, días de pasos, controles y fuerza. Los valores derivados en el cliente aún no son antifraude y el ranking global de edición todavía no segmenta grupos.
 - Falta probar login, recuperación, autorización y logout contra el Worker real y cuentas ficticias; no está desplegado ni publicado.
 
 No fusionar ni desplegar esta integración parcial.
