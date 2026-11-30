@@ -31,3 +31,16 @@ The helpers use Fetch, URL, URLSearchParams, TextEncoder, atob/btoa, and Web Cry
 ## API routes and activation
 
 See `docs/configuracion-despliegue-worker.md` for endpoint contracts, required rate-limit bindings, secret handling, minimum IAM guidance and the manual activation sequence. The route tests are included in `npm test`. The CI run on 2026-11-29 passed 45 backend unit tests and 8 Firestore Rules Emulator tests, including an RS256 signature verification test for Firebase custom tokens. The Firestore emulator tests cover verified-email access, public edition metadata allowlisting, participant isolation and lifecycle state. The frontend map is not yet gated by Firebase authentication and its progress is not yet synchronized to Firestore. The admin approval workflow is specified in docs/administracion-segura.md but has no endpoints or panel. Photo migration/storage and offline access isolation are also pending; do not deploy these routes or rules as a complete participant experience until those parts are implemented and tested.
+
+
+## Ranking API — implementation status
+
+The authentication branch now includes a first server-side Firestore ranking implementation:
+- `POST /v1/ranking/consent` records or withdraws public-ranking consent for the authenticated participant. The public display name is separate from the private username.
+- `POST /v1/ranking/progress` derives the participant UID from the verified Firebase bearer token, checks active account + approved edition + ranking consent, validates progress fields, and calculates the weighted score on the server.
+- `GET /v1/ranking/leaderboard` returns only public display names, position, score, eligibility and update time. It rechecks current account and consent state before returning each entry.
+- Ranking snapshots and coach-review scores are stored in Firestore under the fixed `ELESFIT_90` edition paths. The participant request cannot set the coach-review score, group, UID, public display name, or eligibility.
+
+The ranking policy implements 40% coach review, 30% strength, 30% compliance; compliance is currently 80% workout completion and 20% achieved step-goal days. Eligibility requires at least 80% of planned workouts and all four controls. The client still supplies progress counters and strength score; those values are validated but are not independently fraud-proof. A later hardening pass must derive as much as possible from server-verified progress events and device submissions.
+
+These routes are code only. They are not deployed. A Cloudflare `RANKING_LIMITER` binding is required before consent/progress writes can work; missing rate-limit bindings fail closed. Firestore service-account access, rules, emulator tests, real data schema and end-to-end client integration remain release blockers. Do not publish or expose these routes before those checks pass.
