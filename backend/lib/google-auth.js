@@ -5,12 +5,12 @@
  */
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 const DATASTORE_SCOPE = "https://www.googleapis.com/auth/datastore";
+const IDENTITYTOOLKIT_SCOPE = "https://www.googleapis.com/auth/identitytoolkit";
 const IDENTITY_TOOLKIT_AUD = "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit";
 let cachedAccessToken = null;
 let cachedAccessTokenExpiresAt = 0;
 let cachedSigningKeyPromise = null;
 let cachedServiceAccount = null;
-
 function b64url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -18,8 +18,7 @@ function b64url(bytes) {
 }
 function b64urlText(value) { return b64url(new TextEncoder().encode(value)); }
 function pemToArrayBuffer(pem) {
-  const body = pem.replace(/-----BEGIN PRIVATE KEY-----/g, "")
-    .replace(/-----END PRIVATE KEY-----/g, "").replace(/\s/g, "");
+  const body = pem.replace(/-----BEGIN PRIVATE KEY-----/g, "").replace(/-----END PRIVATE KEY-----/g, "").replace(/\s/g, "");
   const binary = atob(body);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
@@ -29,11 +28,8 @@ export function getServiceAccount(env) {
   if (cachedServiceAccount) return cachedServiceAccount;
   if (!env.FIREBASE_SERVICE_ACCOUNT_JSON) throw new Error("Server authentication is not configured");
   let account;
-  try { account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON); }
-  catch { throw new Error("Server authentication is not configured"); }
-  if (typeof account.client_email !== "string" ||
-      typeof account.private_key !== "string" ||
-      account.project_id !== "elesfit-90") {
+  try { account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON); } catch { throw new Error("Server authentication is not configured"); }
+  if (typeof account.client_email !== "string" || typeof account.private_key !== "string" || account.project_id !== "elesfit-90") {
     throw new Error("Server authentication is not configured");
   }
   cachedServiceAccount = account;
@@ -41,20 +37,16 @@ export function getServiceAccount(env) {
 }
 async function signingKey(env) {
   if (!cachedSigningKeyPromise) {
-    cachedSigningKeyPromise = crypto.subtle.importKey(
-      "pkcs8", pemToArrayBuffer(getServiceAccount(env).private_key),
-      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]
-    ).catch((error) => { cachedSigningKeyPromise = null; throw error; });
+    cachedSigningKeyPromise = crypto.subtle.importKey("pkcs8", pemToArrayBuffer(getServiceAccount(env).private_key),
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"])
+      .catch((error) => { cachedSigningKeyPromise = null; throw error; });
   }
   return cachedSigningKeyPromise;
 }
 export async function signServiceAccountJwt(env, claims) {
   const account = getServiceAccount(env);
-  const unsigned = b64urlText(JSON.stringify({ alg: "RS256", typ: "JWT" })) + "." +
-    b64urlText(JSON.stringify(claims));
-  const signature = await crypto.subtle.sign(
-    "RSASSA-PKCS1-v1_5", await signingKey(env), new TextEncoder().encode(unsigned)
-  );
+  const unsigned = b64urlText(JSON.stringify({ alg: "RS256", typ: "JWT" })) + "." + b64urlText(JSON.stringify(claims));
+  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", await signingKey(env), new TextEncoder().encode(unsigned));
   return unsigned + "." + b64url(new Uint8Array(signature));
 }
 export async function getGoogleAccessToken(env) {
@@ -62,20 +54,16 @@ export async function getGoogleAccessToken(env) {
   if (cachedAccessToken && now < cachedAccessTokenExpiresAt - 60) return cachedAccessToken;
   const account = getServiceAccount(env);
   const assertion = await signServiceAccountJwt(env, {
-    iss: account.client_email, scope: DATASTORE_SCOPE, aud: TOKEN_ENDPOINT,
-    iat: now, exp: now + 3600,
+    iss: account.client_email, scope: `${DATASTORE_SCOPE} ${IDENTITYTOOLKIT_SCOPE}`,
+    aud: TOKEN_ENDPOINT, iat: now, exp: now + 3600,
   });
   const response = await fetch(TOKEN_ENDPOINT, {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion,
-    }),
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }),
   });
   if (!response.ok) throw new Error("Google backend authentication failed");
   const result = await response.json();
-  if (typeof result.access_token !== "string" || !Number.isFinite(Number(result.expires_in))) {
-    throw new Error("Google backend authentication failed");
-  }
+  if (typeof result.access_token !== "string" || !Number.isFinite(Number(result.expires_in))) throw new Error("Google backend authentication failed");
   cachedAccessToken = result.access_token;
   cachedAccessTokenExpiresAt = now + Number(result.expires_in);
   return cachedAccessToken;
