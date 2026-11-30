@@ -35,4 +35,4 @@ El origen API está fijado a `https://api.elesfit.com.ar`. Se rechazan orígenes
 
 La interfaz `mapa/auth-entry.js` ya consume este cliente desde la rama `auth-access-control`. El formulario permite login, registro pendiente y recuperación. El mapa solo se importa dinámicamente después de que `authorizeEdition` confirme la edición. La integración aún no está desplegada ni probada contra el Worker real.
 
-El módulo está aislado y cubierto por pruebas Node. Todavía no está importado por `mapa/index.html`, no inicializa Firebase SDK y no protege el arranque del mapa. No debe interpretarse como una pantalla de login lista ni como una barrera de acceso hasta completar el plan `docs/plan-integracion-segura-mapa.md`.
+El módulo está cubierto por pruebas Node y ya está conectado a `mapa/auth-entry.js`. El formulario y el gate están integrados en la rama de trabajo, pero todavía falta la prueba end-to-end contra el Worker desplegado y la sincronización remota del progreso.
