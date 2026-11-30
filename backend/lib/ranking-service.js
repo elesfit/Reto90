@@ -62,6 +62,20 @@ export async function setRankingConsent(env, idToken, enabled, displayName, { de
   return { ok: true, consent: true, displayName: name };
 }
 
+export async function getRankingConsent(env, idToken, { dependencies = defaults } = {}) {
+  const deps = dependencies;
+  const access = await deps.authorize(env, idToken, EDITION_ID);
+  if (!access.ok) return { ok: false, status: access.status };
+  const profile = fieldsOf(await deps.getPrivateDocument(env, `participants/${access.uid}`));
+  if (profile.accountStatus !== "active") return { ok: false, status: 403 };
+  return {
+    ok: true,
+    consent: profile.rankingConsent === true,
+    displayName: profile.rankingConsent === true && typeof profile.rankingDisplayName === "string"
+      ? profile.rankingDisplayName : null,
+  };
+}
+
 export async function updateRankingProgress(env, idToken, input, { dependencies = defaults } = {}) {
   const deps = dependencies;
   const access = await deps.authorize(env, idToken, EDITION_ID, { write: true });
