@@ -40,8 +40,9 @@ La interfaz del mapa espera hasta 2,4 segundos a que `getToday()` confirme `runn
 
 ## Verificaciones
 
-- CI del 30 de noviembre de 2026: 90 pruebas backend, 49 pruebas de cliente/HTML y 8 pruebas de Firestore Rules Emulator aprobadas (147 total).
-- Compilación Android debug y subida del artefacto aprobadas en GitHub Actions.
+- CI backend/navegador/Firestore Rules del commit `34137d7`: 190 pruebas aprobadas, 0 fallos (122 backend + 60 cliente/HTML + 8 Firestore Rules Emulator). Los cambios recientes no modifican el backend; se añadieron dos pruebas estáticas de regresión al conjunto de cliente, aún pendientes de ejecución CI.
+- Compilación Android debug del commit `e5179c1`: `BUILD SUCCESSFUL` y artefacto publicado en GitHub Actions. Los cambios posteriores de staging, ciclo de vida del servicio y confirmación de arranque requieren una nueva compilación antes de distribuir un APK.
+- El workflow Android prepara ahora un artefacto `elesfit90-android-staging-debug` usando `npm ci` y validando que la URL embebida apunte a staging.
 - Pendiente prueba física: permisos, pantalla apagada, app minimizada, cambio de día, cierre de sesión, cambio de cuenta y sensor no compatible.
 - Pendiente: configurar Cloudflare, desplegar Worker en un entorno de prueba y completar el recorrido registro/verificación/aprobación/login.
 
