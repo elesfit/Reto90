@@ -145,6 +145,18 @@ Usar cuentas ficticias y documentar resultado, fecha, entorno y evidencia sin PI
 - La cola de fotos no debe enviarse a Apps Script público ni aceptar una clave compartida expuesta en JavaScript.
 
 ### Android físico
+El APK generado por el workflow de esta rama debe apuntar a staging, no a producción. `native/capacitor.config.ts` selecciona la ruta aislada cuando `ELESFIT_ANDROID_STAGING=1`; el workflow Android de esta rama ya establece esa variable.
+
+Para preparar un APK de staging manualmente desde `native/`:
+
+```sh
+ELESFIT_ANDROID_STAGING=1 bash scripts/prepare-android.sh
+cd android
+./gradlew assembleDebug
+```
+
+No omitir la variable al preparar un APK para pruebas. Sin ella, Capacitor conserva la URL de producción. Publicar primero `dist-staging/` bajo `/Reto90-staging/` y comprobar en el APK instalado que carga esa ruta y llama a `api-staging.elesfit.com.ar`.
+
 - Instalar APK de staging/debug en dispositivo de prueba.
 - Verificar permiso de actividad física y notificaciones.
 - Contar con pantalla encendida, apagada y app minimizada.
