@@ -1,6 +1,6 @@
 # Contrato de revisión del ranking ELESFIT 90
 
-Estado: endurecimiento de servidor y primer flujo de carga administrativa implementados en `auth-access-control`. El panel `/mapa/admin/` permite al administrador registrar y corregir revisiones. Si ya existe un snapshot de progreso válido, la misma transacción actualiza la puntuación del leaderboard; si todavía no existe, se recalcula en la siguiente sincronización válida. Sigue pendiente validación automatizada integral y activación en staging.
+Estado: endurecimiento de servidor y primer flujo de carga administrativa implementados en `auth-access-control`. El panel `/mapa/admin/` permite al administrador registrar y corregir revisiones. El servidor solo permite revisar cuentas activas con consentimiento de ranking vigente e inscripción aprobada en una cohorte válida. Si ya existe un snapshot de progreso válido, la misma transacción actualiza la puntuación del leaderboard; si todavía no existe, se recalcula en la siguiente sincronización válida. Sigue pendiente validación automatizada integral y activación en staging.
 
 ## Fuente de verdad
 
