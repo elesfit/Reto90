@@ -48,10 +48,10 @@ export async function verifyFirebaseIdToken(apiKey, idToken) {
  * The service account must have firebaseauth.users.get on this Firebase project.
  * This avoids relying on undocumented fields in the end-user accounts:lookup response.
  */
-export async function getFirebaseAdminClaim(env, uid) {
+export async function getFirebaseAdminClaim(env, uid, { getAccessToken = getGoogleAccessToken, fetchImpl = fetch } = {}) {
   if (typeof uid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return false;
-  const accessToken = await getGoogleAccessToken(env);
-  const response = await fetch(`${IDENTITY_TOOLKIT}/accounts:lookup`, {
+  const accessToken = await getAccessToken(env);
+  const response = await fetchImpl(`${IDENTITY_TOOLKIT}/accounts:lookup`, {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
     body: JSON.stringify({ localId: [uid], targetProjectId: "elesfit-90" }),
