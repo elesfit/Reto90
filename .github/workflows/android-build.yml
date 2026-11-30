@@ -40,6 +40,8 @@ jobs:
           cache-dependency-path: native/package-lock.json
       - name: Install dependencies and prepare Android project
         working-directory: native
+        env:
+          ELESFIT_ANDROID_STAGING: "1"
         run: |
           npm install --no-audit --no-fund
           bash scripts/prepare-android.sh
