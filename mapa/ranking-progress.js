@@ -14,16 +14,25 @@ export function createRankingProgressSnapshot({
   }
   const elapsed = Number.isInteger(elapsedDays) ? Math.max(0, Math.min(90, elapsedDays)) : 0;
   let plannedWorkouts = 0;
-  for (let day = 0; day < elapsed; day++) if ([0, 2, 4].includes(day % 7)) plannedWorkouts++;
-
   let completedWorkouts = 0;
   let stepDays = 0;
+  const weekday = { "lunes": 0, "martes": 1, "miércoles": 2, "miercoles": 2,
+    "jueves": 3, "viernes": 4, "sábado": 5, "sabado": 5, "domingo": 6 };
+
   for (let week = 1; week <= 13; week++) {
     const record = weeks[week] || weeks[String(week)] || {};
     const sessions = slotsForWeek(week) || [];
     sessions.forEach((session, index) => {
-      if (!session.opt && record.s?.[index]) completedWorkouts++;
+      if (!session || session.opt || !session.r) return;
+      const dayName = String(session.d || "").split(/[·(]/, 1)[0].trim().toLocaleLowerCase("es");
+      const dayIndex = weekday[dayName];
+      if (!Number.isInteger(dayIndex)) return;
+      const absoluteDay = (week - 1) * 7 + dayIndex;
+      if (absoluteDay >= elapsed || absoluteDay >= 90) return;
+      plannedWorkouts++;
+      if (record.s?.[index]) completedWorkouts++;
     });
+
     const goal = Number(stepGoalForWeek(week)) || 0;
     for (let day = 0; day < 7; day++) {
       const absoluteDay = (week - 1) * 7 + day;
