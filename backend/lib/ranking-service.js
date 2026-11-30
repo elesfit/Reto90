@@ -84,9 +84,22 @@ export async function updateRankingProgress(env, idToken, input, { dependencies 
   const profile = fieldsOf(await deps.getPrivateDocument(env, `participants/${access.uid}`));
   if (profile.accountStatus !== "active" || profile.rankingConsent !== true ||
       typeof profile.rankingDisplayName !== "string") return { ok: false, status: 403 };
-  const progress = validateProgressInput(input);
+  // Participant-submitted controls and strength are informational only.
+  // Eligibility and the strength component must come from a trainer-reviewed
+  // server document; otherwise they remain zero and cannot qualify the user.
+  const submitted = validateProgressInput(input);
   const review = fieldsOf(await deps.getPrivateDocument(env, `${REVIEW_PATH}/${access.uid}`));
   const reviewScore = typeof review.score === "number" ? review.score : 0;
+  const reviewedControls = Number.isInteger(review.completedControls)
+    ? Math.max(0, Math.min(4, review.completedControls)) : 0;
+  const reviewedStrength = typeof review.strengthScore === "number" &&
+    Number.isFinite(review.strengthScore) && review.strengthScore >= 0 && review.strengthScore <= 100
+    ? review.strengthScore : 0;
+  const progress = {
+    ...submitted,
+    completedControls: reviewedControls,
+    strengthScore: reviewedStrength,
+  };
   const result = calculateRankingScore(progress, reviewScore);
   const now = new Date();
   await upsert(env, `${RANKING_PATH}/${access.uid}`, {
