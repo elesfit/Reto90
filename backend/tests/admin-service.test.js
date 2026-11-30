@@ -227,10 +227,11 @@ test("trainer review verifies approved participant and atomically stores private
       if (path === "participants/uid-1") return doc({ accountStatus: "active", usernameLower: "test.user", rankingConsent: true });
       if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27" });
       if (path === "editions/ELESFIT_90/rankingReviews/uid-1") return null;
-      if (path === "editions/ELESFIT_90/rankingProgress/uid-1") return doc({ workouts: 8, plannedWorkouts: 10, stepDays: 8, plannedStepDays: 10, groupId: "ene27", displayName: "Atleta" });
+      if (path === "editions/ELESFIT_90/rankingProgress/uid-1") return doc({ workouts: 4, plannedWorkouts: 10, stepDays: 8, plannedStepDays: 10, groupId: "ene27", displayName: "Atleta" });
       return doc({ accountStatus: "active" });
     },
     commitPrivateWrites: async (_env, value) => { writes = value; return { committed: true }; },
+    now: () => new Date("2027-01-15T03:00:00.000Z"),
   }) });
   assert.equal(result.ok, true);
   assert.equal(result.score, 82.5);
@@ -332,10 +333,11 @@ test("trainer review reports a conflict when another write changes the review or
       if (path === "participants/uid-1") return doc({ accountStatus: "active", rankingConsent: true });
       if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27" });
       if (path === "editions/ELESFIT_90/rankingReviews/uid-1") return doc({ score: 82, strengthScore: 76, completedControls: 3 });
-      if (path === "editions/ELESFIT_90/rankingProgress/uid-1") return doc({ workouts: 8, plannedWorkouts: 10, stepDays: 8, plannedStepDays: 10 });
+      if (path === "editions/ELESFIT_90/rankingProgress/uid-1") return doc({ workouts: 4, plannedWorkouts: 10, stepDays: 8, plannedStepDays: 10 });
       return null;
     },
     commitPrivateWrites: async (_env, value) => { writes = value; return { committed: false }; },
+    now: () => new Date("2027-01-15T03:00:00.000Z"),
   }) });
   assert.equal(writes.length, 3);
   assert.deepEqual(result, { ok: false, status: 409 });
