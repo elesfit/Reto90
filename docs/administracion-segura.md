@@ -62,8 +62,8 @@ Si otro operador modifica la inscripción entre la lectura y el commit, la opera
 2. Asignar el custom claim mediante un procedimiento privilegiado y auditado.
 3. Configurar `ADMIN_UID_ALLOWLIST`, `ADMIN_LIMITER` y el permiso IAM `firebaseauth.users.get`.
 4. Configurar los seis rate limit bindings y secretos del Worker en un entorno aislado.
-5. Crear el panel administrativo autenticado, sin exponer datos privados innecesarios.
-6. Añadir suspensión/reactivación y consulta paginada de auditoría.
+5. Probar el panel administrativo autenticado, sin exponer datos privados innecesarios.
+6. Verificar suspensión/reactivación y consulta paginada de auditoría.
 7. Probar aprobación, rechazo, permisos, concurrencia, auditoría y cohortes con cuentas ficticias.
 8. Probar acceso real del mapa y leaderboard con inscripciones de ambas cohortes.
 9. Completar las pruebas de Android, antifraude, fotos y aislamiento offline.
