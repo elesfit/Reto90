@@ -414,8 +414,8 @@ footer{padding:60px 0 120px;overflow:hidden}
   .flow{margin-top:18px}
   .inc .wrap{gap:28px}
   .inc .phone{width:170px}
-  .feat{grid-template-columns:1fr 1fr!important;gap:10px;margin-top:22px}
-  .ft{align-items:center;gap:10px;padding:12px}
+  .feat{width:min(100%,calc(100vw - 36px));max-width:100%;min-width:0;box-sizing:border-box;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px;margin-top:22px}
+  .ft{width:100%;max-width:100%;min-width:0;box-sizing:border-box;align-items:center;gap:10px;padding:12px}
   .ft i{width:34px;height:34px;flex:0 0 34px}
   .ft span{display:none}
   .ft:last-child{grid-column:span 2}
@@ -455,6 +455,32 @@ html[data-theme="light"] body:after{opacity:.04}
 .ft i{border-radius:12px}
 .pd.top{box-shadow:0 30px 80px -30px rgba(230,69,77,.8)}
 
+/* ===== acabado editorial premium ELESFIT 90 ===== */
+:root{--gold:#D4AF37;--gold-soft:rgba(212,175,55,.16);--gold-line:rgba(212,175,55,.32)}
+.hero,#fases,.prz,.com,.pricing{isolation:isolate}
+.hero:after,#fases:after,.prz:after,.com:after{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(42% 32% at 78% 24%,rgba(212,175,55,.075),transparent 72%),radial-gradient(55% 45% at 8% 78%,rgba(161,48,54,.13),transparent 72%);
+}
+.hero>*:not(.vbg),#fases>*:not(.vbg),.prz>*:not(.vbg),.com>*:not(.sbg){position:relative;z-index:1}
+.hero .arc{border-color:rgba(212,175,55,.2);box-shadow:0 0 70px rgba(212,175,55,.045),inset 0 0 70px rgba(230,69,77,.035)}
+.hero .stamp{background:linear-gradient(145deg,#ff6b72 0%,#E6454D 42%,#A13036 100%);box-shadow:0 18px 50px -10px rgba(230,69,77,.48),0 0 32px rgba(212,175,55,.12)}
+.hero .cd{border-color:rgba(212,175,55,.24);box-shadow:0 24px 65px -38px rgba(212,175,55,.24)}
+.stats .glass{border-color:rgba(212,175,55,.18);box-shadow:0 24px 70px -48px rgba(212,175,55,.22)}
+.ci,.phc,.ft,.pd,.ba,.plan,.chat{box-shadow:0 24px 65px -48px rgba(0,0,0,.85)}
+.ci .ring{box-shadow:0 14px 34px -20px rgba(212,175,55,.28)}
+.phc{border-color:rgba(212,175,55,.12)}
+.phc:hover{border-color:rgba(212,175,55,.38);box-shadow:0 28px 70px -42px rgba(212,175,55,.2)}
+.ft i{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 24px -12px rgba(230,69,77,.45)}
+.pd{border-color:rgba(212,175,55,.12)}
+.ba{border-color:rgba(212,175,55,.14)}
+.plan.hot{outline:1px solid rgba(212,175,55,.38);outline-offset:4px}
+.btn:not(.line){box-shadow:0 12px 30px -18px rgba(230,69,77,.75)}
+.btn.js-join{position:relative;isolation:isolate}
+.btn.js-join:after{content:"";position:absolute;inset:1px;pointer-events:none;border:1px solid rgba(255,255,255,.18);clip-path:inherit}
+@media(hover:hover){.ci,.ft,.ba,.pd,.phc{transition:transform .35s,border-color .35s,box-shadow .35s}.ci:hover,.ft:hover,.ba:hover,.pd:hover{transform:translateY(-4px);border-color:rgba(212,175,55,.32);box-shadow:0 28px 70px -42px rgba(212,175,55,.18)}}
+@media(prefers-reduced-motion:reduce){.mq .tr,.mq,.rib .tr,.ftrk{animation:none!important}.ci,.ft,.ba,.pd,.phc,.vbg video{transition:none!important}}
+
 /* ===== dorado: premios, logros y lo premium ===== */
 :root{--gold:#D4AF37;--goldg:linear-gradient(135deg,#fff3b8 0%,#f2d16b 22%,#D4AF37 50%,#9c7a1c 78%,#e8c766 100%)}
 .gold-t{background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent!important}
@@ -489,8 +515,9 @@ html[data-theme="light"] .pd.top{background:linear-gradient(170deg,#3a2d08,#140f
 .pdi{width:120px;height:120px;object-fit:cover;border-radius:18px;margin:0 auto 10px;display:block;mix-blend-mode:lighten}
 .pd.top .pdi{width:150px;height:150px}
 .vbg{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
-.vbg video{width:100%;height:100%;object-fit:cover;opacity:var(--o,.5);mix-blend-mode:screen}
-html[data-theme="light"] .vbg video{mix-blend-mode:multiply;filter:invert(1) hue-rotate(180deg);opacity:calc(var(--o,.5)*.5)}
+.vbg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;mix-blend-mode:screen;transition:opacity 950ms ease;will-change:opacity}.vbg video.is-active{opacity:var(--o,.5)}.vbg video:not(.is-active){pointer-events:none}
+html[data-theme="light"] .vbg video{mix-blend-mode:multiply;filter:invert(1) hue-rotate(180deg)}
+@media(prefers-reduced-motion:reduce){.vbg video{transition:none}}
 .hero,.prz,.final,#fases,.com{position:relative}
 .wrap>*{min-width:0}
 .hero>*:not(.vbg),.prz>*:not(.vbg),.final>*:not(.vbg),#fases>*:not(.vbg),.com>*:not(.sbg){position:relative;z-index:1}
@@ -512,6 +539,13 @@ html[data-theme="light"] .sbg{opacity:.08}
 
 /* marquesinas siempre en movimiento */
 @media (prefers-reduced-motion:reduce){.mq{animation:mq 38s linear infinite!important}.rib .tr{animation:mq 30s linear infinite!important}.ftrk{animation:fmq 60s linear infinite!important}}
+
+/* Últimos ajustes de compatibilidad móvil y movimiento reducido */
+html,body{overflow-x:clip}
+@media(prefers-reduced-motion:reduce){
+  .mq,.mq *,.rib .tr,.ftrk,.orb,body:after{animation:none!important;transition:none!important}
+  .vbg video{transition:none!important}
+}
 </style>
 <script>try{var t=localStorage.getItem("elesfit-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
@@ -535,7 +569,7 @@ html[data-theme="light"] .sbg{opacity:.08}
 
 <main>
 
-<section class="hero" id="inicio"><div class="vbg" aria-hidden="true" data-h="assets/v/vid/humo-h" data-v="assets/v/vid/humo-v" style="--o:0.7"><video muted loop playsinline preload="none"></video></div>
+<section class="hero" id="inicio"><div class="vbg" aria-hidden="true" data-h="assets/v/vid/humo-h" data-v="assets/v/vid/humo-v" style="--o:0.7"><video class="is-active" muted playsinline preload="none" aria-hidden="true"></video><video muted playsinline preload="none" aria-hidden="true"></video></div>
   <div class="wrap">
     <div class="hero-copy">
       <span class="tag"><i></i>Primer grupo · arranca el lunes 4 de enero</span>
@@ -608,7 +642,7 @@ html[data-theme="light"] .sbg{opacity:.08}
 
 
 
-<section class="sec" id="fases"><div class="vbg" aria-hidden="true" data-h="assets/v/vid/lineas-h" data-v="assets/v/vid/lineas-v" style="--o:0.25"><video muted loop playsinline preload="none"></video></div>
+<section class="sec" id="fases"><div class="vbg" aria-hidden="true" data-h="assets/v/vid/lineas-h" data-v="assets/v/vid/lineas-v" style="--o:0.25"><video class="is-active" muted playsinline preload="none" aria-hidden="true"></video><video muted playsinline preload="none" aria-hidden="true"></video></div>
   <div class="wrap">
     <div class="ph-head rv">
       <div><span class="eyebrow">Cómo funciona</span><h2>3 fases. <em>13 semanas.</em></h2></div>
@@ -681,7 +715,7 @@ html[data-theme="light"] .sbg{opacity:.08}
   </div>
 </section>
 
-<section class="sec prz" id="premios"><div class="vbg" aria-hidden="true" data-h="assets/v/vid/chispas-h" data-v="assets/v/vid/chispas-v" style="--o:0.55"><video muted loop playsinline preload="none"></video></div>
+<section class="sec prz" id="premios"><div class="vbg" aria-hidden="true" data-h="assets/v/vid/chispas-h" data-v="assets/v/vid/chispas-v" style="--o:0.55"><video class="is-active" muted playsinline preload="none" aria-hidden="true"></video><video muted playsinline preload="none" aria-hidden="true"></video></div>
   <div class="ghost-word" aria-hidden="true">TOP 5</div>
   <div class="wrap">
     <div class="rv"><span class="eyebrow">Premios</span><h2>El esfuerzo <em>tiene recompensa</em></h2></div>
@@ -747,7 +781,7 @@ html[data-theme="light"] .sbg{opacity:.08}
   </div>
 </section>
 
-<section class="final"><div class="vbg" aria-hidden="true" data-h="assets/v/vid/luz-h" data-v="assets/v/vid/luz-v" style="--o:0.8"><video muted loop playsinline preload="none"></video></div>
+<section class="final"><div class="vbg" aria-hidden="true" data-h="assets/v/vid/luz-h" data-v="assets/v/vid/luz-v" style="--o:0.8"><video class="is-active" muted playsinline preload="none" aria-hidden="true"></video><video muted playsinline preload="none" aria-hidden="true"></video></div>
   <div class="split">
     <div class="imgside"><img src="assets/leandro-pose-gym.webp?v=2" alt="" style="object-position:50% 20%"></div>
     <div class="redside rv">
@@ -839,11 +873,50 @@ const upP=()=>{const h=document.documentElement.scrollHeight-innerHeight; if(pg)
 addEventListener("scroll",upP,{passive:true}); upP();
 
 
-/* Videos de fondo: cargan solo cuando se ven */
-(function(){const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;const vs=document.querySelectorAll(".vbg");if(rm||!("IntersectionObserver" in window))return;
-const pick=b=>(innerWidth<innerHeight?b.dataset.v:b.dataset.h);
-const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target.querySelector("video");if(e.isIntersecting){if(!v.src){v.poster=pick(e.target)+".webp";v.src=pick(e.target)+".mp4";}v.play().catch(()=>{});}else v.pause();}),{rootMargin:"120px"});
-vs.forEach(b=>io.observe(b));})();
+/* Videos de fondo: fundido cruzado real, carga diferida y pausa fuera de pantalla */
+(function(){
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const pick=b=>(innerWidth<innerHeight?b.dataset.v:b.dataset.h);
+  document.querySelectorAll(".vbg").forEach(box=>{
+    const base=pick(box),videos=[...box.querySelectorAll("video")];
+    if(!base||videos.length<2)return;
+    videos.forEach(v=>{v.muted=true;v.playsInline=true;v.poster=base+".webp";});
+    if(reduce)return;
+    let active=0,busy=false,visible=false,finishTimer=0;
+    const load=()=>videos.forEach(v=>{if(!v.src){v.src=base+".mp4";v.load();}});
+    const play=()=>{if(!visible)return;load();videos[active].play().catch(()=>{});};
+    const crossfade=()=>{
+      if(busy||!visible)return;
+      busy=true;
+      const current=videos[active],nextIndex=1-active,next=videos[nextIndex];
+      try{next.currentTime=0}catch(e){}
+      next.play().then(()=>{
+        next.classList.add("is-active");
+        let done=false;
+        const finish=()=>{
+          if(done)return;done=true;clearTimeout(finishTimer);
+          current.pause();current.classList.remove("is-active");
+          try{current.currentTime=0}catch(e){}
+          active=nextIndex;busy=false;
+        };
+        next.addEventListener("transitionend",e=>{if(e.propertyName==="opacity")finish();},{once:true});
+        finishTimer=setTimeout(finish,1200);
+      }).catch(()=>{busy=false;});
+    };
+    videos.forEach(v=>v.addEventListener("ended",()=>{if(v===videos[active]&&!busy)crossfade();}));
+    const watch=setInterval(()=>{
+      const current=videos[active];
+      if(visible&&!busy&&Number.isFinite(current.duration)&&current.duration-current.currentTime<=1.35)crossfade();
+    },250);
+    if("IntersectionObserver" in window){
+      const io=new IntersectionObserver(entries=>entries.forEach(e=>{
+        visible=e.isIntersecting;
+        if(visible)play();else{clearTimeout(finishTimer);videos.forEach(v=>v.pause());busy=false;}
+      }),{rootMargin:"120px"});
+      io.observe(box);
+    }else{visible=true;play();}
+  });
+})();
 
 /* Aparición al hacer scroll */
 const items = document.querySelectorAll(".rv");
