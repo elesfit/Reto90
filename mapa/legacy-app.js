@@ -547,7 +547,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     $$('[data-seg="lugar"] button').forEach(b => b.classList.toggle("on", b.dataset.v === S.lugar));
     $("#bk-last").textContent = S.bk ? "Último respaldo: " + new Date(S.bk).toLocaleDateString("es-AR",{day:"numeric",month:"long"}) + "." : "Todavía no guardaste ningún respaldo.";
     if ($("#fs-card")) $("#fs-card").hidden = true;
-    $("#fs-st").textContent = S.share === 1 ? (S.q.length ? S.q.length + " foto(s) esperando conexión para enviarse." : "Todas tus fotos están enviadas.") : "Desactivado: mandale tus fotos por WhatsApp.";
+    $("#fs-st").textContent = "No hay sincronización automática activa. Las fotos se adjuntan manualmente al compartir tu semana.";
     $("#wa-q").href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent("Hola Leandro, tengo una duda del Reto ELESFIT 90")}`;
   }
   $("#pf-name").addEventListener("input", e => { S.name = e.target.value.trim(); save(); });
