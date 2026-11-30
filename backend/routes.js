@@ -173,7 +173,7 @@ export async function handleApiRequest(request, env) {
       try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-account", request); }
       catch { return rateLimitUnavailable(origin); }
       if (!allowed) return rateLimited(origin);
-      if (!validString(body.username, 3, 24) || !validString(body.reason, 3, 500)) return genericFailure(origin, 400);
+      if (!validString(body.username, 3, 24) || !validString(body.reason, 3, 120)) return genericFailure(origin, 400);
       const nextStatus = path.endsWith("/suspend") ? "suspended" : "active";
       const result = await changeAdminAccountStatus(env, token, body.username, nextStatus, body.reason);
       return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
