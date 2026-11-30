@@ -1,4 +1,5 @@
 import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition } from "./lib/account-service.js";
+import { setRankingConsent, updateRankingProgress, getRankingLeaderboard } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
 import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOrigin } from "./lib/http-boundary.js";
 
@@ -39,12 +40,18 @@ export async function handleApiRequest(request, env) {
   const preflight = corsPreflight(request);
   if (preflight) return preflight;
   if (!isAllowedOrigin(origin)) return response({ ok: false, error: "Forbidden" }, 403, origin);
-  if (request.method !== "POST") return response({ ok: false, error: "Not found" }, 404, origin);
 
   const path = new URL(request.url).pathname;
-  if (!["/auth/register", "/auth/login", "/auth/recovery", "/edition/authorize"].includes(path)) {
-    return response({ ok: false, error: "Not found" }, 404, origin);
+  if (request.method === "GET" && path === "/v1/ranking/leaderboard") {
+    try { return response(await getRankingLeaderboard(env), 200, origin); }
+    catch { return genericFailure(origin, 503); }
   }
+  if (request.method !== "POST") return response({ ok: false, error: "Not found" }, 404, origin);
+
+  if (![
+    "/auth/register", "/auth/login", "/auth/recovery", "/edition/authorize",
+    "/v1/ranking/consent", "/v1/ranking/progress",
+  ].includes(path)) return response({ ok: false, error: "Not found" }, 404, origin);
 
   let body;
   try { body = await readJsonBody(request); }
@@ -65,13 +72,10 @@ export async function handleApiRequest(request, env) {
     }
 
     if (path === "/auth/login") {
-      if (!validString(body.username, 3, 24) || !validString(body.password, 1, 128)) {
-        return genericFailure(origin, 401);
-      }
+      if (!validString(body.username, 3, 24) || !validString(body.password, 1, 128)) return genericFailure(origin, 401);
       let allowed; try { allowed = await limitRequest(env, "LOGIN_LIMITER", "login", request, body.username); } catch { return rateLimitUnavailable(origin); }
       if (!allowed) return rateLimited(origin);
-      const result = await loginWithUsername(env, body.username, body.password);
-      return response(result, 200, origin);
+      return response(await loginWithUsername(env, body.username, body.password), 200, origin);
     }
 
     if (path === "/auth/recovery") {
@@ -83,6 +87,20 @@ export async function handleApiRequest(request, env) {
 
     const token = readBearerToken(request);
     if (!token) return response({ ok: false, authorized: false }, 401, origin);
+
+    if (path === "/v1/ranking/consent" || path === "/v1/ranking/progress") {
+      let allowed;
+      try { allowed = await limitRequest(env, "RANKING_LIMITER", "ranking", request); }
+      catch { return rateLimitUnavailable(origin); }
+      if (!allowed) return rateLimited(origin);
+      if (path === "/v1/ranking/consent") {
+        const result = await setRankingConsent(env, token, body.consent, body.displayName);
+        return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+      }
+      const result = await updateRankingProgress(env, token, body);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    }
+
     const readable = await authorizeParticipantEdition(env, token, EDITION_ID);
     if (!readable.ok) return response({ ok: false, authorized: false }, readable.status, origin);
     const writable = await authorizeParticipantEdition(env, token, EDITION_ID, { write: true });
@@ -91,11 +109,8 @@ export async function handleApiRequest(request, env) {
       access: writable.ok ? "read-write" : "read-only",
     }, 200, origin);
   } catch {
-    // Do not leak provider errors, usernames, email addresses, tokens or identifiers.
     if (path === "/auth/login") return genericFailure(origin, 401);
-    if (path === "/auth/recovery") {
-      return response({ ok: true, message: "If the account exists, recovery instructions will be sent." }, 200, origin);
-    }
+    if (path === "/auth/recovery") return response({ ok: true, message: "If the account exists, recovery instructions will be sent." }, 200, origin);
     return genericFailure(origin, 400);
   }
 }
