@@ -1,5 +1,6 @@
 import { verifyFirebaseIdToken, getFirebaseAdminClaim } from "./firebase-auth-rest.js";
 import { normalizeUsername } from "./account-policy.js";
+import { calculateRankingScore } from "./ranking-policy.js";
 import { getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 import {
   isAllowlistedAdministratorUid, isAuthorizedAdministrator,
