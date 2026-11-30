@@ -26,10 +26,14 @@ Este coordinador es un punto de entrada separado para integrar la aplicación he
 
 Esta integración es un primer corte funcional en la rama de trabajo, todavía no es una versión lista para producción.
 
-## Integración pendiente
+## Pendiente antes de producción
 
-El módulo es un coordinador, no una pantalla de login ni un control de servidor. Todavía no está conectado a `index.html`; el script inline legado sigue siendo ejecutado por la página actual. Por eso no debe publicarse como si ya protegiera el mapa.
+- La autorización se revalida al renovar el token, pero falta revalidar también al volver a primer plano y antes de operaciones sensibles.
+- El progreso todavía no se sincroniza con Firestore y no se reemplazó por completo el repositorio local.
+- La migración no destructiva de `elesfit-mapa-v1` y `elesfit-fotos` aún no está implementada. Los datos originales se conservan y no se importan automáticamente.
+- El envío remoto de fotos quedó desactivado hasta contar con un endpoint privado autenticado.
+- Falta probar login, recuperación, autorización y logout contra el Worker real y cuentas ficticias; no está desplegado ni publicado.
 
-La integración real requiere extraer el script legado a un módulo que solo pueda cargarse desde `mountApp`, incorporar Firebase SDK con versión fija, construir la UI de login/registro/recuperación y sustituir todos los accesos a la clave global de localStorage y a IndexedDB heredada por los repositorios aislados. No basta con ocultar el HTML o agregar una pantalla superpuesta.
+No fusionar ni desplegar esta integración parcial.
 
 Las reglas Firestore y el Worker continúan siendo las autoridades de acceso. La UI no reemplaza validación en backend.
