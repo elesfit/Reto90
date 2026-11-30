@@ -87,7 +87,7 @@ export function createProtectedBoot({
 
   function enqueue(user) {
     const ticket = ++generation;
-    // Lock the current UI synchronously on every auth event, before queued work.
+    // Lock the current UI synchronously when identity changes, before queued work.
     if (user?.uid !== activeUid) clearMounted();
     gate(user ? "checking" : "signed-out");
     serial = serial.then(() => processUser(user, ticket)).catch(() => {
