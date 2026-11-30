@@ -4,6 +4,7 @@ import {
   deletePrivateDocument, listPrivateDocuments, firestoreFields,
 } from "./firestore-rest.js";
 import { validateProgressInput, calculateRankingScore } from "./ranking-policy.js";
+import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
 
 const EDITION_ID = "ELESFIT_90";
 const RANKING_PATH = `editions/${EDITION_ID}/rankingProgress`;
@@ -89,7 +90,7 @@ export async function updateRankingProgress(env, idToken, input, { dependencies 
   const result = calculateRankingScore(progress, reviewScore);
   const now = new Date();
   await upsert(env, `${RANKING_PATH}/${access.uid}`, {
-    uid: access.uid, displayName: profile.rankingDisplayName, ...result, updatedAt: now,
+    uid: access.uid, groupId: access.groupId, displayName: profile.rankingDisplayName, ...result, updatedAt: now,
   }, deps);
   return { ok: true, score: result.total, eligible: result.eligible, updatedAt: now.toISOString() };
 }
@@ -103,7 +104,7 @@ export async function getRankingLeaderboard(env, { dependencies = defaults } = {
   const page = await deps.listPrivateDocuments(env, RANKING_PATH, 100);
   const candidates = (page.documents || []).map(fieldsOf)
     .filter((p) => typeof p.uid === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(p.uid) &&
-      typeof p.displayName === "string");
+      typeof p.displayName === "string" && p.groupId === access.groupId);
   const verified = await Promise.all(candidates.map(async (p) => {
     const [profileDocument, enrollmentDocument] = await Promise.all([
       deps.getPrivateDocument(env, "participants/" + p.uid),
@@ -113,7 +114,7 @@ export async function getRankingLeaderboard(env, { dependencies = defaults } = {
     return profile.accountStatus === "active" && profile.rankingConsent === true &&
       profile.rankingDisplayName === p.displayName &&
       enrollment.uid === p.uid && enrollment.editionId === EDITION_ID &&
-      enrollment.status === "approved" ? p : null;
+      enrollment.status === "approved" && enrollment.groupId === access.groupId ? p : null;
   }));
   const entries = verified.filter(Boolean)
     .sort((a, b) => Number(b.eligible) - Number(a.eligible) ||
@@ -127,5 +128,5 @@ export async function getRankingLeaderboard(env, { dependencies = defaults } = {
       status: p.eligible === true ? "Clasificado" : "En progreso",
       updatedAt: p.updatedAt || null,
     }));
-  return { ok: true, entries, updatedAt: entries[0]?.updatedAt || null };
+  return { ok: true, groupId: access.groupId, entries, updatedAt: entries[0]?.updatedAt || null };
 }
