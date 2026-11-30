@@ -8,6 +8,7 @@ import {
 } from "./admin-policy.js";
 
 const EDITION_ID = "ELESFIT_90";
+const REVIEW_PATH = `editions/${EDITION_ID}/rankingReviews`;
 const defaults = { verifyFirebaseIdToken, getFirebaseAdminClaim, getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields };
 function fieldsOf(document) {
   const out = {};
