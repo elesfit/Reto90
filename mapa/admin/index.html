@@ -63,6 +63,25 @@ footer{color:#666;text-align:center;font-size:10px;margin-top:28px;letter-spacin
   <div id="items"></div>
   <div class="actions"><button id="more" class="secondary" type="button" hidden>Cargar más</button><button id="refresh" class="secondary" type="button">Actualizar lista</button></div>
 </section>
+<section id="account-tools" class="panel" hidden>
+  <div class="kicker">Control de acceso</div><h1>Estado de cuenta</h1>
+  <p>Usá el nombre de usuario para suspender o reactivar una cuenta. Se requiere motivo y la acción queda auditada.</p>
+  <form id="account-form">
+    <label for="account-username">Usuario</label><input id="account-username" name="username" minlength="3" maxlength="24" required>
+    <label for="account-reason">Motivo</label><input id="account-reason" name="reason" minlength="3" maxlength="500" required>
+    <div class="actions">
+      <button type="submit" name="action" value="suspend">Suspender cuenta</button>
+      <button type="submit" name="action" value="activate" class="secondary">Reactivar cuenta</button>
+    </div>
+  </form>
+  <div id="account-status" class="status" role="status"></div>
+</section>
+<section id="audit-panel" class="panel" hidden>
+  <div class="topline"><div><div class="kicker">Registro append-only</div><strong>Auditoría administrativa</strong></div><button id="audit-refresh" class="secondary" type="button">Actualizar</button></div>
+  <div id="audit-status" class="status" role="status"></div>
+  <div id="audit-items"></div>
+  <div class="actions"><button id="audit-more" class="secondary" type="button" hidden>Cargar más</button></div>
+</section>
 <footer>PRIVADO · LAS ACCIONES QUEDAN REGISTRADAS · ELESFIT</footer>
 </main>
 <script type="module" src="./admin.js"></script>
