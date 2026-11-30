@@ -12,14 +12,21 @@ const authClient = createAuthClient({ firebaseAuth: auth, signInWithCustomToken 
 const admin = createAdminClient({ firebaseAuth: auth });
 const $ = (selector) => document.querySelector(selector);
 let nextPageToken = "";
-let loading = false;\nlet auditPageToken = "";\nlet auditLoading = false;
+let loading = false;
+let auditPageToken = "";
+let auditLoading = false;
 
 function status(message, kind = "") {
   const node = $("#panel-status");
   node.textContent = message;
   node.className = "status" + (kind ? " " + kind : "");
 }
-function auditStatus(message, kind = "") {\n  const node = $("#audit-status");\n  node.textContent = message;\n  node.className = "status" + (kind ? " " + kind : "");\n}\nfunction loginStatus(message, kind = "") {
+function auditStatus(message, kind = "") {
+  const node = $("#audit-status");
+  node.textContent = message;
+  node.className = "status" + (kind ? " " + kind : "");
+}
+function loginStatus(message, kind = "") {
   const node = $("#login-status");
   node.textContent = message;
   node.className = "status" + (kind ? " " + kind : "");
@@ -155,10 +162,30 @@ $("#login-form").addEventListener("submit", async (event) => {
 });
 async function showDashboard() {
   $("#login").hidden = true; $("#dashboard").hidden = false;
-  await load(true);
+  $("#account-tools").hidden = false; $("#audit-panel").hidden = false;
+  await Promise.all([load(true), loadAudit(true)]);
 }
 $("#refresh").addEventListener("click", () => load(true));
-$("#more").addEventListener("click", () => load(false));\n$("#audit-refresh").addEventListener("click", () => loadAudit(true));\n$("#audit-more").addEventListener("click", () => loadAudit(false));\n$("#account-form").addEventListener("submit", async (event) => {\n  event.preventDefault();\n  const submitter = event.submitter;\n  const username = $("#account-username").value.trim();\n  const reason = $("#account-reason").value.trim();\n  if (reason.length < 3) { $("#account-status").textContent = "Ingresá un motivo de al menos 3 caracteres."; return; }\n  const buttons = [...event.currentTarget.querySelectorAll("button")]; buttons.forEach(button => button.disabled = true);\n  $("#account-status").textContent = "Actualizando cuenta…";\n  try {\n    if (submitter?.value === "suspend") await admin.suspend(username, reason);\n    else await admin.activate(username, reason);\n    $("#account-status").textContent = submitter?.value === "suspend" ? "Cuenta suspendida." : "Cuenta reactivada.";\n    $("#account-reason").value = "";\n    await loadAudit(true);\n  } catch (error) { $("#account-status").textContent = error.message; }\n  finally { buttons.forEach(button => button.disabled = false); }\n});
+$("#more").addEventListener("click", () => load(false));
+$("#audit-refresh").addEventListener("click", () => loadAudit(true));
+$("#audit-more").addEventListener("click", () => loadAudit(false));
+$("#account-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const submitter = event.submitter;
+  const username = $("#account-username").value.trim();
+  const reason = $("#account-reason").value.trim();
+  if (reason.length < 3) { $("#account-status").textContent = "Ingresá un motivo de al menos 3 caracteres."; return; }
+  const buttons = [...event.currentTarget.querySelectorAll("button")]; buttons.forEach(button => button.disabled = true);
+  $("#account-status").textContent = "Actualizando cuenta…";
+  try {
+    if (submitter?.value === "suspend") await admin.suspend(username, reason);
+    else await admin.activate(username, reason);
+    $("#account-status").textContent = submitter?.value === "suspend" ? "Cuenta suspendida." : "Cuenta reactivada.";
+    $("#account-reason").value = "";
+    await loadAudit(true);
+  } catch (error) { $("#account-status").textContent = error.message; }
+  finally { buttons.forEach(button => button.disabled = false); }
+});
 $("#logout").addEventListener("click", async () => { await signOut(auth); $("#dashboard").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
 try {
   await setPersistence(auth, browserLocalPersistence);
