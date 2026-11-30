@@ -17,7 +17,7 @@ El snapshot calcula las 38 sesiones obligatorias del calendario real, excluye el
 
 El leaderboard requiere sesión autenticada, filtra por el grupo asignado en servidor y revalida inscripción, consentimiento y estado de la edición. Lecturas y escrituras requieren `RANKING_LIMITER`; la autorización de edición requiere `EDITION_LIMITER`. El Worker y sus bindings todavía no están desplegados.
 
-La rama incluye API administrativa protegida para listar, aprobar y rechazar inscripciones, commit atómico con auditoría y un panel estático en `mapa/admin/`. Falta verificar y configurar el primer administrador, el binding `ADMIN_LIMITER`, los permisos IAM y probarlo en staging. No se debe activar el backend antiguo D1 ni fusionar/desplegar hasta completar esos pasos y las pruebas end-to-end.
+La rama incluye API administrativa protegida para listar, aprobar y rechazar inscripciones, asignar cohortes, suspender/reactivar cuentas y consultar auditoría. El panel estático en `mapa/admin/` cubre estas acciones. Falta verificar y configurar el primer administrador, el binding `ADMIN_LIMITER`, los permisos IAM y probarlo en staging. No se debe activar el backend antiguo D1 ni fusionar/desplegar hasta completar esos pasos y las pruebas end-to-end.
 
 ## Pasos en segundo plano
 
