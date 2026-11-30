@@ -88,3 +88,15 @@ test("leaderboard rechecks consent and omits UID and private fields", async () =
   assert.equal("uid" in result.entries[0], false);
   assert.equal("email" in result.entries[0], false);
 });
+
+
+test("ranking consent status is read from the authenticated participant profile", async () => {
+  const result = await (await import("../lib/ranking-service.js")).getRankingConsent({}, "token", {
+    dependencies: { ...base, getPrivateDocument: async () => doc({
+      accountStatus: "active", rankingConsent: true, rankingDisplayName: "Nombre Público",
+      email: "private@example.com",
+    }) },
+  });
+  assert.deepEqual(result, { ok: true, consent: true, displayName: "Nombre Público" });
+  assert.equal("email" in result, false);
+});
