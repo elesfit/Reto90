@@ -45,7 +45,7 @@ Los caminos de error del servicio detienen únicamente el `startId` que falló (
 ## Verificaciones
 
 - CI backend + cliente + Firestore Rules confirmada en el commit `7a67e21`: **202 pruebas aprobadas, 0 fallos** (127 backend + 65 cliente/HTML + 10 Firestore Rules Emulator). Incluye límites y limpieza de fotos locales, y el registro privado `adminAccess/{uid}` para el acceso administrativo directo.
-- Build Android staging debug confirmado en el commit `749c797`: `BUILD SUCCESSFUL`; GitHub Actions subió el artefacto `elesfit90-android-staging-debug` (run [46521993256](https://github.com/elesfit/Reto90/actions/runs/46521993256)). El script verificó que la configuración embebida apunte a `https://elesfit.com.ar/Reto90-staging/mapa/`.
+- Build Android staging debug confirmado en el commit `cb89ea1`: `BUILD SUCCESSFUL`; GitHub Actions subió el artefacto `elesfit90-android-staging-debug` (run [46523283060](https://github.com/elesfit/Reto90/actions/runs/46523283060)). El script verificó que la configuración embebida apunte a `https://elesfit.com.ar/Reto90-staging/mapa/`.
 - El APK es de depuración y usa la URL de staging; no está firmado para distribución ni debe usarse con participantes reales.
 - Pendiente prueba física Android: permisos, pantalla apagada, app minimizada, cambio de día, cierre de sesión, cambio de cuenta y sensor no compatible.
 - Pendiente: configurar Firebase/Cloudflare staging, desplegar el Worker de prueba y completar el recorrido registro/verificación/aprobación/login.
