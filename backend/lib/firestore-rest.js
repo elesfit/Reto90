@@ -94,3 +94,38 @@ export function firestoreFields(values) {
   }
   return fields;
 }
+
+/** Update only explicitly supplied fields on a fixed server-selected document. */
+export async function updatePrivateDocument(env, path, fields) {
+  if (getServiceAccount(env).project_id !== PROJECT_ID) throw new Error("Firestore project mismatch");
+  const encodedPath = validateDocumentPath(path);
+  if (!fields || typeof fields !== "object" || Array.isArray(fields) || Object.keys(fields).length === 0) throw new Error("Invalid Firestore fields");
+  const token = await getGoogleAccessToken(env);
+  const url = new URL(ROOT + "/" + encodedPath);
+  for (const key of Object.keys(fields)) {
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(key)) throw new Error("Invalid Firestore field");
+    url.searchParams.append("updateMask.fieldPaths", key);
+  }
+  const response = await fetch(url.toString(), {
+    method: "PATCH",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify({ fields }),
+  });
+  if (!response.ok) throw new Error("Firestore backend update failed");
+  return response.json();
+}
+
+/** List one bounded page from a fixed server-selected collection path. */
+export async function listPrivateDocuments(env, collectionPath, pageSize = 100) {
+  const parts = typeof collectionPath === "string" ? collectionPath.split("/") : [];
+  if (!parts.length || parts.length % 2 !== 1 || parts.some((part) => !part || part === "." || part === ".." || part.length > 150)) throw new Error("Invalid internal Firestore collection path");
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) throw new Error("Invalid Firestore page size");
+  if (getServiceAccount(env).project_id !== PROJECT_ID) throw new Error("Firestore project mismatch");
+  const token = await getGoogleAccessToken(env);
+  const encoded = parts.map(encodeURIComponent).join("/");
+  const url = new URL(ROOT + "/" + encoded);
+  url.searchParams.set("pageSize", String(pageSize));
+  const response = await fetch(url.toString(), { method: "GET", headers: { Authorization: "Bearer " + token } });
+  if (!response.ok) throw new Error("Firestore backend list failed");
+  return response.json();
+}
