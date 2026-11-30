@@ -74,9 +74,11 @@ public class StepCounterPlugin extends Plugin {
   }
 
   @PluginMethod public void stop(PluginCall call) {
-    if (namespace(call) == null) return;
-    getContext().stopService(new Intent(getContext(), StepCounterService.class));
-    call.resolve(new JSObject().put("stopped", true));
+    String requestedNamespace = namespace(call);
+    if (requestedNamespace == null) return;
+    boolean activeSession = StepCounterService.isActiveNamespace(getContext(), requestedNamespace);
+    if (activeSession) getContext().stopService(new Intent(getContext(), StepCounterService.class));
+    call.resolve(new JSObject().put("stopped", activeSession));
   }
 
   @PluginMethod public void getToday(PluginCall call) {
