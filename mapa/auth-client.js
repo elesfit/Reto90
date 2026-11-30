@@ -88,13 +88,13 @@ export function createAuthClient({
       const idToken = await user.getIdToken();
       const result = await post("/edition/authorize", {}, idToken);
       if (result.authorized !== true || result.editionId !== EDITION_ID ||
-          !["read-write", "read-only"].includes(result.access)) {
+          !["read-write", "read-only"].includes(result.access) ||\n          !["ene27", "abr27"].includes(result.groupId)) {
         throw new Error("No se pudo validar el acceso a esta edición.");
       }
       if (write && result.access !== "read-write") {
-        return { ok: false, access: "read-only", editionId: result.editionId };
+        return { ok: false, access: "read-only", editionId: result.editionId, groupId: result.groupId };
       }
-      return { ok: true, access: result.access, editionId: result.editionId };
+      return { ok: true, access: result.access, editionId: result.editionId, groupId: result.groupId };
     },
 
     async setRankingConsent({ consent, displayName } = {}) {
