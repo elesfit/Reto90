@@ -48,7 +48,7 @@
     const cw = currentWeek(), elapsed = cw.before ? 0 : Math.max(0,Math.min(90,cw.day));
     const planned = Array.from({length:elapsed},(_,d)=>[0,2,4].includes(d%7)?1:0).reduce((a,b)=>a+b,0);
     const controls = [1,5,9,13].filter(ctDone).length;
-    const stepDays = Object.values(S.w).reduce((a,w)=>a+(w.p||[]).filter(v=>+v>0).length,0);
+    const stepDays = Object.entries(S.w).reduce((a,[week,w])=>{const goal=PASOS[phaseOf(+week)-1]||0;return a+(w.p||[]).filter(v=>goal>0&&+v>=goal).length;},0);
     const tests = [1,5,9,13].map(n=>S.c[n]||{}), keys=['flex','sent','pla','gob','gkg'];
     let strength=0,valid=0;
     for (const k of keys) { const a=+tests[0][k], b=+(tests.slice().reverse().find(x=>+x[k]>0)||{})[k]; if(a>0&&b>0){strength+=Math.max(0,Math.min(100,(b/a-1)*100));valid++;} }
