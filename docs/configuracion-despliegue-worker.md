@@ -76,6 +76,13 @@ namespace_id = "<NAMESPACE_ID_RANKING>"
 [ratelimits.simple]
 limit = 60
 period = 60
+
+[[ratelimits]]
+name = "ADMIN_LIMITER"
+namespace_id = "<NAMESPACE_ID_ADMIN>"
+[ratelimits.simple]
+limit = 30
+period = 60
 ```
 
 Para `RANKING_LIMITER`, usar inicialmente 60 solicitudes por minuto por IP para lecturas y escrituras del ranking. Para `ADMIN_LIMITER`, comenzar con 30 solicitudes por minuto por IP. Ajustar según tráfico y auditoría. Los umbrales son una configuración inicial conservadora que debe observarse y ajustarse con tráfico real. Cloudflare documenta que los límites son aproximados y se aplican por ubicación.
