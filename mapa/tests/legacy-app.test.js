@@ -19,3 +19,9 @@ test("legacy storage is namespaced by authenticated UID and edition", async () =
   assert.doesNotMatch(source, /script\.google\.com\/macros/);
   assert.doesNotMatch(source, /flushUploads|askShare\(/);
 });
+
+test("production service worker never deletes the staging cache namespace", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+  assert.match(source, /key\.startsWith\("reto90-"\) && !key\.startsWith\("reto90-staging-"\)/);
+});
