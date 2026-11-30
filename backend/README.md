@@ -32,7 +32,7 @@ The helpers use Fetch, URL, URLSearchParams, TextEncoder, atob/btoa, and Web Cry
 ## API routes and activation
 See `docs/configuracion-despliegue-worker.md` for endpoint contracts, required rate-limit bindings, secret handling, minimum IAM guidance and the manual activation sequence. The admin enrollment API exists in this branch but is not deployed; the static admin panel under `mapa/admin/` now supports enrollment decisions, account suspension/reactivation and audit browsing, but requires a verified admin claim and configured allowlist. The admin policy validates only `ene27` / `abr27`. Approval/rejection uses atomic conditional Firestore commits; do not replace them with read-then-PATCH.
 
-The latest completed CI run on the admin/cohort implementation passed 89 backend tests, 49 browser/client tests and 8 Firestore Rules Emulator tests (146 total). A newer wording-only UI change is being rechecked by CI. The branch is not deployed. Admin identity provisioning, Cloudflare bindings, staging validation, photo migration/storage, offline access isolation, anti-fraud controls and physical Android testing remain release blockers.
+The latest completed CI run on the admin/cohort implementation passed 90 backend tests, 49 browser/client tests and 8 Firestore Rules Emulator tests (147 total), all passing. The branch is not deployed. Admin identity provisioning, Cloudflare bindings, staging validation, photo migration/storage, offline access isolation, anti-fraud controls and physical Android testing remain release blockers.
 
 ## Ranking API — implementation status
 - `POST /v1/ranking/consent` records or withdraws public-ranking consent for the authenticated participant.
