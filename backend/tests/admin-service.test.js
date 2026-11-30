@@ -46,7 +46,8 @@ test("administrator approval assigns only the requested closed cohort and atomic
   assert.equal(committedWrites[1].mode, "create");
   assert.match(committedWrites[1].path, /^adminAudit\//);
   assert.equal(committedWrites[1].fields.actorUid, "admin-uid");
-  assert.equal(committedWrites[1].fields.targetUid, "uid-1");\n  assert.equal(committedWrites[1].fields.targetUsername, "test.user");
+  assert.equal(committedWrites[1].fields.targetUid, "uid-1");
+  assert.equal(committedWrites[1].fields.targetUsername, "test.user");
   assert.equal(committedWrites[1].fields.groupId, "abr27");
 });
 
