@@ -108,3 +108,34 @@ test("authorization without a server-assigned cohort never mounts the map", asyn
   assert.equal(h.boot.getState().mounted, false);
   assert.equal(h.calls.some(x => Array.isArray(x) && x[0] === "mount"), false);
 });
+
+
+test("account switch waits for asynchronous native cleanup before mounting next participant", async () => {
+  const calls = [];
+  let listener, releaseCleanup;
+  const cleanupGate = new Promise(resolve => { releaseCleanup = resolve; });
+  const auth = { currentUser: { uid: "user-a" } };
+  const boot = createProtectedBoot({
+    auth,
+    onIdTokenChanged: (_auth, next) => { listener = next; return () => {}; },
+    authorizeEdition: async () => ({ authorized: true, editionId: "ELESFIT_90", access: "read-write", groupId: "ene27" }),
+    mountApp: async ({ uid }) => calls.push("mount:" + uid),
+    unmountApp: async () => { calls.push("cleanup:start"); await cleanupGate; calls.push("cleanup:done"); },
+    renderGate: () => {},
+  });
+  boot.start();
+  listener(auth.currentUser);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(calls.includes("mount:user-a"));
+
+  auth.currentUser = { uid: "user-b" };
+  listener(auth.currentUser);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(calls.includes("cleanup:start"));
+  assert.equal(calls.includes("mount:user-b"), false);
+
+  releaseCleanup();
+  await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(calls.indexOf("cleanup:done") < calls.indexOf("mount:user-b"));
+});
