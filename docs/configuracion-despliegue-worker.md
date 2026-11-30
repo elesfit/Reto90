@@ -2,6 +2,8 @@
 
 Este documento prepara la configuración; **no autoriza ni realiza un despliegue**. El Worker publicado debe permanecer en el scaffold hasta completar las verificaciones y recibir autorización expresa para publicar.
 
+> **Separación de entornos:** las referencias al proyecto `elesfit-90`, a `api.elesfit.com.ar` y a `mapa/firebase-config.js` en este documento describen el entorno productivo existente y no deben copiarse a staging. Para staging, seguir exclusivamente `docs/runbook-staging-seguro.md`, que exige un proyecto Firebase distinto, el host `api-staging.elesfit.com.ar` y el build aislado `dist-staging/`. No ejecutar esta configuración ni desplegarla como parte de las pruebas de staging.
+
 ## Estado del código
 
 La entrada `backend/cloudflare-worker.js` enruta a `backend/routes.js`. Rutas implementadas:
