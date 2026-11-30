@@ -227,7 +227,7 @@ test("trainer review verifies approved participant and atomically stores private
       if (path === "participants/uid-1") return doc({ accountStatus: "active", usernameLower: "test.user", rankingConsent: true });
       if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27" });
       if (path === "editions/ELESFIT_90/rankingReviews/uid-1") return null;
-      if (path === "editions/ELESFIT_90/rankingProgress/uid-1") return doc({ workouts: 4, plannedWorkouts: 10, stepDays: 8, plannedStepDays: 10, groupId: "ene27", displayName: "Atleta" });
+      if (path === "editions/ELESFIT_90/rankingProgress/uid-1") return doc({ workouts: 4, plannedWorkouts: 10, stepDays: 1, plannedStepDays: 10, groupId: "ene27", displayName: "Atleta" });
       return doc({ accountStatus: "active" });
     },
     commitPrivateWrites: async (_env, value) => { writes = value; return { committed: true }; },
@@ -248,8 +248,12 @@ test("trainer review verifies approved participant and atomically stores private
   assert.equal(writes[1].fields.targetUid, "uid-1");
   assert.equal(writes[2].mode, "update");
   assert.equal(writes[2].path, "editions/ELESFIT_90/rankingProgress/uid-1");
-  assert.equal(writes[2].fields.total, 80);
+  assert.equal(writes[2].fields.total, 76);
   assert.equal(writes[2].fields.strengthScore, 76);
+  assert.equal(writes[2].fields.plannedWorkouts, 5);
+  assert.equal(writes[2].fields.plannedStepDays, 11);
+  assert.equal(writes[2].fields.training, 80);
+  assert.equal(writes[2].fields.steps, 9);
 });
 
 test("trainer review correction uses updateTime and writes audit in same commit", async () => {
