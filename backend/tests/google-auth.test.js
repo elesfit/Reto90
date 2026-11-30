@@ -49,3 +49,26 @@ test("Firebase project selection fails closed for staging without an isolated pr
   assert.throws(() => getServiceAccount({ ELESFIT_ENVIRONMENT: "production", FIREBASE_PROJECT_ID: "elesfit-90-staging" }), /not configured/);
   assert.throws(() => getServiceAccount({ ELESFIT_ENVIRONMENT: "staging", FIREBASE_PROJECT_ID: "elesfit-90" }), /not configured/);
 });
+
+test("staging Worker accepts only a service account from its selected Firebase project", async () => {
+  const isolated = await import("../lib/google-auth.js?isolated-staging-test");
+  const account = isolated.getServiceAccount({
+    ELESFIT_ENVIRONMENT: "staging",
+    FIREBASE_PROJECT_ID: "elesfit-90-staging",
+    FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+      project_id: "elesfit-90-staging",
+      client_email: "worker@elesfit-90-staging.iam.gserviceaccount.com",
+      private_key: "test-private-key",
+    }),
+  });
+  assert.equal(account.project_id, "elesfit-90-staging");
+  assert.throws(() => isolated.getServiceAccount({
+    ELESFIT_ENVIRONMENT: "staging",
+    FIREBASE_PROJECT_ID: "elesfit-90-staging",
+    FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+      project_id: "elesfit-90",
+      client_email: "worker@elesfit-90.iam.gserviceaccount.com",
+      private_key: "test-private-key",
+    }),
+  }), /not configured/);
+});
