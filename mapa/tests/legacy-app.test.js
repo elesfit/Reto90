@@ -14,8 +14,8 @@ test("legacy map refuses to mount without a Worker authorization", () => {
 test("legacy storage is namespaced by authenticated UID and edition", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../legacy-app.js", import.meta.url), "utf8");
-  assert.match(source, /elesfit-mapa-v1:\$\{uid\}:\$\{editionId\}/);
-  assert.match(source, /elesfit-fotos:\$\{uid\}:\$\{editionId\}/);
+  assert.match(source, /elesfit-mapa-v1:\$\{firebaseProjectId\}:\$\{uid\}:\$\{editionId\}/);
+  assert.match(source, /elesfit-fotos:\$\{firebaseProjectId\}:\$\{uid\}:\$\{editionId\}/);
   assert.doesNotMatch(source, /script\.google\.com\/macros/);
   assert.doesNotMatch(source, /flushUploads|askShare\(/);
 });
