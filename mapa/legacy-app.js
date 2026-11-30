@@ -408,7 +408,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient }
         try{
           await rankingClient.setRankingConsent({consent:true,displayName});
           S.rankingConsent=true;S.rankingDisplayName=displayName;save();
-          if(status)status.textContent="Listo. Aceptaste participar del ranking de la edición.";
+          if(status)status.textContent="Listo. Aceptaste participar del ranking de tu grupo.";
           scheduleRankingSync();await renderRanking();
         }catch{if(status)status.textContent="El servicio de ranking todavía no está disponible. Intentá más tarde.";}
         finally{button.disabled=false;}
@@ -431,7 +431,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient }
     try{
       const data=await rankingClient.getRankingLeaderboard(),rows=Array.isArray(data.entries)?data.entries:[];
       const updated=$("#rank-updated");
-      if(updated)updated.textContent=data.updatedAt?"ACTUALIZADO "+new Date(data.updatedAt).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"}):"CLASIFICACIÓN DE LA EDICIÓN";
+      if(updated)updated.textContent=data.updatedAt?"ACTUALIZADO "+new Date(data.updatedAt).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"}):"CLASIFICACIÓN DEL GRUPO";
       if(podium){
         const top=[{rank:2,item:rows.find(x=>x.rank===2),label:"SEGUNDO"},{rank:1,item:rows.find(x=>x.rank===1),label:"PRIMERO"},{rank:3,item:rows.find(x=>x.rank===3),label:"TERCERO"}];
         podium.innerHTML=top.map(x=>'<div class="'+(x.rank===1?'first':'')+'"><span>0'+x.rank+'</span><b>'+(x.item?esc(x.item.displayName):'—')+'</b><small>'+x.label+'</small></div>').join('');
