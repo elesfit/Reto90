@@ -142,7 +142,7 @@ test("ranking consent status requires an authenticated Firebase bearer token", a
 
 test("ranking reads fail closed when shared rate limiting is not configured", async () => {
   const leaderboard = await handleApiRequest(new Request("https://api.elesfit.com.ar/v1/ranking/leaderboard", {
-    method: "GET", headers: { Origin: origin },
+    method: "GET", headers: { Origin: origin, Authorization: "Bearer " + "a".repeat(120) },
   }), {});
   assert.equal(leaderboard.status, 503);
 
