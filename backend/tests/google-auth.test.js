@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import { createFirebaseCustomToken, signServiceAccountJwt } from "../lib/google-auth.js";
+import { createFirebaseCustomToken, signServiceAccountJwt, getServiceAccount } from "../lib/google-auth.js";
 
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
@@ -42,4 +42,10 @@ test("Firebase custom token is RS256-signed and carries the expected service-acc
 test("service-account custom token rejects invalid UIDs before signing", async () => {
   await assert.rejects(createFirebaseCustomToken({}, ""), /Invalid Firebase UID/);
   await assert.rejects(createFirebaseCustomToken({}, "x".repeat(129)), /Invalid Firebase UID/);
+});
+
+test("Firebase project selection fails closed for staging without an isolated project", () => {
+  assert.throws(() => getServiceAccount({ ELESFIT_ENVIRONMENT: "staging" }), /not configured/);
+  assert.throws(() => getServiceAccount({ ELESFIT_ENVIRONMENT: "production", FIREBASE_PROJECT_ID: "elesfit-90-staging" }), /not configured/);
+  assert.throws(() => getServiceAccount({ ELESFIT_ENVIRONMENT: "staging", FIREBASE_PROJECT_ID: "elesfit-90" }), /not configured/);
 });
