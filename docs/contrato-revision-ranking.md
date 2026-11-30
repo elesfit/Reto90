@@ -1,6 +1,6 @@
 # Contrato de revisión del ranking ELESFIT 90
 
-Estado: endurecimiento de servidor implementado en `auth-access-control`. La carga administrativa de revisiones todavía no está implementada; mientras tanto, los componentes de revisión permanecen en cero y la clasificación no puede otorgar elegibilidad por autodeclaración.
+Estado: endurecimiento de servidor y primer flujo de carga administrativa implementados en `auth-access-control`. El panel `/mapa/admin/` permite al administrador registrar y corregir revisiones. Sigue pendiente validación automatizada integral y activación en staging.
 
 ## Fuente de verdad
 
