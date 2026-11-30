@@ -1,6 +1,6 @@
 # ELESFIT 90 — plan de integración segura del mapa
 
-Estado: diseño técnico. No activa el login, no cambia el mapa publicado y no migra ni elimina datos.
+Estado: implementación inicial en rama `auth-access-control`. No cambia el mapa publicado ni migra ni elimina datos.
 
 ## Estado actual auditado
 
@@ -89,6 +89,16 @@ El Worker y las reglas de Firestore son los controles de seguridad. El estado de
 - La migración es idempotente, reversible y conserva una copia original verificada.
 - El endpoint Apps Script no es usado por el cliente autenticado.
 - Todo se prueba con usuarios ficticios y datos sintéticos antes de tocar producción.
+
+## Implementado en la rama de trabajo
+
+- Separación del script inline a `mapa/legacy-app.js`, ejecutado mediante import dinámico posterior a autorización.
+- Pantalla de acceso `mapa/auth-entry.js` con login, solicitud de alta y recuperación mediante Firebase Auth + Worker.
+- Gate visual que mantiene oculto el mapa hasta recibir autorización válida para `ELESFIT_90`.
+- Namespace localStorage e IndexedDB por UID autenticado y edición.
+- Retirado el envío automático de fotos al Apps Script público heredado.
+- Desactivada la importación automática de respaldos antiguos para evitar asociar datos a una identidad por inferencia.
+- Acceso de solo lectura desactiva persistencia local.
 
 ## Trabajo pendiente
 
