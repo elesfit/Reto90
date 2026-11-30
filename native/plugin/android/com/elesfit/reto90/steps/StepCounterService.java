@@ -132,6 +132,9 @@ public class StepCounterService extends Service implements SensorEventListener {
 
     boolean registered;
     try {
+      // A repeated start for the same participant must keep one sensor
+      // subscription rather than stacking registrations on the service.
+      sensorManager.unregisterListener(this);
       registered = sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL);
     } catch (RuntimeException sensorFailure) {
       registered = false;
