@@ -34,3 +34,14 @@ test("native step counter confirms Android service readiness before showing succ
   assert.match(source, /if\(!ready\)throw new Error\("Android no pudo confirmar/);
   assert.match(source, /await attachNativeReader\(i\);\s*toast\("Contador nativo activo/);
 });
+
+test("native Android plugin isolates reads and logout from other participant namespaces", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const plugin = await readFile(new URL("../../native/plugin/android/com/elesfit/reto90/steps/StepCounterPlugin.java", import.meta.url), "utf8");
+  const service = await readFile(new URL("../../native/plugin/android/com/elesfit/reto90/steps/StepCounterService.java", import.meta.url), "utf8");
+  assert.match(plugin, /if \(!StepCounterService\.isActiveNamespace\(getContext\(\), name\)\)/);
+  assert.match(plugin, /StepCounterService\.clearActiveNamespace\(getContext\(\), requestedNamespace\)/);
+  assert.match(service, /registered = sensorManager\.registerListener\(this, sensor, SensorManager\.SENSOR_DELAY_NORMAL\)/);
+  assert.match(service, /if \(!registered\)/);
+  assert.match(service, /getSharedPreferences\(namespace, Context\.MODE_PRIVATE\)[\s\S]*?putBoolean\("running", false\)\.commit\(\)/);
+});
