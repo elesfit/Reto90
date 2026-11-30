@@ -47,6 +47,19 @@ test("admin custom claim is read using a developer OAuth credential, not the end
   assert.deepEqual(JSON.parse(request.options.body), { localId: ["admin-uid"], targetProjectId: "elesfit-90" });
 });
 
+test("admin custom claim lookup targets the configured staging Firebase project", async () => {
+  let body;
+  const result = await getFirebaseAdminClaim({ FIREBASE_PROJECT_ID: "elesfit-90-staging" }, "staging-admin", {
+    getAccessToken: async () => "service-oauth-token",
+    fetchImpl: async (_url, options) => {
+      body = JSON.parse(options.body);
+      return new Response(JSON.stringify({ users: [{ localId: "staging-admin", customAttributes: '{"admin":true}' }] }), { status: 200 });
+    },
+  });
+  assert.equal(result, true);
+  assert.deepEqual(body, { localId: ["staging-admin"], targetProjectId: "elesfit-90-staging" });
+});
+
 test("admin custom claim lookup fails closed for absent, malformed or non-admin claims", async () => {
   for (const customAttributes of [undefined, "not-json", '{"admin":"true"}', '{"admin":false}']) {
     const result = await getFirebaseAdminClaim({}, "regular-uid", {
