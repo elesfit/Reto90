@@ -5,7 +5,8 @@
  */
 export function mountLegacyApp({ uid, authorization } = {}) {
   if (typeof uid !== "string" || !uid || authorization?.authorized !== true ||
-      typeof authorization.editionId !== "string" || !authorization.editionId) {
+      authorization.editionId !== "ELESFIT_90" ||
+      !["read-write", "read-only"].includes(authorization.access)) {
     throw new Error("No se puede montar el mapa sin una autorización válida.");
   }
   const editionId = authorization.editionId;
