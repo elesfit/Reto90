@@ -30,7 +30,7 @@ El mapa refresca el contador cada 15 segundos y solo persiste/sincroniza cuando 
 
 El servicio usa `START_STICKY` para recuperarse de una muerte inesperada del proceso, pero solo reanuda si Android lo recrea con `Intent` nulo, conserva un namespace activo y ese namespace seguía marcado como `running`. En logout, el plugin elimina el marcador de reinicio y persiste `running=false` antes de detener el servicio; si el sensor no existe o el estado guardado no permite reanudar, limpia el namespace y no deja un contador reportado como activo. Esto evita que una cuenta anterior reaparezca tras cerrar sesión o que el cliente lea temporalmente un estado activo obsoleto.
 
-El workflow Android ahora instala dependencias con `npm ci`, cancela builds anteriores de la misma rama y publica el artefacto con nombre `elesfit90-android-staging-debug`. Los cambios recientes del ciclo de vida y este workflow requieren una nueva compilación CI antes de distribuir cualquier APK.
+El workflow Android instala dependencias desde `native/package.json` con `npm install`, cancela builds anteriores de la misma rama y publica el artefacto `elesfit90-android-staging-debug`. Se retiró el `package-lock.json` malformado; el workflow genera uno temporal durante la compilación. Antes de un release mantenible debe regenerarse y versionarse un lockfile válido para fijar las dependencias transitivas.
 
 El método nativo `getToday()` también exige que el namespace consultado sea el activo en ese momento; no permite leer directamente el contador local de otra cuenta usando un UID arbitrario desde JavaScript. La app solo lo consulta después de iniciar el contador para la sesión autenticada.
 
@@ -42,10 +42,10 @@ Los caminos de error del servicio detienen únicamente el `startId` que falló (
 
 ## Verificaciones
 
-- Última CI confirmada: commit `34137d7`, 190 pruebas aprobadas, 0 fallos (122 backend + 60 cliente/HTML + 8 Firestore Rules Emulator). Desde entonces se modificaron backend, reglas y cliente: hay diez pruebas de regresión nuevas pendientes de CI (4 cliente: arranque, aislamiento Android, corte diario/órdenes inválidas y texto de fotos; 5 backend: calendario por cohorte/fecha, denominadores no manipulables, paginación del ranking y límite de lectura; 1 Firestore Rules: claim admin exige email verificado y perfil activo). El total esperado de 200 pruebas aún no está aprobado. - El leaderboard pagina todas las lecturas hasta 1.000 documentos, revalida consentimiento/cuenta/inscripción y limita la concurrencia a 25 participantes por lote; si supera el máximo, responde 503 en lugar de mostrar una clasificación parcial. La revisión administrativa recalcula con la misma ventana autoritativa del servidor y no reutiliza denominadores antiguos.
-- Compilación Android debug del commit `e5179c1`: `BUILD SUCCESSFUL` y artefacto publicado en GitHub Actions. Los cambios posteriores de staging, ciclo de vida del servicio y confirmación de arranque requieren una nueva compilación antes de distribuir un APK.
-- El workflow Android prepara ahora un artefacto `elesfit90-android-staging-debug` usando `npm ci` y validando que la URL embebida apunte a staging.
-- Pendiente prueba física: permisos, pantalla apagada, app minimizada, cambio de día, cierre de sesión, cambio de cuenta y sensor no compatible.
-- Pendiente: configurar Cloudflare, desplegar Worker en un entorno de prueba y completar el recorrido registro/verificación/aprobación/login.
+- CI backend + cliente + Firestore Rules confirmada en el commit `79f3ea7`: **200 pruebas aprobadas, 0 fallos** (127 backend + 64 cliente/HTML + 9 Firestore Rules Emulator). Las diez regresiones nuevas ya están incluidas y aprobadas.
+- Build Android staging debug confirmado en el commit `749c797`: `BUILD SUCCESSFUL`; GitHub Actions subió el artefacto `elesfit90-android-staging-debug` (run [46521993256](https://github.com/elesfit/Reto90/actions/runs/46521993256)). El script verificó que la configuración embebida apunte a `https://elesfit.com.ar/Reto90-staging/mapa/`.
+- El APK es de depuración y usa la URL de staging; no está firmado para distribución ni debe usarse con participantes reales.
+- Pendiente prueba física Android: permisos, pantalla apagada, app minimizada, cambio de día, cierre de sesión, cambio de cuenta y sensor no compatible.
+- Pendiente: configurar Firebase/Cloudflare staging, desplegar el Worker de prueba y completar el recorrido registro/verificación/aprobación/login.
 
 El APK debug no es una versión de distribución firmada. No distribuirlo ni probarlo con participantes reales hasta que el frontend autenticado y el Worker estén desplegados y validados.
