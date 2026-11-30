@@ -23,6 +23,10 @@ on:
     paths:
       - "backend/**"
       - "mapa/auth-client.js"
+      - "mapa/auth-entry.js"
+      - "mapa/app-boot.js"
+      - "mapa/legacy-app.js"
+      - "mapa/index.html"
       - "mapa/data/**"
       - "mapa/package.json"
       - "mapa/tests/**"
