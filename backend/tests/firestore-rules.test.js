@@ -91,6 +91,21 @@ test("private account data is never readable from client SDK", async () => {
   await assertFails(getDoc(doc(db, "usernames/learner")));
 });
 
+test("participant profile self-read fails closed if an unapproved private field is present", async () => {
+  await seed();
+  const db = participantDb();
+  const profile = doc(db, "participants/user-1");
+  await assertSucceeds(getDoc(profile));
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "participants/user-1"), {
+      accountStatus: "active",
+      usernameLower: "user-1",
+      privateNote: "must not be exposed through the client profile",
+    });
+  });
+  await assertFails(getDoc(profile));
+});
+
 test("participant cannot edit account or enrollment approval state", async () => {
   await seed();
   const db = participantDb();
