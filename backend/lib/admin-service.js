@@ -117,7 +117,7 @@ export async function changeAdminAccountStatus(env, idToken, usernameInput, next
   const plan = planAccountStatusChange(account, nextStatus, reason);
   const now = new Date();
   const auditId = crypto.randomUUID();
-  const result = await deps.commitPrivateWrites(env, [
+  const writes = [
     {
       mode: "update", path, updateTime: document.updateTime,
       fields: deps.firestoreFields({ accountStatus: plan.to, updatedAt: now }),
@@ -130,7 +130,22 @@ export async function changeAdminAccountStatus(env, idToken, usernameInput, next
         reason: plan.reason, createdAt: now,
       }),
     },
-  ]);
+  ];
+  // Suspending a privileged account also revokes its independent admin
+  // registry entry atomically. Reactivation never silently restores admin.
+  if (plan.to === "suspended") {
+    const adminAccessPath = "adminAccess/" + uid;
+    const adminAccessDocument = await deps.getPrivateDocument(env, adminAccessPath);
+    const adminAccess = fieldsOf(adminAccessDocument);
+    if (adminAccess.enabled === true) {
+      if (typeof adminAccessDocument?.updateTime !== "string") return { ok: false, status: 409 };
+      writes.push({
+        mode: "update", path: adminAccessPath, updateTime: adminAccessDocument.updateTime,
+        fields: deps.firestoreFields({ enabled: false, updatedAt: now }),
+      });
+    }
+  }
+  const result = await deps.commitPrivateWrites(env, writes);
   return result.committed ? { ok: true, accountStatus: plan.to } : { ok: false, status: 409 };
 }
 
