@@ -63,7 +63,8 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Avoid an unannounced runner distribution upgrade during launch validation.
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -91,6 +92,10 @@ jobs:
       - name: Install browser smoke test dependencies
         run: |
           npm install --no-save --package-lock=false playwright
-          npx playwright install --with-deps chromium
+          for attempt in 1 2 3; do
+            if npx playwright install --with-deps chromium; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then sleep 5; fi
+          done
+          exit 1
       - name: Run synthetic modular platform browser smoke test
         run: node scripts/test-platform-browser.mjs
