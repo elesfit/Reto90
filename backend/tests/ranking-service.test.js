@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { setRankingConsent, updateRankingProgress, getRankingLeaderboard } from "../lib/ranking-service.js";
 
-const profile = { fields: {
+const profile = { updateTime: "2026-11-30T00:00:00Z", fields: {
   accountStatus: { stringValue: "active" },
   rankingConsent: { booleanValue: true },
   rankingDisplayName: { stringValue: "Atleta Uno" },
 } };
-const doc = (fields) => ({ fields: Object.fromEntries(Object.entries(fields).map(([k,v]) => [k,
+const doc = (fields) => ({ updateTime: "2026-11-30T00:00:00Z", fields: Object.fromEntries(Object.entries(fields).map(([k,v]) => [k,
   typeof v === "string" ? { stringValue: v } :
   typeof v === "boolean" ? { booleanValue: v } :
   Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }])) });
@@ -19,9 +19,7 @@ const base = {
     if (path === "editions/ELESFIT_90") return doc({ status: "active" });
     return null;
   },
-  updatePrivateDocument: async () => ({ ok: true }),
-  createPrivateDocument: async () => ({ created: true }),
-  deletePrivateDocument: async () => ({ deleted: true }),
+  commitPrivateWrites: async () => ({ committed: true }),
   listPrivateDocuments: async () => ({ documents: [] }),
   firestoreFields: (v) => v,
   progressWindow: () => ({ plannedWorkouts: 10, plannedStepDays: 10 }),
@@ -43,8 +41,13 @@ test("consent stores a validated public name and revocation removes the ranking 
   const deleted = [];
   const deps = {
     ...base,
-    updatePrivateDocument: async (_env, path, fields) => writes.push({ path, fields }),
-    deletePrivateDocument: async (_env, path) => deleted.push(path),
+    commitPrivateWrites: async (_env, batch) => {
+      for (const write of batch) {
+        if (write.mode === "delete") deleted.push(write.path);
+        else writes.push(write);
+      }
+      return { committed: true };
+    },
   };
   assert.deepEqual(await setRankingConsent({}, "token", true, " Atleta   Uno ", { dependencies: deps }),
     { ok: true, consent: true, displayName: "Atleta Uno" });
@@ -53,7 +56,49 @@ test("consent stores a validated public name and revocation removes the ranking 
   assert.deepEqual(await setRankingConsent({}, "token", false, null, { dependencies: deps }),
     { ok: true, consent: false });
   assert.equal(writes[1].fields.rankingConsent, false);
+  assert.equal(writes[1].fields.rankingDisplayName, "");
+  assert.equal(writes[1].updateTime, profile.updateTime);
   assert.deepEqual(deleted, ["editions/ELESFIT_90/rankingProgress/uid-1"]);
+});
+
+test("consent revocation and deletion are a single conditional commit", async () => {
+  let batch;
+  const result = await setRankingConsent({}, "token", false, null, {
+    dependencies: { ...base, commitPrivateWrites: async (_env, writes) => {
+      batch = writes; return { committed: false };
+    } },
+  });
+  assert.deepEqual(result, { ok: false, status: 409 });
+  assert.equal(batch.length, 2);
+  assert.equal(batch[0].updateTime, profile.updateTime);
+  assert.equal(batch[0].fields.rankingConsent, false);
+  assert.deepEqual(batch[1], { mode: "delete", path: "editions/ELESFIT_90/rankingProgress/uid-1" });
+});
+
+test("changing the public name resets the snapshot in the same commit", async () => {
+  let batch;
+  const result = await setRankingConsent({}, "token", true, "Nombre Nuevo", {
+    dependencies: { ...base, commitPrivateWrites: async (_env, writes) => {
+      batch = writes; return { committed: true };
+    } },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(batch[0].fields.rankingDisplayName, "Nombre Nuevo");
+  assert.equal(batch[1].mode, "delete");
+});
+
+test("progress reports a conflict if consent changed before its atomic commit", async () => {
+  let batch;
+  const result = await updateRankingProgress({}, "token", progress, {
+    dependencies: { ...base, commitPrivateWrites: async (_env, writes) => {
+      batch = writes; return { committed: false };
+    } },
+  });
+  assert.deepEqual(result, { ok: false, status: 409 });
+  assert.equal(batch[0].path, "participants/uid-1");
+  assert.equal(batch[0].updateTime, profile.updateTime);
+  assert.deepEqual(batch[0].fields, { rankingConsent: true });
+  assert.equal(batch[1].mode, "create");
 });
 
 test("progress rejects missing consent and does not trust participant identity", async () => {
@@ -69,7 +114,7 @@ test("progress stores server-computed score and derives UID from verified sessio
     dependencies: {
       ...base,
       getPrivateDocument: async (_env, path) => path === "participants/uid-1" ? profile : doc({ score: 90 }),
-      createPrivateDocument: async (_env, path, fields) => { stored = { path, fields }; return { created: true }; },
+      commitPrivateWrites: async (_env, writes) => { stored = writes[1]; return { committed: true }; },
     },
   });
   assert.equal(result.ok, true);
@@ -98,7 +143,7 @@ test("participant cannot self-award trainer-reviewed strength or control complet
         if (path === "editions/ELESFIT_90/rankingReviews/uid-1") return doc({ score: 90 });
         return null;
       },
-      createPrivateDocument: async (_env, path, fields) => { stored = { path, fields }; return { created: true }; },
+      commitPrivateWrites: async (_env, writes) => { stored = writes[1]; return { committed: true }; },
     },
   });
   assert.equal(result.ok, true);
@@ -123,7 +168,7 @@ test("ranking uses only bounded trainer-reviewed strength and controls", async (
         });
         return null;
       },
-      createPrivateDocument: async (_env, path, fields) => { stored = { path, fields }; return { created: true }; },
+      commitPrivateWrites: async (_env, writes) => { stored = writes[1]; return { committed: true }; },
     },
   });
   assert.equal(stored.fields.strengthScore, 80);
@@ -148,7 +193,7 @@ test("malformed trainer review values fail closed instead of granting eligibilit
         });
         return null;
       },
-      createPrivateDocument: async (_env, path, fields) => { stored = { path, fields }; return { created: true }; },
+      commitPrivateWrites: async (_env, writes) => { stored = writes[1]; return { committed: true }; },
     },
   });
   assert.equal(stored.fields.measures, 0);
@@ -247,7 +292,7 @@ test("ranking progress replaces client plan denominators with the server calenda
         });
         return null;
       },
-      createPrivateDocument: async (_env, path, fields) => { stored = { path, fields }; return { created: true }; },
+      commitPrivateWrites: async (_env, writes) => { stored = writes[1]; return { committed: true }; },
     },
   });
   assert.equal(result.ok, true);

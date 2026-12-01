@@ -1,7 +1,6 @@
 import { authorizeParticipantEdition } from "./account-service.js";
 import {
-  getPrivateDocument, createPrivateDocument, updatePrivateDocument,
-  deletePrivateDocument, listPrivateDocuments, firestoreFields,
+  getPrivateDocument, commitPrivateWrites, listPrivateDocuments, firestoreFields,
 } from "./firestore-rest.js";
 import { validateProgressInput, calculateRankingScore, calculateProgressWindow } from "./ranking-policy.js";
 import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
@@ -11,8 +10,7 @@ const RANKING_PATH = `editions/${EDITION_ID}/rankingProgress`;
 const REVIEW_PATH = `editions/${EDITION_ID}/rankingReviews`;
 const defaults = {
   authorize: authorizeParticipantEdition,
-  getPrivateDocument, createPrivateDocument, updatePrivateDocument,
-  deletePrivateDocument, listPrivateDocuments, firestoreFields,
+  getPrivateDocument, commitPrivateWrites, listPrivateDocuments, firestoreFields,
   progressWindow: calculateProgressWindow,
 };
 
@@ -35,33 +33,26 @@ function publicName(value) {
   }
   return name;
 }
-async function upsert(env, path, values, deps) {
-  const fields = deps.firestoreFields(values);
-  const created = await deps.createPrivateDocument(env, path, fields);
-  if (!created.created) await deps.updatePrivateDocument(env, path, fields);
-}
-
 export async function setRankingConsent(env, idToken, enabled, displayName, { dependencies = defaults } = {}) {
   const deps = dependencies;
   if (typeof enabled !== "boolean") throw new Error("Invalid consent");
   const access = await deps.authorize(env, idToken, EDITION_ID, { write: enabled });
   if (!access.ok) return { ok: false, status: access.status };
   const path = `participants/${access.uid}`;
-  const profile = fieldsOf(await deps.getPrivateDocument(env, path));
+  const profileDocument = await deps.getPrivateDocument(env, path);
+  const profile = fieldsOf(profileDocument);
   if (profile.accountStatus !== "active") return { ok: false, status: 403 };
+  if (!profileDocument.updateTime) return { ok: false, status: 409 };
   const now = new Date();
-  if (!enabled) {
-    await deps.updatePrivateDocument(env, path, deps.firestoreFields({
-      rankingConsent: false, rankingUpdatedAt: now,
-    }));
-    await deps.deletePrivateDocument(env, `${RANKING_PATH}/${access.uid}`);
-    return { ok: true, consent: false };
+  const name = enabled ? publicName(displayName) : "";
+  const writes = [{ mode: "update", path, updateTime: profileDocument.updateTime,
+    fields: deps.firestoreFields({ rankingConsent: enabled, rankingDisplayName: name, rankingUpdatedAt: now }) }];
+  if (!enabled || profile.rankingConsent !== true || profile.rankingDisplayName !== name) {
+    writes.push({ mode: "delete", path: `${RANKING_PATH}/${access.uid}` });
   }
-  const name = publicName(displayName);
-  await deps.updatePrivateDocument(env, path, deps.firestoreFields({
-    rankingConsent: true, rankingDisplayName: name, rankingUpdatedAt: now,
-  }));
-  return { ok: true, consent: true, displayName: name };
+  const result = await deps.commitPrivateWrites(env, writes);
+  if (!result.committed) return { ok: false, status: 409 };
+  return enabled ? { ok: true, consent: true, displayName: name } : { ok: true, consent: false };
 }
 
 export async function getRankingConsent(env, idToken, { dependencies = defaults } = {}) {
@@ -82,9 +73,12 @@ export async function updateRankingProgress(env, idToken, input, { dependencies 
   const deps = dependencies;
   const access = await deps.authorize(env, idToken, EDITION_ID, { write: true });
   if (!access.ok) return { ok: false, status: access.status };
-  const profile = fieldsOf(await deps.getPrivateDocument(env, `participants/${access.uid}`));
+  const profilePath = `participants/${access.uid}`;
+  const profileDocument = await deps.getPrivateDocument(env, profilePath);
+  const profile = fieldsOf(profileDocument);
   if (profile.accountStatus !== "active" || profile.rankingConsent !== true ||
       typeof profile.rankingDisplayName !== "string") return { ok: false, status: 403 };
+  if (!profileDocument.updateTime) return { ok: false, status: 409 };
   // Participant-submitted controls and strength are informational only.
   // Eligibility and the strength component must come from a trainer-reviewed
   // server document; otherwise they remain zero and cannot qualify the user.
@@ -107,9 +101,19 @@ export async function updateRankingProgress(env, idToken, input, { dependencies 
   };
   const result = calculateRankingScore(progress, reviewScore);
   const now = new Date();
-  await upsert(env, `${RANKING_PATH}/${access.uid}`, {
+  const rankingPath = `${RANKING_PATH}/${access.uid}`;
+  const previous = await deps.getPrivateDocument(env, rankingPath);
+  if (previous && !previous.updateTime) return { ok: false, status: 409 };
+  const fields = deps.firestoreFields({
     uid: access.uid, groupId: access.groupId, displayName: profile.rankingDisplayName, ...result, updatedAt: now,
-  }, deps);
+  });
+  const committed = await deps.commitPrivateWrites(env, [
+    { mode: "update", path: profilePath, updateTime: profileDocument.updateTime,
+      fields: deps.firestoreFields({ rankingConsent: true }) },
+    previous ? { mode: "update", path: rankingPath, updateTime: previous.updateTime, fields }
+      : { mode: "create", path: rankingPath, fields },
+  ]);
+  if (!committed.committed) return { ok: false, status: 409 };
   return { ok: true, score: result.total, eligible: result.eligible, updatedAt: now.toISOString() };
 }
 

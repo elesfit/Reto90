@@ -98,16 +98,17 @@ export async function updatePrivateDocument(env, path, fields) {
 }
 /**
  * Commit a small, atomic set of fixed-path Firestore writes.
- * Each write is either a conditional update (requires updateTime) or create
- * (requires the document not to exist). This is used for admin state + audit.
+ * Supports conditional updates, conditional creates, and snapshot deletion.
+ * A deletion can be paired with a conditional profile update in one commit.
  */
 export async function commitPrivateWrites(env, writes) {
   const { root } = firestoreContext(env);
   if (!Array.isArray(writes) || writes.length < 1 || writes.length > 10) throw new Error("Invalid Firestore write batch");
   const encoded = writes.map((write) => {
     const path = validateDocumentPath(write.path);
-    if (!write.fields || typeof write.fields !== "object" || Array.isArray(write.fields)) throw new Error("Invalid Firestore write fields");
     const name = `projects/${firestoreContext(env).projectId}/databases/${DATABASE_ID}/documents/${path}`;
+    if (write.mode === "delete") return { delete: name };
+    if (!write.fields || typeof write.fields !== "object" || Array.isArray(write.fields)) throw new Error("Invalid Firestore write fields");
     const update = { name, fields: write.fields };
     if (write.mode === "create") return { update, currentDocument: { exists: false } };
     if (write.mode === "update" && typeof write.updateTime === "string" && write.updateTime.length <= 64) {
