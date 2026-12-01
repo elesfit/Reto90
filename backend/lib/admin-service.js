@@ -37,6 +37,10 @@ async function requireAdmin(env, idToken, deps) {
   if (!isAuthorizedAdministrator({ tokenAdminClaim: adminClaim, allowlistedUid: allowed, emailVerified: identity.emailVerified })) return null;
   const adminProfile = fieldsOf(await deps.getPrivateDocument(env, "participants/" + identity.uid));
   if (adminProfile.accountStatus !== "active") return null;
+  // Match Firestore Rules: the server-managed registry is an independently
+  // revocable authorization gate, not a client-controlled profile field.
+  const adminAccess = fieldsOf(await deps.getPrivateDocument(env, "adminAccess/" + identity.uid));
+  if (adminAccess.enabled !== true) return null;
   return identity.uid;
 }
 export async function listAdminEnrollments(env, idToken, { pageSize = 50, pageToken = "", dependencies = defaults } = {}) {
