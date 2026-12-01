@@ -81,6 +81,21 @@ test("finished edition remains readable but is read-only", async () => {
   await assertFails(setDoc(progress, { completed: false }));
 });
 
+test("participant enrollment self-read exposes only safe status fields", async () => {
+  await seed();
+  const db = participantDb();
+  const enrollment = doc(db, `enrollments/${EDITION}_user-1`);
+  await assertSucceeds(getDoc(enrollment));
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), `enrollments/${EDITION}_user-1`), {
+      uid: "user-1", editionId: EDITION, status: "approved",
+      groupId: "ene27", reviewedBy: "admin-uid",
+      createdAt: Timestamp.fromDate(new Date("2026-11-01T00:00:00.000Z")),
+    });
+  });
+  await assertFails(getDoc(enrollment));
+});
+
 test("private account data is never readable from client SDK", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), "privateAccounts/user-1"), { email: "private@example.test" });
