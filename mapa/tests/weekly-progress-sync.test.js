@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { projectTrainingWeek, weeklyProgressId, planWeeklyReconciliation } from "../data/weekly-progress-sync.js";
+import { projectTrainingWeek, weeklyProgressId, planWeeklyReconciliation, normalizeTrainingWeek, restoreTrainingWeek } from "../data/weekly-progress-sync.js";
 
 const week = () => ({ w:{1:{s:[1,0,0,0],h:[0,1,0,0,0,0,0],p:[0,8000,0,0,0,0,0],ci:0,nt:"private",pw:"80"}},L:{"f1a|0|1":"20 kg × 8"},sets:{"f1a|0|1":[null,{kg:"20",reps:"8",done:1}]},name:"private",f:{1:{fr:1}},c:{1:{peso:"80"}} });
 
@@ -52,4 +52,13 @@ test("three-way comparison requires an unchanged remote version, and never delet
   assert.equal(planWeeklyReconciliation({base,local,remote:{...local,updatedAt:{seconds:2}}}).action,"none");
   assert.equal(planWeeklyReconciliation({local,remote:{...local,day:8}}).action,"conflict");
   assert.throws(()=>planWeeklyReconciliation({local,remote:{...local,notes:"private"}}),/revisión/);
+});
+
+test("wire contract rejects extra fields and cross-week data; restore preserves private fields and other weeks",()=>{
+  const source=week(),wire=projectTrainingWeek(source,1);
+  assert.throws(()=>normalizeTrainingWeek({...wire,notes:"private"},1));
+  assert.throws(()=>normalizeTrainingWeek({...wire,loads:{"f1a|0|2":{load:"1"}}},1));
+  assert.throws(()=>normalizeTrainingWeek({...wire,habits:{...wire.habits,extra:true}},1));
+  const changed=structuredClone(wire);changed.habits.steps[1]=9000;changed.loads={};source.w[2]={nt:"other"};source.L["f1a|0|2"]="15";
+  const restored=restoreTrainingWeek(source,1,changed);assert.equal(restored.w[1].p[1],9000);assert.equal(restored.w[1].nt,"private");assert.equal(restored.w[1].pw,"80");assert.deepEqual(restored.f,source.f);assert.deepEqual(restored.c,source.c);assert.deepEqual(restored.w[2],source.w[2]);assert.equal(restored.L["f1a|0|2"],"15");assert.equal(restored.L["f1a|0|1"],undefined);assert.equal(source.w[1].p[1],8000);
 });

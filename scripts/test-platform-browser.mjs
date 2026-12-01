@@ -18,14 +18,17 @@ let browser;
 try{
   browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:360,height:780},serviceWorkers:'block'});
-  let state='pending',savedBaseline=null,savedPhoto=null;const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  let state='pending',savedBaseline=null,savedPhoto=null,weeklyCalls=0;const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const weeklyData={day:1,sessions:[1,0,0,0],habits:{daily:[1,0,0,0,0,0,0],steps:[8000,0,0,0,0,0,0],checkIn:0},loads:{}};
   await page.route('**/*',async route=>{
     const url=route.request().url();
+    if(url===base+'/mapa/firebase-config.js')return route.fulfill({contentType:'text/javascript',body:`export const firebaseConfig={projectId:'elesfit-90-staging'};export const apiBase='https://api-staging.elesfit.com.ar';`});
     if(url.startsWith(base+'/'))return route.continue();
     const cors={'access-control-allow-origin':base,'access-control-allow-headers':'authorization, content-type','access-control-allow-methods':'GET, POST, OPTIONS'};
     if(url.includes('gstatic.com/firebasejs/')&&url.endsWith('firebase-app.js'))return route.fulfill({headers:cors,contentType:'text/javascript',body:'export const initializeApp=x=>x;'});
     if(url.includes('gstatic.com/firebasejs/')&&url.endsWith('firebase-auth.js'))return route.fulfill({headers:cors,contentType:'text/javascript',body:`const user={uid:'test-user',getIdToken:async()=> 'synthetic-token'};export const getAuth=()=>({currentUser:user});export const setPersistence=async()=>{};export const browserLocalPersistence={};export const onIdTokenChanged=(a,cb)=>{queueMicrotask(()=>cb(user));return ()=>{};};export const signInWithCustomToken=async()=>{};export const signOut=async()=>{};`});
     if(url.endsWith('/v1/platform/access'))return route.request().method()==='OPTIONS'?route.fulfill({headers:cors,status:204}):route.fulfill({headers:cors,json:{ok:true,serverNow:state==='read-write'?'2027-02-01T03:00:01Z':'2027-01-31T03:00:00Z',modules:{reto90:{editionId:'ELESFIT_90',state,...(state==='pending'?{}:{groupId:'ene27',startAt:'2027-02-01T03:00:00Z',endAt:'2027-05-02T03:00:00Z'})},coaching:{state:'development',allowed:false}}}});
+    if(url.endsWith('/v1/reto90/weekly-progress?week=1')){if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});assert.equal(route.request().method(),'GET');weeklyCalls++;return route.fulfill({headers:cors,json:{ok:true,enabled:true,data:weeklyData,revision:'2027-02-01T03:00:01Z'}});}
     if(url.endsWith('/v1/reto90/initial-control')){if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});if(route.request().method()==='POST'){const b=route.request().postDataJSON();assert.equal(b.shareConsent,true);savedBaseline={name:b.name,lugar:b.lugar,peso:b.peso,cin:b.cin,cad:b.cad};}return route.fulfill({headers:cors,json:{ok:true,enabled:true,photosEnabled:true,baseline:savedBaseline,revision:savedBaseline?'2026-12-01T03:00:00Z':null}});}
     if(new URL(url).pathname.startsWith('/v1/reto90/initial-photo')){
       if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});
@@ -67,5 +70,10 @@ try{
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   state='read-write';await page.locator('#platform-refresh').click();await page.getByRole('heading',{name:'Tu ELESFIT.'}).waitFor();await page.locator('#open-reto').click();
   await page.waitForFunction(()=>document.body.classList.contains('authorized'));
-  assert.deepEqual(errors,[]);console.log('Browser smoke: pending, prelaunch, baseline, automatic access and disabled coaching passed.');
+  await page.locator('nav button[data-v="perfil"]').click();await page.locator('#weekly-sync-card').waitFor({state:'visible'});
+  page.once('dialog',dialog=>dialog.accept());await page.locator('#weekly-sync-button').click();await page.getByText('Semana recuperada. No modificamos tus datos privados.').waitFor();
+  const restored=await page.evaluate(()=>JSON.parse(localStorage.getItem('elesfit-mapa-v1:elesfit-90-staging:test-user:ELESFIT_90')));
+  assert.equal(restored.w[1].p[0],8000);assert.equal(restored.name,'Atleta de prueba');assert.equal(restored.c[1].peso,'75');
+  await page.locator('#weekly-sync-button').click();await page.getByText('Las copias coinciden.').waitFor();assert.equal(weeklyCalls,2);
+  assert.deepEqual(errors,[]);console.log('Browser smoke: pending, prelaunch, baseline, automatic access, disabled coaching and explicit weekly restore passed.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

@@ -50,6 +50,37 @@ function snapshot(value) {
   requireValid(Object.keys(data).length === 4 && ["day", "sessions", "habits", "loads"].every(key => Object.hasOwn(data,key)) && Number.isInteger(data.day) && data.day >= 1 && data.day <= 85 && (data.day-1)%7 === 0);
   return canonical(validateProgress(data));
 }
+
+// Validate the exact wire contract by reconstructing the projection; no
+// extra fields, measurements, notes, private records or implicit defaults.
+export function normalizeTrainingWeek(data, week) {
+  weekNumber(week);
+  requireValid(record(data) && Object.keys(data).length===4 && data.day===(week-1)*7+1 && record(data.habits) && Object.keys(data.habits).length===3 && record(data.loads));
+  const {daily,steps,checkIn}=data.habits;
+  const state={w:{[week]:{s:data.sessions,h:daily,p:steps,ci:checkIn}},L:{},sets:{}};
+  requireValid(data.sessions!==undefined && daily!==undefined && steps!==undefined && checkIn!==undefined);
+  for(const [key,value] of Object.entries(data.loads)){
+    requireValid(record(value) && Object.keys(value).length>0 && Object.keys(value).every(k=>k==="load"||k==="sets"));
+    requireValid(key.split("|")[2]===String(week));
+    if(Object.hasOwn(value,"load"))state.L[key]=value.load;
+    if(Object.hasOwn(value,"sets"))state.sets[key]=value.sets;
+  }
+  const normalized=projectTrainingWeek(state,week);
+  requireValid(equal(canonical(normalized),canonical(data)));
+  return canonical(normalized);
+}
+
+// Apply only projected training fields; preserve local controls, photos,
+// profile, notes and unrelated weeks. Caller must confirm version/conflicts.
+export function restoreTrainingWeek(state, week, wire) {
+  const data=normalizeTrainingWeek(wire,week);
+  const next=structuredClone(state);
+  next.w??={}; next.L??={}; next.sets??={};
+  next.w[week]={...(next.w[week]??{}),s:data.sessions,h:data.habits.daily,p:data.habits.steps,ci:data.habits.checkIn};
+  for(const map of [next.L,next.sets])for(const key of Object.keys(map))if(key.split("|")[2]===String(week))delete map[key];
+  for(const [key,value] of Object.entries(data.loads)){if(Object.hasOwn(value,"load"))next.L[key]=value.load;if(Object.hasOwn(value,"sets"))next.sets[key]=value.sets;}
+  return next;
+}
 const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
 
 // Three-way reconciliation against an explicitly retained last synchronized

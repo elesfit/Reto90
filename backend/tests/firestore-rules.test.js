@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   initializeTestEnvironment, assertSucceeds, assertFails,
 } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, Timestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, deleteDoc, Timestamp } from "firebase/firestore";
 import fs from "node:fs";
 
 const PROJECT_ID = "demo-elesfit-90";
@@ -40,6 +40,14 @@ async function seed({ accountStatus = "active", enrollmentStatus = "approved", e
 function participantDb(uid = "user-1") {
   return testEnv.authenticatedContext(uid, { email: `${uid}@example.test`, email_verified: true }).firestore();
 }
+
+test("weekly backup documents are inaccessible through direct clients including admins", async()=>{
+  await seed();
+  const path=`editions/${EDITION}/participants/user-1/progress/week-01`;
+  await testEnv.withSecurityRulesDisabled(async context=>{const db=context.firestore();await setDoc(doc(db,path),{schemaVersion:1,payload:"{}"});await setDoc(doc(db,"adminAccess/user-1"),{enabled:true});});
+  const admin=testEnv.authenticatedContext("user-1",{email:"user-1@example.test",email_verified:true,admin:true}).firestore();
+  for(const db of [participantDb(),admin]){const ref=doc(db,path);await assertFails(getDoc(ref));await assertFails(setDoc(ref,{payload:"{}"}));await assertFails(deleteDoc(ref));}
+});
 
 test("approved participant's progress is gated by the real server cohort window", async () => {
   await seed();

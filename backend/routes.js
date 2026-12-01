@@ -5,6 +5,7 @@ import { listAdminEnrollments, approveAdminEnrollment, rejectAdminEnrollment, ch
 import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOrigin } from "./lib/http-boundary.js";
 import { getInitialControl, saveInitialControl } from "./lib/initial-control-service.js";
 import { participantPhoto, initialPhotosEnabled } from "./lib/initial-photo-service.js";
+import { readWeeklyProgress, writeWeeklyProgress } from "./lib/weekly-progress-service.js";
 
 const EDITION_ID = "ELESFIT_90";
 const USERNAME_RE = /^[a-z0-9._-]{3,24}$/;
@@ -46,6 +47,16 @@ export async function handleApiRequest(request, env) {
 
   const requestUrl = new URL(request.url);
   const path = requestUrl.pathname;
+
+  if(path==="/v1/reto90/weekly-progress"&&["GET","POST"].includes(request.method)){
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","weekly-progress",request);}catch{return rateLimitUnavailable(origin);}
+    if(!allowed)return rateLimited(origin);
+    const values=requestUrl.searchParams.getAll("week");
+    if(values.length!==1||! /^(?:[1-9]|1[0-3])$/.test(values[0]))return genericFailure(origin,400);
+    let body;if(request.method==="POST"){try{body=await readJsonBody(request,30*1024);}catch{return genericFailure(origin,400);}}
+    try{const week=Number(values[0]);const result=request.method==="GET"?await readWeeklyProgress(env,token,week):await writeWeeklyProgress(env,token,week,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
+  }
 
   if(path==="/v1/reto90/initial-control"&&["GET","POST"].includes(request.method)){
     const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);

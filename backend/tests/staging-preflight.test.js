@@ -14,3 +14,10 @@ test("preflight blocks missing, mismatched or nonisolated settings",()=>{
   for(const overrides of [{ELESFIT_ENVIRONMENT:"production"},{FIREBASE_PROJECT_ID:"elesfit-90"},{FIREBASE_WEB_API_KEY:"other"},{FIREBASE_SERVICE_ACCOUNT_JSON:"{}"},{ELESFIT_STAGING_RATE_LIMIT_NAMESPACES:JSON.stringify(Object.fromEntries(LIMITERS.map(name=>[name,"1"])))},{ADMIN_UID_ALLOWLIST:""},{BASELINE_SYNC_ENABLED:"false"},{ELESFIT_STAGING_PRIVATE_PHOTOS_BUCKET:"elesfit-photos"}])assert.equal(assessStagingConfig({...env,...overrides}).configurationComplete,false);
   assert.equal(assessStagingConfig({}).configurationComplete,false);
 });
+
+test("preflight validates enabled optional payment and weekly sync flags without printing token",()=>{
+  assert.equal(assessStagingConfig({...env,WEEKLY_SYNC_ENABLED:"unexpected"}).configurationComplete,false);
+  assert.equal(assessStagingConfig({...env,MP_SANDBOX_ENABLED:"true"}).configurationComplete,false);
+  const token="synthetic-sandbox-token";const result=assessStagingConfig({...env,WEEKLY_SYNC_ENABLED:"true",MP_SANDBOX_ENABLED:"true",MP_SANDBOX_CREDENTIALS_CONFIRMED:"true",MP_SANDBOX_MERCHANT_ID:"111",MP_SANDBOX_ACCESS_TOKEN:token});
+  assert.equal(result.configurationComplete,true);assert.equal(result.remoteValidated,false);assert.ok(!JSON.stringify(result).includes(token));
+});

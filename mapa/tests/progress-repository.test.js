@@ -116,3 +116,7 @@ test("sensitive initial control is reserved for the Worker and never touched by 
   await assert.rejects(repository.remove("initial-control-v1"), /identificador/);
   assert.equal(calls.length, 0);
 });
+
+test("weekly revisioned backups cannot be modified via the generic client repository",async()=>{
+  const {repository,calls}=harness();await assert.rejects(repository.get("week-01"));await assert.rejects(repository.save("week-13",{day:85}));await assert.rejects(repository.remove("week-03"));assert.equal(calls.length,0);
+});

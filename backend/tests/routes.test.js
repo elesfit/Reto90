@@ -11,6 +11,15 @@ function post(path, body = {}, headers = {}) {
   });
 }
 
+test("weekly backup route requires bearer, shared limiter and explicit bounded week",async()=>{
+  const path="/v1/reto90/weekly-progress?week=1",headers={Authorization:`Bearer ${"a".repeat(100)}`};
+  assert.equal((await handleApiRequest(post(path,{}),{})).status,401);
+  assert.equal((await handleApiRequest(post(path,{},headers),{})).status,503);
+  const env={EDITION_LIMITER:{limit:async()=>({success:true})}};
+  assert.equal((await handleApiRequest(post("/v1/reto90/weekly-progress?week=14",{},headers),env)).status,400);
+  assert.equal((await handleApiRequest(post(path,{},headers),env)).status,503);
+});
+
 test("unknown paths and non-POST methods are not exposed", async () => {
   const missing = await handleApiRequest(post("/admin/approve"), {});
   assert.equal(missing.status, 404);

@@ -75,6 +75,15 @@ test("client rejects non-HTTPS or foreign API origins", () => {
   assert.throws(() => createAuthClient({ apiBase: "https://attacker.example" }), /Invalid authentication API origin/);
 });
 
+test("weekly sync never targets production and rejects a changed UID before returning data",async()=>{
+  const auth={currentUser:{uid:"uid-1",getIdToken:async()=>"fake"}};let calls=0;
+  const production=createAuthClient({firebaseAuth:auth,fetchImpl:async()=>{calls++;return ok({ok:true});}});
+  await assert.rejects(production.getWeeklyProgress(1,"uid-1"));assert.equal(calls,0);
+  const staging=createAuthClient({apiBase:"https://api-staging.elesfit.com.ar",firebaseAuth:auth,fetchImpl:async(url,init)=>{calls++;assert.equal(url,"https://api-staging.elesfit.com.ar/v1/reto90/weekly-progress?week=1");assert.equal(init.headers.Authorization,"Bearer fake");auth.currentUser={uid:"uid-2"};return ok({ok:true,enabled:true,data:null,revision:null});}});
+  await assert.rejects(staging.getWeeklyProgress(1,"uid-1"),/sesión cambió/);assert.equal(calls,1);
+  await assert.rejects(staging.getWeeklyProgress(1,"uid-1"));assert.equal(calls,1);
+});
+
 test("failed API responses are reduced to a generic client error", async () => {
   const client = createAuthClient({ fetchImpl: async () => ok({ ok: false, error: "private provider details" }, 401) });
   await assert.rejects(client.recover("athlete"), error => {

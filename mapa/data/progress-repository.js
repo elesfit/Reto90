@@ -7,6 +7,7 @@
  */
 const SAFE_ID = /^[A-Za-z0-9_-]{1,96}$/;
 const RESERVED_IDS = new Set(["initial-control-v1"]);
+const isReserved = id => RESERVED_IDS.has(id) || /^week-(?:0[1-9]|1[0-3])$/.test(id);
 const MAX_JSON_BYTES = 24 * 1024;
 const ALLOWED_FIELDS = new Set([
   "day", "completed", "sessions", "habits", "loads", "notes", "updatedAt",
@@ -111,7 +112,7 @@ export function createProgressRepository({
         !["read-write", "read-only"].includes(accessGrant.access)) {
       throw new Error("No tenés acceso autorizado a esta edición.");
     }
-    if (typeof progressId !== "string" || !SAFE_ID.test(progressId) || RESERVED_IDS.has(progressId)) {
+    if (typeof progressId !== "string" || !SAFE_ID.test(progressId) || isReserved(progressId)) {
       throw new Error("El identificador del progreso no es válido.");
     }
     return doc(firestore, "editions", editionId, "participants", uid, "progress", progressId);
@@ -126,7 +127,7 @@ export function createProgressRepository({
 
     async list(progressIds) {
       if (!Array.isArray(progressIds) || progressIds.length > 90 ||
-          progressIds.some(id => typeof id !== "string" || !SAFE_ID.test(id) || RESERVED_IDS.has(id))) {
+          progressIds.some(id => typeof id !== "string" || !SAFE_ID.test(id) || isReserved(id))) {
         throw new Error("La consulta de progreso no es válida.");
       }
       const results = await Promise.all(progressIds.map(async id => {

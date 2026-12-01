@@ -52,6 +52,18 @@ export function createAuthClient({
     return user.getIdToken();
   }
 
+  async function weeklyRequest(week, uid, body) {
+    if(base!=="https://api-staging.elesfit.com.ar"||!Number.isInteger(week)||week<1||week>13||typeof uid!=="string"||!uid)throw Error("Sincronización no disponible.");
+    const user=firebaseAuth?.currentUser;
+    if(user?.uid!==uid)throw Error("La sesión cambió.");
+    const token=await user.getIdToken();
+    if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+    const url=`/v1/reto90/weekly-progress?week=${week}`;
+    const result=body===undefined?await parseResponse(await fetchImpl(`${base}${url}`,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:`Bearer ${token}`}})):await post(url,body,token);
+    if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+    return result;
+  }
+
   return Object.freeze({
     async register({ username, email, password }) {
       if (typeof username !== "string" || typeof email !== "string" || typeof password !== "string") {
@@ -114,6 +126,8 @@ export function createAuthClient({
     async saveInitialControl(data){
       return post("/v1/reto90/initial-control",data,await currentIdToken());
     },
+    async getWeeklyProgress(week,uid){return weeklyRequest(week,uid);},
+    async saveWeeklyProgress(week,uid,{data,revision}){return weeklyRequest(week,uid,{data,revision});},
     async shareInitialPhoto(pose,blob){
       if(!["fr","pe","es"].includes(pose)||blob?.type!=="image/jpeg"||blob.size>2*1024*1024)throw Error("La foto supera el límite de 2 MB o no es JPEG.");
       const token=await currentIdToken();return parseResponse(await fetchImpl(`${base}/v1/reto90/initial-photo?${new URLSearchParams({pose,consent:"true"})}`,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:`Bearer ${token}`,"Content-Type":"image/jpeg"},body:blob}));

@@ -22,8 +22,9 @@ export function assessStagingConfig(env=process.env){
   add("six-distinct-rate-limit-namespaces",!!namespaces&&Object.keys(namespaces).length===LIMITERS.length&&ids.every(id=>typeof id==="string"&&/^\d{1,10}$/.test(id))&&new Set(ids).size===LIMITERS.length);
   const admins=(env.ADMIN_UID_ALLOWLIST||"").split(",").map(x=>x.trim()).filter(Boolean);
   add("admin-bootstrap-allowlist-present",admins.length>0&&admins.every(uid=>/^[A-Za-z0-9_-]{1,128}$/.test(uid))&&new Set(admins).size===admins.length);
-  add("no-unexpected-feature-flags",[undefined,"false","true"].includes(env.BASELINE_SYNC_ENABLED)&&[undefined,"false","true"].includes(env.BASELINE_PHOTOS_ENABLED)&&!(env.BASELINE_PHOTOS_ENABLED==="true"&&env.BASELINE_SYNC_ENABLED!=="true"));
+  add("no-unexpected-feature-flags",[undefined,"false","true"].includes(env.BASELINE_SYNC_ENABLED)&&[undefined,"false","true"].includes(env.BASELINE_PHOTOS_ENABLED)&&[undefined,"false","true"].includes(env.WEEKLY_SYNC_ENABLED)&&!(env.BASELINE_PHOTOS_ENABLED==="true"&&env.BASELINE_SYNC_ENABLED!=="true"));
   add("isolated-photo-bucket-if-enabled",env.BASELINE_PHOTOS_ENABLED!=="true"||typeof env.ELESFIT_STAGING_PRIVATE_PHOTOS_BUCKET==="string"&&/^[a-z0-9-]{3,63}$/.test(env.ELESFIT_STAGING_PRIVATE_PHOTOS_BUCKET)&&env.ELESFIT_STAGING_PRIVATE_PHOTOS_BUCKET.includes("staging"));
+  add("sandbox-payment-config-if-enabled",[undefined,"false","true"].includes(env.MP_SANDBOX_ENABLED)&&(env.MP_SANDBOX_ENABLED!=="true"||(env.MP_SANDBOX_CREDENTIALS_CONFIRMED==="true"&&typeof env.MP_SANDBOX_MERCHANT_ID==="string"&&/^[1-9]\d{0,19}$/.test(env.MP_SANDBOX_MERCHANT_ID)&&typeof env.MP_SANDBOX_ACCESS_TOKEN==="string"&&env.MP_SANDBOX_ACCESS_TOKEN.length>=20&&env.MP_SANDBOX_ACCESS_TOKEN.length<=512&&/^[A-Za-z0-9_-]+$/.test(env.MP_SANDBOX_ACCESS_TOKEN))));
   return {configurationComplete:checks.every(x=>!x.required||x.ok),checks,remoteValidated:false};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

@@ -81,9 +81,9 @@ service cloud.firestore {
       allow create, update, delete: if false;
 
       match /participants/{uid}/progress/{progressId} {
-        // Sensitive initial control is returned only by the authenticated Worker.
-        allow read: if progressId != 'initial-control-v1' && (isAdmin() || hasEditionAccess(uid, editionId));
-        allow create, update, delete: if progressId != 'initial-control-v1' && (isAdmin()
+        // Sensitive control and revisioned weekly backups are Worker-only.
+        allow read: if progressId != 'initial-control-v1' && !progressId.matches('week-(0[1-9]|1[0-3])') && (isAdmin() || hasEditionAccess(uid, editionId));
+        allow create, update, delete: if progressId != 'initial-control-v1' && !progressId.matches('week-(0[1-9]|1[0-3])') && (isAdmin()
           || (hasEditionAccess(uid, editionId) && editionIsWritable(uid, editionId)));
       }
     }

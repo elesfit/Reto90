@@ -1,11 +1,12 @@
 import { createRankingProgressSnapshot } from "./ranking-progress.js";
+import { projectTrainingWeek, planWeeklyReconciliation, restoreTrainingWeek, normalizeTrainingWeek } from "./data/weekly-progress-sync.js";
 
 /**
  * Aplicación heredada encapsulada: solo se evalúa mediante import dinámico
  * después de que Firebase + Worker autoricen UID y edición.
  * El progreso y las fotos se particionan por UID/edición.
  */
-export function mountLegacyApp({ uid, authorization, authClient: rankingClient, firebaseProjectId, getServerNow } = {}) {
+export function mountLegacyApp({ uid, authorization, authClient: rankingClient, firebaseProjectId, getServerNow, isCurrentSession = () => false } = {}) {
   if (typeof uid !== "string" || !uid || typeof firebaseProjectId !== "string" || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(firebaseProjectId) || authorization?.authorized !== true ||
       authorization.editionId !== "ELESFIT_90" ||
       !["read-write", "read-only"].includes(authorization.access)) {
@@ -48,6 +49,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   S.grupo = authorization.groupId; // The server-approved cohort is authoritative, never localStorage.
   S.c = S.c || {}; S.f = S.f || {}; S.nh = S.nh || {}; S.nplan = S.nplan || {}; S.sets = S.sets || {}; S.q = S.q || []; S.up = S.up || {}; S.id = S.id || Math.random().toString(36).slice(2, 10);
   let rankingSyncTimer = null;
+  let disposed=false;
   const save = () => { if (READ_ONLY) return; try { localStorage.setItem(KEY, JSON.stringify(S)); scheduleRankingSync(); } catch(e) { toast("No se pudo guardar en este navegador"); } };
   const W = n => { const w = (S.w[n] = S.w[n] || {s:[0,0,0,0], h:[0,0,0,0,0,0,0], ci:0, ct:0, nt:""}); w.p = w.p || [0,0,0,0,0,0,0]; return w; };
   const C = n => (S.c[n] = S.c[n] || {});
@@ -577,7 +579,41 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if ($("#fs-card")) $("#fs-card").hidden = true;
     $("#fs-st").textContent = "No hay sincronización automática activa. Las fotos se adjuntan manualmente al compartir tu semana.";
     $("#wa-q").href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent("Hola Leandro, tengo una duda del Reto ELESFIT 90")}`;
+    const syncCard=$("#weekly-sync-card"),select=$("#weekly-sync-week");
+    if(syncCard&&firebaseProjectId!=="elesfit-90"&&typeof rankingClient?.getWeeklyProgress==="function"){
+      syncCard.hidden=false;const max=Math.max(1,Math.min(13,Math.floor(today()/7)+1)),selected=Number(select.value)||max;
+      select.replaceChildren(...Array.from({length:max},(_,i)=>new Option(`Semana ${i+1}`,String(i+1))));select.value=String(Math.min(selected,max));
+    }
   }
+  const syncButton=$("#weekly-sync-button");
+  if(syncButton)syncButton.onclick=async()=>{
+    if(disposed||!isCurrentSession()||syncButton.disabled||firebaseProjectId==="elesfit-90")return;
+    const status=$("#weekly-sync-status"),week=Number($("#weekly-sync-week").value),baseKey=`${KEY}:weekly-sync:${authorization.groupId}:${week}`;
+    const current=()=>!disposed&&isCurrentSession();
+    syncButton.disabled=true;status.textContent="Comparando las copias…";
+    try{
+      const local=projectTrainingWeek(S,week);const stored=JSON.parse(localStorage.getItem(baseKey)||"null");
+      const base=stored?.data?normalizeTrainingWeek(stored.data,week):null;
+      const remote=await rankingClient.getWeeklyProgress(week,uid);if(!current())return;
+      if(!remote.enabled){status.textContent="El respaldo remoto todavía no está habilitado.";return;}
+      const data=remote.data===null?null:normalizeTrainingWeek(remote.data,week);
+      const unchanged=()=>JSON.stringify(projectTrainingWeek(S,week))===JSON.stringify(local);
+      if(!unchanged()){status.textContent="El progreso cambió; volvé a comparar.";return;}
+      const plan=planWeeklyReconciliation({local,remote:data,base});
+      if(plan.action==="conflict"){status.textContent="Hay diferencias entre las copias. Conservamos ambas; consultá al entrenador.";return;}
+      if(plan.action==="propose-upload"){
+        if(READ_ONLY){status.textContent="La edición está en modo solo lectura.";return;}
+        const saved=await rankingClient.saveWeeklyProgress(week,uid,{data:plan.value,revision:remote.revision});if(!current())return;
+        if(!saved.enabled||JSON.stringify(normalizeTrainingWeek(saved.data,week))!==JSON.stringify(normalizeTrainingWeek(plan.value,week)))throw Error("No se confirmó el respaldo");
+        localStorage.setItem(baseKey,JSON.stringify({data:saved.data,revision:saved.revision}));status.textContent=unchanged()?"Respaldo guardado en tu cuenta.":"Respaldo guardado; hay cambios locales nuevos. Volvé a comparar.";
+      }else if(plan.action==="propose-restore"){
+        if(!confirm(`Recuperar la semana ${week} desde tu cuenta? Se conservarán fotos, medidas y notas locales.`)||!current()||!unchanged()){status.textContent="No se modificó el progreso.";return;}
+        const restored=restoreTrainingWeek(S,week,plan.value);localStorage.setItem(KEY,JSON.stringify(restored));S=restored;
+        localStorage.setItem(baseKey,JSON.stringify({data,revision:remote.revision}));status.textContent="Semana recuperada. No modificamos tus datos privados.";
+      }else{if(data)localStorage.setItem(baseKey,JSON.stringify({data,revision:remote.revision}));status.textContent="Las copias coinciden.";}
+    }catch(error){if(current())status.textContent=error?.status===409?"La copia remota cambió. Volvé a comparar.":"No se pudo verificar el respaldo. Tu copia local se conserva.";}
+    finally{if(current())syncButton.disabled=false;}
+  };
   $("#pf-name").addEventListener("input", e => { S.name = e.target.value.trim(); save(); });
 
   $$('[data-seg="lugar"]').forEach(sg => sg.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.lugar = b.dataset.v; save(); $$('[data-seg="lugar"] button').forEach(x => x.classList.toggle("on", x.dataset.v === S.lugar)); }));
@@ -654,6 +690,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   })();
   
   return async () => {
+    disposed=true;if(syncButton)syncButton.onclick=null;
     clearTimeout(rankingSyncTimer);
     try { if (typeof stopPedometer === "function") await stopPedometer(); } catch {}
     for (const url of Object.values(urls)) {
