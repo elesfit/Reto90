@@ -562,6 +562,9 @@ html,body{overflow-x:clip}
 
 /* Fixed mobile podium: no accidental horizontal carousel */
 #premios{overflow-x:clip}#premios .podium{min-width:0;max-width:100%}#premios .podium>.pd{min-width:0;max-width:100%;box-sizing:border-box}#precio .plans>.plan{min-width:0} @media(max-width:900px){#premios .podium{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:18px;margin-inline:0!important;padding:18px 0 0!important;overflow:visible!important;scroll-snap-type:none!important;touch-action:pan-y}#premios .podium>.pd{width:100%!important;margin:0!important;flex:none!important;scroll-snap-align:none!important}#premios .pd.top{order:-1}#precio .plans{display:grid!important;grid-template-columns:minmax(0,1fr)!important;margin-inline:auto!important;padding-inline:0!important;overflow:visible!important;scroll-snap-type:none!important}#precio .plans>.plan{width:100%;max-width:100%;margin-inline:0!important}}
+
+/* Final targeted alignment and contrast audit */
+html[data-theme="light"] .pd.top .pdi{mix-blend-mode:lighten}html[data-theme="light"] .pd.top h3{color:#fff}html[data-theme="light"] .pd.top p{color:#ddd}html[data-theme="light"] .plan.hot .who,html[data-theme="light"] .plan.hot .cuo{color:#fff}#premios .chips{max-width:100%;flex-wrap:wrap}
 </style>
 <script>try{var t=localStorage.getItem("elesfit-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
