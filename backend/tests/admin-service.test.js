@@ -12,7 +12,11 @@ const doc = (fields, updateTime = "2026-11-30T12:00:00.000000Z") => ({
 function deps(overrides = {}) {
   const customGet = overrides.getPrivateDocument;
   const adminAccessDocument = overrides.adminAccessDocument || doc({ enabled: true });
-  const { adminAccessDocument: _adminAccessDocument, ...rest } = overrides;
+  const {
+    adminAccessDocument: _adminAccessDocument,
+    getPrivateDocument: _customGetPrivateDocument,
+    ...rest
+  } = overrides;
   return {
     verifyFirebaseIdToken: async () => adminIdentity,
     getFirebaseAdminClaim: async () => true,
