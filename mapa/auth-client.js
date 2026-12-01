@@ -107,6 +107,14 @@ export function createAuthClient({
       return parseResponse(response);
     },
 
+    async getInitialControl(){
+      const token=await currentIdToken();
+      return parseResponse(await fetchImpl(`${base}/v1/reto90/initial-control`,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:`Bearer ${token}`}}));
+    },
+    async saveInitialControl(data){
+      return post("/v1/reto90/initial-control",data,await currentIdToken());
+    },
+
     async setRankingConsent({ consent, displayName } = {}) {
       if (typeof consent !== "boolean") throw new Error("Consentimiento inválido.");
       const token = await currentIdToken();

@@ -1,0 +1,30 @@
+# Pagos ELESFIT — arquitectura prevista (no activada)
+
+El primer alcance es Checkout Pro para el reto en ambiente de prueba. No desplegar rutas de cobro ni utilizar credenciales reales hasta autorización. Firestore sigue siendo la fuente de verdad; no crear un ledger D1 ni duplicar cuentas.
+
+## Contrato de dominio (propuesta, sin colecciones creadas)
+
+| Entidad | Datos mínimos |
+|---|---|
+| Producto/oferta/versionado | ID, servicio, edición, tipo digital/físico/personalizado, país, moneda, monto entero en unidad mínima, vigencia, duración, beneficios |
+| Orden | ID aleatorio servidor, UID, oferta/versionado, importe y moneda calculados en servidor, entorno, estado, vencimiento |
+| Transacción | Proveedor, cuenta comercial, ID externo único por proveedor/entorno, orden, estado verificado, importe/moneda, comisiones/neto si disponible, referencia de evento |
+| Evento | ID de proveedor, estado de procesamiento, fecha, hash/referencia mínima, resultado; no almacenar payloads con datos personales innecesarios |
+| Permiso | Servicio/edición, UID, referencia a orden confirmada, estado/vigencia; para reto reutilizar `enrollments`, no segundo registro de acceso |
+
+Estados previstos: pendiente, aprobado, rechazado, cancelado, reembolsado, reembolso parcial, contracargo, expirado. Reembolsos/contracargos no borran el historial. No dar acceso de forma retroactiva a otro UID, edición, moneda o importe. Cupones, precios, descuentos y beneficios se resuelven en servidor; las renovaciones requieren consentimiento. Idempotencia por ID de operación, proveedor y entorno; reconciliación con cuenta comercial y API oficial. Los cambios de pago/permiso/auditoría deben ser atómicos, conservando decisiones manuales y casos excepcionales.
+
+## Interfaces futuras
+
+`createCheckout(order)`, `authenticateNotification(request)`, `getVerifiedTransaction(providerId)`, `normalizeTransaction(snapshot)`, `getRefunds` / `getSubscription` según capacidad. Implementar cada adaptador separado; el dominio de otorgamiento de acceso no depende del proveedor. Nunca almacenar tarjetas ni claves en cliente/repositorio. Los webhooks son una entrada distinta del CORS de navegador: autenticación específica del proveedor, tamaño acotado, rate limit, registro de evento mínimo y consulta de API oficial. No confiar exclusivamente en los estados enviados por navegador ni evento de webhook, ni sumar por duplicados. Verificar identificación de comerciante, entorno de prueba/producción, moneda, monto y referencia de orden. Los fallos de verificación dejan el acceso pendiente. Avisos y reintentos sin PII.
+
+## Proveedores y distribución
+
+- Mercado Pago: primera evaluación Checkout Pro Argentina. Documentación oficial de notificaciones [Checkout Pro](https://www.mercadopago.com.ar/developers/es/docs/checkout-pro-orders/notifications). Probar firma y consulta de recurso; checkout sandbox, eventos repetidos, rechazados, reembolsos y reconciliación. Mantener aprobación manual del reto hasta validación y autorización.
+- PayPal/otros: evaluar disponibilidad real para comercio argentino, monedas, liquidación, costos, suscripciones, API, verificación y requisitos fiscales; no elegir ni contratar hoy.
+- Hotmart: mantener enlace/entrega existente de recetario, integración de compras y biblioteca posterior.
+- Google Play: revisar clasificación de cada SKU antes de distribuir. La [política oficial](https://support.google.com/googleplay/android-developer/answer/9858738) exige generalmente su sistema para compras digitales dentro de apps Play y limita derivación a medios externos; tiene reglas y excepciones específicas según producto, programa y zona. Productos físicos y servicios físicos tienen reglas distintas. No presumir que asesoría online personalizada queda automáticamente exceptuada; revisar composición de servicio y contenido. Hasta revisión, app nativa solo muestra información del recetario sin enlace de compra; web puede consultar página comercial existente. No incorporar checkout nativo ni links a pasarelas digitales en la app Play sin revisión y habilitación explícita del canal.
+
+## Criterios antes de activación
+
+Pruebas con cuentas y dinero de prueba, fraude/tampering defensivo mediante inputs unitarios, conciliación, caída/latencia/reintentos, revocaciones, cancelaciones, reembolsos, duplicados y estados fuera de orden; revisión de seguridad/IAM, términos/cancelación, privacidad, impuestos/facturación y comisiones. No activar credenciales, webhooks de producción ni cobros reales sin autorización. Este documento no elige precios ni crea servicios, colecciones o cuentas nuevas.

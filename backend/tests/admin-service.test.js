@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { approveAdminEnrollment, rejectAdminEnrollment, listAdminEnrollments, saveAdminRankingReview, changeEditionStatus } from "../lib/admin-service.js";
+import { approveAdminEnrollment, rejectAdminEnrollment, listAdminEnrollments, saveAdminRankingReview, changeEditionStatus, getAdminInitialControl } from "../lib/admin-service.js";
 
 const env = { FIREBASE_WEB_API_KEY: "test", ADMIN_UID_ALLOWLIST: "admin-uid" };
 const adminIdentity = { ok: true, uid: "admin-uid", emailVerified: true };
@@ -40,6 +40,19 @@ test("edition status requires admin and commits status and audit atomically",asy
   assert.equal(batch,undefined);
   assert.deepEqual(await changeEditionStatus(env,"token",{status:"paused",reason:"Revisión operativa"},{dependencies}),{ok:true,editionStatus:"paused"});
   assert.equal(batch[0].path,"editions/ELESFIT_90");assert.deepEqual(batch[0].fields,{status:"paused"});assert.equal(batch[1].fields.action,"edition.status.changed");
+});
+
+test("sensitive initial control is returned only after verified admin access and audit",async()=>{
+  let batch;const accessEnv={...env,ELESFIT_ENVIRONMENT:"staging",BASELINE_SYNC_ENABLED:"true"};
+  const dependencies=deps({getPrivateDocument:async(_env,path)=>{
+    if(path==="usernames/test.user")return doc({uid:"uid-1"});
+    if(path==="enrollments/ELESFIT_90_uid-1")return doc({uid:"uid-1",editionId:"ELESFIT_90",status:"approved",groupId:"ene27"});
+    if(path.endsWith("/initial-control-v1"))return doc({name:"Synthetic",lugar:"gym",peso:"75",cin:"80",cad:"90",groupId:"ene27",shareConsent:true});
+    return doc({accountStatus:"active"});
+  },commitPrivateWrites:async(_env,writes)=>{batch=writes;return {committed:true}}});
+  assert.equal((await getAdminInitialControl(accessEnv,"token","test.user",{dependencies:{...dependencies,getFirebaseAdminClaim:async()=>false}})).status,403);
+  assert.equal((await getAdminInitialControl(accessEnv,"token","test.user",{dependencies:{...dependencies,commitPrivateWrites:async()=>({committed:false})}})).status,503);
+  const result=await getAdminInitialControl(accessEnv,"token","test.user",{dependencies});assert.equal(result.baseline.peso,"75");assert.equal(batch[0].fields.action,"initial-control.viewed");assert.equal(batch[0].fields.peso,undefined);
 });
 
 test("administrator API access requires the server-managed adminAccess registry", async () => {

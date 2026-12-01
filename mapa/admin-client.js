@@ -61,5 +61,8 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, 
     changeEditionStatus(status, reason) {
       return request("/admin/edition/status", "POST", {status,reason});
     },
+    getInitialControl(username){
+      return request(`/admin/initial-control?${new URLSearchParams({username})}`);
+    },
   });
 }

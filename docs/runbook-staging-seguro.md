@@ -139,6 +139,8 @@ Usar cuentas ficticias y documentar resultado, fecha, entorno y evidencia sin PI
 - Mantener ranking como no oficial; no usarlo para premios hasta completar controles antifraude y revisión del entrenador.
 
 ### Datos locales y privacidad
+- `BASELINE_SYNC_ENABLED=true` únicamente en Worker con `ELESFIT_ENVIRONMENT=staging`, después de configurar los servicios aislados. Sin ese flag, el formulario conserva modo local. Nunca usar datos reales de salud/fotos en pruebas. El documento existente en la jerarquía `editions/ELESFIT_90/participants/{uid}/progress/initial-control-v1` se escribe solo por el Worker, con autorización de prelanzamiento, consentimiento y precondición de versión. Permitir lectura posterior por cuenta autorizada, no modificar el control remoto una vez iniciada la competición. El panel admin consulta por username y registra acceso sin valores sensibles; probar negaciones y conflictos. El flag no habilita fotos.
+- Antes de producción: aprobar términos y política de privacidad, confirmar responsable, contacto, consentimiento, plazos de retención, borrado/rectificación y eliminación de cuenta, revisar datos sensibles, seguridad de copias y proveedor privado de fotos. `mapa/legal.html` es un borrador visible solo de desarrollo, no una política final.
 - Dos cuentas en el mismo dispositivo no comparten perfil ni progreso local.
 - Logout desmonta el mapa, cancela listeners y limpia estado sensible de memoria.
 - Cambiar de cuenta no recupera datos de la cuenta anterior.

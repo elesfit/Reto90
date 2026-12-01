@@ -100,6 +100,13 @@ test("participant enrollment self-read exposes only safe status fields", async (
   await assertFails(getDoc(enrollment));
 });
 
+test("initial control is never accessible via direct Firestore SDK",async()=>{
+  await seed();const path=`editions/${EDITION}/participants/user-1/progress/initial-control-v1`;
+  await testEnv.withSecurityRulesDisabled(async context=>{await setDoc(doc(context.firestore(),path),{peso:"75",shareConsent:true});await setDoc(doc(context.firestore(),"adminAccess/user-1"),{enabled:true});});
+  const owner=participantDb(),admin=testEnv.authenticatedContext("user-1",{email_verified:true,admin:true}).firestore();
+  for(const db of [owner,admin,participantDb("user-2")]){await assertFails(getDoc(doc(db,path)));await assertFails(setDoc(doc(db,path),{peso:"80"}));}
+});
+
 test("private account data is never readable from client SDK", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), "privateAccounts/user-1"), { email: "private@example.test" });

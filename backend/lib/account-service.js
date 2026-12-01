@@ -205,3 +205,12 @@ export async function authorizeParticipantEdition(env, idToken, editionId, { wri
   const allowed = write ? result.challenge.state === "read-write" : ["read-write", "read-only"].includes(result.challenge.state);
   return allowed ? { ok: true, uid: result.uid, groupId: result.challenge.groupId } : { ok: false, status: 403 };
 }
+
+// Baseline is a separate permission, never a grant to use the competition.
+export async function authorizeInitialControl(env,idToken,{write=false,dependencies=defaultDependencies}={}) {
+  const result=await readPlatformContext(env,idToken,CHALLENGE_ID,dependencies);
+  if(!result.ok)return result;
+  const allowed=write?result.challenge.state==="prelaunch":["prelaunch","read-write","read-only"].includes(result.challenge.state);
+  if(!allowed||!/^[A-Za-z0-9_-]{1,128}$/.test(result.uid))return {ok:false,status:403};
+  return {ok:true,uid:result.uid,groupId:result.challenge.groupId};
+}

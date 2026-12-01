@@ -2,6 +2,7 @@ import { verifyFirebaseIdToken, getFirebaseAdminClaim } from "./firebase-auth-re
 import { normalizeUsername } from "./account-policy.js";
 import { calculateRankingScore, validateProgressInput, calculateProgressWindow } from "./ranking-policy.js";
 import { getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
+import { initialControlPath, publicBaseline, initialControlEnabled } from "./initial-control-service.js";
 import {
   ALLOWED_GROUP_IDS, isAllowlistedAdministratorUid, isAuthorizedAdministrator,
   planEnrollmentApproval, planEnrollmentRejection, planAccountStatusChange,
@@ -204,6 +205,22 @@ export async function changeEditionStatus(env,idToken,input,{dependencies=defaul
     {mode:"create",path:`adminAudit/${crypto.randomUUID()}`,fields:dependencies.firestoreFields({actorUid,action:"edition.status.changed",editionId:EDITION_ID,fromStatus:prior.status,toStatus:next,reason,createdAt:now})},
   ]);
   return result.committed?{ok:true,editionStatus:next}:{ok:false,status:409};
+}
+
+// Sensitive control is accessible only to the existing verified administrator.
+// Resolve the participant by username; neither a UID nor arbitrary path is accepted.
+export async function getAdminInitialControl(env,idToken,usernameInput,{dependencies=defaults}={}){
+  const actor=await requireAdmin(env,idToken,dependencies);if(!actor)return {ok:false,status:403};
+  if(!initialControlEnabled(env))return {ok:false,status:503};
+  const username=normalizeUsername(usernameInput);
+  const index=fieldsOf(await dependencies.getPrivateDocument(env,`usernames/${username}`));
+  if(typeof index.uid!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(index.uid))return {ok:false,status:404};
+  const enrollment=fieldsOf(await dependencies.getPrivateDocument(env,`enrollments/${EDITION_ID}_${index.uid}`));
+  if(enrollment.uid!==index.uid||enrollment.editionId!==EDITION_ID||enrollment.status!=="approved"||!ALLOWED_GROUP_IDS.includes(enrollment.groupId))return {ok:false,status:404};
+  const baseline=publicBaseline(await dependencies.getPrivateDocument(env,initialControlPath(index.uid)),enrollment.groupId);
+  const logged=await dependencies.commitPrivateWrites(env,[{mode:"create",path:`adminAudit/${crypto.randomUUID()}`,fields:dependencies.firestoreFields({actorUid:actor,action:"initial-control.viewed",targetUid:index.uid,editionId:EDITION_ID,createdAt:dependencies.now()})}]);
+  if(!logged.committed)return {ok:false,status:503};
+  return {ok:true,username,baseline:baseline.baseline};
 }
 
 /**

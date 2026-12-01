@@ -1,8 +1,9 @@
 import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess } from "./lib/account-service.js";
 import { setRankingConsent, getRankingConsent, updateRankingProgress, getRankingLeaderboard } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
-import { listAdminEnrollments, approveAdminEnrollment, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, saveAdminRankingReview, changeEditionStatus } from "./lib/admin-service.js";
+import { listAdminEnrollments, approveAdminEnrollment, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, saveAdminRankingReview, changeEditionStatus, getAdminInitialControl } from "./lib/admin-service.js";
 import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOrigin } from "./lib/http-boundary.js";
+import { getInitialControl, saveInitialControl } from "./lib/initial-control-service.js";
 
 const EDITION_ID = "ELESFIT_90";
 const USERNAME_RE = /^[a-z0-9._-]{3,24}$/;
@@ -44,6 +45,24 @@ export async function handleApiRequest(request, env) {
 
   const requestUrl = new URL(request.url);
   const path = requestUrl.pathname;
+
+  if(path==="/v1/reto90/initial-control"&&["GET","POST"].includes(request.method)){
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","initial-control",request);}catch{return rateLimitUnavailable(origin);}
+    if(!allowed)return rateLimited(origin);
+    let body;
+    if(request.method==="POST"){try{body=await readJsonBody(request);}catch{return genericFailure(origin,400);}}
+    try{const result=request.method==="GET"?await getInitialControl(env,token):await saveInitialControl(env,token,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}
+    catch{return genericFailure(origin,request.method==="GET"?503:400);}
+  }
+  if(path==="/admin/initial-control"&&request.method==="GET"){
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","admin-initial-control",request);}catch{return rateLimitUnavailable(origin);}
+    if(!allowed)return rateLimited(origin);
+    const username=requestUrl.searchParams.get("username")||"";
+    if(!USERNAME_RE.test(username.toLowerCase()))return genericFailure(origin,400);
+    try{const result=await getAdminInitialControl(env,token,username);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
+  }
 
   if (request.method === "GET" && path === "/v1/platform/access") {
     const token = readBearerToken(request);

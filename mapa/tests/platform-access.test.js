@@ -21,4 +21,5 @@ test("baseline keeps profile/measurements in existing account namespace and no a
   assert.deepEqual(result.w,{}); assert.deepEqual(result.c[1],{peso:"75",cin:"80",cad:"95"});
   assert.equal(result.workouts,undefined);assert.equal(result.steps,undefined);
   assert.throws(()=>mergeBaseline(null,{name:"Atleta",lugar:"gym",peso:"-1"},"ene27"));
+  assert.deepEqual(mergeBaseline(result,{name:"Atleta",lugar:"gym",peso:"",cin:"80",cad:"95"},"ene27").c[1],{cin:"80",cad:"95"});
 });

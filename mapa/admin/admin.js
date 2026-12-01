@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import {
-  getAuth, setPersistence, browserLocalPersistence, signInWithCustomToken, signOut,
+  getAuth, setPersistence, browserLocalPersistence, signInWithCustomToken, signOut, onIdTokenChanged,
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { firebaseConfig, apiBase } from "../firebase-config.js";
 import { createAuthClient } from "../auth-client.js";
@@ -15,6 +15,8 @@ let nextPageToken = "";
 let loading = false;
 let auditPageToken = "";
 let auditLoading = false;
+let privateControlTimer,privateControlGeneration=0;
+function clearPrivateControl(){++privateControlGeneration;clearTimeout(privateControlTimer);$("#initial-control-result").textContent="";$("#initial-username").value="";}
 
 function status(message, kind = "") {
   const node = $("#panel-status");
@@ -226,8 +228,17 @@ $("#edition-status-form").addEventListener("submit",async event=>{
   try{const result=await admin.changeEditionStatus($("#edition-status-select").value,$("#edition-reason").value.trim());message.textContent="Estado guardado: "+result.editionStatus;$("#edition-reason").value="";await loadAudit(true);}
   catch(error){message.textContent=error.message;}finally{button.disabled=false;}
 });
-$("#logout").addEventListener("click", async () => { await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
+$("#initial-control-form").addEventListener("submit",async event=>{
+  event.preventDefault();const button=event.currentTarget.querySelector("button"),node=$("#initial-control-result"),uid=auth.currentUser?.uid,ticket=++privateControlGeneration;
+  button.disabled=true;node.textContent="Consultando datos privados…";
+  try{const result=await admin.getInitialControl($("#initial-username").value.trim());if(!uid||auth.currentUser?.uid!==uid||ticket!==privateControlGeneration||document.visibilityState!=="visible")return;const b=result.baseline;node.textContent=b?`${b.name} · ${b.lugar==="gym"?"Gimnasio":"Casa"} · Peso: ${b.peso||"—"} kg · Cintura: ${b.cin||"—"} cm · Cadera: ${b.cad||"—"} cm`:"No hay control inicial compartido.";clearTimeout(privateControlTimer);privateControlTimer=setTimeout(clearPrivateControl,60000);}
+  catch(error){if(auth.currentUser?.uid===uid&&ticket===privateControlGeneration)node.textContent=error.message;}finally{button.disabled=false;}
+});
+$("#logout").addEventListener("click", async () => { clearPrivateControl();await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
 try {
   await setPersistence(auth, browserLocalPersistence);
+  let observedUid=auth.currentUser?.uid||null;
+  onIdTokenChanged(auth,user=>{clearPrivateControl();const next=user?.uid||null;if(observedUid!==next){$("#dashboard").hidden=$("#account-tools").hidden=$("#audit-panel").hidden=$("#ranking-review").hidden=true;location.reload();}observedUid=next;});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")clearPrivateControl();});
   if (auth.currentUser) await showDashboard();
 } catch { loginStatus("No se pudo inicializar la sesión segura.", "error"); }

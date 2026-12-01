@@ -9,16 +9,17 @@ export function baselineKeys(projectId, uid, editionId) {
 export function mergeBaseline(previous, data, groupId) {
   const name = String(data.name || "").trim();
   if (!name || name.length > 80 || !["gym", "casa"].includes(data.lugar) || !["ene27", "abr27"].includes(groupId)) throw new Error("Completá tus datos");
-  const measures = {};
+  const measures = { ...previous?.c?.[1] };
   for (const key of ["peso", "cin", "cad"]) {
     const raw = String(data[key] ?? "").trim();
-    if (!raw) continue;
+    if (!Object.hasOwn(data,key))continue;
+    if (!raw) { delete measures[key]; continue; }
     const n = Number(raw);
     if (!Number.isFinite(n) || n <= 0 || n > 500) throw new Error("Revisá tus medidas");
     measures[key] = String(n);
   }
   const state = previous && typeof previous === "object" && !Array.isArray(previous) ? previous : { v:1, w:{}, L:{}, shop:{}, bk:0 };
-  return { ...state, name, lugar:data.lugar, grupo:groupId, c:{ ...state.c, 1:{ ...state.c?.[1], ...measures } } };
+  return { ...state, name, lugar:data.lugar, grupo:groupId, c:{ ...state.c, 1:measures } };
 }
 
 async function savePhoto(dbName, pose, file) {
@@ -37,13 +38,36 @@ async function savePhoto(dbName, pose, file) {
   try { await new Promise((resolve,reject)=>{const tx=db.transaction("f","readwrite"); tx.objectStore("f").put(blob,`c1-${pose}`); tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error); tx.onabort=()=>reject(tx.error);}); } finally { db.close(); }
 }
 
-export function mountPrelaunch(root, { projectId, uid, access, isCurrent, onRefresh, onBack }) {
+export function mountPrelaunch(root, { projectId, uid, access, client, isCurrent, onRefresh, onBack }) {
   if (access.reto.state !== "prelaunch" || !isCurrent()) throw new Error("Prelanzamiento no autorizado");
   const { key, photos } = baselineKeys(projectId,uid,access.reto.editionId);
   const read = () => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
   const initial = read() || {};
   root.innerHTML = `<section class="auth-card platform-card"><div class="auth-brand">ELESFIT · RETO 90</div><h1>Prepará tu comienzo.</h1><p>Tu inscripción está aprobada. Entrenamientos y ranking se habilitan al inicio de tu grupo.</p><div class="platform-countdown" aria-label="Tiempo restante"></div><form id="baseline-form"><div class="auth-field"><label for="baseline-name">Nombre</label><input id="baseline-name" name="name" maxlength="80" required></div><div class="auth-field"><label for="baseline-place">Dónde entrenás</label><select id="baseline-place" name="lugar"><option value="gym">Gimnasio</option><option value="casa">Casa</option></select></div>${[["peso","Peso (kg)"],["cin","Cintura (cm)"],["cad","Cadera (cm)"]].map(([id,label])=>`<div class="auth-field"><label for="baseline-${id}">${label}</label><input id="baseline-${id}" name="${id}" type="number" min="0.1" max="500" step="0.1" inputmode="decimal"></div>`).join("")}<button class="auth-primary">Guardar datos iniciales</button></form><h2>Fotos iniciales</h2><p>Guardalas en este dispositivo para el control inicial. Todavía no se envían al entrenador.</p>${[["fr","Frente"],["pe","Perfil"],["es","Espalda"]].map(([id,label])=>`<div class="auth-field"><label for="baseline-photo-${id}">${label}</label><input id="baseline-photo-${id}" data-pose="${id}" type="file" accept="image/jpeg,image/png,image/webp"></div>`).join("")}<h2>Contador de pasos</h2><p>Configurá el permiso del sensor. El conteo para el reto empieza cuando se habilita tu grupo, no ahora.</p><button class="auth-primary" id="prepare-steps">Configurar permisos</button><h2>Antes de empezar</h2><p>Elegí dónde entrenar, registrá tus datos y fotos iniciales. El día de inicio tendrás el mapa, las rutinas y el seguimiento.</p><p id="baseline-status" role="status"></p><div class="auth-links"><button id="platform-back">Volver a servicios</button><button id="platform-refresh">Actualizar acceso</button></div></section>`;
   const form=root.querySelector("#baseline-form"), status=root.querySelector("#baseline-status");
+  form.insertAdjacentHTML("afterend",`<section class="remote-baseline" id="remote-baseline" hidden><h2>Guardar para revisión privada</h2><p>Si lo autorizás, ELESFIT guardará tus datos iniciales vinculados a tu cuenta para el seguimiento. No se publican en el ranking.</p><label><input id="share-baseline-consent" type="checkbox">Autorizo el guardado privado de mis datos iniciales.</label><button class="auth-primary" id="share-baseline" type="button">Guardar en mi cuenta</button><button class="auth-primary" id="restore-baseline" type="button">Recuperar datos de mi cuenta</button><p id="remote-status" role="status"></p></section>`);
+  status.insertAdjacentHTML("beforebegin",'<p><a class="auth-primary" id="prelaunch-contact" href="https://wa.me/5491169128457" target="_blank" rel="noopener noreferrer">Consultar con tu entrenador</a></p>');
+  let revision=null, remoteEnabled=false, remoteReady=false, working=false;
+  const remoteSection=root.querySelector("#remote-baseline"), remoteStatus=root.querySelector("#remote-status");
+  const readRemote=async(restore=false)=>{
+    if(!isCurrent()||working)return;working=true;
+    try{const result=await client.getInitialControl();if(!isCurrent())return;remoteEnabled=result.enabled===true;revision=result.revision??null;remoteReady=!result.baseline||restore;remoteSection.hidden=!remoteEnabled;
+      if(result.baseline&&!restore)remoteStatus.textContent="Ya hay datos en tu cuenta. Recuperalos antes de modificar la versión guardada.";
+      if(restore&&result.baseline){const saved=mergeBaseline(read(),result.baseline,access.reto.groupId);localStorage.setItem(key,JSON.stringify(saved));form.elements.name.value=saved.name;form.elements.lugar.value=saved.lugar;for(const k of ["peso","cin","cad"])form.elements[k].value=saved.c?.[1]?.[k]||"";remoteStatus.textContent="Datos recuperados de tu cuenta.";}
+      else if(restore)remoteStatus.textContent="Todavía no hay datos guardados en tu cuenta.";
+    }catch{if(isCurrent()&&restore)remoteStatus.textContent="No se pudo recuperar el contenido. Intentá nuevamente.";}finally{working=false;}
+  };
+  root.querySelector("#restore-baseline").onclick=()=>void readRemote(true);
+  root.querySelector("#share-baseline").onclick=async()=>{
+    if(!isCurrent()||!remoteEnabled||working)return;
+    if(!remoteReady){remoteStatus.textContent="Recuperá primero la versión de tu cuenta.";return;}
+    if(!root.querySelector("#share-baseline-consent").checked){remoteStatus.textContent="Necesitamos tu autorización para guardar estos datos en tu cuenta.";return;}
+    if(!form.reportValidity())return;
+    working=true;try{const data=Object.fromEntries(new FormData(form));const state=mergeBaseline(read(),data,access.reto.groupId);localStorage.setItem(key,JSON.stringify(state));
+      const result=await client.saveInitialControl({...data,revision,shareConsent:true});if(!isCurrent())return;revision=result.revision;remoteStatus.textContent="Datos iniciales guardados en tu cuenta.";
+    }catch(error){if(error.status===409)remoteReady=false;if(isCurrent())remoteStatus.textContent=error.status===409?"Hay una versión más reciente. Recuperala antes de volver a guardar.":"No pudimos confirmar el guardado en tu cuenta. Los datos locales se conservan.";}finally{working=false;}
+  };
+  if(client?.getInitialControl)void readRemote();
   form.elements.name.value=initial.name||""; form.elements.lugar.value=initial.lugar||"gym";
   for(const id of ["peso","cin","cad"]) form.elements[id].value=initial.c?.[1]?.[id]||"";
   form.onsubmit=event=>{event.preventDefault(); if(!isCurrent())return; try{localStorage.setItem(key,JSON.stringify(mergeBaseline(read(),Object.fromEntries(new FormData(form)),access.reto.groupId))); status.textContent="Datos guardados en este dispositivo.";}catch(error){status.textContent=error.message;}};

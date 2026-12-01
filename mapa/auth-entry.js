@@ -6,7 +6,7 @@ import {
 import { firebaseConfig, apiBase } from "./firebase-config.js";
 import { createAuthClient } from "./auth-client.js";
 import { validatePlatformAccess } from "./platform-access.js";
-import { mountPrelaunch } from "./prelaunch.js";
+import { mountPrelaunch, baselineKeys, mergeBaseline } from "./prelaunch.js";
 
 const root = document.getElementById("access-root");
 const app = initializeApp(firebaseConfig);
@@ -21,7 +21,7 @@ let refreshing = false;
 
 function shell(content) {
   root.hidden = false;
-  root.innerHTML = `<section class="auth-card"><div class="auth-brand"><img src="../assets/logo-elesfit.png" alt="ELESFIT"> ELESFIT · ACCESO</div>${content}<div class="auth-note">TU CUENTA · TUS SERVICIOS</div></section>`;
+  root.innerHTML = `<section class="auth-card"><div class="auth-brand"><img src="../assets/logo-elesfit.png" alt="ELESFIT"> ELESFIT · ACCESO</div>${content}<div class="auth-legal"><a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> · <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Privacidad</a></div><div class="auth-note">TU CUENTA · TUS SERVICIOS</div></section>`;
 }
 function renderForm(mode = "login", message = "") {
   formMode = mode;
@@ -96,8 +96,9 @@ function renderDashboard(){
   const state=platformAccess.reto.state;
   const labels={pending:"Inscripción pendiente de aprobación",blocked:"Acceso no habilitado",prelaunch:"Prepará tu inicio", "read-write":"Reto activo", "read-only":"Consultar historial"};
   const allowed=["prelaunch","read-write","read-only"].includes(state);
-  shell(`<h1>Tu ELESFIT.</h1><p>Elegí tu servicio y seguí avanzando.</p><div class="platform-grid"><button class="platform-module" id="open-reto" ${allowed?"":"disabled"}><img src="../assets/v/trofeo.webp" alt=""><span><small>RETO · 90 DÍAS</small><b>Reto ELESFIT 90</b><em>${labels[state]}</em></span></button><button class="platform-module platform-disabled" disabled><img src="../assets/v/medidas.webp" alt=""><span><small>ENTRENAMIENTO PERSONAL</small><b>Asesorías Personalizadas</b><em>EN DESARROLLO</em></span></button></div><div class="auth-links"><button id="platform-refresh">Actualizar acceso</button><button id="auth-logout">Cerrar sesión</button></div>`);
+  shell(`<h1>Tu ELESFIT.</h1><p>Elegí tu servicio y seguí avanzando.</p><div class="platform-grid"><button class="platform-module" id="open-reto" ${allowed?"":"disabled"}><img src="../assets/v/trofeo.webp" alt=""><span><small>RETO · 90 DÍAS</small><b>Reto ELESFIT 90</b><em>${labels[state]}</em></span></button><button class="platform-module platform-disabled" disabled><img src="../assets/v/medidas.webp" alt=""><span><small>ENTRENAMIENTO PERSONAL</small><b>Asesorías Personalizadas</b><em>EN DESARROLLO</em></span></button><button class="platform-module" id="open-recetario"><img src="../assets/v/libro-recetas.webp" alt=""><span><small>80 RECETAS</small><b>Recetario ELESFIT</b><em>Conocé el producto</em></span></button><button class="platform-module platform-disabled" disabled><span class="platform-symbol" aria-hidden="true">+</span><span><small>PRODUCTOS ELESFIT</small><b>Tienda ELESFIT</b><em>EN DESARROLLO</em></span></button></div><div class="auth-links"><button id="platform-refresh">Actualizar acceso</button><button id="auth-logout">Cerrar sesión</button></div>`);
   root.querySelector("#open-reto").onclick=()=>void openReto();
+  root.querySelector("#open-recetario").onclick=()=>{screen="recetario";shell('<h1>Recetario ELESFIT.</h1><img class="product-cover" src="../assets/v/libro-recetas.webp" alt="Recetario ELESFIT"><p>80 recetas para comer rico y organizar tu semana. El producto digital y su entrega se mantienen en Hotmart.</p><p>En esta versión de la app no se realizan compras ni se entrega contenido adquirido.</p><div class="auth-links"><button id="platform-back">Volver a servicios</button></div>');root.querySelector("#platform-back").onclick=renderDashboard;};
   root.querySelector("#platform-refresh").onclick=()=>void refreshPlatform(true);
 }
 async function openReto(){
@@ -106,10 +107,17 @@ async function openReto(){
   const ctx=platformAccess,uid=platformUid,ticket=generation;
   if(!ctx||auth.currentUser?.uid!==uid)return;
   if(ctx.reto.state==="prelaunch"){
-    screen="prelaunch";prelaunchCleanup=mountPrelaunch(root,{projectId:firebaseConfig.projectId,uid,access:ctx,isCurrent:()=>generation===ticket&&auth.currentUser?.uid===uid&&screen==="prelaunch"&&platformAccess?.reto.state==="prelaunch",onRefresh:()=>void refreshPlatform(true),onBack:renderDashboard});return;
+    screen="prelaunch";prelaunchCleanup=mountPrelaunch(root,{projectId:firebaseConfig.projectId,uid,access:ctx,client,isCurrent:()=>generation===ticket&&auth.currentUser?.uid===uid&&screen==="prelaunch"&&platformAccess?.reto.state==="prelaunch",onRefresh:()=>void refreshPlatform(true),onBack:renderDashboard});return;
   }
   if(!["read-write","read-only"].includes(ctx.reto.state)||mountedUid)return;
   try{
+    // A new device can recover an explicitly shared initial control. Never
+    // replace any existing local controls, workouts or history automatically.
+    try{
+      const {key}=baselineKeys(firebaseConfig.projectId,uid,ctx.reto.editionId);
+      const local=JSON.parse(localStorage.getItem(key)||"null");
+      if(!local){const result=await client.getInitialControl();if(result.enabled&&result.baseline&&generation===ticket&&auth.currentUser?.uid===uid&&platformAccess===ctx)localStorage.setItem(key,JSON.stringify(mergeBaseline(null,result.baseline,ctx.reto.groupId)));}
+    }catch{/* A sync failure cannot overwrite local training data. */}
     const module=await import("./legacy-app.js");
     if(generation!==ticket||auth.currentUser?.uid!==uid||platformAccess!==ctx)return;
     legacyCleanup=module.mountLegacyApp({uid,authorization:{authorized:true,editionId:ctx.reto.editionId,groupId:ctx.reto.groupId,access:ctx.reto.state,serverNow:ctx.serverNow},getServerNow:()=>{const latest=platformAccess||ctx;return latest.serverNow+Math.max(0,performance.now()-latest.receivedAt);},authClient:client,firebaseProjectId:firebaseConfig.projectId});
@@ -126,7 +134,7 @@ async function refreshPlatform(forceRender=false){
     const changed=prior?.state!==result.reto.state||prior?.groupId!==result.reto.groupId||prior?.startAt!==result.reto.startAt||prior?.endAt!==result.reto.endAt;
     platformAccess=result;platformUid=uid;
     if(mountedUid&&changed){document.body.classList.remove("authorized");await cleanupMountedApp();location.reload();return;}
-    if(!mountedUid&&(screen!=="prelaunch"||changed||forceRender))renderDashboard();
+    if(!mountedUid&&(!["prelaunch","recetario"].includes(screen)||changed||forceRender))renderDashboard();
   }catch{
     if(ticket!==generation)return;platformAccess=null;stopPrelaunch();screen="blocked";document.body.classList.remove("authorized");
     if(mountedUid){await cleanupMountedApp();location.reload();return;}
