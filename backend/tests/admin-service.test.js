@@ -10,11 +10,15 @@ const doc = (fields, updateTime = "2026-11-30T12:00:00.000000Z") => ({
   ])),
 });
 function deps(overrides = {}) {
+  const customGet = overrides.getPrivateDocument;
+  const adminAccessDocument = overrides.adminAccessDocument || doc({ enabled: true });
+  const { adminAccessDocument: _adminAccessDocument, ...rest } = overrides;
   return {
     verifyFirebaseIdToken: async () => adminIdentity,
     getFirebaseAdminClaim: async () => true,
     getPrivateDocument: async (_env, path) => {
-      if (path === "adminAccess/admin-uid") return doc({ enabled: true });
+      if (path === "adminAccess/admin-uid") return adminAccessDocument;
+      if (customGet) return customGet(_env, path);
       if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "pending" });
       return doc({ accountStatus: "active", usernameLower: "test.user" });
     },
@@ -22,17 +26,14 @@ function deps(overrides = {}) {
     commitPrivateWrites: async () => ({ committed: true }),
     firestoreFields: (fields) => fields,
     now: () => new Date("2027-01-15T03:00:00.000Z"),
-    ...overrides,
+    ...rest,
   };
 }
 
 test("administrator API access requires the server-managed adminAccess registry", async () => {
   let commits = 0;
   const disabled = deps({
-    getPrivateDocument: async (_env, path) => {
-      if (path === "adminAccess/admin-uid") return doc({ enabled: false });
-      return doc({ accountStatus: "active", usernameLower: "test.user" });
-    },
+    adminAccessDocument: doc({ enabled: false }),
     commitPrivateWrites: async () => { commits++; return { committed: true }; },
   });
   assert.deepEqual(await listAdminEnrollments(env, "id-token", { dependencies: disabled }), { ok: false, status: 403 });
