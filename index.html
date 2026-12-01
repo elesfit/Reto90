@@ -566,6 +566,20 @@ html,body{overflow-x:clip}
 /* Final targeted alignment and contrast audit */
 html[data-theme="light"] .pd.top .pdi{mix-blend-mode:lighten}html[data-theme="light"] .pd.top h3{color:#fff}html[data-theme="light"] .pd.top p{color:#ddd}html[data-theme="light"] .plan.hot .who,html[data-theme="light"] .plan.hot .cuo{color:#fff}#premios .chips{max-width:100%;flex-wrap:wrap}
 .quota-note{font-size:13px;font-weight:600;color:var(--fg);border-left:3px solid #E6454D;padding-left:10px;margin:10px 0;line-height:1.45}
+
+.inc .wrap{align-items:center}
+.inc .phone{width:min(280px,100%);aspect-ratio:9/17.5;transform:rotate(-2deg);border-width:7px;border-radius:32px}
+.inc .phone:before{top:6px;width:48px;height:9px}
+.inc .scr.app-preview{padding:22px 12px 10px;gap:8px;background:#121212;color:#fff;overflow:hidden}
+.app-brand{font-family:Oswald;font-size:17px;font-weight:700;line-height:1}.app-brand span,.app-kicker,.app-nav b{color:#E6454D}
+.app-kicker,.app-label{font-size:9px;font-weight:600;letter-spacing:.08em;color:#E6454D}
+.app-title{font-family:Oswald;font-size:23px;line-height:1.05;text-transform:uppercase}
+.app-session{background:linear-gradient(120deg,#A13036,#341719);border-radius:10px;padding:12px;display:grid;gap:3px}
+.app-session small,.app-session span,.app-ex small{font-size:9px;color:#ddd}.app-session strong{font-family:Oswald;font-size:19px}
+.app-ex{display:flex;align-items:center;gap:8px;background:#202020;border-radius:8px;padding:9px 7px}.app-ex i{font-family:Teko;font-style:normal;color:#E6454D;font-size:20px}.app-ex div{flex:1;min-width:0;display:grid;gap:2px}.app-ex b{font-size:11px}.app-ex span{color:#E6454D}
+.app-start{margin-top:auto;background:#E6454D;color:#fff;border-radius:8px;padding:10px 4px;text-align:center;font-size:11px;font-weight:700}.app-nav{display:flex;justify-content:space-around;font-size:9px;color:#aaa;padding:4px 0}
+.inc .phone-cap{margin-top:12px}
+@media(max-width:600px){.inc .phone{width:min(250px,85vw)}.inc .wrap{gap:26px}}
 </style>
 <script>try{var t=localStorage.getItem("elesfit-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
@@ -688,9 +702,19 @@ html[data-theme="light"] .pd.top .pdi{mix-blend-mode:lighten}html[data-theme="li
   <div class="wrap">
     <div class="rv">
       <div class="phone">
-        <div class="scr pdf"><img src="assets/programa-pdf.webp" alt="Página del programa del Reto ELESFIT 90: fase 1, rutina A, con versión de gimnasio y de casa" width="642" height="909" loading="lazy"><img src="assets/programa-pdf-2.webp" alt="" width="642" height="909" loading="lazy" style="margin-top:6px"></div>
+        <div class="scr app-preview" aria-label="Vista conceptual de la app ELESFIT">
+<div class="app-brand">ELESFIT <span>90</span></div>
+<div class="app-kicker">FASE 01 · SEMANA 01</div><div class="app-title">Tu entrenamiento</div>
+<div class="app-session"><small>RUTINA A</small><strong>Cuerpo completo</strong><span>45–60 min · Gimnasio / Casa</span></div>
+<div class="app-label">EJERCICIOS</div>
+<div class="app-ex"><i>01</i><div><b>Sentadilla</b><small>Series y repeticiones</small></div><span>▷</span></div>
+<div class="app-ex"><i>02</i><div><b>Press de pecho</b><small>Video de técnica</small></div><span>▷</span></div>
+<div class="app-ex"><i>03</i><div><b>Remo</b><small>Registro de entrenamiento</small></div><span>▷</span></div>
+<div class="app-start">Iniciar entrenamiento</div>
+<div class="app-nav"><span>Inicio</span><b>Entrenar</b><span>Progreso</span></div>
+</div>
       </div>
-      <p class="phone-cap">Así se ve tu programa: un PDF para leer desde el celular</p>
+      <p class="phone-cap">Tu entrenamiento en la app ELESFIT · Vista conceptual en desarrollo</p>
     </div>
     <div>
       <div class="rv"><span class="eyebrow">Qué incluye</span><h2>Todo lo que necesitás <em>en un solo lugar</em></h2></div>
@@ -699,7 +723,7 @@ html[data-theme="light"] .pd.top .pdi{mix-blend-mode:lighten}html[data-theme="li
         <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4Z"/></svg></i><div><b>Videos de técnica</b><span>Cada ejercicio explicado en video para que lo hagas bien desde el primer día.</span></div></div>
         <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg></i><div><b>Guía de alimentación</b><span>Por hábitos, sin dietas: el plato ELESFIT, recetas simples y lista de compras.</span></div></div>
         <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a9 9 0 0 1-9 9 10 10 0 0 1-4-.9L3 21l1.4-5A9 9 0 1 1 21 11.5Z"/><path d="M8 12h8"/></svg></i><div><b>Comunidad privada</b><span>Un grupo de WhatsApp solo para participantes del reto.</span></div></div>
-        <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15M15 6v15"/></svg></i><div><b>Tu mapa del reto</b><span>Una app web en tu celular para tildar cada entrenamiento y ver tu progreso.</span></div></div>
+        <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15M15 6v15"/></svg></i><div><b>Tu mapa del reto</b><span>Tu espacio digital para registrar entrenamientos y seguir tu progreso.</span></div></div>
         <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 15h2M14 15h2"/></svg></i><div><b>Check-in semanal</b><span>2 minutos cada domingo para que no te pierdas en el camino.</span></div></div>
         <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7v4M11 7v3M15 7v4M19 7v3"/></svg></i><div><b>4 controles de progreso</b><span>Días 1, 30, 60 y 90: fotos, medidas y pruebas de fuerza.</span></div></div>
         <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17h.01"/></svg></i><div><b>Vivos de preguntas</b><span>Encuentros en vivo con Leandro para resolver tus dudas.</span></div></div>
