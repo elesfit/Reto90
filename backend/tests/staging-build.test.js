@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile, cp } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { buildStaging, resolveStagingConfig } from "../../scripts/build-staging.mjs";
@@ -68,4 +68,13 @@ test("staging build rejects unrelated or unmarked output directories without del
 
 test("staging config rejects missing variables rather than falling back to production", () => {
   assert.throws(() => resolveStagingConfig({}), /Missing staging configuration/);
+});
+
+test("test calendar changes generated map and admin labels only; source commercial dates are intact",async()=>{
+  const rootDir=await mkdtemp(path.join(os.tmpdir(),"elesfit-stage-calendar-"));try{
+    await mkdir(path.join(rootDir,"mapa","admin"),{recursive:true});await mkdir(path.join(rootDir,"assets"));
+    for(const f of ["mapa/legacy-app.js","mapa/admin/admin.js","mapa/sw.js","mapa/firebase-config.js"])await cp(new URL(`../../${f}`,import.meta.url),path.join(rootDir,f));
+    const result=await buildStaging({rootDir,env:{...validEnv,ELESFIT_ENVIRONMENT:"staging",ELESFIT_STAGING_TEST_START_1:"2026-11-30",ELESFIT_STAGING_TEST_START_2:"2027-03-01"}});
+    assert.match(await readFile(path.join(result.output,"mapa","legacy-app.js"),"utf8"),/PRUEBAS · 2026-11-30/);assert.match(await readFile(path.join(result.output,"mapa","admin","admin.js"),"utf8"),/PRUEBAS · 2027-03-01/);assert.match(await readFile(path.join(rootDir,"mapa","legacy-app.js"),"utf8"),/2027-02-01/);assert.equal(JSON.parse(await readFile(path.join(result.output,"STAGING-ONLY.json"),"utf8")).testCalendar.ene27.start,"2026-11-30T03:00:00.000Z");
+  }finally{await rm(rootDir,{recursive:true,force:true});}
 });

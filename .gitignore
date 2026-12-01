@@ -2,3 +2,4 @@
 /dist-staging/
 /.dist-staging-build-*/
 /.dist-staging-previous-*/
+/.worker-staging-build-*/

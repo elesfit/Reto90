@@ -18,6 +18,14 @@ Si no se puede garantizar el aislamiento anterior, detenerse: no convertir produ
 
 ## 1. Preparar Cloudflare Worker de staging
 
+### Paquetes locales reproducibles (no despliegue)
+
+Con las variables públicas de Firebase staging y el manifiesto de seis namespaces, `node scripts/build-worker-staging.mjs` genera un directorio nuevo `.worker-staging-build-*` ignorado por Git. Incluye módulos, reglas, `firebase.json`, `wrangler.json` para el Worker independiente `elesfit-90-api-staging` con seis bindings, sin rutas/DNS ni `workers.dev`, y `STAGING-ONLY.json` (proyecto, host y escenario). No incluye secretos ni activa pagos, fotos o respaldo. El Worker generado rechaza cualquier host que no sea `api-staging.elesfit.com.ar`, proyecto/API key distintos o entorno diferente de staging. No aplicar reglas al proyecto productivo. Revisar el paquete y las consolas; el manifiesto local no prueba que los namespaces estén aislados en la cuenta real. El archivo `wrangler.json` usa la [configuración oficial de rate limiting](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/). La ruta personalizada debe verificarse y configurarse solo en el Worker staging autorizado.
+
+### Simulación de una edición activa antes de febrero
+
+La hora real de servidor seguirá gobernando el acceso. Opcionalmente configurar **ambas** `ELESFIT_STAGING_TEST_START_1` y `ELESFIT_STAGING_TEST_START_2` (YYYY-MM-DD, lunes separados al menos 90 días), junto con `ELESFIT_ENVIRONMENT=staging`. Por ejemplo para una prueba el 1/12/2026: 2026-11-30 y 2027-03-01. Con exactamente las mismas variables generar Worker y web (`node scripts/build-staging.mjs`), revisar `STAGING-ONLY.json`, configurar el documento `editions/ELESFIT_90` de staging con inicio primera cohorte 03:00 UTC y final exclusivo segunda cohorte más 90 días 03:00 UTC. El generador cambia únicamente las copias de política, reglas, etiquetas de mapa y admin; deja el repositorio, landing comercial y calendario productivo intactos. Cada escenario debe usar datos ficticios aislados y no mezclarse con otro calendario en la misma base sin revisión y recuperación. Sin las dos variables conserva febrero/mayo. No introducir un reloj falso del dispositivo. No desplegar estas copias en producción, ni usar el APK de prueba para tocar datos reales.
+
 En Cloudflare Dashboard:
 1. Abrir Workers & Pages y crear un Worker nuevo con nombre claramente identificable como staging.
 2. No editar ni reemplazar el Worker que atiende api.elesfit.com.ar.

@@ -5,6 +5,7 @@ import {
 } from "@firebase/rules-unit-testing";
 import { doc, getDoc, setDoc, deleteDoc, Timestamp } from "firebase/firestore";
 import fs from "node:fs";
+import { patchStagingCalendar,resolveStagingTestCalendar } from "../../scripts/staging-calendar.mjs";
 
 const PROJECT_ID = "demo-elesfit-90";
 const EDITION = "ELESFIT_90";
@@ -232,4 +233,23 @@ test("admin access registry is private and cannot be self-enabled by a client", 
   await assertFails(getDoc(doc(db, "adminAccess/user-1")));
   await assertFails(setDoc(doc(db, "adminAccess/user-1"), { enabled: true }));
   await assertFails(setDoc(doc(db, "adminAccess/user-2"), { enabled: true }));
+});
+
+test("isolated staging calendar verifies actual active and prelaunch cohort access in emulator",async()=>{
+  // Always use the previous Monday in Argentina; no device clock overrides.
+  const now=new Date(Date.now()-3*3600000),weekday=(now.getUTCDay()+6)%7;
+  const first=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())-(weekday+7)*86400000);
+  const second=new Date(first.getTime()+98*86400000);
+  const calendar=resolveStagingTestCalendar({ELESFIT_ENVIRONMENT:"staging",ELESFIT_STAGING_TEST_START_1:first.toISOString().slice(0,10),ELESFIT_STAGING_TEST_START_2:second.toISOString().slice(0,10)});
+  const rules=patchStagingCalendar({rules:fs.readFileSync(new URL("../../firestore.rules",import.meta.url),"utf8")},calendar).rules;
+  const staging=await initializeTestEnvironment({projectId:"demo-elesfit-90-calendar",firestore:{rules}});
+  try{
+    await staging.withSecurityRulesDisabled(async context=>{const db=context.firestore();await setDoc(doc(db,`editions/${EDITION}`),{status:"upcoming",startAt:Timestamp.fromDate(new Date(calendar.ene27.start)),endAt:Timestamp.fromDate(new Date(calendar.abr27.end))});for(const [uid,groupId] of [["first","ene27"],["second","abr27"]]){await setDoc(doc(db,`participants/${uid}`),{accountStatus:"active"});await setDoc(doc(db,`enrollments/${EDITION}_${uid}`),{uid,editionId:EDITION,groupId,status:"approved"});}});
+    const db=uid=>staging.authenticatedContext(uid,{email_verified:true}).firestore();
+    const own=doc(db("first"),`editions/${EDITION}/participants/first/progress/day-1`);
+    await assertSucceeds(setDoc(own,{completed:true}));await assertSucceeds(getDoc(own));
+    await assertFails(getDoc(doc(db("second"),`editions/${EDITION}/participants/second/progress/day-1`)));
+    await assertFails(setDoc(doc(db("second"),`editions/${EDITION}/participants/second/progress/day-1`),{completed:true}));
+    await assertFails(setDoc(doc(db("first"),`editions/${EDITION}/participants/first/progress/week-01`),{payload:"{}"}));
+  }finally{await staging.cleanup();}
 });

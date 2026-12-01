@@ -3,12 +3,14 @@
 // read tokens from external accounts, or print configuration values.
 import { pathToFileURL } from "node:url";
 import { resolveStagingConfig } from "./build-staging.mjs";
+import { resolveStagingTestCalendar } from "./staging-calendar.mjs";
 
 export const LIMITERS=Object.freeze(["REGISTER_LIMITER","LOGIN_LIMITER","RECOVERY_LIMITER","EDITION_LIMITER","RANKING_LIMITER","ADMIN_LIMITER"]);
 export function assessStagingConfig(env=process.env){
   let web=null;try{web=resolveStagingConfig(env);}catch{}
   const checks=[];const add=(id,ok,required=true)=>checks.push({id,ok:!!ok,required});
   add("frontend-isolated-config",!!web);
+  let validCalendar=true;try{resolveStagingTestCalendar(env);}catch{validCalendar=false;}add("test-calendar-if-configured",validCalendar);
   add("worker-is-staging",env.ELESFIT_ENVIRONMENT==="staging");
   add("worker-project-matches-frontend",!!web&&env.FIREBASE_PROJECT_ID===web.firebaseConfig.projectId);
   add("worker-api-key-matches-frontend",!!web&&env.FIREBASE_WEB_API_KEY===web.firebaseConfig.apiKey);
@@ -19,7 +21,7 @@ export function assessStagingConfig(env=process.env){
   // isolation from production must still be confirmed in Cloudflare.
   let namespaces=null;try{namespaces=JSON.parse(env.ELESFIT_STAGING_RATE_LIMIT_NAMESPACES||"");}catch{}
   const ids=LIMITERS.map(name=>namespaces?.[name]);
-  add("six-distinct-rate-limit-namespaces",!!namespaces&&Object.keys(namespaces).length===LIMITERS.length&&ids.every(id=>typeof id==="string"&&/^\d{1,10}$/.test(id))&&new Set(ids).size===LIMITERS.length);
+  add("six-distinct-rate-limit-namespaces",!!namespaces&&Object.keys(namespaces).length===LIMITERS.length&&ids.every(id=>typeof id==="string"&&/^[1-9]\d{0,9}$/.test(id))&&new Set(ids).size===LIMITERS.length);
   const admins=(env.ADMIN_UID_ALLOWLIST||"").split(",").map(x=>x.trim()).filter(Boolean);
   add("admin-bootstrap-allowlist-present",admins.length>0&&admins.every(uid=>/^[A-Za-z0-9_-]{1,128}$/.test(uid))&&new Set(admins).size===admins.length);
   add("no-unexpected-feature-flags",[undefined,"false","true"].includes(env.BASELINE_SYNC_ENABLED)&&[undefined,"false","true"].includes(env.BASELINE_PHOTOS_ENABLED)&&[undefined,"false","true"].includes(env.WEEKLY_SYNC_ENABLED)&&!(env.BASELINE_PHOTOS_ENABLED==="true"&&env.BASELINE_SYNC_ENABLED!=="true"));

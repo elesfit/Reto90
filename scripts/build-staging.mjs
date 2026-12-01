@@ -2,6 +2,7 @@
 import { cp, mkdtemp, readFile, rm, writeFile, lstat, realpath, rename } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { resolveStagingTestCalendar, patchStagingCalendar } from "./staging-calendar.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const defaultRoot = path.resolve(scriptDir, "..");
@@ -55,6 +56,7 @@ export function resolveStagingConfig(env = process.env) {
 
 export async function buildStaging({ env = process.env, rootDir = defaultRoot, outDir = path.resolve(rootDir, "dist-staging") } = {}) {
   const { firebaseConfig, apiBase } = resolveStagingConfig(env);
+  const calendar=resolveStagingTestCalendar(env);
   const root = await realpath(rootDir), output = path.resolve(outDir);
   if (output !== path.join(root,"dist-staging")) throw new Error("Staging output must be the dedicated dist-staging directory");
   const marker = ".elesfit-staging-build";
@@ -70,6 +72,7 @@ export async function buildStaging({ env = process.env, rootDir = defaultRoot, o
   try{
   await cp(path.join(root, "mapa"), path.join(temp, "mapa"), { recursive: true });
   await cp(path.join(root, "assets"), path.join(temp, "assets"), { recursive: true });
+  if(calendar){const file=path.join(temp,"mapa","legacy-app.js"),adminFile=path.join(temp,"mapa","admin","admin.js");const patched=patchStagingCalendar({map:await readFile(file,"utf8"),admin:await readFile(adminFile,"utf8")},calendar);await writeFile(file,patched.map,{encoding:"utf8",flag:"w"});await writeFile(adminFile,patched.admin,{encoding:"utf8",flag:"w"});}
   const workerPath = path.join(temp, "mapa", "sw.js");
   const workerSource = await readFile(workerPath, "utf8");
   const stagingWorker = workerSource
@@ -86,12 +89,13 @@ export async function buildStaging({ env = process.env, rootDir = defaultRoot, o
     "",
   ].join("\n");
   await writeFile(path.join(temp, "mapa", "firebase-config.js"), configSource, { encoding: "utf8", flag: "w" });
+  await writeFile(path.join(temp,"STAGING-ONLY.json"),JSON.stringify({projectId:firebaseConfig.projectId,host:new URL(apiBase).hostname,testCalendar:calendar,remoteValidated:false,noSecrets:true},null,2)+"\n",{flag:"wx"});
   await writeFile(path.join(temp,marker),"ELESFIT_STAGING_BUILD_V1\n",{flag:"wx"});
   // Preserve the former output until the new build is complete. Never erase
   // an arbitrary caller-specified directory or follow an output symlink.
   if(existing){backup=await mkdtemp(path.join(root,".dist-staging-previous-"));await rename(output,path.join(backup,"generated"));}
   try{await rename(temp,output);installed=true;}catch(error){if(backup)await rename(path.join(backup,"generated"),output);throw error;}
-  return Object.freeze({ output, previousOutput:backup?path.join(backup,"generated"):null, firebaseProjectId: firebaseConfig.projectId, apiBase });
+  return Object.freeze({ output, previousOutput:backup?path.join(backup,"generated"):null, firebaseProjectId: firebaseConfig.projectId, apiBase, testCalendar:calendar });
   }finally{if(!installed)await rm(temp,{recursive:true,force:true});}
 }
 
@@ -99,6 +103,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   try {
     const result = await buildStaging();
     process.stdout.write(`Staging build created at ${result.output} (Firebase: ${result.firebaseProjectId}; API: ${result.apiBase})\n`);
+    if(result.testCalendar)process.stdout.write("WARNING: staging-only test calendar in generated web bundle. Never publish to production.\n");
     if(result.previousOutput)process.stdout.write(`Previous generated build preserved at ${result.previousOutput}\n`);
   } catch (error) {
     process.stderr.write(`Staging build blocked: ${error.message}\n`);
