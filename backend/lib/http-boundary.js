@@ -1,6 +1,7 @@
 /**
- * Small HTTP boundary helpers for future Worker routes.
- * These helpers do not implement rate limiting or authorization by themselves.
+ * HTTP boundary helpers used by the Worker routes.
+ * These helpers do not implement rate limiting or authorization by themselves;
+ * routes must apply their dedicated shared limiter and service authorization.
  */
 export const MAX_JSON_BODY_BYTES = 16 * 1024;
 export const ALLOWED_ORIGIN = "https://elesfit.com.ar";
