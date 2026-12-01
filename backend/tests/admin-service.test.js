@@ -163,6 +163,49 @@ test("account suspension updates the participant and creates audit in one atomic
   assert.equal(writes[1].fields.targetUsername, "test.user");
 });
 
+test("suspending a privileged account revokes adminAccess in the same atomic commit", async () => {
+  let writes;
+  const service = await import("../lib/admin-service.js");
+  const result = await service.changeAdminAccountStatus(env, "id-token", "athlete", "suspended", "Revisión de seguridad", {
+    dependencies: deps({
+      getPrivateDocument: async (_env, path) => {
+        if (path === "usernames/athlete") return doc({ uid: "uid-1" });
+        if (path === "participants/admin-uid") return doc({ accountStatus: "active" });
+        if (path === "participants/uid-1") return doc({ accountStatus: "active" });
+        if (path === "adminAccess/uid-1") return doc({ enabled: true }, "2026-11-30T12:00:00.000000Z");
+        return null;
+      },
+      commitPrivateWrites: async (_env, value) => { writes = value; return { committed: true }; },
+    }),
+  });
+  assert.deepEqual(result, { ok: true, accountStatus: "suspended" });
+  assert.equal(writes.length, 3);
+  assert.equal(writes[2].path, "adminAccess/uid-1");
+  assert.equal(writes[2].mode, "update");
+  assert.equal(writes[2].updateTime, "2026-11-30T12:00:00.000000Z");
+  assert.equal(writes[2].fields.enabled, false);
+});
+
+test("reactivating a suspended account never restores its admin registry", async () => {
+  let writes;
+  const service = await import("../lib/admin-service.js");
+  const result = await service.changeAdminAccountStatus(env, "id-token", "athlete", "active", "Revisión completada", {
+    dependencies: deps({
+      getPrivateDocument: async (_env, path) => {
+        if (path === "usernames/athlete") return doc({ uid: "uid-1" });
+        if (path === "participants/admin-uid") return doc({ accountStatus: "active" });
+        if (path === "participants/uid-1") return doc({ accountStatus: "suspended" });
+        if (path === "adminAccess/uid-1") return doc({ enabled: false });
+        return null;
+      },
+      commitPrivateWrites: async (_env, value) => { writes = value; return { committed: true }; },
+    }),
+  });
+  assert.deepEqual(result, { ok: true, accountStatus: "active" });
+  assert.equal(writes.length, 2);
+  assert.equal(writes.some(write => write.path === "adminAccess/uid-1"), false);
+});
+
 test("account status transition requires a reason and refuses duplicate state", async () => {
   const service = await import("../lib/admin-service.js");
   const dependencies = deps({
