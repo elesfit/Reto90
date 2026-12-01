@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { approveAdminEnrollment, rejectAdminEnrollment, listAdminEnrollments, saveAdminRankingReview, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "../lib/admin-service.js";
+import { approveAdminEnrollment, rejectAdminEnrollment, listAdminEnrollments, saveAdminRankingReview, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto, getAdminRankingReview } from "../lib/admin-service.js";
 
 const env = { FIREBASE_WEB_API_KEY: "test", ADMIN_UID_ALLOWLIST: "admin-uid" };
 const adminIdentity = { ok: true, uid: "admin-uid", emailVerified: true };
@@ -384,6 +384,37 @@ test("trainer review rejects invalid ranges and non-sensitive reason requirement
     username: "test.user", score: 80, strengthScore: 50, completedControls: 4, reason: "a@b.com",
   }, { dependencies: deps() }), /Invalid review reason/);
   assert.equal(commits, 0);
+});
+
+test("admin verifies adherence independently of participant declarations, records cutoff and never awards officially",async()=>{
+  let writes;const dependencies=deps({getPrivateDocument:async(_env,path)=>{
+    if(path==="usernames/test.user")return doc({uid:"uid-1"});
+    if(path==="enrollments/ELESFIT_90_uid-1")return doc({uid:"uid-1",editionId:"ELESFIT_90",status:"approved",groupId:"ene27"});
+    if(path.endsWith("/rankingProgress/uid-1")||path.endsWith("/rankingReviews/uid-1"))return null;
+    return doc({accountStatus:"active",rankingConsent:true});
+  },commitPrivateWrites:async(_env,batch)=>{writes=batch;return {committed:true}}});
+  const review={username:"test.user",score:80,strengthScore:70,completedControls:1,reason:"Evidencia revisada",adherenceReviewed:true,verifiedWorkouts:4,verifiedStepDays:8,expectedRevision:null};
+  const result=await saveAdminRankingReview(env,"token",review,{dependencies});
+  assert.equal(result.verifiedCandidate.reviewedThroughDay,11);assert.equal(result.verifiedCandidate.official,false);assert.equal(result.verifiedCandidate.criteriaMet,false);
+  assert.equal(writes[0].fields.adherenceGroupId,"ene27");assert.equal(writes[1].fields.verifiedWorkouts,4);
+  assert.equal(writes[2].path,"participants/uid-1");assert.equal(writes[3].path,"enrollments/ELESFIT_90_uid-1");
+  const {expectedRevision,...withoutRevision}=review;
+  await assert.rejects(saveAdminRankingReview(env,"token",withoutRevision,{dependencies}),/Load prior review/);
+  await assert.rejects(saveAdminRankingReview(env,"token",{...review,verifiedWorkouts:6},{dependencies}),/verified workouts/);
+  assert.equal((await saveAdminRankingReview(env,"token",{...review,expectedRevision:"stale"},{dependencies})).status,409);
+  const removed=await saveAdminRankingReview(env,"token",{username:"test.user",score:80,strengthScore:70,completedControls:1,reason:"Revisión retirada",adherenceReviewed:false,expectedRevision:null},{dependencies});
+  assert.equal(removed.verifiedCandidate,undefined);assert.equal(writes[0].fields.adherenceReviewed,false);
+});
+test("admin review consultation requires authorized admin and audited access",async()=>{
+  let writes;const dependencies=deps({getPrivateDocument:async(_env,path)=>{
+    if(path==="usernames/test.user")return doc({uid:"uid-1"});
+    if(path==="enrollments/ELESFIT_90_uid-1")return doc({uid:"uid-1",editionId:"ELESFIT_90",status:"approved",groupId:"ene27"});
+    if(path.endsWith("/rankingReviews/uid-1"))return doc({score:80,strengthScore:70,completedControls:1,adherenceReviewed:true,adherenceGroupId:"ene27",verifiedWorkouts:4,verifiedStepDays:8,reviewedThroughDay:11});
+    return doc({accountStatus:"active",rankingConsent:true});
+  },commitPrivateWrites:async(_env,batch)=>{writes=batch;return {committed:true}}});
+  assert.equal((await getAdminRankingReview(env,"token","test.user",{dependencies:{...dependencies,getFirebaseAdminClaim:async()=>false}})).status,403);
+  assert.equal((await getAdminRankingReview(env,"token","test.user",{dependencies:{...dependencies,commitPrivateWrites:async()=>({committed:false})}})).status,503);
+  const result=await getAdminRankingReview(env,"token","test.user",{dependencies});assert.equal(result.review.verifiedWorkouts,4);assert.equal(result.verifiedCandidate.official,false);assert.equal(writes[0].fields.action,"ranking.review.viewed");
 });
 
 test("trainer review refuses unapproved enrollments", async () => {

@@ -1,7 +1,7 @@
 import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess } from "./lib/account-service.js";
 import { setRankingConsent, getRankingConsent, updateRankingProgress, getRankingLeaderboard } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
-import { listAdminEnrollments, approveAdminEnrollment, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, saveAdminRankingReview, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "./lib/admin-service.js";
+import { listAdminEnrollments, approveAdminEnrollment, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, saveAdminRankingReview, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto, getAdminRankingReview } from "./lib/admin-service.js";
 import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOrigin } from "./lib/http-boundary.js";
 import { getInitialControl, saveInitialControl } from "./lib/initial-control-service.js";
 import { participantPhoto, initialPhotosEnabled } from "./lib/initial-photo-service.js";
@@ -66,13 +66,13 @@ export async function handleApiRequest(request, env) {
       return response({ok:true},200,origin);
     }catch{return genericFailure(origin,400);}
   }
-  if(["/admin/initial-control","/admin/initial-photo"].includes(path)&&request.method==="GET"){
+  if(["/admin/initial-control","/admin/initial-photo","/admin/ranking/review"].includes(path)&&request.method==="GET"){
     const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
     let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","admin-initial-control",request);}catch{return rateLimitUnavailable(origin);}
     if(!allowed)return rateLimited(origin);
     const username=requestUrl.searchParams.get("username")||"";
     if(!USERNAME_RE.test(username.toLowerCase()))return genericFailure(origin,400);
-    try{const result=path.endsWith("/initial-photo")?await getAdminInitialPhoto(env,token,username,requestUrl.searchParams.get("pose")):await getAdminInitialControl(env,token,username);
+    try{const result=path.endsWith("/initial-photo")?await getAdminInitialPhoto(env,token,username,requestUrl.searchParams.get("pose")):path.endsWith("/ranking/review")?await getAdminRankingReview(env,token,username):await getAdminInitialControl(env,token,username);
       if(!result.ok)return response({ok:false},result.status,origin);
       if(path.endsWith("/initial-photo")){const headers=response({},200,origin).headers;headers.set("Content-Type","image/jpeg");headers.set("Content-Disposition","attachment; filename=control-inicial.jpg");return new Response(result.body,{status:200,headers});}
       return response(result,200,origin);

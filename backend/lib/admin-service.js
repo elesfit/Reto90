@@ -1,6 +1,6 @@
 import { verifyFirebaseIdToken, getFirebaseAdminClaim } from "./firebase-auth-rest.js";
 import { normalizeUsername } from "./account-policy.js";
-import { calculateRankingScore, validateProgressInput, calculateProgressWindow } from "./ranking-policy.js";
+import { calculateRankingScore, validateProgressInput, calculateProgressWindow, validateReviewedAdherence, calculateReviewedCandidate } from "./ranking-policy.js";
 import { getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 import { initialControlPath, publicBaseline, initialControlEnabled } from "./initial-control-service.js";
 import { initialPhotosEnabled, photoKeyFor, POSES } from "./initial-photo-service.js";
@@ -172,6 +172,10 @@ export async function listAdminAudit(env, idToken, { pageSize = 50, pageToken = 
       strengthScore: Number.isFinite(event.strengthScore) ? event.strengthScore : null,
       previousCompletedControls: Number.isInteger(event.previousCompletedControls) ? event.previousCompletedControls : null,
       completedControls: Number.isInteger(event.completedControls) ? event.completedControls : null,
+      adherenceReviewed: typeof event.adherenceReviewed === "boolean" ? event.adherenceReviewed : null,
+      verifiedWorkouts: Number.isInteger(event.verifiedWorkouts) ? event.verifiedWorkouts : null,
+      verifiedStepDays: Number.isInteger(event.verifiedStepDays) ? event.verifiedStepDays : null,
+      reviewedThroughDay: Number.isInteger(event.reviewedThroughDay) ? event.reviewedThroughDay : null,
       reason: event.reason || null,
       createdAt: event.createdAt,
     }));
@@ -239,6 +243,25 @@ export async function getAdminInitialPhoto(env,idToken,usernameInput,pose,{depen
   return {ok:true,body:object.body};
 }
 
+export async function getAdminRankingReview(env,idToken,usernameInput,{dependencies=defaults}={}) {
+  const actor=await requireAdmin(env,idToken,dependencies);if(!actor)return {ok:false,status:403};
+  const username=normalizeUsername(usernameInput),index=fieldsOf(await dependencies.getPrivateDocument(env,`usernames/${username}`));
+  if(typeof index.uid!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(index.uid))return {ok:false,status:404};
+  const [p,e,r]=await Promise.all([dependencies.getPrivateDocument(env,`participants/${index.uid}`),dependencies.getPrivateDocument(env,`enrollments/${EDITION_ID}_${index.uid}`),dependencies.getPrivateDocument(env,`${REVIEW_PATH}/${index.uid}`)]);
+  const profile=fieldsOf(p), enrollment=fieldsOf(e), review=fieldsOf(r);
+  if(profile.accountStatus!=="active"||profile.rankingConsent!==true||enrollment.uid!==index.uid||enrollment.editionId!==EDITION_ID||enrollment.status!=="approved"||!ALLOWED_GROUP_IDS.includes(enrollment.groupId))return {ok:false,status:404};
+  const now=dependencies.now(),window=calculateProgressWindow(enrollment.groupId,now);
+  const logged=await dependencies.commitPrivateWrites(env,[{mode:"create",path:`adminAudit/${crypto.randomUUID()}`,fields:dependencies.firestoreFields({actorUid:actor,action:"ranking.review.viewed",targetUid:index.uid,editionId:EDITION_ID,createdAt:now})}]);
+  if(!logged.committed)return {ok:false,status:503};
+  return {ok:true,username,groupId:enrollment.groupId,window,revision:r?.updateTime??null,review:r?{
+    score:validReviewNumber(review.score,0,100)?review.score:null,
+    strengthScore:validReviewNumber(review.strengthScore,0,100)?review.strengthScore:null,
+    completedControls:Number.isInteger(review.completedControls)&&review.completedControls>=0&&review.completedControls<=4?review.completedControls:null,
+    verifiedWorkouts:Number.isInteger(review.verifiedWorkouts)&&review.adherenceGroupId===enrollment.groupId&&review.adherenceReviewed===true?review.verifiedWorkouts:null,
+    verifiedStepDays:Number.isInteger(review.verifiedStepDays)&&review.adherenceGroupId===enrollment.groupId&&review.adherenceReviewed===true?review.verifiedStepDays:null,
+  }:null,verifiedCandidate:calculateReviewedCandidate(review,enrollment.groupId,now)};
+}
+
 /**
  * Trainer-only review write. Resolves a username server-side, verifies active
  * participant + approved ELESFIT_90 enrollment, and commits review + audit
@@ -274,11 +297,23 @@ export async function saveAdminRankingReview(env, idToken, input, { dependencies
     deps.getPrivateDocument(env, "editions/" + EDITION_ID + "/rankingProgress/" + uid),
   ]);
   const old = fieldsOf(previous);
+  if (Object.hasOwn(input,"expectedRevision") && input.expectedRevision !== (previous?.updateTime??null)) return {ok:false,status:409};
+  if (Object.hasOwn(input,"adherenceReviewed") && !Object.hasOwn(input,"expectedRevision")) throw Error("Load prior review before changing adherence");
   const currentProgress = fieldsOf(progressDocument);
   const now = deps.now();
+  let adherence = {};
+  if (input.adherenceReviewed === true) {
+    adherence = validateReviewedAdherence(input,enrollment.groupId,now);
+  } else if (input.adherenceReviewed === false) {
+    if (Object.hasOwn(input,"verifiedWorkouts") || Object.hasOwn(input,"verifiedStepDays")) throw Error("Unexpected adherence values");
+    adherence = {adherenceReviewed:false,verifiedWorkouts:0,verifiedStepDays:0,reviewedThroughDay:0,adherenceGroupId:enrollment.groupId,adherenceReviewedAt:now};
+  } else if (Object.hasOwn(input,"adherenceReviewed") || Object.hasOwn(input,"verifiedWorkouts") || Object.hasOwn(input,"verifiedStepDays")) {
+    throw Error("Explicit adherence review required");
+  }
+  const candidate = calculateReviewedCandidate({...old,...adherence,score,strengthScore,completedControls},enrollment.groupId,now);
   const reviewFields = deps.firestoreFields({
     score, strengthScore, completedControls, reviewedAt: now, reviewedBy: actorUid,
-    reviewReason: reason,
+    reviewReason: reason, ...adherence,
   });
   const auditId = crypto.randomUUID();
   const auditFields = deps.firestoreFields({
@@ -287,12 +322,20 @@ export async function saveAdminRankingReview(env, idToken, input, { dependencies
     score, previousStrengthScore: validReviewNumber(old.strengthScore, 0, 100) ? old.strengthScore : 0,
     strengthScore, previousCompletedControls: Number.isInteger(old.completedControls) ? old.completedControls : 0,
     completedControls, reason, createdAt: now,
+    ...(Object.hasOwn(adherence,"adherenceReviewed")?{adherenceReviewed:adherence.adherenceReviewed,verifiedWorkouts:adherence.verifiedWorkouts,verifiedStepDays:adherence.verifiedStepDays,reviewedThroughDay:adherence.reviewedThroughDay}:{}),
   });
   const writes = previous?.updateTime
     ? [{ mode: "update", path: reviewPath, updateTime: previous.updateTime, fields: reviewFields },
        { mode: "create", path: "adminAudit/" + auditId, fields: auditFields }]
     : [{ mode: "create", path: reviewPath, fields: reviewFields },
        { mode: "create", path: "adminAudit/" + auditId, fields: auditFields }];
+  if (Object.hasOwn(adherence,"adherenceReviewed")) {
+    // A reviewed candidate must not be committed against a concurrently
+    // withdrawn consent, suspended profile or reassigned enrollment.
+    if (!participantDocument.updateTime || !enrollmentDocument?.updateTime) return {ok:false,status:409};
+    writes.push({mode:"update",path:`participants/${uid}`,updateTime:participantDocument.updateTime,fields:deps.firestoreFields({rankingConsent:true})},
+      {mode:"update",path:`enrollments/${EDITION_ID}_${uid}`,updateTime:enrollmentDocument.updateTime,fields:deps.firestoreFields({status:"approved",groupId:enrollment.groupId})});
+  }
   let rankingUpdated = false;
   if (progressDocument?.updateTime) {
     try {
@@ -319,6 +362,6 @@ export async function saveAdminRankingReview(env, idToken, input, { dependencies
   }
   const committed = await deps.commitPrivateWrites(env, writes);
   return committed.committed
-    ? { ok: true, username, score, strengthScore, completedControls, rankingUpdated, reviewedAt: now.toISOString() }
+    ? { ok: true, username, score, strengthScore, completedControls, rankingUpdated, reviewedAt: now.toISOString(), ...(candidate?{verifiedCandidate:candidate}:{}) }
     : { ok: false, status: 409 };
 }

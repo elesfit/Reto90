@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateProgressInput, calculateRankingScore, calculateProgressWindow } from "../lib/ranking-policy.js";
+import { validateProgressInput, calculateRankingScore, calculateProgressWindow, validateReviewedAdherence, calculateReviewedCandidate } from "../lib/ranking-policy.js";
 
 const valid = {
   workouts: 8, plannedWorkouts: 10, completedControls: 4,
@@ -67,4 +67,22 @@ test("authoritative progress window ignores client-supplied future denominators"
   assert.throws(() => validateProgressInput({
     ...valid, workouts: 2, plannedWorkouts: 90, stepDays: 8, plannedStepDays: 90,
   }, { plannedWorkouts: 1, plannedStepDays: 1 }), /workouts/);
+});
+
+test("reviewed adherence requires explicit review and respects completed calendar days",()=>{
+  const now=new Date("2027-01-05T03:00:00Z");
+  assert.throws(()=>validateReviewedAdherence({verifiedWorkouts:1,verifiedStepDays:1},"ene27",now));
+  assert.throws(()=>validateReviewedAdherence({adherenceReviewed:true,verifiedWorkouts:2,verifiedStepDays:1},"ene27",now));
+  assert.throws(()=>validateReviewedAdherence({adherenceReviewed:true,verifiedWorkouts:0,verifiedStepDays:0},"abr27",now));
+  const result=validateReviewedAdherence({adherenceReviewed:true,verifiedWorkouts:1,verifiedStepDays:1},"ene27",now);
+  assert.equal(result.reviewedThroughDay,1);assert.equal(result.adherenceGroupId,"ene27");
+});
+test("verified internal candidate preserves cutoff and can meet criteria only after full 90 days",()=>{
+  const day1=new Date("2027-01-05T03:00:00Z"), day2=new Date("2027-01-06T03:00:00Z"),final=new Date("2027-04-04T03:00:00Z");
+  const first={score:100,strengthScore:100,completedControls:4,...validateReviewedAdherence({adherenceReviewed:true,verifiedWorkouts:1,verifiedStepDays:1},"ene27",day1)};
+  assert.deepEqual(calculateReviewedCandidate(first,"ene27",day2),{score:100,reviewedThroughDay:1,current:false,criteriaMet:false,official:false});
+  assert.equal(calculateReviewedCandidate(first,"abr27",final),null);
+  const reviewed={score:100,strengthScore:100,completedControls:4,...validateReviewedAdherence({adherenceReviewed:true,verifiedWorkouts:31,verifiedStepDays:90},"ene27",final)};
+  assert.equal(calculateReviewedCandidate(reviewed,"ene27",final).criteriaMet,true);assert.equal(calculateReviewedCandidate(reviewed,"ene27",final).official,false);
+  assert.equal(calculateReviewedCandidate({...reviewed,verifiedWorkouts:30},"ene27",final).criteriaMet,false);
 });

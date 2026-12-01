@@ -82,3 +82,30 @@ export function calculateRankingScore(progress, measureReviewScore = 0) {
     p.completedControls === 4;
   return { ...p, measures, training: Math.round(training), steps: Math.round(steps), compliance, total, eligible };
 }
+
+/** Independent trainer-reviewed candidate, NEVER a final award decision. */
+export function validateReviewedAdherence(input, groupId, now) {
+  if (input?.adherenceReviewed !== true) throw new Error("Explicit adherence review required");
+  const window = calculateProgressWindow(groupId, now);
+  if (window.elapsedDays < 1) throw new Error("No completed challenge days to review");
+  const verifiedWorkouts = finiteInt(input.verifiedWorkouts, 0, window.plannedWorkouts, "verified workouts");
+  const verifiedStepDays = finiteInt(input.verifiedStepDays, 0, window.plannedStepDays, "verified step days");
+  return { adherenceReviewed: true, verifiedWorkouts, verifiedStepDays, reviewedThroughDay: window.elapsedDays, adherenceGroupId: groupId, adherenceReviewedAt: now };
+}
+
+export function calculateReviewedCandidate(review, groupId, now = new Date()) {
+  if (review?.adherenceReviewed !== true || review.adherenceGroupId !== groupId) return null;
+  try {
+    const window = calculateProgressWindow(groupId, now);
+    const through = finiteInt(review.reviewedThroughDay, 1, window.elapsedDays, "reviewed through day");
+    // A review's denominator is its server-stamped cutoff, not today's
+    // window; it becomes stale when new days have elapsed.
+    const start = Date.parse(COHORT_STARTS[groupId]);
+    const cutoff = calculateProgressWindow(groupId, new Date(start + through * 86400000));
+    const result = calculateRankingScore({ workouts: review.verifiedWorkouts, plannedWorkouts: cutoff.plannedWorkouts,
+      stepDays: review.verifiedStepDays, plannedStepDays: cutoff.plannedStepDays,
+      strengthScore: review.strengthScore, completedControls: review.completedControls }, review.score);
+    return { score: result.total, reviewedThroughDay: through, current: through === window.elapsedDays,
+      criteriaMet: through === 90 && window.elapsedDays === 90 && result.eligible, official: false };
+  } catch { return null; }
+}

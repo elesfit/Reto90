@@ -110,7 +110,8 @@ async function loadAudit(reset = true) {
       card.append(make("h3", "", event.action || "Evento administrativo"));
       card.append(make("small", "", event.createdAt ? new Date(event.createdAt).toLocaleString("es-AR") : "Fecha no disponible"));
       const reviewChange = event.score !== null && event.score !== undefined ? `Medidas ${event.previousScore ?? "—"} → ${event.score} · Fuerza ${event.previousStrengthScore ?? "—"} → ${event.strengthScore} · Controles ${event.previousCompletedControls ?? "—"} → ${event.completedControls}` : "";
-      const detail = [event.targetUsername, event.fromStatus && event.toStatus ? event.fromStatus + " → " + event.toStatus : "", event.groupId, reviewChange, event.reason].filter(Boolean).join(" · ");
+      const adherenceChange=event.adherenceReviewed===true?`Actividad verificada: ${event.verifiedWorkouts} entrenamientos, ${event.verifiedStepDays} días de pasos · hasta día ${event.reviewedThroughDay}`:event.adherenceReviewed===false?"Verificación retirada":"";
+      const detail = [event.targetUsername, event.fromStatus && event.toStatus ? event.fromStatus + " → " + event.toStatus : "", event.groupId, reviewChange, adherenceChange, event.reason].filter(Boolean).join(" · ");
       card.append(make("p", "", detail || "Sin detalles adicionales"));
       $("#audit-items").append(card);
     }
@@ -201,6 +202,14 @@ $("#ranking-review-form").addEventListener("submit", async (event) => {
     completedControls: Number($("#review-controls").value),
     reason: $("#review-reason").value.trim(),
   };
+  const mode=$("#review-adherence").value;
+  if(loadedReviewUsername!==review.username){statusNode.textContent="Consultá primero la revisión y el calendario de este participante.";return;}
+  review.expectedRevision=loadedReviewRevision;
+  if(mode==="confirm"){
+    const workouts=$("#review-workouts").value,steps=$("#review-stepdays").value;
+    if(workouts===""||steps===""||!Number.isInteger(Number(workouts))||!Number.isInteger(Number(steps))||Number(workouts)<0||Number(steps)<0){statusNode.textContent="Completá los dos totales verificados.";return;}
+    review.adherenceReviewed=true;review.verifiedWorkouts=Number(workouts);review.verifiedStepDays=Number(steps);
+  }else if(mode==="remove")review.adherenceReviewed=false;
   if (!review.username || !Number.isFinite(review.score) || !Number.isFinite(review.strengthScore) ||
       !Number.isInteger(review.completedControls) || review.completedControls < 0 || review.completedControls > 4 ||
       review.score < 0 || review.score > 100 || review.strengthScore < 0 || review.strengthScore > 100 ||
@@ -212,17 +221,42 @@ $("#ranking-review-form").addEventListener("submit", async (event) => {
   button.disabled = true;
   statusNode.textContent = "Guardando revisión y auditoría…";
   statusNode.className = "status";
+  const sessionUid=auth.currentUser?.uid,ticket=reviewLoadGeneration;
   try {
     const result = await admin.saveRankingReview(review);
-    statusNode.textContent = `Revisión guardada para ${result.username}. ${result.rankingUpdated ? "Ranking actualizado inmediatamente." : "El ranking se recalculará en la próxima sincronización válida."}`;
+    if(!sessionUid||auth.currentUser?.uid!==sessionUid||ticket!==reviewLoadGeneration||document.visibilityState!=="visible")return;
+    statusNode.textContent = `Revisión guardada para ${result.username}. ${result.rankingUpdated ? "Ranking actualizado inmediatamente." : "El ranking se recalculará en la próxima sincronización válida."}${result.verifiedCandidate?` Resultado interno revisado: ${result.verifiedCandidate.score} puntos (hasta día ${result.verifiedCandidate.reviewedThroughDay}). No oficial.`:""}`;
     statusNode.className = "status success";
     $("#review-reason").value = "";
+    loadedReviewUsername=null;loadedReviewRevision=null;
+    $("#review-window").textContent="Consultá la revisión nuevamente antes de guardar otro cambio.";
     await loadAudit(true);
   } catch (error) {
-    statusNode.textContent = error.message;
-    statusNode.className = "status error";
+    if(ticket===reviewLoadGeneration&&auth.currentUser?.uid===sessionUid){statusNode.textContent = error.status===409?"La revisión cambió. Consultala nuevamente antes de guardar.":error.message;statusNode.className = "status error";}
   } finally { button.disabled = false; }
 });
+function updateAdherenceFields(){const confirming=$("#review-adherence").value==="confirm";$("#review-workouts").disabled=$("#review-stepdays").disabled=!confirming;}
+$("#review-adherence").onchange=updateAdherenceFields;
+let reviewLoadGeneration=0,loadedReviewUsername=null,loadedReviewRevision=null;
+function clearRankingReviewForm(){++reviewLoadGeneration;loadedReviewUsername=null;loadedReviewRevision=null;$("#review-window").textContent="";$("#review-status").textContent="";
+  for(const id of ["review-username","review-score","review-strength","review-controls","review-workouts","review-stepdays","review-reason"])$("#"+id).value="";
+  $("#review-workouts").max="38";$("#review-stepdays").max="90";$("#review-adherence").value="keep";updateAdherenceFields();}
+$("#review-username").addEventListener("input",()=>{
+  ++reviewLoadGeneration;loadedReviewUsername=null;loadedReviewRevision=null;$("#review-window").textContent="";$("#review-status").textContent="";
+  for(const id of ["review-score","review-strength","review-controls","review-workouts","review-stepdays","review-reason"])$("#"+id).value="";
+  $("#review-workouts").max="38";$("#review-stepdays").max="90";$("#review-adherence").value="keep";updateAdherenceFields();
+});
+$("#review-load").onclick=async()=>{
+  const username=$("#review-username").value.trim(),uid=auth.currentUser?.uid,ticket=++reviewLoadGeneration,node=$("#review-window"),button=$("#review-load");
+  if(!username)return;loadedReviewUsername=null;loadedReviewRevision=null;button.disabled=true;node.textContent="Consultando…";
+  try{const result=await admin.getRankingReview(username);if(!uid||auth.currentUser?.uid!==uid||ticket!==reviewLoadGeneration||document.visibilityState!=="visible")return;
+    const r=result.review||{},win=result.window,c=result.verifiedCandidate;
+    loadedReviewUsername=username;loadedReviewRevision=result.revision??null;
+    for(const [id,key] of [["review-score","score"],["review-strength","strengthScore"],["review-controls","completedControls"],["review-workouts","verifiedWorkouts"],["review-stepdays","verifiedStepDays"]])$("#"+id).value=r[key]??"";
+    $("#review-workouts").max=win.plannedWorkouts;$("#review-stepdays").max=win.plannedStepDays;$("#review-adherence").value="keep";updateAdherenceFields();
+    node.textContent=`Grupo ${result.groupId} · día ${win.elapsedDays}/90 · hasta ${win.plannedWorkouts} entrenamientos y ${win.plannedStepDays} días de pasos.${c?` Revisión interna: ${c.score} pts hasta día ${c.reviewedThroughDay}${c.current?"":" (requiere actualización)"}. No oficial.`:" Sin totales de actividad verificados."}`;
+  }catch(error){if(ticket===reviewLoadGeneration)node.textContent=error.message;}finally{button.disabled=false;}
+};
 $("#edition-status-form").addEventListener("submit",async event=>{
   event.preventDefault();const button=event.currentTarget.querySelector("button"),message=$("#edition-status-message");
   button.disabled=true;message.textContent="Guardando estado…";
@@ -242,11 +276,11 @@ $("#initial-photo-view").onclick=async()=>{
   catch(error){if(ticket===privateControlGeneration)node.textContent=error.message;}finally{button.disabled=false;}
 };
 $("#initial-username").addEventListener("input",()=>{++privateControlGeneration;clearPrivatePhoto();$("#initial-control-result").textContent="";});
-$("#logout").addEventListener("click", async () => { clearPrivateControl();await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
+$("#logout").addEventListener("click", async () => { clearPrivateControl();clearRankingReviewForm();await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
 try {
   await setPersistence(auth, browserLocalPersistence);
   let observedUid=auth.currentUser?.uid||null;
-  onIdTokenChanged(auth,user=>{clearPrivateControl();const next=user?.uid||null;if(observedUid!==next){$("#dashboard").hidden=$("#account-tools").hidden=$("#audit-panel").hidden=$("#ranking-review").hidden=true;location.reload();}observedUid=next;});
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")clearPrivateControl();});
+  onIdTokenChanged(auth,user=>{clearPrivateControl();const next=user?.uid||null;if(observedUid!==next){clearRankingReviewForm();$("#dashboard").hidden=$("#account-tools").hidden=$("#audit-panel").hidden=$("#ranking-review").hidden=true;location.reload();}observedUid=next;});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){clearPrivateControl();clearRankingReviewForm();}});
   if (auth.currentUser) await showDashboard();
 } catch { loginStatus("No se pudo inicializar la sesión segura.", "error"); }
