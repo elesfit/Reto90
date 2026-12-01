@@ -196,11 +196,11 @@ test("edition authorization denies invalid identity and pending enrollment", asy
 
 test("edition authorization permits approved active participants but only writes in the active window", async () => {
   const dependencies = baseDeps({
-    now: () => Date.parse("2027-01-05T03:00:00Z"),
+    now: () => Date.parse("2027-02-02T03:00:00Z"),
     getPrivateDocument: async (_env, path) => {
       if (path === "participants/uid-1") return doc({ accountStatus: "active" });
       if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27" });
-      return doc({ status: "upcoming", startAt: "2027-01-04T03:00:00Z", endAt: "2027-07-11T03:00:00Z" });
+      return doc({ status: "upcoming", startAt: "2027-02-01T03:00:00Z", endAt: "2027-08-08T03:00:00Z" });
     },
   });
   assert.deepEqual(await authorizeParticipantEdition(env, "token", "ELESFIT_90", { dependencies }), { ok: true, uid: "uid-1", groupId: "ene27" });
@@ -208,11 +208,11 @@ test("edition authorization permits approved active participants but only writes
 });
 
 test("platform access separates prelaunch from activity and denies coaching", async () => {
-  let now = Date.parse("2027-01-04T02:59:59Z"), status = "approved";
+  let now = Date.parse("2027-02-01T02:59:59Z"), status = "approved";
   const dependencies = baseDeps({ now:()=>now, getPrivateDocument:async(_env,path)=>{
     if(path==="participants/uid-1")return doc({accountStatus:"active"});
     if(path==="enrollments/ELESFIT_90_uid-1")return doc({uid:"uid-1",editionId:"ELESFIT_90",status,groupId:"ene27"});
-    return doc({status:"upcoming",startAt:"2027-01-04T03:00:00Z",endAt:"2027-07-11T03:00:00Z"});
+    return doc({status:"upcoming",startAt:"2027-02-01T03:00:00Z",endAt:"2027-08-08T03:00:00Z"});
   }});
   const pre = await getPlatformAccess(env,"token",{dependencies});
   assert.equal(pre.modules.reto90.state,"prelaunch");

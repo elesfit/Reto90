@@ -8,7 +8,7 @@ El participante puede sincronizar actividad declarada:
 - `workouts`: entrenamientos completados declarados por el cliente.
 - `stepDays`: días en los que el cliente declara haber alcanzado la meta de pasos.
 
-Los denominadores `plannedWorkouts` y `plannedStepDays` que envía el navegador se validan por formato, pero se ignoran para el cálculo. El servidor los deriva de la cohorte asignada y de la fecha actual en `America/Argentina/Buenos_Aires`: inicio `ene27` el 4 de enero de 2027, inicio `abr27` el 12 de abril de 2027, calendario de 38 entrenamientos y máximo de 90 días de pasos. El cliente no puede adelantar la fecha ni aumentar el calendario previsto.
+Los denominadores `plannedWorkouts` y `plannedStepDays` que envía el navegador se validan por formato, pero se ignoran para el cálculo. El servidor los deriva de la cohorte asignada y de la fecha actual en `America/Argentina/Buenos_Aires`: inicio `ene27` el 1 de febrero de 2027, inicio `abr27` el 10 de mayo de 2027, calendario de 38 entrenamientos y máximo de 90 días de pasos. Los IDs de cohortes no cambian. El cliente no puede adelantar la fecha ni aumentar el calendario previsto.
 
 Los valores enviados por el navegador `strengthScore` y `completedControls` se validan por formato, pero NO se usan para otorgar puntos ni elegibilidad. El servidor los reemplaza por valores del documento privado:
 

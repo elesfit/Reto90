@@ -36,7 +36,7 @@ service cloud.firestore {
 
     function cohortStarts(uid, editionId) {
       let group = get(/databases/$(database)/documents/enrollments/$(editionId + '_' + uid)).data.groupId;
-      return group == 'ene27' ? timestamp.date(2027, 1, 4) + duration.value(3, 'h') : timestamp.date(2027, 4, 12) + duration.value(3, 'h');
+      return group == 'ene27' ? timestamp.date(2027, 2, 1) + duration.value(3, 'h') : timestamp.date(2027, 5, 10) + duration.value(3, 'h');
     }
 
     function cohortValid(uid, editionId) {

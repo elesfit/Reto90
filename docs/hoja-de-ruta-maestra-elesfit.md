@@ -25,7 +25,7 @@ No desarrollar fases 6–10 en esta etapa salvo estructura, estados y tarjetas s
 
 ## Reto y permisos
 
-`participants` y `privateAccounts` mantienen identidad y estado; `enrollments` y `editions` gobiernan acceso. Estados: pending, blocked, prelaunch, read-write, read-only. Cohorte ene27 inicia 2027-01-04T03:00:00Z, abr27 el 12/4 (zona America/Argentina/Buenos_Aires). El estado administrativo puede pausar, terminar o conservar programada; gestionar fechas y futuras ediciones mediante servidor/auditoría, sin contar actividad preinicio. Los usuarios autorizados pueden completar perfil/medidas, fotos voluntarias, formularios, permisos de pasos y contacto con entrenador. Antes del inicio no se monta mapa, no se contabiliza actividad, y ranking sigue provisional hasta verificación adicional. Notificar con mensajes genéricos, no con información de salud o fotos.
+`participants` y `privateAccounts` mantienen identidad y estado; `enrollments` y `editions` gobiernan acceso. Estados: pending, blocked, prelaunch, read-write, read-only. Cohorte ene27 inicia 2027-02-01T03:00:00Z, abr27 el 10/5 (zona America/Argentina/Buenos_Aires); los IDs históricos no cambian. El estado administrativo puede pausar, terminar o conservar programada; gestionar fechas y futuras ediciones mediante servidor/auditoría, sin contar actividad preinicio. Los usuarios autorizados pueden completar perfil/medidas, fotos voluntarias, formularios, permisos de pasos y contacto con entrenador. Antes del inicio no se monta mapa, no se contabiliza actividad, y ranking sigue provisional hasta verificación adicional. Notificar con mensajes genéricos, no con información de salud o fotos.
 
 ## Pagos nacionales e internacionales
 

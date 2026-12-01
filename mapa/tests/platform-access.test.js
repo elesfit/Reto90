@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { validatePlatformAccess, countdownParts } from "../platform-access.js";
 import { baselineKeys, mergeBaseline } from "../prelaunch.js";
 
-const response={ok:true,serverNow:"2027-01-04T02:59:59Z",modules:{reto90:{editionId:"ELESFIT_90",state:"prelaunch",groupId:"ene27",startAt:"2027-01-04T03:00:00Z",endAt:"2027-04-04T03:00:00Z"},coaching:{state:"development",allowed:false}}};
+const response={ok:true,serverNow:"2027-02-01T02:59:59Z",modules:{reto90:{editionId:"ELESFIT_90",state:"prelaunch",groupId:"ene27",startAt:"2027-02-01T03:00:00Z",endAt:"2027-05-02T03:00:00Z"},coaching:{state:"development",allowed:false}}};
 test("countdown reaches zero without granting access",()=>{
   const access=validatePlatformAccess(response);
   assert.deepEqual(countdownParts(access.reto.startAt,access.serverNow),[0,0,0,1]);

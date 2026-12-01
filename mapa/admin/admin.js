@@ -53,7 +53,7 @@ function renderItem(item) {
   const groupLabel = make("label", "");
   groupLabel.append(document.createTextNode("Asignar cohorte"));
   const group = document.createElement("select");
-  for (const [value, label] of [["ene27", "Enero 2027"], ["abr27", "Abril 2027"]]) {
+  for (const [value, label] of [["ene27", "Febrero 2027"], ["abr27", "Mayo 2027"]]) {
     const option = document.createElement("option");
     option.value = value; option.textContent = label; group.append(option);
   }

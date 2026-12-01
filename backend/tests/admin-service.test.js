@@ -29,7 +29,7 @@ function deps(overrides = {}) {
     listPrivateDocuments: async () => ({ documents: [], nextPageToken: null }),
     commitPrivateWrites: async () => ({ committed: true }),
     firestoreFields: (fields) => fields,
-    now: () => new Date("2027-01-15T03:00:00.000Z"),
+    now: () => new Date("2027-02-12T03:00:00.000Z"),
     ...rest,
   };
 }
@@ -330,7 +330,7 @@ test("trainer review verifies approved participant and atomically stores private
       return doc({ accountStatus: "active" });
     },
     commitPrivateWrites: async (_env, value) => { writes = value; return { committed: true }; },
-    now: () => new Date("2027-01-15T03:00:00.000Z"),
+    now: () => new Date("2027-02-12T03:00:00.000Z"),
   }) });
   assert.equal(result.ok, true);
   assert.equal(result.score, 82.5);
@@ -471,7 +471,7 @@ test("trainer review reports a conflict when another write changes the review or
       return null;
     },
     commitPrivateWrites: async (_env, value) => { writes = value; return { committed: false }; },
-    now: () => new Date("2027-01-15T03:00:00.000Z"),
+    now: () => new Date("2027-02-12T03:00:00.000Z"),
   }) });
   assert.equal(writes.length, 3);
   assert.deepEqual(result, { ok: false, status: 409 });
