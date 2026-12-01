@@ -18,7 +18,7 @@ let browser;
 try{
   browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:360,height:780},serviceWorkers:'block'});
-  let state='pending',savedBaseline=null;const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  let state='pending',savedBaseline=null,savedPhoto=null;const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',async route=>{
     const url=route.request().url();
     if(url.startsWith(base+'/'))return route.continue();
@@ -26,7 +26,13 @@ try{
     if(url.includes('gstatic.com/firebasejs/')&&url.endsWith('firebase-app.js'))return route.fulfill({headers:cors,contentType:'text/javascript',body:'export const initializeApp=x=>x;'});
     if(url.includes('gstatic.com/firebasejs/')&&url.endsWith('firebase-auth.js'))return route.fulfill({headers:cors,contentType:'text/javascript',body:`const user={uid:'test-user',getIdToken:async()=> 'synthetic-token'};export const getAuth=()=>({currentUser:user});export const setPersistence=async()=>{};export const browserLocalPersistence={};export const onIdTokenChanged=(a,cb)=>{queueMicrotask(()=>cb(user));return ()=>{};};export const signInWithCustomToken=async()=>{};export const signOut=async()=>{};`});
     if(url.endsWith('/v1/platform/access'))return route.request().method()==='OPTIONS'?route.fulfill({headers:cors,status:204}):route.fulfill({headers:cors,json:{ok:true,serverNow:state==='read-write'?'2027-01-04T03:00:01Z':'2027-01-03T03:00:00Z',modules:{reto90:{editionId:'ELESFIT_90',state,...(state==='pending'?{}:{groupId:'ene27',startAt:'2027-01-04T03:00:00Z',endAt:'2027-04-04T03:00:00Z'})},coaching:{state:'development',allowed:false}}}});
-    if(url.endsWith('/v1/reto90/initial-control')){if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});if(route.request().method()==='POST'){const b=route.request().postDataJSON();assert.equal(b.shareConsent,true);savedBaseline={name:b.name,lugar:b.lugar,peso:b.peso,cin:b.cin,cad:b.cad};}return route.fulfill({headers:cors,json:{ok:true,enabled:true,baseline:savedBaseline,revision:savedBaseline?'2026-12-01T03:00:00Z':null}});}
+    if(url.endsWith('/v1/reto90/initial-control')){if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});if(route.request().method()==='POST'){const b=route.request().postDataJSON();assert.equal(b.shareConsent,true);savedBaseline={name:b.name,lugar:b.lugar,peso:b.peso,cin:b.cin,cad:b.cad};}return route.fulfill({headers:cors,json:{ok:true,enabled:true,photosEnabled:true,baseline:savedBaseline,revision:savedBaseline?'2026-12-01T03:00:00Z':null}});}
+    if(new URL(url).pathname.startsWith('/v1/reto90/initial-photo')){
+      if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});
+      if(new URL(url).pathname.endsWith('/remove')){savedPhoto=null;return route.fulfill({headers:cors,json:{ok:true}});}
+      if(route.request().method()==='POST'){assert.equal(new URL(url).searchParams.get('consent'),'true');savedPhoto=route.request().postDataBuffer();return route.fulfill({headers:cors,json:{ok:true}});}
+      return savedPhoto?route.fulfill({headers:{...cors,'content-type':'image/jpeg'},body:savedPhoto}):route.fulfill({headers:cors,status:404,json:{ok:false}});
+    }
     return route.abort();
   });
   await page.goto(base+'/mapa/');await page.getByRole('heading',{name:'Tu ELESFIT.'}).waitFor();
@@ -42,6 +48,12 @@ try{
   await page.locator('#baseline-name').fill('Atleta de prueba');await page.locator('#baseline-peso').fill('75');await page.getByRole('button',{name:'Guardar datos iniciales'}).click();
   await page.getByText('Datos guardados en este dispositivo.').waitFor();
   await page.locator('#share-baseline-consent').check();await page.locator('#share-baseline').click();await page.getByText('Datos iniciales guardados en tu cuenta.').waitFor();assert.equal(savedBaseline.peso,'75');
+  const jpeg=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=16;c.height=16;const ctx=c.getContext('2d');ctx.fillStyle='#E6454D';ctx.fillRect(0,0,16,16);return c.toDataURL('image/jpeg').split(',')[1];});
+  await page.locator('#baseline-photo-fr').setInputFiles({name:'synthetic.jpg',mimeType:'image/jpeg',buffer:Buffer.from(jpeg,'base64')});
+  await page.getByText('Foto inicial guardada en este dispositivo.').waitFor();
+  await page.locator('#share-photo-consent').check();await page.locator('#share-photo').click();await page.getByText('Fotografía compartida de forma privada.').waitFor();assert.ok(savedPhoto?.length>20);
+  await page.locator('#restore-photo').click();await page.getByText('Fotografía recuperada en este dispositivo.').waitFor();
+  await page.locator('#remove-photo').click();await page.getByText('Copia remota retirada. La foto local se conserva.').waitFor();assert.equal(savedPhoto,null);
   assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('authorized')),false);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   state='read-write';await page.locator('#platform-refresh').click();await page.getByRole('heading',{name:'Tu ELESFIT.'}).waitFor();await page.locator('#open-reto').click();

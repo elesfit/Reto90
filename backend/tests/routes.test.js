@@ -225,6 +225,7 @@ const ADMIN_ROUTE_CASES = [
   ["GET", "/admin/enrollments", null],
   ["GET", "/admin/audit", null],
   ["GET", "/admin/initial-control?username=test.user", null],
+  ["GET", "/admin/initial-photo?username=test.user&pose=fr", null],
   ["POST", "/admin/enrollments/approve", { enrollmentId: "ELESFIT_90_uid-1", groupId: "ene27" }],
   ["POST", "/admin/enrollments/reject", { enrollmentId: "ELESFIT_90_uid-1", reason: "Solicitud incompleta" }],
   ["POST", "/admin/accounts/suspend", { username: "athlete", reason: "Solicitud de revisión" }],

@@ -64,5 +64,9 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, 
     getInitialControl(username){
       return request(`/admin/initial-control?${new URLSearchParams({username})}`);
     },
+    async getInitialPhoto(username,pose){
+      const result=await fetchImpl(`${base}/admin/initial-photo?${new URLSearchParams({username,pose})}`,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:`Bearer ${await token()}`}});
+      if(!result.ok||result.headers.get("Content-Type")!=="image/jpeg")throw Error("No hay una foto disponible o no se pudo autorizar la consulta.");return result.blob();
+    },
   });
 }

@@ -3,6 +3,7 @@ import { normalizeUsername } from "./account-policy.js";
 import { calculateRankingScore, validateProgressInput, calculateProgressWindow } from "./ranking-policy.js";
 import { getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 import { initialControlPath, publicBaseline, initialControlEnabled } from "./initial-control-service.js";
+import { initialPhotosEnabled, photoKeyFor, POSES } from "./initial-photo-service.js";
 import {
   ALLOWED_GROUP_IDS, isAllowlistedAdministratorUid, isAuthorizedAdministrator,
   planEnrollmentApproval, planEnrollmentRejection, planAccountStatusChange,
@@ -221,6 +222,21 @@ export async function getAdminInitialControl(env,idToken,usernameInput,{dependen
   const logged=await dependencies.commitPrivateWrites(env,[{mode:"create",path:`adminAudit/${crypto.randomUUID()}`,fields:dependencies.firestoreFields({actorUid:actor,action:"initial-control.viewed",targetUid:index.uid,editionId:EDITION_ID,createdAt:dependencies.now()})}]);
   if(!logged.committed)return {ok:false,status:503};
   return {ok:true,username,baseline:baseline.baseline};
+}
+
+export async function getAdminInitialPhoto(env,idToken,usernameInput,pose,{dependencies=defaults}={}){
+  const actor=await requireAdmin(env,idToken,dependencies);if(!actor)return {ok:false,status:403};
+  if(!initialPhotosEnabled(env))return {ok:false,status:503};
+  if(!POSES.includes(pose))return {ok:false,status:400};
+  const username=normalizeUsername(usernameInput),index=fieldsOf(await dependencies.getPrivateDocument(env,`usernames/${username}`));
+  if(typeof index.uid!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(index.uid))return {ok:false,status:404};
+  const enrollment=fieldsOf(await dependencies.getPrivateDocument(env,`enrollments/${EDITION_ID}_${index.uid}`));
+  if(enrollment.uid!==index.uid||enrollment.editionId!==EDITION_ID||enrollment.status!=="approved"||!ALLOWED_GROUP_IDS.includes(enrollment.groupId))return {ok:false,status:404};
+  const key=await photoKeyFor(env,index.uid,enrollment.groupId,pose,dependencies);if(!key)return {ok:false,status:404};
+  const object=await env.PRIVATE_PHOTOS.get(key);if(!object)return {ok:false,status:404};
+  const logged=await dependencies.commitPrivateWrites(env,[{mode:"create",path:`adminAudit/${crypto.randomUUID()}`,fields:dependencies.firestoreFields({actorUid:actor,action:"initial-photo.viewed",targetUid:index.uid,editionId:EDITION_ID,createdAt:dependencies.now()})}]);
+  if(!logged.committed){await object.body?.cancel?.();return {ok:false,status:503};}
+  return {ok:true,body:object.body};
 }
 
 /**

@@ -15,8 +15,9 @@ let nextPageToken = "";
 let loading = false;
 let auditPageToken = "";
 let auditLoading = false;
-let privateControlTimer,privateControlGeneration=0;
-function clearPrivateControl(){++privateControlGeneration;clearTimeout(privateControlTimer);$("#initial-control-result").textContent="";$("#initial-username").value="";}
+let privateControlTimer,privateControlGeneration=0,privatePhotoUrl=null;
+function clearPrivatePhoto(){if(privatePhotoUrl)URL.revokeObjectURL(privatePhotoUrl);privatePhotoUrl=null;const img=$("#private-photo-preview");img.removeAttribute("src");img.hidden=true;$("#private-photo-status").textContent="";}
+function clearPrivateControl(){++privateControlGeneration;clearTimeout(privateControlTimer);clearPrivatePhoto();$("#initial-control-result").textContent="";$("#initial-username").value="";}
 
 function status(message, kind = "") {
   const node = $("#panel-status");
@@ -234,6 +235,13 @@ $("#initial-control-form").addEventListener("submit",async event=>{
   try{const result=await admin.getInitialControl($("#initial-username").value.trim());if(!uid||auth.currentUser?.uid!==uid||ticket!==privateControlGeneration||document.visibilityState!=="visible")return;const b=result.baseline;node.textContent=b?`${b.name} · ${b.lugar==="gym"?"Gimnasio":"Casa"} · Peso: ${b.peso||"—"} kg · Cintura: ${b.cin||"—"} cm · Cadera: ${b.cad||"—"} cm`:"No hay control inicial compartido.";clearTimeout(privateControlTimer);privateControlTimer=setTimeout(clearPrivateControl,60000);}
   catch(error){if(auth.currentUser?.uid===uid&&ticket===privateControlGeneration)node.textContent=error.message;}finally{button.disabled=false;}
 });
+$("#initial-photo-view").onclick=async()=>{
+  const username=$("#initial-username").value.trim(),pose=$("#initial-photo-pose").value,uid=auth.currentUser?.uid,ticket=++privateControlGeneration,button=$("#initial-photo-view"),node=$("#private-photo-status");
+  clearPrivatePhoto();button.disabled=true;node.textContent="Consultando fotografía privada…";
+  try{const blob=await admin.getInitialPhoto(username,pose);if(!uid||auth.currentUser?.uid!==uid||ticket!==privateControlGeneration||document.visibilityState!=="visible")return;privatePhotoUrl=URL.createObjectURL(blob);const img=$("#private-photo-preview");img.src=privatePhotoUrl;img.hidden=false;node.textContent="Foto autorizada · consulta registrada.";clearTimeout(privateControlTimer);privateControlTimer=setTimeout(clearPrivateControl,60000);}
+  catch(error){if(ticket===privateControlGeneration)node.textContent=error.message;}finally{button.disabled=false;}
+};
+$("#initial-username").addEventListener("input",()=>{++privateControlGeneration;clearPrivatePhoto();$("#initial-control-result").textContent="";});
 $("#logout").addEventListener("click", async () => { clearPrivateControl();await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
 try {
   await setPersistence(auth, browserLocalPersistence);

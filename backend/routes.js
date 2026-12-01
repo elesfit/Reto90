@@ -1,9 +1,10 @@
 import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess } from "./lib/account-service.js";
 import { setRankingConsent, getRankingConsent, updateRankingProgress, getRankingLeaderboard } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
-import { listAdminEnrollments, approveAdminEnrollment, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, saveAdminRankingReview, changeEditionStatus, getAdminInitialControl } from "./lib/admin-service.js";
+import { listAdminEnrollments, approveAdminEnrollment, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, saveAdminRankingReview, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "./lib/admin-service.js";
 import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOrigin } from "./lib/http-boundary.js";
 import { getInitialControl, saveInitialControl } from "./lib/initial-control-service.js";
+import { participantPhoto, initialPhotosEnabled } from "./lib/initial-photo-service.js";
 
 const EDITION_ID = "ELESFIT_90";
 const USERNAME_RE = /^[a-z0-9._-]{3,24}$/;
@@ -52,16 +53,30 @@ export async function handleApiRequest(request, env) {
     if(!allowed)return rateLimited(origin);
     let body;
     if(request.method==="POST"){try{body=await readJsonBody(request);}catch{return genericFailure(origin,400);}}
-    try{const result=request.method==="GET"?await getInitialControl(env,token):await saveInitialControl(env,token,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}
+    try{const result=request.method==="GET"?await getInitialControl(env,token):await saveInitialControl(env,token,body);return result.ok?response({...result,photosEnabled:initialPhotosEnabled(env)},200,origin):response({ok:false},result.status,origin);}
     catch{return genericFailure(origin,request.method==="GET"?503:400);}
   }
-  if(path==="/admin/initial-control"&&request.method==="GET"){
+  if(["/v1/reto90/initial-photo","/v1/reto90/initial-photo/remove"].includes(path)&&["GET","POST"].includes(request.method)){
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","initial-photo",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    const action=path.endsWith("/remove")?(request.method==="POST"?"remove":null):request.method==="GET"?"read":"write";
+    if(!action)return genericFailure(origin,400);
+    try{const result=await participantPhoto(env,token,requestUrl.searchParams.get("pose"),{action,request,consent:requestUrl.searchParams.get("consent")==="true"});if(!result.ok)return response({ok:false},result.status,origin);
+      if(action==="read"){const headers=response({},200,origin).headers;headers.set("Content-Type","image/jpeg");headers.set("Content-Disposition","attachment; filename=control-inicial.jpg");return new Response(result.body,{status:200,headers});}
+      return response({ok:true},200,origin);
+    }catch{return genericFailure(origin,400);}
+  }
+  if(["/admin/initial-control","/admin/initial-photo"].includes(path)&&request.method==="GET"){
     const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
     let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","admin-initial-control",request);}catch{return rateLimitUnavailable(origin);}
     if(!allowed)return rateLimited(origin);
     const username=requestUrl.searchParams.get("username")||"";
     if(!USERNAME_RE.test(username.toLowerCase()))return genericFailure(origin,400);
-    try{const result=await getAdminInitialControl(env,token,username);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
+    try{const result=path.endsWith("/initial-photo")?await getAdminInitialPhoto(env,token,username,requestUrl.searchParams.get("pose")):await getAdminInitialControl(env,token,username);
+      if(!result.ok)return response({ok:false},result.status,origin);
+      if(path.endsWith("/initial-photo")){const headers=response({},200,origin).headers;headers.set("Content-Type","image/jpeg");headers.set("Content-Disposition","attachment; filename=control-inicial.jpg");return new Response(result.body,{status:200,headers});}
+      return response(result,200,origin);
+    }catch{return genericFailure(origin,503);}
   }
 
   if (request.method === "GET" && path === "/v1/platform/access") {

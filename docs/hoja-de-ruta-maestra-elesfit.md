@@ -58,13 +58,13 @@ No usar commits como porcentaje. Mantener listas de aceptación: reto (12 hitos 
 | Entregable de plataforma (criterio verificable) | Estado |
 |---|---|
 | 1. Cuenta ELESFIT: flujos sintéticos de Auth y API aprobados | Verificado CI |
-| 2. Panel de cuatro tarjetas + bloqueo modular, prueba browser | Implementado, CI nueva pendiente |
+| 2. Panel de cuatro tarjetas + bloqueo modular, prueba browser | Verificado CI |
 | 3. Calendario/permiso servidor + prelanzamiento sin mapa | Verificado CI |
 | 4. Administración de estado/inscripción/cuenta con auditoría | Verificado CI |
 | 5. Contrato nativo pasos + permiso prelaunch | Verificado CI (no dispositivo) |
 | 6. Artefactos Android APK y AAB staging | Verificado CI (sin firma release) |
-| 7. Control inicial sincronizado con autorización y auditoría | Pruebas locales; CI pendiente |
-| 8. Fotos privadas de inicial/controles (incluye retención) | Pendiente |
+| 7. Control inicial sincronizado con autorización y auditoría | Verificado CI sintética |
+| 8. Fotos privadas de inicial/controles (incluye retención) | Implementación inicial staging, validación real y política de retención pendientes |
 | 9. Staging y flujos E2E reales | Pendiente |
 | 10. Ranking antifraude y criterios de premios | Pendiente |
 | 11. Pagos sandbox del reto | Pendiente |
@@ -78,8 +78,10 @@ No usar commits como porcentaje. Mantener listas de aceptación: reto (12 hitos 
 | 19. Tienda operativa | Pendiente |
 | 20. Android físico y publicación Play firmada/revisada | Pendiente |
 
-Plataforma: 5/20 entregables con criterio completo (25%) antes de CI de esta ampliación. El producto integral tiene 0/10 fases completamente cerradas, porque las fases abarcan más que los artefactos y pruebas sintéticas. No reducir el avance del reto por añadir alcance futuro.
+Plataforma: 7/20 entregables con criterio completo (35%), tras CI del commit `82c2f15786b92988ad6fa2c0aa9efa6784f9e569` (backend #46595667817 y Android #46595667831 aprobados). El producto integral tiene 0/10 fases completamente cerradas, porque las fases abarcan más que los artefactos y pruebas sintéticas. No reducir el avance del reto por añadir alcance futuro.
 
 ## Implementación en curso tras la directiva
 
 Control inicial: endpoint participante GET/POST `/v1/reto90/initial-control` y GET `/admin/initial-control` con autorización existente, `EDITION_LIMITER`/`ADMIN_LIMITER`, guardado únicamente en staging por flag `BASELINE_SYNC_ENABLED`, consentimiento expreso, control optimista y auditoría de consulta sin medidas. No crea otra colección: documento `initial-control-v1` en la jerarquía de progreso existente, bloqueado a SDK directo. No registra entrenamientos ni pasos. Prelanzamiento permite restaurar datos de cuenta y añadir contacto WhatsApp existente; nuevo dispositivo recupera control cuando no hay progreso local, sin sobrescribir historial. Fotos siguen locales. Bienvenida enlaza borradores de términos y privacidad; no publicarlos como finales. Recetario es informativo, sin checkout ni redirección de compra en la app hasta validar canal; tienda y asesorías bloqueadas. No se modifica Hotmart. 223 pruebas locales verificadas; CI nueva pendiente.
+
+Posteriormente se incorporó el prototipo privado para fotografías iniciales: `BASELINE_PHOTOS_ENABLED=true` y binding privado `PRIVATE_PHOTOS` exclusivamente staging, sin provisionar R2. Tres vistas por control, claves opacas aleatorias generadas en backend, consentimiento voluntario por foto, JPEG limitado y cabecera/dimensiones comprobadas, consultas autorizadas sin URLs públicas y auditoría admin. Carga/restauración/retiro explícitos en prelanzamiento, consulta admin temporal mediante blob URL. El almacenamiento por defecto sigue local. 227 pruebas locales, CI de la ampliación de fotos pendiente; debe probarse con archivos sintéticos válidos y R2 real aislado, revisar validación completa de imágenes, retención, derechos y supresión post-inicio antes de habilitar datos reales. No cuenta como hito completo de fotos privadas.

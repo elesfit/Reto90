@@ -10,6 +10,7 @@ test("private baseline is fixed to verified UID, allowlisted fields and explicit
   assert.equal(result.ok,true);assert.deepEqual(result.baseline,{name:"Persona de prueba",lugar:"gym",peso:"75",cin:"80.1",cad:""});
   assert.equal(writes[0].path,initialControlPath("uid-1"));assert.equal(writes[0].mode,"create");
   assert.equal(writes[0].fields.shareConsent.booleanValue,true);assert.equal(writes[0].fields.groupId.stringValue,"ene27");
+  assert.match(writes[0].fields.photoNamespace.stringValue,/^[0-9a-f-]{36}$/);assert.equal(result.baseline.photoNamespace,undefined);
   assert.equal((await getInitialControl(env,"test",{dependencies:deps})).revision,result.revision);
 });
 test("feature is disabled outside explicit staging and authorization is checked before storage",async()=>{
@@ -25,4 +26,5 @@ test("rejects unrelated data, missing consent, invalid values and stale versions
   assert.equal(writes.length,1);
   assert.equal((await saveInitialControl(env,"test",{...input,peso:"77",revision:saved.revision},{dependencies:deps})).ok,true);
   assert.equal(writes[1].mode,"update");
+  assert.equal(writes[1].fields.photoNamespace.stringValue,writes[0].fields.photoNamespace.stringValue);
 });

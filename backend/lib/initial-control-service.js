@@ -44,7 +44,8 @@ export async function saveInitialControl(env,token,input,{dependencies=defaults}
   const previous=await dependencies.getPrivateDocument(env,path);
   if(previous&&previous.fields?.groupId?.stringValue!==access.groupId)return {ok:false,status:409};
   if((previous?.updateTime??null)!==input.revision)return {ok:false,status:409};
-  const fields=dependencies.firestoreFields({...value,groupId:access.groupId,shareConsent:true,updatedAt:dependencies.now()});
+  const namespace=previous?.fields?.photoNamespace?.stringValue||crypto.randomUUID();
+  const fields=dependencies.firestoreFields({...value,groupId:access.groupId,shareConsent:true,photoNamespace:namespace,updatedAt:dependencies.now()});
   const write=previous?{mode:"update",path,updateTime:input.revision,fields}:{mode:"create",path,fields};
   const result=await dependencies.commitPrivateWrites(env,[write]);
   if(!result.committed)return {ok:false,status:409};

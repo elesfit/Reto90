@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { approveAdminEnrollment, rejectAdminEnrollment, listAdminEnrollments, saveAdminRankingReview, changeEditionStatus, getAdminInitialControl } from "../lib/admin-service.js";
+import { approveAdminEnrollment, rejectAdminEnrollment, listAdminEnrollments, saveAdminRankingReview, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "../lib/admin-service.js";
 
 const env = { FIREBASE_WEB_API_KEY: "test", ADMIN_UID_ALLOWLIST: "admin-uid" };
 const adminIdentity = { ok: true, uid: "admin-uid", emailVerified: true };
@@ -53,6 +53,20 @@ test("sensitive initial control is returned only after verified admin access and
   assert.equal((await getAdminInitialControl(accessEnv,"token","test.user",{dependencies:{...dependencies,getFirebaseAdminClaim:async()=>false}})).status,403);
   assert.equal((await getAdminInitialControl(accessEnv,"token","test.user",{dependencies:{...dependencies,commitPrivateWrites:async()=>({committed:false})}})).status,503);
   const result=await getAdminInitialControl(accessEnv,"token","test.user",{dependencies});assert.equal(result.baseline.peso,"75");assert.equal(batch[0].fields.action,"initial-control.viewed");assert.equal(batch[0].fields.peso,undefined);
+});
+
+test("private photo admin read requires admin and audit before returning bytes",async()=>{
+  let accessed=0,batch;const body=new Uint8Array([1,2,3]);
+  const accessEnv={...env,ELESFIT_ENVIRONMENT:"staging",BASELINE_SYNC_ENABLED:"true",BASELINE_PHOTOS_ENABLED:"true",PRIVATE_PHOTOS:{put:async()=>{},delete:async()=>{},get:async()=>{accessed++;return {body}}}};
+  const dependencies=deps({getPrivateDocument:async(_env,path)=>{
+    if(path==="usernames/test.user")return doc({uid:"uid-1"});
+    if(path==="enrollments/ELESFIT_90_uid-1")return doc({uid:"uid-1",editionId:"ELESFIT_90",status:"approved",groupId:"ene27"});
+    if(path.endsWith("/initial-control-v1"))return doc({groupId:"ene27",shareConsent:true,photoNamespace:"12345678-1234-1234-1234-123456789abc"});
+    return doc({accountStatus:"active"});
+  },commitPrivateWrites:async(_env,writes)=>{batch=writes;return {committed:true}}});
+  assert.equal((await getAdminInitialPhoto(accessEnv,"token","test.user","fr",{dependencies:{...dependencies,getFirebaseAdminClaim:async()=>false}})).status,403);assert.equal(accessed,0);
+  assert.equal((await getAdminInitialPhoto(accessEnv,"token","test.user","fr",{dependencies:{...dependencies,commitPrivateWrites:async()=>({committed:false})}})).status,503);
+  const result=await getAdminInitialPhoto(accessEnv,"token","test.user","fr",{dependencies});assert.deepEqual(result.body,body);assert.equal(batch[0].fields.action,"initial-photo.viewed");
 });
 
 test("administrator API access requires the server-managed adminAccess registry", async () => {

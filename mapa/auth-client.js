@@ -114,6 +114,12 @@ export function createAuthClient({
     async saveInitialControl(data){
       return post("/v1/reto90/initial-control",data,await currentIdToken());
     },
+    async shareInitialPhoto(pose,blob){
+      if(!["fr","pe","es"].includes(pose)||blob?.type!=="image/jpeg"||blob.size>2*1024*1024)throw Error("La foto supera el límite de 2 MB o no es JPEG.");
+      const token=await currentIdToken();return parseResponse(await fetchImpl(`${base}/v1/reto90/initial-photo?${new URLSearchParams({pose,consent:"true"})}`,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:`Bearer ${token}`,"Content-Type":"image/jpeg"},body:blob}));
+    },
+    async removeInitialPhoto(pose){return post(`/v1/reto90/initial-photo/remove?${new URLSearchParams({pose})}`,{},await currentIdToken());},
+    async getInitialPhoto(pose){const res=await fetchImpl(`${base}/v1/reto90/initial-photo?${new URLSearchParams({pose})}`,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:`Bearer ${await currentIdToken()}`}});if(!res.ok||res.headers.get("Content-Type")!=="image/jpeg")throw Error("No se encontró una foto compartida.");return res.blob();},
 
     async setRankingConsent({ consent, displayName } = {}) {
       if (typeof consent !== "boolean") throw new Error("Consentimiento inválido.");
