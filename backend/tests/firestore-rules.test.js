@@ -98,6 +98,16 @@ test("participant profile self-read fails closed if an unapproved private field 
   await assertSucceeds(getDoc(profile));
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), "participants/user-1"), {
+      usernameLower: "user-1", accountStatus: "active",
+      createdAt: Timestamp.fromDate(new Date("2026-11-01T00:00:00.000Z")),
+      updatedAt: Timestamp.fromDate(new Date("2026-11-02T00:00:00.000Z")),
+      rankingConsent: true, rankingDisplayName: "Participante",
+      rankingUpdatedAt: Timestamp.fromDate(new Date("2026-11-03T00:00:00.000Z")),
+    });
+  });
+  await assertSucceeds(getDoc(profile));
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "participants/user-1"), {
       accountStatus: "active",
       usernameLower: "user-1",
       privateNote: "must not be exposed through the client profile",
