@@ -99,8 +99,16 @@ service cloud.firestore {
     }
 
     match /enrollments/{enrollmentId} {
-      allow read: if isAdmin()
-        || (signedIn() && resource.data.uid == request.auth.uid);
+      // Participants may read only enrollment status and safe display metadata.
+      // Internal reviewer identity and future private fields remain server-only.
+      allow read: if isAdmin() || (
+        signedIn()
+        && resource.data.uid == request.auth.uid
+        && resource.data.keys().hasOnly([
+          'uid', 'editionId', 'status', 'groupId', 'createdAt',
+          'reviewedAt', 'rejectionReason'
+        ])
+      );
       allow create, update, delete: if isAdmin();
     }
 
