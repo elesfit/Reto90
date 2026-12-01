@@ -2,6 +2,7 @@
  * Pure ranking policy. All inputs are validated; administrative review score
  * is supplied by the server, never by the participant request.
  */
+import { COHORT_STARTS } from "./platform-policy.js";
 const finiteInt = (value, min, max, name) => {
   if (!Number.isInteger(value) || value < min || value > max) {
     throw new Error(`Invalid ${name}`);
@@ -15,11 +16,6 @@ const score = (value, name) => {
   return Math.round(value * 100) / 100;
 };
 
-const GROUP_STARTS = Object.freeze({
-  ene27: "2027-01-04",
-  abr27: "2027-04-12",
-});
-
 function argentinaDate(now) {
   if (!(now instanceof Date) || !Number.isFinite(now.getTime())) throw new Error("Invalid ranking date");
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -32,7 +28,7 @@ function argentinaDate(now) {
 
 /** Server-authoritative calendar window; the browser cannot advance the plan with a forged date. */
 export function calculateProgressWindow(groupId, now = new Date()) {
-  const start = GROUP_STARTS[groupId];
+  const start = Object.hasOwn(COHORT_STARTS, groupId) ? COHORT_STARTS[groupId].slice(0,10) : null;
   if (!start) throw new Error("Invalid ranking cohort");
   const [year, month, day] = start.split("-").map(Number);
   const elapsedDays = Math.max(0, Math.min(90,

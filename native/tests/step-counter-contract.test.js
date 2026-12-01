@@ -33,3 +33,10 @@ test("step data is namespaced by both participant UID and edition", () => {
   assert.match(service, /uid\.matches\("\[A-Za-z0-9_-\]\{1,128\}"\)/);
   assert.match(service, /editionId\.matches\("\[A-Za-z0-9_-\]\{1,64\}"\)/);
 });
+
+test("prelaunch permission preparation does not start or record the step service", () => {
+  const prepare=plugin.slice(plugin.indexOf("@PluginMethod public void prepare("),plugin.indexOf("@PermissionCallback private void startAfterPermission"));
+  assert.match(prepare,/requestPermissionForAlias\("activity"/);
+  assert.match(prepare,/put\("prepared", true\)/);
+  assert.doesNotMatch(prepare,/startService\(|startForegroundService\(|today_steps/);
+});

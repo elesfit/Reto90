@@ -58,5 +58,8 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, 
     saveRankingReview(review) {
       return request("/admin/ranking/review", "POST", review);
     },
+    changeEditionStatus(status, reason) {
+      return request("/admin/edition/status", "POST", {status,reason});
+    },
   });
 }

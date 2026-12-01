@@ -229,6 +229,7 @@ const ADMIN_ROUTE_CASES = [
   ["POST", "/admin/accounts/suspend", { username: "athlete", reason: "Solicitud de revisión" }],
   ["POST", "/admin/accounts/activate", { username: "athlete", reason: "Solicitud de revisión" }],
   ["POST", "/admin/ranking/review", { username: "athlete", score: 80, strengthScore: 70, completedControls: 4, reason: "Control revisado" }],
+  ["POST", "/admin/edition/status", { status: "paused", reason: "Revisión operativa" }],
 ];
 
 function adminRouteRequest(method, path, body) {

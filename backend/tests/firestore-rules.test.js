@@ -22,12 +22,12 @@ after(async () => {
 });
 
 async function seed({ accountStatus = "active", enrollmentStatus = "approved", editionStatus = "active",
-  startAt = "2026-11-01T03:00:00.000Z", endAt = "2027-04-04T03:00:00.000Z" } = {}) {
+  startAt = "2027-01-04T03:00:00.000Z", endAt = "2027-07-11T03:00:00.000Z", groupId = "ene27" } = {}) {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
     await setDoc(doc(db, "participants/user-1"), { accountStatus });
     await setDoc(doc(db, `enrollments/${EDITION}_user-1`), {
-      uid: "user-1", editionId: EDITION, status: enrollmentStatus,
+      uid: "user-1", editionId: EDITION, status: enrollmentStatus, groupId,
     });
     await setDoc(doc(db, `editions/${EDITION}`), {
       status: editionStatus,
@@ -41,12 +41,15 @@ function participantDb(uid = "user-1") {
   return testEnv.authenticatedContext(uid, { email: `${uid}@example.test`, email_verified: true }).firestore();
 }
 
-test("approved active participant can read and write only their own progress in the active window", async () => {
+test("approved participant's progress is gated by the real server cohort window", async () => {
   await seed();
   const own = doc(participantDb(), `editions/${EDITION}/participants/user-1/progress/day-1`);
   const other = doc(participantDb(), `editions/${EDITION}/participants/user-2/progress/day-1`);
-  await assertSucceeds(setDoc(own, { completed: true }));
-  await assertSucceeds(getDoc(own));
+  const now = Date.now(), start = Date.parse("2027-01-04T03:00:00Z"), end = Date.parse("2027-04-04T03:00:00Z");
+  if (now >= start && now < end) await assertSucceeds(setDoc(own, { completed: true }));
+  else await assertFails(setDoc(own, { completed: true }));
+  if (now >= start) await assertSucceeds(getDoc(own));
+  else await assertFails(getDoc(own));
   await assertFails(getDoc(other));
   await assertFails(setDoc(other, { completed: true }));
 });
@@ -60,11 +63,11 @@ test("pending enrollment and suspended account cannot access progress", async ()
   await assertFails(getDoc(doc(participantDb(), `editions/${EDITION}/participants/user-1/progress/day-1`)));
 });
 
-test("upcoming and out-of-window editions deny progress access", async () => {
-  await seed({ editionStatus: "upcoming" });
+test("paused and out-of-window editions deny new progress writes", async () => {
+  await seed({ editionStatus: "paused" });
   await assertFails(getDoc(doc(participantDb(), `editions/${EDITION}/participants/user-1/progress/day-1`)));
   await testEnv.clearFirestore();
-  await seed({ startAt: "2027-02-02T00:00:00.000Z" });
+  await seed({ startAt: "2099-02-02T00:00:00.000Z", endAt: "2099-03-02T00:00:00.000Z" });
   await assertFails(getDoc(doc(participantDb(), `editions/${EDITION}/participants/user-1/progress/day-1`)));
   await testEnv.clearFirestore();
   await seed({ endAt: "2026-11-29T00:00:00.000Z" });
@@ -77,7 +80,8 @@ test("finished edition remains readable but is read-only", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), `editions/${EDITION}/participants/user-1/progress/day-1`), { completed: true });
   });
-  await assertSucceeds(getDoc(progress));
+  if (Date.now() >= Date.parse("2027-01-04T03:00:00Z")) await assertSucceeds(getDoc(progress));
+  else await assertFails(getDoc(progress));
   await assertFails(setDoc(progress, { completed: false }));
 });
 
@@ -174,6 +178,7 @@ test("Firestore admin access requires claim, verified email, active profile and 
     email: "user-1@example.test", email_verified: true, admin: true,
   }).firestore();
   await assertSucceeds(setDoc(doc(verifiedAdmin, "participants/user-2"), { accountStatus: "active" }));
+  await assertFails(setDoc(doc(verifiedAdmin, `editions/${EDITION}`), {status:"active"}, {merge:true}));
 
   const unverifiedAdmin = testEnv.authenticatedContext("user-1", {
     email: "user-1@example.test", email_verified: false, admin: true,

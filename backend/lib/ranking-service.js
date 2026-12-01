@@ -126,7 +126,7 @@ export async function getRankingLeaderboard(env, idToken, { dependencies = defau
   if (!access.ok) return { ok: false, status: access.status };
   if (!ALLOWED_GROUP_IDS.includes(access.groupId)) return { ok: false, status: 403 };
   const edition = fieldsOf(await deps.getPrivateDocument(env, "editions/" + EDITION_ID));
-  if (!["active", "finished"].includes(edition.status)) {
+  if (!["upcoming", "active", "finished"].includes(edition.status)) {
     return { ok: true, groupId: access.groupId, official: false, entries: [], updatedAt: null };
   }
   // Firestore listDocuments is paginated. Never rank only the first page:

@@ -9,6 +9,8 @@ on:
       - "scripts/**"
       - "mapa/auth-client.js"
       - "mapa/auth-entry.js"
+      - "mapa/platform-access.js"
+      - "mapa/prelaunch.js"
       - "mapa/firebase-config.js"
       - "mapa/admin-client.js"
       - "mapa/admin/**"
@@ -31,6 +33,8 @@ on:
       - "scripts/**"
       - "mapa/auth-client.js"
       - "mapa/auth-entry.js"
+      - "mapa/platform-access.js"
+      - "mapa/prelaunch.js"
       - "mapa/firebase-config.js"
       - "mapa/admin-client.js"
       - "mapa/admin/**"
@@ -76,7 +80,13 @@ jobs:
         run: npm test
       - name: Run browser authentication and local storage tests
         working-directory: backend
-        run: node --test ../mapa/tests/auth-entry-html.test.js ../mapa/tests/auth-client.test.js ../mapa/tests/admin-client.test.js ../mapa/tests/ranking-progress.test.js ../mapa/tests/legacy-app.test.js ../mapa/tests/local-store.test.js ../mapa/tests/progress-repository.test.js ../mapa/tests/app-boot.test.js ../mapa/tests/legacy-inspector.test.js ../mapa/tests/legacy-photo-inspector.test.js ../mapa/tests/legacy-photo-reader.test.js
+        run: node --test ../mapa/tests/*.test.js
       - name: Run Firestore Security Rules Emulator tests
         working-directory: backend
         run: npm run test:rules
+      - name: Install browser smoke test dependencies
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Run synthetic modular platform browser smoke test
+        run: node scripts/test-platform-browser.mjs

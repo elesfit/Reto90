@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mi mapa · Reto ELESFIT 90</title>
+<title>ELESFIT · Mi cuenta</title>
 <meta name="description" content="Tu mapa del Reto ELESFIT 90: marcá tus entrenamientos, registrá tus pasos, seguí tu nutrición y mirá tu evolución durante 90 días.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000">
@@ -380,6 +380,8 @@ body:not(.authorized) > *:not(#access-root){display:none!important}
 #access-root[hidden]{display:none!important}
 .auth-card{width:min(440px,100%);margin:auto;padding:28px 22px;border:1px solid rgba(255,255,255,.12);border-radius:24px;background:linear-gradient(155deg,#191919,#0e0e0e);box-shadow:0 24px 80px rgba(0,0,0,.45)}
 .auth-brand{font:600 13px Oswald,sans-serif;letter-spacing:.22em;color:#E6454D;text-transform:uppercase}
+.auth-brand img{width:40px;height:40px;object-fit:contain;vertical-align:middle;margin-right:8px}
+.platform-grid{display:grid;gap:12px;margin:24px 0}.platform-module{display:flex;align-items:center;gap:14px;padding:18px;text-align:left;color:#fff;background:#121212;border:1px solid #A13036;border-radius:16px;width:100%}.platform-module img{width:52px;height:52px;object-fit:contain}.platform-module span{display:grid;gap:4px;min-width:0}.platform-module small{font:500 11px Oswald,sans-serif;letter-spacing:.1em;color:#E6454D}.platform-module b{font:600 22px Oswald,sans-serif}.platform-module em{font:400 11px Poppins,sans-serif;color:#fff;font-style:normal}.platform-module:disabled,.platform-disabled{border-color:#343434;filter:grayscale(1);color:#8C8C8C;cursor:not-allowed;opacity:.75}.platform-countdown{font:500 clamp(24px,7vw,38px) Teko,sans-serif;color:#E6454D;margin:20px 0}.platform-card h2{font:600 22px Oswald,sans-serif;margin:24px 0 8px;color:#fff}.platform-card .auth-field select{min-height:48px;background:#121212;color:#fff;border:1px solid #343434;border-radius:12px;padding:8px}.platform-card input[type=file]{padding:10px;font-size:11px}
 .auth-card h1{font:600 clamp(30px,8vw,42px)/1.02 Oswald,sans-serif;text-transform:uppercase;margin:12px 0 8px}
 .auth-card p{font:400 13px/1.6 Poppins,sans-serif;color:rgba(255,255,255,.68);margin:0 0 18px}
 .auth-field{display:grid;gap:7px;margin:13px 0}
@@ -398,6 +400,7 @@ body:not(.authorized) > *:not(#access-root){display:none!important}
 body.authorized #access-root{display:none}
 body.read-only .view{pointer-events:none;user-select:text}
 body.read-only .view input,body.read-only .view textarea,body.read-only .view select,body.read-only .view button{cursor:not-allowed;opacity:.62}
+body.read-only #platform-home,body.read-only #auth-signout{pointer-events:auto;cursor:pointer;opacity:1}
 
 .rank-meta{display:flex;justify-content:space-between;align-items:center;margin:14px 0 4px;color:var(--g);font:11px Oswald;letter-spacing:.08em}
 .rank-list{display:grid;gap:8px;margin:14px 0}
@@ -416,7 +419,7 @@ body.read-only .view input,body.read-only .view textarea,body.read-only .view se
 </style>
 </head>
 <body>
-<div id="access-root" role="main" aria-live="polite"><div class="auth-card"><div class="auth-brand">ELESFIT 90 · ACCESO</div><h1>Tu progreso empieza acá.</h1><p>Verificando el acceso seguro…</p></div></div>
+<div id="access-root" role="main" aria-live="polite"><div class="auth-card"><div class="auth-brand">ELESFIT · ACCESO</div><h1>Tu progreso empieza acá.</h1><p>Verificando el acceso seguro…</p></div></div>
 <div class="orb a" aria-hidden="true"></div><div class="orb b" aria-hidden="true"></div>
 
 <header class="top">
@@ -471,7 +474,7 @@ body.read-only .view input,body.read-only .view textarea,body.read-only .view se
 <div class="card"><h3>Tu <em>respaldo</em></h3><p>Tu progreso se guarda en este celular. Guardá un respaldo semanal: si cambiás de celular o se borra el navegador, podés recuperar tus datos.</p><div class="stack"><button class="btn" id="bk-wa">Mandarme el respaldo por WhatsApp</button><button class="btn ghost" id="bk-copy">Copiar link de respaldo</button></div><p class="small" id="bk-last">Todavía no guardaste ningún respaldo.</p></div>
 <div class="card"><h3>Instalá la app</h3><p id="inst-txt">En Android: tocá los tres puntos de Chrome y elegí «Agregar a la pantalla principal». En iPhone: en Safari tocá «Compartir» y después «Agregar a inicio».</p><div class="stack"><button class="btn ghost" id="inst-btn" hidden>Instalar ahora</button></div></div>
 <div class="card"><h3>Dudas</h3><p>Escribile a Leandro o preguntá en el grupo del reto.</p><div class="stack"><a class="btn ghost" id="wa-q" target="_blank" rel="noopener">Escribir a Leandro</a></div></div>
-<p class="small" style="text-align:center;margin:20px 0">RETO ELESFIT 90 · <a href="../" style="color:var(--r)">Página del reto</a></p><div class="card"><h3>Sesión</h3><p>Tu cuenta está vinculada a tu inscripción del Reto ELESFIT 90.</p><div class="stack"><button class="btn ghost" id="auth-signout" type="button">Cerrar sesión</button></div></div>
+<p class="small" style="text-align:center;margin:20px 0">RETO ELESFIT 90 · <a href="../" style="color:var(--r)">Página del reto</a></p><div class="card"><h3>Sesión</h3><p>Tu cuenta ELESFIT es única para todos tus servicios.</p><div class="stack"><button class="btn ghost" id="platform-home" type="button">Volver a servicios</button><button class="btn ghost" id="auth-signout" type="button">Cerrar sesión</button></div></div>
 </section></main>
 
 <nav class="nav" aria-label="Secciones"><div class="wrap"><button data-v="inicio" class="on"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Inicio</button><button data-v="mapa"><svg viewBox="0 0 24 24"><path d="M4 19c4-1 4-7 8-7s4-6 8-7"/><circle cx="4" cy="19" r="2"/><circle cx="20" cy="5" r="2"/></svg>Recorrido</button><button data-v="semana"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M9 15l2 2 4-4"/></svg>Semana</button><button data-v="progreso"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l5-5 4 3 6-7M15 7h5v5"/></svg>Evolución</button><button data-v="perfil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Más</button></div></nav>

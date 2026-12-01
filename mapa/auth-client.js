@@ -98,6 +98,15 @@ export function createAuthClient({
       return { ok: true, access: result.access, editionId: result.editionId, groupId: result.groupId };
     },
 
+    async getPlatformAccess() {
+      const token = await currentIdToken();
+      const response = await fetchImpl(`${base}/v1/platform/access`, {
+        method: "GET", mode: "cors", credentials: "omit", cache: "no-store", redirect: "error",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return parseResponse(response);
+    },
+
     async setRankingConsent({ consent, displayName } = {}) {
       if (typeof consent !== "boolean") throw new Error("Consentimiento inválido.");
       const token = await currentIdToken();

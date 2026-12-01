@@ -220,6 +220,12 @@ $("#ranking-review-form").addEventListener("submit", async (event) => {
     statusNode.className = "status error";
   } finally { button.disabled = false; }
 });
+$("#edition-status-form").addEventListener("submit",async event=>{
+  event.preventDefault();const button=event.currentTarget.querySelector("button"),message=$("#edition-status-message");
+  button.disabled=true;message.textContent="Guardando estado…";
+  try{const result=await admin.changeEditionStatus($("#edition-status-select").value,$("#edition-reason").value.trim());message.textContent="Estado guardado: "+result.editionStatus;$("#edition-reason").value="";await loadAudit(true);}
+  catch(error){message.textContent=error.message;}finally{button.disabled=false;}
+});
 $("#logout").addEventListener("click", async () => { await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
 try {
   await setPersistence(auth, browserLocalPersistence);

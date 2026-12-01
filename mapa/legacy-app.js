@@ -5,7 +5,7 @@ import { createRankingProgressSnapshot } from "./ranking-progress.js";
  * después de que Firebase + Worker autoricen UID y edición.
  * El progreso y las fotos se particionan por UID/edición.
  */
-export function mountLegacyApp({ uid, authorization, authClient: rankingClient, firebaseProjectId } = {}) {
+export function mountLegacyApp({ uid, authorization, authClient: rankingClient, firebaseProjectId, getServerNow } = {}) {
   if (typeof uid !== "string" || !uid || typeof firebaseProjectId !== "string" || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(firebaseProjectId) || authorization?.authorized !== true ||
       authorization.editionId !== "ELESFIT_90" ||
       !["read-write", "read-only"].includes(authorization.access)) {
@@ -13,6 +13,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   const editionId = authorization.editionId;
   const READ_ONLY = authorization.access === "read-only";
+  if (!Number.isFinite(authorization.serverNow)) throw new Error("Fecha de servidor no disponible");
   if (READ_ONLY) document.body.classList.add("read-only");
   /* ====== CONFIGURACIÓN ====== */
   const CONFIG = {
@@ -33,7 +34,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   const nf = v => Number(v).toLocaleString("es-AR");
   const CONTROL = {1:"Día 1",5:"Día 30",9:"Día 60",13:"Día 90"};
   const KEY = `elesfit-mapa-v1:${firebaseProjectId}:${uid}:${editionId}`;
-  const NOW = (() => { const q = new URLSearchParams(location.search).get("hoy"); return q ? new Date(q + "T12:00:00-03:00").getTime() : Date.now(); })();
+  const clockAnchor = performance.now();
+  const serverNow = typeof getServerNow === "function" ? getServerNow : () => authorization.serverNow + Math.max(0, performance.now() - clockAnchor);
   const TESTS = [["peso","Peso","kg"],["cin","Cintura","cm"],["cad","Cadera","cm"],["flex","Flexiones máximas","reps"],["sent","Sentadillas en 60 s","reps"],["pla","Plancha","seg"],["gob","Goblet: reps máx.","reps"],["gkg","Goblet: peso usado","kg"]];
   const POSES = [["fr","Frente"],["pe","Perfil"],["es","Espalda"]];
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -49,7 +51,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   const save = () => { if (READ_ONLY) return; try { localStorage.setItem(KEY, JSON.stringify(S)); scheduleRankingSync(); } catch(e) { toast("No se pudo guardar en este navegador"); } };
   const W = n => { const w = (S.w[n] = S.w[n] || {s:[0,0,0,0], h:[0,0,0,0,0,0,0], ci:0, ct:0, nt:""}); w.p = w.p || [0,0,0,0,0,0,0]; return w; };
   const C = n => (S.c[n] = S.c[n] || {});
-  const today = () => Math.floor((NOW - startDate()) / 864e5);           // día del reto, 0 = primer lunes
+  const today = () => Math.floor((serverNow() - startDate()) / 864e5);           // día del reto, 0 = primer lunes
   const dayAbs = (n,i) => (n-1)*7 + i;
   const dayState = (n,i) => { const t = today(), a = dayAbs(n,i); return a > t ? "fut" : t - a > 1 ? "past" : "open"; };
   const weekState = n => { const t = today(), a = dayAbs(n,0); return t < a ? "fut" : t > a + 8 ? "closed" : "open"; };
@@ -408,7 +410,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&pedometer)keepStepScreenOn();});
   function rankingSnapshot(){
     const current=currentWeek();
-    const elapsed=current.before?0:Math.max(0,Math.min(90,current.day));
+    const elapsed=current.before?0:Math.max(0,Math.min(90,current.day-1));
     return createRankingProgressSnapshot({
       weeks:S.w,elapsedDays:elapsed,slotsForWeek:slots,
       stepGoalForWeek:n=>PASOS[phaseOf(n)-1]||0,
@@ -652,6 +654,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   })();
   
   return async () => {
+    clearTimeout(rankingSyncTimer);
     try { if (typeof stopPedometer === "function") await stopPedometer(); } catch {}
     for (const url of Object.values(urls)) {
       try { URL.revokeObjectURL(url); } catch {}

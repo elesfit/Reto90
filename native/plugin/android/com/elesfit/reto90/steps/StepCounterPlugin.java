@@ -35,6 +35,22 @@ public class StepCounterPlugin extends Plugin {
     startWithNotifications(call);
   }
 
+  // Prelaunch permission setup only. Never starts a service or records steps.
+  @PluginMethod public void prepare(PluginCall call) {
+    if (namespace(call) == null) return;
+    android.hardware.SensorManager sm = (android.hardware.SensorManager)getContext().getSystemService(Context.SENSOR_SERVICE);
+    if (sm == null || sm.getDefaultSensor(android.hardware.Sensor.TYPE_STEP_COUNTER) == null) { call.reject("Sin sensor compatible"); return; }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && getPermissionState("activity") != PermissionState.GRANTED) {
+      requestPermissionForAlias("activity", call, "prepareAfterPermission"); return;
+    }
+    call.resolve(new JSObject().put("prepared", true));
+  }
+
+  @PermissionCallback private void prepareAfterPermission(PluginCall call) {
+    if (getPermissionState("activity") == PermissionState.GRANTED) call.resolve(new JSObject().put("prepared", true));
+    else call.reject("Necesitás permitir el acceso a la actividad física");
+  }
+
   @PermissionCallback private void startAfterPermission(PluginCall call) {
     if (getPermissionState("activity") == PermissionState.GRANTED) startWithNotifications(call);
     else call.reject("Necesitás permitir el acceso a la actividad física");

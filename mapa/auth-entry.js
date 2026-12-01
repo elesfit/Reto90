@@ -5,7 +5,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { firebaseConfig, apiBase } from "./firebase-config.js";
 import { createAuthClient } from "./auth-client.js";
-import { createProtectedBoot } from "./app-boot.js";
+import { validatePlatformAccess } from "./platform-access.js";
+import { mountPrelaunch } from "./prelaunch.js";
 
 const root = document.getElementById("access-root");
 const app = initializeApp(firebaseConfig);
@@ -15,16 +16,18 @@ let mountedUid = null;
 let legacyCleanup = null;
 let formMode = "login";
 let notice = "";
+let platformAccess = null, platformUid = null, prelaunchCleanup = null, screen = "login", generation = 0;
+let refreshing = false;
 
 function shell(content) {
   root.hidden = false;
-  root.innerHTML = `<section class="auth-card"><div class="auth-brand">ELESFIT 90 · ACCESO</div>${content}<div class="auth-note">ACCESO PERSONAL · EDICIÓN 2027</div></section>`;
+  root.innerHTML = `<section class="auth-card"><div class="auth-brand"><img src="../assets/logo-elesfit.png" alt="ELESFIT"> ELESFIT · ACCESO</div>${content}<div class="auth-note">TU CUENTA · TUS SERVICIOS</div></section>`;
 }
 function renderForm(mode = "login", message = "") {
   formMode = mode;
   const login = mode === "login", register = mode === "register";
-  const title = login ? "Entrá a tu reto." : register ? "Solicitá tu acceso." : "Recuperá tu cuenta.";
-  const intro = login ? "Ingresá con tu usuario y contraseña para validar tu inscripción."
+  const title = login ? "Bienvenido a ELESFIT." : register ? "Creá tu cuenta." : "Recuperá tu cuenta.";
+  const intro = login ? "Ingresá con tu usuario y contraseña para acceder a tus servicios."
     : register ? "Creá tu solicitud. El acceso se habilita cuando tu inscripción sea aprobada."
     : "Ingresá tu usuario. Si la cuenta existe, recibirás instrucciones para recuperar el acceso.";
   shell(`<h1>${title}</h1><p>${intro}</p><form id="auth-form" novalidate>
@@ -54,7 +57,7 @@ async function submitForm(event) {
       const email = String(data.get("email") || "").trim(), confirm = String(data.get("confirm") || "");
       if (password !== confirm) throw new Error("Las contraseñas no coinciden.");
       await client.register({ username, email, password });
-      renderForm("login", "Solicitud recibida. Cuando Leandro apruebe tu inscripción, vas a poder ingresar.");
+      renderForm("login", "Cuenta creada. Verificá tu correo para ingresar a ELESFIT. El reto se habilita cuando Leandro apruebe tu inscripción.");
     } else {
       await client.recover(username);
       renderForm("login", "Si la cuenta existe, recibirás instrucciones para recuperar el acceso.");
@@ -71,15 +74,13 @@ async function cleanupMountedApp() {
   if (cleanup) { try { await cleanup(); } catch {} }
 }
 document.addEventListener("click", async event => {
-  if (!event.target.closest("#auth-signout")) return;
+  if (event.target.closest("#platform-home")) { document.body.classList.remove("authorized"); await cleanupMountedApp(); location.reload(); return; }
+  if (!event.target.closest("#auth-signout, #auth-logout")) return;
+  ++generation;platformAccess=null;document.body.classList.remove("authorized"); stopPrelaunch();
   try { await cleanupMountedApp(); await signOut(auth); } finally { location.reload(); }
 });
 
 function renderGate({ state, detail }) {
-  if (state === "ready" || state === "read-only") {
-    document.body.classList.add("authorized"); root.hidden = true; return;
-  }
-  if (state === "checking" && mountedUid) return;
   document.body.classList.remove("authorized");
   if (state === "checking") shell('<div class="auth-status"><strong>Verificando acceso</strong><span>Comprobamos tu sesión y tu inscripción.</span></div>');
   else if (state === "signed-out") { renderForm("login", notice); notice = ""; }
@@ -87,41 +88,60 @@ function renderGate({ state, detail }) {
     shell('<h1>Acceso no habilitado.</h1><p id="auth-gate-detail"></p><button class="auth-primary" id="auth-retry" type="button">Volver a intentar</button><div class="auth-links"><button id="auth-logout" type="button">Cerrar sesión</button></div>');
     root.querySelector("#auth-gate-detail").textContent = detail || "No pudimos validar tu acceso. Revisá tu conexión o volvé a iniciar sesión.";
     root.querySelector("#auth-retry").addEventListener("click", () => location.reload());
-    root.querySelector("#auth-logout").addEventListener("click", async () => { try { await cleanupMountedApp(); await signOut(auth); } catch {} location.reload(); });
   }
 }
-const boot = createProtectedBoot({
-  auth,
-  onIdTokenChanged(instance, callback, onError) {
-    return onIdTokenChanged(instance, user => {
-      if (mountedUid && user?.uid !== mountedUid) {
-        const cleanup = legacyCleanup;
-        legacyCleanup = null;
-        mountedUid = null;
-        void (async () => { try { if (cleanup) await cleanup(); } finally { location.reload(); } })();
-        return;
-      }
-      callback(user);
-    }, onError);
-  },
-  authorizeEdition: async () => {
-    const result = await client.authorizeEdition();
-    return { authorized: result.ok === true, access: result.access, editionId: result.editionId, groupId: result.groupId };
-  },
-  async mountApp(context) {
-    const module = await import("./legacy-app.js");
-    legacyCleanup = module.mountLegacyApp({ ...context, authorization: { ...context.authorization, authorized: true }, authClient: client, firebaseProjectId: firebaseConfig.projectId });
-    mountedUid = context.uid;
-  },
-  unmountApp() {
-    const cleanup = legacyCleanup;
-    legacyCleanup = null;
-    mountedUid = null;
-    return cleanup?.();
-  },
-  renderGate,
-  signOut: async () => signOut(auth),
-  expectedEditionId: "ELESFIT_90"
-});
-try { await setPersistence(auth, browserLocalPersistence); boot.start(); }
+function stopPrelaunch(){prelaunchCleanup?.();prelaunchCleanup=null;}
+function renderDashboard(){
+  stopPrelaunch(); screen="dashboard";document.body.classList.remove("authorized");
+  const state=platformAccess.reto.state;
+  const labels={pending:"Inscripción pendiente de aprobación",blocked:"Acceso no habilitado",prelaunch:"Prepará tu inicio", "read-write":"Reto activo", "read-only":"Consultar historial"};
+  const allowed=["prelaunch","read-write","read-only"].includes(state);
+  shell(`<h1>Tu ELESFIT.</h1><p>Elegí tu servicio y seguí avanzando.</p><div class="platform-grid"><button class="platform-module" id="open-reto" ${allowed?"":"disabled"}><img src="../assets/v/trofeo.webp" alt=""><span><small>RETO · 90 DÍAS</small><b>Reto ELESFIT 90</b><em>${labels[state]}</em></span></button><button class="platform-module platform-disabled" disabled><img src="../assets/v/medidas.webp" alt=""><span><small>ENTRENAMIENTO PERSONAL</small><b>Asesorías Personalizadas</b><em>EN DESARROLLO</em></span></button></div><div class="auth-links"><button id="platform-refresh">Actualizar acceso</button><button id="auth-logout">Cerrar sesión</button></div>`);
+  root.querySelector("#open-reto").onclick=()=>void openReto();
+  root.querySelector("#platform-refresh").onclick=()=>void refreshPlatform(true);
+}
+async function openReto(){
+  if(refreshing)return;
+  await refreshPlatform(false);
+  const ctx=platformAccess,uid=platformUid,ticket=generation;
+  if(!ctx||auth.currentUser?.uid!==uid)return;
+  if(ctx.reto.state==="prelaunch"){
+    screen="prelaunch";prelaunchCleanup=mountPrelaunch(root,{projectId:firebaseConfig.projectId,uid,access:ctx,isCurrent:()=>generation===ticket&&auth.currentUser?.uid===uid&&screen==="prelaunch"&&platformAccess?.reto.state==="prelaunch",onRefresh:()=>void refreshPlatform(true),onBack:renderDashboard});return;
+  }
+  if(!["read-write","read-only"].includes(ctx.reto.state)||mountedUid)return;
+  try{
+    const module=await import("./legacy-app.js");
+    if(generation!==ticket||auth.currentUser?.uid!==uid||platformAccess!==ctx)return;
+    legacyCleanup=module.mountLegacyApp({uid,authorization:{authorized:true,editionId:ctx.reto.editionId,groupId:ctx.reto.groupId,access:ctx.reto.state,serverNow:ctx.serverNow},getServerNow:()=>{const latest=platformAccess||ctx;return latest.serverNow+Math.max(0,performance.now()-latest.receivedAt);},authClient:client,firebaseProjectId:firebaseConfig.projectId});
+    mountedUid=uid;screen="map";document.body.classList.add("authorized");root.hidden=true;
+  }catch{renderGate({state:"blocked",detail:"No se pudo abrir el reto."});}
+}
+async function refreshPlatform(forceRender=false){
+  const uid=auth.currentUser?.uid,ticket=generation;if(!uid||refreshing)return;
+  refreshing=true;
+  try{
+    const result=validatePlatformAccess(await client.getPlatformAccess());
+    if(ticket!==generation||auth.currentUser?.uid!==uid)return;
+    const prior=platformAccess?.reto;
+    const changed=prior?.state!==result.reto.state||prior?.groupId!==result.reto.groupId||prior?.startAt!==result.reto.startAt||prior?.endAt!==result.reto.endAt;
+    platformAccess=result;platformUid=uid;
+    if(mountedUid&&changed){document.body.classList.remove("authorized");await cleanupMountedApp();location.reload();return;}
+    if(!mountedUid&&(screen!=="prelaunch"||changed||forceRender))renderDashboard();
+  }catch{
+    if(ticket!==generation)return;platformAccess=null;stopPrelaunch();screen="blocked";document.body.classList.remove("authorized");
+    if(mountedUid){await cleanupMountedApp();location.reload();return;}
+    renderGate({state:"blocked",detail:"No se pudo verificar tu cuenta. Volvé a intentarlo con conexión."});
+  }finally{if(ticket===generation)refreshing=false;}
+}
+try { await setPersistence(auth, browserLocalPersistence); onIdTokenChanged(auth,user=>{
+  if (mountedUid && user?.uid !== mountedUid) {
+    ++generation;document.body.classList.remove("authorized");const cleanup=legacyCleanup;legacyCleanup=null;mountedUid=null;
+    void(async()=>{try{if(cleanup)await cleanup();}finally{location.reload();}})();return;
+  }
+  if(user?.uid!==platformUid){++generation;stopPrelaunch();platformAccess=null;platformUid=user?.uid||null;screen="login";refreshing=false;renderGate({state:user?"checking":"signed-out"});}
+  if(user)void refreshPlatform();else renderGate({state:"signed-out"});
+},()=>{++generation;stopPrelaunch();platformAccess=null;document.body.classList.remove("authorized");void cleanupMountedApp();renderGate({state:"blocked"});});
+setInterval(()=>void refreshPlatform(),60000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void refreshPlatform();});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
 catch { renderGate({ state: "blocked", detail: "No se pudo inicializar la autenticación segura. Intentá recargar la página." }); }

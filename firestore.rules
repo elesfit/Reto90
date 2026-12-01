@@ -29,18 +29,26 @@ service cloud.firestore {
 
     function enrollmentIsApproved(uid, editionId) {
       return exists(/databases/$(database)/documents/enrollments/$(editionId + '_' + uid))
-        && get(/databases/$(database)/documents/enrollments/$(editionId + '_' + uid)).data.status == 'approved';
+        && get(/databases/$(database)/documents/enrollments/$(editionId + '_' + uid)).data.status == 'approved'
+        && get(/databases/$(database)/documents/enrollments/$(editionId + '_' + uid)).data.uid == uid
+        && get(/databases/$(database)/documents/enrollments/$(editionId + '_' + uid)).data.editionId == editionId;
+    }
+
+    function cohortStarts(uid, editionId) {
+      let group = get(/databases/$(database)/documents/enrollments/$(editionId + '_' + uid)).data.groupId;
+      return group == 'ene27' ? timestamp.date(2027, 1, 4) + duration.value(3, 'h') : timestamp.date(2027, 4, 12) + duration.value(3, 'h');
+    }
+
+    function cohortValid(uid, editionId) {
+      return editionId == 'ELESFIT_90' && get(/databases/$(database)/documents/enrollments/$(editionId + '_' + uid)).data.groupId in ['ene27', 'abr27'];
     }
 
     function editionIsReadable(editionId) {
       return exists(/databases/$(database)/documents/editions/$(editionId))
         && (
-          get(/databases/$(database)/documents/editions/$(editionId)).data.status == 'finished'
-          || (
-            get(/databases/$(database)/documents/editions/$(editionId)).data.status == 'active'
+          get(/databases/$(database)/documents/editions/$(editionId)).data.status in ['finished', 'active', 'upcoming']
             && request.time >= get(/databases/$(database)/documents/editions/$(editionId)).data.startAt
-            && request.time < get(/databases/$(database)/documents/editions/$(editionId)).data.endAt
-          )
+            && get(/databases/$(database)/documents/editions/$(editionId)).data.endAt > get(/databases/$(database)/documents/editions/$(editionId)).data.startAt
         );
     }
 
@@ -49,12 +57,17 @@ service cloud.firestore {
         && request.auth.uid == uid
         && participantIsActive(uid)
         && enrollmentIsApproved(uid, editionId)
+        && cohortValid(uid, editionId)
+        && request.time >= cohortStarts(uid, editionId)
+        && get(/databases/$(database)/documents/editions/$(editionId)).data.endAt > cohortStarts(uid, editionId)
+        && get(/databases/$(database)/documents/editions/$(editionId)).data.startAt < cohortStarts(uid, editionId) + duration.value(90, 'd')
         && editionIsReadable(editionId);
     }
 
-    function editionIsWritable(editionId) {
+    function editionIsWritable(uid, editionId) {
       return exists(/databases/$(database)/documents/editions/$(editionId))
-        && get(/databases/$(database)/documents/editions/$(editionId)).data.status == 'active'
+        && get(/databases/$(database)/documents/editions/$(editionId)).data.status in ['active', 'upcoming']
+        && request.time < cohortStarts(uid, editionId) + duration.value(90, 'd')
         && request.time >= get(/databases/$(database)/documents/editions/$(editionId)).data.startAt
         && request.time < get(/databases/$(database)/documents/editions/$(editionId)).data.endAt;
     }
@@ -64,12 +77,13 @@ service cloud.firestore {
       allow read: if resource.data.keys().hasOnly([
         'title', 'startAt', 'endAt', 'status', 'description'
       ]);
-      allow create, update, delete: if isAdmin();
+      // Edition state transitions must go through the audited Worker.
+      allow create, update, delete: if false;
 
       match /participants/{uid}/progress/{progressId} {
         allow read: if isAdmin() || hasEditionAccess(uid, editionId);
         allow create, update, delete: if isAdmin()
-          || (hasEditionAccess(uid, editionId) && editionIsWritable(editionId));
+          || (hasEditionAccess(uid, editionId) && editionIsWritable(uid, editionId));
       }
     }
 

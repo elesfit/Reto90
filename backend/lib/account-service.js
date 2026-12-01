@@ -3,7 +3,8 @@
  * which applies strict origin checks, bounded JSON parsing, input validation,
  * shared rate limits and this module's server-side identity/edition checks.
  */
-import { normalizeUsername, validateRegistrationInput, canAccessEdition, canWriteEdition } from "./account-policy.js";
+import { normalizeUsername, validateRegistrationInput } from "./account-policy.js";
+import { challengeAccess, CHALLENGE_ID } from "./platform-policy.js";
 import {
   createAuthUser, signInWithEmailAndPassword, sendPasswordReset, sendEmailVerification, deleteAuthUser, verifyFirebaseIdToken,
 } from "./firebase-auth-rest.js";
@@ -11,7 +12,6 @@ import {
   getPrivateDocument, commitPrivateWrites, firestoreFields,
 } from "./firestore-rest.js";
 import { createFirebaseCustomToken } from "./google-auth.js";
-import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
 
 function stringField(document, name) {
   const value = document?.fields?.[name]?.stringValue;
@@ -166,8 +166,7 @@ function documentFields(document) {
  * Server-side gate for sensitive participant operations (e.g. photo upload).
  * The edition ID must come from trusted route/config context, not the body.
  */
-export async function authorizeParticipantEdition(env, idToken, editionId, { write = false, dependencies = defaultDependencies } = {}) {
-  const deps = dependencies;
+async function readPlatformContext(env, idToken, editionId, deps) {
   const safeEditionId = assertEditionId(editionId);
   const apiKey = requiredApiKey(env);
   const identity = await deps.verifyFirebaseIdToken(apiKey, idToken);
@@ -183,13 +182,26 @@ export async function authorizeParticipantEdition(env, idToken, editionId, { wri
   const enrollment = documentFields(enrollmentDoc);
   const edition = documentFields(editionDoc);
   // Verify the relationship fields too; do not rely on a coincidentally named doc.
-  if (enrollment.uid !== uid || enrollment.editionId !== safeEditionId) {
-    return { ok: false, status: 403 };
-  }
-  const allowed = write
-    ? canWriteEdition({ account, enrollment, edition })
-    : canAccessEdition({ account, enrollment, edition });
-  return allowed && ALLOWED_GROUP_IDS.includes(enrollment.groupId)
-    ? { ok: true, uid, groupId: enrollment.groupId }
-    : { ok: false, status: 403 };
+  if (account.accountStatus !== "active") return { ok: false, status: 403 };
+  const enrolled = enrollment.uid === uid && enrollment.editionId === safeEditionId ? enrollment : null;
+  const now = deps.now ? deps.now() : Date.now();
+  const challenge = challengeAccess({ account, enrollment: enrolled, edition, now });
+  return { ok: true, uid, challenge, now };
+}
+
+export async function getPlatformAccess(env, idToken, { dependencies = defaultDependencies } = {}) {
+  const result = await readPlatformContext(env, idToken, CHALLENGE_ID, dependencies);
+  if (!result.ok) return result;
+  return { ok: true, serverNow: new Date(result.now).toISOString(), modules: {
+    reto90: { editionId: CHALLENGE_ID, ...result.challenge },
+    coaching: { state: "development", allowed: false },
+  }};
+}
+
+export async function authorizeParticipantEdition(env, idToken, editionId, { write = false, dependencies = defaultDependencies } = {}) {
+  if (editionId !== CHALLENGE_ID) return { ok: false, status: 403 };
+  const result = await readPlatformContext(env, idToken, editionId, dependencies);
+  if (!result.ok) return result;
+  const allowed = write ? result.challenge.state === "read-write" : ["read-write", "read-only"].includes(result.challenge.state);
+  return allowed ? { ok: true, uid: result.uid, groupId: result.challenge.groupId } : { ok: false, status: 403 };
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { approveAdminEnrollment, rejectAdminEnrollment, listAdminEnrollments, saveAdminRankingReview } from "../lib/admin-service.js";
+import { approveAdminEnrollment, rejectAdminEnrollment, listAdminEnrollments, saveAdminRankingReview, changeEditionStatus } from "../lib/admin-service.js";
 
 const env = { FIREBASE_WEB_API_KEY: "test", ADMIN_UID_ALLOWLIST: "admin-uid" };
 const adminIdentity = { ok: true, uid: "admin-uid", emailVerified: true };
@@ -33,6 +33,14 @@ function deps(overrides = {}) {
     ...rest,
   };
 }
+
+test("edition status requires admin and commits status and audit atomically",async()=>{
+  let batch;const dependencies=deps({getPrivateDocument:async(_env,path)=>path==="editions/ELESFIT_90"?doc({status:"upcoming"}):doc({accountStatus:"active"}),commitPrivateWrites:async(_env,writes)=>{batch=writes;return {committed:true}}});
+  assert.deepEqual(await changeEditionStatus(env,"token",{status:"paused",reason:"Revisión operativa"},{dependencies:{...dependencies,getFirebaseAdminClaim:async()=>false}}),{ok:false,status:403});
+  assert.equal(batch,undefined);
+  assert.deepEqual(await changeEditionStatus(env,"token",{status:"paused",reason:"Revisión operativa"},{dependencies}),{ok:true,editionStatus:"paused"});
+  assert.equal(batch[0].path,"editions/ELESFIT_90");assert.deepEqual(batch[0].fields,{status:"paused"});assert.equal(batch[1].fields.action,"edition.status.changed");
+});
 
 test("administrator API access requires the server-managed adminAccess registry", async () => {
   let commits = 0;

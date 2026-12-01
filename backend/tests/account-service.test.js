@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition,
+  registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess,
 } from "../lib/account-service.js";
 
 const env = { FIREBASE_WEB_API_KEY: "public-test-key" };
@@ -196,14 +196,33 @@ test("edition authorization denies invalid identity and pending enrollment", asy
 
 test("edition authorization permits approved active participants but only writes in the active window", async () => {
   const dependencies = baseDeps({
+    now: () => Date.parse("2027-01-05T03:00:00Z"),
     getPrivateDocument: async (_env, path) => {
       if (path === "participants/uid-1") return doc({ accountStatus: "active" });
       if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "approved", groupId: "ene27" });
-      return doc({ status: "active", startAt: new Date(Date.now()-1000).toISOString(), endAt: new Date(Date.now()+100000).toISOString() });
+      return doc({ status: "upcoming", startAt: "2027-01-04T03:00:00Z", endAt: "2027-07-11T03:00:00Z" });
     },
   });
   assert.deepEqual(await authorizeParticipantEdition(env, "token", "ELESFIT_90", { dependencies }), { ok: true, uid: "uid-1", groupId: "ene27" });
   assert.deepEqual(await authorizeParticipantEdition(env, "token", "ELESFIT_90", { write: true, dependencies }), { ok: true, uid: "uid-1", groupId: "ene27" });
+});
+
+test("platform access separates prelaunch from activity and denies coaching", async () => {
+  let now = Date.parse("2027-01-04T02:59:59Z"), status = "approved";
+  const dependencies = baseDeps({ now:()=>now, getPrivateDocument:async(_env,path)=>{
+    if(path==="participants/uid-1")return doc({accountStatus:"active"});
+    if(path==="enrollments/ELESFIT_90_uid-1")return doc({uid:"uid-1",editionId:"ELESFIT_90",status,groupId:"ene27"});
+    return doc({status:"upcoming",startAt:"2027-01-04T03:00:00Z",endAt:"2027-07-11T03:00:00Z"});
+  }});
+  const pre = await getPlatformAccess(env,"token",{dependencies});
+  assert.equal(pre.modules.reto90.state,"prelaunch");
+  assert.deepEqual(pre.modules.coaching,{state:"development",allowed:false});
+  assert.equal((await authorizeParticipantEdition(env,"token","ELESFIT_90",{write:true,dependencies})).ok,false);
+  now+=1000;
+  assert.equal((await getPlatformAccess(env,"token",{dependencies})).modules.reto90.state,"read-write");
+  assert.equal((await authorizeParticipantEdition(env,"token","COACHING",{write:true,dependencies})).ok,false);
+  status="pending";
+  assert.equal((await getPlatformAccess(env,"token",{dependencies})).modules.reto90.state,"pending");
 });
 
 test("login rejects a valid password if Firebase identity differs from username index UID", async () => {

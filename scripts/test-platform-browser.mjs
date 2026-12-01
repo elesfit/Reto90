@@ -1,0 +1,44 @@
+// Local browser smoke test with synthetic Firebase/session responses only.
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const root=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
+const mime={'.html':'text/html','.js':'text/javascript','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.css':'text/css'};
+const server=createServer(async(req,res)=>{
+  const file=path.join(root,new URL(req.url,'http://localhost').pathname.replace(/\/$/,'/index.html'));
+  try{if(!file.startsWith(root+path.sep))throw Error();res.setHeader('content-type',mime[path.extname(file)]||'application/octet-stream');res.end(await readFile(file));}catch{res.statusCode=404;res.end();}
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const base=`http://127.0.0.1:${server.address().port}`;
+let browser;
+try{
+  browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
+  const page=await browser.newPage({viewport:{width:360,height:780},serviceWorkers:'block'});
+  let state='pending';const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',async route=>{
+    const url=route.request().url();
+    if(url.startsWith(base+'/'))return route.continue();
+    const cors={'access-control-allow-origin':base,'access-control-allow-headers':'authorization, content-type','access-control-allow-methods':'GET, OPTIONS'};
+    if(url.includes('gstatic.com/firebasejs/')&&url.endsWith('firebase-app.js'))return route.fulfill({headers:cors,contentType:'text/javascript',body:'export const initializeApp=x=>x;'});
+    if(url.includes('gstatic.com/firebasejs/')&&url.endsWith('firebase-auth.js'))return route.fulfill({headers:cors,contentType:'text/javascript',body:`const user={uid:'test-user',getIdToken:async()=> 'synthetic-token'};export const getAuth=()=>({currentUser:user});export const setPersistence=async()=>{};export const browserLocalPersistence={};export const onIdTokenChanged=(a,cb)=>{queueMicrotask(()=>cb(user));return ()=>{};};export const signInWithCustomToken=async()=>{};export const signOut=async()=>{};`});
+    if(url.endsWith('/v1/platform/access'))return route.request().method()==='OPTIONS'?route.fulfill({headers:cors,status:204}):route.fulfill({headers:cors,json:{ok:true,serverNow:state==='read-write'?'2027-01-04T03:00:01Z':'2027-01-03T03:00:00Z',modules:{reto90:{editionId:'ELESFIT_90',state,...(state==='pending'?{}:{groupId:'ene27',startAt:'2027-01-04T03:00:00Z',endAt:'2027-04-04T03:00:00Z'})},coaching:{state:'development',allowed:false}}}});
+    return route.abort();
+  });
+  await page.goto(base+'/mapa/');await page.getByRole('heading',{name:'Tu ELESFIT.'}).waitFor();
+  assert.equal(await page.locator('#open-reto').isDisabled(),true);
+  assert.equal(await page.getByRole('button',{name:/Asesorías Personalizadas/}).isDisabled(),true);
+  assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('authorized')),false);
+  state='prelaunch';await page.locator('#platform-refresh').click();await page.locator('#open-reto').click();
+  await page.getByRole('heading',{name:'Prepará tu comienzo.'}).waitFor();
+  await page.locator('#baseline-name').fill('Atleta de prueba');await page.locator('#baseline-peso').fill('75');await page.getByRole('button',{name:'Guardar datos iniciales'}).click();
+  await page.getByText('Datos guardados en este dispositivo.').waitFor();
+  assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('authorized')),false);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  state='read-write';await page.locator('#platform-refresh').click();await page.getByRole('heading',{name:'Tu ELESFIT.'}).waitFor();await page.locator('#open-reto').click();
+  await page.waitForFunction(()=>document.body.classList.contains('authorized'));
+  assert.deepEqual(errors,[]);console.log('Browser smoke: pending, prelaunch, baseline, automatic access and disabled coaching passed.');
+}finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

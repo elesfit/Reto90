@@ -189,6 +189,23 @@ function validReviewNumber(value, min, max) {
   return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
 }
 
+export async function changeEditionStatus(env,idToken,input,{dependencies=defaults}={}) {
+  const actorUid=await requireAdmin(env,idToken,dependencies);
+  if(!actorUid)return {ok:false,status:403};
+  const next=input?.status;
+  if(!["upcoming","active","paused","finished"].includes(next))throw new Error("Invalid edition status");
+  const reason=validReviewReason(input.reason);
+  const path=`editions/${EDITION_ID}`, previous=await dependencies.getPrivateDocument(env,path);
+  const prior=fieldsOf(previous);
+  if(!previous?.updateTime||!["upcoming","active","paused","finished"].includes(prior.status))return {ok:false,status:404};
+  const now=dependencies.now();
+  const result=await dependencies.commitPrivateWrites(env,[
+    {mode:"update",path,updateTime:previous.updateTime,fields:dependencies.firestoreFields({status:next})},
+    {mode:"create",path:`adminAudit/${crypto.randomUUID()}`,fields:dependencies.firestoreFields({actorUid,action:"edition.status.changed",editionId:EDITION_ID,fromStatus:prior.status,toStatus:next,reason,createdAt:now})},
+  ]);
+  return result.committed?{ok:true,editionStatus:next}:{ok:false,status:409};
+}
+
 /**
  * Trainer-only review write. Resolves a username server-side, verifies active
  * participant + approved ELESFIT_90 enrollment, and commits review + audit

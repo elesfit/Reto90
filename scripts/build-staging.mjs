@@ -67,9 +67,9 @@ export async function buildStaging({ env = process.env, rootDir = defaultRoot, o
   const workerPath = path.join(output, "mapa", "sw.js");
   const workerSource = await readFile(workerPath, "utf8");
   const stagingWorker = workerSource
-    .replace('const C = "reto90-shell-v7";', 'const C = "reto90-staging-shell-v1";')
+    .replace(/const C = "reto90-shell-v(\d+)";/, 'const C = "reto90-staging-shell-v$1";')
     .replace('key.startsWith("reto90-") && !key.startsWith("reto90-staging-")', 'key.startsWith("reto90-staging-")');
-  if (stagingWorker === workerSource || !stagingWorker.includes('key.startsWith("reto90-staging-")')) {
+  if (!/const C = "reto90-staging-shell-v\d+";/.test(stagingWorker) || !stagingWorker.includes('key.startsWith("reto90-staging-")')) {
     throw new Error("Could not isolate the staging service-worker cache");
   }
   await writeFile(workerPath, stagingWorker, { encoding: "utf8", flag: "w" });

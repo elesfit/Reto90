@@ -44,7 +44,7 @@ test("staging build writes generated config only into isolated output", async ()
     assert.equal(await readFile(path.join(outDir, "mapa", "index.html"), "utf8"), "<main>staging</main>");
     assert.equal(await readFile(path.join(outDir, "assets", "marker.txt"), "utf8"), "asset");
     const stagingWorker = await readFile(path.join(outDir, "mapa", "sw.js"), "utf8");
-    assert.match(stagingWorker, /reto90-staging-shell-v1/);
+    assert.match(stagingWorker, /reto90-staging-shell-v7/);
     assert.match(stagingWorker, /key\.startsWith\("reto90-staging-"\)/);
     assert.doesNotMatch(stagingWorker, /key\.startsWith\("reto90-"\) && !key\.startsWith\("reto90-staging-"\)/);
     assert.match(await readFile(path.join(rootDir, "mapa", "firebase-config.js"), "utf8"), /elesfit-90/);

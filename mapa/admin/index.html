@@ -75,6 +75,8 @@ footer{color:#666;text-align:center;font-size:10px;margin-top:28px;letter-spacin
     </div>
   </form>
   <div id="account-status" class="status" role="status"></div>
+  <h1>Estado de la edición</h1><p>La fecha de inicio de cada cohorte se conserva. Pausar bloquea el acceso; finalizar habilita solo el historial de los grupos que comenzaron.</p>
+  <form id="edition-status-form"><label for="edition-status-select">Estado</label><select id="edition-status-select"><option value="upcoming">Programada (inicio automático)</option><option value="active">Activa (respeta fecha)</option><option value="paused">Pausada</option><option value="finished">Finalizada</option></select><label for="edition-reason">Motivo</label><input id="edition-reason" minlength="3" maxlength="120" required><div class="actions"><button type="submit">Guardar estado de la edición</button></div></form><div id="edition-status-message" class="status" role="status"></div>
 </section>
 <section id="ranking-review" class="panel" hidden>
   <div class="kicker">Revisión del entrenador</div><h1>Evaluación para ranking</h1>

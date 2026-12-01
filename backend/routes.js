@@ -1,7 +1,7 @@
-import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition } from "./lib/account-service.js";
+import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess } from "./lib/account-service.js";
 import { setRankingConsent, getRankingConsent, updateRankingProgress, getRankingLeaderboard } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
-import { listAdminEnrollments, approveAdminEnrollment, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, saveAdminRankingReview } from "./lib/admin-service.js";
+import { listAdminEnrollments, approveAdminEnrollment, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, saveAdminRankingReview, changeEditionStatus } from "./lib/admin-service.js";
 import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOrigin } from "./lib/http-boundary.js";
 
 const EDITION_ID = "ELESFIT_90";
@@ -44,6 +44,19 @@ export async function handleApiRequest(request, env) {
 
   const requestUrl = new URL(request.url);
   const path = requestUrl.pathname;
+
+  if (request.method === "GET" && path === "/v1/platform/access") {
+    const token = readBearerToken(request);
+    if (!token) return response({ ok: false }, 401, origin);
+    let allowed;
+    try { allowed = await limitRequest(env, "EDITION_LIMITER", "platform-access", request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    try {
+      const result = await getPlatformAccess(env, token);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    } catch { return genericFailure(origin, 503); }
+  }
 
   if (request.method === "GET" && path === "/admin/enrollments") {
     let allowed;
@@ -112,7 +125,7 @@ export async function handleApiRequest(request, env) {
     "/auth/register", "/auth/login", "/auth/recovery", "/edition/authorize",
     "/v1/ranking/consent", "/v1/ranking/progress",
     "/admin/enrollments/approve", "/admin/enrollments/reject",
-    "/admin/accounts/suspend", "/admin/accounts/activate", "/admin/ranking/review",
+    "/admin/accounts/suspend", "/admin/accounts/activate", "/admin/ranking/review", "/admin/edition/status",
   ].includes(path)) return response({ ok: false, error: "Not found" }, 404, origin);
 
   let body;
@@ -155,6 +168,15 @@ export async function handleApiRequest(request, env) {
 
     const token = readBearerToken(request);
     if (!token) return response({ ok: false, authorized: false }, 401, origin);
+
+    if(path==="/admin/edition/status"){
+      let allowed;
+      try{allowed=await limitRequest(env,"ADMIN_LIMITER","admin-edition-status",request);}catch{return rateLimitUnavailable(origin);}
+      if(!allowed)return rateLimited(origin);
+      if(!["upcoming","active","paused","finished"].includes(body.status)||!validString(body.reason,3,120))return genericFailure(origin,400);
+      const result=await changeEditionStatus(env,token,body);
+      return result.ok?response(result,200,origin):response({ok:false},result.status,origin);
+    }
 
     if (path === "/admin/enrollments/approve" || path === "/admin/enrollments/reject") {
       let allowed;

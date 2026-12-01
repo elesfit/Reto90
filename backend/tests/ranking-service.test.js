@@ -258,7 +258,7 @@ test("leaderboard excludes participants whose enrollment is no longer approved",
   assert.deepEqual(result.entries, []);
 });
 
-test("leaderboard remains available for a finished edition but not an upcoming one", async () => {
+test("leaderboard remains available for a finished edition but not a paused one", async () => {
   let editionStatus = "finished", listCalls = 0;
   const dependencies = {
     ...base,
@@ -277,7 +277,7 @@ test("leaderboard remains available for a finished edition but not an upcoming o
   };
   const finished = await getRankingLeaderboard({}, "token", { dependencies });
   assert.equal(finished.entries.length, 1);
-  editionStatus = "upcoming";
+  editionStatus = "paused";
   const upcoming = await getRankingLeaderboard({}, "token", { dependencies });
   assert.deepEqual(upcoming.entries, []);
   assert.equal(upcoming.official, false);
