@@ -44,15 +44,15 @@ test("zero planned workouts is never eligible", () => {
 });
 
 test("server ranking calendar uses Argentina dates and the assigned cohort", () => {
-  const beforeStart = calculateProgressWindow("ene27", new Date("2027-01-04T02:59:00.000Z"));
+  const beforeStart = calculateProgressWindow("ene27", new Date("2027-02-01T02:59:00.000Z"));
   assert.deepEqual(beforeStart, { elapsedDays: 0, plannedWorkouts: 0, plannedStepDays: 0 });
-  const firstDayElapsed = calculateProgressWindow("ene27", new Date("2027-01-05T03:00:00.000Z"));
+  const firstDayElapsed = calculateProgressWindow("ene27", new Date("2027-02-02T03:00:00.000Z"));
   assert.deepEqual(firstDayElapsed, { elapsedDays: 1, plannedWorkouts: 1, plannedStepDays: 1 });
-  const otherCohort = calculateProgressWindow("abr27", new Date("2027-04-13T03:00:00.000Z"));
+  const otherCohort = calculateProgressWindow("abr27", new Date("2027-05-11T03:00:00.000Z"));
   assert.deepEqual(otherCohort, { elapsedDays: 1, plannedWorkouts: 1, plannedStepDays: 1 });
-  const finalWindow = calculateProgressWindow("ene27", new Date("2027-04-04T03:00:00.000Z"));
+  const finalWindow = calculateProgressWindow("ene27", new Date("2027-05-02T03:00:00.000Z"));
   assert.deepEqual(finalWindow, { elapsedDays: 90, plannedWorkouts: 38, plannedStepDays: 90 });
-  assert.throws(() => calculateProgressWindow("unknown", new Date("2027-01-05T03:00:00.000Z")), /cohort/);
+  assert.throws(() => calculateProgressWindow("unknown", new Date("2027-02-02T03:00:00.000Z")), /cohort/);
 });
 
 test("authoritative progress window ignores client-supplied future denominators", () => {
@@ -70,7 +70,7 @@ test("authoritative progress window ignores client-supplied future denominators"
 });
 
 test("reviewed adherence requires explicit review and respects completed calendar days",()=>{
-  const now=new Date("2027-01-05T03:00:00Z");
+  const now=new Date("2027-02-02T03:00:00Z");
   assert.throws(()=>validateReviewedAdherence({verifiedWorkouts:1,verifiedStepDays:1},"ene27",now));
   assert.throws(()=>validateReviewedAdherence({adherenceReviewed:true,verifiedWorkouts:2,verifiedStepDays:1},"ene27",now));
   assert.throws(()=>validateReviewedAdherence({adherenceReviewed:true,verifiedWorkouts:0,verifiedStepDays:0},"abr27",now));
@@ -78,7 +78,7 @@ test("reviewed adherence requires explicit review and respects completed calenda
   assert.equal(result.reviewedThroughDay,1);assert.equal(result.adherenceGroupId,"ene27");
 });
 test("verified internal candidate preserves cutoff and can meet criteria only after full 90 days",()=>{
-  const day1=new Date("2027-01-05T03:00:00Z"), day2=new Date("2027-01-06T03:00:00Z"),final=new Date("2027-04-04T03:00:00Z");
+  const day1=new Date("2027-02-02T03:00:00Z"), day2=new Date("2027-02-03T03:00:00Z"),final=new Date("2027-05-02T03:00:00Z");
   const first={score:100,strengthScore:100,completedControls:4,...validateReviewedAdherence({adherenceReviewed:true,verifiedWorkouts:1,verifiedStepDays:1},"ene27",day1)};
   assert.deepEqual(calculateReviewedCandidate(first,"ene27",day2),{score:100,reviewedThroughDay:1,current:false,criteriaMet:false,official:false});
   assert.equal(calculateReviewedCandidate(first,"abr27",final),null);

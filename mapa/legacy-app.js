@@ -19,8 +19,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   const CONFIG = {
     whatsapp: "5491169128457",
     grupos: [
-      {id:"ene27", label:"Enero 2027 · 4 de enero", inicio:"2027-01-04"},
-      {id:"abr27", label:"Abril 2027 · 12 de abril", inicio:"2027-04-12"}
+      {id:"ene27", label:"Febrero 2027 · 1 de febrero", inicio:"2027-02-01"},
+      {id:"abr27", label:"Mayo 2027 · 10 de mayo", inicio:"2027-05-10"}
     ]
   };
   /* =========================== */

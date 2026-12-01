@@ -2,8 +2,8 @@
 // account itself. Other services must have their own server-issued permission.
 export const CHALLENGE_ID = "ELESFIT_90";
 export const COHORT_STARTS = Object.freeze({
-  ene27: "2027-01-04T03:00:00.000Z",
-  abr27: "2027-04-12T03:00:00.000Z",
+  ene27: "2027-02-01T03:00:00.000Z",
+  abr27: "2027-05-10T03:00:00.000Z",
 });
 
 export function challengeAccess({ account, enrollment, edition, now = Date.now() }) {
