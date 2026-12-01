@@ -17,7 +17,7 @@ function harness({ access = "read-write", authorized = true, uid = "uid-1" } = {
     auth, firestore, sdk,
     authorization: { authorized, editionId: "ELESFIT_90", access },
   });
-  return { repository, calls };
+  return { repository, calls, auth };
 }
 
 test("progress document path is derived from authenticated UID and authorized edition", async () => {
@@ -84,5 +84,35 @@ test("delete permission uses the immutable authorization snapshot", async () => 
   const repo = createProgressRepository({ auth, firestore: {}, sdk, authorization });
   authorization.access = "read-write";
   await assert.rejects(repo.remove("day-01"), /solo lectura/);
+  assert.equal(calls.length, 0);
+});
+
+test("changing accounts invalidates all operations on the old progress repository", async () => {
+  const { repository, calls, auth } = harness();
+  auth.currentUser = { uid: "uid-2" };
+  await assert.rejects(repository.get("day-01"), /sesión cambió/);
+  await assert.rejects(repository.list(["day-01"]), /sesión cambió/);
+  await assert.rejects(repository.save("day-01", { day: 1 }), /sesión cambió/);
+  await assert.rejects(repository.remove("day-01"), /sesión cambió/);
+  assert.equal(calls.length, 0);
+});
+
+test("a read completing after account change must not return the previous account data", async () => {
+  const auth = { currentUser: { uid: "uid-1" } };
+  let finish;
+  const sdk = { doc: (...path) => path, getDoc: () => new Promise(resolve => { finish = resolve; }), setDoc: async () => {}, deleteDoc: async () => {}, serverTimestamp: () => 1 };
+  const repo = createProgressRepository({ auth, firestore: {}, sdk, authorization: { authorized: true, editionId: "ELESFIT_90", access: "read-write" } });
+  const request = repo.get("day-01");
+  auth.currentUser = { uid: "uid-2" };
+  finish({ exists: () => true, data: () => ({ notes: "private" }) });
+  await assert.rejects(request, /sesión cambió/);
+});
+
+test("sensitive initial control is reserved for the Worker and never touched by generic progress repository", async () => {
+  const { repository, calls } = harness();
+  await assert.rejects(repository.get("initial-control-v1"), /identificador/);
+  await assert.rejects(repository.list(["day-01", "initial-control-v1"]), /consulta/);
+  await assert.rejects(repository.save("initial-control-v1", { day: 1 }), /identificador/);
+  await assert.rejects(repository.remove("initial-control-v1"), /identificador/);
   assert.equal(calls.length, 0);
 });

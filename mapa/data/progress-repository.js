@@ -6,6 +6,7 @@
  * authorization result. Firestore Security Rules remain the final authority.
  */
 const SAFE_ID = /^[A-Za-z0-9_-]{1,96}$/;
+const RESERVED_IDS = new Set(["initial-control-v1"]);
 const MAX_JSON_BYTES = 24 * 1024;
 const ALLOWED_FIELDS = new Set([
   "day", "completed", "sessions", "habits", "loads", "notes", "updatedAt",
@@ -94,37 +95,45 @@ export function createProgressRepository({
   if (!auth || !firestore || [doc, getDoc, setDoc, deleteDoc, serverTimestamp].some(fn => typeof fn !== "function")) {
     throw new Error("La integración de Firestore no está inicializada.");
   }
+  const boundUid = auth.currentUser?.uid;
+
+  function assertCurrentSession() {
+    if (!auth.currentUser?.uid) throw new Error("Necesitás iniciar sesión.");
+    if (!boundUid || auth.currentUser.uid !== boundUid) throw new Error("La sesión cambió; volvé a verificar el acceso.");
+    return boundUid;
+  }
 
   function currentPath(progressId) {
-    const user = auth.currentUser;
+    const uid = assertCurrentSession();
     const editionId = accessGrant?.editionId;
-    if (!user || !user.uid) throw new Error("Necesitás iniciar sesión.");
-    assertIdentity(user.uid, editionId);
-    if (accessGrant.authorized !== true ||
+    assertIdentity(uid, editionId);
+    if (accessGrant?.authorized !== true ||
         !["read-write", "read-only"].includes(accessGrant.access)) {
       throw new Error("No tenés acceso autorizado a esta edición.");
     }
-    if (typeof progressId !== "string" || !SAFE_ID.test(progressId)) {
+    if (typeof progressId !== "string" || !SAFE_ID.test(progressId) || RESERVED_IDS.has(progressId)) {
       throw new Error("El identificador del progreso no es válido.");
     }
-    return doc(firestore, "editions", editionId, "participants", user.uid, "progress", progressId);
+    return doc(firestore, "editions", editionId, "participants", uid, "progress", progressId);
   }
 
   return Object.freeze({
     async get(progressId) {
       const snapshot = await getDoc(currentPath(progressId));
+      assertCurrentSession();
       return snapshot.exists() ? snapshot.data() : null;
     },
 
     async list(progressIds) {
       if (!Array.isArray(progressIds) || progressIds.length > 90 ||
-          progressIds.some(id => typeof id !== "string" || !SAFE_ID.test(id))) {
+          progressIds.some(id => typeof id !== "string" || !SAFE_ID.test(id) || RESERVED_IDS.has(id))) {
         throw new Error("La consulta de progreso no es válida.");
       }
       const results = await Promise.all(progressIds.map(async id => {
         const snapshot = await getDoc(currentPath(id));
-        return snapshot.exists() ? { id, ...snapshot.data() } : null;
+        return snapshot.exists() ? { ...snapshot.data(), id } : null;
       }));
+      assertCurrentSession();
       return results.filter(Boolean);
     },
 
@@ -135,6 +144,7 @@ export function createProgressRepository({
       }
       const data = validateProgress(value);
       await setDoc(reference, { ...data, updatedAt: serverTimestamp() }, { merge: true });
+      assertCurrentSession();
       return { ok: true };
     },
 
@@ -144,6 +154,7 @@ export function createProgressRepository({
         throw new Error("Esta edición está disponible en modo de solo lectura.");
       }
       await deleteDoc(reference);
+      assertCurrentSession();
       return { ok: true };
     },
   });
