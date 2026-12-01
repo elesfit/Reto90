@@ -75,5 +75,6 @@ try{
   const restored=await page.evaluate(()=>JSON.parse(localStorage.getItem('elesfit-mapa-v1:elesfit-90-staging:test-user:ELESFIT_90')));
   assert.equal(restored.w[1].p[0],8000);assert.equal(restored.name,'Atleta de prueba');assert.equal(restored.c[1].peso,'75');
   await page.locator('#weekly-sync-button').click();await page.getByText('Las copias coinciden.').waitFor();assert.equal(weeklyCalls,2);
+  await page.locator('#photo-withdraw-card').waitFor({state:'visible'});page.once('dialog',dialog=>dialog.accept());await page.locator('#photo-withdraw-button').click();await page.getByText('Copia remota retirada. Tu foto local se conserva.').waitFor();
   assert.deepEqual(errors,[]);console.log('Browser smoke: pending, prelaunch, baseline, automatic access, disabled coaching and explicit weekly restore passed.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

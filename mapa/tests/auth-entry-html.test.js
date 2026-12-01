@@ -22,7 +22,7 @@ const legacyApp = await readFile(new URL("../legacy-app.js", import.meta.url), "
 
 test("logout awaits native step service cleanup before signing out", () => {
   assert.match(legacyApp, /async function stopPedometer\(stopNative=true\)/);
-  assert.match(legacyApp, /return async \(\) => \{\s*disposed=true;if\(syncButton\)syncButton.onclick=null;\s*clearTimeout\(rankingSyncTimer\);\s*try \{ if \(typeof stopPedometer === "function"\) await stopPedometer\(\)/);
+  assert.match(legacyApp, /return async \(\) => \{\s*disposed=true;if\(syncButton\)syncButton.onclick=null;if\(photoWithdrawButton\)photoWithdrawButton.onclick=null;\s*clearTimeout\(rankingSyncTimer\);\s*try \{ if \(typeof stopPedometer === "function"\) await stopPedometer\(\)/);
   assert.match(authEntry, /await cleanupMountedApp\(\); await signOut\(auth\)/);
 });
 

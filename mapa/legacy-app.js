@@ -584,8 +584,19 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       syncCard.hidden=false;const max=Math.max(1,Math.min(13,Math.floor(today()/7)+1)),selected=Number(select.value)||max;
       select.replaceChildren(...Array.from({length:max},(_,i)=>new Option(`Semana ${i+1}`,String(i+1))));select.value=String(Math.min(selected,max));
     }
+    if($("#photo-withdraw-card")&&firebaseProjectId!=="elesfit-90"&&typeof rankingClient?.removeInitialPhoto==="function")$("#photo-withdraw-card").hidden=false;
   }
   const syncButton=$("#weekly-sync-button");
+  const photoWithdrawButton=$("#photo-withdraw-button");
+  if(photoWithdrawButton)photoWithdrawButton.onclick=async()=>{
+    if(disposed||!isCurrentSession()||photoWithdrawButton.disabled||firebaseProjectId==="elesfit-90")return;
+    const pose=$("#photo-withdraw-pose").value,status=$("#photo-withdraw-status");
+    if(!confirm("Retirar la copia privada compartida? La fotografía local se conserva."))return;
+    photoWithdrawButton.disabled=true;
+    try{await rankingClient.removeInitialPhoto(pose,uid);if(!disposed&&isCurrentSession())status.textContent="Copia remota retirada. Tu foto local se conserva.";}
+    catch{if(!disposed&&isCurrentSession())status.textContent="No se pudo confirmar el retiro. Consultá al entrenador.";}
+    finally{if(!disposed&&isCurrentSession())photoWithdrawButton.disabled=false;}
+  };
   if(syncButton)syncButton.onclick=async()=>{
     if(disposed||!isCurrentSession()||syncButton.disabled||firebaseProjectId==="elesfit-90")return;
     const status=$("#weekly-sync-status"),week=Number($("#weekly-sync-week").value),baseKey=`${KEY}:weekly-sync:${authorization.groupId}:${week}`;
@@ -690,7 +701,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   })();
   
   return async () => {
-    disposed=true;if(syncButton)syncButton.onclick=null;
+    disposed=true;if(syncButton)syncButton.onclick=null;if(photoWithdrawButton)photoWithdrawButton.onclick=null;
     clearTimeout(rankingSyncTimer);
     try { if (typeof stopPedometer === "function") await stopPedometer(); } catch {}
     for (const url of Object.values(urls)) {
