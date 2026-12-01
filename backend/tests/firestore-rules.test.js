@@ -22,7 +22,7 @@ after(async () => {
 });
 
 async function seed({ accountStatus = "active", enrollmentStatus = "approved", editionStatus = "active",
-  startAt = "2027-01-04T03:00:00.000Z", endAt = "2027-07-11T03:00:00.000Z", groupId = "ene27" } = {}) {
+  startAt = "2027-02-01T03:00:00.000Z", endAt = "2027-08-08T03:00:00.000Z", groupId = "ene27" } = {}) {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
     await setDoc(doc(db, "participants/user-1"), { accountStatus });
@@ -45,7 +45,7 @@ test("approved participant's progress is gated by the real server cohort window"
   await seed();
   const own = doc(participantDb(), `editions/${EDITION}/participants/user-1/progress/day-1`);
   const other = doc(participantDb(), `editions/${EDITION}/participants/user-2/progress/day-1`);
-  const now = Date.now(), start = Date.parse("2027-01-04T03:00:00Z"), end = Date.parse("2027-04-04T03:00:00Z");
+  const now = Date.now(), start = Date.parse("2027-02-01T03:00:00Z"), end = Date.parse("2027-05-02T03:00:00Z");
   if (now >= start && now < end) await assertSucceeds(setDoc(own, { completed: true }));
   else await assertFails(setDoc(own, { completed: true }));
   if (now >= start) await assertSucceeds(getDoc(own));
@@ -80,7 +80,7 @@ test("finished edition remains readable but is read-only", async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), `editions/${EDITION}/participants/user-1/progress/day-1`), { completed: true });
   });
-  if (Date.now() >= Date.parse("2027-01-04T03:00:00Z")) await assertSucceeds(getDoc(progress));
+  if (Date.now() >= Date.parse("2027-02-01T03:00:00Z")) await assertSucceeds(getDoc(progress));
   else await assertFails(getDoc(progress));
   await assertFails(setDoc(progress, { completed: false }));
 });
@@ -168,7 +168,7 @@ test("public edition reads are limited to an explicit safe metadata allowlist", 
     await setDoc(doc(context.firestore(), `editions/${EDITION}`), {
       status: "active",
       startAt: Timestamp.fromDate(new Date("2026-11-01T03:00:00.000Z")),
-      endAt: Timestamp.fromDate(new Date("2027-04-04T03:00:00.000Z")),
+      endAt: Timestamp.fromDate(new Date("2027-05-02T03:00:00.000Z")),
       internalAdminNote: "private",
     });
   });
