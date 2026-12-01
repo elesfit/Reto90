@@ -13,9 +13,11 @@ function deps(overrides = {}) {
   return {
     verifyFirebaseIdToken: async () => adminIdentity,
     getFirebaseAdminClaim: async () => true,
-    getPrivateDocument: async (_env, path) => path === "enrollments/ELESFIT_90_uid-1"
-      ? doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "pending" })
-      : doc({ accountStatus: "active", usernameLower: "test.user" }),
+    getPrivateDocument: async (_env, path) => {
+      if (path === "adminAccess/admin-uid") return doc({ enabled: true });
+      if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid: "uid-1", editionId: "ELESFIT_90", status: "pending" });
+      return doc({ accountStatus: "active", usernameLower: "test.user" });
+    },
     listPrivateDocuments: async () => ({ documents: [], nextPageToken: null }),
     commitPrivateWrites: async () => ({ committed: true }),
     firestoreFields: (fields) => fields,
@@ -23,6 +25,19 @@ function deps(overrides = {}) {
     ...overrides,
   };
 }
+
+test("administrator API access requires the server-managed adminAccess registry", async () => {
+  let commits = 0;
+  const disabled = deps({
+    getPrivateDocument: async (_env, path) => {
+      if (path === "adminAccess/admin-uid") return doc({ enabled: false });
+      return doc({ accountStatus: "active", usernameLower: "test.user" });
+    },
+    commitPrivateWrites: async () => { commits++; return { committed: true }; },
+  });
+  assert.deepEqual(await listAdminEnrollments(env, "id-token", { dependencies: disabled }), { ok: false, status: 403 });
+  assert.equal(commits, 0);
+});
 
 test("participant without verified admin claim cannot list or mutate enrollments", async () => {
   let commits = 0;
