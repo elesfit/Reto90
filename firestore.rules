@@ -75,7 +75,16 @@ service cloud.firestore {
 
     // Safe participant profile: never store email or authentication secrets here.
     match /participants/{uid} {
-      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      // A participant may read only the explicitly public/self-service profile fields.
+      // If a private field is accidentally added here, self-read fails closed.
+      allow read: if isAdmin() || (
+        signedIn()
+        && request.auth.uid == uid
+        && resource.data.keys().hasOnly([
+          'usernameLower', 'accountStatus', 'createdAt', 'updatedAt',
+          'rankingConsent', 'rankingDisplayName', 'rankingUpdatedAt'
+        ])
+      );
       allow create, update, delete: if isAdmin();
     }
 
