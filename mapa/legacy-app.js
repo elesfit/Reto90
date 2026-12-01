@@ -229,8 +229,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       return `<button class="day ${ok?"on":has?"part":""} ${st==="open"?"open":""} ${st!=="open"&&!has?"lock":""}" data-act="day" data-i="${i}" aria-label="Día ${i+1}">${d}<small>${w.p[i]>0?(w.p[i]>=1000?(w.p[i]/1000).toFixed(1).replace(".0","").replace(".",",")+"k":w.p[i]):"–"}</small></button>`; }).join("")}</div>
     <div class="dayed" id="dayed" hidden></div>
     <p class="rule"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Solo se puede cargar hoy y ayer, no días futuros ni días viejos. Así tu mapa muestra lo que hiciste de verdad.</span></p>
-    <h6 style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);font-weight:600;margin:16px 0 8px">Captura de tus pasos · cuenta para el ranking</h6>
-    ${ws8==="fut"?`<div class="lockmsg"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Se habilita cuando empieza la semana.</span></div>`:`<label class="pic wide" data-pk="sc-${n}"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Subí la captura del resumen semanal de pasos (Google Fit, Salud o el contador de tu celular). Sin captura, la semana no suma al cumplimiento del ranking.</span><input type="file" accept="image/jpeg,image/png,image/webp" data-ph="sc-${n}"></label>`}</div>`;
+    <h6 style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);font-weight:600;margin:16px 0 8px">Captura de tus pasos · evidencia para revisión</h6>
+    ${ws8==="fut"?`<div class="lockmsg"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Se habilita cuando empieza la semana.</span></div>`:`<label class="pic wide" data-pk="sc-${n}"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Guardá la captura del resumen semanal de pasos (Google Fit, Salud o el contador de tu celular) en este dispositivo. Sirve como evidencia para revisar; no valida automáticamente el ranking provisional.</span><input type="file" accept="image/jpeg,image/png,image/webp" data-ph="sc-${n}"></label>`}</div>`;
     h += '<div class="blk"><h4>Seguimiento</h4>';
     let ctlH = "";
     if (CONTROL[n]) {
@@ -468,15 +468,16 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     try{
       const data=await rankingClient.getRankingLeaderboard(),rows=Array.isArray(data.entries)?data.entries:[];
       const updated=$("#rank-updated");
-      if(updated)updated.textContent=data.updatedAt?"ACTUALIZADO "+new Date(data.updatedAt).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"}):"CLASIFICACIÓN DEL GRUPO";
+      if(updated)updated.textContent=(data.official===true?"CLASIFICACIÓN OFICIAL":"CLASIFICACIÓN PROVISIONAL")+(data.updatedAt?" · "+new Date(data.updatedAt).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"}):"");
       if(podium){
         const top=[{rank:2,item:rows.find(x=>x.rank===2),label:"SEGUNDO"},{rank:1,item:rows.find(x=>x.rank===1),label:"PRIMERO"},{rank:3,item:rows.find(x=>x.rank===3),label:"TERCERO"}];
         podium.innerHTML=top.map(x=>'<div class="'+(x.rank===1?'first':'')+'"><span>0'+x.rank+'</span><b>'+(x.item?esc(x.item.displayName):'—')+'</b><small>'+x.label+'</small></div>').join('');
       }
       if(list)list.innerHTML=rows.length?rows.map(item=>{
         const rank=Number(item.rank)||0;
-        const special=rank===4&&item.eligible?'<span class="rank-badge p4">FINALISTA · 4.º PUESTO</span>':rank===5&&item.eligible?'<span class="rank-badge p5">DESTACADO · 5.º PUESTO</span>':'';
-        return '<article class="rank-row"><span class="pos">'+String(rank).padStart(2,'0')+'</span><span class="avatar">'+esc((item.displayName||'E').trim().slice(0,1).toUpperCase())+'</span><span class="who"><b>'+esc(item.displayName||'Participante')+'</b><small>'+esc(item.status||'En progreso')+'</small>'+special+'</span><strong class="score">'+Math.round(Number(item.score)||0)+'<small> pts</small></strong></article>';
+        const special=data.official===true&&item.eligible===true?(rank===4?'<span class="rank-badge p4">FINALISTA · 4.º PUESTO</span>':rank===5?'<span class="rank-badge p5">DESTACADO · 5.º PUESTO</span>':''):'';
+        const rowStatus=data.official===true?(item.status||"En progreso"):(item.criteriaMet===true||item.eligible===true?"Pendiente de verificación":"En progreso");
+        return '<article class="rank-row"><span class="pos">'+String(rank).padStart(2,'0')+'</span><span class="avatar">'+esc((item.displayName||'E').trim().slice(0,1).toUpperCase())+'</span><span class="who"><b>'+esc(item.displayName||'Participante')+'</b><small>'+esc(rowStatus)+'</small>'+special+'</span><strong class="score">'+Math.round(Number(item.score)||0)+'<small> pts</small></strong></article>';
       }).join(''):'<div class="pcard rank-empty"><b>TODAVÍA NO HAY PARTICIPANTES</b><p>La clasificación se completará cuando los participantes acepten y registren su progreso.</p></div>';
     }catch{
       if(list)list.innerHTML='<div class="pcard rank-empty"><b>RANKING EN PREPARACIÓN</b><p>El servicio compartido todavía no está desplegado. La participación y la clasificación se activarán cuando esté disponible.</p></div>';

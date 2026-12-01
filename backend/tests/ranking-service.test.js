@@ -154,7 +154,7 @@ test("participant cannot self-award trainer-reviewed strength or control complet
 
 test("ranking uses only bounded trainer-reviewed strength and controls", async () => {
   let stored;
-  await updateRankingProgress({}, "token", progress, {
+  const result = await updateRankingProgress({}, "token", progress, {
     dependencies: {
       ...base,
       getPrivateDocument: async (_env, path) => {
@@ -174,6 +174,9 @@ test("ranking uses only bounded trainer-reviewed strength and controls", async (
   assert.equal(stored.fields.strengthScore, 80);
   assert.equal(stored.fields.completedControls, 4);
   assert.equal(stored.fields.eligible, true);
+  assert.equal(result.official, false);
+  assert.equal(result.eligible, false);
+  assert.equal(result.criteriaMet, true);
 });
 
 
@@ -214,6 +217,10 @@ test("leaderboard rechecks consent and omits UID and private fields", async () =
   });
   assert.equal(result.entries[0].displayName, "Atleta Uno");
   assert.equal(result.entries[0].score, 88);
+  assert.equal(result.official, false);
+  assert.equal(result.entries[0].eligible, false);
+  assert.equal(result.entries[0].criteriaMet, true);
+  assert.equal(result.entries[0].status, "Pendiente de verificación");
   assert.equal("uid" in result.entries[0], false);
   assert.equal("email" in result.entries[0], false);
 });
@@ -273,6 +280,7 @@ test("leaderboard remains available for a finished edition but not an upcoming o
   editionStatus = "upcoming";
   const upcoming = await getRankingLeaderboard({}, "token", { dependencies });
   assert.deepEqual(upcoming.entries, []);
+  assert.equal(upcoming.official, false);
   assert.equal(listCalls, 1);
 });
 

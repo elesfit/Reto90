@@ -10,8 +10,7 @@ function baseDeps(overrides = {}) {
   return {
     createAuthUser: async () => ({ ok: true, data: { localId: "uid-1", idToken: "id-token" } }),
     deleteAuthUser: async () => ({ ok: true }),
-    createPrivateDocument: async () => ({ created: true }),
-    deletePrivateDocument: async () => ({ deleted: true }),
+    commitPrivateWrites: async () => ({ committed: true }),
     firestoreFields: (v) => v,
     getPrivateDocument: async () => null,
     signInWithEmailAndPassword: async () => ({ ok: true, data: { localId: "uid-1", emailVerified: true } }),
@@ -25,7 +24,7 @@ function baseDeps(overrides = {}) {
 
 test("registration creates a pending enrollment and never returns private identifiers", async () => {
   const writes = [];
-  const deps = baseDeps({ createPrivateDocument: async (_env, path, fields) => { writes.push({ path, fields }); return { created: true }; } });
+  const deps = baseDeps({ commitPrivateWrites: async (_env, batch) => { writes.push(...batch); return { committed: true }; } });
   const result = await registerParticipant(env, {
     username: "Test.User", email: "PRIVATE@example.com", password: "password123",
     role: "admin", accountStatus: "suspended", status: "approved", uid: "attacker",
@@ -38,6 +37,7 @@ test("registration creates a pending enrollment and never returns private identi
   assert.equal(writes[2].fields.accountStatus, "active");
   assert.equal(writes[3].fields.status, "pending");
   assert.equal("role" in writes[2].fields, false);
+  assert.ok(writes.every(write => write.mode === "create"));
 });
 
 test("staging registration refuses the production Firebase API key before creating an Auth user", async () => {
@@ -57,7 +57,7 @@ test("staging registration refuses the production Firebase API key before creati
 test("registration compensates Auth identity when username reservation collides", async () => {
   const deleted = [];
   const deps = baseDeps({
-    createPrivateDocument: async () => ({ created: false }),
+    commitPrivateWrites: async () => ({ committed: false }),
     deleteAuthUser: async (_key, token) => { deleted.push(token); return { ok: true }; },
   });
   await assert.rejects(registerParticipant(env, {
@@ -66,24 +66,21 @@ test("registration compensates Auth identity when username reservation collides"
   assert.deepEqual(deleted, ["id-token"]);
 });
 
-test("registration cleans up only documents created by this attempt, in reverse order", async () => {
-  const writes = [];
-  const deleted = [];
-  let count = 0;
+test("registration preserves Auth on an ambiguous atomic commit result for reconciliation", async () => {
+  let batch;
+  let deleted = false;
   const deps = baseDeps({
-    createPrivateDocument: async (_env, path) => {
-      count++;
-      writes.push(path);
-      if (count === 3) throw new Error("provider failure");
-      return { created: true };
+    commitPrivateWrites: async (_env, writes) => {
+      batch = writes;
+      throw new Error("provider failure");
     },
-    deletePrivateDocument: async (_env, path) => { deleted.push(path); },
-    deleteAuthUser: async () => {},
+    deleteAuthUser: async () => { deleted = true; },
   });
   await assert.rejects(registerParticipant(env, {
     username: "test.user", email: "test@example.com", password: "password123",
   }, { editionId: "ELESFIT_90", dependencies: deps }), /could not be completed/);
-  assert.deepEqual(deleted, ["privateAccounts/uid-1", "usernames/test.user"]);
+  assert.equal(batch.length, 4);
+  assert.equal(deleted, false);
 });
 
 test("login resolves username privately and returns only a custom token", async () => {
@@ -128,6 +125,20 @@ test("registration rejects and compensates if verification email cannot be sent"
     username: "new.user", email: "new@example.com", password: "password123",
   }, { editionId: "ELESFIT_90", dependencies: deps }), /could not be completed/);
   assert.deepEqual(deleted, ["id-token"]);
+});
+
+test("registration compensates Auth if verification email request throws before Firestore write", async () => {
+  let deleted = false, committed = false;
+  const deps = baseDeps({
+    sendEmailVerification: async () => { throw new Error("provider unavailable"); },
+    deleteAuthUser: async () => { deleted = true; },
+    commitPrivateWrites: async () => { committed = true; return { committed: true }; },
+  });
+  await assert.rejects(registerParticipant(env, {
+    username: "new.user", email: "new@example.com", password: "password123",
+  }, { editionId: "ELESFIT_90", dependencies: deps }), /could not be completed/);
+  assert.equal(deleted, true);
+  assert.equal(committed, false);
 });
 
 test("login rejects suspended accounts after valid credentials", async () => {

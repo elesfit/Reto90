@@ -24,3 +24,10 @@ Los tests unitarios comprueban el contrato de los batches y el tratamiento de co
 ## Medida de avance
 
 Contabilizar hitos comprobables completos (no líneas de código ni número de commits). A fecha de auditoría, seis de doce: auditoría Git, decisión de arquitectura, pruebas backend locales, pruebas web locales, contratos nativos locales y corrección/pruebas de consentimiento. Los otros seis son CI del cambio, staging aislado, E2E real, Android físico, antifraude/fotos privadas y autorización de publicación. Esto da 50% de los hitos de esta lista; no es una estimación del esfuerzo restante.
+
+## Continuidad posterior
+
+- CI del commit `855bec2c01ea069798a58de5ba7ac8a81f6d2e2f`: backend y emulador Firestore correctos (#46587432586), APK Android debug correcto (#46587432646). Siete de doce hitos comprobados (58%); todavía falta CI para las nuevas correcciones descritas debajo.
+- Ranking: bloqueo explícito de elegibilidad oficial y premios en API y frontend, manteniendo el cálculo provisional. Las capturas locales no se anuncian como evidencia ya verificada. Esto es un control preventivo, no una solución antifraude completa.
+- Login/alta: índice de nombre, cuenta privada, perfil e inscripción pendiente se crean en un único commit Firestore con cuatro precondiciones de inexistencia. Fallos confirmados permiten compensar Auth; resultados ambiguos quedan sujetos a reconciliación, sin borrar documentos ajenos ni conceder acceso. Se cubre además el fallo de envío de verificación por excepción.
+- Validación local posterior: 137 pruebas backend y 72 web/contratos Android, 209/209. Staging, Android físico, antifraude completo y fotos privadas siguen pendientes. No hay deploy ni cambios de Firebase efectivos.

@@ -8,7 +8,7 @@ import {
   createAuthUser, signInWithEmailAndPassword, sendPasswordReset, sendEmailVerification, deleteAuthUser, verifyFirebaseIdToken,
 } from "./firebase-auth-rest.js";
 import {
-  getPrivateDocument, createPrivateDocument, deletePrivateDocument, firestoreFields,
+  getPrivateDocument, commitPrivateWrites, firestoreFields,
 } from "./firestore-rest.js";
 import { createFirebaseCustomToken } from "./google-auth.js";
 import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
@@ -25,7 +25,7 @@ function assertEditionId(value) {
 }
 const defaultDependencies = {
   createAuthUser, signInWithEmailAndPassword, sendPasswordReset, sendEmailVerification, deleteAuthUser, verifyFirebaseIdToken,
-  getPrivateDocument, createPrivateDocument, deletePrivateDocument, firestoreFields,
+  getPrivateDocument, commitPrivateWrites, firestoreFields,
   createFirebaseCustomToken,
 };
 
@@ -46,7 +46,8 @@ function requiredApiKey(env) {
 /**
  * Creates Auth identity + private username/email indexes + public participant
  * profile + pending enrollment. The edition ID is server configuration only.
- * A partial failure triggers best-effort compensation and never approves access.
+ * Firestore documents are created atomically; Auth is compensated only when
+ * the write definitively did not commit. Ambiguous outcomes require reconciliation.
  */
 export async function registerParticipant(env, input, { editionId, dependencies = defaultDependencies }) {
   const deps = dependencies;
@@ -67,7 +68,8 @@ export async function registerParticipant(env, input, { editionId, dependencies 
     throw new Error("Registration could not be completed");
   }
 
-  const verification = await deps.sendEmailVerification(apiKey, idToken);
+  let verification;
+  try { verification = await deps.sendEmailVerification(apiKey, idToken); } catch { /* compensated below */ }
   if (!verification?.ok) {
     try { await deps.deleteAuthUser(apiKey, idToken); } catch { /* reconciliation required */ }
     throw new Error("Registration could not be completed");
@@ -77,42 +79,27 @@ export async function registerParticipant(env, input, { editionId, dependencies 
   const privatePath = `privateAccounts/${uid}`;
   const participantPath = `participants/${uid}`;
   const enrollmentPath = `enrollments/${safeEditionId}_${uid}`;
-  const created = [];
+  const now = new Date();
+  let committed;
   try {
-    const reserved = await deps.createPrivateDocument(env, usernamePath, deps.firestoreFields({
-      uid, createdAt: new Date(),
-    }));
-    if (!reserved.created) throw new Error("Registration could not be completed");
-    created.push(usernamePath);
-
-    const privatePathCreated = await deps.createPrivateDocument(env, privatePath, deps.firestoreFields({
-      email, usernameLower: username, createdAt: new Date(),
-    }));
-    if (!privatePathCreated.created) throw new Error("Registration could not be completed");
-    created.push(privatePath);
-
-    const participantPathCreated = await deps.createPrivateDocument(env, participantPath, deps.firestoreFields({
-      usernameLower: username, accountStatus: "active",
-      createdAt: new Date(), updatedAt: new Date(),
-    }));
-    if (!participantPathCreated.created) throw new Error("Registration could not be completed");
-    created.push(participantPath);
-
-    const enrollmentPathCreated = await deps.createPrivateDocument(env, enrollmentPath, deps.firestoreFields({
-      uid, editionId: safeEditionId, status: "pending", createdAt: new Date(),
-    }));
-    if (!enrollmentPathCreated.created) throw new Error("Registration could not be completed");
-    created.push(enrollmentPath);
-    return { ok: true, enrollmentStatus: "pending" };
+    committed = await deps.commitPrivateWrites(env, [
+      { mode: "create", path: usernamePath, fields: deps.firestoreFields({ uid, createdAt: now }) },
+      { mode: "create", path: privatePath, fields: deps.firestoreFields({ email, usernameLower: username, createdAt: now }) },
+      { mode: "create", path: participantPath, fields: deps.firestoreFields({ usernameLower: username, accountStatus: "active", createdAt: now, updatedAt: now }) },
+      { mode: "create", path: enrollmentPath, fields: deps.firestoreFields({ uid, editionId: safeEditionId, status: "pending", createdAt: now }) },
+    ]);
   } catch {
-    // Best effort, reverse order. Auth delete is attempted even if a Firestore
-    // cleanup fails; no response includes email, UID, or provider error detail.
-    for (const path of created.reverse()) {
-      try { await deps.deletePrivateDocument(env, path); } catch { /* reconciliation required */ }
-    }
-    try { await deps.deleteAuthUser(apiKey, idToken); } catch { /* reconciliation required */ }
+    // A lost response can mean the commit succeeded. Do not delete an Auth
+    // identity that may already have a complete pending enrollment.
     throw new Error("Registration could not be completed");
   }
+  if (committed?.committed !== true) {
+    if (committed?.committed === false) {
+      try { await deps.deleteAuthUser(apiKey, idToken); } catch { /* reconciliation required */ }
+    }
+    throw new Error("Registration could not be completed");
+  }
+  return { ok: true, enrollmentStatus: "pending" };
 }
 
 /** Username login never returns the private email address to the browser. */

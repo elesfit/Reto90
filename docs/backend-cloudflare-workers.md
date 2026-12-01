@@ -51,7 +51,7 @@ El Worker es la autoridad para operaciones privadas y administrativas. El client
 2. Firebase Auth crea la identidad y envía la verificación de email.
 3. El backend reserva el username y crea los documentos privados y el perfil mínimo.
 4. Crea una inscripción con estado `pending`; no concede acceso a la edición.
-5. Si una etapa de Firestore falla, intenta compensar eliminando los documentos creados y la identidad Auth. La compensación es best-effort y puede requerir reconciliación manual ante fallos secundarios.
+5. Los cuatro documentos de Firestore se crean en un único commit atómico con precondición de inexistencia. Un conflicto confirmado no crea ninguno y permite compensar la identidad Auth. Ante un resultado ambiguo (por ejemplo, respuesta perdida), no eliminar la identidad que podría tener una inscripción pendiente válida: reconciliar en staging mediante lectura privilegiada de los documentos y del estado Auth. No se concede acceso automático.
 6. El login resuelve username→UID y email privado en el backend, comprueba credenciales, UID, email verificado y estado activo. El email privado no se devuelve al navegador.
 7. La recuperación mantiene una respuesta genérica para no revelar si existe una cuenta.
 

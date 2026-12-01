@@ -33,6 +33,10 @@ Si un campo falta o está fuera de rango, el servidor usa cero. Nunca recorta un
 
 Los entrenamientos completados y los días con meta de pasos alcanzada aún proceden de la sincronización del cliente: un participante podría declarar eventos que no ocurrieron. El servidor ahora limita esos valores al calendario ya transcurrido de su cohorte y calcula los denominadores, pero esto no demuestra que la actividad haya ocurrido. La puntuación de fuerza y los controles ya no pueden autoadjudicarse. No usar el ranking para premios ni decisiones oficiales hasta incorporar verificación adicional y auditoría de eventos.
 
+### Bloqueo explícito de premios
+
+Las respuestas de progreso y leaderboard incluyen `official: false` (sin interruptor de cliente ni de configuración para habilitarlo). La elegibilidad matemática se devuelve en `criteriaMet`, mientras `eligible` permanece `false` en las respuestas públicas, incluso si los criterios aritméticos se cumplen. La interfaz etiqueta el ranking como provisional, oculta las insignias de premios y no anuncia clasificación oficial si la respuesta no incluye explícitamente `official: true`. Las capturas semanales se guardan localmente para revisión; no acreditan automáticamente la actividad. La fórmula interna se conserva. Antes de retirar el bloqueo se requiere evidencia revisada de entrenamientos y pasos, un procedimiento de revisión y auditoría final, y pruebas de staging.
+
 ## Próximo trabajo requerido
 
 1. Probar el endpoint y panel de revisión en staging con una cuenta administrativa real; la ruta requiere `ADMIN_LIMITER`.

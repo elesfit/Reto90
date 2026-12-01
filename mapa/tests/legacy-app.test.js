@@ -78,3 +78,14 @@ test("local photo processing enforces bounded input and releases resources on un
   assert.match(source, /URL\.revokeObjectURL\(url\)/);
   assert.match(source, /if \(dbp\) \(await dbp\)\.close\(\)/);
 });
+
+test("ranking never announces award badges without explicit official server classification", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../legacy-app.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(source, /const special=data\.official===true&&item\.eligible===true/);
+  assert.match(source, /CLASIFICACIÓN PROVISIONAL/);
+  assert.match(source, /Pendiente de verificación/);
+  assert.match(html, /puntaje no confirma ganadores ni premios/);
+  assert.doesNotMatch(source, /Sin captura, la semana no suma/);
+});

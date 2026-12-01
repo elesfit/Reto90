@@ -114,7 +114,10 @@ export async function updateRankingProgress(env, idToken, input, { dependencies 
       : { mode: "create", path: rankingPath, fields },
   ]);
   if (!committed.committed) return { ok: false, status: 409 };
-  return { ok: true, score: result.total, eligible: result.eligible, updatedAt: now.toISOString() };
+  // Activity is self-reported. Never treat mathematical eligibility as an
+  // official award decision until an independently verified workflow exists.
+  return { ok: true, score: result.total, official: false, eligible: false,
+    criteriaMet: result.eligible, updatedAt: now.toISOString() };
 }
 
 export async function getRankingLeaderboard(env, idToken, { dependencies = defaults } = {}) {
@@ -124,7 +127,7 @@ export async function getRankingLeaderboard(env, idToken, { dependencies = defau
   if (!ALLOWED_GROUP_IDS.includes(access.groupId)) return { ok: false, status: 403 };
   const edition = fieldsOf(await deps.getPrivateDocument(env, "editions/" + EDITION_ID));
   if (!["active", "finished"].includes(edition.status)) {
-    return { ok: true, groupId: access.groupId, entries: [], updatedAt: null };
+    return { ok: true, groupId: access.groupId, official: false, entries: [], updatedAt: null };
   }
   // Firestore listDocuments is paginated. Never rank only the first page:
   // document-name order is not score order and would hide later participants.
@@ -169,9 +172,9 @@ export async function getRankingLeaderboard(env, idToken, { dependencies = defau
     .slice(0, 100)
     .map((p, index) => ({
       rank: index + 1, displayName: p.displayName,
-      score: p.total || 0, eligible: p.eligible === true,
-      status: p.eligible === true ? "Clasificado" : "En progreso",
+      score: p.total || 0, eligible: false, criteriaMet: p.eligible === true,
+      status: p.eligible === true ? "Pendiente de verificación" : "En progreso",
       updatedAt: p.updatedAt || null,
     }));
-  return { ok: true, groupId: access.groupId, entries, updatedAt: entries[0]?.updatedAt || null };
+  return { ok: true, groupId: access.groupId, official: false, entries, updatedAt: entries[0]?.updatedAt || null };
 }
