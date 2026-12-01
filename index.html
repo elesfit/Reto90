@@ -559,6 +559,9 @@ html,body{overflow-x:clip}
 /* Mobile fixes */
 .ft .i3x{display:grid!important;place-items:center!important;align-self:center}.ft .i3x svg.ef-vector{width:32px!important;height:32px!important;margin:0!important;display:block!important;transform:none!important}@media(max-width:640px){.ft .i3x svg.ef-vector{width:29px!important;height:29px!important}}@media(max-width:760px){.plans{display:grid!important;grid-template-columns:minmax(0,1fr)!important;overflow:visible!important;scroll-snap-type:none!important;touch-action:pan-y}.plans>.plan{min-width:0!important;width:100%!important;max-width:100%!important;transform:none!important}#precios{overflow-x:clip}}
 .vbg video{transition:opacity 1600ms ease-in-out!important}@media(prefers-reduced-motion:reduce){.vbg video{transition:none!important}}
+
+/* Fixed mobile podium: no accidental horizontal carousel */
+#premios{overflow-x:clip}#premios .podium{min-width:0;max-width:100%}#premios .podium>.pd{min-width:0;max-width:100%;box-sizing:border-box}#precio .plans>.plan{min-width:0} @media(max-width:900px){#premios .podium{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:18px;margin-inline:0!important;padding:18px 0 0!important;overflow:visible!important;scroll-snap-type:none!important;touch-action:pan-y}#premios .podium>.pd{width:100%!important;margin:0!important;flex:none!important;scroll-snap-align:none!important}#premios .pd.top{order:-1}#precio .plans{display:grid!important;grid-template-columns:minmax(0,1fr)!important;margin-inline:auto!important;padding-inline:0!important;overflow:visible!important;scroll-snap-type:none!important}#precio .plans>.plan{width:100%;max-width:100%;margin-inline:0!important}}
 </style>
 <script>try{var t=localStorage.getItem("elesfit-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
@@ -732,7 +735,7 @@ html,body{overflow-x:clip}
   <div class="ghost-word" aria-hidden="true">TOP 5</div>
   <div class="wrap">
     <div class="rv"><span class="eyebrow">Premios</span><h2>El esfuerzo <em>tiene recompensa</em></h2></div>
-    <div class="podium sw">
+    <div class="podium">
       <article class="pd rv"><img class="pdi" src="assets/v/placa.webp" alt="" loading="lazy"><div class="pos">2.º–5.º</div><h3>Placa con tu puesto</h3><p>Para los cuatro que le siguen.</p></article>
       <article class="pd top rv"><span class="crown shine">Campeón</span><img class="pdi" src="assets/v/trofeo.webp" alt="" loading="lazy"><div class="pos">1.º</div><h3>Remera ELESFIT + placa de campeón</h3><p>Para el mayor cambio del grupo.</p></article>
       <article class="pd rv"><img class="pdi" src="assets/v/certificado.webp" alt="" loading="lazy"><div class="pos">Todos</div><h3>Certificado</h3><p>Con tu nombre y tus resultados para todos los que completan el reto.</p></article>
@@ -759,7 +762,7 @@ html,body{overflow-x:clip}
   <div class="wrap">
     <div class="head rv"><span class="eyebrow">Precio</span><h2>Un solo pago. <em>90 días.</em></h2><p class="lead">Sin cuotas mensuales ni renovaciones. Pagás una vez y tenés todo el reto.</p></div>
     <p class="phase-note" data-phase-note hidden></p>
-    <div class="plans sw">
+    <div class="plans">
       <article class="plan hot rv">
         <span class="badge">Lista de espera</span>
         <h3>Precio fundador</h3><p class="who">Exclusivo para la lista de espera · 14 dic. al 3 ene.</p>
