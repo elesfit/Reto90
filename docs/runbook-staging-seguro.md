@@ -73,6 +73,8 @@ node scripts/build-staging.mjs
 
 El comando exige todas las variables, rechaza el projectId y la API key de producción, valida authDomain/storageBucket/appId del proyecto y rechaza el API productivo; luego crea dist-staging/ con copias de mapa/ y assets/ y una firebase-config.js generada para staging. También cambia el nombre/prefijo de caché del service worker a reto90-staging-* para que al activar staging no borre las cachés de producción. El almacenamiento local se particiona por projectId Firebase + UID + edición. Si falta una variable o no coincide el entorno, el build se detiene sin recurrir a producción. No subir las variables ni el archivo generado al repositorio. Publicar el contenido de dist-staging bajo /Reto90-staging/ en el origen canónico, manteniendo intacta la ruta /Reto90/.
 
+El generador solo acepta `dist-staging/` en el checkout, rechaza symlinks y carpetas preexistentes sin su marcador de generación. Construye primero en una carpeta temporal y conserva la versión generada anterior en `.dist-staging-previous-*` (ignorada por Git). Si hay un build antiguo sin marcador, moverlo manualmente antes de continuar; no borrar directorios desconocidos.
+
 ## 3. Configurar variables y secretos del Worker de staging
 
 Configurar únicamente en el Worker de staging:
@@ -83,6 +85,10 @@ Configurar únicamente en el Worker de staging:
 - ADMIN_UID_ALLOWLIST: mantener vacío hasta completar la verificación del administrador y el bootstrap privilegiado.
 
 No copiar valores de producción. No incluir valores reales en este documento ni en Git. El backend usa FIREBASE_PROJECT_ID para construir las rutas Firestore y consultar los custom claims en el proyecto correcto; si falta, conserva el valor de producción solo para el Worker productivo.
+
+### Comprobación local previa (sin llamadas externas)
+
+En un entorno local seguro que ya tenga las variables del frontend y Worker, ejecutar `node scripts/check-staging-config.mjs`. Completar el manifiesto local `ELESFIT_STAGING_RATE_LIMIT_NAMESPACES` con un objeto JSON de las seis variables de bindings y sus namespace IDs distintos (strings numéricos); no guardarlo en Git. Si se va a probar R2, indicar `ELESFIT_STAGING_PRIVATE_PHOTOS_BUCKET` con el nombre claramente aislado de staging. El comando solo imprime identificadores de comprobación, booleanos y `remoteValidated:false`: verifica coherencia de proyecto y API key, metadata de cuenta dedicada, separación de namespaces, forma de allowlist y flags. No genera recursos ni secretos, no prueba llamadas reales, no demuestra aislamiento de recursos ya configurados ni verifica IAM, DNS, dominio público del bucket o permisos reales. Confirmar estos elementos en consolas antes de continuar. No extraer secretos de Cloudflare ni pegarlos en el chat solo para pasar esta comprobación.
 
 ## 4. Bootstrap administrativo controlado
 

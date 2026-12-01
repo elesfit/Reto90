@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import { createFirebaseCustomToken, signServiceAccountJwt, getServiceAccount } from "../lib/google-auth.js";
+import { createFirebaseCustomToken, signServiceAccountJwt, getServiceAccount, getGoogleAccessToken } from "../lib/google-auth.js";
 
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
@@ -37,6 +37,15 @@ test("Firebase custom token is RS256-signed and carries the expected service-acc
     signature, new TextEncoder().encode(headerPart + "." + payloadPart),
   );
   assert.equal(valid, true);
+  // OAuth transport is mocked; no project is contacted. A warmed isolate must
+  // not return a previously cached token for absent or mismatched bindings.
+  const originalFetch=globalThis.fetch;
+  try{globalThis.fetch=async()=>new Response(JSON.stringify({access_token:"synthetic-access-token",expires_in:3600}),{status:200});
+    assert.equal(await getGoogleAccessToken(env),"synthetic-access-token");
+    await assert.rejects(getGoogleAccessToken({}),/not configured/);
+    await assert.rejects(getGoogleAccessToken({...env,ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:"elesfit-90-staging"}),/not configured/);
+    await assert.rejects(getGoogleAccessToken({...env,FIREBASE_SERVICE_ACCOUNT_JSON:"{}"}),/not configured/);
+  }finally{globalThis.fetch=originalFetch;}
 });
 
 test("service-account custom token rejects invalid UIDs before signing", async () => {

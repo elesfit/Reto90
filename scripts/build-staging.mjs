@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile, lstat, realpath, rename } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -30,7 +30,7 @@ export function resolveStagingConfig(env = process.env) {
   if (authDomain !== `${projectId}.firebaseapp.com` || authDomain === "elesfit-90.firebaseapp.com") {
     throw new Error("Staging Firebase authDomain must match the staging project");
   }
-  if (api.protocol !== "https:" || api.hostname !== "api-staging.elesfit.com.ar" ||
+  if (api.origin !== "https://api-staging.elesfit.com.ar" ||
       api.pathname !== "/" || api.search || api.hash || api.username || api.password) {
     throw new Error("Staging API must use https://api-staging.elesfit.com.ar");
   }
@@ -55,16 +55,22 @@ export function resolveStagingConfig(env = process.env) {
 
 export async function buildStaging({ env = process.env, rootDir = defaultRoot, outDir = path.resolve(rootDir, "dist-staging") } = {}) {
   const { firebaseConfig, apiBase } = resolveStagingConfig(env);
-  const root = path.resolve(rootDir), output = path.resolve(outDir);
-  const mapaSource = path.join(root, "mapa"), assetsSource = path.join(root, "assets");
-  if (output === root || root.startsWith(output + path.sep) || output === mapaSource || output.startsWith(mapaSource + path.sep) || output === assetsSource || output.startsWith(assetsSource + path.sep)) {
-    throw new Error("Staging output path overlaps the source repository");
+  const root = await realpath(rootDir), output = path.resolve(outDir);
+  if (output !== path.join(root,"dist-staging")) throw new Error("Staging output must be the dedicated dist-staging directory");
+  const marker = ".elesfit-staging-build";
+  let existing;
+  try { existing=await lstat(output); } catch(error){if(error.code!=="ENOENT")throw error;}
+  if(existing){
+    if(!existing.isDirectory()||existing.isSymbolicLink())throw Error("Staging output is not a regular generated directory");
+    const mark=await lstat(path.join(output,marker)).catch(()=>null);
+    if(!mark?.isFile()||mark.isSymbolicLink()||await readFile(path.join(output,marker),"utf8")!=="ELESFIT_STAGING_BUILD_V1\n")throw Error("Existing output is not marked as generated; preserve or move it manually");
   }
-  await rm(output, { recursive: true, force: true });
-  await mkdir(output, { recursive: true });
-  await cp(path.join(root, "mapa"), path.join(output, "mapa"), { recursive: true });
-  await cp(path.join(root, "assets"), path.join(output, "assets"), { recursive: true });
-  const workerPath = path.join(output, "mapa", "sw.js");
+  const temp=await mkdtemp(path.join(root,".dist-staging-build-"));
+  let installed=false,backup=null;
+  try{
+  await cp(path.join(root, "mapa"), path.join(temp, "mapa"), { recursive: true });
+  await cp(path.join(root, "assets"), path.join(temp, "assets"), { recursive: true });
+  const workerPath = path.join(temp, "mapa", "sw.js");
   const workerSource = await readFile(workerPath, "utf8");
   const stagingWorker = workerSource
     .replace(/const C = "reto90-shell-v(\d+)";/, 'const C = "reto90-staging-shell-v$1";')
@@ -79,14 +85,21 @@ export async function buildStaging({ env = process.env, rootDir = defaultRoot, o
     `export const apiBase = ${JSON.stringify(apiBase)};`,
     "",
   ].join("\n");
-  await writeFile(path.join(output, "mapa", "firebase-config.js"), configSource, { encoding: "utf8", flag: "w" });
-  return Object.freeze({ output, firebaseProjectId: firebaseConfig.projectId, apiBase });
+  await writeFile(path.join(temp, "mapa", "firebase-config.js"), configSource, { encoding: "utf8", flag: "w" });
+  await writeFile(path.join(temp,marker),"ELESFIT_STAGING_BUILD_V1\n",{flag:"wx"});
+  // Preserve the former output until the new build is complete. Never erase
+  // an arbitrary caller-specified directory or follow an output symlink.
+  if(existing){backup=await mkdtemp(path.join(root,".dist-staging-previous-"));await rename(output,path.join(backup,"generated"));}
+  try{await rename(temp,output);installed=true;}catch(error){if(backup)await rename(path.join(backup,"generated"),output);throw error;}
+  return Object.freeze({ output, previousOutput:backup?path.join(backup,"generated"):null, firebaseProjectId: firebaseConfig.projectId, apiBase });
+  }finally{if(!installed)await rm(temp,{recursive:true,force:true});}
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   try {
     const result = await buildStaging();
     process.stdout.write(`Staging build created at ${result.output} (Firebase: ${result.firebaseProjectId}; API: ${result.apiBase})\n`);
+    if(result.previousOutput)process.stdout.write(`Previous generated build preserved at ${result.previousOutput}\n`);
   } catch (error) {
     process.stderr.write(`Staging build blocked: ${error.message}\n`);
     process.exitCode = 1;

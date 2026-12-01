@@ -12,6 +12,7 @@ let cachedAccessToken = null;
 let cachedAccessTokenExpiresAt = 0;
 let cachedSigningKeyPromise = null;
 let cachedServiceAccount = null;
+let cachedServiceAccountSource = null;
 function expectedProjectId(env) {
   const mode = env?.ELESFIT_ENVIRONMENT || "production";
   const value = env?.FIREBASE_PROJECT_ID || "elesfit-90";
@@ -38,15 +39,17 @@ function pemToArrayBuffer(pem) {
 }
 export function getServiceAccount(env) {
   const projectId = expectedProjectId(env);
+  const source=env?.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if(typeof source!=="string"||!source)throw new Error("Server authentication is not configured");
   if (cachedServiceAccount) {
-    if (cachedServiceAccount.project_id !== projectId) throw new Error("Server authentication is not configured");
+    if (cachedServiceAccount.project_id !== projectId||source!==cachedServiceAccountSource) throw new Error("Server authentication is not configured");
     return cachedServiceAccount;
   }
-  if (!env.FIREBASE_SERVICE_ACCOUNT_JSON) throw new Error("Server authentication is not configured");
   let account;
-  try { account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON); } catch { throw new Error("Server authentication is not configured"); }
+  try { account = JSON.parse(source); } catch { throw new Error("Server authentication is not configured"); }
   if (typeof account.client_email !== "string" || typeof account.private_key !== "string" || account.project_id !== projectId) throw new Error("Server authentication is not configured");
   cachedServiceAccount = account;
+  cachedServiceAccountSource=source;
   return account;
 }
 async function signingKey(env) {
@@ -64,9 +67,9 @@ export async function signServiceAccountJwt(env, claims) {
   return unsigned + "." + b64url(new Uint8Array(signature));
 }
 export async function getGoogleAccessToken(env) {
+  const account = getServiceAccount(env);
   const now = Math.floor(Date.now() / 1000);
   if (cachedAccessToken && now < cachedAccessTokenExpiresAt - 60) return cachedAccessToken;
-  const account = getServiceAccount(env);
   const assertion = await signServiceAccountJwt(env, {
     iss: account.client_email, scope: `${DATASTORE_SCOPE} ${IDENTITYTOOLKIT_SCOPE}`,
     aud: TOKEN_ENDPOINT, iat: now, exp: now + 3600,
