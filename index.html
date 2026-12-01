@@ -580,6 +580,21 @@ html[data-theme="light"] .pd.top .pdi{mix-blend-mode:lighten}html[data-theme="li
 .app-start{margin-top:auto;background:#E6454D;color:#fff;border-radius:8px;padding:10px 4px;text-align:center;font-size:11px;font-weight:700}.app-nav{display:flex;justify-content:space-around;font-size:9px;color:#aaa;padding:4px 0}
 .inc .phone-cap{margin-top:12px}
 @media(max-width:600px){.inc .phone{width:min(250px,85vw)}.inc .wrap{gap:26px}}
+/* Editorial campaign direction */
+.hero{background:#000;color:#fff;--fg:#fff;--soft:#ddd;--inv:255,255,255;--glassc:0,0,0}
+.hero .wrap{align-items:center;min-height:650px}
+.hero-copy{padding-bottom:45px}
+.hero .h1{display:flex;align-items:baseline;gap:.08em;white-space:nowrap;font-family:Oswald,sans-serif;font-size:clamp(72px,9.5vw,142px);line-height:1;letter-spacing:-.045em}
+.hero .h1 .w,.hero .h1 .n{font-family:inherit;font-size:inherit;font-weight:700;line-height:1;padding:0;letter-spacing:inherit;text-shadow:none}
+.hero .h1 .w{color:#fff}.hero .h1 .n{color:#E6454D}
+.hero .tag{border:0;background:none;padding:0;margin-bottom:16px;color:#ddd}
+.hero .facts-q,.hero .quick,.hero .stamp,.hero .vtext,.hero .arc,.hero .cta-row .line{display:none}
+.hero .lead{display:block;max-width:430px;color:#ddd}
+.hero .cd{border:0;background:#121212;border-radius:8px;bottom:35px}
+.hero .cut{filter:grayscale(.85) contrast(1.1);height:94%}
+.stats{margin-top:0}
+.hero .vbg{opacity:.45}
+@media(max-width:800px){.hero .wrap{min-height:0}.hero-copy{padding-bottom:0}.hero .h1{font-size:clamp(68px,21vw,140px)}.hero .lead{display:block;font-size:13px;margin-bottom:16px}.hero-art{margin-top:0;padding-top:350px!important}.hero-art .cut{height:350px!important;max-width:100%;object-fit:contain}.hero .cd{bottom:auto;margin-top:-15px}.hero .cta-row .btn{width:100%}}
 </style>
 <script>try{var t=localStorage.getItem("elesfit-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
@@ -607,9 +622,9 @@ html[data-theme="light"] .pd.top .pdi{mix-blend-mode:lighten}html[data-theme="li
   <div class="wrap">
     <div class="hero-copy">
       <span class="tag"><i></i>Primer grupo · lunes 1 de febrero · 100 cupos iniciales</span>
-      <div class="h1" aria-hidden="true"><span class="w chrome">Reto</span><span class="n">90</span></div>
-      <h1 class="sub">90 días para cambiar tu cuerpo con <em>un plan claro</em></h1>
-      <p class="lead">El Reto ELESFIT 90 es un programa grupal online: entrenamiento en casa o en el gimnasio, guía de alimentación sin dietas, comunidad privada y controles para que veas tu antes y después.</p>
+      <div class="h1" aria-hidden="true"><span class="w">RETO</span><span class="n">90</span></div>
+      <h1 class="sub">90 días. <em>Una mejor versión de vos.</em></h1>
+      <p class="lead">Entrená en casa o en el gimnasio. Un programa grupal de 90 días con un plan claro y seguimiento.</p>
       <div class="cta-row">
         <a class="btn js-join" href="#"><span class="lbl">Quiero entrar al reto</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></a>
         <a class="btn line" href="#fases"><span>Ver cómo funciona</span></a>
