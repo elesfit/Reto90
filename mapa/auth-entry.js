@@ -99,6 +99,13 @@ function renderDashboard(){
   root.querySelector("#open-reto").onclick=()=>void openReto();
   root.querySelector("#open-recetario").onclick=()=>{screen="recetario";shell('<h1>Recetario ELESFIT.</h1><img class="product-cover" src="../assets/v/libro-recetas.webp" alt="Recetario ELESFIT"><p>80 recetas para comer rico y organizar tu semana. El producto digital y su entrega se mantienen en Hotmart.</p><p>En esta versión de la app no se realizan compras ni se entrega contenido adquirido.</p><div class="auth-links"><button id="platform-back">Volver a servicios</button></div>');root.querySelector("#platform-back").onclick=renderDashboard;};
   root.querySelector("#platform-refresh").onclick=()=>void refreshPlatform(true);
+  if(state==="pending"&&firebaseConfig.projectId==="elesfit-90-staging"&&apiBase==="https://api-staging.elesfit.com.ar"){
+    const card=document.createElement("section");card.className="platform-card";card.innerHTML='<h2>Inscripción de prueba</h2><p>Solo para cuentas de prueba. No realices un pago con datos reales.</p><p id="sandbox-payment-status" role="status"></p><div class="auth-links"><button id="sandbox-order-create" type="button">Crear o recuperar orden de prueba</button><button id="sandbox-order-check" type="button">Verificar orden</button></div><a id="sandbox-order-link" hidden rel="noopener noreferrer">Abrir checkout de prueba</a>';root.querySelector(".platform-grid").after(card);
+    const uid=platformUid,ticket=generation,status=card.querySelector("#sandbox-payment-status"),link=card.querySelector("#sandbox-order-link"),buttons=[...card.querySelectorAll("button")];
+    const current=()=>card.isConnected&&screen==="dashboard"&&generation===ticket&&auth.currentUser?.uid===uid;
+    const run=async action=>{if(!current())return;buttons.forEach(b=>b.disabled=true);link.hidden=true;link.removeAttribute("href");status.textContent="Verificando…";try{const result=action==="create"?await client.createSandboxOrder(uid):await client.reconcileSandboxOrder(uid);if(!current())return;status.textContent=result.entitlement==="granted"?"Inscripción de prueba habilitada.":result.state==="approved"?"Pago de prueba verificado; inscripción pendiente de habilitación.":result.state==="pending"?"Orden de prueba pendiente.":"La orden requiere revisión.";if(result.checkoutUrl){link.href=result.checkoutUrl;link.hidden=false;}if(result.entitlement==="granted")await refreshPlatform(true);}catch{if(current())status.textContent="Pago de prueba no disponible o pendiente de configuración.";}finally{if(current())buttons.forEach(b=>b.disabled=false);}};
+    buttons[0].onclick=()=>void run("create");buttons[1].onclick=()=>void run("check");
+  }
 }
 async function openReto(){
   if(refreshing)return;

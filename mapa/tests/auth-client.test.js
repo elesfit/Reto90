@@ -75,6 +75,14 @@ test("client rejects non-HTTPS or foreign API origins", () => {
   assert.throws(() => createAuthClient({ apiBase: "https://attacker.example" }), /Invalid authentication API origin/);
 });
 
+test("Orders checkout client only uses staging and sends no client-controlled price or UID",async()=>{
+  const auth={currentUser:{uid:"test",getIdToken:async()=>"token"}};let calls=0;
+  const fetchImpl=async(url,init)=>{calls++;assert.equal(url,"https://api-staging.elesfit.com.ar/v1/reto90/payment/order");assert.deepEqual(JSON.parse(init.body),{});return ok({ok:true,state:"pending",checkoutUrl:"https://www.mercadopago.com.ar/checkout/v1/redirect?order_id=ORDTST01KS5AJ6HTK2HRQ3XJ3C2JCKP9"});};
+  await assert.rejects(createAuthClient({firebaseAuth:auth,fetchImpl}).createSandboxOrder("test"));assert.equal(calls,0);
+  const client=createAuthClient({firebaseAuth:auth,apiBase:"https://api-staging.elesfit.com.ar",fetchImpl});assert.equal((await client.createSandboxOrder("test")).state,"pending");assert.equal(calls,1);
+  await assert.rejects(client.createSandboxOrder("another"));assert.equal(calls,1);
+});
+
 test("weekly sync never targets production and rejects a changed UID before returning data",async()=>{
   const auth={currentUser:{uid:"uid-1",getIdToken:async()=>"fake"}};let calls=0;
   const production=createAuthClient({firebaseAuth:auth,fetchImpl:async()=>{calls++;return ok({ok:true});}});

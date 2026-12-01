@@ -52,6 +52,16 @@ export function createAuthClient({
     return user.getIdToken();
   }
 
+  async function orderRequest(uid,action){
+    if(base!=="https://api-staging.elesfit.com.ar"||!uid||firebaseAuth?.currentUser?.uid!==uid)throw Error("Pago de prueba no disponible.");
+    const token=await currentIdToken();if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+    const path="/v1/reto90/payment/order"+(action==="reconcile"?"/reconcile":"");
+    const result=action==="status"?await parseResponse(await fetchImpl(`${base}${path}`,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:`Bearer ${token}`}})):await post(path,{},token);
+    if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+    if(result.checkoutUrl){const url=new URL(result.checkoutUrl);if(url.origin!=="https://www.mercadopago.com.ar"||url.pathname!=="/checkout/v1/redirect"||!/^ORDTST[A-Z0-9]{10,64}$/.test(url.searchParams.get("order_id")||"")||url.hash||url.username||url.password)throw Error("Enlace de prueba no válido.");}
+    return result;
+  }
+
   async function weeklyRequest(week, uid, body) {
     if(base!=="https://api-staging.elesfit.com.ar"||!Number.isInteger(week)||week<1||week>13||typeof uid!=="string"||!uid)throw Error("Sincronización no disponible.");
     const user=firebaseAuth?.currentUser;
@@ -65,6 +75,9 @@ export function createAuthClient({
   }
 
   return Object.freeze({
+    async getSandboxOrder(uid){return orderRequest(uid,"status");},
+    async createSandboxOrder(uid){return orderRequest(uid,"create");},
+    async reconcileSandboxOrder(uid){return orderRequest(uid,"reconcile");},
     async register({ username, email, password }) {
       if (typeof username !== "string" || typeof email !== "string" || typeof password !== "string") {
         throw new Error("Completá usuario, correo y contraseña.");
