@@ -7,6 +7,7 @@ import { firebaseConfig, apiBase } from "./firebase-config.js";
 import { createAuthClient } from "./auth-client.js";
 import { validatePlatformAccess } from "./platform-access.js";
 import { mountPrelaunch, baselineKeys, mergeBaseline } from "./prelaunch.js";
+import { dashboardCardsMarkup } from "./ui/platform-components.js";
 
 const root = document.getElementById("access-root");
 const app = initializeApp(firebaseConfig);
@@ -39,6 +40,7 @@ function renderForm(mode = "login", message = "") {
     <p class="auth-error" id="auth-message" role="status"></p></form>
     <nav class="auth-links" aria-label="Opciones de acceso">${login ? '<button type="button" data-mode="register">Crear cuenta</button><button type="button" data-mode="recover">Olvidé mi contraseña</button>' : '<button type="button" data-mode="login">Volver a ingresar</button>'}</nav>`);
   root.querySelector("#auth-message").textContent = message;
+  root.querySelector("#auth-message").dataset.state = "notice";
   root.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => renderForm(button.dataset.mode)));
   root.querySelector("#auth-form").addEventListener("submit", submitForm);
 }
@@ -48,23 +50,22 @@ async function submitForm(event) {
   const username = String(data.get("username") || "").trim().toLowerCase();
   const password = String(data.get("password") || "");
   const button = form.querySelector("button[type=submit]"), message = form.querySelector("#auth-message");
-  button.disabled = true; message.textContent = "Procesando…";
+  button.disabled = true; form.setAttribute("aria-busy","true");message.dataset.state="loading";message.textContent = "Procesando…";
   try {
     if (formMode === "login") {
       await client.login({ username, password });
-      message.textContent = "Validando tu inscripción…";
+      if(form.isConnected)message.textContent = "Validando tu inscripción…";
     } else if (formMode === "register") {
       const email = String(data.get("email") || "").trim(), confirm = String(data.get("confirm") || "");
       if (password !== confirm) throw new Error("Las contraseñas no coinciden.");
       await client.register({ username, email, password });
-      renderForm("login", "Cuenta creada. Verificá tu correo para ingresar a ELESFIT. El reto se habilita cuando Leandro apruebe tu inscripción.");
+      if(form.isConnected)renderForm("login", "Cuenta creada. Verificá tu correo para ingresar a ELESFIT. El reto se habilita cuando Leandro apruebe tu inscripción.");
     } else {
       await client.recover(username);
-      renderForm("login", "Si la cuenta existe, recibirás instrucciones para recuperar el acceso.");
+      if(form.isConnected)renderForm("login", "Si la cuenta existe, recibirás instrucciones para recuperar el acceso.");
     }
   } catch (error) {
-    message.textContent = error?.message || "No se pudo completar la operación. Intentá nuevamente.";
-    button.disabled = false;
+    if(form.isConnected){message.dataset.state="error";message.textContent = error?.message || "No se pudo completar la operación. Intentá nuevamente.";button.disabled=false;form.removeAttribute("aria-busy");}
   }
 }
 async function cleanupMountedApp() {
@@ -82,7 +83,7 @@ document.addEventListener("click", async event => {
 
 function renderGate({ state, detail }) {
   document.body.classList.remove("authorized");
-  if (state === "checking") shell('<div class="auth-status"><strong>Verificando acceso</strong><span>Comprobamos tu sesión y tu inscripción.</span></div>');
+  if (state === "checking") shell('<div class="auth-status" role="status" aria-busy="true"><strong>Verificando acceso</strong><span>Comprobamos tu sesión y tu inscripción.</span></div>');
   else if (state === "signed-out") { renderForm("login", notice); notice = ""; }
   else {
     shell('<h1>Acceso no habilitado.</h1><p id="auth-gate-detail"></p><button class="auth-primary" id="auth-retry" type="button">Volver a intentar</button><div class="auth-links"><button id="auth-logout" type="button">Cerrar sesión</button></div>');
@@ -94,9 +95,7 @@ function stopPrelaunch(){prelaunchCleanup?.();prelaunchCleanup=null;}
 function renderDashboard(){
   stopPrelaunch(); screen="dashboard";document.body.classList.remove("authorized");
   const state=platformAccess.reto.state;
-  const labels={pending:"Inscripción pendiente de aprobación",blocked:"Acceso no habilitado",prelaunch:"Prepará tu inicio", "read-write":"Reto activo", "read-only":"Consultar historial"};
-  const allowed=["prelaunch","read-write","read-only"].includes(state);
-  shell(`<h1>Tu ELESFIT.</h1><p>Elegí tu servicio y seguí avanzando.</p><div class="platform-grid"><button class="platform-module" id="open-reto" ${allowed?"":"disabled"}><img src="../assets/v/trofeo.webp" alt=""><span><small>RETO · 90 DÍAS</small><b>Reto ELESFIT 90</b><em>${labels[state]}</em></span></button><button class="platform-module platform-disabled" disabled><img src="../assets/v/medidas.webp" alt=""><span><small>ENTRENAMIENTO PERSONAL</small><b>Asesorías Personalizadas</b><em>EN DESARROLLO</em></span></button><button class="platform-module" id="open-recetario"><img src="../assets/v/libro-recetas.webp" alt=""><span><small>80 RECETAS</small><b>Recetario ELESFIT</b><em>Conocé el producto</em></span></button><button class="platform-module platform-disabled" disabled><span class="platform-symbol" aria-hidden="true">+</span><span><small>PRODUCTOS ELESFIT</small><b>Tienda ELESFIT</b><em>EN DESARROLLO</em></span></button></div><div class="auth-links"><button id="platform-refresh">Actualizar acceso</button><button id="auth-logout">Cerrar sesión</button></div>`);
+  shell(`<h1>Tu ELESFIT.</h1><p>Elegí tu servicio y seguí avanzando.</p><div class="platform-grid">${dashboardCardsMarkup(state)}</div><div class="auth-links"><button id="platform-refresh">Actualizar acceso</button><button id="auth-logout">Cerrar sesión</button></div>`);
   root.querySelector("#open-reto").onclick=()=>void openReto();
   root.querySelector("#open-recetario").onclick=()=>{screen="recetario";shell('<h1>Recetario ELESFIT.</h1><img class="product-cover" src="../assets/v/libro-recetas.webp" alt="Recetario ELESFIT"><p>80 recetas para comer rico y organizar tu semana. El producto digital y su entrega se mantienen en Hotmart.</p><p>En esta versión de la app no se realizan compras ni se entrega contenido adquirido.</p><div class="auth-links"><button id="platform-back">Volver a servicios</button></div>');root.querySelector("#platform-back").onclick=renderDashboard;};
   root.querySelector("#platform-refresh").onclick=()=>void refreshPlatform(true);

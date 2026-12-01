@@ -1,8 +1,11 @@
-const C = "reto90-shell-v11";
+const C = "reto90-shell-v12";
 const SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
+  "./ui/tokens.css",
+  "./ui/components.css",
+  "./ui/access.css",
   "./icon-192.png",
   "./icon-512.png",
   "../assets/logo-elesfit.png",

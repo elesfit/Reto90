@@ -36,6 +36,15 @@ try{
     return route.abort();
   });
   await page.goto(base+'/mapa/');await page.getByRole('heading',{name:'Tu ELESFIT.'}).waitFor();
+  for(const width of [320,360,430]){
+    await page.setViewportSize({width,height:780});
+    assert.equal(await page.evaluate(()=>{const root=document.querySelector('#access-root'),card=root.querySelector('.auth-card');return root.scrollWidth<=root.clientWidth+1&&card.scrollWidth<=card.clientWidth+1;}),true);
+  }
+  await page.setViewportSize({width:360,height:780});
+  assert.equal(await page.locator('#access-root').evaluate(el=>getComputedStyle(el).getPropertyValue('--ef-red').trim()),'#E6454D');
+  await page.locator('#access-root').evaluate(el=>el.setAttribute('data-ef-theme','light'));
+  assert.equal(await page.locator('#open-reto').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(244, 244, 244)');
+  await page.locator('#access-root').evaluate(el=>el.setAttribute('data-ef-theme','dark'));
   assert.equal(await page.locator('#open-reto').isDisabled(),true);
   assert.equal(await page.getByRole('button',{name:/Asesorías Personalizadas/}).isDisabled(),true);
   assert.equal(await page.getByRole('button',{name:/Tienda ELESFIT/}).isDisabled(),true);

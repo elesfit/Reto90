@@ -28,3 +28,14 @@ Estados previstos: pendiente, aprobado, rechazado, cancelado, reembolsado, reemb
 ## Criterios antes de activación
 
 Pruebas con cuentas y dinero de prueba, fraude/tampering defensivo mediante inputs unitarios, conciliación, caída/latencia/reintentos, revocaciones, cancelaciones, reembolsos, duplicados y estados fuera de orden; revisión de seguridad/IAM, términos/cancelación, privacidad, impuestos/facturación y comisiones. No activar credenciales, webhooks de producción ni cobros reales sin autorización. Este documento no elige precios ni crea servicios, colecciones o cuentas nuevas.
+
+## Revisión de opciones y canal (1/12/2026)
+
+| Opción | Uso candidato | Validación antes de adoptar |
+|---|---|---|
+| Mercado Pago Checkout Pro | Web Argentina, primer flujo del reto | Confirmar aplicación, credenciales y cuentas de prueba aisladas; probar notificaciones y obtener transacción por API oficial. La documentación contempla [cuentas de prueba](https://www.mercadopago.com.ar/developers/en/docs/checkout-pro-preferences/test-accounts) y [notificaciones](https://www.mercadopago.com.ar/developers/es/docs/checkout-pro-orders/notifications). No activar cobros. |
+| PayPal | Cobros web internacionales candidatos | [PayPal Business Argentina](https://www.paypal.com/ar/business/paypal-business-fees) publica tarifas para vendedores AR y transacciones internacionales. Verificar condiciones y costos efectivos de la cuenta ELESFIT, moneda de liquidación, retiro, suscripciones, contracargos y obligaciones fiscales antes de elegirlo; no presupone habilitación de cuenta. |
+| Hotmart | Recetario existente | Mantener oferta y entrega actuales; futura verificación de compras mediante integración autorizada; no migrar ni duplicar hoy. |
+| Google Play Billing | Compras digitales dentro de app distribuida por Play | [Política oficial](https://support.google.com/googleplay/android-developer/answer/9858738): productos digitales, funcionalidad y suscripciones fitness normalmente se someten a Billing; bienes/servicios físicos tienen reglas diferentes. No asumir que el reto o una asesoría online queda exceptuada, ni implementar links de cobro externo sin revisión del programa, territorio, SKU y cuenta. |
+
+Decisión: continuar el reto con aprobación administrativa mientras se prepara el contrato común y las pruebas. El primer adaptador real será Mercado Pago sandbox web cuando exista entorno y autorización; pagos nativos bloqueados. Ninguna tasa comercial se fija en código ni se contrata un proveedor adicional como parte de esta fase.
