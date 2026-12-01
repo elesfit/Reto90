@@ -1,6 +1,7 @@
 /**
- * Trusted account workflows. Do not expose directly as routes until HTTP
- * validation, abuse controls, and integration tests are complete.
+ * Trusted account workflows. Public access is only through backend/routes.js,
+ * which applies strict origin checks, bounded JSON parsing, input validation,
+ * shared rate limits and this module's server-side identity/edition checks.
  */
 import { normalizeUsername, validateRegistrationInput, canAccessEdition, canWriteEdition } from "./account-policy.js";
 import {
