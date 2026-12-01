@@ -10,6 +10,7 @@ import androidx.core.app.ServiceCompat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.TimeZone;
 
 public class StepCounterService extends Service implements SensorEventListener {
   public static final String ACTION_START = "com.elesfit.reto90.steps.START";
@@ -35,7 +36,9 @@ public class StepCounterService extends Service implements SensorEventListener {
   }
 
   private String day() {
-    return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+    SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+    formatter.setTimeZone(TimeZone.getTimeZone("America/Argentina/Buenos_Aires"));
+    return formatter.format(new Date());
   }
 
   public static boolean isActiveNamespace(Context context, String namespace) {
