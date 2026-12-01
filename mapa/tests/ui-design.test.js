@@ -10,6 +10,7 @@ test("brand tokens preserve the exact palette and typography",()=>{
   assert.match(tokens,/--ef-font-title:Oswald/);assert.match(tokens,/--ef-font-number:Teko/);assert.match(tokens,/--ef-font-body:Poppins/);
   assert.match(html,/ui\/tokens\.css/);assert.match(html,/assets\/logo-elesfit\.png/);
   assert.match(html,/body:not\(\.authorized\)\s*>\s*\*:not\(#access-root\)/);
+  assert.doesNotMatch(html,/\.platform-module\s*\{/); // no legacy inline overrides
 });
 test("module descriptors keep future services locked and only open reto with a recognized state",()=>{
   for(const state of ["pending","blocked","prelaunch","read-write","read-only","unknown",null]){
