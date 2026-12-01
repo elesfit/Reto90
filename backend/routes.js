@@ -6,6 +6,7 @@ import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOr
 import { getInitialControl, saveInitialControl } from "./lib/initial-control-service.js";
 import { participantPhoto, initialPhotosEnabled } from "./lib/initial-photo-service.js";
 import { readWeeklyProgress, writeWeeklyProgress } from "./lib/weekly-progress-service.js";
+import { createSandboxRetoOrder,getSandboxRetoOrder,refreshSandboxRetoOrder,handleSandboxOrderWebhook } from "./lib/mercadopago-orders-service.js";
 
 const EDITION_ID = "ELESFIT_90";
 const USERNAME_RE = /^[a-z0-9._-]{3,24}$/;
@@ -41,12 +42,26 @@ function rateLimited(origin) {
 
 export async function handleApiRequest(request, env) {
   const origin = request.headers.get("Origin") || "";
+  const requestUrl = new URL(request.url);
+  const path = requestUrl.pathname;
+  // Provider server-to-server notifications have no browser Origin. This
+  // exception is restricted to the staging host, exact path, and POST.
+  if(path==="/v1/payments/mercadopago/orders/webhook"&&request.method==="POST"){
+    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging")return response({ok:false},404,"");
+    let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","mp-orders-webhook",request);}catch{return rateLimitUnavailable("");}if(!allowed)return rateLimited("");
+    try{const result=await handleSandboxOrderWebhook(env,request);return result.ok?response({ok:true},200,""):response({ok:false},result.status,"");}catch{return genericFailure("",503);}
+  }
   const preflight = corsPreflight(request);
   if (preflight) return preflight;
   if (!isAllowedOrigin(origin)) return response({ ok: false, error: "Forbidden" }, 403, origin);
 
-  const requestUrl = new URL(request.url);
-  const path = requestUrl.pathname;
+  if((path==="/v1/reto90/payment/order"&&["GET","POST"].includes(request.method))||(path==="/v1/reto90/payment/order/reconcile"&&request.method==="POST")){
+    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging")return response({ok:false},404,origin);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","mp-orders-checkout",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    if(request.method==="POST"){try{const body=await readJsonBody(request,1024);if(Object.keys(body).length)return genericFailure(origin,400);}catch{return genericFailure(origin,400);}}
+    try{const result=path.endsWith('/reconcile')?await refreshSandboxRetoOrder(env,token):request.method==="POST"?await createSandboxRetoOrder(env,token):await getSandboxRetoOrder(env,token);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
+  }
 
   if(path==="/v1/reto90/weekly-progress"&&["GET","POST"].includes(request.method)){
     const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
