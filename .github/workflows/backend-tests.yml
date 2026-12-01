@@ -86,6 +86,8 @@ jobs:
       - name: Run browser authentication and local storage tests
         working-directory: backend
         run: node --test ../mapa/tests/*.test.js
+      - name: Verify exact Reto90 production inventory
+        run: node scripts/build-reto-inventory.mjs --check
       - name: Run Firestore Security Rules Emulator tests
         working-directory: backend
         run: npm run test:rules
