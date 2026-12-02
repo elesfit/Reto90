@@ -13,7 +13,7 @@ function baseDeps(overrides = {}) {
     commitPrivateWrites: async () => ({ committed: true }),
     firestoreFields: (v) => v,
     getPrivateDocument: async () => null,
-    signInWithEmailAndPassword: async () => ({ ok: true, data: { localId: "uid-1", emailVerified: true } }),
+    signInWithEmailAndPassword: async () => ({ ok: true, data: { localId: "uid-1", idToken: "id-token" } }),
     sendPasswordReset: async () => ({ ok: true }),
     sendEmailVerification: async () => ({ ok: true }),
     createFirebaseCustomToken: async () => "custom-token",
@@ -94,7 +94,8 @@ test("login resolves username privately and returns only a custom token", async 
       if (path === "participants/uid-1") return doc({ accountStatus: "active" });
       return null;
     },
-    signInWithEmailAndPassword: async (_key, email) => { signInEmail = email; return { ok: true, data: { localId: "uid-1", emailVerified: true } }; },
+    signInWithEmailAndPassword: async (_key, email) => { signInEmail = email; return { ok: true, data: { localId: "uid-1", idToken: "id-token" } }; },
+    verifyFirebaseIdToken: async (_key, token) => { assert.equal(token, "id-token"); return { ok: true, uid: "uid-1", emailVerified: true }; },
   });
   const result = await loginWithUsername(env, "Test.User", "password123", { dependencies: deps });
   assert.deepEqual(result, { ok: true, customToken: "custom-token" });
@@ -110,9 +111,20 @@ test("login rejects valid credentials until Firebase email verification is compl
       if (path === "privateAccounts/uid-1") return doc({ email: "private@example.com" });
       return doc({ accountStatus: "active" });
     },
-    signInWithEmailAndPassword: async () => ({ ok: true, data: { localId: "uid-1", emailVerified: false } }),
+    verifyFirebaseIdToken: async () => ({ ok: true, uid: "uid-1", emailVerified: false }),
   });
   await assert.rejects(loginWithUsername(env, "test.user", "password123", { dependencies: deps }), /Invalid username or password/);
+});
+
+test("login requires canonical token identity to match the stored participant", async () => {
+  for (const identity of [{ok:false}, {ok:true,uid:"different-uid",emailVerified:true}]) {
+    const deps=baseDeps({
+      getPrivateDocument:async (_env,path)=>path==="usernames/test.user"?doc({uid:"uid-1"}):path==="privateAccounts/uid-1"?doc({email:"private@example.com"}):doc({accountStatus:"active"}),
+      verifyFirebaseIdToken:async()=>identity,
+      createFirebaseCustomToken:async()=>{throw Error("Must not mint token");},
+    });
+    await assert.rejects(loginWithUsername(env,"test.user","password123",{dependencies:deps}),/Invalid username or password/);
+  }
 });
 
 test("registration rejects and compensates if verification email cannot be sent", async () => {

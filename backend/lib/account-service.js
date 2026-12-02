@@ -119,7 +119,13 @@ export async function loginWithUsername(env, usernameInput, password, { dependen
   const email = stringField(privateAccount, "email");
   if (!email) throw new Error("Invalid username or password");
   const signedIn = await deps.signInWithEmailAndPassword(apiKey, email, password);
-  if (!signedIn.ok || signedIn.data?.localId !== uid || signedIn.data?.emailVerified !== true) {
+  if (!signedIn.ok || signedIn.data?.localId !== uid || typeof signedIn.data?.idToken !== "string" || !signedIn.data.idToken) {
+    throw new Error("Invalid username or password");
+  }
+  // signInWithPassword returns credentials, not the canonical emailVerified flag.
+  // Validate the newly issued ID token and require the same UID and verified email.
+  const identity = await deps.verifyFirebaseIdToken(apiKey, signedIn.data.idToken);
+  if (!identity?.ok || identity.uid !== uid || identity.emailVerified !== true) {
     throw new Error("Invalid username or password");
   }
   const participant = await deps.getPrivateDocument(env, `participants/${uid}`);
