@@ -74,7 +74,10 @@ Estado técnico detallado: ver `docs/estado-por-modulo.md` y `docs/continuidad-l
 
 ## 6. Pendientes para el lanzamiento del 1/2 (prioridad)
 
-- [ ] **Decidir el alcance de la primera cohorte (Leandro).** Opción simple: página de venta + Mercado Pago + PLANNI con plantilla + grupo de WhatsApp + "Mi mapa" actual. Opción completa: plataforma nueva con cuentas, ranking y app Android. La simple llega segura al 1/2; la completa depende de cerrar staging y pruebas reales.
+- [x] **Alcance decidido por Leandro (2/12):** la app sale el 1/2 con **solo el módulo RETO ELESFIT 90 activo**. Asesorías, tienda, recetario y el resto quedan visibles pero bloqueados ("en desarrollo"). Todo el esfuerzo va a automatizar el reto.
+- [ ] **Flujo a automatizar, en este orden:** 1) inscripción y pago con Mercado Pago, 2) acceso a la app después del pago, 3) mapa, rutina y registro semanal, 4) medidas y fotos privadas, 5) ranking provisional, 6) pasos en Android.
+- [ ] **Plan B sin riesgo:** si el pago automático no está probado a mediados de enero, se lanza con pago por link + aprobación manual desde el panel admin (ya existe y está probada en staging). El participante no nota la diferencia.
+- [ ] Confirmar que los módulos bloqueados no se pueden abrir ni por URL (ChatGPT).
 - [ ] Unir las tres puntas en una sola rama de trabajo (ChatGPT).
 - [ ] Decidir qué se rescata de `redesign/app-shell-v1` y `feature/ranking-background-steps` (ChatGPT + Leandro).
 - [ ] Publicar staging en `Reto90-staging` y pasar pruebas con cuentas ficticias (ChatGPT).
@@ -91,3 +94,4 @@ Estado técnico detallado: ver `docs/estado-por-modulo.md` y `docs/continuidad-l
 | Fecha | Quién | Rama | Qué se hizo / qué falta |
 | --- | --- | --- | --- |
 | 2/12/2026 | Claude | `coordinacion/estado` | Creé este archivo con el mapa de ramas y el reparto de tareas. Falta que Leandro decida el alcance de la primera cohorte. |
+| 2/12/2026 | Claude | `coordinacion/estado` | Leandro decidió: solo el módulo Reto activo el 1/2, el resto bloqueado. Agregué el orden de automatización y el plan B de aprobación manual. |
