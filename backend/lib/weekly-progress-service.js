@@ -1,7 +1,7 @@
 import { authorizeWeeklyProgress } from "./account-service.js";
 import { getPrivateDocument, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 import { COHORT_STARTS } from "./platform-policy.js";
-import { normalizeTrainingWeek, weeklyProgressId } from "../../mapa/data/weekly-progress-sync.js";
+import { normalizeTrainingWeek, weeklyProgressId, parseTrainingKey } from "../../mapa/data/weekly-progress-sync.js";
 
 const defaults={authorize:authorizeWeeklyProgress,getPrivateDocument,commitPrivateWrites,firestoreFields};
 export const weeklySyncEnabled=env=>env?.ELESFIT_ENVIRONMENT==="staging"&&env?.WEEKLY_SYNC_ENABLED==="true";
@@ -23,6 +23,7 @@ function checkFutureActivity(data,week,access){
   const elapsed=Math.floor((access.now-Date.parse(COHORT_STARTS[access.groupId]))/86400000)-(week-1)*7;
   const sessionDays=[0,2,4,5];
   if(data.sessions.some((flag,i)=>flag&&(sessionDays[i]>elapsed||(i===3&&!(week>=9&&week<=12)))))return false;
+  if(Object.keys(data.loads).some(key=>{const {slot}=parseTrainingKey(key);return slot!==null&&sessionDays[slot]>elapsed;}))return false;
   return !data.habits.daily.some((flag,i)=>i>elapsed&&(flag||data.habits.steps[i]>0))&&(!data.habits.checkIn||elapsed>=5);
 }
 export async function readWeeklyProgress(env,token,week,{dependencies=defaults}={}){

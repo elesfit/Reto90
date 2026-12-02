@@ -10,15 +10,31 @@ function requireValid(condition) { if (!condition) throw new Error("El progreso 
 function weekNumber(week) { requireValid(Number.isInteger(week) && week >= 1 && week <= 13); return week; }
 export function weeklyProgressId(week) { return `week-${String(weekNumber(week)).padStart(2, "0")}`; }
 
+// The optional fourth component distinguishes real sessions of the same
+// routine within a week. Three-component legacy entries remain unassigned.
+export function scheduledRoutine(week, slot) {
+  weekNumber(week);
+  if(!Number.isInteger(slot)||slot<0||slot>3)return null;
+  if(week===13)return ["f3a","f3b",null,null][slot];
+  const phase=week<=4?1:week<=8?2:3;
+  if(slot===3)return phase===3?"fc":null;
+  return `f${phase}${(week+slot)%2===1?"a":"b"}`;
+}
+export function parseTrainingKey(key) {
+  const [routine,exercise,number,slot,...extra]=key.split("|");
+  requireValid(!extra.length&&Object.hasOwn(ROUTINES,routine)&&/^\d$/.test(exercise)&&Number(exercise)<ROUTINES[routine]&&/^(?:[1-9]|1[0-3])$/.test(number));
+  const week=Number(number);
+  requireValid(slot===undefined||(/^[0-3]$/.test(slot)&&scheduledRoutine(week,Number(slot))===routine));
+  return {routine,exercise:Number(exercise),week,slot:slot===undefined?null:Number(slot)};
+}
+
 export function projectTrainingWeek(state, week) {
   weekNumber(week);
   requireValid(record(state) && record(state.w ?? {}) && record(state.L ?? {}) && record(state.sets ?? {}));
   const source = state.w?.[week];
   const loads = {};
   for (const key of new Set([...Object.keys(state.L ?? {}), ...Object.keys(state.sets ?? {})])) {
-    const [routine, exercise, number, ...extra] = key.split("|");
-    requireValid(!extra.length && Object.hasOwn(ROUTINES, routine) && /^\d$/.test(exercise) && Number(exercise) < ROUTINES[routine] && /^(?:[1-9]|1[0-3])$/.test(number));
-    if (Number(number) !== week) continue;
+    if (parseTrainingKey(key).week !== week) continue;
     const load = state.L?.[key];
     const sets = state.sets?.[key];
     requireValid(load === undefined || strings(load));

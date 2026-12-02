@@ -1,0 +1,44 @@
+# Contrato de infraestructura para los tres Work · 2026-12-02
+
+## Responsabilidades
+
+- Infraestructura funcional (este Work): identidad Firebase, inscripción/autorización, registros propios, consentimiento, almacenamiento, revisión y recuperación. Es el origen de los datos, no de la puntuación.
+- Comercial (Work 1): órdenes y webhooks Mercado Pago, conciliación comercial y decisión de habilitación a través del contrato auditado de inscripciones. No escribe directamente progreso ni interpreta actividad física.
+- EPS (Work 3): interpretación del rendimiento, misiones, puntos, récords, ranking oficial, gamificación, premios y diseño visual. No concede inscripción ni escribe los registros fuente. El ranking provisional anterior se conserva como legado; no se amplía ni se presenta como oficial.
+
+## Identidad, calendario y aislamiento
+
+Staging: Firebase `elesfit-90-staging`, Worker `elesfit-90-api-staging`, API `https://api-staging.elesfit.com.ar`, frontend `https://elesfit.com.ar/Reto90-staging/mapa/`. Producción es una frontera separada. No copiar usuarios, secretos o registros reales. Identidad vinculante: UID verificado, edición `ELESFIT_90`, grupo autorizado (`ene27` o `abr27`); no usar nombre, correo, reloj del dispositivo ni grupo local como autoridad. Inicio del primer grupo: 2027-02-01 00:00 Argentina; duración 90 días. El servidor decide ventanas efectivas según edición, inscripción y estado de cuenta.
+
+## Interfaces de lectura y escritura existentes
+
+| Contrato | Datos | Estado |
+|---|---|---|
+| `GET /v1/platform/access` | estado, edición, grupo, fechas y hora servidor | probado en staging real con QA |
+| `GET/POST /v1/reto90/initial-control` | nombre, modalidad, peso, cintura, cadera, revisión, consentimiento; objetivo opcional en rama | medidas verificadas en staging; objetivo nuevo pendiente de despliegue conjunto |
+| `GET/POST /v1/reto90/weekly-progress?week=1..13` | sesión, hábito, pasos, check-in, cargas y series; revisión de Firestore | implementado y probado con almacenamiento simulado; flag de staging desactivado; pendiente prueba real en ventana autorizada |
+| `editions/ELESFIT_90/participants/{uid}/progress/week-NN` | schemaVersion, groupId, payload, updatedAt | privado; Worker-only, una revisión por semana |
+
+Las escrituras revisionadas requieren `revision:null` solo para creación; posteriores requieren revisión actual y comparación atómica. Una colisión devuelve 409; conservar las dos copias y nunca decidir por el reloj local. Ausencia de dato no equivale a cero ni a eliminación. No duplicar eventos por reintento. No habilitar los flags ni alterar secretos en producción. Las reglas de staging publicadas actualmente cierran el acceso directo de clientes: mantener este límite mientras el Worker sea el único escritor de registros sensibles.
+
+## Registro de entrenamientos
+
+Formato `loads` existente: `rutina|ejercicio|semana` (legado, sin sesión individual atribuible). Extensión en la rama: `rutina|ejercicio|semana|slot`, índice de sesión 0=Lunes, 1=Miércoles, 2=Viernes, 3=Sábado opcional. Ejercicio es índice cero basado en la rutina, no identificador global; rutina+índice necesitan traducción al catálogo versionado antes de interpretar récords. Las semanas 1–4, 5–8 y 9–12 usan las fases A/B alternadas; solo fase 3 admite C opcional; semana 13 contiene A/B reducidas y control final, no un tercer entrenamiento. Un ejemplo válido de dos ocurrencias distintas es `f1a|0|1|0` y `f1a|0|1|2`.
+
+Cada carga puede contener `load` (cadena resumen) y `sets` (array posicional de hasta 12 elementos, nulos permitidos para conservar posiciones), cada serie `{kg:string,reps:string,done:0|1|boolean}`. Son declaraciones del participante, no medición certificada. No inferir récord a partir de una carga resumen o duplicar datos legacy como sesiones. Distinguir modalidad y contexto del entrenamiento antes de comparar; la captura de modalidad por sesión queda pendiente. Los consumidores antiguos no entienden claves de cuatro partes: desplegar frontend y Worker compatibles en conjunto. El código nuevo permanece restringido a staging.
+
+## Datos para EPS: propuesta de interfaz, no API publicada ni motor
+
+El Work 3 podrá consumir snapshots autorizados con identidad/edición/cohorte, semana, revisión, fecha servidor, versión de esquema y fuente. Los identificadores deterministas serán por edición, UID, semana, slot, ejercicio y posición de serie; por día absoluto 1–90 para hábitos/pasos; por control programado para evaluación. El estado actual de un registro se reemplaza solo con revisión comprobada; el consumidor procesa cambios idempotentemente por identidad y revisión. No exponer UID, fotos, medidas ni objetivos ajenos al navegador de otros participantes. Sin acceso directo a Firestore desde EPS cliente.
+
+Eventos futuros (a acordar entre Work, todavía no emitidos): `enrollment.status_changed`, `profile.goal_changed`, `training.week_saved`, `activity.day_saved`, `assessment.saved`. Envelope recomendado: `eventId`, `schemaVersion`, `eventType`, `editionId`, `groupId`, `participantId`, `subjectId`, `revision`, `recordedAt`, `source`, `verificationStatus`. Solo eventos del servidor después de persistir, sin JWT ni email, fotos o secretos; acceso entre servicios autorizado por separado. EPS decide interpretación; no recibe puntuación de esta infraestructura.
+
+Pasos actuales: cantidades diarias autodeclaradas, no pasos certificados; no sumar fuentes ni interpretar un cero como falta de disciplina. Android tiene contador preparado, requiere prueba física; Apple Health y Health Connect no tienen integración validada. Controles actuales: inicial compartido voluntariamente, posteriores locales; planificar histórico con fecha, unidades, revisión y consentimiento antes de sincronizar. No publicar imágenes corporales ni usar medidas como evidencia automática.
+
+## Dependencias y siguientes pruebas
+
+Comercial: sandbox con credencial de prueba ya configurada; mantener cobros reales y autoenrollment desactivados. Work 1 gestiona firma webhook y orden sandbox, sin reutilizar identidades productivas. Infraestructura entrega acceso verificado y autorización de inscripción; ninguna transacción comercial ha sido ejecutada por este Work.
+
+EPS: puede desarrollar con fixtures sintéticos y el contrato anterior; esperar a persistencia real, definición de modalidad por sesión y origen/validación de actividad antes de conectar. No consumir las claves legacy como récords.
+
+Pendientes de infraestructura: objetivo modificable en cuenta durante fase activa (separado del control inicial), controles históricos, actividad con origen, pruebas reales semanales sin alterar fecha oficial, sincronización/recuperación en navegador, Android físico. El avance general permanece 67% de preparación para lanzamiento (8/12 hitos), porque esta extensión todavía no está desplegada ni comprobada extremo a extremo. No repetir pruebas reales de registro, aprobación, suspensión y reactivación ya documentadas.

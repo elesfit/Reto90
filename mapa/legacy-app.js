@@ -15,6 +15,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   const editionId = authorization.editionId;
   const READ_ONLY = authorization.access === "read-only";
+  const SESSION_RECORDS = firebaseProjectId === "elesfit-90-staging";
   if (!Number.isFinite(authorization.serverNow)) throw new Error("Fecha de servidor no disponible");
   if (READ_ONLY) document.body.classList.add("read-only");
   /* ====== CONFIGURACIÓN ====== */
@@ -56,7 +57,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   const C = n => (S.c[n] = S.c[n] || {});
   const today = () => Math.floor((serverNow() - startDate()) / 864e5);           // día del reto, 0 = primer lunes
   const dayAbs = (n,i) => (n-1)*7 + i;
-  const dayState = (n,i) => { const t = today(), a = dayAbs(n,i); return a > t ? "fut" : t - a > 1 ? "past" : "open"; };
+  const dayState = (n,i) => { const t = today(), a = dayAbs(n,i); return a >= 90 || a > t ? "fut" : t - a > 1 ? "past" : "open"; };
   const weekState = n => { const t = today(), a = dayAbs(n,0); return t < a ? "fut" : t > a + 8 ? "closed" : "open"; };
   const dayOk = (w,i,n) => (w.p && w.p[i] >= PASOS[phaseOf(n)-1]) && !!w.h[i];
   const habitDays = (n) => { const w = S.w[n]; if (!w) return 0; let k = 0; for (let i=0;i<7;i++) if (dayOk(w,i,n)) k++; return k; };
@@ -70,7 +71,9 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   const ctFrom = n => new Date(weekStart(n).getTime() - (n === 1 ? 3 : 0) * 864e5);
   const ctOpen = n => today() >= dayAbs(n,0) - (n === 1 ? 3 : 0);
   const ctDone = n => !!CONTROL[n] && ctMissing(n).length === 0;
-  const loadsOf = (r, n) => R[r].filter((e,j) => S.L[r+"|"+j+"|"+n]).length;
+  const trainingKey = (r,j,n,slot) => `${r}|${j}|${n}${SESSION_RECORDS?`|${slot}`:""}`;
+  const loadsOf = (r,n,slot) => R[r].filter((e,j) => S.L[trainingKey(r,j,n,slot)]).length;
+  const sessionEditable = (n,slot) => !READ_ONLY&&isCurrentSession()&&(!SESSION_RECORDS||(weekState(n)==="open"&&today()>=dayAbs(n,[0,2,4,5][slot])));
   const needLoads = r => Math.ceil(R[r].length / 2);
   const grupo = () => CONFIG.grupos.find(g => g.id === S.grupo) || CONFIG.grupos[0];
   const startDate = () => new Date(grupo().inicio + "T00:00:00-03:00");
@@ -200,7 +203,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   
   /* ---------- hoja de la semana ---------- */
   let openW = 0;
-  function prevLoad(r, i, n){ for (let k=n-1;k>=1;k--){ const v = S.L[r+"|"+i+"|"+k]; if (v) return v; } return ""; }
+  function prevLoad(r,i,n,slot){for(let k=n;k>=1;k--){if(SESSION_RECORDS){for(let s=k===n?slot-1:3;s>=0;s--){const v=S.L[trainingKey(r,i,k,s)];if(v)return v;}}if(k<n||SESSION_RECORDS){const v=S.L[`${r}|${i}|${k}`];if(v)return v;}}return "";}
   function openWeek(n){
     openW = n; const w = W(n), p = phaseOf(n), ws = weekStart(n), we = new Date(ws.getTime()+6*864e5);
     $("#s-sub").textContent = (p===4 ? "Cierre" : "Fase " + p) + " · " + fmt(ws) + " al " + fmt(we);
@@ -220,7 +223,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       if (ex) {
         h += '<div class="exl">' + ex.map((e,j) => {
           let pres = e[2]; if (s.half) pres = pres.replace(/^4 ×/,"2 ×").replace(/^3 ×/,"2 ×").replace(/^2 ×/,"1–2 ×");
-          const key = s.r+"|"+j+"|"+n, v = S.L[key] || "", pv = prevLoad(s.r, j, n), count = Math.max(1, +(pres.match(/^(\d+)/)||[0,3])[1]);
+          const key = trainingKey(s.r,j,n,i), v = S.L[key] || "", pv = prevLoad(s.r,j,n,i), count = Math.max(1, +(pres.match(/^(\d+)/)||[0,3])[1]);
           const saved = S.sets[key] || (v ? [{kg:(v.match(/([\d.,]+)/)||[])[1]||"",reps:(v.match(/×\s*(\d+)/)||[])[1]||"",done:0}] : []);
           return `<div class="exr exr-sets"><div class="ex-title"><b>${esc(casa?e[1]:e[0])}</b><span>${esc(pres)}</span>${pv?`<small>Última vez: ${esc(pv)}</small>`:""}</div><div class="set-head"><span>SERIE</span><span>PESO (KG)</span><span>REPS</span><span>OK</span></div>${Array.from({length:count},(_,si)=>{const z=saved[si]||{};return `<div class="set-row"><b>${String(si+1).padStart(2,"0")}</b><input inputmode="decimal" type="number" min="0" step="0.5" data-set="${key}" data-si="${si}" data-field="kg" value="${esc(z.kg||"")}" placeholder="kg"><input inputmode="numeric" type="number" min="0" step="1" data-set="${key}" data-si="${si}" data-field="reps" value="${esc(z.reps||"")}" placeholder="reps"><button class="set-done ${z.done?"on":""}" data-act="setdone" data-set-done="${key}" data-si="${si}" aria-label="Completar serie ${si+1}">${ICK}</button></div>`}).join("")}</div>`;
         }).join("") + `<p class="tip">Anotá el peso y las repeticiones de tu mejor serie, por ejemplo «20 kg × 12». La semana que viene vas a ver acá lo que hiciste.</p></div>`;
@@ -275,12 +278,13 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
         if (st === "fut") { toast("Esta semana todavía no empezó"); return; }
         if (st === "closed") { toast("Esta semana ya cerró"); return; }
         if (!sl.r && !ctDone(openW)) { toast("Completá primero el control del día 90"); return; }
-        if (sl.r && loadsOf(sl.r, openW) < needLoads(sl.r)) { const ses = b.closest(".ses"); ses.classList.add("open"); ses.querySelector(".ex").textContent = "Ocultar"; toast("Anotá al menos " + needLoads(sl.r) + " cargas para marcarlo"); const f = [...ses.querySelectorAll("input")].find(x => !x.value); if (f) f.focus(); return; }
+        if (SESSION_RECORDS&&!sessionEditable(openW,i)) { toast("Esta sesión todavía no está disponible."); return; }
+        if (sl.r && loadsOf(sl.r,openW,i) < needLoads(sl.r)) { const ses = b.closest(".ses"); ses.classList.add("open"); ses.querySelector(".ex").textContent = "Ocultar"; toast("Anotá al menos " + needLoads(sl.r) + " cargas para marcarlo"); const f = [...ses.querySelectorAll("input")].find(x => !x.value); if (f) f.focus(); return; }
       }
       w.s[i] = w.s[i]?0:1; b.classList.toggle("on", !!w.s[i]); if (w.s[i]) vib();
     }
     if (a === "day") { dayEditor(+b.dataset.i); return; }
-    if (a === "setdone" && b.dataset.setDone) { const k=b.dataset.setDone,i=+b.dataset.si; S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; const z=S.sets[k][i]; if(!z.kg||!z.reps){toast("Completá el peso y las repeticiones");return;} z.done=z.done?0:1; b.classList.toggle("on",!!z.done); save(); return; }
+    if (a === "setdone" && b.dataset.setDone) { if(!sessionEditable(openW,Number(b.closest(".ses").dataset.i)))return;const k=b.dataset.setDone,i=+b.dataset.si; S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; const z=S.sets[k][i]; if(!z.kg||!z.reps){toast("Completá el peso y las repeticiones");return;} z.done=z.done?0:1; b.classList.toggle("on",!!z.done); save(); return; }
     if (a === "step-start") { startPedometer(+b.dataset.i); return; }
     if (a === "step-stop") { stopPedometer(); return; }
     if (a === "food") { const i = +b.dataset.i; if (dayState(openW,i) !== "open") return; w.h[i] = w.h[i]?0:1; b.querySelector(".chk").classList.toggle("on", !!w.h[i]); paintDays(); }
@@ -292,6 +296,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   });
   $("#s-body").addEventListener("input", e => {
     const t = e.target;
+    if(t.dataset.set&&!sessionEditable(openW,Number(t.closest(".ses").dataset.i))){t.value=S.sets[t.dataset.set]?.[Number(t.dataset.si)]?.[t.dataset.field]??"";return;}
     if (t.dataset.l !== undefined) { const v = t.value.trim(); if (v) S.L[t.dataset.l] = v; else delete S.L[t.dataset.l]; save(); }
     if (t.dataset.set) { const k=t.dataset.set, i=+t.dataset.si, f=t.dataset.field; S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; S.sets[k][i][f]=t.value; const first=S.sets[k].find(z=>z&&z.kg&&z.reps); if(first)S.L[k]=first.kg+" kg × "+first.reps;else delete S.L[k]; save(); }
     if (t.dataset.act === "nt") { W(openW).nt = t.value; save(); }
@@ -493,7 +498,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const DL = ["L","M","X","J","V","S","D"];
     let t = `✅ Check-in Reto ELESFIT 90 · Semana ${n}\nNombre: ${S.name||"-"}\nEntreno en: ${S.lugar==="casa"?"casa":"gimnasio"}\nEntrenamientos: ${done}/${base}`;
     if (sl[3] && w.s[3]) t += " + día C";
-    const cargas = Object.keys(S.L).filter(k => k.endsWith("|" + n)).length; if (cargas) t += ` (${cargas} cargas anotadas)`;
+    const cargas = Object.keys(S.L).filter(k => k.split("|")[2]===String(n)).length; if (cargas) t += ` (${cargas} cargas anotadas)`;
     t += `\nPasos (meta ${nf(PASOS[phaseOf(n)-1])}): ` + DL.map((d,i) => d + " " + (w.p[i] ? nf(w.p[i]) : "–")).join(" · ");
     t += `\nHábito de comida: ${w.h.filter(Boolean).length}/7 días · Días cumplidos: ${habitDays(n)}/7`;
     if (w.pw) t += `\nPeso de la semana: ${w.pw} kg`;

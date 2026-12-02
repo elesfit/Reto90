@@ -19,7 +19,7 @@ try{
   browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:360,height:780},serviceWorkers:'block'});
   let state='pending',savedBaseline=null,savedPhoto=null,weeklyCalls=0;const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  const weeklyData={day:1,sessions:[1,0,0,0],habits:{daily:[1,0,0,0,0,0,0],steps:[8000,0,0,0,0,0,0],checkIn:0},loads:{}};
+  const weeklyData={day:1,sessions:[1,0,0,0],habits:{daily:[1,0,0,0,0,0,0],steps:[8000,0,0,0,0,0,0],checkIn:0},loads:{"f1a|0|1|0":{sets:[{kg:"20",reps:"8",done:1}]},"f1a|0|1|2":{sets:[{kg:"22",reps:"9",done:1}]}}};
   await page.route('**/*',async route=>{
     const url=route.request().url();
     if(url===base+'/mapa/firebase-config.js')return route.fulfill({contentType:'text/javascript',body:`export const firebaseConfig={projectId:'elesfit-90-staging'};export const apiBase='https://api-staging.elesfit.com.ar';`});
@@ -30,7 +30,7 @@ try{
     if(url.endsWith('/v1/reto90/payment/order')){if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});assert.deepEqual(route.request().postDataJSON(),{});return route.fulfill({headers:cors,json:{ok:true,state:'pending',entitlement:'held',checkoutUrl:'https://www.mercadopago.com.ar/checkout/v1/redirect?order_id=ORDTST01KS5AJ6HTK2HRQ3XJ3C2JCKP9'}});}
     if(url.endsWith('/v1/platform/access'))return route.request().method()==='OPTIONS'?route.fulfill({headers:cors,status:204}):route.fulfill({headers:cors,json:{ok:true,serverNow:state==='read-write'?'2027-02-01T03:00:01Z':'2027-01-31T03:00:00Z',modules:{reto90:{editionId:'ELESFIT_90',state,...(state==='pending'?{}:{groupId:'ene27',startAt:'2027-02-01T03:00:00Z',endAt:'2027-05-02T03:00:00Z'})},coaching:{state:'development',allowed:false}}}});
     if(url.endsWith('/v1/reto90/weekly-progress?week=1')){if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});assert.equal(route.request().method(),'GET');weeklyCalls++;return route.fulfill({headers:cors,json:{ok:true,enabled:true,data:weeklyData,revision:'2027-02-01T03:00:01Z'}});}
-    if(url.endsWith('/v1/reto90/initial-control')){if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});if(route.request().method()==='POST'){const b=route.request().postDataJSON();assert.equal(b.shareConsent,true);savedBaseline={name:b.name,lugar:b.lugar,peso:b.peso,cin:b.cin,cad:b.cad};}return route.fulfill({headers:cors,json:{ok:true,enabled:true,photosEnabled:true,baseline:savedBaseline,revision:savedBaseline?'2026-12-01T03:00:00Z':null}});}
+    if(url.endsWith('/v1/reto90/initial-control')){if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});if(route.request().method()==='POST'){const b=route.request().postDataJSON();assert.equal(b.shareConsent,true);savedBaseline={name:b.name,lugar:b.lugar,peso:b.peso,cin:b.cin,cad:b.cad,goal:b.goal};}return route.fulfill({headers:cors,json:{ok:true,enabled:true,photosEnabled:true,baseline:savedBaseline,revision:savedBaseline?'2026-12-01T03:00:00Z':null}});}
     if(new URL(url).pathname.startsWith('/v1/reto90/initial-photo')){
       if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});
       if(new URL(url).pathname.endsWith('/remove')){savedPhoto=null;return route.fulfill({headers:cors,json:{ok:true}});}
@@ -59,9 +59,9 @@ try{
   assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('authorized')),false);
   state='prelaunch';await page.locator('#platform-refresh').click();await page.locator('#open-reto').click();
   await page.getByRole('heading',{name:'Prepará tu comienzo.'}).waitFor();
-  await page.locator('#baseline-name').fill('Atleta de prueba');await page.locator('#baseline-peso').fill('75');await page.getByRole('button',{name:'Guardar datos iniciales'}).click();
+  await page.locator('#baseline-name').fill('Atleta de prueba');await page.locator('#baseline-peso').fill('75');await page.locator('#baseline-goal').selectOption('muscle');await page.getByRole('button',{name:'Guardar datos iniciales'}).click();
   await page.getByText('Datos guardados en este dispositivo.').waitFor();
-  await page.locator('#share-baseline-consent').check();await page.locator('#share-baseline').click();await page.getByText('Datos iniciales guardados en tu cuenta.').waitFor();assert.equal(savedBaseline.peso,'75');
+  await page.locator('#share-baseline-consent').check();await page.locator('#share-baseline').click();await page.getByText('Datos iniciales guardados en tu cuenta.').waitFor();assert.equal(savedBaseline.peso,'75');assert.equal(savedBaseline.goal,'muscle');
   const jpeg=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=16;c.height=16;const ctx=c.getContext('2d');ctx.fillStyle='#E6454D';ctx.fillRect(0,0,16,16);return c.toDataURL('image/jpeg').split(',')[1];});
   await page.locator('#baseline-photo-fr').setInputFiles({name:'synthetic.jpg',mimeType:'image/jpeg',buffer:Buffer.from(jpeg,'base64')});
   await page.getByText('Foto inicial guardada en este dispositivo.').waitFor();
@@ -76,6 +76,7 @@ try{
   page.once('dialog',dialog=>dialog.accept());await page.locator('#weekly-sync-button').click();await page.getByText('Semana recuperada. No modificamos tus datos privados.').waitFor();
   const restored=await page.evaluate(()=>JSON.parse(localStorage.getItem('elesfit-mapa-v1:elesfit-90-staging:test-user:ELESFIT_90')));
   assert.equal(restored.w[1].p[0],8000);assert.equal(restored.name,'Atleta de prueba');assert.equal(restored.c[1].peso,'75');
+  assert.equal(restored.sets['f1a|0|1|0'][0].kg,'20');assert.equal(restored.sets['f1a|0|1|2'][0].kg,'22');assert.equal(await page.locator('#pf-goal').inputValue(),'muscle');
   await page.locator('#weekly-sync-button').click();await page.getByText('Las copias coinciden.').waitFor();assert.equal(weeklyCalls,2);
   await page.locator('#photo-withdraw-card').waitFor({state:'visible'});page.once('dialog',dialog=>dialog.accept());await page.locator('#photo-withdraw-button').click();await page.getByText('Copia remota retirada. Tu foto local se conserva.').waitFor();
   assert.deepEqual(errors,[]);console.log('Browser smoke: pending, prelaunch, baseline, automatic access, disabled coaching and explicit weekly restore passed.');
