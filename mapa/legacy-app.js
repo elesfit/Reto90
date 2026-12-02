@@ -388,7 +388,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   async function attachNativeReader(i,required=false){
     const plugin=nativeStepCounter(),week=openW,actual=todayIndexForWeek(week);
     if(nativePoll){clearInterval(nativePoll);nativePoll=null;}
-    if(!plugin||READ_ONLY||!isCurrentSession()||actual<0||i!==actual)return;
+    if(!plugin||READ_ONLY||!isCurrentSession()||actual<0||i!==actual){if(required)throw Error("La sesión o el día cambió.");return;}
     const currentDay=()=>!disposed&&isCurrentSession()&&openW===week&&todayIndexForWeek(week)===actual&&$("#sheet").classList.contains("on");
     const paint=async(value)=>{
       const current=value||await plugin.getToday({uid,editionId});
