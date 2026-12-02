@@ -31,7 +31,8 @@ export async function reconcileSandboxOrder(env,observation,{dependencies=defaul
   if(order.providerUpdatedAt===observation.providerUpdatedAt&&order.providerStatus&&order.providerStatus!==observation.providerStatus)return {ok:false,status:409};
   const patch={state:observation.state,providerStatus:observation.providerStatus,providerUpdatedAt:observation.providerUpdatedAt};
   const writes=[],mark=`mp-sandbox:${order.reference}`;
-  if(observation.state==='approved'&&order.capacityState==='held'){const capacity=await d.getPrivateDocument(env,CAPACITY_PATH);if(!capacity?.updateTime)return {ok:false,status:503};const next=planCapacity(fields(capacity),order.capacityTier,'confirm');patch.capacityState='sold';writes.push({mode:'update',path:CAPACITY_PATH,updateTime:capacity.updateTime,fields:d.firestoreFields(next)});}
+  if(observation.state==='approved'&&order.capacityState==='released')patch.state='review';
+  if(['approved','canceled-unpaid'].includes(observation.state)&&order.capacityState==='held'){const capacity=await d.getPrivateDocument(env,CAPACITY_PATH);if(!capacity?.updateTime)return {ok:false,status:503};const next=planCapacity(fields(capacity),order.capacityTier,observation.state==='approved'?'confirm':'release-confirmed-unpaid');patch.capacityState=observation.state==='approved'?'sold':'released';writes.push({mode:'update',path:CAPACITY_PATH,updateTime:capacity.updateTime,fields:d.firestoreFields(next)});}
   const [p,e]=await Promise.all([d.getPrivateDocument(env,`participants/${order.uid}`),d.getPrivateDocument(env,enrollmentPath(order.uid))]),participant=fields(p),en=fields(e);
   if(en.uid!==order.uid||en.editionId!=='ELESFIT_90')return {ok:false,status:409};
   if(observation.state==='approved'&&(patch.capacityState==='sold'||order.capacityState==='sold')&&order.entitlement==='held'&&env.MP_SANDBOX_AUTO_ENROLL==='true'&&participant.accountStatus==='active'&&en.status==='pending'){
@@ -40,7 +41,7 @@ export async function reconcileSandboxOrder(env,observation,{dependencies=defaul
   // Never grant again after a recorded reversal; administrator decisions win.
   if(order.entitlement==='revoked'&&observation.state==='approved')patch.state='review';
   if(!writes.length&&order.state===patch.state&&order.providerUpdatedAt===patch.providerUpdatedAt)return {ok:true,duplicate:true};
-  if(patch.entitlement)writes.push({mode:'create',path:`sandboxPaymentAudit/${d.uuid()}`,fields:d.firestoreFields({uid:order.uid,reference:order.reference,action:patch.entitlement,createdAt:d.now()})});
+  if(patch.entitlement||patch.capacityState)writes.push({mode:'create',path:`sandboxPaymentAudit/${d.uuid()}`,fields:d.firestoreFields({uid:order.uid,reference:order.reference,action:patch.entitlement||patch.capacityState,createdAt:d.now()})});
   writes.unshift({mode:'update',path,updateTime:doc.updateTime,fields:d.firestoreFields(patch)});
   const saved=await d.commitPrivateWrites(env,writes);return saved.committed?{ok:true}:{ok:false,status:409};
 }
