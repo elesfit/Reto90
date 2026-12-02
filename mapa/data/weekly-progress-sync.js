@@ -27,6 +27,17 @@ export function parseTrainingKey(key) {
   requireValid(slot===undefined||(/^[0-3]$/.test(slot)&&scheduledRoutine(week,Number(slot))===routine));
   return {routine,exercise:Number(exercise),week,slot:slot===undefined?null:Number(slot)};
 }
+// Never infer the modality of an already recorded legacy/unknown session.
+export function hasSessionRecord(state,week,slot){
+  const routine=scheduledRoutine(week,slot);if(routine===null)return false;
+  return Boolean(state.w?.[week]?.s?.[slot]||[...Object.keys(state.L??{}),...Object.keys(state.sets??{})].some(key=>{const parsed=parseTrainingKey(key);return parsed.week===week&&(parsed.slot===slot||parsed.slot===null&&parsed.routine===routine);}));
+}
+export function captureSessionModality(state,week,slot,modality){
+  requireValid(["gym","casa"].includes(modality)&&scheduledRoutine(week,slot)!==null&&record(state?.w?.[week]));
+  const w=state.w[week];if(w.sessionModalities?.[slot])return w.sessionModalities[slot];
+  if(hasSessionRecord(state,week,slot))return null;
+  w.sessionModalities??=[null,null,null,null];w.sessionModalities[slot]=modality;return modality;
+}
 const STEP_SOURCES=new Set([null,"manual","web-motion","android-sensor","legacy"]);
 // A daily total is a replacement, never the sum of independently measured sources.
 export function recordDailySteps(weekState,index,count,source){
@@ -70,7 +81,9 @@ export function projectTrainingWeek(state, week) {
   if(recorded!==undefined)requireValid(Array.isArray(recorded)&&recorded.length===7&&Array.from(recorded).every((v,i)=>typeof v==="boolean"&&(v||!h[i])));
   // The calendar has only 90 days: the seventh day of week 13 is outside it.
   requireValid(week !== 13 || (!h[6] && p[6] === 0&&(!sources||sources[6]===null)&&(!recorded||!recorded[6])));
-  return validateProgress({ day: (week-1)*7+1, sessions: [...s], habits: { daily: [...h], steps: [...p], checkIn: source?.ci ?? 0,...(sources===undefined?{}:{stepSources:[...sources]}),...(recorded===undefined?{}:{habitRecorded:[...recorded]}) }, loads });
+  const modalities=source?.sessionModalities;
+  if(modalities!==undefined)requireValid(Array.isArray(modalities)&&modalities.length===4&&Array.from(modalities).every((v,i)=>v===null||(["gym","casa"].includes(v)&&scheduledRoutine(week,i)!==null)));
+  return validateProgress({ day: (week-1)*7+1, sessions: [...s], habits: { daily: [...h], steps: [...p], checkIn: source?.ci ?? 0,...(sources===undefined?{}:{stepSources:[...sources]}),...(recorded===undefined?{}:{habitRecorded:[...recorded]}) }, loads,...(modalities===undefined?{}:{sessionModalities:[...modalities]}) });
 }
 
 function canonical(value) {
@@ -82,7 +95,7 @@ function snapshot(value) {
   if (value === null) return null;
   requireValid(record(value));
   const { updatedAt, ...data } = value;
-  requireValid(Object.keys(data).length === 4 && ["day", "sessions", "habits", "loads"].every(key => Object.hasOwn(data,key)) && Number.isInteger(data.day) && data.day >= 1 && data.day <= 85 && (data.day-1)%7 === 0);
+  requireValid(Object.keys(data).every(key=>["day","sessions","habits","loads","sessionModalities"].includes(key)) && ["day", "sessions", "habits", "loads"].every(key => Object.hasOwn(data,key)) && Number.isInteger(data.day) && data.day >= 1 && data.day <= 85 && (data.day-1)%7 === 0);
   return canonical(validateProgress(data));
 }
 
@@ -90,9 +103,9 @@ function snapshot(value) {
 // extra fields, measurements, notes, private records or implicit defaults.
 export function normalizeTrainingWeek(data, week) {
   weekNumber(week);
-  requireValid(record(data) && Object.keys(data).length===4 && data.day===(week-1)*7+1 && record(data.habits) && Object.keys(data.habits).every(k=>["daily","steps","checkIn","stepSources","habitRecorded"].includes(k)) && record(data.loads));
+  requireValid(record(data) && Object.keys(data).every(k=>["day","sessions","habits","loads","sessionModalities"].includes(k)) && data.day===(week-1)*7+1 && record(data.habits) && Object.keys(data.habits).every(k=>["daily","steps","checkIn","stepSources","habitRecorded"].includes(k)) && record(data.loads));
   const {daily,steps,checkIn,stepSources,habitRecorded}=data.habits;
-  const state={w:{[week]:{s:data.sessions,h:daily,p:steps,ci:checkIn,...(stepSources===undefined?{}:{stepSources}),...(habitRecorded===undefined?{}:{habitRecorded})}},L:{},sets:{}};
+  const state={w:{[week]:{s:data.sessions,h:daily,p:steps,ci:checkIn,...(stepSources===undefined?{}:{stepSources}),...(habitRecorded===undefined?{}:{habitRecorded}),...(data.sessionModalities===undefined?{}:{sessionModalities:data.sessionModalities})}},L:{},sets:{}};
   requireValid(data.sessions!==undefined && daily!==undefined && steps!==undefined && checkIn!==undefined);
   for(const [key,value] of Object.entries(data.loads)){
     requireValid(record(value) && Object.keys(value).length>0 && Object.keys(value).every(k=>k==="load"||k==="sets"));
@@ -114,6 +127,7 @@ export function restoreTrainingWeek(state, week, wire) {
   next.w[week]={...(next.w[week]??{}),s:data.sessions,h:data.habits.daily,p:data.habits.steps,ci:data.habits.checkIn};
   if(data.habits.stepSources)next.w[week].stepSources=data.habits.stepSources;else delete next.w[week].stepSources;
   if(data.habits.habitRecorded)next.w[week].habitRecorded=data.habits.habitRecorded;else delete next.w[week].habitRecorded;
+  if(data.sessionModalities)next.w[week].sessionModalities=data.sessionModalities;else delete next.w[week].sessionModalities;
   for(const map of [next.L,next.sets])for(const key of Object.keys(map))if(key.split("|")[2]===String(week))delete map[key];
   for(const [key,value] of Object.entries(data.loads)){if(Object.hasOwn(value,"load"))next.L[key]=value.load;if(Object.hasOwn(value,"sets"))next.sets[key]=value.sets;}
   return next;

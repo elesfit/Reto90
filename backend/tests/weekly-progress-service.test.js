@@ -21,3 +21,8 @@ test("weekly backup retains manual zero and a recorded habit independently of ol
   const {deps}=fixture(),record=data();record.habits.steps[0]=0;record.habits.stepSources=["manual",null,null,null,null,null,null];record.habits.habitRecorded=[true,false,false,false,false,false,false];
   const saved=await writeWeeklyProgress(env,"token",1,{data:record,revision:null},{dependencies:deps});assert.equal(saved.ok,true);const recovered=await readWeeklyProgress(env,"token",1,{dependencies:deps});assert.deepEqual(recovered.data.habits,record.habits);
 });
+test("weekly backup preserves separately captured session modalities",async()=>{
+  const {deps,setGrant,getGrant}=fixture();setGrant({...getGrant(),now:Date.parse("2027-02-05T15:00:00Z")});const record=data();record.sessionModalities=["gym",null,"casa",null];record.loads={"f1a|0|1|0":{load:"20 kg × 8"},"f1a|0|1|2":{load:"5 kg × 12"}};
+  const saved=await writeWeeklyProgress(env,"token",1,{data:record,revision:null},{dependencies:deps});assert.equal(saved.ok,true);assert.deepEqual((await readWeeklyProgress(env,"token",1,{dependencies:deps})).data.sessionModalities,record.sessionModalities);
+  const changed=structuredClone(record);changed.sessionModalities[0]="casa";assert.equal((await writeWeeklyProgress(env,"token",1,{data:changed,revision:saved.revision},{dependencies:deps})).status,409);
+});

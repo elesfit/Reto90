@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { projectTrainingWeek, weeklyProgressId, planWeeklyReconciliation, normalizeTrainingWeek, restoreTrainingWeek, scheduledRoutine, parseTrainingKey } from "../data/weekly-progress-sync.js";
 import { recordDailySteps,challengeDayIndex } from "../data/weekly-progress-sync.js";
+import { captureSessionModality } from "../data/weekly-progress-sync.js";
 
 const week = () => ({ w:{1:{s:[1,0,0,0],h:[0,1,0,0,0,0,0],p:[0,8000,0,0,0,0,0],ci:0,nt:"private",pw:"80"}},L:{"f1a|0|1":"20 kg × 8"},sets:{"f1a|0|1":[null,{kg:"20",reps:"8",done:1}]},name:"private",f:{1:{fr:1}},c:{1:{peso:"80"}} });
 
@@ -83,4 +84,11 @@ test("daily totals retain their source and never sum independent counters",()=>{
 test("step day derives from the cohort clock and has no 91st day",()=>{
   const start=Date.parse("2027-02-01T03:00:00Z"),day=86400000;
   assert.equal(challengeDayIndex(start,start,1),0);assert.equal(challengeDayIndex(start+day*7,start,2),0);assert.equal(challengeDayIndex(start+day*89,start,13),5);assert.equal(challengeDayIndex(start+day*90,start,13),-1);
+});
+test("session modality is captured once and does not reinterpret legacy sessions",()=>{
+  const state={w:{1:{s:[0,0,0,0]}},L:{},sets:{}};
+  assert.equal(captureSessionModality(state,1,0,"gym"),"gym");state.sets["f1a|0|1|0"]=[{kg:"20",reps:"8",done:1}];
+  assert.equal(captureSessionModality(state,1,0,"casa"),"gym");assert.equal(captureSessionModality(state,1,2,"casa"),"casa");state.sets["f1a|0|1|2"]=[{kg:"5",reps:"12",done:1}];
+  const wire=normalizeTrainingWeek(projectTrainingWeek(state,1),1);assert.deepEqual(wire.sessionModalities,["gym",null,"casa",null]);assert.deepEqual(restoreTrainingWeek({},1,wire).w[1].sessionModalities,wire.sessionModalities);
+  const historical={w:{1:{s:[1,0,0,0]}},L:{"f1a|0|1":"20"},sets:{}};assert.equal(captureSessionModality(historical,1,0,"casa"),null);assert.equal(historical.w[1].sessionModalities,undefined);
 });

@@ -1,5 +1,5 @@
 import { createRankingProgressSnapshot } from "./ranking-progress.js";
-import { projectTrainingWeek, planWeeklyReconciliation, restoreTrainingWeek, normalizeTrainingWeek,recordDailySteps,challengeDayIndex } from "./data/weekly-progress-sync.js";
+import { projectTrainingWeek, planWeeklyReconciliation, restoreTrainingWeek, normalizeTrainingWeek,recordDailySteps,challengeDayIndex,captureSessionModality,hasSessionRecord } from "./data/weekly-progress-sync.js";
 import { PROFILE_GOALS } from "./prelaunch.js";
 
 /**
@@ -203,7 +203,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   
   /* ---------- hoja de la semana ---------- */
   let openW = 0;
-  function prevLoad(r,i,n,slot){for(let k=n;k>=1;k--){if(SESSION_RECORDS){for(let s=k===n?slot-1:3;s>=0;s--){const v=S.L[trainingKey(r,i,k,s)];if(v)return v;}}if(k<n||SESSION_RECORDS){const v=S.L[`${r}|${i}|${k}`];if(v)return v;}}return "";}
+  function prevLoad(r,i,n,slot,mode){for(let k=n;k>=1;k--){if(SESSION_RECORDS){for(let s=k===n?slot-1:3;s>=0;s--){const v=S.L[trainingKey(r,i,k,s)];if(v&&S.w[k]?.sessionModalities?.[s]===mode)return v;}}else if(k<n){const v=S.L[`${r}|${i}|${k}`];if(v)return v;}}return "";}
   function openWeek(n){
     openW = n; const w = W(n), p = phaseOf(n), ws = weekStart(n), we = new Date(ws.getTime()+6*864e5);
     $("#s-sub").textContent = (p===4 ? "Cierre" : "Fase " + p) + " · " + fmt(ws) + " al " + fmt(we);
@@ -218,12 +218,16 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     h += '<div class="blk"><h4>Entrenamientos</h4>';
     slots(n).forEach((s,i) => {
       const ex = s.r ? R[s.r] : null;
-      const sub = ex ? `${s.d} · anotá al menos ${needLoads(s.r)} cargas para marcarlo` : s.d + " · se marca solo al completar el control";
-      h += `<div class="ses" data-i="${i}"><div class="top2"><button class="chk ${w.s[i]?"on":""}" data-act="ses" data-i="${i}" aria-label="Marcar ${s.t} como hecho">${ICK}</button><div class="lbl"><b>${s.t}</b><span>${sub}</span></div>${ex?`<button class="ex" data-act="tog">Ver rutina</button>`:""}</div>`;
+      const savedMode=SESSION_RECORDS&&["casa","gym"].includes(w.sessionModalities?.[i])?w.sessionModalities[i]:null,mode=savedMode||(S.lugar==="casa"?"casa":"gym");
+      const casa=mode==="casa";
+      const historicalUnknown=SESSION_RECORDS&&ex&&!savedMode&&hasSessionRecord(S,n,i);
+      const modeLabel=SESSION_RECORDS&&ex?(savedMode?` · ${savedMode==="casa"?"Casa":"Gimnasio"}`:historicalUnknown?" · Modalidad histórica no registrada":" · Modalidad actual: "+(mode==="casa"?"Casa":"Gimnasio")):"";
+      const sub = ex ? `${s.d}${modeLabel} · anotá al menos ${needLoads(s.r)} cargas para marcarlo` : s.d + " · se marca solo al completar el control";
+      h += `<div class="ses" data-i="${i}" data-mode="${mode}"><div class="top2"><button class="chk ${w.s[i]?"on":""}" data-act="ses" data-i="${i}" aria-label="Marcar ${s.t} como hecho">${ICK}</button><div class="lbl"><b>${s.t}</b><span>${sub}</span></div>${ex?`<button class="ex" data-act="tog">Ver rutina</button>`:""}</div>`;
       if (ex) {
         h += '<div class="exl">' + ex.map((e,j) => {
           let pres = e[2]; if (s.half) pres = pres.replace(/^4 ×/,"2 ×").replace(/^3 ×/,"2 ×").replace(/^2 ×/,"1–2 ×");
-          const key = trainingKey(s.r,j,n,i), v = S.L[key] || "", pv = prevLoad(s.r,j,n,i), count = Math.max(1, +(pres.match(/^(\d+)/)||[0,3])[1]);
+          const key = trainingKey(s.r,j,n,i), v = S.L[key] || "", pv = historicalUnknown?"":prevLoad(s.r,j,n,i,mode), count = Math.max(1, +(pres.match(/^(\d+)/)||[0,3])[1]);
           const saved = S.sets[key] || (v ? [{kg:(v.match(/([\d.,]+)/)||[])[1]||"",reps:(v.match(/×\s*(\d+)/)||[])[1]||"",done:0}] : []);
           return `<div class="exr exr-sets"><div class="ex-title"><b>${esc(casa?e[1]:e[0])}</b><span>${esc(pres)}</span>${pv?`<small>Última vez: ${esc(pv)}</small>`:""}</div><div class="set-head"><span>SERIE</span><span>PESO (KG)</span><span>REPS</span><span>OK</span></div>${Array.from({length:count},(_,si)=>{const z=saved[si]||{};return `<div class="set-row"><b>${String(si+1).padStart(2,"0")}</b><input inputmode="decimal" type="number" min="0" step="0.5" data-set="${key}" data-si="${si}" data-field="kg" value="${esc(z.kg||"")}" placeholder="kg"><input inputmode="numeric" type="number" min="0" step="1" data-set="${key}" data-si="${si}" data-field="reps" value="${esc(z.reps||"")}" placeholder="reps"><button class="set-done ${z.done?"on":""}" data-act="setdone" data-set-done="${key}" data-si="${si}" aria-label="Completar serie ${si+1}">${ICK}</button></div>`}).join("")}</div>`;
         }).join("") + `<p class="tip">Anotá el peso y las repeticiones de tu mejor serie, por ejemplo «20 kg × 12». La semana que viene vas a ver acá lo que hiciste.</p></div>`;
@@ -330,7 +334,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const t = e.target;
     if(t.dataset.set&&!sessionEditable(openW,Number(t.closest(".ses").dataset.i))){t.value=S.sets[t.dataset.set]?.[Number(t.dataset.si)]?.[t.dataset.field]??"";return;}
     if (t.dataset.l !== undefined) { const v = t.value.trim(); if (v) S.L[t.dataset.l] = v; else delete S.L[t.dataset.l]; save(); }
-    if (t.dataset.set) { const k=t.dataset.set, i=+t.dataset.si, f=t.dataset.field; S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; S.sets[k][i][f]=t.value; const first=S.sets[k].find(z=>z&&z.kg&&z.reps); if(first)S.L[k]=first.kg+" kg × "+first.reps;else delete S.L[k]; save(); }
+    if (t.dataset.set) { const k=t.dataset.set, i=+t.dataset.si, f=t.dataset.field;if(SESSION_RECORDS&&t.value===""&&!S.sets[k]?.[i])return;if(SESSION_RECORDS&&t.value!==""){const session=t.closest(".ses");captureSessionModality(S,openW,Number(session.dataset.i),session.dataset.mode);} S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; S.sets[k][i][f]=t.value; const first=S.sets[k].find(z=>z&&z.kg&&z.reps); if(first)S.L[k]=first.kg+" kg × "+first.reps;else delete S.L[k]; save(); }
     if (t.dataset.act === "nt") { W(openW).nt = t.value; save(); }
     if (t.dataset.pw) { W(openW).pw = t.value.replace(",", ".").trim(); save(); }
     if (t.dataset.c) { const v = t.value.replace(",", ".").trim(); const c = C(openW); if (v) c[t.dataset.c] = v; else delete c[t.dataset.c]; save(); ctStatus(); }

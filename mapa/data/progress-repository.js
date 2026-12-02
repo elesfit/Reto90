@@ -10,7 +10,7 @@ const RESERVED_IDS = new Set(["initial-control-v1"]);
 const isReserved = id => RESERVED_IDS.has(id) || /^week-(?:0[1-9]|1[0-3])$/.test(id);
 const MAX_JSON_BYTES = 24 * 1024;
 const ALLOWED_FIELDS = new Set([
-  "day", "completed", "sessions", "habits", "loads", "notes", "updatedAt",
+  "day", "completed", "sessions", "habits", "loads", "notes", "updatedAt", "sessionModalities",
 ]);
 
 function assertIdentity(uid, editionId) {
@@ -65,6 +65,7 @@ function validateProgress(value) {
       (!Array.isArray(payload.sessions) || payload.sessions.length > 24)) {
     throw new Error("La lista de sesiones no es válida.");
   }
+  if(payload.sessionModalities!==undefined&&(!Array.isArray(payload.sessionModalities)||payload.sessionModalities.length!==4||!Array.from(payload.sessionModalities).every(v=>v===null||v==="gym"||v==="casa")))throw new Error("La modalidad de sesión no es válida.");
   if (payload.habits !== undefined &&
       (!payload.habits || typeof payload.habits !== "object" || Array.isArray(payload.habits))) {
     throw new Error("Los hábitos no tienen un formato válido.");
