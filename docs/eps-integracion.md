@@ -37,12 +37,12 @@ El Work funcional debe implementar almacenamiento privado, transacción con revi
 | Objetivos revisados y evaluaciones | parcial: calendario, adaptación y tendencias; aprobación persistida pendiente |
 | Evidencia validada y persistencia privada | parcial: reductor de revisión y revocación; transacciones pendientes |
 | Ranking EPS conectado y consentimiento | parcial: proyección provisional aislada; API pendiente |
-| Niveles, logros y clasificaciones especiales | parcial: insignias y candidatos calculados; publicación pendiente |
+| Niveles, logros y clasificaciones especiales | parcial: niveles, insignias, candidatos y renderer probados; integración pendiente |
 | Panel administrativo de revisión | parcial: proyección y renderer probados, acciones autorizadas y staging pendientes |
 | Informe final y certificado | parcial: informe privado y candidato Finisher probados, emisión pendiente |
 | Awards editable y publicación controlada | parcial: catálogo versionado borrador y candidatos; edición persistida pendiente |
-| Salón de la fama voluntario | pendiente |
-| Notificaciones configurables | pendiente |
+| Salón de la fama voluntario | parcial: proyección y renderer probados; consentimiento/release real pendiente |
+| Notificaciones configurables | parcial: política de sugerencias probada; preferencias/dispatch real pendiente |
 | Integración visual con datos reales y accesibilidad | parcial: dashboard consume proyección, datos ficticios; QA navegador pendiente |
 | E2E staging con cuentas y dispositivos | pendiente |
 | Entrega final revisada y lista para integración | pendiente |
@@ -76,3 +76,13 @@ Base exacta `6f47877`; verificado que `71da684` es ancestro y que hay 31 commits
 - `eps-review-panel.html` es laboratorio de informe y revisión, datos ficticios, logo y tokens originales. `eps-review-panel.mjs` renderiza proyecciones autorizadas; no autentica ni almacena. No distribuir `eps-review-demo.mjs` o HTML de demo en la app real. Test browser preparado incorpora ambos estados y cinco anchos; Chromium sigue sin binario. Las pruebas de regresión antiguas no fueron repetidas.
 
 Evidencia: 7 pruebas nuevas (6 de dominio, 1 de presentación) con Node 24; 30 acumuladas. No se modifica cálculo anterior ni UI principal. El avance se mantiene en 7/20 (35%) según puertas originales: nuevos módulos verificados son progreso parcial de objetivos, revisión, informes, Awards e integración; dependen de datos reales y autorización de Work 2. No contabilizar un candidato o una proyección aislada como implementación integral.
+
+## Fase 4 — experiencia, niveles, notificaciones y salón de la fama
+
+Base `0876824`. Nuevos módulos aislados `backend/lib/eps-experience.mjs` y `mapa/design-lab/eps-achievements*`; no se modifica scoring, rutas, almacenamiento, autenticación, UI productiva ni otros Work. `AchievementProjection`: score confirmado, nivel START/BUILD/FOCUS/PERFORMANCE/COMPLETE (0/2500/5000/7500/10000 EPS), next y badges. No otorga puntos, no exige récords ni entrenamiento extra. Las insignias se recalculan a partir de score validado; Finisher sigue candidato hasta revisión oficial.
+
+`notificationSuggestion`: recibe edición/cohorte, día, proyección del día, status autorizado, preferencias explícitas por canal (enabled, missions, evaluation, weekly, review), horario silencioso local en minutos y dedupe previo. Devuelve sugerencia de contenido genérico en prioridad revisión/evaluación/semanal/misión, no envía; máximo una por día **por destinatario**. El dedupeKey es de contexto, Work 2 lo debe asociar con UID canónico y garantizar reserva idempotente por destinatario de forma transaccional, revalidar opt-in y status antes de enviar. No reutilizar key como identificador global. Durante pausa se suprimen recordatorios de esfuerzo; una actualización de revisión opt-in no revela datos sensibles. Sin canal de envío o horario preferido acordado, mantener desactivado; no incorporar notificaciones push ni proveedor en Work 3.
+
+`HallOfFameProjection`: recibe release auténtico, publicado, vigente, edición/cohorte y roster de reconocimientos adjudicados con consentimiento independiente de salón y ranking, cuenta activa/aprobada y releaseRef idéntico. Work 2 verifica autorización, vínculo de reconocimiento con release, consentimiento vigente y revocación; Work 3 devuelve solo alias y reconocimientos. Cualquier borrador o preview `official:false` se muestra vacío; no introducimos publicación de ranking oficial. Revocación de release invalida proyección; retirar consentimiento excluye la persona. No divulgar UID, fotos, salud, medidas ni motivos. El salón es voluntario.
+
+`eps-achievements.html` integra visualmente niveles, insignias, Awards y salón con logo original/tokens previos. Datos ficticios, no contiene vencedores oficiales. No distribuir HTML/demo en app real; integrar solo renderer con proyecciones autorizadas. Browser gate preparado agrega nueva página en cinco anchos, continúa pendiente por falta de Chromium. 5 nuevas pruebas de dominio/presentación aprobadas, 35 acumuladas. Sin repetición de las 30 ya superadas salvo cambios puntuales dentro de la nueva fase. 7/20 (35%) entregables completos; tres bloques más avanzaron parcialmente, todavía requieren integración con Work 2.

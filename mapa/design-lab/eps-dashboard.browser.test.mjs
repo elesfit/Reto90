@@ -31,6 +31,10 @@ test('EPS dashboard renders locally at mobile and desktop widths, no network/API
       await page.getByRole('button',{name:'Revisión administrativa (demo)'}).click();
       assert.ok(await page.getByRole('heading',{name:'Revisión de rendimiento'}).isVisible());
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`review overflow ${width}`);
+      await page.goto(origin+'/mapa/design-lab/eps-achievements.html');
+      await page.getByRole('heading',{name:'Mis insignias'}).waitFor();
+      assert.ok(await page.getByText('Todavía no hay reconocimientos oficiales publicados.').isVisible());
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`achievements overflow ${width}`);
     }
     assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
