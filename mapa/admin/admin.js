@@ -170,7 +170,20 @@ async function showDashboard() {
   $("#login").hidden = true; $("#dashboard").hidden = false;
   $("#account-tools").hidden = false; $("#audit-panel").hidden = false; $("#ranking-review").hidden = false;
   await Promise.all([load(true), loadAudit(true)]);
+  $("#payment-readiness").hidden = new URL(apiBase).hostname !== "api-staging.elesfit.com.ar";
 }
+$("#payment-readiness-check").addEventListener("click", async () => {
+  const uid=auth.currentUser?.uid,button=$("#payment-readiness-check"),result=$("#payment-readiness-result");
+  if (!uid || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar") return;
+  button.disabled=true;result.textContent="Verificando vendedor de prueba…";
+  try {
+    const r=await admin.getSandboxPaymentReadiness();
+    if(auth.currentUser?.uid!==uid)return;
+    const label=v=>v===true?"Confirmado":"Pendiente";
+    result.textContent=`Vendedor: ${label(r.sellerMatches)}. Cuenta de prueba: ${label(r.testAccount)}. Aplicación: ${label(r.applicationVerified)}. Firma webhook: ${label(r.webhookConfigured)}.`;
+  } catch(error) { if(auth.currentUser?.uid===uid)result.textContent=error.message; }
+  finally { button.disabled=false; }
+});
 $("#refresh").addEventListener("click", () => load(true));
 $("#more").addEventListener("click", () => load(false));
 $("#audit-refresh").addEventListener("click", () => loadAudit(true));
