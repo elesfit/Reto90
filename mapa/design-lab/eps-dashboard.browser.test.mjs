@@ -25,6 +25,12 @@ test('EPS dashboard renders locally at mobile and desktop widths, no network/API
       await page.getByText('Ver desglose detallado').click();assert.ok(await page.getByText('Progresión deportiva',{exact:true}).isVisible());
       await page.getByText('Historial de puntos').click();
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`overflow ${width}`);
+      await page.goto(origin+'/mapa/design-lab/eps-review-panel.html');
+      await page.getByRole('heading',{name:'Mi evolución'}).waitFor();
+      assert.ok(await page.getByRole('heading',{name:'Desglose EPS'}).isVisible());
+      await page.getByRole('button',{name:'Revisión administrativa (demo)'}).click();
+      assert.ok(await page.getByRole('heading',{name:'Revisión de rendimiento'}).isVisible());
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`review overflow ${width}`);
     }
     assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
