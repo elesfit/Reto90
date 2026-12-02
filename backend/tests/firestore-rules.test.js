@@ -132,6 +132,12 @@ test("current goal is stored outside the general progression path and remains pr
   const owner=participantDb(),admin=testEnv.authenticatedContext("user-1",{email_verified:true,admin:true}).firestore();
   for(const db of [owner,admin,participantDb("user-2")]){await assertFails(getDoc(doc(db,path)));await assertFails(setDoc(doc(db,path),{goal:"muscle"}));}
 });
+test("physical assessment documents remain inaccessible via the direct client SDK",async()=>{
+  await seed();const path=`editions/${EDITION}/participants/user-1/privateAssessments/day-30`;
+  await testEnv.withSecurityRulesDisabled(async context=>{await setDoc(doc(context.firestore(),path),{payload:"synthetic",shareConsent:true});await setDoc(doc(context.firestore(),"adminAccess/user-1"),{enabled:true});});
+  const owner=participantDb(),admin=testEnv.authenticatedContext("user-1",{email_verified:true,admin:true}).firestore();
+  for(const db of [owner,admin,participantDb("user-2")]){await assertFails(getDoc(doc(db,path)));await assertFails(setDoc(doc(db,path),{payload:"synthetic"}));}
+});
 
 test("participant profile self-read fails closed if an unapproved private field is present", async () => {
   await seed();

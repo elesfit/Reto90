@@ -259,11 +259,43 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     h += `<div class="blk"><h4>Notas de la semana</h4><textarea data-act="nt" placeholder="Cómo te sentiste, qué te costó, qué querés preguntar...">${esc(w.nt||"")}</textarea></div>`;
     h = h.replace("@@CTL@@", ctlH);
     $("#s-body").innerHTML = h;
+    if(SESSION_RECORDS&&CONTROL[n]&&ctOpen(n)&&typeof rankingClient?.getAssessment==="function")mountAssessmentSync(n);
     paintPics($("#s-body"));
     updSheet();
     $("#sheet").classList.add("on"); $("#sbg").classList.add("on");
     $("#sheet").scrollTop = 0;
     history.pushState({sheet:1}, "");
+  }
+  function mountAssessmentSync(week){
+    const day={1:1,5:30,9:60,13:90}[week];
+    $("#ctl-blk").insertAdjacentHTML("beforeend",'<div class="cform" id="assessment-account"><h5>Respaldo privado del control</h5><p class="small">Guardá tus medidas y pruebas en tu cuenta, sin subir fotos ni modificar el control inicial compartido.</p><label><input type="checkbox" id="assessment-consent"> Autorizo guardar este control en mi cuenta.</label><button type="button" class="btn" id="assessment-load">Recuperar control</button><button type="button" class="btn" id="assessment-save">Guardar control en mi cuenta</button><p role="status" class="small" id="assessment-status"></p></div>');
+    const panel=$("#assessment-account"),load=$("#assessment-load"),persist=$("#assessment-save"),status=$("#assessment-status"),consent=$("#assessment-consent");
+    consent.disabled=READ_ONLY;persist.disabled=READ_ONLY;let revision,working=false;
+    const current=()=>!disposed&&isCurrentSession()&&openW===week&&panel.isConnected&&$("#sheet").classList.contains("on");
+    const snapshot=()=>({modality:S.lugar,metrics:Object.fromEntries(needT().filter(t=>Object.hasOwn(C(week),t[0])&&C(week)[t[0]]!=="").map(t=>[t[0],String(C(week)[t[0]])]))});
+    const run=async action=>{
+      if(!current()||working)return;if(action==="save"&&(READ_ONLY||!consent.checked)){status.textContent="Autorizá primero el guardado privado.";return;}
+      const data=snapshot(),unchanged=()=>JSON.stringify(snapshot())===JSON.stringify(data);working=true;load.disabled=true;persist.disabled=true;
+      try{
+        if(action==="load"||revision===undefined){const remote=await rankingClient.getAssessment(day,uid);if(!current())return;
+          if(!unchanged()){status.textContent="El control local cambió. Volvé a consultar.";return;}
+          if(action==="load"){
+            if(remote.data===null){revision=null;status.textContent="No hay un control guardado en tu cuenta.";return;}
+            if(remote.data.modality!==data.modality){status.textContent="El control remoto corresponde a otra modalidad. Conservamos ambas copias; consultá al entrenador.";return;}
+            if(!remote.data.metrics||Object.keys(remote.data.metrics).some(k=>!needT().some(t=>t[0]===k)))throw Error("Invalid assessment");
+            if(!confirm("Recuperar este control? Las fotos y los demás controles se conservan."))return;
+            const c=C(week);for(const t of needT()){const k=t[0];if(Object.hasOwn(remote.data.metrics,k))c[k]=remote.data.metrics[k];else delete c[k];const field=panel.parentElement.querySelector(`[data-c="${k}"]`);if(field)field.value=c[k]??"";}
+            if(!READ_ONLY)save();revision=remote.revision;ctStatus();status.textContent="Control recuperado de tu cuenta.";return;
+          }
+          if(remote.data!==null){status.textContent="Ya hay un control guardado. Recuperalo antes de actualizarlo.";return;}revision=null;
+        }
+        if(!current()||!consent.checked||!unchanged())return;
+        const saved=await rankingClient.saveAssessment(day,uid,{data,revision,shareConsent:true});if(!current())return;
+        if(!saved.data||saved.data.modality!==data.modality||!saved.data.metrics||Object.keys(saved.data.metrics).length!==Object.keys(data.metrics).length||Object.entries(data.metrics).some(([k,v])=>saved.data.metrics[k]!==String(Number(v))))throw Error("Assessment not confirmed");revision=saved.revision;status.textContent=unchanged()?"Control privado guardado en tu cuenta.":"Control guardado; hay cambios locales nuevos.";
+      }catch(error){if(current()){if(error?.status===409)revision=undefined;status.textContent=error?.status===409?"La versión remota cambió. Recuperá el control antes de guardar.":"No pudimos confirmar el respaldo. Tus datos locales se conservan.";}}
+      finally{working=false;if(current()){load.disabled=false;persist.disabled=READ_ONLY;}}
+    };
+    load.onclick=()=>void run("load");persist.onclick=()=>void run("save");
   }
   function updSheet(){ $("#s-pct").textContent = weekPct(openW) + "%"; }
   function closeSheet(fromPop){ if (!$("#sheet").classList.contains("on")) return; stopPedometer(false); $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); renderHome(); if (!fromPop && history.state && history.state.sheet) history.back(); }

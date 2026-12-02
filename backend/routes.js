@@ -7,6 +7,7 @@ import { getInitialControl, saveInitialControl } from "./lib/initial-control-ser
 import { participantPhoto, initialPhotosEnabled } from "./lib/initial-photo-service.js";
 import { readWeeklyProgress, writeWeeklyProgress } from "./lib/weekly-progress-service.js";
 import { readCurrentGoal,saveCurrentGoal } from "./lib/current-goal-service.js";
+import { readAssessment,saveAssessment } from "./lib/assessment-service.js";
 import { createSandboxRetoOrder,getSandboxRetoOrder,refreshSandboxRetoOrder,handleSandboxOrderWebhook } from "./lib/mercadopago-orders-service.js";
 
 const EDITION_ID = "ELESFIT_90";
@@ -62,6 +63,15 @@ export async function handleApiRequest(request, env) {
     let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","mp-orders-checkout",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     if(request.method==="POST"){try{const body=await readJsonBody(request,1024);if(Object.keys(body).length)return genericFailure(origin,400);}catch{return genericFailure(origin,400);}}
     try{const result=path.endsWith('/reconcile')?await refreshSandboxRetoOrder(env,token):request.method==="POST"?await createSandboxRetoOrder(env,token):await getSandboxRetoOrder(env,token);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
+  }
+
+  if(path==="/v1/reto90/assessment"&&["GET","POST"].includes(request.method)){
+    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging")return response({ok:false},404,origin);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","assessment",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    const days=requestUrl.searchParams.getAll("day");if(days.length!==1||! /^(?:1|30|60|90)$/.test(days[0]))return genericFailure(origin,400);
+    let body;if(request.method==="POST"){try{body=await readJsonBody(request,4096);}catch{return genericFailure(origin,400);}}
+    try{const result=request.method==="GET"?await readAssessment(env,token,Number(days[0])):await saveAssessment(env,token,Number(days[0]),body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
   }
 
   if(path==="/v1/reto90/current-goal"&&["GET","POST"].includes(request.method)){
