@@ -11,7 +11,14 @@ export function sandboxOffer(env){const amount=Number(env.MP_SANDBOX_AMOUNT_MINO
 // but not sufficient to prove sandbox application scope.
 export async function validateSandboxSeller(env,{fetchImpl=fetch}={}){
   if(env?.ELESFIT_ENVIRONMENT!=='staging'||env.MP_SANDBOX_ENABLED!=='false'||typeof env.MP_SANDBOX_ACCESS_TOKEN!=='string'||env.MP_SANDBOX_ACCESS_TOKEN.length<20||!/^\d{1,20}$/.test(env.MP_SANDBOX_MERCHANT_ID||''))return {ok:false,reason:'configuration'};
-  try{const res=await fetchImpl('https://api.mercadopago.com/users/me',{method:'GET',headers:{Authorization:`Bearer ${env.MP_SANDBOX_ACCESS_TOKEN}`,Accept:'application/json'},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});const data=await providerJson(res);const sellerMatches=String(data.id)===env.MP_SANDBOX_MERCHANT_ID;const testAccount=Array.isArray(data.tags)&&data.tags.includes('test_user');return {ok:sellerMatches&&testAccount,sellerMatches,testAccount,applicationVerified:false};}catch{return {ok:false,reason:'provider-unavailable'};}
+  try {
+    const res=await fetchImpl('https://api.mercadopago.com/users/me',{method:'GET',headers:{Authorization:`Bearer ${env.MP_SANDBOX_ACCESS_TOKEN}`,Accept:'application/json'},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
+    if(!res.ok) { const reason=res.status===401?'credential-rejected':res.status===403?'provider-forbidden':res.status===429?'provider-rate-limit':'provider-unavailable'; return {ok:false,reason}; }
+    let data;try{data=await providerJson(res);}catch{return {ok:false,reason:'unexpected-response'};}
+    if(!data||!/^\d{1,20}$/.test(String(data.id)))return {ok:false,reason:'unexpected-response'};
+    const sellerMatches=String(data.id)===env.MP_SANDBOX_MERCHANT_ID,testAccount=Array.isArray(data.tags)&&data.tags.includes('test_user');
+    return {ok:sellerMatches&&testAccount,sellerMatches,testAccount,applicationVerified:false,...(!sellerMatches?{reason:'seller-mismatch'}:!testAccount?{reason:'test-account-unconfirmed'}:{})};
+  }catch{return {ok:false,reason:'provider-unavailable'};}
 }
 function minor(value){if(typeof value!=='string'||!/^\d{1,8}(?:\.\d{1,2})?$/.test(value))throw Error('Invalid provider amount');const [whole,dec='']=value.split('.');return Number(whole)*100+Number(dec.padEnd(2,'0'));}
 function money(n){return `${Math.floor(n/100)}.${String(n%100).padStart(2,'0')}`;}

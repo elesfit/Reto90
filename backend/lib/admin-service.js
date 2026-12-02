@@ -51,7 +51,8 @@ export async function getAdminSandboxPaymentReadiness(env, idToken, { dependenci
   if (env.ELESFIT_ENVIRONMENT !== "staging" || env.FIREBASE_PROJECT_ID !== "elesfit-90-staging" || env.MP_SANDBOX_ENABLED !== "false") return { ok: false, status: 503 };
   if (!await requireAdmin(env, idToken, dependencies)) return { ok: false, status: 403 };
   const result = await validateSeller(env);
-  return { ok: true, sellerVerified: result.ok === true, sellerMatches: result.sellerMatches === true, testAccount: result.testAccount === true, applicationVerified: false, webhookConfigured: typeof env.MP_SANDBOX_WEBHOOK_SECRET === "string" && env.MP_SANDBOX_WEBHOOK_SECRET.length >= 20 };
+  const allowedReasons=["configuration","credential-rejected","provider-forbidden","provider-rate-limit","provider-unavailable","unexpected-response","seller-mismatch","test-account-unconfirmed"];
+  return { ok: true, sellerVerified: result.ok === true, sellerMatches: result.sellerMatches === true, testAccount: result.testAccount === true, applicationVerified: false, webhookConfigured: typeof env.MP_SANDBOX_WEBHOOK_SECRET === "string" && env.MP_SANDBOX_WEBHOOK_SECRET.length >= 20, diagnostic:result.ok===true?"seller-confirmed":allowedReasons.includes(result.reason)?result.reason:"provider-unavailable" };
 }
 export async function listAdminEnrollments(env, idToken, { pageSize = 50, pageToken = "", dependencies = defaults } = {}) {
   const deps = dependencies;
