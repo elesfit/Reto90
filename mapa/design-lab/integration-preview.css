@@ -1,0 +1,13 @@
+/* Candidate integration layer. Not loaded by any functional page.
+   Opt in only on a reviewed staging copy via html[data-ef-visual="v2"].
+   Never change visibility, pointer events, authorization or state classes. */
+html[data-ef-visual="v2"] body.authorized .top .wrap{gap:12px}
+html[data-ef-visual="v2"] body.authorized .nav button{min-height:48px;font-weight:500}
+html[data-ef-visual="v2"] body.authorized .nav button.on{font-weight:700}
+html[data-ef-visual="v2"] body.authorized :is(.hello,.feature-hero,.pcard,.ses){border-radius:16px}
+html[data-ef-visual="v2"] body.authorized .btn:not(.ghost){background:#A13036;color:#FFFFFF}
+html[data-ef-visual="v2"] body.authorized :is(button,a,input,select,textarea):focus-visible{outline:2px solid #E6454D;outline-offset:3px}
+html[data-ef-visual="v2"][data-theme="light"] body.authorized :is(button,a,input,select,textarea):focus-visible{outline-color:#A13036}
+html[data-ef-visual="v2"] body.authorized .tk{font-variant-numeric:tabular-nums}
+html[data-ef-visual="v2"] #access-root .auth-card{border-radius:18px}
+@media(prefers-reduced-motion:reduce){html[data-ef-visual="v2"] body.authorized :is(.node.cur::before,.prog-top i,.bar i){animation:none;transition:none}}
