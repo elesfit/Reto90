@@ -8,3 +8,6 @@ Status: checklist prepared, browser execution pending. No production deployment.
 - Staging integration: compare current technical branch first; opt-in CSS only, no changes to IDs, handlers, permissions, API, storage or service worker. Verify unauthenticated, pending, prelaunch, active, suspended, reactivated; admin unauthorized and authorized with test accounts only.
 - Admin: requests, account state, edition, private control/photo, ranking review and audit; verify existing validation and permissions unchanged. Never use real participant data for visual QA.
 - Capture screenshots and record pass/fail with commit, browser, viewport, theme. Remove opt-in attribute to roll back.
+
+## Automated static gate
+From repository root run `node --test mapa/design-lab/visual.test.mjs` (Node 20+). Checks 12 views, IDs, navigation, JavaScript syntax, DOM references, local assets, absence of direct network/storage calls and opt-in CSS scope. This is not a browser test or a security proof. Browser QA remains mandatory. No workflow or deployment added.
