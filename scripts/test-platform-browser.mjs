@@ -18,7 +18,7 @@ let browser;
 try{
   browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:360,height:780},serviceWorkers:'block'});
-  let state='pending',savedBaseline=null,savedPhoto=null,weeklyCalls=0,savedGoal=null,savedAssessment=null;const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  let state='pending',savedBaseline=null,savedPhoto=null,weeklyCalls=0,savedGoal=null,savedAssessment=null,readinessCalls=0;const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const weeklyData={day:1,sessions:[1,0,0,0],habits:{daily:[1,0,0,0,0,0,0],steps:[8000,0,0,0,0,0,0],checkIn:0},loads:{"f1a|0|1|0":{sets:[{kg:"20",reps:"8",done:1}]},"f1a|0|1|2":{sets:[{kg:"22",reps:"9",done:1}]}}};
   await page.route('**/*',async route=>{
     const url=route.request().url();
@@ -38,6 +38,14 @@ try{
       if(new URL(url).pathname.endsWith('/remove')){savedPhoto=null;return route.fulfill({headers:cors,json:{ok:true}});}
       if(route.request().method()==='POST'){assert.equal(new URL(url).searchParams.get('consent'),'true');savedPhoto=route.request().postDataBuffer();return route.fulfill({headers:cors,json:{ok:true}});}
       return savedPhoto?route.fulfill({headers:{...cors,'content-type':'image/jpeg'},body:savedPhoto}):route.fulfill({headers:cors,status:404,json:{ok:false}});
+    }
+    const adminPath=new URL(url).pathname;
+    if(['/admin/enrollments','/admin/audit','/admin/payments/sandbox/readiness'].includes(adminPath)){
+      if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});
+      assert.equal(route.request().method(),'GET');assert.equal(route.request().headers().authorization,'Bearer synthetic-token');
+      if(adminPath==='/admin/enrollments')return route.fulfill({headers:cors,json:{ok:true,items:[],nextPageToken:''}});
+      if(adminPath==='/admin/audit')return route.fulfill({headers:cors,json:{ok:true,events:[],nextPageToken:''}});
+      readinessCalls++;return route.fulfill({headers:cors,json:{ok:true,sellerMatches:true,testAccount:true,applicationVerified:true,webhookConfigured:false}});
     }
     return route.abort();
   });
@@ -86,5 +94,7 @@ try{
   await page.locator('nav button[data-v="progreso"]').click();await page.locator('#v-progreso [data-ctl="1"]').first().click();
   await page.locator('#assessment-consent').check();await page.locator('#assessment-save').click();await page.getByText('Control privado guardado en tu cuenta.').waitFor();assert.equal(savedAssessment.metrics.peso,'75');
   await page.locator('#ctl-blk [data-c="peso"]').fill('76');page.once('dialog',dialog=>dialog.accept());await page.locator('#assessment-load').click();await page.getByText('Control recuperado de tu cuenta.').waitFor();assert.equal(await page.locator('#ctl-blk [data-c="peso"]').inputValue(),'75');assert.equal(savedBaseline.peso,'75');
-  assert.deepEqual(errors,[]);console.log('Browser smoke: access, baseline, weekly restore, current goal and private assessment passed.');
+  await page.goto(base+'/mapa/admin/');await page.getByRole('button',{name:'Validar credenciales de prueba'}).waitFor({state:'visible'});await page.getByRole('button',{name:'Validar credenciales de prueba'}).click();
+  await page.getByText('Vendedor: Confirmado. Cuenta de prueba: Confirmado. Aplicación: Confirmado. Firma webhook: Pendiente.').waitFor();assert.equal(readinessCalls,1);
+  assert.deepEqual(errors,[]);console.log('Browser smoke: access, baseline, weekly restore, current goal, private assessment and staging payment-readiness passed.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

@@ -170,7 +170,20 @@ async function showDashboard() {
   $("#login").hidden = true; $("#dashboard").hidden = false;
   $("#account-tools").hidden = false; $("#audit-panel").hidden = false; $("#ranking-review").hidden = false;
   await Promise.all([load(true), loadAudit(true)]);
+  $("#payment-readiness").hidden = !auth.currentUser || $("#dashboard").hidden || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar";
 }
+$("#payment-readiness-check").addEventListener("click", async () => {
+  const uid=auth.currentUser?.uid,button=$("#payment-readiness-check"),result=$("#payment-readiness-result");
+  if (!uid || $("#dashboard").hidden || button.disabled || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar") return;
+  button.disabled=true;result.textContent="Verificando vendedor de prueba…";
+  try {
+    const r=await admin.getSandboxPaymentReadiness();
+    if(auth.currentUser?.uid!==uid||$("#dashboard").hidden)return;
+    const label=v=>v===true?"Confirmado":"Pendiente";
+    result.textContent=`Vendedor: ${label(r.sellerMatches)}. Cuenta de prueba: ${label(r.testAccount)}. Aplicación: ${label(r.applicationVerified)}. Firma webhook: ${label(r.webhookConfigured)}.`;
+  } catch(error) { if(auth.currentUser?.uid===uid&&!$("#dashboard").hidden)result.textContent=error.message; }
+  finally { button.disabled=false; }
+});
 $("#refresh").addEventListener("click", () => load(true));
 $("#more").addEventListener("click", () => load(false));
 $("#audit-refresh").addEventListener("click", () => loadAudit(true));
@@ -277,7 +290,7 @@ $("#initial-photo-view").onclick=async()=>{
   catch(error){if(ticket===privateControlGeneration)node.textContent=error.message;}finally{button.disabled=false;}
 };
 $("#initial-username").addEventListener("input",()=>{++privateControlGeneration;clearPrivatePhoto();$("#initial-control-result").textContent="";});
-$("#logout").addEventListener("click", async () => { clearPrivateControl();clearRankingReviewForm();await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
+$("#logout").addEventListener("click", async () => { clearPrivateControl();clearRankingReviewForm();$("#payment-readiness-result").textContent="";$("#payment-readiness").hidden=true;await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
 try {
   await setPersistence(auth, browserLocalPersistence);
   let observedUid=auth.currentUser?.uid||null;
