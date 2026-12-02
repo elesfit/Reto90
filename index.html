@@ -836,13 +836,13 @@ html{scroll-padding-top:120px}img{max-width:100%}
     <div class="plans">
       <article class="plan hot rv">
         <span class="badge">Lista de espera</span>
-        <h3>Precio fundador</h3><p class="who">Exclusivo para la lista de espera · 14 dic. al 3 ene.</p><p class="quota-note">30 cupos a precio fundador · hasta agotar disponibilidad</p>
+        <h3>Precio fundador</h3><p class="who">Exclusivo para la lista de espera · 5 al 18 ene.</p><p class="quota-note">30 cupos a precio fundador · hasta agotar disponibilidad</p>
         <div class="amt">$30.000</div><p class="cuo">En un pago o en cuotas con tarjeta</p>
         <ul><li>Programa completo en 3 fases</li><li>Videos de técnica</li><li>Guía de alimentación</li><li>Comunidad privada</li><li>Check-ins, 4 controles y vivos</li><li>Premios y certificado</li></ul>
         <a class="btn dark js-fund" href="#"><span class="lbl">Quiero el precio fundador</span></a>
       </article>
       <article class="plan rv">
-        <h3>Precio normal</h3><p class="who">Inscripción general · 4 al 31 de enero</p><p class="quota-note">70 cupos iniciales a precio general · sujeto a disponibilidad</p>
+        <h3>Precio normal</h3><p class="who">Inscripción general · 19 al 31 de enero</p><p class="quota-note">70 cupos iniciales a precio general · sujeto a disponibilidad</p>
         <div class="amt">$39.000</div><p class="cuo">En un pago o en cuotas con tarjeta</p>
         <ul><li>Programa completo en 3 fases</li><li>Videos de técnica</li><li>Guía de alimentación</li><li>Comunidad privada</li><li>Check-ins, 4 controles y vivos</li><li>Premios y certificado</li></ul>
         <a class="btn js-join js-normal" href="#"><span class="lbl">Quiero entrar al reto</span></a>
@@ -901,8 +901,8 @@ const CONFIG = {
   // Link de Mercado Pago del precio NORMAL ($39.000). El del precio fundador
   // no va acá: se manda por privado solo a la lista de espera.
   linkPago: "https://mpago.la/19NUPBo",
-  apertura: "2026-12-14T00:00:00-03:00", // preventa exclusiva
-  general: "2027-01-04T00:00:00-03:00", // inscripción general
+  apertura: "2027-01-05T00:00:00-03:00", // preventa exclusiva
+  general: "2027-01-19T00:00:00-03:00", // inscripción general
   cierre:   "2027-02-01T00:00:00-03:00", // cierra la inscripción (domingo 31 de enero a la noche)
   inicio:   "2027-02-01T00:00:00-03:00"
 };
@@ -922,13 +922,13 @@ const T = {
 }[fase];
 const setL = (sel,[lbl,href]) => document.querySelectorAll(sel).forEach(a=>{a.href=href;a.target="_blank";a.rel="noopener";const l=a.querySelector(".lbl");if(l)l.textContent=lbl});
 setL(".js-join",T.join); setL(".js-fund",T.fund);
-if(fase==="lista"||fase==="preventa"){const nb=document.querySelector(".js-normal");if(nb){nb.classList.add("off");nb.removeAttribute("href");nb.setAttribute("aria-disabled","true");nb.querySelector(".lbl").textContent="Disponible desde el 4 de enero";}}
+if(fase==="lista"||fase==="preventa"){const nb=document.querySelector(".js-normal");if(nb){nb.classList.add("off");nb.removeAttribute("href");nb.setAttribute("aria-disabled","true");nb.querySelector(".lbl").textContent="Disponible desde el 19 de enero";}}
 if(fase==="cerrado"){const an=document.querySelector(".ann");if(an){const it="<span>Inscripciones del primer grupo cerradas</span><i>✦</i><span>Anotate para el próximo grupo</span><i>✦</i><span>Reto ELESFIT 90</span><i>✦</i>";an.querySelectorAll(".mqi").forEach(m=>m.innerHTML=it+it);}const cd=document.querySelector(".cd");if(cd)cd.innerHTML="<small>Primer grupo en marcha</small><div style=\"font-family:Oswald;font-size:22px;text-transform:uppercase;line-height:1.1\">Se viene el próximo grupo</div>";const tg=document.querySelector(".tag");if(tg)tg.innerHTML="<i></i>Inscripciones cerradas · anotate para el próximo grupo";}
 if(fase==="abierto"||fase==="cerrado"){const fb=document.querySelector(".js-fund");if(fb){fb.classList.add("off");fb.removeAttribute("href");fb.setAttribute("aria-disabled","true");fb.querySelector(".lbl").textContent="Preventa finalizada";}document.querySelectorAll(".price-note").forEach(e=>e.innerHTML=fase==="abierto"?"<b>$39.000</b> · pago único por los 90 días":"Inscripciones cerradas");document.querySelectorAll(".ann .mqi span").forEach(e=>{if(e.textContent.includes("Precio fundador"))e.textContent="Inscripción general $39.000";});}
 const pn=document.querySelector("[data-phase-note]");
-if(pn&&fase==="preventa"){pn.textContent="Preventa exclusiva para la lista de espera: 30 cupos a $30.000 hasta el 3 de enero o hasta agotar disponibilidad. Inscripción general desde el 4 de enero.";pn.hidden=false;}
+if(pn&&fase==="preventa"){pn.textContent="Preventa exclusiva para la lista de espera: 30 cupos a $30.000 hasta el 18 de enero o hasta agotar disponibilidad. Inscripción general desde el 19 de enero.";pn.hidden=false;}
 if(pn&&fase==="abierto"){pn.textContent="Inscripción general: $39.000 hasta el 31 de enero o hasta agotar disponibilidad. La preventa ha finalizado.";pn.hidden=false;}
-if(pn&&fase==="lista"){pn.innerHTML="<b>La preventa exclusiva abre el 14 de diciembre y termina el 3 de enero.</b> Hasta entonces te anotás gratis en la lista de espera y ese día te mando por privado el link con el precio fundador.";pn.hidden=false;}
+if(pn&&fase==="lista"){pn.innerHTML="<b>La preventa exclusiva abre el 5 de enero y termina el 18 de enero.</b> Hasta entonces te anotás gratis en la lista de espera y ese día te mando por privado el link con el precio fundador.";pn.hidden=false;}
 if(pn&&fase==="cerrado"){pn.innerHTML="<b>Las inscripciones del primer grupo están cerradas.</b> Anotate y te aviso cuando abra el próximo.";pn.hidden=false;}
 document.querySelectorAll(".js-wa").forEach(a=>a.href=wa("Hola Leandro, tengo una consulta sobre el Reto ELESFIT 90"));
 
