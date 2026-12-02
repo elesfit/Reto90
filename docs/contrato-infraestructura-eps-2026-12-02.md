@@ -16,6 +16,7 @@ Staging: Firebase `elesfit-90-staging`, Worker `elesfit-90-api-staging`, API `ht
 |---|---|---|
 | `GET /v1/platform/access` | estado, edición, grupo, fechas y hora servidor | probado en staging real con QA |
 | `GET/POST /v1/reto90/initial-control` | nombre, modalidad, peso, cintura, cadera, revisión, consentimiento; objetivo opcional en rama | medidas verificadas en staging; objetivo nuevo pendiente de despliegue conjunto |
+| `GET/POST /v1/reto90/current-goal` | objetivo actual, revisión, consentimiento | implementado en rama, pruebas unitarias aprobadas; no desplegado |
 | `GET/POST /v1/reto90/weekly-progress?week=1..13` | sesión, hábito, pasos, check-in, cargas y series; revisión de Firestore | implementado y probado con almacenamiento simulado; flag de staging desactivado; pendiente prueba real en ventana autorizada |
 | `editions/ELESFIT_90/participants/{uid}/progress/week-NN` | schemaVersion, groupId, payload, updatedAt | privado; Worker-only, una revisión por semana |
 
@@ -41,4 +42,8 @@ Comercial: sandbox con credencial de prueba ya configurada; mantener cobros real
 
 EPS: puede desarrollar con fixtures sintéticos y el contrato anterior; esperar a persistencia real, definición de modalidad por sesión y origen/validación de actividad antes de conectar. No consumir las claves legacy como récords.
 
-Pendientes de infraestructura: objetivo modificable en cuenta durante fase activa (separado del control inicial), controles históricos, actividad con origen, pruebas reales semanales sin alterar fecha oficial, sincronización/recuperación en navegador, Android físico. El avance general permanece 67% de preparación para lanzamiento (8/12 hitos), porque esta extensión todavía no está desplegada ni comprobada extremo a extremo. No repetir pruebas reales de registro, aprobación, suspensión y reactivación ya documentadas.
+### Objetivo actual y control inicial
+
+`GET/POST /v1/reto90/current-goal` conserva el objetivo actual en `editions/ELESFIT_90/participants/{uid}/privateProfile/current-goal-v1`, fuera del progreso genérico. `GET` devuelve `{ok:true,goal,revision}`; `goal:null` indica que nunca se guardó, `goal:""` indica ausencia explícita de objetivo. `POST` recibe `{goal,revision,shareConsent:true}` y devuelve el mismo contrato. Valores: `muscle`, `fat-loss`, `recomposition`, `fitness` o cadena vacía. Requiere cuenta activa e inscripción aprobada; lectura en prelanzamiento, activo y terminado, escritura en prelanzamiento y activo; autorización revisada antes de la escritura. No modifica `initial-control-v1` ni fotos. Guardar el mismo objetivo con revisión vigente no crea escritura adicional. Flag `BASELINE_SYNC_ENABLED` y proyecto de staging obligatorios. No hay historial de cambios ni evento EPS emitido todavía. El cliente solicita consentimiento explícito, recupera la revisión antes de editar una copia existente y conserva la copia local ante conflicto.
+
+Pendientes de infraestructura: despliegue y prueba real del objetivo actual, controles históricos, actividad con origen, pruebas reales semanales sin alterar fecha oficial, sincronización/recuperación en navegador, Android físico. El avance general permanece 67% de preparación para lanzamiento (8/12 hitos), porque esta extensión todavía no está desplegada ni comprobada extremo a extremo. No repetir pruebas reales de registro, aprobación, suspensión y reactivación ya documentadas.

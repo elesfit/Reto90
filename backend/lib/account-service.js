@@ -228,3 +228,12 @@ export async function authorizeWeeklyProgress(env,idToken,{write=false,dependenc
   if(!/^[A-Za-z0-9_-]{1,128}$/.test(uid)||!(write?challenge.state==="read-write":["read-write","read-only"].includes(challenge.state)))return {ok:false,status:403};
   return {ok:true,uid,groupId:challenge.groupId,now,startAt:challenge.startAt,endAt:challenge.endAt};
 }
+
+export async function authorizeCurrentGoal(env,idToken,{write=false,dependencies=defaultDependencies}={}) {
+  const result=await readPlatformContext(env,idToken,CHALLENGE_ID,dependencies);
+  if(!result.ok)return result;
+  const {uid,challenge,now}=result;
+  const allowed=write?["prelaunch","read-write"]:["prelaunch","read-write","read-only"];
+  if(!allowed.includes(challenge.state)||!/^[A-Za-z0-9_-]{1,128}$/.test(uid))return {ok:false,status:403};
+  return {ok:true,uid,groupId:challenge.groupId,now};
+}

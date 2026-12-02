@@ -126,6 +126,13 @@ test("private account data is never readable from client SDK", async () => {
   await assertFails(getDoc(doc(db, "usernames/learner")));
 });
 
+test("current goal is stored outside the general progression path and remains private",async()=>{
+  await seed();const path=`editions/${EDITION}/participants/user-1/privateProfile/current-goal-v1`;
+  await testEnv.withSecurityRulesDisabled(async context=>{await setDoc(doc(context.firestore(),path),{goal:"fitness",shareConsent:true});await setDoc(doc(context.firestore(),"adminAccess/user-1"),{enabled:true});});
+  const owner=participantDb(),admin=testEnv.authenticatedContext("user-1",{email_verified:true,admin:true}).firestore();
+  for(const db of [owner,admin,participantDb("user-2")]){await assertFails(getDoc(doc(db,path)));await assertFails(setDoc(doc(db,path),{goal:"muscle"}));}
+});
+
 test("participant profile self-read fails closed if an unapproved private field is present", async () => {
   await seed();
   const db = participantDb();

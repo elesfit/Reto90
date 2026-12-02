@@ -633,8 +633,38 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     finally{if(current())syncButton.disabled=false;}
   };
   $("#pf-name").addEventListener("input", e => { S.name = e.target.value.trim(); save(); });
-  $("#pf-name").insertAdjacentHTML("afterend",`<label class="f" for="pf-goal">Objetivo (en este dispositivo)</label><select class="inp" id="pf-goal">${Object.entries(PROFILE_GOALS).map(([value,label])=>`<option value="${value}">${label}</option>`).join("")}</select>`);
-  $("#pf-goal").addEventListener("change",e=>{if(Object.hasOwn(PROFILE_GOALS,e.target.value)){S.goal=e.target.value;save();}});
+  if(!$("#pf-goal"))$("#pf-name").insertAdjacentHTML("afterend",`<label class="f" for="pf-goal">Objetivo actual</label><select class="inp" id="pf-goal">${Object.entries(PROFILE_GOALS).map(([value,label])=>`<option value="${value}">${label}</option>`).join("")}</select>`);
+  $("#pf-goal").disabled=READ_ONLY;
+  $("#pf-goal").onchange=e=>{if(!READ_ONLY&&isCurrentSession()&&Object.hasOwn(PROFILE_GOALS,e.target.value)){S.goal=e.target.value;save();}};
+  if(SESSION_RECORDS&&typeof rankingClient?.getCurrentGoal==="function"){
+    if(!$("#goal-account"))$("#pf-goal").insertAdjacentHTML("afterend",'<div id="goal-account"><p class="small">El objetivo actual se guarda localmente. Podés sincronizarlo con tu cuenta de forma privada sin modificar tu control inicial.</p><label><input id="goal-consent" type="checkbox"> Autorizo guardar mi objetivo actual en mi cuenta.</label><button type="button" class="btn" id="goal-load">Recuperar objetivo</button><button type="button" class="btn" id="goal-save">Guardar objetivo en mi cuenta</button><p class="small" role="status" id="goal-status"></p></div>');
+    const load=$("#goal-load"),persist=$("#goal-save"),status=$("#goal-status"),consent=$("#goal-consent");
+    consent.checked=false;consent.disabled=READ_ONLY;persist.disabled=READ_ONLY;load.disabled=false;status.textContent="";
+    let revision,working=false;
+    const current=()=>!disposed&&isCurrentSession();
+    const run=async action=>{
+      if(!current()||working||(action==="save"&&(READ_ONLY||!consent.checked))) {if(current()&&action==="save"&&!READ_ONLY&&!working)status.textContent="Autorizá primero el guardado privado.";return;}
+      const selected=$("#pf-goal").value;working=true;load.disabled=true;persist.disabled=true;
+      try{
+        if(action==="load"||revision===undefined){const remote=await rankingClient.getCurrentGoal(uid);if(!current())return;
+          if($("#pf-goal").value!==selected){status.textContent="El objetivo local cambió. Volvé a consultar.";return;}
+          if(remote.goal!==null&&!Object.hasOwn(PROFILE_GOALS,remote.goal))throw Error("Invalid goal");
+          if(action==="load"){
+            if(remote.goal===null){revision=null;status.textContent="Todavía no hay un objetivo guardado en tu cuenta.";return;}
+            if(!confirm("Recuperar el objetivo de tu cuenta? No cambia tu control inicial."))return;
+            $("#pf-goal").value=remote.goal;S.goal=remote.goal;if(!READ_ONLY)save();revision=remote.revision;status.textContent="Objetivo recuperado de tu cuenta.";return;
+          }
+          if(remote.goal!==null){status.textContent="Ya hay un objetivo en tu cuenta. Recuperalo antes de actualizarlo.";return;}
+          revision=null;
+        }
+        if(!current()||!consent.checked||$("#pf-goal").value!==selected){status.textContent="No se guardó el objetivo. Revisá los cambios y la autorización.";return;}
+        const saved=await rankingClient.saveCurrentGoal(uid,{goal:selected,revision,shareConsent:true});if(!current())return;
+        if(saved.goal!==selected)throw Error("Goal not confirmed");revision=saved.revision;status.textContent=$("#pf-goal").value===selected?"Objetivo privado guardado en tu cuenta.":"Objetivo guardado; hay un cambio local nuevo.";
+      }catch(error){if(current()){if(error?.status===409)revision=undefined;status.textContent=error?.status===409?"Cambió la versión de tu cuenta. Recuperá el objetivo antes de guardar.":"No pudimos confirmar la sincronización. Tu objetivo local se conserva.";}}
+      finally{working=false;if(current()){load.disabled=false;persist.disabled=READ_ONLY;}}
+    };
+    load.onclick=()=>void run("load");persist.onclick=()=>void run("save");
+  }
 
   $$('[data-seg="lugar"]').forEach(sg => sg.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.lugar = b.dataset.v; save(); $$('[data-seg="lugar"] button').forEach(x => x.classList.toggle("on", x.dataset.v === S.lugar)); }));
   

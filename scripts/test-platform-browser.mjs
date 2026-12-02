@@ -18,7 +18,7 @@ let browser;
 try{
   browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:360,height:780},serviceWorkers:'block'});
-  let state='pending',savedBaseline=null,savedPhoto=null,weeklyCalls=0;const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  let state='pending',savedBaseline=null,savedPhoto=null,weeklyCalls=0,savedGoal=null;const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const weeklyData={day:1,sessions:[1,0,0,0],habits:{daily:[1,0,0,0,0,0,0],steps:[8000,0,0,0,0,0,0],checkIn:0},loads:{"f1a|0|1|0":{sets:[{kg:"20",reps:"8",done:1}]},"f1a|0|1|2":{sets:[{kg:"22",reps:"9",done:1}]}}};
   await page.route('**/*',async route=>{
     const url=route.request().url();
@@ -30,6 +30,7 @@ try{
     if(url.endsWith('/v1/reto90/payment/order')){if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});assert.deepEqual(route.request().postDataJSON(),{});return route.fulfill({headers:cors,json:{ok:true,state:'pending',entitlement:'held',checkoutUrl:'https://www.mercadopago.com.ar/checkout/v1/redirect?order_id=ORDTST01KS5AJ6HTK2HRQ3XJ3C2JCKP9'}});}
     if(url.endsWith('/v1/platform/access'))return route.request().method()==='OPTIONS'?route.fulfill({headers:cors,status:204}):route.fulfill({headers:cors,json:{ok:true,serverNow:state==='read-write'?'2027-02-01T03:00:01Z':'2027-01-31T03:00:00Z',modules:{reto90:{editionId:'ELESFIT_90',state,...(state==='pending'?{}:{groupId:'ene27',startAt:'2027-02-01T03:00:00Z',endAt:'2027-05-02T03:00:00Z'})},coaching:{state:'development',allowed:false}}}});
     if(url.endsWith('/v1/reto90/weekly-progress?week=1')){if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});assert.equal(route.request().method(),'GET');weeklyCalls++;return route.fulfill({headers:cors,json:{ok:true,enabled:true,data:weeklyData,revision:'2027-02-01T03:00:01Z'}});}
+    if(url.endsWith('/v1/reto90/current-goal')){if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});if(route.request().method()==='POST'){const b=route.request().postDataJSON();assert.equal(b.shareConsent,true);savedGoal=b.goal;}return route.fulfill({headers:cors,json:{ok:true,goal:savedGoal,revision:savedGoal===null?null:'2027-02-01T03:00:01Z'}});}
     if(url.endsWith('/v1/reto90/initial-control')){if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});if(route.request().method()==='POST'){const b=route.request().postDataJSON();assert.equal(b.shareConsent,true);savedBaseline={name:b.name,lugar:b.lugar,peso:b.peso,cin:b.cin,cad:b.cad,goal:b.goal};}return route.fulfill({headers:cors,json:{ok:true,enabled:true,photosEnabled:true,baseline:savedBaseline,revision:savedBaseline?'2026-12-01T03:00:00Z':null}});}
     if(new URL(url).pathname.startsWith('/v1/reto90/initial-photo')){
       if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});
@@ -77,6 +78,8 @@ try{
   const restored=await page.evaluate(()=>JSON.parse(localStorage.getItem('elesfit-mapa-v1:elesfit-90-staging:test-user:ELESFIT_90')));
   assert.equal(restored.w[1].p[0],8000);assert.equal(restored.name,'Atleta de prueba');assert.equal(restored.c[1].peso,'75');
   assert.equal(restored.sets['f1a|0|1|0'][0].kg,'20');assert.equal(restored.sets['f1a|0|1|2'][0].kg,'22');assert.equal(await page.locator('#pf-goal').inputValue(),'muscle');
+  await page.locator('#pf-goal').selectOption('fitness');await page.locator('#goal-consent').check();await page.locator('#goal-save').click();await page.getByText('Objetivo privado guardado en tu cuenta.').waitFor();assert.equal(savedGoal,'fitness');assert.equal(savedBaseline.goal,'muscle');
+  await page.locator('#pf-goal').selectOption('fat-loss');page.once('dialog',dialog=>dialog.accept());await page.locator('#goal-load').click();await page.getByText('Objetivo recuperado de tu cuenta.').waitFor();assert.equal(await page.locator('#pf-goal').inputValue(),'fitness');
   await page.locator('#weekly-sync-button').click();await page.getByText('Las copias coinciden.').waitFor();assert.equal(weeklyCalls,2);
   await page.locator('#photo-withdraw-card').waitFor({state:'visible'});page.once('dialog',dialog=>dialog.accept());await page.locator('#photo-withdraw-button').click();await page.getByText('Copia remota retirada. Tu foto local se conserva.').waitFor();
   assert.deepEqual(errors,[]);console.log('Browser smoke: pending, prelaunch, baseline, automatic access, disabled coaching and explicit weekly restore passed.');

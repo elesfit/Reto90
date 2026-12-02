@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess, authorizeInitialControl,
+  registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess, authorizeInitialControl, authorizeCurrentGoal,
 } from "../lib/account-service.js";
 
 const env = { FIREBASE_WEB_API_KEY: "public-test-key" };
@@ -229,12 +229,17 @@ test("platform access separates prelaunch from activity and denies coaching", as
   const pre = await getPlatformAccess(env,"token",{dependencies});
   assert.equal(pre.modules.reto90.state,"prelaunch");
   assert.equal((await authorizeInitialControl(env,"token",{write:true,dependencies})).ok,true);
+  assert.equal((await authorizeCurrentGoal(env,"token",{write:true,dependencies})).ok,true);
   assert.deepEqual(pre.modules.coaching,{state:"development",allowed:false});
   assert.equal((await authorizeParticipantEdition(env,"token","ELESFIT_90",{write:true,dependencies})).ok,false);
   now+=1000;
   assert.equal((await authorizeInitialControl(env,"token",{write:true,dependencies})).ok,false);
+  assert.equal((await authorizeCurrentGoal(env,"token",{write:true,dependencies})).ok,true);
   assert.equal((await authorizeInitialControl(env,"token",{dependencies})).ok,true);
   assert.equal((await getPlatformAccess(env,"token",{dependencies})).modules.reto90.state,"read-write");
+  now=Date.parse("2027-05-02T03:00:00Z");
+  assert.equal((await authorizeCurrentGoal(env,"token",{write:true,dependencies})).ok,false);
+  assert.equal((await authorizeCurrentGoal(env,"token",{dependencies})).ok,true);
   assert.equal((await authorizeParticipantEdition(env,"token","COACHING",{write:true,dependencies})).ok,false);
   status="pending";
   assert.equal((await getPlatformAccess(env,"token",{dependencies})).modules.reto90.state,"pending");
