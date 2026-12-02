@@ -5,6 +5,7 @@ on:
     branches:
       - feature/ranking-background-steps
       - auth-access-control
+      - fix/app-continuity-dec01
     paths:
       - "native/**"
       - ".github/workflows/android-build.yml"
