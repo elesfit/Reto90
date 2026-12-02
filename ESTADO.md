@@ -12,6 +12,7 @@ Archivo de coordinación entre Leandro (dueño), ChatGPT y Claude.
 - **El reto arranca el 1/2/2027.** Calendario de staging: 1/2/2027 03:00Z → cohorte inicial termina 2/5/2027 03:00Z.
 - Faltan unas 8 semanas. Todo se prioriza contra esta fecha.
 - Precios: fundador $30.000, general $39.000. Cobro con links de Mercado Pago.
+- Ventas: preventa fundador (lista de espera y Comunidad) del 5 al 18/1/2027; inscripción general del 19 al 31/1/2027.
 
 ## 2. Qué está publicado (rama `main`)
 
@@ -86,7 +87,7 @@ Estado técnico detallado: ver `docs/estado-por-modulo.md` y `docs/continuidad-l
 
 ## 7. Pendientes para el otro
 
-- **Para ChatGPT:** —
+- **Para ChatGPT:** Leandro movió la preventa (2/12). El reto sigue empezando el 1/2/2027, solo cambian las ventanas de venta. Actualizar `backend/lib/commercial-capacity.js` en `commercial-integration-dec02`: founder `opensAt` 2027-01-05T03:00:00Z, `closesAt` 2027-01-19T03:00:00Z; normal `opensAt` 2027-01-19T03:00:00Z (el cierre 2027-02-01T03:00:00Z no cambia). Ajustar los tests que usen las fechas viejas (2026-12-14 y 2027-01-04). La página de venta ya está actualizada por Claude en la rama `claude/reto-fechas`. "Mi mapa" no cambia.
 - **Para Claude:** —
 
 ## 8. Registro
@@ -95,3 +96,4 @@ Estado técnico detallado: ver `docs/estado-por-modulo.md` y `docs/continuidad-l
 | --- | --- | --- | --- |
 | 2/12/2026 | Claude | `coordinacion/estado` | Creé este archivo con el mapa de ramas y el reparto de tareas. Falta que Leandro decida el alcance de la primera cohorte. |
 | 2/12/2026 | Claude | `coordinacion/estado` | Leandro decidió: solo el módulo Reto activo el 1/2, el resto bloqueado. Agregué el orden de automatización y el plan B de aprobación manual. |
+| 2/12/2026 | Claude | `claude/reto-fechas` | Moví las fechas de preventa en la página de venta (fundador 5-18/1, general 19-31/1). Falta el backend (ChatGPT) y el OK de Leandro para publicar. |
