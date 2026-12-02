@@ -4,6 +4,7 @@ import { calculateRankingScore, validateProgressInput, calculateProgressWindow, 
 import { getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 import { initialControlPath, publicBaseline, initialControlEnabled } from "./initial-control-service.js";
 import { initialPhotosEnabled, photoKeyFor, POSES } from "./initial-photo-service.js";
+import { validateSandboxSeller } from "./mercadopago-orders.js";
 import {
   ALLOWED_GROUP_IDS, isAllowlistedAdministratorUid, isAuthorizedAdministrator,
   planEnrollmentApproval, planEnrollmentRejection, planAccountStatusChange,
@@ -44,6 +45,13 @@ async function requireAdmin(env, idToken, deps) {
   const adminAccess = fieldsOf(await deps.getPrivateDocument(env, "adminAccess/" + identity.uid));
   if (adminAccess.enabled !== true) return null;
   return identity.uid;
+}
+// Read-only provider readiness check; no order, credential or profile returned.
+export async function getAdminSandboxPaymentReadiness(env, idToken, { dependencies = defaults, validateSeller = validateSandboxSeller } = {}) {
+  if (env.ELESFIT_ENVIRONMENT !== "staging" || env.FIREBASE_PROJECT_ID !== "elesfit-90-staging" || env.MP_SANDBOX_ENABLED !== "false") return { ok: false, status: 503 };
+  if (!await requireAdmin(env, idToken, dependencies)) return { ok: false, status: 403 };
+  const result = await validateSeller(env);
+  return { ok: true, sellerVerified: result.ok === true, sellerMatches: result.sellerMatches === true, testAccount: result.testAccount === true, applicationVerified: false, webhookConfigured: typeof env.MP_SANDBOX_WEBHOOK_SECRET === "string" && env.MP_SANDBOX_WEBHOOK_SECRET.length >= 20 };
 }
 export async function listAdminEnrollments(env, idToken, { pageSize = 50, pageToken = "", dependencies = defaults } = {}) {
   const deps = dependencies;

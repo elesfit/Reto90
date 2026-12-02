@@ -3,6 +3,13 @@ import assert from "node:assert/strict";
 import { handleApiRequest } from "../routes.js";
 
 const origin = "https://elesfit.com.ar";
+test("commercial readiness rejects production, unauthenticated calls and missing limiter",async()=>{
+  const path="/admin/payments/sandbox/readiness",env={ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:"elesfit-90-staging",MP_SANDBOX_ENABLED:"false"};
+  const get=(host,token)=>new Request(`https://${host}${path}`,{headers:{Origin:origin,...(token?{Authorization:`Bearer ${token}`}:{})}});
+  assert.equal((await handleApiRequest(get("api.elesfit.com.ar"),env)).status,404);
+  assert.equal((await handleApiRequest(get("api-staging.elesfit.com.ar"),env)).status,401);
+  assert.equal((await handleApiRequest(get("api-staging.elesfit.com.ar","a".repeat(100)),env)).status,503);
+});
 function post(path, body = {}, headers = {}) {
   return new Request(`https://api.elesfit.com.ar${path}`, {
     method: "POST",
