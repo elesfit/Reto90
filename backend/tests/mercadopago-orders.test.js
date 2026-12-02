@@ -18,3 +18,25 @@ test('read-only credential preflight minimizes identity and fails closed without
 test('pending and rejected attempts retain hold; canceled unpaid order releases once; late credit requires review',async()=>{const f=fixture(),opts={dependencies:f.dependencies};await createSandboxRetoOrder(env,'token',opts);const capacity=()=>f.docs.get('sandboxCommercialCapacity/ELESFIT_90').fields;const observe=(status,status_detail,date,transactions={payments:[]})=>normalizeOrder({...raw,status,status_detail,last_updated_date:date,total_paid_amount:'0.00',transactions},env);for(const [status,detail,date] of [['processing','in_process','2026-12-01T12:01:00Z'],['failed','rejected_by_issuer','2026-12-01T12:02:00Z']]){assert.equal((await reconcileSandboxOrder(env,observe(status,detail,date),opts)).ok,true);assert.equal(capacity().founderHeld.integerValue,'1');}const canceled=observe('canceled','canceled','2026-12-01T12:03:00Z');assert.equal((await reconcileSandboxOrder(env,canceled,opts)).ok,true);assert.equal(capacity().founderHeld.integerValue,'0');assert.equal((await reconcileSandboxOrder(env,canceled,opts)).duplicate,true);const late=normalizeOrder({...raw,last_updated_date:'2026-12-01T12:04:00Z'},env);assert.equal((await reconcileSandboxOrder(env,late,opts)).ok,true);assert.equal(f.docs.get('enrollments/ELESFIT_90_uid').fields.status.stringValue,'pending');assert.equal(capacity().founderSold.integerValue,'0');});
 test('ambiguous cancellation and partial refund are not free capacity',()=>{assert.equal(normalizeOrder({...raw,status:'canceled',status_detail:'canceled',total_paid_amount:'0.00'},env).state,'review');assert.equal(normalizeOrder({...raw,status_detail:'partially_refunded'},env).state,'review-reversal');});
 test('simultaneous applicants for last founder seat cannot both reserve',async()=>{const f=fixture(),path='sandboxCommercialCapacity/ELESFIT_90';f.docs.get(path).fields.founderHeld={integerValue:'29'};f.docs.set('participants/uid2',{fields:firestoreFields({accountStatus:'active'}),updateTime:'p2'});f.docs.set('enrollments/ELESFIT_90_uid2',{fields:firestoreFields({uid:'uid2',editionId:'ELESFIT_90',status:'pending'}),updateTime:'e2'});let i=0;const deps={...f.dependencies,verifyFirebaseIdToken:async(_,token)=>({ok:true,uid:token,emailVerified:true}),uuid:()=>`12345678-1234-4234-8234-${String(++i).padStart(12,'0')}`};const results=await Promise.all([createSandboxRetoOrder(env,'uid',{dependencies:deps}),createSandboxRetoOrder(env,'uid2',{dependencies:deps})]);assert.equal(results.filter(x=>x.ok).length,1);assert.equal(results.filter(x=>x.status===409).length,1);assert.equal(f.docs.get(path).fields.founderHeld.integerValue,'30');assert.equal(f.calls(),1);});
+
+test('uncertain provider response retains one reservation and retries the same idempotency key',async()=>{
+  const f=fixture(),requests=[];const deps={...f.dependencies,createOrdersClient:()=>createOrdersClient(env,{fetchImpl:async(_,init)=>{requests.push(init.headers['X-Idempotency-Key']);if(requests.length===1)throw Error('connection lost');return Response.json({...raw,status:'created',total_paid_amount:'0.00',checkout_url:`https://www.mercadopago.com.ar/checkout/v1/redirect?order_id=${id}`});}})};
+  await assert.rejects(createSandboxRetoOrder(env,'token',{dependencies:deps}));
+  assert.equal(f.docs.get('sandboxCommercialCapacity/ELESFIT_90').fields.founderHeld.integerValue,'1');
+  assert.equal((await createSandboxRetoOrder(env,'token',{dependencies:deps})).ok,true);
+  assert.deepEqual(requests,[ref,ref]);
+  assert.equal(f.docs.get('sandboxCommercialCapacity/ELESFIT_90').fields.founderHeld.integerValue,'1');
+});
+
+test('refund revokes only the enrollment granted by that order and keeps sold capacity for review',async()=>{
+  const f=fixture();let n=0;const deps={...f.dependencies,uuid:()=>n++===0?ref:crypto.randomUUID()},opts={dependencies:deps};
+  await createSandboxRetoOrder(env,'token',opts);
+  await reconcileSandboxOrder(env,normalizeOrder(raw,env),opts);
+  const reversal=normalizeOrder({...raw,status:'refunded',last_updated_date:'2026-12-01T12:01:00Z'},env);
+  assert.equal((await reconcileSandboxOrder(env,reversal,opts)).ok,true);
+  assert.equal(f.docs.get('enrollments/ELESFIT_90_uid').fields.status.stringValue,'rejected');
+  assert.equal(f.docs.get('sandboxCommercialCapacity/ELESFIT_90').fields.founderSold.integerValue,'1');
+  assert.equal((await reconcileSandboxOrder(env,reversal,opts)).duplicate,true);
+  await reconcileSandboxOrder(env,normalizeOrder({...raw,last_updated_date:'2026-12-01T12:02:00Z'},env),opts);
+  assert.equal(f.docs.get('enrollments/ELESFIT_90_uid').fields.status.stringValue,'rejected');
+});
