@@ -17,3 +17,7 @@ test("repeated routine sessions are stored in separate slots and recoverable in 
   const saved=await writeWeeklyProgress(env,"token",1,{data:record,revision:null},{dependencies:deps});assert.equal(saved.ok,true);
   const recovered=await readWeeklyProgress(env,"token",1,{dependencies:deps});assert.deepEqual(recovered.data.loads,record.loads);assert.equal(recovered.revision,saved.revision);
 });
+test("weekly backup retains manual zero and a recorded habit independently of older missing values",async()=>{
+  const {deps}=fixture(),record=data();record.habits.steps[0]=0;record.habits.stepSources=["manual",null,null,null,null,null,null];record.habits.habitRecorded=[true,false,false,false,false,false,false];
+  const saved=await writeWeeklyProgress(env,"token",1,{data:record,revision:null},{dependencies:deps});assert.equal(saved.ok,true);const recovered=await readWeeklyProgress(env,"token",1,{dependencies:deps});assert.deepEqual(recovered.data.habits,record.habits);
+});

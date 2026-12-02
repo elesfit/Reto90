@@ -24,7 +24,7 @@ function checkFutureActivity(data,week,access){
   const sessionDays=[0,2,4,5];
   if(data.sessions.some((flag,i)=>flag&&(sessionDays[i]>elapsed||(i===3&&!(week>=9&&week<=12)))))return false;
   if(Object.keys(data.loads).some(key=>{const {slot}=parseTrainingKey(key);return slot!==null&&sessionDays[slot]>elapsed;}))return false;
-  return !data.habits.daily.some((flag,i)=>i>elapsed&&(flag||data.habits.steps[i]>0))&&(!data.habits.checkIn||elapsed>=5);
+  return !data.habits.daily.some((flag,i)=>i>elapsed&&(flag||data.habits.steps[i]>0||(data.habits.stepSources?.[i]!=null)||data.habits.habitRecorded?.[i]))&&(!data.habits.checkIn||elapsed>=5);
 }
 export async function readWeeklyProgress(env,token,week,{dependencies=defaults}={}){
   if(!weeklySyncEnabled(env))return {ok:true,enabled:false,data:null,revision:null};

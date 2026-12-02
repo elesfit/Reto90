@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { projectTrainingWeek, weeklyProgressId, planWeeklyReconciliation, normalizeTrainingWeek, restoreTrainingWeek, scheduledRoutine, parseTrainingKey } from "../data/weekly-progress-sync.js";
+import { recordDailySteps,challengeDayIndex } from "../data/weekly-progress-sync.js";
 
 const week = () => ({ w:{1:{s:[1,0,0,0],h:[0,1,0,0,0,0,0],p:[0,8000,0,0,0,0,0],ci:0,nt:"private",pw:"80"}},L:{"f1a|0|1":"20 kg × 8"},sets:{"f1a|0|1":[null,{kg:"20",reps:"8",done:1}]},name:"private",f:{1:{fr:1}},c:{1:{peso:"80"}} });
 
@@ -72,4 +73,14 @@ test("two scheduled sessions of the same routine retain independent loads and se
   assert.deepEqual(restoreTrainingWeek({},1,wire).sets,input.sets);
   assert.equal(scheduledRoutine(9,3),"fc");assert.equal(scheduledRoutine(13,2),null);
   assert.equal(scheduledRoutine(2,0),"f1b");
+});
+test("daily totals retain their source and never sum independent counters",()=>{
+  const state=week(),w=state.w[1];assert.equal(recordDailySteps(w,0,0,"manual"),true);assert.equal(recordDailySteps(w,1,9000,"android-sensor"),false);assert.equal(w.p[1],8000);
+  assert.equal(recordDailySteps(w,2,100,"android-sensor"),true);assert.equal(recordDailySteps(w,2,180,"android-sensor"),true);assert.equal(recordDailySteps(w,2,170,"android-sensor"),false);assert.equal(recordDailySteps(w,2,200,"manual"),true);
+  w.habitRecorded=[false,true,true,false,false,false,false];const wire=normalizeTrainingWeek(projectTrainingWeek(state,1),1);assert.deepEqual(wire.habits.stepSources.slice(0,3),["manual","legacy","manual"]);assert.equal(wire.habits.steps[0],0);assert.equal(wire.habits.steps[2],200);assert.equal(wire.habits.habitRecorded[2],true);
+  const restored=restoreTrainingWeek({},1,wire);assert.deepEqual(restored.w[1].stepSources,w.stepSources);assert.deepEqual(restored.w[1].habitRecorded,w.habitRecorded);
+});
+test("step day derives from the cohort clock and has no 91st day",()=>{
+  const start=Date.parse("2027-02-01T03:00:00Z"),day=86400000;
+  assert.equal(challengeDayIndex(start,start,1),0);assert.equal(challengeDayIndex(start+day*7,start,2),0);assert.equal(challengeDayIndex(start+day*89,start,13),5);assert.equal(challengeDayIndex(start+day*90,start,13),-1);
 });

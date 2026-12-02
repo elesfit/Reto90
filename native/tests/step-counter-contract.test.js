@@ -40,3 +40,7 @@ test("prelaunch permission preparation does not start or record the step service
   assert.match(prepare,/put\("prepared", true\)/);
   assert.doesNotMatch(prepare,/startService\(|startForegroundService\(|today_steps/);
 });
+test("native summary includes the persisted calendar day, not an inferred current day",()=>{
+  assert.match(plugin,/\.put\("day", prefs\.getString\("day", ""\)\)/);
+  assert.match(service,/TimeZone\.getTimeZone\("America\/Argentina\/Buenos_Aires"\)/);
+});
