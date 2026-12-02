@@ -15,3 +15,6 @@ SVG de navegación y evolución, tres escenas de bienvenida y movimiento reducid
 
 ## Quinta fase
 12 vistas de laboratorio: avisos, estados genéricos y administración simulada añadidos. states.js no tiene acceso a cuentas ni red. La maqueta administrativa refleja áreas existentes, no reemplaza admin/index.html. VISUAL-QA.md contiene pruebas pendientes. No se ejecutó navegador.
+
+## Sexta fase
+Comparados blobs HTML de participante y administración con PR #13: coinciden. Los 12 recursos locales existen. CSS candidato ajustado a temas y selectores reales, sin sobreescribir colores de acciones. STAGING-INTEGRATION.md describe activación y reversión temporal. No se desplegó ni ejecutó en navegador. La navegación real se conserva; la maqueta no es reemplazo directo.
