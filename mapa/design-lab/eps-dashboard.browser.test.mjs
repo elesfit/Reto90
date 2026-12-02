@@ -35,6 +35,12 @@ test('EPS dashboard renders locally at mobile and desktop widths, no network/API
       await page.getByRole('heading',{name:'Mis insignias'}).waitFor();
       assert.ok(await page.getByText('Todavía no hay reconocimientos oficiales publicados.').isVisible());
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`achievements overflow ${width}`);
+      await page.goto(origin+'/mapa/design-lab/eps-source-view.html');
+      await page.getByRole('heading',{name:'MIS REGISTROS'}).waitFor();
+      await page.getByText('Semana 1 · Registros disponibles').click();
+      assert.ok(await page.getByText(/0 pasos · Manual/).isVisible());
+      assert.ok(await page.getByText('Datos declarados · no certificados').isVisible());
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`records overflow ${width}`);
     }
     assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
