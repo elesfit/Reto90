@@ -34,7 +34,8 @@ def main():
 
     def request(url, body=None, absent_ok=False):
         data = None if body is None else json.dumps(body).encode()
-        req = urllib.request.Request(url, data=data, headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+        # User OAuth credentials require an explicit quota project for Identity Toolkit.
+        req = urllib.request.Request(url, data=data, headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json", "X-Goog-User-Project": PROJECT})
         try:
             with urllib.request.urlopen(req, timeout=20) as response:
                 return json.load(response)
