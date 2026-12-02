@@ -5,6 +5,7 @@ import {
 import { firebaseConfig, apiBase } from "../firebase-config.js";
 import { createAuthClient } from "../auth-client.js";
 import { createAdminClient } from "../admin-client.js";
+import { PROFILE_GOALS } from "../prelaunch.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -266,7 +267,7 @@ $("#edition-status-form").addEventListener("submit",async event=>{
 $("#initial-control-form").addEventListener("submit",async event=>{
   event.preventDefault();const button=event.currentTarget.querySelector("button"),node=$("#initial-control-result"),uid=auth.currentUser?.uid,ticket=++privateControlGeneration;
   button.disabled=true;node.textContent="Consultando datos privados…";
-  try{const result=await admin.getInitialControl($("#initial-username").value.trim());if(!uid||auth.currentUser?.uid!==uid||ticket!==privateControlGeneration||document.visibilityState!=="visible")return;const b=result.baseline;node.textContent=b?`${b.name} · ${b.lugar==="gym"?"Gimnasio":"Casa"} · Peso: ${b.peso||"—"} kg · Cintura: ${b.cin||"—"} cm · Cadera: ${b.cad||"—"} cm`:"No hay control inicial compartido.";clearTimeout(privateControlTimer);privateControlTimer=setTimeout(clearPrivateControl,60000);}
+  try{const result=await admin.getInitialControl($("#initial-username").value.trim());if(!uid||auth.currentUser?.uid!==uid||ticket!==privateControlGeneration||document.visibilityState!=="visible")return;const b=result.baseline;node.textContent=b?`${b.name} · ${b.lugar==="gym"?"Gimnasio":"Casa"} · Objetivo inicial: ${Object.hasOwn(PROFILE_GOALS,b.goal)?PROFILE_GOALS[b.goal]:"Sin definir"} · Peso: ${b.peso||"—"} kg · Cintura: ${b.cin||"—"} cm · Cadera: ${b.cad||"—"} cm`:"No hay control inicial compartido.";clearTimeout(privateControlTimer);privateControlTimer=setTimeout(clearPrivateControl,60000);}
   catch(error){if(auth.currentUser?.uid===uid&&ticket===privateControlGeneration)node.textContent=error.message;}finally{button.disabled=false;}
 });
 $("#initial-photo-view").onclick=async()=>{

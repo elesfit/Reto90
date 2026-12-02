@@ -1,5 +1,6 @@
 import { createRankingProgressSnapshot } from "./ranking-progress.js";
 import { projectTrainingWeek, planWeeklyReconciliation, restoreTrainingWeek, normalizeTrainingWeek } from "./data/weekly-progress-sync.js";
+import { PROFILE_GOALS } from "./prelaunch.js";
 
 /**
  * Aplicación heredada encapsulada: solo se evalúa mediante import dinámico
@@ -574,6 +575,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function fillGrupos(sel){ sel.innerHTML = CONFIG.grupos.map(g => `<option value="${g.id}">${g.label}</option>`).join(""); sel.value = authorization.groupId; sel.disabled = true; sel.setAttribute("aria-label", "Grupo asignado por ELESFIT"); }
   function renderPerfil(){
     $("#pf-name").value = S.name; fillGrupos($("#pf-grupo"));
+    $("#pf-goal").value = Object.hasOwn(PROFILE_GOALS,S.goal)?S.goal:"";
     $$('[data-seg="lugar"] button').forEach(b => b.classList.toggle("on", b.dataset.v === S.lugar));
     $("#bk-last").textContent = S.bk ? "Último respaldo: " + new Date(S.bk).toLocaleDateString("es-AR",{day:"numeric",month:"long"}) + "." : "Todavía no guardaste ningún respaldo.";
     if ($("#fs-card")) $("#fs-card").hidden = true;
@@ -626,6 +628,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     finally{if(current())syncButton.disabled=false;}
   };
   $("#pf-name").addEventListener("input", e => { S.name = e.target.value.trim(); save(); });
+  $("#pf-name").insertAdjacentHTML("afterend",`<label class="f" for="pf-goal">Objetivo (en este dispositivo)</label><select class="inp" id="pf-goal">${Object.entries(PROFILE_GOALS).map(([value,label])=>`<option value="${value}">${label}</option>`).join("")}</select>`);
+  $("#pf-goal").addEventListener("change",e=>{if(Object.hasOwn(PROFILE_GOALS,e.target.value)){S.goal=e.target.value;save();}});
 
   $$('[data-seg="lugar"]').forEach(sg => sg.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.lugar = b.dataset.v; save(); $$('[data-seg="lugar"] button').forEach(x => x.classList.toggle("on", x.dataset.v === S.lugar)); }));
   

@@ -3,7 +3,8 @@ import { getPrivateDocument, commitPrivateWrites, firestoreFields } from "./fire
 
 const defaults={authorize:authorizeInitialControl,getPrivateDocument,commitPrivateWrites,firestoreFields,now:()=>new Date()};
 const names=["name","lugar","peso","cin","cad"];
-const allowed=new Set([...names,"revision","shareConsent"]);
+const goals=new Set(["muscle","fat-loss","recomposition","fitness"]);
+const allowed=new Set([...names,"goal","revision","shareConsent"]);
 const measureKeys=["peso","cin","cad"];
 export const CONTROL_ID="initial-control-v1";
 export function initialControlPath(uid){
@@ -16,6 +17,10 @@ export function normalizeInitialControl(input){
   if(!name||name.length>80||/[\u0000-\u001f]/.test(name)||!["gym","casa"].includes(input.lugar))throw Error("Invalid profile");
   if(input.revision!==null&&(typeof input.revision!=="string"||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?Z$/.test(input.revision)))throw Error("Invalid revision");
   const result={name,lugar:input.lugar};
+  if(Object.hasOwn(input,"goal")){
+    if(input.goal!==""&&!goals.has(input.goal))throw Error("Invalid goal");
+    result.goal=input.goal;
+  }
   for(const k of measureKeys){
     const raw=input[k];if(raw===undefined||raw===""){result[k]="";continue;}
     if(typeof raw!=="string"&&typeof raw!=="number")throw Error("Invalid measurement");
@@ -29,7 +34,9 @@ export function publicBaseline(doc,groupId){
   if(!doc)return {baseline:null,revision:null};
   const f=doc.fields||{};
   if(f.groupId?.stringValue!==groupId||!doc.updateTime||f.shareConsent?.booleanValue!==true)throw Error("Initial control needs reconciliation");
-  return {baseline:Object.fromEntries(names.map(k=>[k,f[k]?.stringValue||""])),revision:doc.updateTime};
+  const baseline=Object.fromEntries(names.map(k=>[k,f[k]?.stringValue||""]));
+  if(f.goal)baseline.goal=goals.has(f.goal.stringValue)?f.goal.stringValue:"";
+  return {baseline,revision:doc.updateTime};
 }
 export async function getInitialControl(env,token,{dependencies=defaults}={}){
   const access=await dependencies.authorize(env,token);if(!access.ok)return access;
@@ -44,6 +51,8 @@ export async function saveInitialControl(env,token,input,{dependencies=defaults}
   const previous=await dependencies.getPrivateDocument(env,path);
   if(previous&&previous.fields?.groupId?.stringValue!==access.groupId)return {ok:false,status:409};
   if((previous?.updateTime??null)!==input.revision)return {ok:false,status:409};
+  // Older clients omit this optional property. Preserve the existing choice.
+  if(!Object.hasOwn(value,"goal")&&previous?.fields?.goal)value.goal=publicBaseline(previous,access.groupId).baseline.goal;
   const namespace=previous?.fields?.photoNamespace?.stringValue||crypto.randomUUID();
   const fields=dependencies.firestoreFields({...value,groupId:access.groupId,shareConsent:true,photoNamespace:namespace,updatedAt:dependencies.now()});
   const write=previous?{mode:"update",path,updateTime:input.revision,fields}:{mode:"create",path,fields};
@@ -52,6 +61,6 @@ export async function saveInitialControl(env,token,input,{dependencies=defaults}
   const saved=await dependencies.getPrivateDocument(env,path);
   if(!saved)return {ok:false,status:503};
   const confirmed=publicBaseline(saved,access.groupId);
-  if(names.some(k=>confirmed.baseline[k]!==value[k]))return {ok:false,status:409};
+  if(Object.keys(value).some(k=>confirmed.baseline[k]!==value[k]))return {ok:false,status:409};
   return {ok:true,enabled:true,...confirmed};
 }
