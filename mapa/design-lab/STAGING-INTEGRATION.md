@@ -1,0 +1,9 @@
+# Staging visual integration — reversible
+Reviewed technical PR #13 head 7fdc8b31adf66adf9493da0c2136c620d81d54fc. Participant HTML blob 927d38821ed57874eb75d6e0b731a7393155f28b; admin HTML blob 041d2c530fc3f85d555194466a8a1baaaad90b46. Both match design branch at review. Recheck before applying.
+1. On an isolated staging copy of the current technical revision, copy integration-preview.css only to mapa/design-lab/. Do not merge design branch wholesale.
+2. In staging browser DevTools, after verifying the hostname and stylesheet URL, append a stylesheet link pointing to that local file, after existing styles. Set document.documentElement.dataset.efVisual = 'v2'. For admin only also set dataset.efPreview = 'admin'. No credentials or data required to activate styles; existing authorization remains mandatory.
+3. Rollback: delete dataset.efVisual and dataset.efPreview, remove the added link. Reload restores original markup if activated via DevTools. Do not persist activation in localStorage or service worker.
+4. Run VISUAL-QA.md on test accounts only. Preserve existing data-v navigation (Inicio, Recorrido, Semana, Evolución, Más); the laboratory navigation is conceptual and must not replace it automatically.
+5. Participant theme uses data-theme; admin uses data-ef-theme. Admin theme toggle is not introduced by this CSS. Do not override action colors or disabled states. No changes to API, auth, visibility, pointer events, IDs or event handlers.
+6. Promote only after browser regression and approval. This candidate integrates limited styles, not all twelve prototype views. Real graphs, notices and media need explicit mapping to existing data and approved UI behavior.
+Assets: all 12 referenced local image/video files exist in design branch; approximately 1.1 MB total (verify sizes if assets change). No recompression. Video optional, blocked for reduced motion. Browser playback not tested.
