@@ -12,3 +12,6 @@ Nueve vistas. interactions.js contiene exclusivamente estados en memoria: semana
 
 ## Cuarta fase: acabado e integración
 SVG de navegación y evolución, tres escenas de bienvenida y movimiento reducido. integration-preview.css es un candidato NO importado por mapa/index.html. En una copia staging revisada, enlazarlo después de los estilos existentes y activar data-ef-visual="v2" en html; retirar el atributo para revertir. No fusionar toda esta rama (hereda PR #13). Seleccionar archivos concretos sobre la versión técnica vigente. Mapeo: inicio → #v-inicio; mapa → #v-mapa; entreno → hoja de sesión existente; ranking → #v-ranking; perfil → #v-perfil y #v-progreso; nutrición → #v-nutricion; anatomía → #v-anatomia; compras → #v-compras; acceso → #access-root. Conservar data-v, data-go, IDs, listeners y estados de autorización. El gráfico de demo no es un componente conectado a datos. Verificar contraste, foco, viewport, navegación, video y regresión de acceso antes de publicar.
+
+## Quinta fase
+12 vistas de laboratorio: avisos, estados genéricos y administración simulada añadidos. states.js no tiene acceso a cuentas ni red. La maqueta administrativa refleja áreas existentes, no reemplaza admin/index.html. VISUAL-QA.md contiene pruebas pendientes. No se ejecutó navegador.
