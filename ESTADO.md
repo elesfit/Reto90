@@ -1,0 +1,93 @@
+# ESTADO del Reto ELESFIT 90
+
+Archivo de coordinación entre Leandro (dueño), ChatGPT y Claude.
+**Regla:** cada IA lee este archivo antes de empezar y lo actualiza al terminar (sección "Registro").
+
+Última actualización: 2/12/2026, Claude.
+
+---
+
+## 1. Fecha que manda
+
+- **El reto arranca el 1/2/2027.** Calendario de staging: 1/2/2027 03:00Z → cohorte inicial termina 2/5/2027 03:00Z.
+- Faltan unas 8 semanas. Todo se prioriza contra esta fecha.
+- Precios: fundador $30.000, general $39.000. Cobro con links de Mercado Pago.
+
+## 2. Qué está publicado (rama `main`)
+
+`main` es lo único que ve la gente en elesfit.com.ar/Reto90:
+
+- `index.html`: página de venta del reto.
+- `mapa/`: app "Mi mapa" simple (PWA, sin cuentas de usuario ni servidor).
+- `assets/`: fotos, guía de comidas en PDF, imágenes de resultados.
+
+**Nadie publica en `main` sin el OK explícito de Leandro.**
+
+## 3. Mapa de ramas (2/12/2026)
+
+La línea principal de trabajo es una cadena de ramas que se contienen entre sí:
+
+```
+main
+└─ auth-access-control                 (cuentas, Firebase, Worker, admin)
+   ├─ commercial-staging-dec01
+   │  └─ commercial-integration-dec02  ← punta de PAGOS (Mercado Pago en pruebas)
+   ├─ fix/app-continuity-dec01         ← punta de CONTINUIDAD de la app
+   └─ design/elesfit-visual-system-dec02
+      └─ feature/eps-experience-staging ← punta más completa (218 archivos, +17.800 líneas)
+```
+
+Las tres puntas (`eps-experience-staging`, `commercial-integration-dec02`, `fix/app-continuity-dec01`) **se separaron entre sí** y en algún momento hay que unirlas en una sola.
+
+Ramas con trabajo que **todavía no entró** en la línea principal:
+
+| Rama | Qué tiene sin unir |
+| --- | --- |
+| `redesign/app-shell-v1` | 24 cambios: rediseño del panel, navegación, calendario de 90 días, imagen 3D del reto |
+| `feature/ranking-background-steps` | 14 cambios: contador de pasos nativo Android, ranking diario, compilación Android |
+| `mejora/reto90-acabado-premium-v1` | 3 cambios: mejoras visuales de la página de venta |
+| `mejora/app-acabado-dorado-v1` | 2 cambios: detalles dorados en la app |
+
+Ramas ya absorbidas (se pueden archivar cuando Leandro quiera): `elesfit-patch-1`, `feature/elesfit90-complete-experience`, `fix/elesfit90-assets`, `fix/elesfit90-assets-optimized`, `docs/staging-runbook` (v1 a v4).
+
+Estado técnico detallado: ver `docs/estado-por-modulo.md` y `docs/continuidad-lanzamiento-2026-12-02.md` en `feature/eps-experience-staging` (hitos del reto 7/12, 58 %).
+
+## 4. Quién hace qué
+
+| Área | Responsable | Ramas |
+| --- | --- | --- |
+| Servidor, Firebase, Worker, cuentas, admin, pagos, staging, Android | **ChatGPT** | las de la cadena de arriba |
+| Página de venta del reto (diseño y textos) | **Claude** | `claude/landing-*` |
+| Aspecto visual de "Mi mapa" (sin tocar lógica ni datos) | **Claude**, coordinado con ChatGPT | `claude/visual-*` |
+| Textos de la app, mensajes, reglamento en lenguaje claro | **Claude** | `claude/textos-*` |
+| Contenido, Reels, comunidad de WhatsApp, lanzamiento | **Claude** (fuera del repo) | — |
+| Decisiones, aprobaciones y publicación | **Leandro** | `main` |
+
+## 5. Reglas para trabajar en conjunto
+
+1. **Una rama por tarea.** Nunca dos IAs en la misma rama al mismo tiempo.
+2. **Claude crea ramas con prefijo `claude/`**; ChatGPT, con los prefijos que ya usa. Así se ve de un vistazo quién hizo qué.
+3. **Nadie toca `main`** sin el OK de Leandro.
+4. **No se suben claves, credenciales ni datos reales** de participantes (ver `docs/runbook-staging-seguro.md`).
+5. **Al terminar una sesión**, agregar una línea al Registro: fecha, quién, rama, qué quedó hecho y qué falta.
+6. Si una tarea toca terreno del otro, se deja anotado en "Pendientes para el otro" en vez de hacerlo.
+
+## 6. Pendientes para el lanzamiento del 1/2 (prioridad)
+
+- [ ] **Decidir el alcance de la primera cohorte (Leandro).** Opción simple: página de venta + Mercado Pago + PLANNI con plantilla + grupo de WhatsApp + "Mi mapa" actual. Opción completa: plataforma nueva con cuentas, ranking y app Android. La simple llega segura al 1/2; la completa depende de cerrar staging y pruebas reales.
+- [ ] Unir las tres puntas en una sola rama de trabajo (ChatGPT).
+- [ ] Decidir qué se rescata de `redesign/app-shell-v1` y `feature/ranking-background-steps` (ChatGPT + Leandro).
+- [ ] Publicar staging en `Reto90-staging` y pasar pruebas con cuentas ficticias (ChatGPT).
+- [ ] Revisar textos y precios de la página de venta antes de anunciar (Claude).
+- [ ] Preventa fundador para la Comunidad ELESFIT en enero (Leandro + Claude).
+
+## 7. Pendientes para el otro
+
+- **Para ChatGPT:** —
+- **Para Claude:** —
+
+## 8. Registro
+
+| Fecha | Quién | Rama | Qué se hizo / qué falta |
+| --- | --- | --- | --- |
+| 2/12/2026 | Claude | `coordinacion/estado` | Creé este archivo con el mapa de ramas y el reparto de tareas. Falta que Leandro decida el alcance de la primera cohorte. |
