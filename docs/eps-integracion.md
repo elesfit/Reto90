@@ -32,19 +32,35 @@ El Work funcional debe implementar almacenamiento privado, transacción con revi
 | Motor puro, límites y desempate | hecho |
 | Simulación sintética de equidad aritmética | hecho: 6 pruebas del motor |
 | Contratos y separación de responsabilidades | hecho |
-| Misiones/calendario local a partir del plan | parcial: función de misiones |
-| Registro de sets/cargas/RIR y récords con fuentes reales | pendiente |
-| Objetivos revisados y evaluaciones | pendiente |
-| Evidencia validada y persistencia privada | pendiente |
-| Ranking EPS conectado y consentimiento | pendiente |
-| Niveles, logros y clasificaciones especiales | pendiente |
+| Misiones/calendario local a partir del plan | hecho: proyección diaria y 13 semanas |
+| Registro de sets/cargas/RIR y récords con fuentes reales | parcial: modelo y series probados, ingestión pendiente |
+| Objetivos revisados y evaluaciones | parcial: calendario, adaptación y tendencias; aprobación persistida pendiente |
+| Evidencia validada y persistencia privada | parcial: reductor de revisión y revocación; transacciones pendientes |
+| Ranking EPS conectado y consentimiento | parcial: proyección provisional aislada; API pendiente |
+| Niveles, logros y clasificaciones especiales | parcial: insignias y candidatos calculados; publicación pendiente |
 | Panel administrativo de revisión | pendiente |
 | Informe final y certificado | pendiente |
-| Awards editable y publicación controlada | pendiente |
+| Awards editable y publicación controlada | parcial: catálogo versionado borrador y candidatos; edición persistida pendiente |
 | Salón de la fama voluntario | pendiente |
 | Notificaciones configurables | pendiente |
-| Integración visual con datos reales y accesibilidad | pendiente |
+| Integración visual con datos reales y accesibilidad | parcial: dashboard consume proyección, datos ficticios; QA navegador pendiente |
 | E2E staging con cuentas y dispositivos | pendiente |
 | Entrega final revisada y lista para integración | pendiente |
 
-Avance de este alcance ampliado: **6/20 (30%)** entregables cerrados; parcial no suma. No es porcentaje de desarrollo global de la plataforma. Pruebas nuevas ejecutadas con Node 24; conservar evidencia. El frontend staging separado depende del repositorio/Pages todavía no confirmado; continuar componentes puros independientemente. No desplegar en producción.
+Avance de este alcance ampliado: **7/20 (35%)** entregables cerrados; parcial no suma. No es porcentaje de desarrollo global de la plataforma. Pruebas nuevas ejecutadas con Node 24; conservar evidencia. El frontend staging separado depende del repositorio/Pages todavía no confirmado; continuar componentes puros independientemente. No desplegar en producción.
+
+## Fase 2 — seguimiento y revisión
+
+Base `8bd12f9`. Archivos nuevos aislados: `backend/lib/eps-tracking.mjs`, `eps-review.mjs`, pruebas en `backend/tests/eps-tracking.test.mjs`, y laboratorio `mapa/design-lab/eps-dashboard*`. El dashboard usa logo, foto y CSS previos. Renderiza por datos, sin escribir ni realizar llamadas API. `eps-dashboard-demo.mjs` importa motores únicamente para fixture local; no incluir en build público o autenticado. Integración real: enviar proyección autorizada al renderer, sin exponer eventos privados ni importar cálculo backend.
+
+### Contratos adicionales
+
+- Calendario: fecha local argentina y corte de días completos, día 0 antes del inicio. Plan v2 conserva categorías/días, añade `mode` normal/deload/rest/adapted/paused, `goalRef`, `approvalRef` para ajustes. Modificar solo futuro: mover oportunidad a fecha libre o sustituir por acción segura. No borrar oportunidades ni reducir denominador; no acreditar automáticamente. Si la frecuencia baja por enfermedad/lesión, las oportunidades retiradas representan un check-in de pausa o alternativa autorizada, no una sesión física. La disciplina registra descanso también. Si participante no puede ni realizar check-in, revisión humana individual; no exigir actividad ni notificación intrusiva. No guardar diagnósticos en EPS.
+- `TrackingDashboard`: snapshot, today{day,missions[],restDay}, calendar[90], weeks[13], discipline{streak,longest}, nextEvaluation. Cada misión muestra estado validado, pendiente, no validado, faltante, por hacer o futuro. El día en curso se puede mostrar y registrar por la infraestructura funcional; EPS consolidado usa días completos. Las series de entrenamiento aprobadas y las comparaciones de unidades/variantes/RIR idénticos no otorgan puntos extra. Deload excluido de PR. No enviar objetivos clínicos ni peso a ranking.
+- `WorkoutRecord`: eventId, day, mode, status, sets[{exerciseId,variantId,unit,load,reps,rir,kind}]. Registro canónico de sesiones revisadas, una verificada por día; rechazar duplicados y fechas futuras. `SportHistory`: sessions, personalRecords, verifiedSessions, series de carga/repeticiones comparables. `CheckpointTrends`: metricId, unit, values, change; sin convertir cambio en puntos ni comparar participantes. `ActivityHistory`: reconciliación por día ya efectuada por infraestructura, target aprobado, unidad steps/minutes/checkin, status; reporta total y promedio de pasos verificados, días con meta, sin sumar unidades distintas.
+- `EPSReviewEvent`: scope completo (editionId/cohortId/uid), eventId, type submit/review, slot, actorRole, actorRef, reason, evidenceRef, status, credit, revision, expectedRevision. Reducir en orden de commit transaccional. `submit` siempre pendiente/0, revisión independiente requerida; revocar con nueva revisión. La aserción de rol debe proceder de autorización real, jamás del request del participante. La función pura no valida firmas ni determina verdad de evidencia. El Work funcional debe controlar idempotencia persistida, revisiones concurrentes, unicidad y conciliación de evidencia; registrar auditoría y apelaciones. `pointHistory` atribuye saldo vigente por día con diferencias acumuladas de redondeo; no es auditoría histórica de cambios de saldo. La bitácora append-only conserva cambios originales.
+- `ProvisionalRanking`: revalidación de consentimiento, cuenta e inscripción, scope y mismo día de corte, empate compartido, sin UID ni referencias privadas. `AwardsCandidates`: día 90, revisión final y sin controversias, criterio Finisher; candidatos CHAMPION/ELITE/TOP_5, especiales TRANSFORMATION basada en rúbrica funcional, DISCIPLINE y RESILIENCE por nominación revisada. Empates necesitan resolución de presupuesto/aprobación humana sin desempate arbitrario. Finisher individual no exige consentimiento de ranking (badge privado); lista competitiva requiere consentimiento. `draftAwardsConfig` nunca publica. Official permanece bloqueado hasta validación de integración y aprobación expresa de edición; no exponer finalReview o flags de revisión como escrituras cliente.
+
+### Evidencia y limitaciones
+
+Ejecutar `node --test backend/tests/eps-tracking.test.mjs mapa/design-lab/eps-dashboard.test.mjs`. Browser test preparado `node --test mapa/design-lab/eps-dashboard.browser.test.mjs`, requiere Playwright y Chromium disponible (`CHROMIUM_PATH`). Primer intento falló al iniciar navegador: enlace del sistema apunta a binario inexistente; no representa fallo visual ni prueba superada. Pendiente QA a 320/360/390/768/1280, accesibilidad real y regresión con datos autorizados. No se repitieron las 12 pruebas de fase 1 no modificadas.
