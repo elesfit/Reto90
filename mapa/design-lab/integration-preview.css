@@ -17,3 +17,9 @@ html[data-ef-visual="v2"][data-ef-preview="admin"] :is(.topline,.item-head){flex
 html[data-ef-visual="v2"][data-ef-preview="admin"] .status{overflow-wrap:anywhere}
 @media(max-width:520px){html[data-ef-visual="v2"][data-ef-preview="admin"] .wrap{width:calc(100% - 24px)}}
 @media(prefers-reduced-motion:reduce){html[data-ef-visual="v2"] body.authorized :is(.prog-top i,.bar i){animation:none;transition:none}html[data-ef-visual="v2"] body.authorized .node.cur::before{animation:none;transition:none}}
+
+/* Additional existing components; appearance only. */
+html[data-ef-visual="v2"] body.authorized :is(.home-status,.home-metrics,.home-feature-grid,.home-shortcuts,.rank-meta,.rank-list,.download-card,.anatomy-note){overflow-wrap:anywhere}
+html[data-ef-visual="v2"] body.authorized :is(.download-card,.plate-photo-card,.rank-podium,.rank-list){border-radius:16px}
+html[data-ef-visual="v2"] body.authorized :is(.module-nav,.home-shortcuts) button:focus-visible{outline-offset:2px}
+html[data-ef-visual="v2"][data-ef-preview="admin"] :is(input,select){font-size:16px}
