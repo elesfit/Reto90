@@ -70,7 +70,13 @@ export async function buildStaging({ env = process.env, rootDir = defaultRoot, o
   const temp=await mkdtemp(path.join(root,".dist-staging-build-"));
   let installed=false,backup=null;
   try{
-  await cp(path.join(root, "mapa"), path.join(temp, "mapa"), { recursive: true });
+  // The EPS design lab is development-only. Keep it out of every generated
+  // staging artifact, including builds invoked outside the Pages workflow.
+  const designLab = path.join(root, "mapa", "design-lab");
+  await cp(path.join(root, "mapa"), path.join(temp, "mapa"), {
+    recursive: true,
+    filter: (source) => source !== designLab,
+  });
   await cp(path.join(root, "assets"), path.join(temp, "assets"), { recursive: true });
   if(calendar){const file=path.join(temp,"mapa","legacy-app.js"),adminFile=path.join(temp,"mapa","admin","admin.js");const patched=patchStagingCalendar({map:await readFile(file,"utf8"),admin:await readFile(adminFile,"utf8")},calendar);await writeFile(file,patched.map,{encoding:"utf8",flag:"w"});await writeFile(adminFile,patched.admin,{encoding:"utf8",flag:"w"});}
   const workerPath = path.join(temp, "mapa", "sw.js");
