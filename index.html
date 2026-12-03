@@ -664,6 +664,32 @@ html[data-theme="light"] .nav:not(.solid){--fg:#fff;--soft:rgba(255,255,255,.8);
 .hed-cta{gap:16px}
 .hed-facts{gap:10px 22px;margin-top:30px}
 }
+
+/* ===== Piezas editoriales comunes ===== */
+.ed-kick{display:block;font:500 12px/1 Poppins,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--g);margin-bottom:18px}
+.ed-h2{font:700 clamp(44px,8vw,96px)/.95 Oswald,Impact,sans-serif;text-transform:uppercase;letter-spacing:-.01em;margin:0;text-align:left}
+.ed-h2 em{display:block;font-style:normal;color:var(--r)}
+.ed-n{font:600 22px/1 Oswald,sans-serif;color:var(--r)}
+.ed-say{font:600 clamp(28px,4.4vw,52px)/1.02 Oswald,sans-serif;text-transform:uppercase;margin:0}
+.ed-say em{font-style:normal;color:var(--r)}
+html[data-theme="light"] .ed-h2 em,html[data-theme="light"] .ed-say em,html[data-theme="light"] .ed-n{color:#C9363E}
+/* Tu punto de partida */
+.pdp{text-align:left}
+.pdp-w{display:block}
+.pdp-list{list-style:none;margin:56px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 56px}
+.pdp-list li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;padding:28px 0;border-top:1px solid var(--ln)}
+.pdp-list h3{font:600 24px/1.1 Oswald,sans-serif;text-transform:uppercase;margin:0 0 8px}
+.pdp-list p{margin:0;color:var(--soft);font-size:15px;line-height:1.6;max-width:34em}
+.pdp .ed-say{margin-top:56px;padding-top:40px;border-top:1px solid var(--ln)}
+.pdp-sub{margin:18px 0 0;max-width:40em;color:var(--soft);font-size:16px;line-height:1.6}
+.pdp-sub span{display:block;margin-top:14px;font-size:13px;color:var(--g)}
+@media(max-width:700px){
+.pdp-list{grid-template-columns:1fr;margin-top:36px}
+.pdp-list li{grid-template-columns:36px minmax(0,1fr);gap:12px;padding:22px 0}
+.pdp-list h3{font-size:21px}
+.pdp .ed-say{margin-top:36px;padding-top:30px}
+}
+html[data-theme="light"] .nav.solid{background:rgba(255,255,255,.88);--fg:#000;--soft:rgba(0,0,0,.72);--inv:0,0,0}
 </style>
 <script>try{var t=localStorage.getItem("elesfit-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
@@ -708,18 +734,21 @@ html[data-theme="light"] .nav:not(.solid){--fg:#fff;--soft:rgba(255,255,255,.8);
   </div>
 </section>
 
-<section class="sec idf">
-  <div class="ghost-word" aria-hidden="true">VOS</div>
-  <div class="wrap">
-    <div class="rv"><span class="eyebrow">Esto es para vos si...</span><h2>Tu punto de <em>partida.</em></h2></div>
-    <div class="circles sw">
-      <div class="ci rv"><div class="ring r3d"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 5 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-6 0 3 2 4 2 4 2-3 2-6 1-9Z"/></svg></div><h3>Empezaste mil veces</h3><p>Arrancás con todo, a las pocas semanas lo dejás y en un par de meses volvés a empezar de cero.</p></div>
-      <div class="ci rv"><div class="ring r3d"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l5-5 4 3 5-7M16 6h5v5"/></svg></div><h3>Entrenás y no ves cambios</h3><p>Vas al gimnasio, hacés lo que podés, pero tu cuerpo y tu fuerza siguen casi igual.</p></div>
-      <div class="ci rv"><div class="ring r3d"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></div><h3>No sabés por dónde empezar</h3><p>Nunca entrenaste o hace mucho que no lo hacés, y necesitás que alguien te guíe paso a paso.</p></div>
-      <div class="ci rv"><div class="ring r3d"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v11H3Z M9 21v-7h6v7"/></svg></div><h3>Querés entrenar en casa</h3><p>No tenés gimnasio o preferís tu casa. Cada ejercicio tiene una versión para hacerla con poco equipamiento.</p></div>
+<section class="sec pdp" id="para-vos">
+  <div class="wrap pdp-w">
+    <div class="rv">
+      <span class="ed-kick">Esto es para vos si...</span>
+      <h2 class="ed-h2">Tu punto <em>de partida.</em></h2>
     </div>
+    <ol class="pdp-list">
+        <li class="rv"><span class="ed-n">01</span><div><h3>Empezaste mil veces</h3><p>Arrancás con todo, a las pocas semanas lo dejás y en un par de meses volvés a empezar de cero.</p></div></li>
+        <li class="rv"><span class="ed-n">02</span><div><h3>Entrenás y no ves cambios</h3><p>Vas al gimnasio, hacés lo que podés, pero tu cuerpo y tu fuerza siguen casi igual.</p></div></li>
+        <li class="rv"><span class="ed-n">03</span><div><h3>No sabés por dónde empezar</h3><p>Nunca entrenaste o hace mucho que no lo hacés, y necesitás que alguien te guíe paso a paso.</p></div></li>
+        <li class="rv"><span class="ed-n">04</span><div><h3>Querés entrenar en casa</h3><p>No tenés gimnasio o preferís tu casa. Cada ejercicio tiene una versión para hacerla con poco equipamiento.</p></div></li>
+    </ol>
+    <p class="ed-say rv">No te faltan ganas. <em>Te falta un plan.</em></p>
+    <p class="pdp-sub rv">Durante 3 meses vas a tener todo resuelto: qué entrenar, cómo progresar, qué comer y un grupo que te empuja a no aflojar.<span>Leandro Espinosa · Instructor de musculación y personal trainer · +5 años · +50 alumnos</span></p>
   </div>
-  <div class="wrap"><p class="idq rv">No te faltan ganas. <em>Te falta un plan.</em> Durante 3 meses vas a tener todo resuelto: qué entrenar, cómo progresar, qué comer y un grupo que te empuja a no aflojar. <span>— Leandro Espinosa, instructor de musculación y personal trainer (+5 años, +50 alumnos)</span></p></div>
 </section>
 
 
