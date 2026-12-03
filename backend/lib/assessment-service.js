@@ -1,6 +1,7 @@
 import { authorizeWeeklyProgress } from "./account-service.js";
 import { COHORT_STARTS } from "./platform-policy.js";
 import { getPrivateDocument,commitPrivateWrites,firestoreFields } from "./firestore-rest.js";
+import {epsSourceInvalidationWrite} from "./eps-source-invalidation.js";
 
 const defaults={authorize:authorizeWeeklyProgress,getPrivateDocument,commitPrivateWrites,firestoreFields};
 const milestones=Object.freeze({1:1,30:29,60:57,90:85}); // existing map weeks 1, 5, 9, 13
@@ -42,6 +43,7 @@ export async function saveAssessment(env,token,day,input,{dependencies=defaults}
   const recheck=await dependencies.authorize(env,token,{write:true});if(!recheck.ok||recheck.uid!==access.uid||recheck.groupId!==access.groupId||!available(recheck,day))return {ok:false,status:403};
   if(prior.data&&JSON.stringify(prior.data)===JSON.stringify(data))return {ok:true,...prior};
   const fields=dependencies.firestoreFields({schemaVersion:1,day,groupId:access.groupId,shareConsent:true,payload:JSON.stringify(data),updatedAt:new Date(recheck.now)});
-  const result=await dependencies.commitPrivateWrites(env,[previous?{mode:"update",path,updateTime:prior.revision,fields}:{mode:"create",path,fields}]);if(!result.committed)return {ok:false,status:409};
+  const invalidate=await epsSourceInvalidationWrite(env,recheck,"assessment",{dependencies});
+  const result=await dependencies.commitPrivateWrites(env,[previous?{mode:"update",path,updateTime:prior.revision,fields}:{mode:"create",path,fields},...invalidate]);if(!result.committed)return {ok:false,status:409};
   const saved=view(await dependencies.getPrivateDocument(env,path),access,day);if(JSON.stringify(saved.data)!==JSON.stringify(data))return {ok:false,status:409};return {ok:true,...saved};
 }

@@ -1,6 +1,7 @@
 import { authorizeWeeklyProgress } from "./account-service.js";
 import { getPrivateDocument, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 import { COHORT_STARTS } from "./platform-policy.js";
+import {epsSourceInvalidationWrite} from "./eps-source-invalidation.js";
 import { normalizeTrainingWeek, weeklyProgressId, parseTrainingKey } from "../../mapa/data/weekly-progress-sync.js";
 
 const defaults={authorize:authorizeWeeklyProgress,getPrivateDocument,commitPrivateWrites,firestoreFields};
@@ -51,7 +52,8 @@ export async function writeWeeklyProgress(env,token,week,input,{dependencies=def
   const recheck=await dependencies.authorize(env,token,{write:true});
   if(!recheck.ok||recheck.uid!==access.uid||recheck.groupId!==access.groupId||!allowedWeek(recheck,week)||!checkFutureActivity(data,week,recheck))return {ok:false,status:403};
   const fields=dependencies.firestoreFields({schemaVersion:1,groupId:access.groupId,payload:JSON.stringify(data),updatedAt:new Date(recheck.now)});
-  const result=await dependencies.commitPrivateWrites(env,[previous?{mode:"update",path,updateTime:prior.revision,fields}:{mode:"create",path,fields}]);
+  const invalidate=await epsSourceInvalidationWrite(env,recheck,"weekly-progress",{dependencies});
+  const result=await dependencies.commitPrivateWrites(env,[previous?{mode:"update",path,updateTime:prior.revision,fields}:{mode:"create",path,fields},...invalidate]);
   if(!result.committed)return {ok:false,status:409};
   const saved=publicWeek(await dependencies.getPrivateDocument(env,path),access.groupId,week);
   if(!saved.data||JSON.stringify(saved.data)!==JSON.stringify(data))return {ok:false,status:409};
