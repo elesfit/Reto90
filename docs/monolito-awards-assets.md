@@ -23,6 +23,16 @@ Paleta: #000000, #0B0B0C, #E6454D, #D4AF37, #F2F0EA. Dirección: Oswald Bold, Al
 
 ## Integración
 
-Mapeo visual directo propuesto de reconocimientos existentes: `CHAMPION → champion`, `ELITE → elite`, `TOP_5 → top-05`, `TRANSFORMATION → transformation`, `DISCIPLINE → discipline`, `RESILIENCE → resilience`, `FINISHER → finisher`. `FINISHER_CANDIDATE` no equivale a FINISHER confirmado. No equiparar automáticamente los hitos EPS (`STARTER`, `CONSISTENCY_7`, `CONSISTENCY_30`, `EPS_*`) con días o fases de calendario; requieren contrato W2/W3. Compañero/a requiere criterio y autorización antes de emitirlo. No se conecta ninguna interfaz en esta entrega.
+Mapeo visual de reconocimientos existentes: `CHAMPION → champion`, `ELITE → elite`, `TOP_5 → top-05`, `TRANSFORMATION → transformation`, `DISCIPLINE → discipline`, `RESILIENCE → resilience`, `FINISHER → finisher`. `FINISHER_CANDIDATE` no equivale a FINISHER confirmado. No equiparar automáticamente los hitos EPS (`STARTER`, `CONSISTENCY_7`, `CONSISTENCY_30`, `EPS_*`) con días o fases de calendario; requieren contrato W2/W3. Compañerismo (ID visual `companion`) requiere criterio y autorización antes de emitirlo. El identificador público `2027 / E01` es presentación, no reemplaza claves de cohorte ni edición del backend.
+
+## Actualización de colección E01
+
+El catálogo conserva los 15 IDs y 90 PNG originales. `editionDisplay` distingue el identificador público; el campo `edition` previo sigue intacto. Se actualiza la etiqueta a **Compañerismo**. `mapa/design-lab/monolito-gallery.html` muestra los dos estados como muestras (sin datos de participantes); el salón de la fama del laboratorio utiliza iconos solo para reconocimientos incluidos en su proyección publicada. El laboratorio sigue excluido del build staging. No se generan premios ni certificados ni se conectan datos nuevos.
+
+El paquete maestro aprobado `ELESFIT_AWARDS_MASTER_2027_E01.zip` (160 archivos) contiene mockups GALLERY, ATHLETE EDITION, SIGNATURE, WINNER BOARD, 18 piezas para redes, tablero y fichas de cotización, además de recursos app. Por ser referencias de trabajo con datos de ejemplo, no se copian al repositorio público ni a builds. Artes técnicas requieren vector original, fuentes, pruebas de impresión, datos oficiales y QR válido. Entregar el paquete a proveedores por canal privado.
+
+Pendiente W2/W3: mapear fuentes canónicas para los hitos de progreso, definir Compañerismo y autorización, conectar la UI real en rama coordinada y probar en staging/dispositivos con datos ficticios. No se modifica ranking, puntos o reglas de elegibilidad.
+
+Verificación local 03/12: 122 pruebas de frontend/laboratorio no navegador aprobadas; incluye dimensiones RGBA, mapeo de reconocimientos y ausencia de imágenes para resultados no publicados. Prueba browser ampliada para 320–1280 px y temas claro/oscuro, pendiente de ejecución: el binario Chromium del entorno no está disponible. No se eleva el porcentaje de lanzamiento ni se acredita integración real de EPS.
 
 Incorporar en una rama independiente, revisar compatibilidad con PWA, Android e iOS y probar los dos temas con usuarios ficticios. No publicar ni habilitar premios oficiales sin aprobación. Este paquete no cambia la puntuación EPS, pagos, inscripciones o datos privados.

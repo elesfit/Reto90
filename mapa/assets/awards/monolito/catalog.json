@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "collection": "monolito-relieve",
   "edition": "2027-02",
+  "editionDisplay": "2027 / E01",
   "locale": "es-AR",
   "sizes": [1024, 256, 64],
   "states": ["earned", "locked"],
@@ -21,6 +22,6 @@
     {"id":"transformation","label":"Transformation","family":"recognition","finish":"black-red"},
     {"id":"discipline","label":"Discipline","family":"recognition","finish":"black-red"},
     {"id":"resilience","label":"Resilience","family":"recognition","finish":"black-red"},
-    {"id":"companion","label":"Compañero/a","family":"recognition","finish":"white-red"}
+    {"id":"companion","label":"Compañerismo","family":"recognition","finish":"white-red"}
   ]
 }
