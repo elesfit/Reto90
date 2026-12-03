@@ -62,10 +62,13 @@ Antes de cerrar, se revisa todo el grupo con el mismo criterio. Si hay una duda 
 
 ---
 
-## Para resolver antes de usar este texto (Leandro)
+## Decisiones de Leandro (3/12/2026)
 
-1. **La landing publicada contradice el EPS.** Hoy la página dice que el ranking es 40 % cambio en fotos y medidas, 30 % fuerza y 30 % cumplimiento, que el campeón es "el mayor cambio del grupo" y que hay que subir captura de pasos semanal. El EPS candidato prohíbe puntuar fotos, peso o aspecto. Hay que elegir un sistema y alinear la landing, la app y este reglamento. Mientras no se decida, lo publicado es una promesa vigente a los inscriptos.
-2. **Premios:** la landing promete remera + placa para el campeón, placa para 2.º–5.º y certificado para todos. El reglamento de Awards dice que el catálogo, cantidades y presupuesto necesitan tu aprobación explícita antes de anunciarse. Confirmar qué se entrega, cuántos y quién lo paga.
-3. **Garantía:** la landing la ata a "no mejorás en pruebas de fuerza ni en medidas". Si el EPS no usa medidas para puntuar, definir con qué criterio se evalúa la garantía.
-4. **Plazo de revisión y reclamos del cierre** (dato que falta arriba).
-5. **Empates y presupuesto:** cómo se reparten premios físicos si hay puesto compartido.
+- **Rige el EPS de Codex.** La landing se alinea (rama `claude/landing-ranking-eps-dec03`, sin publicar).
+
+## Todavía por resolver
+
+1. **Premios físicos:** la landing sigue prometiendo remera y placas. El reglamento de Awards exige tu aprobación explícita de catálogo, cantidades y presupuesto antes de anunciarlos.
+2. **Garantía:** propuse ligarla a las metas personales acordadas al empezar, en vez de "medidas". Confirmar.
+3. **Plazo de revisión y reclamos del cierre.**
+4. **Empates y presupuesto** de premios compartidos.
