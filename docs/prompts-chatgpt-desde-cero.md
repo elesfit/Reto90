@@ -16,7 +16,7 @@
 
 ## Cómo tiene que ser el sistema (resumen para vos)
 
-Es lo que le explica el Prompt 0 a ChatGPT. Si algo no te convence, cambialo acá antes de pegarlo.
+Es lo mismo que el Prompt 0 le explica a ChatGPT. Si algo no te convence, decime y lo cambio en el prompt.
 
 **Marca.** Todo es ELESFIT: negro como base, el rojo del logo como color de marca y un solo metal (dorado) para el mérito. ChatGPT puede inventar formas, materiales e íconos, pero no cambia la marca.
 
