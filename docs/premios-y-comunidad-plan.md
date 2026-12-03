@@ -15,18 +15,27 @@ Que nadie sienta que "participó para nada" y que el mérito siga siendo real. P
 | 1. Camino | Todos los que participan | Insignia digital al terminar cada fase (F1, F2) y por cada control (días 1, 30, 60, 90). Mensaje personal de cierre de cada fase. | Casi cero |
 | 2. Finisher | Quien llega al día 90 con ≥ 80 % de sesiones y los 4 controles | Certificado con su nombre + **informe personal "Tu reto en números"** (sesiones, constancia, avances en sus metas) + insignia FINISHER + precio especial para pasar a la asesoría (ya está en el FAQ) | Bajo: es digital, el descuento solo es margen |
 | 3. Mérito | Según ranking y categorías | CHAMPION (1.º), ELITE (2.º–3.º), TOP 5 (4.º–5.º) + tres especiales: TRANSFORMATION, DISCIPLINE, RESILIENCE | Medio |
-| 4. Awards físicos | Solo capa 3 | Objeto físico simple (ver abajo). **[DECIDE LEANDRO: si se hace]** | Lo único con costo real |
+| 4. Awards físicos | Capa 3 (y Finisher, si se hace la medalla) | Trofeo, placas, remeras y medalla (ver abajo). **Aprobado.** | Lo único con costo real |
 
 Los tres reconocimientos especiales son lo que más sirve para que la gente se sienta conforme: premian cosas distintas del puntaje (constancia, meta personal, adaptarse con seguridad), así que una persona que no es "la de arriba del ranking" también puede ganar.
 
-### Propuesta para los Awards físicos (si decidís hacerlos)
-- **Pocos y bien hechos**, con nombre y puesto grabado. Una placa personalizada vale más que un objeto genérico.
-- CHAMPION: placa + remera ELESFIT. ELITE y TOP 5: placa. Los tres especiales: remera ELESFIT (o placa chica).
-- **Unidades:** base de 5 placas (campeón, 2 Elite, 2 Top 5) y 4 remeras (campeón + 3 especiales), más un colchón del 30 % para empates (el reglamento dice que un empate comparte puesto y no se reduce el mérito por falta de presupuesto): reservar **7 placas y 6 remeras**. Muestra visual con calculadora: https://claude.ai/artifact/CMbjRY3b3SoJZFQCeakPzY
-- **Presupuesto:** con el cupo completo, la inscripción da hasta **$3.630.000** (30 × $30.000 + 70 × $39.000). Regla simple: **no más del 8 al 10 % de lo recaudado** para premios físicos, o sea unos **$290.000–$360.000**. Pedí presupuesto de placas y remeras antes de confirmar; no tengo precios reales.
-- Si no hay presupuesto, **no se cancela nada de lo digital**. Se anuncia solo lo que está garantizado.
-- **No usar sorteos** entre participantes: en Argentina están regulados y pueden requerir autorización. Mejor premiar por mérito. **[Validar con tu asesor legal.]**
-- **Suplementos:** el reglamento prohíbe condicionar un premio a consumirlos. Si hay un suplemento, que sea voluntario y con alternativa equivalente.
+### Awards físicos — APROBADOS por Leandro (3/12/2026)
+Leandro decidió hacerlos y autorizó todas las ideas. Falta definir presupuesto final y proveedor.
+
+| Ítem | Para quién | Unidades (base + 30 % de reserva por empates) |
+| --- | --- | --- |
+| **Trofeo CHAMPION** (el de la landing, con placa grabable) | 1.º puesto | 1 + 1 = **2** |
+| **Placa de cristal** ELITE / TOP 5 (la de la landing) | 2.º–5.º puesto | 4 + 2 = **6** |
+| **Remera ELESFIT** con el título del premio en la espalda | CHAMPION y los 3 especiales | 4 + 2 = **6** |
+| **Medalla FINISHER** (opcional) | Todos los que completan el reto | según Finishers esperados |
+
+- **La medalla es lo que más pesa en el presupuesto**, porque se multiplica por la cantidad de Finishers. Hay que pedir presupuesto con y sin medallas.
+- **Presupuesto:** con el cupo completo, la inscripción da hasta **$3.630.000** (30 × $30.000 + 70 × $39.000). Regla propuesta: **no más del 10 % de lo recaudado** (unos $363.000). Pedí presupuesto de trofeos, placas, remeras y medallas antes de confirmar; no tengo precios reales.
+- Con precios de ejemplo (en la calculadora del artefacto) el total con medallas supera el tope. Si pasa, la salida es ajustar la medalla (material, tamaño o solo para quien la pida), no quitar lo digital.
+- **Fechas:** el ranking definitivo se confirma a más tardar el 24/5, y recién ahí se graban los nombres. Pedirle al proveedor grabado y entrega en 5 días hábiles o menos, y entregar los premios físicos después de la ceremonia del 30/5 (envío o retiro).
+- **No usar sorteos** entre participantes: están regulados en Argentina. Validar con tu asesor.
+- **Suplementos:** el reglamento prohíbe condicionar un premio a consumirlos. Si hay alguno, que sea voluntario y con alternativa equivalente.
+- **Diseño:** prompts para ChatGPT en `docs/prompts-diseno-premios.md` y muestra visual con calculadora en https://claude.ai/artifact/CMbjRY3b3SoJZFQCeakPzY
 
 ### Para que todos queden conformes
 1. **Reglas claras desde el día 1** (ya está el reglamento en lenguaje claro) y el ranking siempre rotulado "provisional".
@@ -187,12 +196,12 @@ Hoy no tenés a nadie, y se puede resolver pidiendo ayuda de forma acotada.
 - Emisión de insignias, certificado e informe personal desde los datos del EPS.
 
 ## 5. Decisiones
-**Tomadas (3/12):** videollamadas gratuitas con Google Meet de 50 min los domingos 19:00; WhatsApp 100 % gratis (Business app + Calendar + Forms + notificaciones de la app); votación opcional de compañero/a.
+**Tomadas (3/12):** Awards físicos aprobados; videollamadas gratuitas con Google Meet de 50 min los domingos 19:00; WhatsApp 100 % gratis; votación opcional de compañero/a del reto. Leandro autorizó todas las ideas de este documento.
 **Pendientes:**
-1. ¿Se hacen los Awards físicos? Muestra visual y calculadora: https://claude.ai/artifact/CMbjRY3b3SoJZFQCeakPzY
-2. Elegir al segundo admin (o seguir con el plan B).
-3. Confirmar el domingo a las 19:00 (o el plan B del sábado a las 17:00).
-4. Confirmar dónde se sube la repetición (YouTube no listado o Drive).
+1. Presupuesto y proveedor de los Awards (con y sin medallas). Usar el prompt 12 de `docs/prompts-diseno-premios.md`.
+2. **Segundo admin:** queda para después (ver sección 3c).
+3. Elegir los diseños finales con ChatGPT.
+4. Cuando haya presupuesto: actualizar la landing para anunciar los premios físicos, con OK de Leandro.
 
 ## Fuentes consultadas (3/12/2026; verificar antes de contratar)
 - Zoom y Meet: comparativas de [technobezz](https://www.technobezz.com/zoom-vs-google-meet) y [ifeeltech](https://ifeeltech.com/blog/zoom-vs-google-meet-vs-microsoft-teams-small-business); página de límites de [Google](https://support.google.com/a/answer/10037875).
