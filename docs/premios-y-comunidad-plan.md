@@ -22,7 +22,7 @@ Los tres reconocimientos especiales son lo que más sirve para que la gente se s
 ### Propuesta para los Awards físicos (si decidís hacerlos)
 - **Pocos y bien hechos**, con nombre y puesto grabado. Una placa personalizada vale más que un objeto genérico.
 - CHAMPION: placa + remera ELESFIT. ELITE y TOP 5: placa. Los tres especiales: remera ELESFIT (o placa chica).
-- **Unidades:** 1 + 2 + 2 + 3 = 8, más un colchón del 30 % para empates (el reglamento dice que un empate comparte puesto y no se reduce el mérito por falta de presupuesto): reservar **10 a 11 unidades**.
+- **Unidades:** base de 5 placas (campeón, 2 Elite, 2 Top 5) y 4 remeras (campeón + 3 especiales), más un colchón del 30 % para empates (el reglamento dice que un empate comparte puesto y no se reduce el mérito por falta de presupuesto): reservar **7 placas y 6 remeras**. Muestra visual con calculadora: https://claude.ai/artifact/CMbjRY3b3SoJZFQCeakPzY
 - **Presupuesto:** con el cupo completo, la inscripción da hasta **$3.630.000** (30 × $30.000 + 70 × $39.000). Regla simple: **no más del 8 al 10 % de lo recaudado** para premios físicos, o sea unos **$290.000–$360.000**. Pedí presupuesto de placas y remeras antes de confirmar; no tengo precios reales.
 - Si no hay presupuesto, **no se cancela nada de lo digital**. Se anuncia solo lo que está garantizado.
 - **No usar sorteos** entre participantes: en Argentina están regulados y pueden requerir autorización. Mejor premiar por mérito. **[Validar con tu asesor legal.]**
@@ -39,86 +39,146 @@ Los tres reconocimientos especiales son lo que más sirve para que la gente se s
 
 ---
 
-## 2. Videollamadas grupales semanales
+## 2. Videollamadas semanales (versión gratuita) — DECIDIDO
 
-### Qué necesitás
-- Hasta **100 personas + vos**. Ojo: la inscripción llega a 100 cupos y los planes estándar topean en 100 participantes, así que quien no entra a un vivo tiene que poder verlo después. En la práctica no asiste el 100 %, pero conviene tenerlo en cuenta.
-- Sesiones de 60 a 90 minutos, grabación, chat y "levantar la mano".
+### Herramienta: Google Meet gratis
+| | Google Meet gratis | Zoom gratis |
+| --- | --- | --- |
+| Tiempo en grupos | **60 minutos** | 40 minutos |
+| Participantes | 100 | 100 |
+| Grabación | No trae grabación propia (según fuentes de terceros) | Solo en tu computadora |
+| Link fijo | Sí, con un evento recurrente de Google Calendar | Sí |
 
-### Opciones
-| App | Límites que encontré | Ventajas | Contras |
-| --- | --- | --- | --- |
-| **Zoom (plan de pago)** | 100 participantes, hasta 30 h por reunión | Grabación en la nube, salas, chat y preguntas, la gente ya la conoce | Plan de pago; el gratis corta a los 40 min |
-| **Google Meet (Workspace Business Starter)** | 100 participantes, hasta 24 h | Si ya usás Google, es lo más simple; link fijo | Cuenta de pago por usuario; la gratis corta a los 60 min en grupos |
-| Instagram Live | Audiencia grande, sin cupo | Gratis y llega a todos | Solo vos hablás y ellos comentan; no sirve para un encuentro con voces |
-| WhatsApp (videollamada de grupo) | **Máximo 32 personas** | Ya lo tienen instalado | No alcanza para el grupo |
+**Elección: Google Meet gratis.** Es la opción que mejor se adapta a lo gratuito porque 60 minutos alcanzan para una sesión bien armada y no te obliga a cortar a los 40.
 
-**Recomendación:** **Zoom de pago durante los 3 meses del reto** (un mes a la vez si se puede, para no atarte a un año; verificá las condiciones de facturación). Reunión semanal con **link fijo**, grabación en la nube y repetición publicada en el grupo. **Plan B: Google Meet** si ya tenés Workspace y preferís no sumar otra herramienta. Los precios cambian; mirá las páginas oficiales antes de contratar.
+**Cuánto deben durar: 50 minutos.** Meet avisa a los 50 o 55 minutos que la llamada se corta, así que 50 deja margen para despedirse sin que se corte en medio de una frase. Más de eso cansa y la gente no lo mantiene durante 13 semanas.
 
-### Formato sugerido (60 min, día y hora fijos)
+**Cómo resolver lo que falta del plan gratis**
+- **Grabación:** grabá la pantalla vos con OBS Studio (gratis) o con la grabadora de pantalla de tu computadora, y subí el video como "no listado" a YouTube (gratis) o a Drive. Subilo ese mismo día.
+- **Tope de 100 personas:** con 100 cupos más vos, el último puede quedar afuera. Por eso la repetición es obligatoria.
+- **Probá antes** con alguien sin cuenta de Google: confirmá que puede entrar al link, porque el acceso de invitados puede depender de la cuenta.
+- Si más adelante querés grabación nativa o más de 60 minutos, ahí recién tiene sentido un plan de pago. No hace falta para arrancar.
+
+### Formato de 50 minutos
 - 0–5: bienvenida y foco de la semana.
-- 5–30: clase de técnica o tema (ejemplo: cómo progresar en una sentadilla).
-- 30–50: preguntas y respuestas (las preguntas se juntan antes por el grupo; en vivo, por chat).
-- 50–60: reconocimientos de la semana y adelanto de lo que viene.
-- Todo se graba. Subir la repetición el mismo día (**[DECIDE LEANDRO]**: YouTube no listado o Drive; consultá a quién le llega).
-- Cierre del reto: una sesión especial el **lunes 10/5** (resultado provisional) y otra el **24/5** (ranking definitivo y reconocimientos).
+- 5–25: un tema corto de técnica o hábitos.
+- 25–45: preguntas y respuestas (las juntás antes en el grupo).
+- 45–50: reconocimientos de la semana y adelanto.
+
+### Día y hora: domingo 19:00 hs (Argentina)
+Tus opciones son sábados después de las 16 o domingos libres. Recomiendo **domingo a las 19:00** porque:
+- Estás libre todo el día y no te corre el apuro.
+- Es la hora natural para planificar la semana: la sesión sirve para el "foco de la semana" y la gente llega con el plan en la cabeza.
+- Los sábados a la tarde compiten con salidas y planes familiares, y baja la asistencia.
+- Con la repetición del video, quien no pueda no se pierde nada.
+
+**Plan B** si el domingo tiene poca asistencia: sábado a las 17:00.
+
+### Calendario (13 domingos + cierre)
+| Fecha | Sesión |
+| --- | --- |
+| Dom 31/1 | Bienvenida (el reto arranca el lunes 1/2) |
+| Dom 7/2 al dom 25/4 | Una por semana (12 sesiones) |
+| Dom 28/3 | Es **Pascua**: hacerla igual o pasarla al sábado 27/3 a las 17:00 y avisarlo con tiempo |
+| Dom 9/5 | Cierre del reto. El resultado provisional se ve en la app el lunes 10/5. |
+| Dom 30/5 | Ceremonia de reconocimientos, con el ranking definitivo ya confirmado (a más tardar el 24/5) |
+
+Todas las fechas cuadran con los plazos de la landing, porque no necesitás estar un lunes: el aviso de resultados lo da la app.
 
 ---
 
-## 3. Comunidad y mensajes
+## 3. Comunidad y mensajes (todo gratis)
 
-### Estructura en WhatsApp
+### Estructura
 **Una Comunidad de WhatsApp** con:
 - **Avisos** (solo vos publicás): link de la videollamada, foco de la semana, recordatorios.
 - **Charla del reto** (todos escriben): dudas, logros, ánimo.
-- Opcional más adelante: un subgrupo de "Dudas de técnica".
 
-Datos de WhatsApp: una Comunidad admite hasta 2.000 miembros entre todos sus grupos según la ayuda oficial, y los grupos comunes hasta 1.024. Alcanza de sobra para 100 personas.
+Una Comunidad admite hasta 2.000 miembros entre todos sus grupos y los grupos comunes hasta 1.024, así que alcanza de sobra.
 
-**Reglas del grupo** (fijarlas el día 1): respeto, sin consejos médicos entre participantes, sin comentarios sobre el cuerpo de otros, sin fotos de terceros, y un horario tranquilo (sin mensajes tuyos de noche). Además **dos admins**: vos y alguien de confianza que modere.
+**Reglas** (fijarlas el día 1): respeto, sin consejos médicos entre participantes, sin comentarios sobre el cuerpo de otros, sin fotos de terceros, horarios tranquilos.
 
-### Qué automatizar y con qué
-| Nivel | Herramienta | Para qué | Costo |
-| --- | --- | --- | --- |
-| **0** | **WhatsApp Business** (app) | Etiquetas (Fundador / General / Pagó / Sin acceso), **respuestas rápidas** (/pago, /acceso, /garantía), mensaje de bienvenida y de ausencia | Gratis |
-| **1** | **Notificaciones de la app** (Codex) | Misiones diarias, recordatorios de check-in, avisos de la videollamada. Es el lugar correcto para el día a día. | Sin costo por mensaje |
-| **2** | **API de WhatsApp Business** vía un proveedor (Wati, Kommo, Respond.io, Twilio, entre otros) | Mensajes 1 a 1 automáticos: pago confirmado, acceso, recordatorio de la videollamada, resultado del 10/5 | Se paga por mensaje; ver nota |
+### Automatización: solo herramientas gratuitas — DECIDIDO
+| Herramienta (gratis) | Para qué |
+| --- | --- |
+| **WhatsApp Business** (app) | Etiquetas (Fundador / General / Pagó / Sin acceso), **respuestas rápidas** (/pago, /acceso, /garantía), mensaje de bienvenida y de ausencia |
+| **Google Calendar** | Evento recurrente con el link de Meet y recordatorio automático antes de cada sesión |
+| **Google Forms y Sheets** | Consentimiento de WhatsApp, nominaciones de compañero/a y registro de quién recibió qué |
+| **Notificaciones de la app** (Codex) | Misiones, check-ins y avisos del día a día. Sin costo por mensaje. |
 
-Notas importantes:
-- Con la API, Meta cobra **por mensaje** y por categoría; desde el 1/10/2026 las plantillas de utilidad se cobran aunque haya una ventana de atención abierta. Los precios dependen del país: **antes de decidir, mirá la tarifa de Argentina** en la página de precios de Meta.
-- Solo se escribe a quien **dio su consentimiento** para recibir mensajes. Agregar esa casilla al formulario de inscripción.
-- Las automatizaciones de la API son **1 a 1**; los grupos y la Comunidad se manejan a mano o con una herramienta específica (no lo pude verificar). Para 100 personas, manual alcanza.
-- Recomendación: **empezar con el nivel 0 + 1** y sumar el 2 solo si el volumen lo pide. Para 100 personas, el nivel 0 y las notificaciones de la app cubren casi todo. **[DECIDE LEANDRO + Codex]**
+**Lo que no hacer:** la API oficial de WhatsApp cobra por mensaje, así que queda descartada. Tampoco uses bots o extensiones no oficiales para mandar mensajes en masa: WhatsApp puede bloquearte el número, y es tu canal principal.
+**Lo que cuesta tiempo:** la app gratuita no programa mensajes. Para 100 personas se resuelve con plantillas guardadas y 3 publicaciones por semana, a mano.
 
-### Ritmo semanal (propuesta)
+### Ritmo semanal (ajustado a tus domingos)
 | Día | Dónde | Qué |
 | --- | --- | --- |
-| Lunes | Avisos | "Foco de la semana" + misión corta |
-| Miércoles | Charla | Pregunta o mini desafío ("¿qué ejercicio te costó más?") |
-| Jueves | Zoom | Videollamada semanal (día y hora fijos, ajustables) |
-| Viernes | Avisos | Reconocimientos de la semana (nombrar logros reales) |
-| Domingo | App | Recordatorio de check-in o control si toca |
+| Domingo 19:00 | Meet | Videollamada de 50 min |
+| Domingo, al terminar | Avisos | Foco de la semana + misión + link de la repetición |
+| Miércoles | Charla | Pregunta o mini desafío |
+| Viernes | Avisos | Reconocimientos de la semana |
+| Todos los días | App | Misiones y recordatorios |
 
-### Plantillas de mensajes (editables)
-**Pago confirmado (1 a 1)**
+### Plantillas de mensajes
+(Pago confirmado, Bienvenida, Recordatorio de videollamada, Sin registros, Fin de fase y Resultado provisional: iguales a la versión anterior de este documento.)
+
+**Pago confirmado (manual, con respuesta rápida /pago)**
 > Hola {nombre}! Tu pago del Reto ELESFIT 90 está confirmado. En las próximas 24 horas recibís tu acceso a la app y el link a la comunidad. Cualquier duda, respondé acá.
 
-**Bienvenida a la Comunidad**
-> Bienvenido/a al Reto ELESFIT 90! Acá vamos a compartir avisos, logros y dudas. Reglas: respeto, nada de comentarios sobre el cuerpo de otros ni consejos médicos. El primer encuentro por videollamada es el {día} a las {hora}: {link}.
+**Recordatorio de videollamada (Avisos, sábado a la noche y domingo a las 17:00)**
+> Hoy a las 19:00 hacemos la videollamada del reto: {link}. Dura 50 minutos. Si no podés, queda grabada y la subo acá.
 
-**Recordatorio de videollamada (24 h antes y 1 h antes)**
-> Hoy a las {hora} hacemos la videollamada del reto: {link}. Si no podés, queda grabada y la subimos acá.
-
-**Alguien dejó de registrar (sin culpa, 3 o más días)**
+**Sin registros (sin culpa, 3 o más días)**
 > Hola {nombre}, ¿cómo venís? Si tuviste una semana difícil o una lesión, avisame y adaptamos tu plan; cuenta como cumplimiento.
 
 **Fin de fase**
 > Terminaste la Fase {n}! Tu constancia fue {dato real}. Esta semana empieza la Fase {n+1}: {foco}.
 
-**Resultado provisional (10/5)**
-> Ya está tu resultado provisional final en la app. Tenés hasta el 15 de mayo para reclamar o aclarar cualquier dato. Te respondo en 5 días hábiles como máximo.
+---
+
+## 3b. Votación entre compañeros: "Compañero/a del reto"
+
+**Qué es:** un reconocimiento digital que elige el grupo. No suma puntos, no cambia el ranking ni los Awards físicos. Premia al que ayudó, motivó y acompañó.
+
+**Cómo funciona**
+1. **Cuándo:** se abre el domingo 18/4 en la videollamada y cierra el domingo 25/4 (semana 12 del reto).
+2. **Quién vota:** todos los participantes activos, una nominación por persona.
+3. **Cómo:** formulario de Google Forms (gratis) con dos campos: a quién nominás y **por qué** (una o dos frases sobre su actitud o ayuda, nunca sobre su cuerpo).
+4. **Reglas:** no podés nominarte a vos mismo. Cada nominación necesita un motivo. Leandro ve quién nominó a quién, pero el grupo no.
+5. **Quién gana:** Leandro revisa las nominaciones y cuenta cuántas recibió cada persona. Gana quien tiene más nominaciones con motivos válidos. Si hay empate, comparten el reconocimiento.
+6. **Anuncio:** en la ceremonia, leyendo algunos motivos (con permiso de quienes los escribieron).
+7. **Premio:** insignia digital y mención. Si querés darle algo físico, que sea simbólico y aparte del presupuesto de Awards.
+
+**Cómo evitar trampas y malos ratos**
+- Cada persona puede **pedir no ser nominada** (casilla en el formulario inicial).
+- Leandro descarta nominaciones sin motivo o con comentarios sobre el aspecto físico.
+- No se publica el recuento de votos, solo el nombre del ganador. Así nadie queda "último".
+- Por ser opcional y sin efecto en el ranking, no genera reclamos.
 
 ---
+
+## 3c. Segundo admin / moderador
+
+Hoy no tenés a nadie, y se puede resolver pidiendo ayuda de forma acotada.
+
+**Quién podría ser:** alguien de confianza que entienda el reto. Las mejores opciones, en este orden:
+1. Un/a alumno/a tuyo/a de confianza que ya haya entrenado con vos.
+2. Otro profe o colega con el que ya trabajes.
+3. Un familiar o amigo cercano que sepa moderar. Solo para vigilar, no para dar consejos.
+
+**Qué haría (unos 15 minutos por día):**
+- Mirar la Charla una o dos veces al día y borrar lo que rompa las reglas.
+- Avisarte de lo importante (lesiones, quejas, pagos). No responde por vos sobre salud ni dinero.
+- Cubrir tus ausencias (viajes, enfermedades).
+
+**Ojo:** un admin de WhatsApp puede hacer casi todo (sacar gente, borrar mensajes). Tiene que ser alguien de total confianza. No hay un "admin con menos permisos".
+
+**Qué le podrías ofrecer:** su participación en el reto o en la próxima edición, un descuento en asesoría, o un reconocimiento. Lo decidís vos.
+
+**Si no aparece nadie para el 1/2: Plan B**
+- Dejás la **Charla** con las reglas fijadas y revisás a la mañana y a la noche.
+- Mantenés **Avisos** solo para admins, así nadie puede arruinarlo.
+- Activás "aprobar nuevos miembros" para que solo entren los que pagaron.
+- Pedís ayuda más adelante, si el grupo crece.
 
 ## 4. Para Codex
 - Notificaciones de la app con **horario silencioso** y sin tono culpabilizante (ya lo pide el EPS).
@@ -126,15 +186,16 @@ Notas importantes:
 - Aviso automático de "pago confirmado" y de acceso (si hay pago automático o en el plan B manual).
 - Emisión de insignias, certificado e informe personal desde los datos del EPS.
 
-## 5. Decisiones que quedan para Leandro
-1. ¿Se hacen los Awards físicos? ¿Con qué presupuesto (propuesta: 8–10 % de lo recaudado)?
-2. Zoom o Meet (recomiendo Zoom de pago durante el reto).
-3. Día y hora fijos de la videollamada.
-4. ¿Reconocimiento entre compañeros (votación)?
-5. Quién será el segundo admin / moderador de la comunidad.
-6. Si se contrata la API de WhatsApp o se arranca solo con la app de Business.
+## 5. Decisiones
+**Tomadas (3/12):** videollamadas gratuitas con Google Meet de 50 min los domingos 19:00; WhatsApp 100 % gratis (Business app + Calendar + Forms + notificaciones de la app); votación opcional de compañero/a.
+**Pendientes:**
+1. ¿Se hacen los Awards físicos? Muestra visual y calculadora: https://claude.ai/artifact/CMbjRY3b3SoJZFQCeakPzY
+2. Elegir al segundo admin (o seguir con el plan B).
+3. Confirmar el domingo a las 19:00 (o el plan B del sábado a las 17:00).
+4. Confirmar dónde se sube la repetición (YouTube no listado o Drive).
 
 ## Fuentes consultadas (3/12/2026; verificar antes de contratar)
 - Zoom y Meet: comparativas de [technobezz](https://www.technobezz.com/zoom-vs-google-meet) y [ifeeltech](https://ifeeltech.com/blog/zoom-vs-google-meet-vs-microsoft-teams-small-business); página de límites de [Google](https://support.google.com/a/answer/10037875).
 - WhatsApp Business Platform: [precios oficiales de Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing).
 - Comunidades: [ayuda de WhatsApp](https://faq.whatsapp.com/438859978317289/?cms_platform=web).
+- Meet gratis (60 minutos, 100 participantes): [Google Meet](https://www.google.ch/meet/) y [tl;dv](https://tldv.io/blog/google-meet-time-limit/); la falta de grabación propia en el plan gratis viene de fuentes de terceros, **verificala en tu cuenta**.
