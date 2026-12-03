@@ -180,7 +180,8 @@ $("#payment-readiness-check").addEventListener("click", async () => {
     const r=await admin.getSandboxPaymentReadiness();
     if(auth.currentUser?.uid!==uid||$("#dashboard").hidden)return;
     const label=v=>v===true?"Confirmado":"Pendiente";
-    result.textContent=`Vendedor: ${label(r.sellerMatches)}. Cuenta de prueba: ${label(r.testAccount)}. Aplicación: ${label(r.applicationVerified)}. Firma webhook: ${label(r.webhookConfigured)}.`;
+    const diagnostics={"configuration":"Falta configuración de staging.","credential-rejected":"Mercado Pago rechazó la credencial (401).","provider-forbidden":"Mercado Pago no autorizó la consulta (403).","provider-rate-limit":"Límite temporal de consultas; reintentar más tarde.","provider-unavailable":"No se pudo consultar Mercado Pago.","unexpected-response":"Respuesta del proveedor no reconocida.","seller-mismatch":"La credencial no coincide con el vendedor configurado.","test-account-unconfirmed":"El proveedor no confirmó que sea una cuenta de prueba.","seller-confirmed":"Vendedor de prueba confirmado."};
+    result.textContent=`Vendedor: ${label(r.sellerMatches)}. Cuenta de prueba: ${label(r.testAccount)}. Aplicación: ${label(r.applicationVerified)}. Firma webhook: ${label(r.webhookConfigured)}.${Object.hasOwn(diagnostics,r.diagnostic)?" "+diagnostics[r.diagnostic]:""}`;
   } catch(error) { if(auth.currentUser?.uid===uid&&!$("#dashboard").hidden)result.textContent=error.message; }
   finally { button.disabled=false; }
 });
