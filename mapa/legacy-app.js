@@ -1,6 +1,7 @@
 import { createRankingProgressSnapshot } from "./ranking-progress.js";
 import { projectTrainingWeek, planWeeklyReconciliation, restoreTrainingWeek, normalizeTrainingWeek,recordDailySteps,challengeDayIndex,captureSessionModality,hasSessionRecord } from "./data/weekly-progress-sync.js";
 import { PROFILE_GOALS } from "./prelaunch.js";
+import { createDevicePlatform } from "./device-platform.js";
 
 /**
  * Aplicación heredada encapsulada: solo se evalúa mediante import dinámico
@@ -386,7 +387,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   $("#go-week").onclick = () => go("semana");
   
   let pedometer=null, stepLast=0, stepCount=0, stepIndex=0, stepAbove=false, stepWakeLock=null, nativePoll=null;
-  const nativeStepCounter = () => window.Capacitor?.Plugins?.StepCounter || null;
+  const nativeStepCounter = () => createDevicePlatform(window).steps.nativeCounter;
   function todayIndexForWeek(n){return challengeDayIndex(serverNow(),startDate().getTime(),n);}
   const stepDate=()=>new Date(serverNow()-3*3600000).toISOString().slice(0,10);
   async function attachNativeReader(i,required=false){
@@ -437,8 +438,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       }catch(error){toast(error?.message||"No se pudo iniciar el contador nativo.");}
       return;
     }
-    if(!window.DeviceMotionEvent){toast("Este navegador no ofrece sensor de movimiento");return;}
-    try{if(typeof DeviceMotionEvent.requestPermission==="function"){const p=await DeviceMotionEvent.requestPermission();if(p!=="granted"){toast("Necesitás permitir el sensor de movimiento");return;}}}catch(e){toast("No se pudo activar el sensor");return;}
+    const permission=await createDevicePlatform(window).steps.requestMotion();
+    if(permission==="unavailable"||permission==="denied"){toast("Sensor no disponible o permiso no concedido. Podés cargar pasos manualmente.");return;}
     if(disposed||!isCurrentSession()||openW!==week||todayIndexForWeek(week)!==i)return;
     stopPedometer();stepIndex=i;stepCount=+(W(week).p[i]||0);stepLast=0;stepAbove=false;
     await keepStepScreenOn();if(disposed||!isCurrentSession()||openW!==week||todayIndexForWeek(week)!==i){void stopPedometer(false);return;}
