@@ -79,13 +79,14 @@ test("local photo processing enforces bounded input and releases resources on un
   assert.match(source, /if \(dbp\) \(await dbp\)\.close\(\)/);
 });
 
-test("ranking never announces award badges without explicit official server classification", async () => {
+test("ranking cutover cannot display or submit legacy scores", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../legacy-app.js", import.meta.url), "utf8");
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(source, /const special=data\.official===true&&item\.eligible===true/);
-  assert.match(source, /CLASIFICACIÓN PROVISIONAL/);
-  assert.match(source, /Pendiente de verificación/);
-  assert.match(html, /puntaje no confirma ganadores ni premios/);
+  assert.doesNotMatch(source, /getRankingLeaderboard\(|syncRankingProgress\(/);
+  assert.match(source, /RANKING EPS EN PREPARACIÓN/);
+  assert.match(source, /podium\.hidden=true/);
+  assert.match(html, /EPS de 10\.000 puntos/);
+  assert.doesNotMatch(html, /40%<\/b> fotos y medidas/);
   assert.doesNotMatch(source, /Sin captura, la semana no suma/);
 });

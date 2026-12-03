@@ -168,7 +168,7 @@ $("#login-form").addEventListener("submit", async (event) => {
 });
 async function showDashboard() {
   $("#login").hidden = true; $("#dashboard").hidden = false;
-  $("#account-tools").hidden = false; $("#audit-panel").hidden = false; $("#ranking-review").hidden = false;
+  $("#account-tools").hidden = false; $("#audit-panel").hidden = false; $("#ranking-review").hidden = true;
   await Promise.all([load(true), loadAudit(true)]);
   $("#payment-readiness").hidden = !auth.currentUser || $("#dashboard").hidden || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar";
 }

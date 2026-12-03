@@ -1,7 +1,7 @@
 import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess } from "./lib/account-service.js";
-import { setRankingConsent, getRankingConsent, updateRankingProgress, getRankingLeaderboard } from "./lib/ranking-service.js";
+import { setRankingConsent, getRankingConsent } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
-import { listAdminEnrollments, approveAdminEnrollment, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, saveAdminRankingReview, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto, getAdminRankingReview } from "./lib/admin-service.js";
+import { listAdminEnrollments, approveAdminEnrollment, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "./lib/admin-service.js";
 import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOrigin } from "./lib/http-boundary.js";
 import { getInitialControl, saveInitialControl } from "./lib/initial-control-service.js";
 import { participantPhoto, initialPhotosEnabled } from "./lib/initial-photo-service.js";
@@ -126,7 +126,8 @@ export async function handleApiRequest(request, env) {
     if(!allowed)return rateLimited(origin);
     const username=requestUrl.searchParams.get("username")||"";
     if(!USERNAME_RE.test(username.toLowerCase()))return genericFailure(origin,400);
-    try{const result=path.endsWith("/initial-photo")?await getAdminInitialPhoto(env,token,username,requestUrl.searchParams.get("pose")):path.endsWith("/ranking/review")?await getAdminRankingReview(env,token,username):await getAdminInitialControl(env,token,username);
+    if(path.endsWith("/ranking/review"))return rateLimitUnavailable(origin);
+    try{const result=path.endsWith("/initial-photo")?await getAdminInitialPhoto(env,token,username,requestUrl.searchParams.get("pose")):await getAdminInitialControl(env,token,username);
       if(!result.ok)return response({ok:false},result.status,origin);
       if(path.endsWith("/initial-photo")){const headers=response({},200,origin).headers;headers.set("Content-Type","image/jpeg");headers.set("Content-Disposition","attachment; filename=control-inicial.jpg");return new Response(result.body,{status:200,headers});}
       return response(result,200,origin);
@@ -202,10 +203,8 @@ export async function handleApiRequest(request, env) {
     try { allowed = await limitRequest(env, "RANKING_LIMITER", "ranking-read", request); }
     catch { return rateLimitUnavailable(origin); }
     if (!allowed) return rateLimited(origin);
-    try {
-      const result = await getRankingLeaderboard(env, token);
-      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
-    } catch { return genericFailure(origin, 503); }
+    // Legacy 40/30/30 rankings must never be served during EPS cutover.
+    return rateLimitUnavailable(origin);
   }
 
   if (request.method !== "POST") return response({ ok: false, error: "Not found" }, 404, origin);
@@ -290,8 +289,7 @@ export async function handleApiRequest(request, env) {
           !Number.isInteger(body.completedControls) || body.completedControls < 0 || body.completedControls > 4) {
         return genericFailure(origin, 400);
       }
-      const result = await saveAdminRankingReview(env, token, body);
-      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+      return rateLimitUnavailable(origin);
     }
 
     if (path === "/admin/accounts/suspend" || path === "/admin/accounts/activate") {
@@ -314,8 +312,7 @@ export async function handleApiRequest(request, env) {
         const result = await setRankingConsent(env, token, body.consent, body.displayName);
         return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
       }
-      const result = await updateRankingProgress(env, token, body);
-      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+      return rateLimitUnavailable(origin);
     }
 
     let editionAllowed;
