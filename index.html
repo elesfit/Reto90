@@ -821,6 +821,25 @@ html[data-theme="light"] .pz-p{color:#C9363E}
 .pz-bars li{grid-template-columns:150px minmax(0,1fr) 40px;gap:10px;font-size:13px}
 .pz-bars b{font-size:17px}
 }
+
+/* Resultados: igual que asesorías */
+.rsl{text-align:left}
+.rsl .wrap{display:block}
+.rsl-head{display:grid;gap:20px;align-items:end}
+.rsl-lead{margin:0;max-width:30em;color:var(--soft);font-size:17px;line-height:1.6}
+.rsl-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:clamp(40px,5vw,64px)}
+.rsl-f{margin:0;min-width:0}
+.rsl-f figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:14px 0 0;font:600 20px/1 Oswald,sans-serif;text-transform:uppercase}
+.rsl-f figcaption span{font:500 11px/1 Poppins,sans-serif;letter-spacing:.18em;color:var(--g)}
+.rsl-note{margin:28px 0 0;font-size:13px;color:var(--g);max-width:46em}
+@media(min-width:900px){.rsl-head{grid-template-columns:1.2fr 1fr}}
+@media(max-width:899px){
+.rsl-g{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-18px;padding:0 18px 6px;scrollbar-width:none}
+.rsl-g::-webkit-scrollbar{display:none}
+.rsl-g>figure{flex:0 0 78%;scroll-snap-align:center}
+}
+.rsl .cmp{border-radius:0}
+.rsl .cmp .lb{color:#fff}
 </style>
 <script>try{var t=localStorage.getItem("elesfit-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
@@ -1019,14 +1038,18 @@ html[data-theme="light"] .pz-p{color:#C9363E}
   </div>
 </section>
 
-<section class="sec" id="resultados">
+<section class="sec rsl" id="resultados">
   <div class="wrap">
-    <div class="rv"><span class="eyebrow">Resultados</span><h2>Alumnos <em>reales</em></h2><p class="lead" style="margin-top:18px">Alumnos que entrenaron con ELESFIT. Los resultados dependen de cada persona y de su constancia. Mové la línea de cada foto para comparar.</p></div>
-    <div class="res-grid sw">
-      <figure class="ba rv"><div class="cmp"><img src="assets/resultados/maribel-despues.webp" alt="Maribel después" loading="lazy" decoding="async"><img class="bf" src="assets/resultados/maribel-antes.webp" alt="Maribel antes" loading="lazy" decoding="async"><div class="hd"></div><span class="lb l">Antes</span><span class="lb rr">Después</span><input type="range" min="0" max="100" value="50" aria-label="Comparar antes y después de Maribel"></div><figcaption>Maribel <span>Alumna ELESFIT</span></figcaption></figure>
-      <figure class="ba rv"><div class="cmp"><img src="assets/resultados/rodrigo-despues.webp" alt="Rodrigo después" loading="lazy" decoding="async"><img class="bf" src="assets/resultados/rodrigo-antes.webp" alt="Rodrigo antes" loading="lazy" decoding="async"><div class="hd"></div><span class="lb l">Antes</span><span class="lb rr">Después</span><input type="range" min="0" max="100" value="50" aria-label="Comparar antes y después de Rodrigo"></div><figcaption>Rodrigo <span>Alumno ELESFIT</span></figcaption></figure>
-      <figure class="ba rv"><div class="cmp"><img src="assets/resultados/rebeca-despues.webp" alt="Rebeca después" loading="lazy" decoding="async"><img class="bf" src="assets/resultados/rebeca-antes.webp" alt="Rebeca antes" loading="lazy" decoding="async"><div class="hd"></div><span class="lb l">Antes</span><span class="lb rr">Después</span><input type="range" min="0" max="100" value="50" aria-label="Comparar antes y después de Rebeca"></div><figcaption>Rebeca <span>Alumna ELESFIT</span></figcaption></figure>
+    <div class="rsl-head rv">
+      <div><span class="ed-kick">Resultados</span><h2 class="ed-h2">Alumnos <em>reales.</em></h2></div>
+      <p class="rsl-lead">Alumnos que entrenaron con ELESFIT. Mové la línea de cada foto para comparar el antes y el después.</p>
     </div>
+    <div class="rsl-g">
+      <figure class="rsl-f rv"><div class="cmp"><img src="assets/resultados/maribel-despues.webp" alt="Maribel después" loading="lazy" decoding="async"><img class="bf" src="assets/resultados/maribel-antes.webp" alt="Maribel antes" loading="lazy" decoding="async"><div class="hd"></div><span class="lb l">Antes</span><span class="lb rr">Después</span><input type="range" min="0" max="100" value="50" aria-label="Comparar antes y después de Maribel"></div><figcaption>Maribel <span>Alumna ELESFIT</span></figcaption></figure>
+      <figure class="rsl-f rv"><div class="cmp"><img src="assets/resultados/rodrigo-despues.webp" alt="Rodrigo después" loading="lazy" decoding="async"><img class="bf" src="assets/resultados/rodrigo-antes.webp" alt="Rodrigo antes" loading="lazy" decoding="async"><div class="hd"></div><span class="lb l">Antes</span><span class="lb rr">Después</span><input type="range" min="0" max="100" value="50" aria-label="Comparar antes y después de Rodrigo"></div><figcaption>Rodrigo <span>Alumno ELESFIT</span></figcaption></figure>
+      <figure class="rsl-f rv"><div class="cmp"><img src="assets/resultados/rebeca-despues.webp" alt="Rebeca después" loading="lazy" decoding="async"><img class="bf" src="assets/resultados/rebeca-antes.webp" alt="Rebeca antes" loading="lazy" decoding="async"><div class="hd"></div><span class="lb l">Antes</span><span class="lb rr">Después</span><input type="range" min="0" max="100" value="50" aria-label="Comparar antes y después de Rebeca"></div><figcaption>Rebeca <span>Alumna ELESFIT</span></figcaption></figure>
+    </div>
+    <p class="rsl-note rv">Fotos reales de alumnos de ELESFIT. Cada proceso es personal y los resultados dependen de cada persona y de su constancia.</p>
   </div>
 </section>
 
