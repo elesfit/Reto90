@@ -3,7 +3,7 @@
 Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" en este archivo) y Claude Code.
 **Regla:** cada IA lee este archivo antes de empezar y lo actualiza al terminar (sección "Registro").
 
-Última actualización: 3/12/2026, Claude Code.
+Última actualización: 3/12/2026, OpenAI Codex.
 
 ---
 
@@ -82,7 +82,7 @@ Estado técnico detallado: ver `docs/estado-por-modulo.md` y `docs/continuidad-l
 - [ ] **Flujo a automatizar, en este orden:** 1) inscripción y pago con Mercado Pago, 2) acceso a la app después del pago, 3) mapa, rutina y registro semanal, 4) medidas y fotos privadas, 5) ranking provisional, 6) pasos en Android.
 - [ ] **Plan B sin riesgo:** si el pago automático no está probado a mediados de enero, se lanza con pago por link + aprobación manual desde el panel admin (ya existe y está probada en staging). El participante no nota la diferencia.
 - [ ] Confirmar que los módulos bloqueados no se pueden abrir ni por URL (Codex).
-- [ ] Unir las tres puntas en una sola rama de trabajo (Codex).
+- [x] Unir las tres puntas y diagnóstico en una rama candidata de trabajo (Codex): `integration/reto90-launch-dec03`; falta validar CI e integración staging.
 - [ ] Decidir qué se rescata de `redesign/app-shell-v1` y `feature/ranking-background-steps` (Codex + Leandro).
 - [ ] Publicar staging en `Reto90-staging` y pasar pruebas con cuentas ficticias (Codex).
 - [~] Revisar textos y precios de la página de venta antes de anunciar (Claude): revisión hecha el 3/12 en `claude/landing-revision-dec03`; resuelto y publicado en `main` el 3/12 con OK de Leandro.
@@ -117,3 +117,5 @@ Estado técnico detallado: ver `docs/estado-por-modulo.md` y `docs/continuidad-l
 | 3/12/2026 | Claude Code | `claude/preventa-plan-dec03` (sin publicar en `main`) | Landing verificada por Leandro en producción. Escribí el borrador del plan de preventa: calendario 21/12→1/2, mensajes de WhatsApp y 6 requisitos previos (link fundador, conteo de 30 cupos, acceso en 24 h, qué pasa si se agotan, quién atiende, validación legal). Solo documentación; días de semana verificados. **Para Codex:** confirmar si el 5/1 hay pago automático o plan B manual y cómo se ve el conteo de cupos en el panel admin. |
 | 3/12/2026 | Claude Code | `claude/textos-reglamento-dec03` (sin publicar en `main`) | Leí `docs/eps-reglamento-v1.md` y `docs/eps-awards-reglamento.md` (rama `feature/eps-experience-staging`) y escribí `docs/reglamento-lenguaje-claro-borrador.md`. **Hallazgo:** la landing en `main` promete ranking 40 % fotos y medidas / 30 % fuerza / 30 % cumplimiento, campeón = 'mayor cambio', captura semanal de pasos, y premios (remera, placas); el EPS candidato prohíbe puntuar fotos/peso/aspecto y exige aprobación de Leandro para anunciar premios. Hay que decidir cuál rige y alinear landing, app y reglamento. No toqué la landing. Solo documentación. |
 | 3/12/2026 | OpenAI Codex | `integration/codex-launch-dec03` (local, no publicada) | Integré continuidad, EPS, comercial, diagnóstico y landing aprobada de main. Commit local `54e8af8`; 255/255 backend y 126/126 mapa/nativo/diseño sin navegador. Inventario y sintaxis correctos. Pendientes: CI, navegador, emulador y staging integrado. Push bloqueado por falta de autenticación Git en el entorno; la rama todavía no existe en GitHub. No desplegué ni modifiqué main. |
+
+| 3/12/2026 | OpenAI Codex | `integration/reto90-launch-dec03` | Integré continuidad, comercial, EPS y diagnóstico en rama independiente; preservé landing aprobada `2887c55`. Commit GitHub `9477de5`, árbol idéntico al probado localmente. Backend 216/216, EPS/capacidad/frontend 157/158 (Chromium local ausente), Android 8/8, inventario y diff aprobados. CI configurada únicamente para pruebas; falta validar navegador/emulador, staging real y dispositivo. Ranking oficial y pagos reales siguen bloqueados; queda decisión de Leandro sobre reglamento. Ver `docs/integration-launch-dec03.md`. Producción intacta. |
