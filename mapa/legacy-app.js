@@ -83,7 +83,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   const weekStart = n => new Date(startDate().getTime() + (n-1)*7*864e5);
   function slots(n){
     const p = phaseOf(n);
-    if (n === 13) return [{d:"Lunes", t:"Rutina A · mitad de las series", r:"f3a", half:1},{d:"Miércoles", t:"Rutina B · mitad de las series", r:"f3b", half:1},{d:"Viernes", t:"Pruebas finales, fotos y medidas", r:null}];
+    if (n === 13) return [{d:"Lunes", t:"Rutina A · mitad de las series", r:"f3a", half:1},{d:"Miércoles", t:"Rutina B · mitad de las series", r:"f3b", half:1},{d:"Viernes", t:"Pruebas finales y control del día 90", r:null}];
     const L = n % 2 ? ["A","B","A"] : ["B","A","B"], D = ["Lunes","Miércoles","Viernes"];
     const out = L.map((l,i) => ({d:D[i], t:"Rutina " + l, r:"f" + p + l.toLowerCase()}));
     if (p === 3) out.push({d:"Sábado · opcional", t:"Día C · 30 minutos", r:"fc", opt:1});
@@ -575,7 +575,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const has = ks.filter(k => S.c[k] && Object.keys(S.c[k]).length);
     // peso: controles + pesos semanales
     const pts = []; for (let n=1;n<=13;n++){ const v = parseFloat((S.c[n]&&S.c[n].peso) || (S.w[n]&&S.w[n].pw)); if (v > 0) pts.push([n, v]); }
-    let h = activityCalendar() + `<div class="ctls">${ks.map(k => `<button data-ctl="${k}" class="${ctDone(k)?"ok":""}"><b>${lab[k]}</b><span>${ctDone(k) ? "Completo ✓" : ctOpen(k) ? "Cargar fotos y medidas" : "Desde el " + fmt(ctFrom(k))}</span></button>`).join("")}</div>`;
+    let h = activityCalendar() + `<div class="ctls">${ks.map(k => `<button data-ctl="${k}" class="${ctDone(k)?"ok":""}"><b>${lab[k]}</b><span>${ctDone(k) ? "Completo ✓" : ctOpen(k) ? "Completar control" : "Desde el " + fmt(ctFrom(k))}</span></button>`).join("")}</div>`;
     if (pts.length >= 2) {
       const W0 = 320, H0 = 150, pad = 26, vs = pts.map(p=>p[1]), mn = Math.min(...vs) - .5, mx = Math.max(...vs) + .5;
       const X = n => pad + (n-1) / 12 * (W0 - pad*2), Y = v => H0 - 22 - (v - mn) / (mx - mn) * (H0 - 44);
