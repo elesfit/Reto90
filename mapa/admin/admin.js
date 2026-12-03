@@ -20,7 +20,7 @@ async function loadWithdrawals(reset){
   $("#withdrawal-status").textContent="Consultando…";
   try{const r=await admin.listWithdrawals({pageToken:withdrawalPage});if(generation!==withdrawalGeneration||auth.currentUser?.uid!==uid||$("#dashboard").hidden)return;
     for(const item of r.items||[]){const row=document.createElement("article");row.className="item";for(const value of [item.number,item.name,item.contact,item.paymentDate,item.reason,item.status,item.receivedAt]){const p=document.createElement("p");p.textContent=value||"—";row.append(p);}$("#withdrawal-items").append(row);}
-    withdrawalPage=r.nextPageToken||"";$("#withdrawal-more").hidden=!withdrawalPage;$("#withdrawal-status").textContent="Solicitudes de prueba recibidas.";
+    withdrawalPage=r.nextPageToken||"";$("#withdrawal-more").hidden=!withdrawalPage;$("#withdrawal-status").textContent=`${$("#withdrawal-items").children.length} solicitudes de prueba consultadas${withdrawalPage?" (hay más)":""}. Revisá los trámites recibidos.`;
   }catch{if(generation===withdrawalGeneration)$("#withdrawal-status").textContent="Bandeja no disponible.";}
 }
 $("#withdrawal-inbox").hidden=!(firebaseConfig.projectId==="elesfit-90-staging"&&apiBase==="https://api-staging.elesfit.com.ar");
@@ -184,6 +184,7 @@ async function showDashboard() {
   $("#login").hidden = true; $("#dashboard").hidden = false;
   $("#account-tools").hidden = false; $("#audit-panel").hidden = false; $("#ranking-review").hidden = true;
   await Promise.all([load(true), loadAudit(true)]);
+  if(!$("#withdrawal-inbox").hidden)await loadWithdrawals(true);
   $("#payment-readiness").hidden = !auth.currentUser || $("#dashboard").hidden || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar";
 }
 $("#payment-readiness-check").addEventListener("click", async () => {
