@@ -128,7 +128,7 @@ cierre:      comentá RETO
 clips:       vos en sentadilla (con contador de repeticiones); un ejercicio de movilidad; captura de la app (staging, con datos ficticios)
 ```
 
-**Respaldo:** el peso corporal varía de un día a otro por agua, glucógeno y sodio; las variaciones de entre 0,5 y 2 kg dentro de la semana son habituales (por ejemplo, Orsama y col., 2014, sobre variación semanal del peso). Que el peso, las fotos y el aspecto no suman puntos lo dice el reglamento EPS vigente.
+**Respaldo:** el cuerpo guarda entre 400 y 500 g de glucógeno, y cada gramo retiene unos 3 g de agua: solo eso puede mover entre 1,5 y 2 kg según lo que comiste, más el efecto de la sal. Además, el peso sube los fines de semana y baja entre semana (Orsama y col., 2014, *Obesity Facts*). **[Leandro: si preferís, decí "más de un kilo" en vez de "uno o dos kilos".]** Que el peso, las fotos y el aspecto no suman puntos lo dice el reglamento EPS vigente.
 
 ---
 
