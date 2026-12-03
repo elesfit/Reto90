@@ -780,6 +780,47 @@ html[data-theme="light"] .nav.solid{background:rgba(255,255,255,.88);--fg:#000;-
 .cmn-ms li:first-child{margin-top:14px}
 .cmn-ms img{width:64px;height:64px}
 }
+
+/* Premios */
+.pzs{text-align:left}
+.pzs .wrap.pzs-w{display:block}
+.pzs-head{display:grid;gap:20px;align-items:end}
+.pzs-lead{margin:0;max-width:30em;color:var(--soft);font-size:17px;line-height:1.6}
+.pzs-g{display:grid;grid-template-columns:1.35fr 1fr 1fr;grid-template-rows:auto auto auto auto;gap:0 28px;margin-top:clamp(44px,6vw,72px)}
+.pz{display:grid;grid-row:span 4;grid-template-rows:subgrid;align-content:start}
+.pz .pz-im{align-self:end}
+.pz-im{background:#0b0b0b;aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden;border:1px solid var(--ln)}
+.pz-im img{width:78%;height:78%;object-fit:contain}
+.pz.top .pz-im{aspect-ratio:1/1;border-color:rgba(230,69,77,.5);background:radial-gradient(70% 60% at 50% 45%,rgba(212,175,55,.16),transparent 70%),#0b0b0b}
+.pz-p{display:block;font:700 clamp(40px,5vw,64px)/1 Oswald,sans-serif;color:var(--r);margin:22px 0 6px}
+.pz.top .pz-p{font-size:clamp(56px,7vw,96px)}
+.pz h3{font:600 22px/1.15 Oswald,sans-serif;text-transform:uppercase;margin:0 0 6px}
+.pz p{margin:0;color:var(--soft);font-size:15px;line-height:1.55;max-width:30em}
+.pzs-sc{margin-top:clamp(56px,8vw,96px);padding-top:36px;border-top:1px solid var(--ln);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px 64px}
+.pzs-t{grid-column:1/-1;font:600 24px/1.1 Oswald,sans-serif;text-transform:uppercase;margin:0}
+.pz-bars{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.pz-bars li{display:grid;grid-template-columns:170px minmax(0,1fr) 48px;gap:14px;align-items:center;font-size:14px}
+.pz-l{color:var(--soft)}
+.pz-b{height:10px;background:rgba(var(--inv),.08)}
+.pz-b i{display:block;height:100%;background:var(--r)}
+.pz-bars b{font:600 20px/1 Oswald,sans-serif;text-align:right;white-space:nowrap}
+.pzs-rules p{margin:0 0 14px;color:var(--soft);font-size:15px;line-height:1.6}
+.pzs-rules b{color:var(--fg);font-weight:600}
+html[data-theme="light"] .pz-p{color:#C9363E}
+@media(min-width:900px){.pzs-head{grid-template-columns:1.2fr 1fr}}
+@media(max-width:899px){
+.pzs-g{grid-template-columns:1fr 1fr;row-gap:40px}
+.pz.top{grid-column:1/-1}
+.pz.top .pz-im{aspect-ratio:16/10}
+.pzs-sc{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+.pzs-g{grid-template-columns:1fr;gap:36px}
+.pz{grid-row:auto;grid-template-rows:none}
+.pz-im{aspect-ratio:16/10}
+.pz-bars li{grid-template-columns:150px minmax(0,1fr) 40px;gap:10px;font-size:13px}
+.pz-bars b{font-size:17px}
+}
 </style>
 <script>try{var t=localStorage.getItem("elesfit-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
@@ -948,17 +989,33 @@ html[data-theme="light"] .nav.solid{background:rgba(255,255,255,.88);--fg:#000;-
   </div>
 </section>
 
-<section class="sec prz" id="premios"><div class="vbg" aria-hidden="true" data-h="assets/v/vid/chispas-h" data-v="assets/v/vid/chispas-v" style="--o:0.55"><video class="is-active" muted playsinline preload="none" aria-hidden="true"></video><video muted playsinline preload="none" aria-hidden="true"></video></div>
-  <div class="ghost-word" aria-hidden="true">TOP 5</div>
-  <div class="wrap">
-    <div class="rv"><span class="eyebrow">Premios</span><h2>Premios del <em>reto.</em></h2></div>
-    <div class="podium">
-      <article class="pd rv"><img class="pdi" src="assets/v/placa.webp" alt="" loading="lazy" decoding="async"><div class="pos">2.º–5.º</div><h3>Reconocimiento ELITE y TOP 5</h3><p>Puestos 2 y 3: ELITE. Puestos 4 y 5: TOP 5.</p></article>
-      <article class="pd top rv"><span class="crown shine">Campeón</span><img class="pdi" src="assets/v/placa-champion.webp" alt="" loading="lazy" decoding="async"><div class="pos">1.º</div><h3>Reconocimiento CHAMPION</h3><p>Para el mayor puntaje del grupo.</p></article>
-      <article class="pd rv"><img class="pdi" src="assets/v/certificado.webp" alt="" loading="lazy" decoding="async"><div class="pos">Todos</div><h3>Certificado</h3><p>Con tu nombre y tus resultados para todos los que completan el reto.</p></article>
+<section class="sec pzs" id="premios">
+  <div class="wrap pzs-w">
+    <div class="pzs-head rv">
+      <div><span class="ed-kick">Premios</span><h2 class="ed-h2">Premios <em>del reto.</em></h2></div>
+      <p class="pzs-lead">Gana quien mejor cumple su plan, no quien tiene el mejor físico. Cada persona se mide contra su propio objetivo.</p>
     </div>
-    <div class="chips rv"><span><b>30%</b>Entrenamiento</span><span><b>20%</b>Disciplina</span><span><b>15%</b>Progresión deportiva</span><span><b>15%</b>Función y evolución</span><span><b>10%</b>Actividad</span><span><b>5%</b>Recuperación</span><span><b>5%</b>Evaluaciones</span></div>
-    <p class="muted rv">Sumás puntos por cumplir tu plan, y cada persona se mide contra su propio objetivo: el peso, las fotos y el aspecto no puntúan. Para entrar en el ranking y recibir el certificado de Finisher tenés que completar al menos el 80% de los entrenamientos y los 4 controles. Tus pasos, o la alternativa de actividad que te corresponda, se cargan en la app y pueden ser manuales. El ranking es provisional hasta el cierre del reto. Si se suman premios físicos (ELESFIT Awards), se anuncian antes del inicio.</p>
+    <div class="pzs-g">
+      <article class="pz top rv"><div class="pz-im"><img src="assets/v/placa-champion.webp" alt="" loading="lazy" decoding="async"></div><span class="pz-p">1.º</span><h3>Reconocimiento CHAMPION</h3><p>Para el mayor puntaje del grupo. Placa grande, la única del reto.</p></article>
+      <article class="pz rv"><div class="pz-im"><img src="assets/v/placa.webp" alt="" loading="lazy" decoding="async"></div><span class="pz-p">2.º a 5.º</span><h3>ELITE y TOP 5</h3><p>Puestos 2 y 3: ELITE. Puestos 4 y 5: TOP 5.</p></article>
+      <article class="pz rv"><div class="pz-im"><img src="assets/v/certificado.webp" alt="" loading="lazy" decoding="async"></div><span class="pz-p">Todos</span><h3>Certificado</h3><p>Con tu nombre y tus resultados para todos los que completan el reto.</p></article>
+    </div>
+    <div class="pzs-sc rv">
+      <h3 class="pzs-t">Cómo se suma el puntaje</h3>
+      <ol class="pz-bars" aria-label="Peso de cada categoría en el puntaje">
+        <li><span class="pz-l">Entrenamiento</span><span class="pz-b"><i style="width:100%"></i></span><b>30%</b></li>
+        <li><span class="pz-l">Disciplina</span><span class="pz-b"><i style="width:67%"></i></span><b>20%</b></li>
+        <li><span class="pz-l">Progresión deportiva</span><span class="pz-b"><i style="width:50%"></i></span><b>15%</b></li>
+        <li><span class="pz-l">Función y evolución</span><span class="pz-b"><i style="width:50%"></i></span><b>15%</b></li>
+        <li><span class="pz-l">Actividad</span><span class="pz-b"><i style="width:33%"></i></span><b>10%</b></li>
+        <li><span class="pz-l">Recuperación</span><span class="pz-b"><i style="width:17%"></i></span><b>5%</b></li>
+        <li><span class="pz-l">Evaluaciones</span><span class="pz-b"><i style="width:17%"></i></span><b>5%</b></li>
+      </ol>
+      <div class="pzs-rules">
+        <p>Sumás puntos por cumplir tu plan. <b>El peso, las fotos y el aspecto no puntúan.</b> Para entrar en el ranking y recibir el certificado de Finisher tenés que completar al menos el 80% de los entrenamientos y los 4 controles.</p>
+        <p>Tus pasos, o la alternativa de actividad que te corresponda, se cargan en la app y pueden ser manuales. El ranking es provisional hasta el cierre del reto. Si se suman premios físicos (ELESFIT Awards), se anuncian antes del inicio.</p>
+      </div>
+    </div>
   </div>
 </section>
 
