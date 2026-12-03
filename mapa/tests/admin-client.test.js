@@ -3,6 +3,13 @@ import assert from "node:assert/strict";
 import { createAdminClient } from "../admin-client.js";
 const ok = (data, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => data });
 
+test("EPS source queue requires staging and sends only a username with bearer authentication",async()=>{
+  const calls=[],firebaseAuth={currentUser:{getIdToken:async()=>"fixture"}},fetchImpl=async(url,init)=>{calls.push({url,init});return ok({ok:true,candidates:[]});};
+  assert.throws(()=>createAdminClient({firebaseAuth,fetchImpl}).getEpsSourceQueue("athlete"),/Solo disponible/);
+  await createAdminClient({firebaseAuth,fetchImpl,apiBase:"https://api-staging.elesfit.com.ar"}).getEpsSourceQueue("athlete");
+  assert.equal(calls[0].url,"https://api-staging.elesfit.com.ar/admin/eps/source-queue?username=athlete");assert.equal(calls[0].init.method,"GET");assert.equal(calls[0].init.headers.Authorization,"Bearer fixture");assert.equal(calls[0].init.body,undefined);
+});
+
 test("payment readiness is staging-only and uses authenticated read-only request",async()=>{
   const calls=[];const firebaseAuth={currentUser:{getIdToken:async()=>"test-admin-token"}};
   const fetchImpl=async(url,init)=>{calls.push({url,init});return ok({ok:true,sellerMatches:true});};

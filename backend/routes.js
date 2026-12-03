@@ -11,6 +11,7 @@ import { readAssessment,saveAssessment } from "./lib/assessment-service.js";
 import { createSandboxRetoOrder,getSandboxRetoOrder,refreshSandboxRetoOrder,handleSandboxOrderWebhook } from "./lib/mercadopago-orders-service.js";
 import { getAdminSandboxPaymentReadiness } from "./lib/admin-service.js";
 import { readPrivateEps } from "./lib/eps-private-service.js";
+import {readAdminEpsQueue} from "./lib/eps-admin-queue-service.js";
 
 const EDITION_ID = "ELESFIT_90";
 const USERNAME_RE = /^[a-z0-9._-]{3,24}$/;
@@ -58,6 +59,14 @@ export async function handleApiRequest(request, env) {
   const preflight = corsPreflight(request);
   if (preflight) return preflight;
   if (!isAllowedOrigin(origin)) return response({ ok: false, error: "Forbidden" }, 403, origin);
+
+  if(path==="/admin/eps/source-queue"&&request.method==="GET"){
+    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging"||env?.FIREBASE_PROJECT_ID!=="elesfit-90-staging")return response({ok:false},404,origin);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","eps-source-queue",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    const params=[...requestUrl.searchParams.entries()];if(params.length!==1||params[0][0]!=="username"||!USERNAME_RE.test(params[0][1].toLowerCase()))return genericFailure(origin,400);
+    const result=await readAdminEpsQueue(env,token,params[0][1]);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);
+  }
 
   if(path==="/v1/reto90/eps/self"&&request.method==="GET"){
     if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging"||env?.FIREBASE_PROJECT_ID!=="elesfit-90-staging")return response({ok:false},404,origin);

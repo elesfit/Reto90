@@ -40,11 +40,12 @@ try{
       return savedPhoto?route.fulfill({headers:{...cors,'content-type':'image/jpeg'},body:savedPhoto}):route.fulfill({headers:cors,status:404,json:{ok:false}});
     }
     const adminPath=new URL(url).pathname;
-    if(['/admin/enrollments','/admin/audit','/admin/payments/sandbox/readiness'].includes(adminPath)){
+    if(['/admin/enrollments','/admin/audit','/admin/payments/sandbox/readiness','/admin/eps/source-queue'].includes(adminPath)){
       if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});
       assert.equal(route.request().method(),'GET');assert.equal(route.request().headers().authorization,'Bearer synthetic-token');
       if(adminPath==='/admin/enrollments')return route.fulfill({headers:cors,json:{ok:true,items:[],nextPageToken:''}});
       if(adminPath==='/admin/audit')return route.fulfill({headers:cors,json:{ok:true,events:[],nextPageToken:''}});
+      if(adminPath==='/admin/eps/source-queue'){assert.equal(new URL(url).searchParams.get('username'),'athlete');return route.fulfill({headers:cors,json:{ok:true,version:'eps-source-review-v1',official:false,candidates:[{category:'training',day:1,verified:false,credit:0}]}});}
       readinessCalls++;return route.fulfill({headers:cors,json:{ok:true,sellerMatches:true,testAccount:true,applicationVerified:true,webhookConfigured:false,diagnostic:'seller-confirmed'}});
     }
     return route.abort();
@@ -97,5 +98,6 @@ try{
   await page.locator('#ctl-blk [data-c="peso"]').fill('76');page.once('dialog',dialog=>dialog.accept());await page.locator('#assessment-load').click();await page.getByText('Control recuperado de tu cuenta.').waitFor();assert.equal(await page.locator('#ctl-blk [data-c="peso"]').inputValue(),'75');assert.equal(savedBaseline.peso,'75');
   await page.goto(base+'/mapa/');await page.locator('#qa-admin-portal').click();await page.getByRole('button',{name:'Validar credenciales de prueba'}).waitFor({state:'visible'});await page.getByRole('button',{name:'Validar credenciales de prueba'}).click();
   await page.getByText('Vendedor: Confirmado. Cuenta de prueba: Confirmado. Aplicación: Confirmado. Firma webhook: Pendiente. Vendedor de prueba confirmado.').waitFor();assert.equal(readinessCalls,1);
+  await page.locator('#eps-source-username').fill('athlete');await page.locator('#eps-source-load').click();await page.getByText('Entrenamiento · Día 1').waitFor();await page.getByText('1 registro(s) pendiente(s). No se asignaron puntos.').waitFor();await page.locator('#eps-source-username').fill('other');assert.equal(await page.locator('#eps-source-results .item').count(),0);
   assert.deepEqual(errors,[]);console.log('Browser smoke: access, baseline, weekly restore, current goal, private assessment and staging payment-readiness passed.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

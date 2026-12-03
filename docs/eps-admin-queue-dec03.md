@@ -1,0 +1,7 @@
+# W2 — bandeja privada de evidencias EPS (3/12/2026)
+
+Base `7eaf741`, depende de la invalidación atómica #27 y persistencia #25 antes de activar. `GET /admin/eps/source-queue?username=...` exclusivo staging exacto, flag `EPS_ADMIN_REVIEW_ENABLED=true` (apagado). Admin se valida por Firebase, correo verificado, claim, allowlist, cuenta activa y registro adminAccess vigente. El servidor resuelve el usuario y la edición; no permite revisión propia ni acceso de participante suspendido/no aprobado. Solo calendario inicial oficial `ene27` (no activa cohortes futuras ni cambia el calendario).
+
+Lee plan del snapshot canónico y fuentes completas W2, incluidos ausentes explícitos; usa `sourceReviewQueue` de W3, corte consolidado argentino y revisión de cabeza/snapshot. Revalida autorización y registra consulta administrativa; devuelve únicamente candidatos sin crédito, localizador/revisión y motivo, sin cargas, medidas ni UID interno. La vista QA muestra categoría, día y estado; se limpia al cambiar usuario, sesión o visibilidad. No hay botones de confirmación, puntuación, emisión o mutación de evidencia.
+
+Antes de activar: validar #25/#27 en CI, conectar creación de plan y evidencia independiente y comandos de W3 con persistencia auditada, volver a comprobar origen exacto/revisión al confirmar. Una consulta no acredita puntos ni preserva vigencia durante operación posterior. E2E real y permisos de revisor específicos pendientes; no desplegar.
