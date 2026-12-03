@@ -119,7 +119,13 @@ export async function loginWithUsername(env, usernameInput, password, { dependen
   const email = stringField(privateAccount, "email");
   if (!email) throw new Error("Invalid username or password");
   const signedIn = await deps.signInWithEmailAndPassword(apiKey, email, password);
-  if (!signedIn.ok || signedIn.data?.localId !== uid || signedIn.data?.emailVerified !== true) {
+  if (!signedIn.ok || signedIn.data?.localId !== uid || typeof signedIn.data?.idToken !== "string" || !signedIn.data.idToken) {
+    throw new Error("Invalid username or password");
+  }
+  // signInWithPassword returns credentials, not the canonical emailVerified flag.
+  // Validate the newly issued ID token and require the same UID and verified email.
+  const identity = await deps.verifyFirebaseIdToken(apiKey, signedIn.data.idToken);
+  if (!identity?.ok || identity.uid !== uid || identity.emailVerified !== true) {
     throw new Error("Invalid username or password");
   }
   const participant = await deps.getPrivateDocument(env, `participants/${uid}`);
@@ -221,4 +227,13 @@ export async function authorizeWeeklyProgress(env,idToken,{write=false,dependenc
   const {challenge,uid,now}=result;
   if(!/^[A-Za-z0-9_-]{1,128}$/.test(uid)||!(write?challenge.state==="read-write":["read-write","read-only"].includes(challenge.state)))return {ok:false,status:403};
   return {ok:true,uid,groupId:challenge.groupId,now,startAt:challenge.startAt,endAt:challenge.endAt};
+}
+
+export async function authorizeCurrentGoal(env,idToken,{write=false,dependencies=defaultDependencies}={}) {
+  const result=await readPlatformContext(env,idToken,CHALLENGE_ID,dependencies);
+  if(!result.ok)return result;
+  const {uid,challenge,now}=result;
+  const allowed=write?["prelaunch","read-write"]:["prelaunch","read-write","read-only"];
+  if(!allowed.includes(challenge.state)||!/^[A-Za-z0-9_-]{1,128}$/.test(uid))return {ok:false,status:403};
+  return {ok:true,uid,groupId:challenge.groupId,now};
 }

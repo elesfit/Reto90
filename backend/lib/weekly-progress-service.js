@@ -1,7 +1,7 @@
 import { authorizeWeeklyProgress } from "./account-service.js";
 import { getPrivateDocument, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 import { COHORT_STARTS } from "./platform-policy.js";
-import { normalizeTrainingWeek, weeklyProgressId } from "../../mapa/data/weekly-progress-sync.js";
+import { normalizeTrainingWeek, weeklyProgressId, parseTrainingKey } from "../../mapa/data/weekly-progress-sync.js";
 
 const defaults={authorize:authorizeWeeklyProgress,getPrivateDocument,commitPrivateWrites,firestoreFields};
 export const weeklySyncEnabled=env=>env?.ELESFIT_ENVIRONMENT==="staging"&&env?.WEEKLY_SYNC_ENABLED==="true";
@@ -23,7 +23,9 @@ function checkFutureActivity(data,week,access){
   const elapsed=Math.floor((access.now-Date.parse(COHORT_STARTS[access.groupId]))/86400000)-(week-1)*7;
   const sessionDays=[0,2,4,5];
   if(data.sessions.some((flag,i)=>flag&&(sessionDays[i]>elapsed||(i===3&&!(week>=9&&week<=12)))))return false;
-  return !data.habits.daily.some((flag,i)=>i>elapsed&&(flag||data.habits.steps[i]>0))&&(!data.habits.checkIn||elapsed>=5);
+  if(Object.keys(data.loads).some(key=>{const {slot}=parseTrainingKey(key);return slot!==null&&sessionDays[slot]>elapsed;}))return false;
+  if(data.sessionModalities?.some((mode,i)=>mode!==null&&sessionDays[i]>elapsed))return false;
+  return !data.habits.daily.some((flag,i)=>i>elapsed&&(flag||data.habits.steps[i]>0||(data.habits.stepSources?.[i]!=null)||data.habits.habitRecorded?.[i]))&&(!data.habits.checkIn||elapsed>=5);
 }
 export async function readWeeklyProgress(env,token,week,{dependencies=defaults}={}){
   if(!weeklySyncEnabled(env))return {ok:true,enabled:false,data:null,revision:null};
@@ -42,6 +44,8 @@ export async function writeWeeklyProgress(env,token,week,input,{dependencies=def
   const path=weeklyProgressPath(access.uid,week),previous=await dependencies.getPrivateDocument(env,path);
   const prior=publicWeek(previous,access.groupId,week);
   if(prior.revision!==input.revision)return {ok:false,status:409};
+  // A profile change cannot reclassify a previously captured session.
+  if(prior.data?.sessionModalities?.some((mode,i)=>mode!==null&&data.sessionModalities?.[i]!==mode))return {ok:false,status:409};
   // Re-check state before commit. Atomic document revision protects concurrent
   // writers; staging-only until authorization/write race is reviewed in real services.
   const recheck=await dependencies.authorize(env,token,{write:true});

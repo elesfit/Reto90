@@ -23,3 +23,11 @@ test("baseline keeps profile/measurements in existing account namespace and no a
   assert.throws(()=>mergeBaseline(null,{name:"Atleta",lugar:"gym",peso:"-1"},"ene27"));
   assert.deepEqual(mergeBaseline(result,{name:"Atleta",lugar:"gym",peso:"",cin:"80",cad:"95"},"ene27").c[1],{cin:"80",cad:"95"});
 });
+test("optional profile goal is retained across older baseline responses without recording activity",()=>{
+  const data={name:"Atleta",lugar:"casa"};
+  const state=mergeBaseline(null,{...data,goal:"muscle"},"ene27");
+  assert.equal(state.goal,"muscle");assert.deepEqual(state.w,{});
+  assert.equal(mergeBaseline(state,data,"ene27").goal,"muscle");
+  assert.equal(mergeBaseline(state,{...data,goal:""},"ene27").goal,"");
+  assert.throws(()=>mergeBaseline(state,{...data,goal:"invalid"},"ene27"));
+});

@@ -3,6 +3,16 @@ import assert from "node:assert/strict";
 import { createAdminClient } from "../admin-client.js";
 const ok = (data, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => data });
 
+test("payment readiness is staging-only and uses authenticated read-only request",async()=>{
+  const calls=[];const firebaseAuth={currentUser:{getIdToken:async()=>"test-admin-token"}};
+  const fetchImpl=async(url,init)=>{calls.push({url,init});return ok({ok:true,sellerMatches:true});};
+  assert.throws(()=>createAdminClient({firebaseAuth,fetchImpl}).getSandboxPaymentReadiness(),/Solo disponible/);
+  assert.equal(calls.length,0);
+  await createAdminClient({firebaseAuth,fetchImpl,apiBase:"https://api-staging.elesfit.com.ar"}).getSandboxPaymentReadiness();
+  assert.equal(calls[0].url,"https://api-staging.elesfit.com.ar/admin/payments/sandbox/readiness");
+  assert.equal(calls[0].init.method,"GET");assert.equal(calls[0].init.headers.Authorization,"Bearer test-admin-token");assert.equal(calls[0].init.body,undefined);
+});
+
 test("admin API client sends the Firebase bearer token and paginates pending requests", async () => {
   const calls = [];
   const client = createAdminClient({

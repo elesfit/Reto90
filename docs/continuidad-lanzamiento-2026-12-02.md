@@ -1,0 +1,20 @@
+# Reto ELESFIT 90 — continuidad de lanzamiento (2/12/2026)
+
+## Evidencia real de staging
+
+- Firebase Spark independiente, Authentication y Firestore conectados a Worker `elesfit-90-api-staging`. Se conservan usuario de servicio de mínimos permisos, seis rate limiters y secretos; pagos y autoinscripción siguen desactivados.
+- QA participante y QA administrador independientes. Registro, verificación, login y token Firebase reales: HTTP 201/200; participante no aprobado `pending`; acceso admin del participante HTTP 403. La corrección de login `efce32a` pasó CI y se desplegó solo en staging, sin cambiar módulos comerciales.
+- Bootstrap administrativo con titular, claim, registro privado y allowlist exacta. Admin listó inscripción, aprobó únicamente fixture QA, auditó aprobación. Edición staging creada con calendario oficial: 1/2/2027 03:00Z a 8/8/2027 03:00Z; cohorte inicial finaliza 2/5/2027 03:00Z. El participante aprobado obtuvo `prelaunch`. Suspensión revocó token anterior (403), reactivación restauró prelaunch; auditoría registró ambos eventos. Cuenta fixture quedó activa.
+- Perfil: se activó exclusivamente `BASELINE_SYNC_ENABLED=true` en staging mediante settings PATCH con todos los demás bindings heredados. GET inicial 200 sin perfil remoto; POST con medidas ficticias 200, revisión presente; GET posterior 200 y datos/revisión idénticos; GET admin inicial 200 y fixture visible. Fotos, pago, autoinscripción y respaldo semanal permanecen apagados. No se ingresaron datos reales de salud.
+
+## Publicación aislada
+
+El dominio raíz tiene tres registros A **DNS-only**, no proxied; no puede interceptarse una ruta con Workers sin modificar DNS productivo. No se creó ni vinculó un Worker de frontend. Se revisó y probó un prototipo de entrega pinneada con noindex y allowlist en `scripts/staging-frontend-worker.mjs`/`test-staging-frontend-worker.mjs`, no desplegarlo como solución a este bloqueo.
+
+La ruta compatible con el diseño existente, CORS y APK es un repositorio **separado** `elesfit/Reto90-staging` con GitHub Pages (hereda el dominio de la página de usuario). El repositorio no existe según GitHub API; el conector no expone creación de repositorios ni selector Pages. El titular debe crearlo público con README inicial, sin custom domain propio y configurar Pages > Source > GitHub Actions. Después copiar el workflow `docs/staging-pages-workflow.yml` a `.github/workflows/deploy-staging.yml` del repositorio nuevo. La ejecución exige configuración web pública de staging como entrada y SHA revisada, genera `dist-staging` con proyecto/API correctos y caché PWA aislada; no se incluyen tests, documentación interna ni claves privadas. No publicar por error en la rama `main` de Reto90 ni del sitio raíz. Si Pages no hereda el dominio, detenerse antes de cambiar DNS/CORS. Mantener sin enlaces públicos desde producción.
+
+## Avance integral y siguientes hitos
+
+Conservar los mismos denominadores del documento `estado-por-modulo.md`: 26/44 componentes técnicos desarrollados (59% de la plataforma por módulos); 7/12 hitos de preparación del Reto (58%); 7/20 entregables integrales completos (35%, incluidos productos posteriores). Los flujos backend ya tienen evidencia real, pero no cierran el hito staging integral sin frontend ni dispositivo. No aumentar por repetir pruebas o por crear infraestructura sin validarla.
+
+Prioridad después de publicar: 1) E2E visual participante/admin con las cuentas existentes y reglas Firestore revisadas; 2) mapa, rutina y registro semanal con escenario activo aislado que no altera fechas comerciales ni datos existentes; 3) ranking provisional con consentimiento y revisión, nunca premios oficiales sin antifraude; 4) permiso, sensor Android físico, cambio de día, suspensión y reactivación; 5) integración de ejercicios multimedia existentes, control privado de fotos, retención y revisión legal; 6) verificar contrato comercial con Work separado sin activar pagos/autoenrollment desde este proyecto. No se contratan servicios pagos.

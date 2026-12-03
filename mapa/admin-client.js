@@ -33,6 +33,10 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, 
     return parse(await fetchImpl(`${base}${path}`, init));
   }
   return Object.freeze({
+    getSandboxPaymentReadiness() {
+      if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
+      return request("/admin/payments/sandbox/readiness");
+    },
     listPending({ pageToken = "" } = {}) {
       const query = new URLSearchParams({ pageSize: "50" });
       if (pageToken) query.set("pageToken", pageToken);

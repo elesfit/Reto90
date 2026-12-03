@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - auth-access-control
+      - fix/app-continuity-dec01
     paths:
       - "backend/**"
       - "scripts/**"
@@ -72,6 +73,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check browser smoke test syntax
+        run: node --check scripts/test-platform-browser.mjs
       - name: Set up Java for Firebase Emulator
         uses: actions/setup-java@v4
         with:

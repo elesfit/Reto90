@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess, authorizeInitialControl,
+  registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess, authorizeInitialControl, authorizeCurrentGoal,
 } from "../lib/account-service.js";
 
 const env = { FIREBASE_WEB_API_KEY: "public-test-key" };
@@ -13,7 +13,7 @@ function baseDeps(overrides = {}) {
     commitPrivateWrites: async () => ({ committed: true }),
     firestoreFields: (v) => v,
     getPrivateDocument: async () => null,
-    signInWithEmailAndPassword: async () => ({ ok: true, data: { localId: "uid-1", emailVerified: true } }),
+    signInWithEmailAndPassword: async () => ({ ok: true, data: { localId: "uid-1", idToken: "id-token" } }),
     sendPasswordReset: async () => ({ ok: true }),
     sendEmailVerification: async () => ({ ok: true }),
     createFirebaseCustomToken: async () => "custom-token",
@@ -94,7 +94,8 @@ test("login resolves username privately and returns only a custom token", async 
       if (path === "participants/uid-1") return doc({ accountStatus: "active" });
       return null;
     },
-    signInWithEmailAndPassword: async (_key, email) => { signInEmail = email; return { ok: true, data: { localId: "uid-1", emailVerified: true } }; },
+    signInWithEmailAndPassword: async (_key, email) => { signInEmail = email; return { ok: true, data: { localId: "uid-1", idToken: "id-token" } }; },
+    verifyFirebaseIdToken: async (_key, token) => { assert.equal(token, "id-token"); return { ok: true, uid: "uid-1", emailVerified: true }; },
   });
   const result = await loginWithUsername(env, "Test.User", "password123", { dependencies: deps });
   assert.deepEqual(result, { ok: true, customToken: "custom-token" });
@@ -110,9 +111,20 @@ test("login rejects valid credentials until Firebase email verification is compl
       if (path === "privateAccounts/uid-1") return doc({ email: "private@example.com" });
       return doc({ accountStatus: "active" });
     },
-    signInWithEmailAndPassword: async () => ({ ok: true, data: { localId: "uid-1", emailVerified: false } }),
+    verifyFirebaseIdToken: async () => ({ ok: true, uid: "uid-1", emailVerified: false }),
   });
   await assert.rejects(loginWithUsername(env, "test.user", "password123", { dependencies: deps }), /Invalid username or password/);
+});
+
+test("login requires canonical token identity to match the stored participant", async () => {
+  for (const identity of [{ok:false}, {ok:true,uid:"different-uid",emailVerified:true}]) {
+    const deps=baseDeps({
+      getPrivateDocument:async (_env,path)=>path==="usernames/test.user"?doc({uid:"uid-1"}):path==="privateAccounts/uid-1"?doc({email:"private@example.com"}):doc({accountStatus:"active"}),
+      verifyFirebaseIdToken:async()=>identity,
+      createFirebaseCustomToken:async()=>{throw Error("Must not mint token");},
+    });
+    await assert.rejects(loginWithUsername(env,"test.user","password123",{dependencies:deps}),/Invalid username or password/);
+  }
 });
 
 test("registration rejects and compensates if verification email cannot be sent", async () => {
@@ -217,12 +229,17 @@ test("platform access separates prelaunch from activity and denies coaching", as
   const pre = await getPlatformAccess(env,"token",{dependencies});
   assert.equal(pre.modules.reto90.state,"prelaunch");
   assert.equal((await authorizeInitialControl(env,"token",{write:true,dependencies})).ok,true);
+  assert.equal((await authorizeCurrentGoal(env,"token",{write:true,dependencies})).ok,true);
   assert.deepEqual(pre.modules.coaching,{state:"development",allowed:false});
   assert.equal((await authorizeParticipantEdition(env,"token","ELESFIT_90",{write:true,dependencies})).ok,false);
   now+=1000;
   assert.equal((await authorizeInitialControl(env,"token",{write:true,dependencies})).ok,false);
+  assert.equal((await authorizeCurrentGoal(env,"token",{write:true,dependencies})).ok,true);
   assert.equal((await authorizeInitialControl(env,"token",{dependencies})).ok,true);
   assert.equal((await getPlatformAccess(env,"token",{dependencies})).modules.reto90.state,"read-write");
+  now=Date.parse("2027-05-02T03:00:00Z");
+  assert.equal((await authorizeCurrentGoal(env,"token",{write:true,dependencies})).ok,false);
+  assert.equal((await authorizeCurrentGoal(env,"token",{dependencies})).ok,true);
   assert.equal((await authorizeParticipantEdition(env,"token","COACHING",{write:true,dependencies})).ok,false);
   status="pending";
   assert.equal((await getPlatformAccess(env,"token",{dependencies})).modules.reto90.state,"pending");

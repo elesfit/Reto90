@@ -28,3 +28,13 @@ test("rejects unrelated data, missing consent, invalid values and stale versions
   assert.equal(writes[1].mode,"update");
   assert.equal(writes[1].fields.photoNamespace.stringValue,writes[0].fields.photoNamespace.stringValue);
 });
+test("optional private goal survives old clients and supports explicit clearing",async()=>{
+  const {deps,writes}=fixture();
+  for(const goal of [null,123,"other",{}])assert.throws(()=>normalizeInitialControl({...input,goal}));
+  const saved=await saveInitialControl(env,"test",{...input,goal:"recomposition"},{dependencies:deps});
+  assert.equal(saved.baseline.goal,"recomposition");
+  const legacy=await saveInitialControl(env,"test",{...input,revision:saved.revision},{dependencies:deps});
+  assert.equal(legacy.baseline.goal,"recomposition");
+  const cleared=await saveInitialControl(env,"test",{...input,goal:"",revision:legacy.revision},{dependencies:deps});
+  assert.equal(cleared.baseline.goal,"");assert.equal(writes.length,3);
+});

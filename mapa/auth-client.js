@@ -74,6 +74,22 @@ export function createAuthClient({
     return result;
   }
 
+  async function goalRequest(uid,body){
+    if(base!=="https://api-staging.elesfit.com.ar"||!uid||firebaseAuth?.currentUser?.uid!==uid)throw Error("Objetivo remoto no disponible.");
+    const token=await currentIdToken();if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+    const path="/v1/reto90/current-goal";
+    const result=body===undefined?await parseResponse(await fetchImpl(`${base}${path}`,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:`Bearer ${token}`}})):await post(path,body,token);
+    if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+    return result;
+  }
+  async function assessmentRequest(day,uid,body){
+    if(base!=="https://api-staging.elesfit.com.ar"||![1,30,60,90].includes(day)||!uid||firebaseAuth?.currentUser?.uid!==uid)throw Error("Control remoto no disponible.");
+    const token=await currentIdToken();if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+    const path=`/v1/reto90/assessment?day=${day}`;
+    const result=body===undefined?await parseResponse(await fetchImpl(`${base}${path}`,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:`Bearer ${token}`}})):await post(path,body,token);
+    if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");return result;
+  }
+
   return Object.freeze({
     async getSandboxOrder(uid){return orderRequest(uid,"status");},
     async createSandboxOrder(uid){return orderRequest(uid,"create");},
@@ -139,6 +155,10 @@ export function createAuthClient({
     async saveInitialControl(data){
       return post("/v1/reto90/initial-control",data,await currentIdToken());
     },
+    async getCurrentGoal(uid){return goalRequest(uid);},
+    async saveCurrentGoal(uid,{goal,revision,shareConsent}){return goalRequest(uid,{goal,revision,shareConsent});},
+    async getAssessment(day,uid){return assessmentRequest(day,uid);},
+    async saveAssessment(day,uid,{data,revision,shareConsent}){return assessmentRequest(day,uid,{data,revision,shareConsent});},
     async getWeeklyProgress(week,uid){return weeklyRequest(week,uid);},
     async saveWeeklyProgress(week,uid,{data,revision}){return weeklyRequest(week,uid,{data,revision});},
     async shareInitialPhoto(pose,blob){

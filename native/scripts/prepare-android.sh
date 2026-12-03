@@ -19,11 +19,14 @@ if [ ! -d android/app ]; then
   fi
 fi
 
-mkdir -p android/app/src/main/java
-cp -R plugin/android/com android/app/src/main/java/
+mkdir -p android/app/src/main/java/com/elesfit/reto90
+# Copy just the plugin. The generated MainActivity must belong to the
+# actual application ID (production and staging have separate namespaces).
+cp -R plugin/android/com/elesfit/reto90/steps android/app/src/main/java/com/elesfit/reto90/
 
 python3 - <<'PY'
 from pathlib import Path
+import os
 
 manifest = Path("android/app/src/main/AndroidManifest.xml")
 if not manifest.exists():
@@ -50,12 +53,10 @@ manifest.write_text(source)
 
 # Register the locally copied Java plugin explicitly. Capacitor does not
 # discover a source file copied into the app module unless it is registered.
-main_activity = Path("android/app/src/main/java/com/elesfit/reto90/MainActivity.java")
+app_id = "com.elesfit.reto90.staging" if os.environ.get("ELESFIT_ANDROID_STAGING") == "1" else "com.elesfit.reto90"
+main_activity = Path("android/app/src/main/java") / Path(*app_id.split(".")) / "MainActivity.java"
 if not main_activity.exists():
-    candidates = list(Path("android/app/src/main/java").rglob("MainActivity.java"))
-    if len(candidates) != 1:
-        raise SystemExit("No se pudo localizar MainActivity.java para registrar StepCounterPlugin")
-    main_activity = candidates[0]
+    raise SystemExit("MainActivity no coincide con el entorno solicitado; generá un proyecto Android limpio y separado")
 
 activity_source = main_activity.read_text()
 if "import com.getcapacitor.BridgeActivity;" not in activity_source:
@@ -107,6 +108,14 @@ fi
 if [ "${ELESFIT_ANDROID_STAGING:-}" = "1" ]; then
   grep -Fq "https://elesfit.com.ar/Reto90-staging/mapa/" "$capacitor_config" || {
     echo "El APK de staging no apunta a la ruta web aislada" >&2
+    exit 1
+  }
+  grep -Eq "applicationId[[:space:]]+[\"']com\\.elesfit\\.reto90\\.staging[\"']" android/app/build.gradle || {
+    echo "El APK de staging debe tener un applicationId independiente" >&2
+    exit 1
+  }
+  grep -Eq '"appId"[[:space:]]*:[[:space:]]*"com\.elesfit\.reto90\.staging"' "$capacitor_config" || {
+    echo "La configuración Capacitor no usa el identificador de staging" >&2
     exit 1
   }
 else

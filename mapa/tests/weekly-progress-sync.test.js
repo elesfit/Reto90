@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { projectTrainingWeek, weeklyProgressId, planWeeklyReconciliation, normalizeTrainingWeek, restoreTrainingWeek } from "../data/weekly-progress-sync.js";
+import { projectTrainingWeek, weeklyProgressId, planWeeklyReconciliation, normalizeTrainingWeek, restoreTrainingWeek, scheduledRoutine, parseTrainingKey } from "../data/weekly-progress-sync.js";
+import { recordDailySteps,challengeDayIndex } from "../data/weekly-progress-sync.js";
+import { captureSessionModality } from "../data/weekly-progress-sync.js";
 
 const week = () => ({ w:{1:{s:[1,0,0,0],h:[0,1,0,0,0,0,0],p:[0,8000,0,0,0,0,0],ci:0,nt:"private",pw:"80"}},L:{"f1a|0|1":"20 kg × 8"},sets:{"f1a|0|1":[null,{kg:"20",reps:"8",done:1}]},name:"private",f:{1:{fr:1}},c:{1:{peso:"80"}} });
 
@@ -61,4 +63,32 @@ test("wire contract rejects extra fields and cross-week data; restore preserves 
   assert.throws(()=>normalizeTrainingWeek({...wire,habits:{...wire.habits,extra:true}},1));
   const changed=structuredClone(wire);changed.habits.steps[1]=9000;changed.loads={};source.w[2]={nt:"other"};source.L["f1a|0|2"]="15";
   const restored=restoreTrainingWeek(source,1,changed);assert.equal(restored.w[1].p[1],9000);assert.equal(restored.w[1].nt,"private");assert.equal(restored.w[1].pw,"80");assert.deepEqual(restored.f,source.f);assert.deepEqual(restored.c,source.c);assert.deepEqual(restored.w[2],source.w[2]);assert.equal(restored.L["f1a|0|2"],"15");assert.equal(restored.L["f1a|0|1"],undefined);assert.equal(source.w[1].p[1],8000);
+});
+test("two scheduled sessions of the same routine retain independent loads and sets",()=>{
+  const input=week();
+  input.L["f1a|0|1|0"]="20 kg × 8";input.L["f1a|0|1|2"]="22 kg × 9";
+  input.sets["f1a|0|1|0"]=[{kg:"20",reps:"8",done:1}];input.sets["f1a|0|1|2"]=[{kg:"22",reps:"9",done:1}];
+  const wire=normalizeTrainingWeek(projectTrainingWeek(input,1),1);
+  assert.equal(wire.loads["f1a|0|1|0"].load,"20 kg × 8");assert.equal(wire.loads["f1a|0|1|2"].sets[0].kg,"22");
+  assert.equal(parseTrainingKey("f1a|0|1").slot,null);
+  assert.deepEqual(restoreTrainingWeek({},1,wire).sets,input.sets);
+  assert.equal(scheduledRoutine(9,3),"fc");assert.equal(scheduledRoutine(13,2),null);
+  assert.equal(scheduledRoutine(2,0),"f1b");
+});
+test("daily totals retain their source and never sum independent counters",()=>{
+  const state=week(),w=state.w[1];assert.equal(recordDailySteps(w,0,0,"manual"),true);assert.equal(recordDailySteps(w,1,9000,"android-sensor"),false);assert.equal(w.p[1],8000);
+  assert.equal(recordDailySteps(w,2,100,"android-sensor"),true);assert.equal(recordDailySteps(w,2,180,"android-sensor"),true);assert.equal(recordDailySteps(w,2,170,"android-sensor"),false);assert.equal(recordDailySteps(w,2,200,"manual"),true);
+  w.habitRecorded=[false,true,true,false,false,false,false];const wire=normalizeTrainingWeek(projectTrainingWeek(state,1),1);assert.deepEqual(wire.habits.stepSources.slice(0,3),["manual","legacy","manual"]);assert.equal(wire.habits.steps[0],0);assert.equal(wire.habits.steps[2],200);assert.equal(wire.habits.habitRecorded[2],true);
+  const restored=restoreTrainingWeek({},1,wire);assert.deepEqual(restored.w[1].stepSources,w.stepSources);assert.deepEqual(restored.w[1].habitRecorded,w.habitRecorded);
+});
+test("step day derives from the cohort clock and has no 91st day",()=>{
+  const start=Date.parse("2027-02-01T03:00:00Z"),day=86400000;
+  assert.equal(challengeDayIndex(start,start,1),0);assert.equal(challengeDayIndex(start+day*7,start,2),0);assert.equal(challengeDayIndex(start+day*89,start,13),5);assert.equal(challengeDayIndex(start+day*90,start,13),-1);
+});
+test("session modality is captured once and does not reinterpret legacy sessions",()=>{
+  const state={w:{1:{s:[0,0,0,0]}},L:{},sets:{}};
+  assert.equal(captureSessionModality(state,1,0,"gym"),"gym");state.sets["f1a|0|1|0"]=[{kg:"20",reps:"8",done:1}];
+  assert.equal(captureSessionModality(state,1,0,"casa"),"gym");assert.equal(captureSessionModality(state,1,2,"casa"),"casa");state.sets["f1a|0|1|2"]=[{kg:"5",reps:"12",done:1}];
+  const wire=normalizeTrainingWeek(projectTrainingWeek(state,1),1);assert.deepEqual(wire.sessionModalities,["gym",null,"casa",null]);assert.deepEqual(restoreTrainingWeek({},1,wire).w[1].sessionModalities,wire.sessionModalities);
+  const historical={w:{1:{s:[1,0,0,0]}},L:{"f1a|0|1":"20"},sets:{}};assert.equal(captureSessionModality(historical,1,0,"casa"),null);assert.equal(historical.w[1].sessionModalities,undefined);
 });

@@ -115,6 +115,7 @@ public class StepCounterPlugin extends Plugin {
     android.content.SharedPreferences prefs = getContext().getSharedPreferences(name, Context.MODE_PRIVATE);
     call.resolve(new JSObject()
       .put("steps", prefs.getInt("today_steps", 0))
+      .put("day", prefs.getString("day", ""))
       .put("running", prefs.getBoolean("running", false)));
   }
 }

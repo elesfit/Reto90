@@ -91,6 +91,18 @@ test("weekly sync never targets production and rejects a changed UID before retu
   await assert.rejects(staging.getWeeklyProgress(1,"uid-1"),/sesión cambió/);assert.equal(calls,1);
   await assert.rejects(staging.getWeeklyProgress(1,"uid-1"));assert.equal(calls,1);
 });
+test("current goal sync uses the staging account and revision",async()=>{
+  const auth={currentUser:{uid:"uid-1",getIdToken:async()=>"fake"}};let calls=0;
+  const fetchImpl=async(url,init)=>{calls++;assert.equal(url,"https://api-staging.elesfit.com.ar/v1/reto90/current-goal");if(init.method==="POST")assert.deepEqual(JSON.parse(init.body),{goal:"fitness",revision:null,shareConsent:true});return ok({ok:true,goal:"fitness",revision:"2027-02-01T03:00:00Z"});};
+  const client=createAuthClient({firebaseAuth:auth,apiBase:"https://api-staging.elesfit.com.ar",fetchImpl});
+  assert.equal((await client.getCurrentGoal("uid-1")).goal,"fitness");assert.equal((await client.saveCurrentGoal("uid-1",{goal:"fitness",revision:null,shareConsent:true})).goal,"fitness");
+  await assert.rejects(createAuthClient({firebaseAuth:auth,fetchImpl}).getCurrentGoal("uid-1"));assert.equal(calls,2);
+});
+test("assessment client sends the milestone and consent through the staging account",async()=>{
+  const auth={currentUser:{uid:"uid-1",getIdToken:async()=>"fake"}},data={modality:"gym",metrics:{peso:"75"}};let calls=0;
+  const fetchImpl=async(url,init)=>{calls++;assert.equal(url,"https://api-staging.elesfit.com.ar/v1/reto90/assessment?day=30");if(init.method==="POST")assert.deepEqual(JSON.parse(init.body),{data,revision:null,shareConsent:true});return ok({ok:true,data,revision:"2027-03-03T15:00:00Z"});};
+  const client=createAuthClient({firebaseAuth:auth,apiBase:"https://api-staging.elesfit.com.ar",fetchImpl});assert.deepEqual((await client.getAssessment(30,"uid-1")).data,data);await client.saveAssessment(30,"uid-1",{data,revision:null,shareConsent:true});assert.equal(calls,2);
+});
 
 test("failed API responses are reduced to a generic client error", async () => {
   const client = createAuthClient({ fetchImpl: async () => ok({ ok: false, error: "private provider details" }, 401) });

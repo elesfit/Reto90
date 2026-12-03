@@ -6,8 +6,8 @@ const webUrl = staging
   : 'https://elesfit.com.ar/Reto90/mapa/';
 
 const config: CapacitorConfig = {
-  appId: 'com.elesfit.reto90',
-  appName: 'ELESFIT',
+  appId: staging ? 'com.elesfit.reto90.staging' : 'com.elesfit.reto90',
+  appName: staging ? 'ELESFIT QA' : 'ELESFIT',
   webDir: 'www',
   server: { url: webUrl, cleartext: false, androidScheme: 'https' },
   plugins: { SplashScreen: { launchShowDuration: 0 } }

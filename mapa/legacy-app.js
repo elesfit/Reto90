@@ -1,5 +1,7 @@
 import { createRankingProgressSnapshot } from "./ranking-progress.js";
-import { projectTrainingWeek, planWeeklyReconciliation, restoreTrainingWeek, normalizeTrainingWeek } from "./data/weekly-progress-sync.js";
+import { projectTrainingWeek, planWeeklyReconciliation, restoreTrainingWeek, normalizeTrainingWeek,recordDailySteps,challengeDayIndex,captureSessionModality,hasSessionRecord } from "./data/weekly-progress-sync.js";
+import { PROFILE_GOALS } from "./prelaunch.js";
+import { createDevicePlatform } from "./device-platform.js";
 
 /**
  * Aplicación heredada encapsulada: solo se evalúa mediante import dinámico
@@ -14,6 +16,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   const editionId = authorization.editionId;
   const READ_ONLY = authorization.access === "read-only";
+  const SESSION_RECORDS = firebaseProjectId === "elesfit-90-staging";
   if (!Number.isFinite(authorization.serverNow)) throw new Error("Fecha de servidor no disponible");
   if (READ_ONLY) document.body.classList.add("read-only");
   /* ====== CONFIGURACIÓN ====== */
@@ -55,7 +58,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   const C = n => (S.c[n] = S.c[n] || {});
   const today = () => Math.floor((serverNow() - startDate()) / 864e5);           // día del reto, 0 = primer lunes
   const dayAbs = (n,i) => (n-1)*7 + i;
-  const dayState = (n,i) => { const t = today(), a = dayAbs(n,i); return a > t ? "fut" : t - a > 1 ? "past" : "open"; };
+  const dayState = (n,i) => { const t = today(), a = dayAbs(n,i); return a >= 90 || a > t ? "fut" : t - a > 1 ? "past" : "open"; };
   const weekState = n => { const t = today(), a = dayAbs(n,0); return t < a ? "fut" : t > a + 8 ? "closed" : "open"; };
   const dayOk = (w,i,n) => (w.p && w.p[i] >= PASOS[phaseOf(n)-1]) && !!w.h[i];
   const habitDays = (n) => { const w = S.w[n]; if (!w) return 0; let k = 0; for (let i=0;i<7;i++) if (dayOk(w,i,n)) k++; return k; };
@@ -69,7 +72,9 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   const ctFrom = n => new Date(weekStart(n).getTime() - (n === 1 ? 3 : 0) * 864e5);
   const ctOpen = n => today() >= dayAbs(n,0) - (n === 1 ? 3 : 0);
   const ctDone = n => !!CONTROL[n] && ctMissing(n).length === 0;
-  const loadsOf = (r, n) => R[r].filter((e,j) => S.L[r+"|"+j+"|"+n]).length;
+  const trainingKey = (r,j,n,slot) => `${r}|${j}|${n}${SESSION_RECORDS?`|${slot}`:""}`;
+  const loadsOf = (r,n,slot) => R[r].filter((e,j) => S.L[trainingKey(r,j,n,slot)]).length;
+  const sessionEditable = (n,slot) => !READ_ONLY&&isCurrentSession()&&(!SESSION_RECORDS||(weekState(n)==="open"&&today()>=dayAbs(n,[0,2,4,5][slot])));
   const needLoads = r => Math.ceil(R[r].length / 2);
   const grupo = () => CONFIG.grupos.find(g => g.id === S.grupo) || CONFIG.grupos[0];
   const startDate = () => new Date(grupo().inicio + "T00:00:00-03:00");
@@ -199,7 +204,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   
   /* ---------- hoja de la semana ---------- */
   let openW = 0;
-  function prevLoad(r, i, n){ for (let k=n-1;k>=1;k--){ const v = S.L[r+"|"+i+"|"+k]; if (v) return v; } return ""; }
+  function prevLoad(r,i,n,slot,mode){for(let k=n;k>=1;k--){if(SESSION_RECORDS){for(let s=k===n?slot-1:3;s>=0;s--){const v=S.L[trainingKey(r,i,k,s)];if(v&&S.w[k]?.sessionModalities?.[s]===mode)return v;}}else if(k<n){const v=S.L[`${r}|${i}|${k}`];if(v)return v;}}return "";}
   function openWeek(n){
     openW = n; const w = W(n), p = phaseOf(n), ws = weekStart(n), we = new Date(ws.getTime()+6*864e5);
     $("#s-sub").textContent = (p===4 ? "Cierre" : "Fase " + p) + " · " + fmt(ws) + " al " + fmt(we);
@@ -214,12 +219,16 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     h += '<div class="blk"><h4>Entrenamientos</h4>';
     slots(n).forEach((s,i) => {
       const ex = s.r ? R[s.r] : null;
-      const sub = ex ? `${s.d} · anotá al menos ${needLoads(s.r)} cargas para marcarlo` : s.d + " · se marca solo al completar el control";
-      h += `<div class="ses" data-i="${i}"><div class="top2"><button class="chk ${w.s[i]?"on":""}" data-act="ses" data-i="${i}" aria-label="Marcar ${s.t} como hecho">${ICK}</button><div class="lbl"><b>${s.t}</b><span>${sub}</span></div>${ex?`<button class="ex" data-act="tog">Ver rutina</button>`:""}</div>`;
+      const savedMode=SESSION_RECORDS&&["casa","gym"].includes(w.sessionModalities?.[i])?w.sessionModalities[i]:null,mode=savedMode||(S.lugar==="casa"?"casa":"gym");
+      const casa=mode==="casa";
+      const historicalUnknown=SESSION_RECORDS&&ex&&!savedMode&&hasSessionRecord(S,n,i);
+      const modeLabel=SESSION_RECORDS&&ex?(savedMode?` · ${savedMode==="casa"?"Casa":"Gimnasio"}`:historicalUnknown?" · Modalidad histórica no registrada":" · Modalidad actual: "+(mode==="casa"?"Casa":"Gimnasio")):"";
+      const sub = ex ? `${s.d}${modeLabel} · anotá al menos ${needLoads(s.r)} cargas para marcarlo` : s.d + " · se marca solo al completar el control";
+      h += `<div class="ses" data-i="${i}" data-mode="${mode}"><div class="top2"><button class="chk ${w.s[i]?"on":""}" data-act="ses" data-i="${i}" aria-label="Marcar ${s.t} como hecho">${ICK}</button><div class="lbl"><b>${s.t}</b><span>${sub}</span></div>${ex?`<button class="ex" data-act="tog">Ver rutina</button>`:""}</div>`;
       if (ex) {
         h += '<div class="exl">' + ex.map((e,j) => {
           let pres = e[2]; if (s.half) pres = pres.replace(/^4 ×/,"2 ×").replace(/^3 ×/,"2 ×").replace(/^2 ×/,"1–2 ×");
-          const key = s.r+"|"+j+"|"+n, v = S.L[key] || "", pv = prevLoad(s.r, j, n), count = Math.max(1, +(pres.match(/^(\d+)/)||[0,3])[1]);
+          const key = trainingKey(s.r,j,n,i), v = S.L[key] || "", pv = historicalUnknown?"":prevLoad(s.r,j,n,i,mode), count = Math.max(1, +(pres.match(/^(\d+)/)||[0,3])[1]);
           const saved = S.sets[key] || (v ? [{kg:(v.match(/([\d.,]+)/)||[])[1]||"",reps:(v.match(/×\s*(\d+)/)||[])[1]||"",done:0}] : []);
           return `<div class="exr exr-sets"><div class="ex-title"><b>${esc(casa?e[1]:e[0])}</b><span>${esc(pres)}</span>${pv?`<small>Última vez: ${esc(pv)}</small>`:""}</div><div class="set-head"><span>SERIE</span><span>PESO (KG)</span><span>REPS</span><span>OK</span></div>${Array.from({length:count},(_,si)=>{const z=saved[si]||{};return `<div class="set-row"><b>${String(si+1).padStart(2,"0")}</b><input inputmode="decimal" type="number" min="0" step="0.5" data-set="${key}" data-si="${si}" data-field="kg" value="${esc(z.kg||"")}" placeholder="kg"><input inputmode="numeric" type="number" min="0" step="1" data-set="${key}" data-si="${si}" data-field="reps" value="${esc(z.reps||"")}" placeholder="reps"><button class="set-done ${z.done?"on":""}" data-act="setdone" data-set-done="${key}" data-si="${si}" aria-label="Completar serie ${si+1}">${ICK}</button></div>`}).join("")}</div>`;
         }).join("") + `<p class="tip">Anotá el peso y las repeticiones de tu mejor serie, por ejemplo «20 kg × 12». La semana que viene vas a ver acá lo que hiciste.</p></div>`;
@@ -255,11 +264,43 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     h += `<div class="blk"><h4>Notas de la semana</h4><textarea data-act="nt" placeholder="Cómo te sentiste, qué te costó, qué querés preguntar...">${esc(w.nt||"")}</textarea></div>`;
     h = h.replace("@@CTL@@", ctlH);
     $("#s-body").innerHTML = h;
+    if(SESSION_RECORDS&&CONTROL[n]&&ctOpen(n)&&typeof rankingClient?.getAssessment==="function")mountAssessmentSync(n);
     paintPics($("#s-body"));
     updSheet();
     $("#sheet").classList.add("on"); $("#sbg").classList.add("on");
     $("#sheet").scrollTop = 0;
     history.pushState({sheet:1}, "");
+  }
+  function mountAssessmentSync(week){
+    const day={1:1,5:30,9:60,13:90}[week];
+    $("#ctl-blk").insertAdjacentHTML("beforeend",'<div class="cform" id="assessment-account"><h5>Respaldo privado del control</h5><p class="small">Guardá tus medidas y pruebas en tu cuenta, sin subir fotos ni modificar el control inicial compartido.</p><label><input type="checkbox" id="assessment-consent"> Autorizo guardar este control en mi cuenta.</label><button type="button" class="btn" id="assessment-load">Recuperar control</button><button type="button" class="btn" id="assessment-save">Guardar control en mi cuenta</button><p role="status" class="small" id="assessment-status"></p></div>');
+    const panel=$("#assessment-account"),load=$("#assessment-load"),persist=$("#assessment-save"),status=$("#assessment-status"),consent=$("#assessment-consent");
+    consent.disabled=READ_ONLY;persist.disabled=READ_ONLY;let revision,working=false;
+    const current=()=>!disposed&&isCurrentSession()&&openW===week&&panel.isConnected&&$("#sheet").classList.contains("on");
+    const snapshot=()=>({modality:S.lugar,metrics:Object.fromEntries(needT().filter(t=>Object.hasOwn(C(week),t[0])&&C(week)[t[0]]!=="").map(t=>[t[0],String(C(week)[t[0]])]))});
+    const run=async action=>{
+      if(!current()||working)return;if(action==="save"&&(READ_ONLY||!consent.checked)){status.textContent="Autorizá primero el guardado privado.";return;}
+      const data=snapshot(),unchanged=()=>JSON.stringify(snapshot())===JSON.stringify(data);working=true;load.disabled=true;persist.disabled=true;
+      try{
+        if(action==="load"||revision===undefined){const remote=await rankingClient.getAssessment(day,uid);if(!current())return;
+          if(!unchanged()){status.textContent="El control local cambió. Volvé a consultar.";return;}
+          if(action==="load"){
+            if(remote.data===null){revision=null;status.textContent="No hay un control guardado en tu cuenta.";return;}
+            if(remote.data.modality!==data.modality){status.textContent="El control remoto corresponde a otra modalidad. Conservamos ambas copias; consultá al entrenador.";return;}
+            if(!remote.data.metrics||Object.keys(remote.data.metrics).some(k=>!needT().some(t=>t[0]===k)))throw Error("Invalid assessment");
+            if(!confirm("Recuperar este control? Las fotos y los demás controles se conservan."))return;
+            const c=C(week);for(const t of needT()){const k=t[0];if(Object.hasOwn(remote.data.metrics,k))c[k]=remote.data.metrics[k];else delete c[k];const field=panel.parentElement.querySelector(`[data-c="${k}"]`);if(field)field.value=c[k]??"";}
+            if(!READ_ONLY)save();revision=remote.revision;ctStatus();status.textContent="Control recuperado de tu cuenta.";return;
+          }
+          if(remote.data!==null){status.textContent="Ya hay un control guardado. Recuperalo antes de actualizarlo.";return;}revision=null;
+        }
+        if(!current()||!consent.checked||!unchanged())return;
+        const saved=await rankingClient.saveAssessment(day,uid,{data,revision,shareConsent:true});if(!current())return;
+        if(!saved.data||saved.data.modality!==data.modality||!saved.data.metrics||Object.keys(saved.data.metrics).length!==Object.keys(data.metrics).length||Object.entries(data.metrics).some(([k,v])=>saved.data.metrics[k]!==String(Number(v))))throw Error("Assessment not confirmed");revision=saved.revision;status.textContent=unchanged()?"Control privado guardado en tu cuenta.":"Control guardado; hay cambios locales nuevos.";
+      }catch(error){if(current()){if(error?.status===409)revision=undefined;status.textContent=error?.status===409?"La versión remota cambió. Recuperá el control antes de guardar.":"No pudimos confirmar el respaldo. Tus datos locales se conservan.";}}
+      finally{working=false;if(current()){load.disabled=false;persist.disabled=READ_ONLY;}}
+    };
+    load.onclick=()=>void run("load");persist.onclick=()=>void run("save");
   }
   function updSheet(){ $("#s-pct").textContent = weekPct(openW) + "%"; }
   function closeSheet(fromPop){ if (!$("#sheet").classList.contains("on")) return; stopPedometer(false); $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); renderHome(); if (!fromPop && history.state && history.state.sheet) history.back(); }
@@ -274,15 +315,16 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
         if (st === "fut") { toast("Esta semana todavía no empezó"); return; }
         if (st === "closed") { toast("Esta semana ya cerró"); return; }
         if (!sl.r && !ctDone(openW)) { toast("Completá primero el control del día 90"); return; }
-        if (sl.r && loadsOf(sl.r, openW) < needLoads(sl.r)) { const ses = b.closest(".ses"); ses.classList.add("open"); ses.querySelector(".ex").textContent = "Ocultar"; toast("Anotá al menos " + needLoads(sl.r) + " cargas para marcarlo"); const f = [...ses.querySelectorAll("input")].find(x => !x.value); if (f) f.focus(); return; }
+        if (SESSION_RECORDS&&!sessionEditable(openW,i)) { toast("Esta sesión todavía no está disponible."); return; }
+        if (sl.r && loadsOf(sl.r,openW,i) < needLoads(sl.r)) { const ses = b.closest(".ses"); ses.classList.add("open"); ses.querySelector(".ex").textContent = "Ocultar"; toast("Anotá al menos " + needLoads(sl.r) + " cargas para marcarlo"); const f = [...ses.querySelectorAll("input")].find(x => !x.value); if (f) f.focus(); return; }
       }
       w.s[i] = w.s[i]?0:1; b.classList.toggle("on", !!w.s[i]); if (w.s[i]) vib();
     }
     if (a === "day") { dayEditor(+b.dataset.i); return; }
-    if (a === "setdone" && b.dataset.setDone) { const k=b.dataset.setDone,i=+b.dataset.si; S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; const z=S.sets[k][i]; if(!z.kg||!z.reps){toast("Completá el peso y las repeticiones");return;} z.done=z.done?0:1; b.classList.toggle("on",!!z.done); save(); return; }
+    if (a === "setdone" && b.dataset.setDone) { if(!sessionEditable(openW,Number(b.closest(".ses").dataset.i)))return;const k=b.dataset.setDone,i=+b.dataset.si; S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; const z=S.sets[k][i]; if(!z.kg||!z.reps){toast("Completá el peso y las repeticiones");return;} z.done=z.done?0:1; b.classList.toggle("on",!!z.done); save(); return; }
     if (a === "step-start") { startPedometer(+b.dataset.i); return; }
     if (a === "step-stop") { stopPedometer(); return; }
-    if (a === "food") { const i = +b.dataset.i; if (dayState(openW,i) !== "open") return; w.h[i] = w.h[i]?0:1; b.querySelector(".chk").classList.toggle("on", !!w.h[i]); paintDays(); }
+    if (a === "food") { const i = +b.dataset.i;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;if(SESSION_RECORDS){w.habitRecorded??=w.h.map(Boolean);w.habitRecorded[i]=true;}w.h[i] = w.h[i]?0:1; b.querySelector(".chk").classList.toggle("on", !!w.h[i]); paintDays(); }
     if (a === "ci") { if (!w.ci) { toast("Se marca al tocar «Mandar mi semana a Leandro»"); return; } w.ci = 0; b.classList.remove("on"); }
     save(); updSheet();
     const after = medals().filter(m=>m.on).length;
@@ -291,12 +333,13 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   });
   $("#s-body").addEventListener("input", e => {
     const t = e.target;
+    if(t.dataset.set&&!sessionEditable(openW,Number(t.closest(".ses").dataset.i))){t.value=S.sets[t.dataset.set]?.[Number(t.dataset.si)]?.[t.dataset.field]??"";return;}
     if (t.dataset.l !== undefined) { const v = t.value.trim(); if (v) S.L[t.dataset.l] = v; else delete S.L[t.dataset.l]; save(); }
-    if (t.dataset.set) { const k=t.dataset.set, i=+t.dataset.si, f=t.dataset.field; S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; S.sets[k][i][f]=t.value; const first=S.sets[k].find(z=>z&&z.kg&&z.reps); if(first)S.L[k]=first.kg+" kg × "+first.reps;else delete S.L[k]; save(); }
+    if (t.dataset.set) { const k=t.dataset.set, i=+t.dataset.si, f=t.dataset.field;if(SESSION_RECORDS&&t.value===""&&!S.sets[k]?.[i])return;if(SESSION_RECORDS&&t.value!==""){const session=t.closest(".ses");captureSessionModality(S,openW,Number(session.dataset.i),session.dataset.mode);} S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; S.sets[k][i][f]=t.value; const first=S.sets[k].find(z=>z&&z.kg&&z.reps); if(first)S.L[k]=first.kg+" kg × "+first.reps;else delete S.L[k]; save(); }
     if (t.dataset.act === "nt") { W(openW).nt = t.value; save(); }
     if (t.dataset.pw) { W(openW).pw = t.value.replace(",", ".").trim(); save(); }
     if (t.dataset.c) { const v = t.value.replace(",", ".").trim(); const c = C(openW); if (v) c[t.dataset.c] = v; else delete c[t.dataset.c]; save(); ctStatus(); }
-    if (t.dataset.steps !== undefined) { const i = +t.dataset.steps; if (dayState(openW,i) !== "open") return; W(openW).p[i] = Math.min(99999, parseInt(t.value.replace(/\D/g,"")) || 0); save(); paintDays(); updSheet(); }
+    if (t.dataset.steps !== undefined) { const i = +t.dataset.steps;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;const raw=t.value.trim();if(raw!==""&&!/^\d{1,5}$/.test(raw)){t.value=W(openW).p[i]||"";return;}const count=raw===""?0:Number(raw);if(SESSION_RECORDS){recordDailySteps(W(openW),i,count,raw===""?null:"manual");void stopPedometer(false);}else W(openW).p[i]=count;save();paintDays();updSheet(); }
   });
   $("#s-body").addEventListener("change", async e => {
     const t = e.target; if (!t.dataset.ph || !t.files || !t.files[0]) return;
@@ -333,10 +376,10 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     }
     ed.hidden = false;
     ed.innerHTML = `<b class="os">${name}</b>
-      <div class="fld"><label>Pasos del día · meta ${nf(PASOS[phaseOf(n)-1])}</label><input inputmode="numeric" data-steps="${i}" value="${w.p[i] || ""}" placeholder="Se completa con el contador o manualmente"></div><div class="pedometer-box"><div><b id="step-live">${nf(w.p[i]||0)}</b><small>PASOS CONTADOS HOY</small></div><button class="btn" data-act="step-start" data-i="${i}">Iniciar contador</button><button class="btn ghost" data-act="step-stop">Detener</button></div><p class="small">En la app Android nativa puede seguir contando con la pantalla apagada. En el navegador web, el contador solo funciona mientras la app permanece abierta.</p>
+      <div class="fld"><label>Pasos del día · meta ${nf(PASOS[phaseOf(n)-1])}</label><input inputmode="numeric" data-steps="${i}" value="${w.stepSources?.[i]!=null?w.p[i]:w.p[i]||""}" placeholder="Se completa con el contador o manualmente"></div><div class="pedometer-box"><div><b id="step-live">${nf(w.p[i]||0)}</b><small>PASOS REGISTRADOS</small></div><button class="btn" data-act="step-start" data-i="${i}">Iniciar contador</button><button class="btn ghost" data-act="step-stop">Detener</button></div><p class="small">La fuente manual, sensor Android o estimación web no acredita pasos verificados. No se suman fuentes distintas. Android requiere permiso y una versión compatible; en web el contador solo funciona mientras la app permanece abierta.</p>
       <button class="tg" data-act="food" data-i="${i}"><span class="chk ${w.h[i]?"on":""}" style="pointer-events:none">${ICK}</span><span>Cumplí el hábito de comida de la fase</span></button>`;
     ed.querySelector("input").focus({preventScroll:true});
-    void attachNativeReader(i);
+    void attachNativeReader(i).catch(()=>{});
   }
   $("#s-close").onclick = () => closeSheet(); $("#sbg").onclick = () => closeSheet();
   addEventListener("popstate", () => closeSheet(true));
@@ -344,20 +387,20 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   $("#go-week").onclick = () => go("semana");
   
   let pedometer=null, stepLast=0, stepCount=0, stepIndex=0, stepAbove=false, stepWakeLock=null, nativePoll=null;
-  const nativeStepCounter = () => window.Capacitor?.Plugins?.StepCounter || null;
-  function todayIndexForWeek(n){
-    const start=weekStart(n),now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate()),first=new Date(start.getFullYear(),start.getMonth(),start.getDate());
-    return Math.round((today-first)/86400000);
-  }
-  async function attachNativeReader(i){
-    const plugin=nativeStepCounter(),actual=todayIndexForWeek(openW);
+  const nativeStepCounter = () => createDevicePlatform(window).steps.nativeCounter;
+  function todayIndexForWeek(n){return challengeDayIndex(serverNow(),startDate().getTime(),n);}
+  const stepDate=()=>new Date(serverNow()-3*3600000).toISOString().slice(0,10);
+  async function attachNativeReader(i,required=false){
+    const plugin=nativeStepCounter(),week=openW,actual=todayIndexForWeek(week);
     if(nativePoll){clearInterval(nativePoll);nativePoll=null;}
-    if(!plugin||actual<0||actual>6||(openW===13&&actual>5)||i!==actual)return;
+    if(!plugin||READ_ONLY||!isCurrentSession()||actual<0||i!==actual){if(required)throw Error("La sesión o el día cambió.");return;}
+    const currentDay=()=>!disposed&&isCurrentSession()&&openW===week&&todayIndexForWeek(week)===actual&&$("#sheet").classList.contains("on");
     const paint=async(value)=>{
       const current=value||await plugin.getToday({uid,editionId});
-      const count=Math.max(0,Math.floor(Number(current.steps)||0));
-      const previous=Number(W(openW).p[actual]||0);
-      if(count!==previous){W(openW).p[actual]=count;save();}
+      if(!currentDay()||current.day!==stepDate()||!Number.isInteger(current.steps)||current.steps<0||current.steps>99999)return;
+      const count=current.steps,w=W(week),previous=w.p[actual],previousSource=w.stepSources?.[actual];
+      if(SESSION_RECORDS){if(!recordDailySteps(w,actual,count,"android-sensor"))return;if(count!==previous||previousSource!=="android-sensor")save();}
+      else if(count!==previous){w.p[actual]=count;save();}
       const live=$("#step-live"),input=$('[data-steps="'+actual+'"]');
       if(live)live.textContent=nf(count);if(input)input.value=count;
     };
@@ -365,14 +408,14 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     // the hardware sensor. Confirm the service reports running before telling
     // the participant that background counting is active.
     let ready=false;
-    for(let attempt=0;attempt<16;attempt++){
+    for(let attempt=0;attempt<(required?16:1)&&currentDay();attempt++){
       try{
         const value=await plugin.getToday({uid,editionId});
         if(value.running===true){await paint(value);ready=true;break;}
       }catch{}
       if(attempt<15)await new Promise(resolve=>setTimeout(resolve,150));
     }
-    if(!ready)throw new Error("Android no pudo confirmar que el sensor de pasos quedó activo. Revisá los permisos y volvé a intentarlo.");
+    if(!ready||!currentDay()){if(required)throw new Error("Android no pudo confirmar que el sensor de pasos quedó activo. Revisá los permisos y volvé a intentarlo.");return;}
     nativePoll=setInterval(()=>paint().catch(()=>{}),15000);
   }
   async function keepStepScreenOn(){
@@ -381,22 +424,26 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   async function startPedometer(i){
     if(READ_ONLY){toast("Esta edición está en modo de solo lectura");return;}
-    const plugin=nativeStepCounter(),actual=todayIndexForWeek(openW);
+    const plugin=nativeStepCounter(),week=openW,actual=todayIndexForWeek(week);
+    if(!isCurrentSession()||actual!==i){toast("El contador registra únicamente los pasos de hoy.");return;}
+    const previousSource=W(week).stepSources?.[i]??(W(week).p[i]>0?"legacy":null),nextSource=plugin?"android-sensor":"web-motion";
+    if(SESSION_RECORDS&&previousSource!==null&&previousSource!==nextSource){toast("Ya hay pasos de otra fuente. Conservamos ese registro; podés corregirlo manualmente.");return;}
     if(plugin){
       if(actual<0||actual>6||(openW===13&&actual>5)||i!==actual){toast("El contador nativo registra únicamente los pasos de hoy. Para otro día, cargalos manualmente.");return;}
       stopPedometer(false);
       try{
         await plugin.start({uid,editionId});
-        await attachNativeReader(i);
+        await attachNativeReader(i,true);
         toast("Contador nativo activo. Sigue contando con la pantalla apagada y la app minimizada.");
       }catch(error){toast(error?.message||"No se pudo iniciar el contador nativo.");}
       return;
     }
-    if(!window.DeviceMotionEvent){toast("Este navegador no ofrece sensor de movimiento");return;}
-    try{if(typeof DeviceMotionEvent.requestPermission==="function"){const p=await DeviceMotionEvent.requestPermission();if(p!=="granted"){toast("Necesitás permitir el sensor de movimiento");return;}}}catch(e){toast("No se pudo activar el sensor");return;}
-    stopPedometer();stepIndex=i;stepCount=+(W(openW).p[i]||0);stepLast=0;stepAbove=false;
-    await keepStepScreenOn();
-    pedometer=e=>{const a=e.accelerationIncludingGravity;if(!a)return;const mag=Math.sqrt((a.x||0)**2+(a.y||0)**2+(a.z||0)**2);const now=Date.now();if(mag>12.1&&!stepAbove&&now-stepLast>280){stepCount++;stepLast=now;W(openW).p[i]=stepCount;save();const live=$("#step-live"),inp=$('[data-steps="'+i+'"]');if(live)live.textContent=nf(stepCount);if(inp)inp.value=stepCount;stepAbove=true;}if(mag<10.5)stepAbove=false;};
+    const permission=await createDevicePlatform(window).steps.requestMotion();
+    if(permission==="unavailable"||permission==="denied"){toast("Sensor no disponible o permiso no concedido. Podés cargar pasos manualmente.");return;}
+    if(disposed||!isCurrentSession()||openW!==week||todayIndexForWeek(week)!==i)return;
+    stopPedometer();stepIndex=i;stepCount=+(W(week).p[i]||0);stepLast=0;stepAbove=false;
+    await keepStepScreenOn();if(disposed||!isCurrentSession()||openW!==week||todayIndexForWeek(week)!==i){void stopPedometer(false);return;}
+    pedometer=e=>{if(disposed||!isCurrentSession()||openW!==week||todayIndexForWeek(week)!==i){void stopPedometer(false);return;}const a=e.accelerationIncludingGravity;if(!a)return;const mag=Math.sqrt((a.x||0)**2+(a.y||0)**2+(a.z||0)**2);const now=performance.now();if(mag>12.1&&!stepAbove&&now-stepLast>280&&stepCount<99999){stepCount++;stepLast=now;if(SESSION_RECORDS){if(!recordDailySteps(W(week),i,stepCount,"web-motion")){void stopPedometer(false);return;}}else W(week).p[i]=stepCount;save();const live=$("#step-live"),inp=$('[data-steps="'+i+'"]');if(live)live.textContent=nf(stepCount);if(inp)inp.value=stepCount;stepAbove=true;}if(mag<10.5)stepAbove=false;};
     window.addEventListener("devicemotion",pedometer,{passive:true});
     toast(stepWakeLock?"Contador activo. Mantengo la pantalla encendida.":"Contador activo. Dejá la app abierta y la pantalla encendida.");
   }
@@ -492,7 +539,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const DL = ["L","M","X","J","V","S","D"];
     let t = `✅ Check-in Reto ELESFIT 90 · Semana ${n}\nNombre: ${S.name||"-"}\nEntreno en: ${S.lugar==="casa"?"casa":"gimnasio"}\nEntrenamientos: ${done}/${base}`;
     if (sl[3] && w.s[3]) t += " + día C";
-    const cargas = Object.keys(S.L).filter(k => k.endsWith("|" + n)).length; if (cargas) t += ` (${cargas} cargas anotadas)`;
+    const cargas = Object.keys(S.L).filter(k => k.split("|")[2]===String(n)).length; if (cargas) t += ` (${cargas} cargas anotadas)`;
     t += `\nPasos (meta ${nf(PASOS[phaseOf(n)-1])}): ` + DL.map((d,i) => d + " " + (w.p[i] ? nf(w.p[i]) : "–")).join(" · ");
     t += `\nHábito de comida: ${w.h.filter(Boolean).length}/7 días · Días cumplidos: ${habitDays(n)}/7`;
     if (w.pw) t += `\nPeso de la semana: ${w.pw} kg`;
@@ -574,6 +621,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function fillGrupos(sel){ sel.innerHTML = CONFIG.grupos.map(g => `<option value="${g.id}">${g.label}</option>`).join(""); sel.value = authorization.groupId; sel.disabled = true; sel.setAttribute("aria-label", "Grupo asignado por ELESFIT"); }
   function renderPerfil(){
     $("#pf-name").value = S.name; fillGrupos($("#pf-grupo"));
+    $("#pf-goal").value = Object.hasOwn(PROFILE_GOALS,S.goal)?S.goal:"";
     $$('[data-seg="lugar"] button').forEach(b => b.classList.toggle("on", b.dataset.v === S.lugar));
     $("#bk-last").textContent = S.bk ? "Último respaldo: " + new Date(S.bk).toLocaleDateString("es-AR",{day:"numeric",month:"long"}) + "." : "Todavía no guardaste ningún respaldo.";
     if ($("#fs-card")) $("#fs-card").hidden = true;
@@ -626,6 +674,38 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     finally{if(current())syncButton.disabled=false;}
   };
   $("#pf-name").addEventListener("input", e => { S.name = e.target.value.trim(); save(); });
+  if(!$("#pf-goal"))$("#pf-name").insertAdjacentHTML("afterend",`<label class="f" for="pf-goal">Objetivo actual</label><select class="inp" id="pf-goal">${Object.entries(PROFILE_GOALS).map(([value,label])=>`<option value="${value}">${label}</option>`).join("")}</select>`);
+  $("#pf-goal").disabled=READ_ONLY;
+  $("#pf-goal").onchange=e=>{if(!READ_ONLY&&isCurrentSession()&&Object.hasOwn(PROFILE_GOALS,e.target.value)){S.goal=e.target.value;save();}};
+  if(SESSION_RECORDS&&typeof rankingClient?.getCurrentGoal==="function"){
+    if(!$("#goal-account"))$("#pf-goal").insertAdjacentHTML("afterend",'<div id="goal-account"><p class="small">El objetivo actual se guarda localmente. Podés sincronizarlo con tu cuenta de forma privada sin modificar tu control inicial.</p><label><input id="goal-consent" type="checkbox"> Autorizo guardar mi objetivo actual en mi cuenta.</label><button type="button" class="btn" id="goal-load">Recuperar objetivo</button><button type="button" class="btn" id="goal-save">Guardar objetivo en mi cuenta</button><p class="small" role="status" id="goal-status"></p></div>');
+    const load=$("#goal-load"),persist=$("#goal-save"),status=$("#goal-status"),consent=$("#goal-consent");
+    consent.checked=false;consent.disabled=READ_ONLY;persist.disabled=READ_ONLY;load.disabled=false;status.textContent="";
+    let revision,working=false;
+    const current=()=>!disposed&&isCurrentSession();
+    const run=async action=>{
+      if(!current()||working||(action==="save"&&(READ_ONLY||!consent.checked))) {if(current()&&action==="save"&&!READ_ONLY&&!working)status.textContent="Autorizá primero el guardado privado.";return;}
+      const selected=$("#pf-goal").value;working=true;load.disabled=true;persist.disabled=true;
+      try{
+        if(action==="load"||revision===undefined){const remote=await rankingClient.getCurrentGoal(uid);if(!current())return;
+          if($("#pf-goal").value!==selected){status.textContent="El objetivo local cambió. Volvé a consultar.";return;}
+          if(remote.goal!==null&&!Object.hasOwn(PROFILE_GOALS,remote.goal))throw Error("Invalid goal");
+          if(action==="load"){
+            if(remote.goal===null){revision=null;status.textContent="Todavía no hay un objetivo guardado en tu cuenta.";return;}
+            if(!confirm("Recuperar el objetivo de tu cuenta? No cambia tu control inicial."))return;
+            $("#pf-goal").value=remote.goal;S.goal=remote.goal;if(!READ_ONLY)save();revision=remote.revision;status.textContent="Objetivo recuperado de tu cuenta.";return;
+          }
+          if(remote.goal!==null){status.textContent="Ya hay un objetivo en tu cuenta. Recuperalo antes de actualizarlo.";return;}
+          revision=null;
+        }
+        if(!current()||!consent.checked||$("#pf-goal").value!==selected){status.textContent="No se guardó el objetivo. Revisá los cambios y la autorización.";return;}
+        const saved=await rankingClient.saveCurrentGoal(uid,{goal:selected,revision,shareConsent:true});if(!current())return;
+        if(saved.goal!==selected)throw Error("Goal not confirmed");revision=saved.revision;status.textContent=$("#pf-goal").value===selected?"Objetivo privado guardado en tu cuenta.":"Objetivo guardado; hay un cambio local nuevo.";
+      }catch(error){if(current()){if(error?.status===409)revision=undefined;status.textContent=error?.status===409?"Cambió la versión de tu cuenta. Recuperá el objetivo antes de guardar.":"No pudimos confirmar la sincronización. Tu objetivo local se conserva.";}}
+      finally{working=false;if(current()){load.disabled=false;persist.disabled=READ_ONLY;}}
+    };
+    load.onclick=()=>void run("load");persist.onclick=()=>void run("save");
+  }
 
   $$('[data-seg="lugar"]').forEach(sg => sg.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.lugar = b.dataset.v; save(); $$('[data-seg="lugar"] button').forEach(x => x.classList.toggle("on", x.dataset.v === S.lugar)); }));
   

@@ -11,3 +11,18 @@ test("reject future training, invalid payload, wrong week and unapproved access 
 test("optimistic version conflicts preserve both copies without overwrite",async()=>{const {deps,writes}=fixture();const saved=await writeWeeklyProgress(env,"token",1,{data:data(),revision:null},{dependencies:deps});const modified=data();modified.habits.steps[0]=9000;assert.equal((await writeWeeklyProgress(env,"token",1,{data:modified,revision:null},{dependencies:deps})).status,409);assert.equal(writes.length,1);assert.equal((await writeWeeklyProgress(env,"token",1,{data:modified,revision:saved.revision},{dependencies:deps})).ok,true);assert.equal(writes[1].mode,"update");assert.equal(writes[1].updateTime,saved.revision);});
 test("authorization is rechecked before writes and lost permission does not mutate Firestore",async()=>{const {deps,writes,getGrant}=fixture();let calls=0;const denied={...deps,authorize:async()=>++calls===1?getGrant():{ok:false,status:403}};assert.equal((await writeWeeklyProgress(env,"token",1,{data:data(),revision:null},{dependencies:denied})).status,403);assert.equal(writes.length,0);});
 test("a narrowed ending date limits historical reads and a second cohort never sees old cohort data",async()=>{const {deps,setGrant,getGrant}=fixture();await writeWeeklyProgress(env,"token",1,{data:data(),revision:null},{dependencies:deps});setGrant({...getGrant(),now:Date.parse("2027-05-10T15:00:00Z"),groupId:"abr27",startAt:"2027-05-10T03:00:00Z",endAt:"2027-08-08T03:00:00Z"});await assert.rejects(readWeeklyProgress(env,"token",1,{dependencies:deps}),/review/);});
+test("repeated routine sessions are stored in separate slots and recoverable in the same weekly revision",async()=>{
+  const {deps,setGrant,getGrant}=fixture();setGrant({...getGrant(),now:Date.parse("2027-02-05T15:00:00Z")});
+  const record=data();record.loads={"f1a|0|1|0":{sets:[{kg:"20",reps:"8",done:1}]},"f1a|0|1|2":{sets:[{kg:"22",reps:"9",done:1}]}};
+  const saved=await writeWeeklyProgress(env,"token",1,{data:record,revision:null},{dependencies:deps});assert.equal(saved.ok,true);
+  const recovered=await readWeeklyProgress(env,"token",1,{dependencies:deps});assert.deepEqual(recovered.data.loads,record.loads);assert.equal(recovered.revision,saved.revision);
+});
+test("weekly backup retains manual zero and a recorded habit independently of older missing values",async()=>{
+  const {deps}=fixture(),record=data();record.habits.steps[0]=0;record.habits.stepSources=["manual",null,null,null,null,null,null];record.habits.habitRecorded=[true,false,false,false,false,false,false];
+  const saved=await writeWeeklyProgress(env,"token",1,{data:record,revision:null},{dependencies:deps});assert.equal(saved.ok,true);const recovered=await readWeeklyProgress(env,"token",1,{dependencies:deps});assert.deepEqual(recovered.data.habits,record.habits);
+});
+test("weekly backup preserves separately captured session modalities",async()=>{
+  const {deps,setGrant,getGrant}=fixture();setGrant({...getGrant(),now:Date.parse("2027-02-05T15:00:00Z")});const record=data();record.sessionModalities=["gym",null,"casa",null];record.loads={"f1a|0|1|0":{load:"20 kg × 8"},"f1a|0|1|2":{load:"5 kg × 12"}};
+  const saved=await writeWeeklyProgress(env,"token",1,{data:record,revision:null},{dependencies:deps});assert.equal(saved.ok,true);assert.deepEqual((await readWeeklyProgress(env,"token",1,{dependencies:deps})).data.sessionModalities,record.sessionModalities);
+  const changed=structuredClone(record);changed.sessionModalities[0]="casa";assert.equal((await writeWeeklyProgress(env,"token",1,{data:changed,revision:saved.revision},{dependencies:deps})).status,409);
+});

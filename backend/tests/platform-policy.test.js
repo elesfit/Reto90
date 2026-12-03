@@ -31,8 +31,8 @@ test("commercial launch, Firestore rules, and legacy cohort calendar match Worke
   const commercial = Object.fromEntries([...landing.matchAll(/\b(apertura|general|cierre|inicio):\s*"([\d:T+-]+)"/g)].map(match=>[match[1],match[2]]));
   assert.equal(new Date(commercial.inicio).toISOString(), COHORT_STARTS.ene27);
   assert.equal(commercial.cierre, commercial.inicio);
-  assert.equal(commercial.apertura, "2026-12-14T00:00:00-03:00");
-  assert.equal(commercial.general, "2027-01-04T00:00:00-03:00");
+  assert.equal(commercial.apertura, "2027-01-05T00:00:00-03:00");
+  assert.equal(commercial.general, "2027-01-19T00:00:00-03:00");
 });
 test("administrator pause, suspension, missing or malformed data fail closed",()=>{
   for(const overrides of [{edition:{...edition,status:"paused"}},{account:{accountStatus:"suspended"}},{enrollment:{...enrollment,groupId:"unknown"}},{edition:{...edition,endAt:"bad"}},{edition:null}]) assert.equal(at("2027-02-02T03:00:00Z",overrides).state,"blocked");

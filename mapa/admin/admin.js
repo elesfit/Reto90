@@ -5,6 +5,7 @@ import {
 import { firebaseConfig, apiBase } from "../firebase-config.js";
 import { createAuthClient } from "../auth-client.js";
 import { createAdminClient } from "../admin-client.js";
+import { PROFILE_GOALS } from "../prelaunch.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -169,7 +170,21 @@ async function showDashboard() {
   $("#login").hidden = true; $("#dashboard").hidden = false;
   $("#account-tools").hidden = false; $("#audit-panel").hidden = false; $("#ranking-review").hidden = false;
   await Promise.all([load(true), loadAudit(true)]);
+  $("#payment-readiness").hidden = !auth.currentUser || $("#dashboard").hidden || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar";
 }
+$("#payment-readiness-check").addEventListener("click", async () => {
+  const uid=auth.currentUser?.uid,button=$("#payment-readiness-check"),result=$("#payment-readiness-result");
+  if (!uid || $("#dashboard").hidden || button.disabled || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar") return;
+  button.disabled=true;result.textContent="Verificando vendedor de prueba…";
+  try {
+    const r=await admin.getSandboxPaymentReadiness();
+    if(auth.currentUser?.uid!==uid||$("#dashboard").hidden)return;
+    const label=v=>v===true?"Confirmado":"Pendiente";
+    const diagnostics={"configuration":"Falta configuración de staging.","credential-rejected":"Mercado Pago rechazó la credencial (401).","provider-forbidden":"Mercado Pago no autorizó la consulta (403).","provider-rate-limit":"Límite temporal de consultas; reintentar más tarde.","provider-unavailable":"No se pudo consultar Mercado Pago.","unexpected-response":"Respuesta del proveedor no reconocida.","seller-mismatch":"La credencial no coincide con el vendedor configurado.","test-account-unconfirmed":"El proveedor no confirmó que sea una cuenta de prueba.","seller-confirmed":"Vendedor de prueba confirmado."};
+    result.textContent=`Vendedor: ${label(r.sellerMatches)}. Cuenta de prueba: ${label(r.testAccount)}. Aplicación: ${label(r.applicationVerified)}. Firma webhook: ${label(r.webhookConfigured)}.${Object.hasOwn(diagnostics,r.diagnostic)?" "+diagnostics[r.diagnostic]:""}`;
+  } catch(error) { if(auth.currentUser?.uid===uid&&!$("#dashboard").hidden)result.textContent=error.message; }
+  finally { button.disabled=false; }
+});
 $("#refresh").addEventListener("click", () => load(true));
 $("#more").addEventListener("click", () => load(false));
 $("#audit-refresh").addEventListener("click", () => loadAudit(true));
@@ -266,7 +281,7 @@ $("#edition-status-form").addEventListener("submit",async event=>{
 $("#initial-control-form").addEventListener("submit",async event=>{
   event.preventDefault();const button=event.currentTarget.querySelector("button"),node=$("#initial-control-result"),uid=auth.currentUser?.uid,ticket=++privateControlGeneration;
   button.disabled=true;node.textContent="Consultando datos privados…";
-  try{const result=await admin.getInitialControl($("#initial-username").value.trim());if(!uid||auth.currentUser?.uid!==uid||ticket!==privateControlGeneration||document.visibilityState!=="visible")return;const b=result.baseline;node.textContent=b?`${b.name} · ${b.lugar==="gym"?"Gimnasio":"Casa"} · Peso: ${b.peso||"—"} kg · Cintura: ${b.cin||"—"} cm · Cadera: ${b.cad||"—"} cm`:"No hay control inicial compartido.";clearTimeout(privateControlTimer);privateControlTimer=setTimeout(clearPrivateControl,60000);}
+  try{const result=await admin.getInitialControl($("#initial-username").value.trim());if(!uid||auth.currentUser?.uid!==uid||ticket!==privateControlGeneration||document.visibilityState!=="visible")return;const b=result.baseline;node.textContent=b?`${b.name} · ${b.lugar==="gym"?"Gimnasio":"Casa"} · Objetivo inicial: ${Object.hasOwn(PROFILE_GOALS,b.goal)?PROFILE_GOALS[b.goal]:"Sin definir"} · Peso: ${b.peso||"—"} kg · Cintura: ${b.cin||"—"} cm · Cadera: ${b.cad||"—"} cm`:"No hay control inicial compartido.";clearTimeout(privateControlTimer);privateControlTimer=setTimeout(clearPrivateControl,60000);}
   catch(error){if(auth.currentUser?.uid===uid&&ticket===privateControlGeneration)node.textContent=error.message;}finally{button.disabled=false;}
 });
 $("#initial-photo-view").onclick=async()=>{
@@ -276,7 +291,7 @@ $("#initial-photo-view").onclick=async()=>{
   catch(error){if(ticket===privateControlGeneration)node.textContent=error.message;}finally{button.disabled=false;}
 };
 $("#initial-username").addEventListener("input",()=>{++privateControlGeneration;clearPrivatePhoto();$("#initial-control-result").textContent="";});
-$("#logout").addEventListener("click", async () => { clearPrivateControl();clearRankingReviewForm();await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
+$("#logout").addEventListener("click", async () => { clearPrivateControl();clearRankingReviewForm();$("#payment-readiness-result").textContent="";$("#payment-readiness").hidden=true;await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
 try {
   await setPersistence(auth, browserLocalPersistence);
   let observedUid=auth.currentUser?.uid||null;

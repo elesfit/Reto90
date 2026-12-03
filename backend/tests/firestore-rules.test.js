@@ -6,10 +6,31 @@ import {
 import { doc, getDoc, setDoc, deleteDoc, Timestamp } from "firebase/firestore";
 import fs from "node:fs";
 import { patchStagingCalendar,resolveStagingTestCalendar } from "../../scripts/staging-calendar.mjs";
+import { authorizeWeeklyProgress,getPlatformAccess } from "../lib/account-service.js";
+import { firestoreFields,validateDocumentPath } from "../lib/firestore-rest.js";
+import { readWeeklyProgress,writeWeeklyProgress } from "../lib/weekly-progress-service.js";
+import { readAssessment,saveAssessment } from "../lib/assessment-service.js";
+import { projectTrainingWeek,restoreTrainingWeek } from "../../mapa/data/weekly-progress-sync.js";
 
 const PROJECT_ID = "demo-elesfit-90";
 const EDITION = "ELESFIT_90";
 let testEnv;
+
+// Explicitly isolated integration fixture. The REST adapter talks only to the
+// loopback emulator's demo project, never a deployed Worker or Firebase project.
+// This exercises Firestore's real document revisions and atomic commit API;
+// the identity verifier and clock remain synthetic/injected.
+function activeCalendarEmulator(){
+  const host=process.env.FIRESTORE_EMULATOR_HOST;
+  if(!/^(?:127\.0\.0\.1|localhost):8080$/.test(host??""))throw Error("Local Firestore emulator required");
+  const root=`http://${host}/v1/projects/${PROJECT_ID}/databases/(default)/documents`,headers={Authorization:"Bearer owner","Content-Type":"application/json"};
+  const getPrivateDocument=async(_env,path)=>{const response=await fetch(`${root}/${validateDocumentPath(path)}`,{headers});if(response.status===404)return null;if(!response.ok)throw Error(`Emulator read ${response.status}`);return response.json();};
+  const commitPrivateWrites=async(_env,writes)=>{
+    const encoded=writes.map(write=>{const name=`projects/${PROJECT_ID}/databases/(default)/documents/${validateDocumentPath(write.path)}`,update={name,fields:write.fields};if(write.mode==="create")return {update,currentDocument:{exists:false}};if(write.mode==="update")return {update,updateMask:{fieldPaths:Object.keys(write.fields)},currentDocument:{updateTime:write.updateTime}};throw Error("Unexpected fixture mode");});
+    const response=await fetch(`${root}:commit`,{method:"POST",headers,body:JSON.stringify({writes:encoded})});if([400,409,412].includes(response.status))return {committed:false};if(!response.ok)throw Error(`Emulator commit ${response.status}`);return {committed:true,result:await response.json()};
+  };
+  return {getPrivateDocument,commitPrivateWrites,firestoreFields};
+}
 
 before(async () => {
   testEnv = await initializeTestEnvironment({
@@ -126,6 +147,19 @@ test("private account data is never readable from client SDK", async () => {
   await assertFails(getDoc(doc(db, "usernames/learner")));
 });
 
+test("current goal is stored outside the general progression path and remains private",async()=>{
+  await seed();const path=`editions/${EDITION}/participants/user-1/privateProfile/current-goal-v1`;
+  await testEnv.withSecurityRulesDisabled(async context=>{await setDoc(doc(context.firestore(),path),{goal:"fitness",shareConsent:true});await setDoc(doc(context.firestore(),"adminAccess/user-1"),{enabled:true});});
+  const owner=participantDb(),admin=testEnv.authenticatedContext("user-1",{email_verified:true,admin:true}).firestore();
+  for(const db of [owner,admin,participantDb("user-2")]){await assertFails(getDoc(doc(db,path)));await assertFails(setDoc(doc(db,path),{goal:"muscle"}));}
+});
+test("physical assessment documents remain inaccessible via the direct client SDK",async()=>{
+  await seed();const path=`editions/${EDITION}/participants/user-1/privateAssessments/day-30`;
+  await testEnv.withSecurityRulesDisabled(async context=>{await setDoc(doc(context.firestore(),path),{payload:"synthetic",shareConsent:true});await setDoc(doc(context.firestore(),"adminAccess/user-1"),{enabled:true});});
+  const owner=participantDb(),admin=testEnv.authenticatedContext("user-1",{email_verified:true,admin:true}).firestore();
+  for(const db of [owner,admin,participantDb("user-2")]){await assertFails(getDoc(doc(db,path)));await assertFails(setDoc(doc(db,path),{payload:"synthetic"}));}
+});
+
 test("participant profile self-read fails closed if an unapproved private field is present", async () => {
   await seed();
   const db = participantDb();
@@ -233,6 +267,24 @@ test("admin access registry is private and cannot be self-enabled by a client", 
   await assertFails(getDoc(doc(db, "adminAccess/user-1")));
   await assertFails(setDoc(doc(db, "adminAccess/user-1"), { enabled: true }));
   await assertFails(setDoc(doc(db, "adminAccess/user-2"), { enabled: true }));
+});
+
+test("active calendar integration persists independent training sessions, daily activity and physical milestones in Firestore emulator",async()=>{
+  const uid="integration-qa-active",token="fixture-active",env={ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:"elesfit-90-staging",FIREBASE_WEB_API_KEY:"fixture-only",BASELINE_SYNC_ENABLED:"true",WEEKLY_SYNC_ENABLED:"true"};
+  const db=activeCalendarEmulator();let now=Date.parse("2027-02-05T15:00:00Z");
+  await testEnv.withSecurityRulesDisabled(async context=>{const store=context.firestore();await setDoc(doc(store,`participants/${uid}`),{accountStatus:"active"});await setDoc(doc(store,`enrollments/${EDITION}_${uid}`),{uid,editionId:EDITION,status:"approved",groupId:"ene27"});await setDoc(doc(store,`editions/${EDITION}`),{status:"upcoming",startAt:Timestamp.fromDate(new Date("2027-02-01T03:00:00Z")),endAt:Timestamp.fromDate(new Date("2027-08-08T03:00:00Z"))});});
+  const accountDeps={getPrivateDocument:db.getPrivateDocument,now:()=>now,verifyFirebaseIdToken:async(_apiKey,value)=>value===token?{ok:true,uid,emailVerified:true}:{ok:false}};
+  const dependencies={...db,authorize:(e,t,options={})=>authorizeWeeklyProgress(e,t,{...options,dependencies:accountDeps})};
+  assert.equal((await getPlatformAccess(env,token,{dependencies:accountDeps})).modules.reto90.state,"read-write");
+  const local={w:{1:{s:[1,0,1,0],h:[1,0,0,0,0,0,0],p:[7900,0,0,0,8200,0,0],ci:0,stepSources:["manual",null,"manual",null,"android-sensor",null,null],habitRecorded:[true,false,true,false,false,false,false]}},L:{"f1a|0|1|0":"20 kg × 8","f1a|0|1|2":"22 kg × 9"},sets:{"f1a|0|1|0":[{kg:"20",reps:"8",done:1}],"f1a|0|1|2":[{kg:"22",reps:"9",done:1}]}};
+  const data=projectTrainingWeek(local,1);const first=await writeWeeklyProgress(env,token,1,{data,revision:null},{dependencies});assert.equal(first.ok,true);assert.ok(first.revision);
+  const fetched=await readWeeklyProgress(env,token,1,{dependencies});assert.deepEqual(fetched.data,first.data);assert.equal(fetched.revision,first.revision);
+  const restored=restoreTrainingWeek({name:"Synthetic local",c:{1:{peso:"75"}},f:{1:{fr:1}}},1,fetched.data);assert.equal(restored.sets["f1a|0|1|0"][0].kg,"20");assert.equal(restored.sets["f1a|0|1|2"][0].kg,"22");assert.equal(restored.w[1].stepSources[4],"android-sensor");assert.equal(restored.w[1].stepSources[2],"manual");assert.equal(restored.w[1].p[2],0);assert.equal(restored.c[1].peso,"75");assert.equal(restored.f[1].fr,1);
+  const corrected=structuredClone(fetched.data);corrected.habits.steps[4]=8400;const updated=await writeWeeklyProgress(env,token,1,{data:corrected,revision:fetched.revision},{dependencies});assert.equal(updated.ok,true);assert.notEqual(updated.revision,first.revision);assert.equal((await readWeeklyProgress(env,token,1,{dependencies})).data.habits.steps[4],8400);
+  const initial=await saveAssessment(env,token,1,{data:{modality:"gym",metrics:{peso:"75",flex:"8"}},revision:null,shareConsent:true},{dependencies});assert.equal(initial.ok,true);
+  now=Date.parse("2027-03-03T15:00:00Z");const intermediate=await saveAssessment(env,token,30,{data:{modality:"gym",metrics:{peso:"74.5",flex:"10"}},revision:null,shareConsent:true},{dependencies});assert.equal(intermediate.ok,true);
+  assert.deepEqual(await readAssessment(env,token,1,{dependencies}),initial);assert.deepEqual(await readAssessment(env,token,30,{dependencies}),intermediate);
+  now=Date.parse("2027-05-02T03:00:00Z");assert.equal((await getPlatformAccess(env,token,{dependencies:accountDeps})).modules.reto90.state,"read-only");assert.equal((await readWeeklyProgress(env,token,1,{dependencies})).revision,updated.revision);assert.equal((await readAssessment(env,token,30,{dependencies})).revision,intermediate.revision);
 });
 
 test("isolated staging calendar verifies actual active and prelaunch cohort access in emulator",async()=>{

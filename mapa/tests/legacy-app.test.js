@@ -29,10 +29,10 @@ test("production service worker never deletes the staging cache namespace", asyn
 test("native step counter confirms Android service readiness before showing success", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../legacy-app.js", import.meta.url), "utf8");
-  assert.match(source, /for\(let attempt=0;attempt<16;attempt\+\+\)/);
+  assert.match(source, /for\(let attempt=0;attempt<\(required\?16:1\)&&currentDay\(\);attempt\+\+\)/);
   assert.match(source, /value\.running===true/);
-  assert.match(source, /if\(!ready\)throw new Error\("Android no pudo confirmar/);
-  assert.match(source, /await attachNativeReader\(i\);\s*toast\("Contador nativo activo/);
+  assert.match(source, /if\(!ready\|\|!currentDay\(\)\)\{if\(required\)throw new Error\("Android no pudo confirmar/);
+  assert.match(source, /await attachNativeReader\(i,true\);\s*toast\("Contador nativo activo/);
 });
 
 test("native Android plugin isolates reads and logout from other participant namespaces", async () => {
