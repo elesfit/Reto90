@@ -4,6 +4,15 @@ import { createAuthClient } from "../auth-client.js";
 
 const ok = (data, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => data });
 
+test("private EPS request never selects identity by query and discards changed sessions",async()=>{
+  const auth={currentUser:{uid:"qa",getIdToken:async()=>"fixture"}},calls=[];
+  const fetchImpl=async(url,init)=>{calls.push({url,init});return ok({ok:true});};
+  await assert.rejects(createAuthClient({firebaseAuth:auth,fetchImpl}).getPrivateEps("qa"),/Solo disponible/);
+  const client=createAuthClient({firebaseAuth:auth,fetchImpl,apiBase:"https://api-staging.elesfit.com.ar"});await assert.rejects(client.getPrivateEps("other"),/sesión cambió/);assert.equal(calls.length,0);
+  await client.getPrivateEps("qa");assert.equal(calls[0].url,"https://api-staging.elesfit.com.ar/v1/reto90/eps/self");assert.equal(calls[0].init.headers.Authorization,"Bearer fixture");assert.equal(calls[0].init.cache,"no-store");
+  const changing=createAuthClient({firebaseAuth:auth,apiBase:"https://api-staging.elesfit.com.ar",fetchImpl:async()=>{auth.currentUser={uid:"other"};return ok({ok:true});}});await assert.rejects(changing.getPrivateEps("qa"),/sesión cambió/);
+});
+
 test("login exchanges username credentials for Firebase session without returning custom token", async () => {
   const calls = [];
   let signedIn;

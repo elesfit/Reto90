@@ -1,6 +1,7 @@
 import { authorizeWeeklyProgress } from "./account-service.js";
 import { getPrivateDocument } from "./firestore-rest.js";
 import { participantProjection } from "./eps-integration.mjs";
+import {monolitoProjection} from "./eps-monolito.mjs";
 import { COHORT_STARTS } from "./platform-policy.js";
 
 const defaults={authorize:authorizeWeeklyProgress,getPrivateDocument};
@@ -45,6 +46,11 @@ export async function readPrivateEps(env,token,{dependencies=defaults}={}){
     const final=await dependencies.getPrivateDocument(env,paths.snapshot);
     if(final?.updateTime!==head.snapshotRevision)return unavailable();
     const now=new Date(current.now);if(!Number.isFinite(+now))return unavailable();
-    return {ok:true,...participantProjection({context:{editionId,cohortId:current.groupId,actorUid:current.uid,subjectUid:current.uid,permission:"eps:self"},record,now})};
+    const context={editionId,cohortId:current.groupId,actorUid:current.uid,subjectUid:current.uid,permission:"eps:self"};
+    const result={ok:true,...participantProjection({context,record,now})};
+    // Read-only QA preview: no grant store has been authorized yet. Never
+    // manufacture earned states or apply final recognition grants here.
+    if(env.EPS_MONOLITO_PREVIEW_ENABLED==="true"&&current.groupId==="ene27"&&record.startDate==="2027-02-01")result.monolito=monolitoProjection({context,record,now,grants:[]});
+    return result;
   }catch{return unavailable();}
 }

@@ -1,6 +1,7 @@
 import { projectTrainingWeek, planWeeklyReconciliation, restoreTrainingWeek, normalizeTrainingWeek,recordDailySteps,challengeDayIndex,captureSessionModality,hasSessionRecord } from "./data/weekly-progress-sync.js";
 import { PROFILE_GOALS } from "./prelaunch.js";
 import { createDevicePlatform } from "./device-platform.js";
+import {createMonolitoController} from "./ui/eps-monolito-controller.js";
 
 /**
  * Aplicación heredada encapsulada: solo se evalúa mediante import dinámico
@@ -51,6 +52,12 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   S.grupo = authorization.groupId; // The server-approved cohort is authoritative, never localStorage.
   S.c = S.c || {}; S.f = S.f || {}; S.nh = S.nh || {}; S.nplan = S.nplan || {}; S.sets = S.sets || {}; S.q = S.q || []; S.up = S.up || {}; S.id = S.id || Math.random().toString(36).slice(2, 10);
   let disposed=false;
+  const monolitoHost=$("#eps-monolito-host");
+  const monolito=SESSION_RECORDS&&authorization.groupId==="ene27"&&monolitoHost&&typeof rankingClient?.getPrivateEps==="function"?createMonolitoController({host:monolitoHost,load:()=>rankingClient.getPrivateEps(uid),isCurrent:()=>!disposed&&isCurrentSession()&&document.visibilityState==="visible"&&$("#v-ranking").classList.contains("on")}):null;
+  function clearMonolito(){monolito?.clear();if(monolitoHost)monolitoHost.hidden=true;}
+  function refreshMonolito(){if(monolito&&$("#v-ranking").classList.contains("on")){monolitoHost.hidden=false;void monolito.refresh();}}
+  function monolitoVisibility(){if(document.visibilityState==="visible")refreshMonolito();else clearMonolito();}
+  document.addEventListener("visibilitychange",monolitoVisibility);
   const save = () => { if (READ_ONLY) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast("No se pudo guardar en este navegador"); } };
   const W = n => { const w = (S.w[n] = S.w[n] || {s:[0,0,0,0], h:[0,0,0,0,0,0,0], ci:0, ct:0, nt:""}); w.p = w.p || [0,0,0,0,0,0,0]; return w; };
   const C = n => (S.c[n] = S.c[n] || {});
@@ -456,6 +463,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&pedometer)keepStepScreenOn();});
   async function renderRanking(){
+    refreshMonolito();
     const root=$("#v-ranking");if(!root)return;
     const status=$("#rank-consent-status"),name=$("#rank-display-name"),list=$("#rank-list"),podium=$("#rank-podium");
     try{
@@ -708,6 +716,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   
   /* ---------- navegación ---------- */
   function go(v){
+   if(v!=="ranking")clearMonolito();
    if(v==="semana"){openWeek(currentWeek().n);$$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==="semana"));return}
    $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
    $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
@@ -749,6 +758,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   
   return async () => {
     disposed=true;if(syncButton)syncButton.onclick=null;if(photoWithdrawButton)photoWithdrawButton.onclick=null;
+    clearMonolito();document.removeEventListener("visibilitychange",monolitoVisibility);
     try { if (typeof stopPedometer === "function") await stopPedometer(); } catch {}
     for (const url of Object.values(urls)) {
       try { URL.revokeObjectURL(url); } catch {}
