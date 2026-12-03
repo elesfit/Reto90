@@ -85,7 +85,7 @@ Estado técnico detallado: ver `docs/estado-por-modulo.md` y `docs/continuidad-l
 - [ ] Unir las tres puntas en una sola rama de trabajo (Codex).
 - [ ] Decidir qué se rescata de `redesign/app-shell-v1` y `feature/ranking-background-steps` (Codex + Leandro).
 - [ ] Publicar staging en `Reto90-staging` y pasar pruebas con cuentas ficticias (Codex).
-- [ ] Revisar textos y precios de la página de venta antes de anunciar (Claude).
+- [~] Revisar textos y precios de la página de venta antes de anunciar (Claude): revisión hecha el 3/12 en `claude/landing-revision-dec03`; quedan 3 decisiones de Leandro (ver Registro).
 - [ ] Preventa fundador para la Comunidad ELESFIT en enero (Leandro + Claude).
 
 ## 7. Pendientes para el otro
@@ -110,3 +110,4 @@ Estado técnico detallado: ver `docs/estado-por-modulo.md` y `docs/continuidad-l
 | 2/12/2026 | Claude | `claude/reto-fechas` | Moví las fechas de preventa en la página de venta (fundador 5-18/1, general 19-31/1). Falta el backend (Codex) y el OK de Leandro para publicar. |
 | 2/12/2026 | Claude | `main`, `commercial-integration-dec02`, `feature/eps-experience-staging`, `fix/app-continuity-dec01`; web `links/` | Publiqué las fechas nuevas de venta (fundador 5-18/1, general 19-31/1) en la página del reto y en /links. Las cambié también en el backend y los tests de las tres puntas; todos los tests pasan. |
 | 3/12/2026 | Claude Code | `ccr-763cddaa-iwa6pr` | Nuevo acuerdo de trabajo (Codex + Claude Code, GitHub como fuente de verdad, nada a producción sin Leandro). Verifiqué ramas en GitHub y agregué sección 7b con el estado real. Solo documentación: no corrí tests ni toqué código. Pendiente: Codex unir las puntas; Claude puede empezar revisión de textos y precios de la página (rama `claude/landing-*`) cuando Leandro lo pida. |
+| 3/12/2026 | Claude Code | `claude/landing-revision-dec03` (sin publicar en `main`) | Revisé la landing: precios ($30.000/$39.000), fechas (5-18/1, 19-31/1, inicio 1/2), cupos (30+70) y lógica de fases son coherentes entre sí. Único cambio: aclaré 'sin suscripción' vs cuotas de tarjeta. Prueba: sintaxis del script verificada con `node --check`; no probé en navegador. **Pendientes de Leandro:** (1) la garantía del 80 % no dice cómo ni hasta cuándo se reclama; (2) la página no dice cuándo termina el reto (90 días desde el 1/2 = 1/5); (3) el FAQ de pago dice 'mandame el comprobante por WhatsApp', correcto para el plan B manual pero hay que cambiarlo si el pago automático entra. |
