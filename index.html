@@ -724,6 +724,31 @@ html[data-theme="light"] .nav.solid{background:rgba(255,255,255,.88);--fg:#000;-
 .wk-d b{font-size:30px}
 .wk-d span{font-size:14px}
 }
+
+/* Qué incluye */
+.inc{text-align:left}
+.inc .wrap.inc-top{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:64px;align-items:center}
+.inc-lead{margin:22px 0 0;max-width:32em;color:var(--soft);font-size:17px;line-height:1.6}
+.inc-note{margin:22px 0 0;max-width:34em;font-size:14px;color:var(--g)}
+.inc-note a{color:var(--fg);text-decoration:underline;text-decoration-color:var(--r);text-underline-offset:4px}
+.inc-ph{display:grid;justify-items:center}
+.inc .wrap.inc-lw,.inc .wrap.inc-food{display:block}
+.inc-list{list-style:none;margin:clamp(48px,6vw,80px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 48px}
+.inc-list li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:24px 0;border-top:1px solid var(--ln)}
+.inc-list h3{font:600 20px/1.15 Oswald,sans-serif;text-transform:uppercase;margin:0 0 6px}
+.inc-list p{margin:0;color:var(--soft);font-size:14px;line-height:1.55}
+.inc-food{margin-top:clamp(56px,8vw,96px)}
+.inc-fh{padding-top:36px;border-top:1px solid var(--ln);margin-bottom:22px}
+.inc-fh p{margin:10px 0 0;color:var(--soft);font-size:16px}
+@media(max-width:899px){
+.inc .wrap.inc-top{grid-template-columns:1fr;gap:36px}
+.inc-list{grid-template-columns:1fr 1fr}
+}
+@media(max-width:600px){
+.inc-list{grid-template-columns:1fr;margin-top:36px}
+.inc-list li{grid-template-columns:34px minmax(0,1fr);padding:18px 0}
+.inc-lead{font-size:16px}
+}
 </style>
 <script>try{var t=localStorage.getItem("elesfit-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
@@ -822,8 +847,14 @@ html[data-theme="light"] .nav.solid{background:rgba(255,255,255,.88);--fg:#000;-
 </section>
 
 <section class="sec inc" id="incluye">
-  <div class="wrap">
+  <div class="wrap inc-top">
     <div class="rv">
+      <span class="ed-kick">Qué incluye</span>
+      <h2 class="ed-h2">Tu reto. <em>Tu app.</em></h2>
+      <p class="inc-lead">Todo lo que necesitás para los 90 días, en un solo pago. Entrenás con la app, te guiás con la comunidad y te corrijo la técnica en cada fase.</p>
+      <p class="inc-note">El reto es un programa grupal, no una asesoría personalizada. Si buscás un plan hecho 100% a tu medida, mirá las <a href="https://elesfit.com.ar/" target="_blank" rel="noopener">asesorías de ELESFIT</a>.</p>
+    </div>
+    <div class="rv inc-ph">
       <div class="phone">
         <div class="scr app-preview" aria-label="Vista conceptual de la app ELESFIT">
 <div class="app-brand">ELESFIT <span>90</span></div>
@@ -839,23 +870,23 @@ html[data-theme="light"] .nav.solid{background:rgba(255,255,255,.88);--fg:#000;-
       </div>
       <p class="phone-cap">Tu entrenamiento en la app ELESFIT · Vista conceptual en desarrollo</p>
     </div>
-    <div>
-      <div class="rv"><span class="eyebrow">Qué incluye</span><h2>Tu reto. <em>Tu app.</em></h2></div>
-      <div class="feat">
-        <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg></i><div><b>Programa completo en 3 fases</b><span>Rutinas para casa y para gimnasio, con series, repeticiones y cómo progresar.</span></div></div>
-        <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4Z"/></svg></i><div><b>Videos de técnica</b><span>Cada ejercicio explicado en video para que lo hagas bien desde el primer día.</span></div></div>
-        <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg></i><div><b>Guía de alimentación</b><span>Por hábitos, sin dietas: el plato ELESFIT, recetas simples y lista de compras.</span></div></div>
-        <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a9 9 0 0 1-9 9 10 10 0 0 1-4-.9L3 21l1.4-5A9 9 0 1 1 21 11.5Z"/><path d="M8 12h8"/></svg></i><div><b>Comunidad privada</b><span>Un grupo de WhatsApp solo para participantes del reto.</span></div></div>
-        <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15M15 6v15"/></svg></i><div><b>Tu mapa del reto</b><span>Tu espacio digital para registrar entrenamientos y seguir tu progreso.</span></div></div>
-        <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 15h2M14 15h2"/></svg></i><div><b>Check-in semanal</b><span>2 minutos cada domingo para que no te pierdas en el camino.</span></div></div>
-        <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7v4M11 7v3M15 7v4M19 7v3"/></svg></i><div><b>4 controles de progreso</b><span>Días 1, 30, 60 y 90: revisión de tu plan y de tus metas personales. Las fotos son opcionales.</span></div></div>
-        <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17h.01"/></svg></i><div><b>Vivos de preguntas</b><span>Encuentros en vivo con Leandro para resolver tus dudas.</span></div></div>
-        <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></i><div><b>Corrección de técnica</b><span>Mandás un video y recibís una corrección en cada fase.</span></div></div>
-      </div>
-      <p class="note rv">El reto es un programa grupal, no una asesoría personalizada. Si buscás un plan hecho 100% a tu medida, mirá las <a href="https://elesfit.com.ar" target="_blank" rel="noopener">asesorías de ELESFIT</a>.</p>
-    </div>
   </div>
-<div class="wrap foodx"><div class="fx-h"><span class="tag">Guía de alimentación</span><p>10 recetas simples con comida de todos los días. <b>Sin dietas raras.</b></p></div></div>
+  <div class="wrap inc-lw">
+    <ol class="inc-list">
+      <li class="rv"><span class="ed-n">01</span><div><h3>Programa completo en 3 fases</h3><p>Rutinas para casa y para gimnasio, con series, repeticiones y cómo progresar.</p></div></li>
+      <li class="rv"><span class="ed-n">02</span><div><h3>Videos de técnica</h3><p>Cada ejercicio explicado en video para que lo hagas bien desde el primer día.</p></div></li>
+      <li class="rv"><span class="ed-n">03</span><div><h3>Guía de alimentación</h3><p>Por hábitos, sin dietas: el plato ELESFIT, recetas simples y lista de compras.</p></div></li>
+      <li class="rv"><span class="ed-n">04</span><div><h3>Comunidad privada</h3><p>Un grupo de WhatsApp solo para participantes del reto.</p></div></li>
+      <li class="rv"><span class="ed-n">05</span><div><h3>Tu mapa del reto</h3><p>Tu espacio digital para registrar entrenamientos y seguir tu progreso.</p></div></li>
+      <li class="rv"><span class="ed-n">06</span><div><h3>Check-in semanal</h3><p>2 minutos cada domingo para que no te pierdas en el camino.</p></div></li>
+      <li class="rv"><span class="ed-n">07</span><div><h3>4 controles de progreso</h3><p>Días 1, 30, 60 y 90: revisión de tu plan y de tus metas personales. Las fotos son opcionales.</p></div></li>
+      <li class="rv"><span class="ed-n">08</span><div><h3>Vivos de preguntas</h3><p>Encuentros en vivo con Leandro para resolver tus dudas.</p></div></li>
+      <li class="rv"><span class="ed-n">09</span><div><h3>Corrección de técnica</h3><p>Mandás un video y recibís una corrección en cada fase.</p></div></li>
+    </ol>
+  </div>
+  <div class="wrap inc-food">
+    <div class="rv inc-fh"><h3 class="ed-say">Guía de alimentación. <em>Sin dietas raras.</em></h3><p>10 recetas simples con comida de todos los días.</p></div>
+  </div>
 <div class="fstrip" aria-label="Recetas de la guía"><div class="ftrk"><figure><img src="assets/v/food/g01.webp" alt="Avena con yogur" loading="lazy" width="640" height="800" decoding="async"><figcaption>Avena con yogur</figcaption></figure><figure><img src="assets/v/food/g04.webp" alt="Bowl de arroz y pollo" loading="lazy" width="640" height="800" decoding="async"><figcaption>Bowl de arroz y pollo</figcaption></figure><figure><img src="assets/v/food/g07.webp" alt="Bife con puré de calabaza" loading="lazy" width="640" height="800" decoding="async"><figcaption>Bife con puré de calabaza</figcaption></figure><figure><img src="assets/v/food/g02.webp" alt="Tostadas con huevo" loading="lazy" width="640" height="800" decoding="async"><figcaption>Tostadas con huevo</figcaption></figure><figure><img src="assets/v/food/g06.webp" alt="Ensalada de lentejas" loading="lazy" width="640" height="800" decoding="async"><figcaption>Ensalada de lentejas</figcaption></figure><figure><img src="assets/v/food/g08.webp" alt="Merluza al horno" loading="lazy" width="640" height="800" decoding="async"><figcaption>Merluza al horno</figcaption></figure><figure><img src="assets/v/food/g03.webp" alt="Licuado de banana" loading="lazy" width="640" height="800" decoding="async"><figcaption>Licuado de banana</figcaption></figure><figure><img src="assets/v/food/g09.webp" alt="Wok de cerdo" loading="lazy" width="640" height="800" decoding="async"><figcaption>Wok de cerdo</figcaption></figure><figure><img src="assets/v/food/g05.webp" alt="Fideos con atún" loading="lazy" width="640" height="800" decoding="async"><figcaption>Fideos con atún</figcaption></figure><figure><img src="assets/v/food/g10.webp" alt="Tortilla de verduras" loading="lazy" width="640" height="800" decoding="async"><figcaption>Tortilla de verduras</figcaption></figure><figure><img src="assets/v/food/g01.webp" aria-hidden="true" alt="Avena con yogur" loading="lazy" width="640" height="800" decoding="async"><figcaption>Avena con yogur</figcaption></figure><figure><img src="assets/v/food/g04.webp" aria-hidden="true" alt="Bowl de arroz y pollo" loading="lazy" width="640" height="800" decoding="async"><figcaption>Bowl de arroz y pollo</figcaption></figure><figure><img src="assets/v/food/g07.webp" aria-hidden="true" alt="Bife con puré de calabaza" loading="lazy" width="640" height="800" decoding="async"><figcaption>Bife con puré de calabaza</figcaption></figure><figure><img src="assets/v/food/g02.webp" aria-hidden="true" alt="Tostadas con huevo" loading="lazy" width="640" height="800" decoding="async"><figcaption>Tostadas con huevo</figcaption></figure><figure><img src="assets/v/food/g06.webp" aria-hidden="true" alt="Ensalada de lentejas" loading="lazy" width="640" height="800" decoding="async"><figcaption>Ensalada de lentejas</figcaption></figure><figure><img src="assets/v/food/g08.webp" aria-hidden="true" alt="Merluza al horno" loading="lazy" width="640" height="800" decoding="async"><figcaption>Merluza al horno</figcaption></figure><figure><img src="assets/v/food/g03.webp" aria-hidden="true" alt="Licuado de banana" loading="lazy" width="640" height="800" decoding="async"><figcaption>Licuado de banana</figcaption></figure><figure><img src="assets/v/food/g09.webp" aria-hidden="true" alt="Wok de cerdo" loading="lazy" width="640" height="800" decoding="async"><figcaption>Wok de cerdo</figcaption></figure><figure><img src="assets/v/food/g05.webp" aria-hidden="true" alt="Fideos con atún" loading="lazy" width="640" height="800" decoding="async"><figcaption>Fideos con atún</figcaption></figure><figure><img src="assets/v/food/g10.webp" aria-hidden="true" alt="Tortilla de verduras" loading="lazy" width="640" height="800" decoding="async"><figcaption>Tortilla de verduras</figcaption></figure></div></div>
 </section>
 
