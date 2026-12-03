@@ -156,6 +156,13 @@ export function createAuthClient({
       return post("/v1/reto90/initial-control",data,await currentIdToken());
     },
     async getCurrentGoal(uid){return goalRequest(uid);},
+    async getPrivateEps(uid){
+      if(base!=="https://api-staging.elesfit.com.ar")throw Error("Solo disponible en el ambiente de prueba.");
+      if(!uid||firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+      const token=await currentIdToken();if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+      const result=await parseResponse(await fetchImpl(`${base}/v1/reto90/eps/self`,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:`Bearer ${token}`}}));
+      if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");return result;
+    },
     async saveCurrentGoal(uid,{goal,revision,shareConsent}){return goalRequest(uid,{goal,revision,shareConsent});},
     async getAssessment(day,uid){return assessmentRequest(day,uid);},
     async saveAssessment(day,uid,{data,revision,shareConsent}){return assessmentRequest(day,uid,{data,revision,shareConsent});},
