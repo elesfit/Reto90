@@ -1,0 +1,5 @@
+# Formulario de arrepentimiento — candidato de pruebas
+
+Ruta futura de staging: `/Reto90-staging/mapa/arrepentimiento.html`. No enlazar desde la landing pública. Se muestra explícitamente como no vigente y solo permite la interfaz en la configuración staging esperada; el servidor requiere además `WITHDRAWAL_FORM_ENABLED=true` (apagado por defecto). No requiere cuenta.
+
+El formulario registra nombre, contacto, fecha de pago y motivo opcional; no pide documentación ni datos bancarios. El servidor genera un número de trámite aleatorio y confirma recepción únicamente tras una escritura privada confirmada. No verifica la compra, no decide elegibilidad y no devuelve dinero. No se promete envío externo de confirmación: se muestra el número en pantalla. La bandeja QA autenticada permite consultar las solicitudes y números de trámite mediante el panel administrativo; no constituye una alerta push/email. Pendientes: deduplicación de reintentos inciertos, confirmación por canal elegido, aviso proactivo al titular, tratamiento de solicitudes y retención, revisión legal y pruebas E2E aisladas antes de activar. No modificar la landing hasta autorización expresa.
