@@ -1,9 +1,9 @@
 # ESTADO del Reto ELESFIT 90
 
-Archivo de coordinación entre Leandro (dueño), ChatGPT y Claude.
+Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" en este archivo) y Claude Code.
 **Regla:** cada IA lee este archivo antes de empezar y lo actualiza al terminar (sección "Registro").
 
-Última actualización: 2/12/2026, Claude.
+Última actualización: 3/12/2026, Claude Code.
 
 ---
 
@@ -57,9 +57,9 @@ Estado técnico detallado: ver `docs/estado-por-modulo.md` y `docs/continuidad-l
 
 | Área | Responsable | Ramas |
 | --- | --- | --- |
-| Servidor, Firebase, Worker, cuentas, admin, pagos, staging, Android | **ChatGPT** | las de la cadena de arriba |
+| Servidor, Firebase, Worker, cuentas, admin, pagos, staging, Android | **Codex** | las de la cadena de arriba |
 | Página de venta del reto (diseño y textos) | **Claude** | `claude/landing-*` |
-| Aspecto visual de "Mi mapa" (sin tocar lógica ni datos) | **Claude**, coordinado con ChatGPT | `claude/visual-*` |
+| Aspecto visual de "Mi mapa" (sin tocar lógica ni datos) | **Claude**, coordinado con Codex | `claude/visual-*` |
 | Textos de la app, mensajes, reglamento en lenguaje claro | **Claude** | `claude/textos-*` |
 | Contenido, Reels, comunidad de WhatsApp, lanzamiento | **Claude** (fuera del repo) | — |
 | Decisiones, aprobaciones y publicación | **Leandro** | `main` |
@@ -67,28 +67,39 @@ Estado técnico detallado: ver `docs/estado-por-modulo.md` y `docs/continuidad-l
 ## 5. Reglas para trabajar en conjunto
 
 1. **Una rama por tarea.** Nunca dos IAs en la misma rama al mismo tiempo.
-2. **Claude crea ramas con prefijo `claude/`**; ChatGPT, con los prefijos que ya usa. Así se ve de un vistazo quién hizo qué.
+2. **Claude crea ramas con prefijo `claude/`**; Codex, con los prefijos que ya usa. Así se ve de un vistazo quién hizo qué.
 3. **Nadie toca `main`** sin el OK de Leandro.
 4. **No se suben claves, credenciales ni datos reales** de participantes (ver `docs/runbook-staging-seguro.md`).
 5. **Al terminar una sesión**, agregar una línea al Registro: fecha, quién, rama, qué quedó hecho y qué falta.
-6. Si una tarea toca terreno del otro, se deja anotado en "Pendientes para el otro" en vez de hacerlo.
+6. **GitHub es la fuente de verdad compartida** (acuerdo 3/12). Antes de empezar cualquier tarea: leer este archivo en `coordinacion/estado`, hacer `git fetch` y revisar ramas, responsables, dependencias y commits recientes.
+7. **Al terminar:** actualizar este archivo con los cambios hechos, las pruebas ejecutadas y lo pendiente.
+8. **Nada va a producción** (`main`, elesfit.com.ar, `Reto90-staging` → producción) sin autorización explícita de Leandro.
+9. Si una tarea toca terreno del otro, se deja anotado en "Pendientes para el otro" en vez de hacerlo.
 
 ## 6. Pendientes para el lanzamiento del 1/2 (prioridad)
 
 - [x] **Alcance decidido por Leandro (2/12):** la app sale el 1/2 con **solo el módulo RETO ELESFIT 90 activo**. Asesorías, tienda, recetario y el resto quedan visibles pero bloqueados ("en desarrollo"). Todo el esfuerzo va a automatizar el reto.
 - [ ] **Flujo a automatizar, en este orden:** 1) inscripción y pago con Mercado Pago, 2) acceso a la app después del pago, 3) mapa, rutina y registro semanal, 4) medidas y fotos privadas, 5) ranking provisional, 6) pasos en Android.
 - [ ] **Plan B sin riesgo:** si el pago automático no está probado a mediados de enero, se lanza con pago por link + aprobación manual desde el panel admin (ya existe y está probada en staging). El participante no nota la diferencia.
-- [ ] Confirmar que los módulos bloqueados no se pueden abrir ni por URL (ChatGPT).
-- [ ] Unir las tres puntas en una sola rama de trabajo (ChatGPT).
-- [ ] Decidir qué se rescata de `redesign/app-shell-v1` y `feature/ranking-background-steps` (ChatGPT + Leandro).
-- [ ] Publicar staging en `Reto90-staging` y pasar pruebas con cuentas ficticias (ChatGPT).
+- [ ] Confirmar que los módulos bloqueados no se pueden abrir ni por URL (Codex).
+- [ ] Unir las tres puntas en una sola rama de trabajo (Codex).
+- [ ] Decidir qué se rescata de `redesign/app-shell-v1` y `feature/ranking-background-steps` (Codex + Leandro).
+- [ ] Publicar staging en `Reto90-staging` y pasar pruebas con cuentas ficticias (Codex).
 - [ ] Revisar textos y precios de la página de venta antes de anunciar (Claude).
 - [ ] Preventa fundador para la Comunidad ELESFIT en enero (Leandro + Claude).
 
 ## 7. Pendientes para el otro
 
-- **Para ChatGPT:** las fechas de venta ya están cambiadas por Claude en `main`, `commercial-integration-dec02`, `feature/eps-experience-staging` y `fix/app-continuity-dec01` (página, `commercial-capacity.js` y tests; todos los tests pasan). **Antes de seguir, hacé `git pull` de esas ramas.** Las ramas viejas o archivadas todavía tienen las fechas anteriores (14/12 y 4/1): si se rescata algo de ellas, tomar las fechas de `main`.
+- **Para Codex:** las fechas de venta ya están cambiadas por Claude en `main`, `commercial-integration-dec02`, `feature/eps-experience-staging` y `fix/app-continuity-dec01` (página, `commercial-capacity.js` y tests; todos los tests pasan). **Antes de seguir, hacé `git pull` de esas ramas.** Las ramas viejas o archivadas todavía tienen las fechas anteriores (14/12 y 4/1): si se rescata algo de ellas, tomar las fechas de `main`.
 - **Para Claude:** —
+
+## 7b. Estado de ramas al 3/12/2026 (verificado en GitHub)
+
+- Hay actividad de Codex del 3/12 que el mapa de la sección 3 no mostraba: `fix/app-continuity-dec01` (capacidades compartidas Android/iOS/PWA, integró el diagnóstico comercial) y `staging/readiness-diagnostic-dec02` (botón admin de preparación y APK Android aislado).
+- Ninguna de las cuatro puntas contiene a otra. Distancia contra `fix/app-continuity-dec01`: `eps-experience-staging` 16 atrás / 39 adelante; `commercial-integration-dec02` 6 / 8; `staging/readiness-diagnostic-dec02` 5 / 1.
+- Sin unir a `fix/app-continuity-dec01`: `redesign/app-shell-v1` (24), `feature/ranking-background-steps` (14), `mejora/reto90-acabado-premium-v1` (3), `mejora/app-acabado-dorado-v1` (2).
+- `main` está en `7a2735c` (fechas de preventa). `ESTADO.md` vive solo en `coordinacion/estado`, no en `main`.
+- Rama nueva `claude/reto-fechas` = `main` (ya publicada).
 
 ## 8. Registro
 
@@ -96,5 +107,6 @@ Estado técnico detallado: ver `docs/estado-por-modulo.md` y `docs/continuidad-l
 | --- | --- | --- | --- |
 | 2/12/2026 | Claude | `coordinacion/estado` | Creé este archivo con el mapa de ramas y el reparto de tareas. Falta que Leandro decida el alcance de la primera cohorte. |
 | 2/12/2026 | Claude | `coordinacion/estado` | Leandro decidió: solo el módulo Reto activo el 1/2, el resto bloqueado. Agregué el orden de automatización y el plan B de aprobación manual. |
-| 2/12/2026 | Claude | `claude/reto-fechas` | Moví las fechas de preventa en la página de venta (fundador 5-18/1, general 19-31/1). Falta el backend (ChatGPT) y el OK de Leandro para publicar. |
+| 2/12/2026 | Claude | `claude/reto-fechas` | Moví las fechas de preventa en la página de venta (fundador 5-18/1, general 19-31/1). Falta el backend (Codex) y el OK de Leandro para publicar. |
 | 2/12/2026 | Claude | `main`, `commercial-integration-dec02`, `feature/eps-experience-staging`, `fix/app-continuity-dec01`; web `links/` | Publiqué las fechas nuevas de venta (fundador 5-18/1, general 19-31/1) en la página del reto y en /links. Las cambié también en el backend y los tests de las tres puntas; todos los tests pasan. |
+| 3/12/2026 | Claude Code | `ccr-763cddaa-iwa6pr` | Nuevo acuerdo de trabajo (Codex + Claude Code, GitHub como fuente de verdad, nada a producción sin Leandro). Verifiqué ramas en GitHub y agregué sección 7b con el estado real. Solo documentación: no corrí tests ni toqué código. Pendiente: Codex unir las puntas; Claude puede empezar revisión de textos y precios de la página (rama `claude/landing-*`) cuando Leandro lo pida. |
