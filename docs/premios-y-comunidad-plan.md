@@ -15,22 +15,22 @@ Que nadie sienta que "participó para nada" y que el mérito siga siendo real. P
 | 1. Camino | Todos los que participan | Insignia digital al terminar cada fase (F1, F2) y por cada control (días 1, 30, 60, 90). Mensaje personal de cierre de cada fase. | Casi cero |
 | 2. Finisher | Quien llega al día 90 con ≥ 80 % de sesiones y los 4 controles | Certificado con su nombre + **informe personal "Tu reto en números"** (sesiones, constancia, avances en sus metas) + insignia FINISHER + precio especial para pasar a la asesoría (ya está en el FAQ) | Bajo: es digital, el descuento solo es margen |
 | 3. Mérito | Según ranking y categorías | CHAMPION (1.º), ELITE (2.º–3.º), TOP 5 (4.º–5.º) + tres especiales: TRANSFORMATION, DISCIPLINE, RESILIENCE | Medio |
-| 4. Awards físicos | Capa 3 (y Finisher, si se hace la medalla) | Trofeo, placas, remeras y medalla (ver abajo). **Aprobado.** | Lo único con costo real |
+| 4. Awards físicos | Capa 3 (y Finisher, si se hace la medalla) | Placas (la de CHAMPION, más grande), remeras y medalla (ver abajo). **Aprobado.** | Lo único con costo real |
 
 Los tres reconocimientos especiales son lo que más sirve para que la gente se sienta conforme: premian cosas distintas del puntaje (constancia, meta personal, adaptarse con seguridad), así que una persona que no es "la de arriba del ranking" también puede ganar.
 
 ### Awards físicos — APROBADOS por Leandro (3/12/2026)
-Leandro decidió hacerlos y autorizó todas las ideas. Falta definir presupuesto final y proveedor.
+Leandro decidió hacerlos y autorizó todas las ideas. **El 1.er puesto recibe una placa más grande, no un trofeo** (corrección de Leandro, 3/12). Falta definir presupuesto final y proveedor.
 
 | Ítem | Para quién | Unidades (base + 30 % de reserva por empates) |
 | --- | --- | --- |
-| **Trofeo CHAMPION** (el de la landing, con placa grabable) | 1.º puesto | 1 + 1 = **2** |
-| **Placa de cristal** ELITE / TOP 5 (la de la landing) | 2.º–5.º puesto | 4 + 2 = **6** |
+| **Placa CHAMPION** (misma familia que las otras, más grande: 30 x 22 cm, con corona) | 1.º puesto | 1 + 1 = **2** |
+| **Placa de cristal** ELITE / TOP 5 (la de la landing, 20 x 15 cm) | 2.º–5.º puesto | 4 + 2 = **6** |
 | **Remera ELESFIT** con el título del premio en la espalda | CHAMPION y los 3 especiales | 4 + 2 = **6** |
 | **Medalla FINISHER** (opcional) | Todos los que completan el reto | según Finishers esperados |
 
 - **La medalla es lo que más pesa en el presupuesto**, porque se multiplica por la cantidad de Finishers. Hay que pedir presupuesto con y sin medallas.
-- **Presupuesto:** con el cupo completo, la inscripción da hasta **$3.630.000** (30 × $30.000 + 70 × $39.000). Regla propuesta: **no más del 10 % de lo recaudado** (unos $363.000). Pedí presupuesto de trofeos, placas, remeras y medallas antes de confirmar; no tengo precios reales.
+- **Presupuesto:** con el cupo completo, la inscripción da hasta **$3.630.000** (30 × $30.000 + 70 × $39.000). Regla propuesta: **no más del 10 % de lo recaudado** (unos $363.000). Pedí presupuesto de placas, remeras y medallas antes de confirmar; no tengo precios reales.
 - Con precios de ejemplo (en la calculadora del artefacto) el total con medallas supera el tope. Si pasa, la salida es ajustar la medalla (material, tamaño o solo para quien la pida), no quitar lo digital.
 - **Fechas:** el ranking definitivo se confirma a más tardar el 24/5, y recién ahí se graban los nombres. Pedirle al proveedor grabado y entrega en 5 días hábiles o menos, y entregar los premios físicos después de la ceremonia del 30/5 (envío o retiro).
 - **No usar sorteos** entre participantes: están regulados en Argentina. Validar con tu asesor.

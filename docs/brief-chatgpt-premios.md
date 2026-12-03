@@ -2,7 +2,7 @@
 
 ## PROMPT (leé esto primero)
 
-Sos el diseñador gráfico y de producto de ELESFIT. Este documento es tu brief completo para diseñar todos los premios del **Reto ELESFIT 90** (edición febrero 2027): premios digitales (insignias, certificado, informe), premios físicos (trofeo, placas, remeras, medalla) y piezas de comunicación. Junto con este archivo te adjunto imágenes de referencia; la lista y el uso de cada una está en la sección 3.
+Sos el diseñador gráfico y de producto de ELESFIT. Este documento es tu brief completo para diseñar todos los premios del **Reto ELESFIT 90** (edición febrero 2027): premios digitales (insignias, certificado, informe), premios físicos (placas, remeras, medalla) y piezas de comunicación. Junto con este archivo te adjunto imágenes de referencia; la lista y el uso de cada una está en la sección 3.
 
 Cómo vas a trabajar:
 1. Leé el documento completo y mirá todas las imágenes adjuntas antes de diseñar.
@@ -30,8 +30,8 @@ Cómo vas a trabajar:
 | 2. Finisher | Insignia FINISHER | Cada Finisher | Digital | — |
 | 2. Finisher | Medalla FINISHER (opcional) | Cada Finisher | Física | a definir |
 | 3. Mérito | Insignias CHAMPION, ELITE, TOP 5, TRANSFORMATION, DISCIPLINE, RESILIENCE, COMPAÑERO/A | Según ranking y categorías | Digital | — |
-| 4. Awards | Trofeo CHAMPION | 1.º puesto | Física | 2 |
-| 4. Awards | Placa de cristal ELITE / TOP 5 | Puestos 2.º–3.º y 4.º–5.º | Física | 6 |
+| 4. Awards | Placa CHAMPION (la más grande, 30 x 22 cm) | 1.º puesto | Física | 2 |
+| 4. Awards | Placa de cristal ELITE / TOP 5 (20 x 15 cm) | Puestos 2.º–3.º y 4.º–5.º | Física | 6 |
 | 4. Awards | Remera con el título del premio | CHAMPION, TRANSFORMATION, DISCIPLINE y RESILIENCE | Física | 6 |
 | Entrega | Caja y tarjeta de agradecimiento | Premiados con objetos físicos | Física | a definir |
 
@@ -53,8 +53,7 @@ Cómo vas a trabajar:
 | Archivo | Qué es | Para qué usarlo |
 | --- | --- | --- |
 | logo-elesfit.png | Logo de ELESFIT (rojo) | Usarlo tal cual donde se pide el logo. No redibujarlo ni cambiarle el color. |
-| trofeo.png | Trofeo dorado con mancuerna, base negra y banda roja | Base del trofeo CHAMPION |
-| placa.png | Placa de cristal negro con marco dorado y cinta roja | Base de las placas ELITE y TOP 5 |
+| placa.png | Placa de cristal negro con marco dorado y cinta roja | Base de **todas** las placas: CHAMPION (más grande, con corona), ELITE y TOP 5 |
 | certificado.png | Certificado negro con marco dorado y sello con cinta roja | Base del certificado |
 | medalla-oro.png, medalla-plata.png, medalla-bronce.png | Medallas que ya usa la landing (mancuerna, rayo, llama) | Lenguaje de las insignias y de la medalla FINISHER |
 | corona.png | Corona dorada con rubíes | Ícono de CHAMPION |
@@ -71,6 +70,7 @@ Cómo vas a trabajar:
 5. **Sin precios ni cantidades** en las piezas de comunicación.
 6. Los diseños físicos son **bocetos para mostrar a un proveedor**: incluí siempre una vista plana con medidas.
 7. Si un tamaño en píxeles no es posible, respetá la proporción (horizontal, vertical o cuadrada).
+8. **El 1.er puesto (CHAMPION) recibe una placa, no un trofeo ni una copa.** Es la misma placa que ELITE y TOP 5, más grande y con corona. Si en alguna captura de la landing ves un trofeo, ignoralo.
 
 ## 5. Orden de trabajo
 
@@ -80,9 +80,9 @@ Pedidos 1 a 4 (físicos) → 5 a 8 (digitales) → 9 a 11 (comunicación y entre
 
 ## 6. Pedidos
 
-### Pedido 1. Trofeo CHAMPION (1.er puesto)
+### Pedido 1. Placa CHAMPION (1.er puesto, la más grande)
 
-Diseñá el trofeo del CHAMPION del Reto ELESFIT 90. Copa dorada metálica con dos asas curvas, coronada por una mancuerna dorada, sobre una base negra brillante con una banda roja. Render fotorrealista de estudio, 3/4 frontal, fondo negro, reflejo suave abajo. En la banda roja de la base, una placa grabable con el texto exacto "CHAMPION" y debajo "RETO ELESFIT 90 · 2027". Altura aproximada del objeto real: 25 cm. Dame 4 variantes: (1) como la referencia trofeo.png, (2) más minimalista, (3) con la base en cristal, (4) versión pequeña de escritorio de 15 cm. EJEMPLOS VISUALES Y MOCKUPS QUE TENÉS QUE ENTREGAR: (a) las 4 variantes; (b) un mockup en contexto, el trofeo sobre un escritorio negro con una remera ELESFIT doblada de fondo; (c) un mockup a escala con una mano sosteniéndolo, sin rostro, para ver el tamaño real; (d) el ejemplo con el grabado completo "CHAMPION · Laura Gómez · 2027" (nombre inventado); (e) la vista frontal plana sobre fondo blanco, con medidas, para mostrar al proveedor.
+Diseñá la placa de reconocimiento del CHAMPION del Reto ELESFIT 90. **No es un trofeo ni una copa: es una placa**, de la misma familia que las placas ELITE y TOP 5 (estilo de la referencia placa.png: cristal negro, marco dorado y cinta roja), pero **más grande y más destacada**, para que se note que es el primer puesto. Tamaño real aproximado: 30 x 22 cm (las ELITE y TOP 5 miden 20 x 15 cm). Marco dorado más grueso, una corona dorada en la parte superior (como la referencia corona.png), cinta roja en la esquina y base negra más ancha y pesada. Textos exactos: "CHAMPION", debajo "1.er PUESTO", debajo "RETO ELESFIT 90 · 2027" y una línea vacía para grabar el nombre. Render fotorrealista de estudio, 3/4 frontal, fondo negro, reflejo suave abajo. Dame 4 variantes: (1) como la referencia placa.png, agrandada y con corona; (2) más minimalista; (3) cristal transparente sobre base negra con los textos en dorado; (4) con una mancuerna dorada en relieve detrás del texto. EJEMPLOS VISUALES Y MOCKUPS QUE TENÉS QUE ENTREGAR: (a) las 4 variantes; (b) un mockup con la placa CHAMPION al lado de una placa ELITE y una TOP 5, para ver que es la misma familia y la diferencia de tamaño; (c) un mockup a escala con una mano sosteniéndola, sin rostro, para ver el tamaño real; (d) el ejemplo con el grabado completo y un nombre inventado ("Laura Gómez"); (e) la vista frontal plana sobre fondo blanco, con medidas y la ubicación exacta de cada texto, para mostrar al proveedor.
 
 ### Pedido 2. Placas de cristal ELITE y TOP 5
 
@@ -114,7 +114,7 @@ Diseñá la tarjeta del "Salón de la fama" del Reto ELESFIT 90, de 1080 x 1350 
 
 ### Pedido 9. Anuncio de ELESFIT Awards en Instagram
 
-Diseñá el anuncio de "ELESFIT AWARDS" para Instagram: un carrusel de 5 láminas de 1080 x 1350 px, fondo negro y dorado. Lámina 1: título "ELESFIT AWARDS" y subtítulo "Reto ELESFIT 90 · edición 2027". Lámina 2: certificado y medalla Finisher, texto "Todos los que completan el reto" (hacé también una versión de esta lámina solo con el certificado, por si la medalla no se confirma). Lámina 3: las placas ELITE y TOP 5. Lámina 4: el trofeo CHAMPION y las remeras. Lámina 5: "Se premia el esfuerzo, la constancia y la superación personal" y el logo. Dejá espacio para el texto de cada lámina y no pongas precios ni cantidades. Dame también la primera lámina como historia de 1080 x 1920 px. EJEMPLOS VISUALES Y MOCKUPS QUE TENÉS QUE ENTREGAR: (a) las 5 láminas del carrusel y la historia; (b) un mockup del carrusel dentro de la pantalla de un celular con la interfaz de Instagram genérica, sin logos de terceros.
+Diseñá el anuncio de "ELESFIT AWARDS" para Instagram: un carrusel de 5 láminas de 1080 x 1350 px, fondo negro y dorado. Lámina 1: título "ELESFIT AWARDS" y subtítulo "Reto ELESFIT 90 · edición 2027". Lámina 2: certificado y medalla Finisher, texto "Todos los que completan el reto" (hacé también una versión de esta lámina solo con el certificado, por si la medalla no se confirma). Lámina 3: las placas ELITE y TOP 5. Lámina 4: la placa CHAMPION y las remeras. Lámina 5: "Se premia el esfuerzo, la constancia y la superación personal" y el logo. Dejá espacio para el texto de cada lámina y no pongas precios ni cantidades. Dame también la primera lámina como historia de 1080 x 1920 px. EJEMPLOS VISUALES Y MOCKUPS QUE TENÉS QUE ENTREGAR: (a) las 5 láminas del carrusel y la historia; (b) un mockup del carrusel dentro de la pantalla de un celular con la interfaz de Instagram genérica, sin logos de terceros.
 
 ### Pedido 10. Kit de entrega (packaging)
 
@@ -122,15 +122,15 @@ Diseñá el empaque de entrega de los premios del Reto ELESFIT 90: caja rígida 
 
 ### Pedido 11. Imagen conjunta para la campaña
 
-Creá una imagen principal para la campaña del Reto ELESFIT 90 con todos los premios juntos sobre una mesa negra de estudio: el trofeo CHAMPION al centro, dos placas de cristal ELITE y TOP 5 a los lados, una remera negra doblada con el logo rojo, la medalla FINISHER con cinta roja y el certificado apoyado detrás. Iluminación cinematográfica, reflejos dorados, mucho espacio negro arriba para poner texto. Formato 16:9 (1920 x 1080) y 4:5 (1080 x 1350). EJEMPLOS VISUALES Y MOCKUPS QUE TENÉS QUE ENTREGAR: (a) las dos versiones de la imagen; (b) una variante con espacio libre a la izquierda para el título; (c) una variante simplificada solo con el trofeo y la medalla.
+Creá una imagen principal para la campaña del Reto ELESFIT 90 con todos los premios juntos sobre una mesa negra de estudio: la placa CHAMPION al centro, más grande que las demás, dos placas de cristal ELITE y TOP 5 a los lados, una remera negra doblada con el logo rojo, la medalla FINISHER con cinta roja y el certificado apoyado detrás. Iluminación cinematográfica, reflejos dorados, mucho espacio negro arriba para poner texto. Formato 16:9 (1920 x 1080) y 4:5 (1080 x 1350). EJEMPLOS VISUALES Y MOCKUPS QUE TENÉS QUE ENTREGAR: (a) las dos versiones de la imagen; (b) una variante con espacio libre a la izquierda para el título; (c) una variante simplificada solo con la placa CHAMPION y la medalla.
 
 ### Pedido 12. Mensaje para pedir presupuesto a proveedores
 
-Escribime un mensaje breve y claro en español rioplatense para pedir presupuesto a 3 proveedores de premios (trofeos y placas de cristal, estampado de remeras, medallas grabadas). Debe pedir: precio por unidad y total para estas cantidades (trofeos: 2; placas de cristal: 6; remeras: 6; medallas, si aplica: [CANTIDAD]); medidas y materiales; plazo de producción y de entrega en [TU CIUDAD]; costo del grabado personalizado con nombre; si tienen un mínimo de unidades; formatos de archivo que necesitan del diseño (vector, PDF); y si pueden mandar una muestra o prueba digital antes de producir. Indicá estas fechas: necesito los premios sin grabar antes del 17 de mayo de 2027, y el grabado con los nombres definitivos se hace después del 24 de mayo, así que necesito saber si pueden grabar y entregar en 5 días hábiles o menos. Armalo en una versión para WhatsApp y otra para email.
+Escribime un mensaje breve y claro en español rioplatense para pedir presupuesto a 3 proveedores de premios (placas de cristal grabadas, estampado de remeras, medallas grabadas). Debe pedir: precio por unidad y total para estas cantidades (placas de cristal grandes de 30 x 22 cm: 2; placas de cristal de 20 x 15 cm: 6; remeras: 6; medallas, si aplica: [CANTIDAD]); medidas y materiales; plazo de producción y de entrega en [TU CIUDAD]; costo del grabado personalizado con nombre; si tienen un mínimo de unidades; formatos de archivo que necesitan del diseño (vector, PDF); y si pueden mandar una muestra o prueba digital antes de producir. Indicá estas fechas: necesito los premios sin grabar antes del 17 de mayo de 2027, y el grabado con los nombres definitivos se hace después del 24 de mayo, así que necesito saber si pueden grabar y entregar en 5 días hábiles o menos. Armalo en una versión para WhatsApp y otra para email.
 
 ### Pedido 13. Tablero final con todo el set
 
-Armá un tablero final de presentación de 1920 x 1080 px con todos los diseños que elegí del Reto ELESFIT 90, para decidir y para mostrarle a los proveedores. Quiero una sola lámina limpia, fondo negro y dorado, dividida en tres zonas rotuladas: "DIGITAL" (insignias, certificado, informe), "FÍSICO" (trofeo, placas, remera, medalla) y "ENTREGA" (caja y tarjeta). Debajo de cada pieza, su nombre y la cantidad a producir: trofeo 2, placas 6, remeras 6, medallas [CANTIDAD]. Agregá una leyenda con la paleta de colores (#000000, #D4AF37, #C8102E, #E6454D) y las tipografías usadas. Dame también una segunda lámina con el mismo set en el contexto de la campaña: todos los premios sobre una mesa negra con el logo de ELESFIT.
+Armá un tablero final de presentación de 1920 x 1080 px con todos los diseños que elegí del Reto ELESFIT 90, para decidir y para mostrarle a los proveedores. Quiero una sola lámina limpia, fondo negro y dorado, dividida en tres zonas rotuladas: "DIGITAL" (insignias, certificado, informe), "FÍSICO" (placas, remera, medalla) y "ENTREGA" (caja y tarjeta). Debajo de cada pieza, su nombre y la cantidad a producir: placa CHAMPION 2, placas ELITE y TOP 5 6, remeras 6, medallas [CANTIDAD]. Agregá una leyenda con la paleta de colores (#000000, #D4AF37, #C8102E, #E6454D) y las tipografías usadas. Dame también una segunda lámina con el mismo set en el contexto de la campaña: todos los premios sobre una mesa negra con el logo de ELESFIT.
 
 ---
 
