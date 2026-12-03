@@ -5,6 +5,7 @@ import { getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestor
 import { initialControlPath, publicBaseline, initialControlEnabled } from "./initial-control-service.js";
 import { initialPhotosEnabled, photoKeyFor, POSES } from "./initial-photo-service.js";
 import { validateSandboxSeller } from "./mercadopago-orders.js";
+import {challengeAccess} from "./platform-policy.js";
 import {
   ALLOWED_GROUP_IDS, isAllowlistedAdministratorUid, isAuthorizedAdministrator,
   planEnrollmentApproval, planEnrollmentRejection, planAccountStatusChange,
@@ -45,6 +46,19 @@ async function requireAdmin(env, idToken, deps) {
   const adminAccess = fieldsOf(await deps.getPrivateDocument(env, "adminAccess/" + identity.uid));
   if (adminAccess.enabled !== true) return null;
   return identity.uid;
+}
+// Internal scoped authorization for EPS review. The public endpoint must
+// never return this context or accept its fields from the requesting client.
+export async function authorizeEpsAdminTarget(env,idToken,usernameInput,{dependencies=defaults}={}){
+  const actorUid=await requireAdmin(env,idToken,dependencies);if(!actorUid)return {ok:false,status:403};
+  const username=normalizeUsername(usernameInput),index=fieldsOf(await dependencies.getPrivateDocument(env,`usernames/${username}`));
+  if(typeof index.uid!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(index.uid)||index.uid===actorUid)return {ok:false,status:404};
+  const [p,e,d]=await Promise.all([dependencies.getPrivateDocument(env,`participants/${index.uid}`),dependencies.getPrivateDocument(env,`enrollments/${EDITION_ID}_${index.uid}`),dependencies.getPrivateDocument(env,`editions/${EDITION_ID}`)]);
+  const account=fieldsOf(p),enrollment=fieldsOf(e),edition=fieldsOf(d),now=+dependencies.now();
+  if(enrollment.uid!==index.uid||enrollment.editionId!==EDITION_ID)return {ok:false,status:404};
+  const challenge=challengeAccess({account,enrollment,edition,now});
+  if(!["read-write","read-only"].includes(challenge.state))return {ok:false,status:404};
+  return {ok:true,actorUid,uid:index.uid,username,groupId:challenge.groupId,now,startAt:challenge.startAt,endAt:challenge.endAt};
 }
 // Read-only provider readiness check; no order, credential or profile returned.
 export async function getAdminSandboxPaymentReadiness(env, idToken, { dependencies = defaults, validateSeller = validateSandboxSeller } = {}) {

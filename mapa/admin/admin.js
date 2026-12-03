@@ -18,7 +18,9 @@ let auditPageToken = "";
 let auditLoading = false;
 let privateControlTimer,privateControlGeneration=0,privatePhotoUrl=null;
 function clearPrivatePhoto(){if(privatePhotoUrl)URL.revokeObjectURL(privatePhotoUrl);privatePhotoUrl=null;const img=$("#private-photo-preview");img.removeAttribute("src");img.hidden=true;$("#private-photo-status").textContent="";}
-function clearPrivateControl(){++privateControlGeneration;clearTimeout(privateControlTimer);clearPrivatePhoto();$("#initial-control-result").textContent="";$("#initial-username").value="";}
+function clearPrivateControl(){++privateControlGeneration;clearTimeout(privateControlTimer);clearPrivatePhoto();$("#initial-control-result").textContent="";$("#initial-username").value="";clearEpsQueue();}
+let epsQueueGeneration=0;
+function clearEpsQueue(){++epsQueueGeneration;$("#eps-source-results").replaceChildren();$("#eps-source-status").textContent="";$("#eps-source-username").value="";$("#eps-source-load").disabled=false;}
 
 function status(message, kind = "") {
   const node = $("#panel-status");
@@ -171,7 +173,22 @@ async function showDashboard() {
   $("#account-tools").hidden = false; $("#audit-panel").hidden = false; $("#ranking-review").hidden = true;
   await Promise.all([load(true), loadAudit(true)]);
   $("#payment-readiness").hidden = !auth.currentUser || $("#dashboard").hidden || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar";
+  $("#eps-source-panel").hidden = !auth.currentUser || $("#dashboard").hidden || firebaseConfig.projectId!=="elesfit-90-staging" || apiBase!=="https://api-staging.elesfit.com.ar";
 }
+$("#eps-source-username").addEventListener("input",()=>{++epsQueueGeneration;$("#eps-source-results").replaceChildren();$("#eps-source-status").textContent="";$("#eps-source-load").disabled=false;});
+$("#eps-source-form").addEventListener("submit",async event=>{
+  event.preventDefault();const uid=auth.currentUser?.uid,ticket=++epsQueueGeneration,button=$("#eps-source-load"),status=$("#eps-source-status"),list=$("#eps-source-results");
+  if(!uid||$("#eps-source-panel").hidden||$("#dashboard").hidden)return;
+  const current=()=>auth.currentUser?.uid===uid&&ticket===epsQueueGeneration&&!$("#dashboard").hidden&&document.visibilityState==="visible";
+  const username=$("#eps-source-username").value.trim();button.disabled=true;list.replaceChildren();status.textContent="Consultando…";
+  try{const result=await admin.getEpsSourceQueue(username);if(!current())return;
+    if(result.version!=="eps-source-review-v1"||result.official!==false||!Array.isArray(result.candidates))throw Error("Invalid EPS queue");
+    const labels={training:"Entrenamiento",activity:"Actividad",evaluation:"Evaluación"};
+    for(const item of result.candidates){if(!Object.hasOwn(labels,item.category)||!Number.isInteger(item.day)||item.day<1||item.day>90||item.verified!==false||item.credit!==0)continue;const card=make("article","item");card.append(make("h3","",`${labels[item.category]} · Día ${item.day}`),make("p","","Pendiente de revisión · sin puntos confirmados"));list.append(card);}
+    status.textContent=`${list.children.length} registro(s) pendiente(s). No se asignaron puntos.`;
+  }catch{if(current())status.textContent="La revisión EPS todavía no está disponible o requiere autorización.";}
+  finally{if(current())button.disabled=false;}
+});
 $("#payment-readiness-check").addEventListener("click", async () => {
   const uid=auth.currentUser?.uid,button=$("#payment-readiness-check"),result=$("#payment-readiness-result");
   if (!uid || $("#dashboard").hidden || button.disabled || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar") return;

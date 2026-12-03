@@ -69,6 +69,11 @@ footer{color:var(--ef-text-muted);text-align:center;font-size:10px;margin-top:28
     <button id="payment-readiness-check" class="secondary" type="button">Validar credenciales de prueba</button>
     <div id="payment-readiness-result" class="status" role="status"></div>
   </div>
+  <section id="eps-source-panel" hidden>
+    <h2>EPS · Evidencias pendientes</h2><p>Consulta privada de registros declarados. No confirma puntos ni premios.</p>
+    <form id="eps-source-form"><label for="eps-source-username">Usuario participante</label><input id="eps-source-username" minlength="3" maxlength="24" required><div class="actions"><button id="eps-source-load" type="submit">Consultar evidencias</button></div></form>
+    <p id="eps-source-status" class="status" role="status"></p><div id="eps-source-results"></div>
+  </section>
 </section>
 <section id="account-tools" class="panel" hidden>
   <div class="kicker">Control de acceso</div><h1>Estado de cuenta</h1>
