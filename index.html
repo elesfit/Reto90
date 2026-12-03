@@ -690,6 +690,40 @@ html[data-theme="light"] .ed-h2 em,html[data-theme="light"] .ed-say em,html[data
 .pdp .ed-say{margin-top:36px;padding-top:30px}
 }
 html[data-theme="light"] .nav.solid{background:rgba(255,255,255,.88);--fg:#000;--soft:rgba(0,0,0,.72);--inv:0,0,0}
+
+/* El programa */
+.prg{text-align:left}
+.prg-w{display:block}
+.prg-head{display:grid;gap:20px;align-items:end}
+.prg-lead{margin:0;max-width:30em;color:var(--soft);font-size:17px;line-height:1.6}
+.prows{display:grid;gap:clamp(44px,7vw,88px);margin-top:clamp(44px,6vw,72px)}
+.prow{display:grid;gap:20px}
+.prow .md{aspect-ratio:5/4;overflow:hidden;background:var(--card)}
+.prow .md img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.05)}
+.prow .pw{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--g);margin-left:8px}
+.prow h3{font:700 clamp(36px,7vw,60px)/1 Oswald,sans-serif;text-transform:uppercase;margin:10px 0 12px}
+.prow p{margin:0;color:var(--soft);max-width:30em;font-size:16px;line-height:1.6}
+.wk{margin-top:clamp(56px,8vw,96px);padding-top:36px;border-top:1px solid var(--ln)}
+.wk-t{font:600 24px/1.1 Oswald,sans-serif;text-transform:uppercase;margin:0 0 22px}
+.wk-d{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-left:1px solid var(--ln)}
+.wk-d li{padding:16px 16px 18px;border-right:1px solid var(--ln);display:grid;gap:4px}
+.wk-d small{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--g)}
+.wk-d b{font:600 40px/1 Oswald,sans-serif;color:var(--r)}
+.wk-d span{font-size:13px;color:var(--soft);line-height:1.35}
+.wk-d li.off b{color:var(--g)}
+.wk-n{margin:18px 0 0;max-width:46em;font-size:14px;color:var(--g)}
+@media(min-width:900px){
+.prg-head{grid-template-columns:1.2fr 1fr}
+.prow{grid-template-columns:1.1fr 1fr;align-items:center;gap:64px}
+.prow:nth-child(even) .md{order:2}
+.prow .md{aspect-ratio:5/6}
+}
+@media(max-width:600px){
+.wk-d{grid-template-columns:1fr;border-left:0}
+.wk-d li{grid-template-columns:56px 44px minmax(0,1fr);align-items:center;gap:12px;padding:12px 0;border-right:0;border-top:1px solid var(--ln)}
+.wk-d b{font-size:30px}
+.wk-d span{font-size:14px}
+}
 </style>
 <script>try{var t=localStorage.getItem("elesfit-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
@@ -753,25 +787,37 @@ html[data-theme="light"] .nav.solid{background:rgba(255,255,255,.88);--fg:#000;-
 
 
 
-<section class="sec" id="fases"><div class="vbg" aria-hidden="true" data-h="assets/v/vid/lineas-h" data-v="assets/v/vid/lineas-v" style="--o:0.25"><video class="is-active" muted playsinline preload="none" aria-hidden="true"></video><video muted playsinline preload="none" aria-hidden="true"></video></div>
-  <div class="wrap">
-    <div class="ph-head rv">
-      <div><span class="eyebrow">Cómo funciona</span><h2>3 fases. <em>13 semanas.</em></h2></div>
-      <p class="lead">Cada fase te prepara para la siguiente. Todo el programa está listo desde el día 1, así sabés siempre qué te toca.</p>
+<section class="sec prg" id="fases">
+  <div class="wrap prg-w">
+    <div class="prg-head rv">
+      <div><span class="ed-kick">Cómo funciona</span><h2 class="ed-h2">3 fases. <em>13 semanas.</em></h2></div>
+      <p class="prg-lead">Cada fase te prepara para la siguiente. Todo el programa está listo desde el día 1, así sabés siempre qué te toca.</p>
     </div>
-    <div class="phases sw">
-      <article class="phc rv"><div class="bg"><img src="assets/leandro-coaching.webp" alt="" loading="lazy" decoding="async"></div><div class="in"><span class="num">01</span><small>Semanas 1 a 4</small><h3>Base</h3><p>Aprendés la técnica de cada ejercicio y armás el hábito. Cargas cómodas, foco en hacerlo bien.</p></div></article>
-      <article class="phc rv"><div class="bg"><img src="assets/leandro-deadlift.webp" alt="" style="object-position:50% 30%" loading="lazy" decoding="async"></div><div class="in"><span class="num">02</span><small>Semanas 5 a 8</small><h3>Construcción</h3><p>Empezás a subir cargas con un método simple de progresión. Acá se empieza a notar el músculo.</p></div></article>
-      <article class="phc rv"><div class="bg"><img src="assets/leandro-training.webp" alt="" style="object-position:78% center" loading="lazy" decoding="async"></div><div class="in"><span class="num">03</span><small>Semanas 9 a 12</small><h3>Intensidad</h3><p>Sacás el máximo de lo que construiste. En la semana 13 cerramos con tus pruebas finales.</p></div></article>
+    <div class="prows">
+      <article class="prow rv">
+        <div class="md"><img src="assets/leandro-coaching.webp" alt="" style="object-position:50% 30%" loading="lazy" decoding="async"></div>
+        <div><span class="ed-n">01</span> <small class="pw">Semanas 1 a 4</small><h3>Base</h3><p>Aprendés la técnica de cada ejercicio y armás el hábito. Cargas cómodas, foco en hacerlo bien.</p></div>
+      </article>
+      <article class="prow rv">
+        <div class="md"><img src="assets/leandro-deadlift.webp" alt="" style="object-position:50% 30%" loading="lazy" decoding="async"></div>
+        <div><span class="ed-n">02</span> <small class="pw">Semanas 5 a 8</small><h3>Construcción</h3><p>Empezás a subir cargas con un método simple de progresión. Acá se empieza a notar el músculo.</p></div>
+      </article>
+      <article class="prow rv">
+        <div class="md"><img src="assets/leandro-training.webp" alt="" style="object-position:78% center" loading="lazy" decoding="async"></div>
+        <div><span class="ed-n">03</span> <small class="pw">Semanas 9 a 12</small><h3>Intensidad</h3><p>Sacás el máximo de lo que construiste. En la semana 13 cerramos con tus pruebas finales.</p></div>
+      </article>
     </div>
-    <div class="flow glass rv" aria-label="Semana tipo">
-      <div class="fl"><small>Lun</small><b>A</b><span>Cuerpo completo</span></div>
-      <div class="fl"><small>Mié</small><b>B</b><span>Cuerpo completo</span></div>
-      <div class="fl"><small>Vie</small><b>A</b><span>Cuerpo completo</span></div>
-      <div class="fl off"><small>Sáb</small><b>C</b><span>Opcional fase 3</span></div>
-      <div class="fl off"><small>Dom</small><b>✓</b><span>Check-in</span></div>
+    <div class="wk rv">
+      <h3 class="wk-t">Tu semana tipo</h3>
+      <ol class="wk-d" aria-label="Semana tipo">
+        <li class=""><small>Lun</small><b>A</b><span>Cuerpo completo</span></li>
+        <li class=""><small>Mié</small><b>B</b><span>Cuerpo completo</span></li>
+        <li class=""><small>Vie</small><b>A</b><span>Cuerpo completo</span></li>
+        <li class="off"><small>Sáb</small><b>C</b><span>Opcional, fase 3</span></li>
+        <li class="off"><small>Dom</small><b>✓</b><span>Check-in de 2 min</span></li>
+      </ol>
+      <p class="wk-n">3 entrenamientos de cuerpo completo por semana, de 45 a 60 minutos. El día C es opcional y se suma en la fase 3. El domingo hacés un check-in de 2 minutos.</p>
     </div>
-    <p class="flow-note rv">3 entrenamientos de cuerpo completo por semana, de 45 a 60 minutos. Día C opcional en la fase 3. El domingo, check-in de 2 minutos.</p>
   </div>
 </section>
 
