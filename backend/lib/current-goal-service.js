@@ -1,5 +1,6 @@
 import { authorizeCurrentGoal } from "./account-service.js";
 import { getPrivateDocument,commitPrivateWrites,firestoreFields } from "./firestore-rest.js";
+import {epsSourceInvalidationWrite} from "./eps-source-invalidation.js";
 
 const goals=new Set(["","muscle","fat-loss","recomposition","fitness"]);
 const defaults={authorize:authorizeCurrentGoal,getPrivateDocument,commitPrivateWrites,firestoreFields};
@@ -30,7 +31,8 @@ export async function saveCurrentGoal(env,token,input,{dependencies=defaults}={}
   if(!recheck.ok||recheck.uid!==access.uid||recheck.groupId!==access.groupId)return {ok:false,status:403};
   if(previous&&prior.goal===input.goal)return {ok:true,...prior};
   const fields=dependencies.firestoreFields({schemaVersion:1,goal:input.goal,groupId:access.groupId,shareConsent:true,updatedAt:new Date(recheck.now)});
-  const result=await dependencies.commitPrivateWrites(env,[previous?{mode:"update",path,updateTime:prior.revision,fields}:{mode:"create",path,fields}]);
+  const invalidate=await epsSourceInvalidationWrite(env,recheck,"current-goal",{dependencies});
+  const result=await dependencies.commitPrivateWrites(env,[previous?{mode:"update",path,updateTime:prior.revision,fields}:{mode:"create",path,fields},...invalidate]);
   if(!result.committed)return {ok:false,status:409};
   const saved=view(await dependencies.getPrivateDocument(env,path),access.groupId);
   if(saved.goal!==input.goal)return {ok:false,status:409};
