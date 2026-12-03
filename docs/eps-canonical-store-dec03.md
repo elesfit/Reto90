@@ -1,0 +1,9 @@
+# W2 — persistencia interna canónica EPS (03/12/2026)
+
+Base `7eaf741`. `persistCanonicalEps` es un bloque interno de almacenamiento, no una ruta, no acepta solicitudes del navegador. Solo staging exacto y flag `EPS_CANONICAL_WRITE_ENABLED=true` (apagado por defecto). El servicio que lo invoque debe autenticar actor y sujeto, comprobar plan, fuentes actuales y comandos autorizados W3. No confiar en contexto suministrado por clientes.
+
+- Compara revisiones de cabeza y snapshot; valida la proyección pura y limita payload. Campos agregados de puntaje enviados en payload no se persisten. Primera escritura atómica: cabeza `pending`, snapshot completo, operación inmutable con actor/motivo/revisión del plan. No reemplaza una operación de auditoría existente.
+- La segunda escritura hace compare-and-set de la cabeza pendiente exacta y registra la revisión Firestore devuelta para el snapshot. Si falla o cambia la generación, permanece indisponible; lectura EPS no consume cabeza pendiente. Una recuperación necesita verificar las revisiones actuales y generar una operación nueva, no repetir a ciegas.
+- Precondición crítica antes de activar flags: **todos** los cambios de fuente, revisión, plan, suspensión o consentimiento que afecten la publicación deben invalidar la cabeza/roster con las respectivas precondiciones dentro de su propia escritura atómica. La proyección privada revalida acceso al leer. El almacenamiento no demuestra por sí mismo que un evento es auténtico ni que la fuente no cambió durante la construcción.
+
+Próximo: integrar invalidación en servicios de progreso/evaluaciones y un servicio autenticado de revisión que use `prepareReviewCommand` (W3), comprobar fuentes, controlar su revisión y generar nueva generación. Validar con emulador y luego staging. No habilitar escrituras, ranking oficial ni reconocimientos.
