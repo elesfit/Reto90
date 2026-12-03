@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "collection": "monolito-relieve",
+  "edition": "2027-02",
+  "locale": "es-AR",
+  "sizes": [1024, 256, 64],
+  "states": ["earned", "locked"],
+  "assetTemplate": "assets/{size}/{id}-{state}.png",
+  "badges": [
+    {"id":"week-01","label":"Semana 1","family":"progress","finish":"bronze"},
+    {"id":"phase-01","label":"Fase 1","family":"progress","finish":"silver"},
+    {"id":"phase-02","label":"Fase 2","family":"progress","finish":"gold"},
+    {"id":"day-01","label":"Día 1","family":"progress","finish":"satin-gold"},
+    {"id":"day-30","label":"Día 30","family":"progress","finish":"satin-gold"},
+    {"id":"day-60","label":"Día 60","family":"progress","finish":"satin-gold"},
+    {"id":"day-90","label":"Día 90","family":"progress","finish":"satin-gold"},
+    {"id":"finisher","label":"Finisher","family":"recognition","finish":"black-gold"},
+    {"id":"champion","label":"Champion","family":"recognition","finish":"gold-red"},
+    {"id":"elite","label":"Elite","family":"recognition","finish":"gold"},
+    {"id":"top-05","label":"Top 5","family":"recognition","finish":"silver-black"},
+    {"id":"transformation","label":"Transformation","family":"recognition","finish":"black-red"},
+    {"id":"discipline","label":"Discipline","family":"recognition","finish":"black-red"},
+    {"id":"resilience","label":"Resilience","family":"recognition","finish":"black-red"},
+    {"id":"companion","label":"Compañero/a","family":"recognition","finish":"white-red"}
+  ]
+}
