@@ -1,0 +1,54 @@
+name: Android debug build
+
+on:
+  push:
+    branches:
+      - feature/ranking-background-steps
+    paths:
+      - "native/**"
+      - ".github/workflows/android-build.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "native/**"
+      - ".github/workflows/android-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+      - name: Install dependencies and prepare Android project
+        working-directory: native
+        run: |
+          npm install --no-audit --no-fund
+          bash scripts/prepare-android.sh
+      - name: Build debug APK
+        working-directory: native/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: elesfit90-android-debug
+          path: native/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

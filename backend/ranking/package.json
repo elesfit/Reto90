@@ -1,0 +1,1 @@
+{"name":"elesfit90-ranking-worker","private":true,"type":"module","scripts":{"dev":"wrangler dev","deploy":"wrangler deploy","db:migrate":"wrangler d1 migrations apply elesfit90-ranking --remote"},"devDependencies":{"wrangler":"^4.48.0"}}
