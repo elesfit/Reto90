@@ -227,8 +227,8 @@ blockquote{margin:28px 0 32px;padding:4px 0 4px 22px;border-left:3px solid var(-
 .prz .muted{margin-top:16px;font-size:14px;position:relative;z-index:1}
 .res-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:46px}
 .ba{background:var(--card);border:1px solid var(--ln);border-radius:22px;padding:10px}
-.cmp{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;--p:50%;background:var(--card);touch-action:pan-y}
-.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cmp{position:relative;aspect-ratio:2/3;border-radius:14px;overflow:hidden;--p:50%;background:var(--card);touch-action:pan-y}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
 .cmp .bf{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
 .cmp .hd{position:absolute;top:0;bottom:0;left:var(--p);width:2px;background:#fff;transform:translateX(-1px);pointer-events:none}
 .cmp .hd:after{content:"";position:absolute;top:50%;left:50%;width:44px;height:44px;border-radius:50%;background:var(--r) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l-6 6 6 6M15 6l6 6-6 6'/%3E%3C/svg%3E") center/22px no-repeat;transform:translate(-50%,-50%);box-shadow:0 6px 20px rgba(0,0,0,.5)}
@@ -288,7 +288,7 @@ details p{color:var(--soft);font-size:15px;padding:0 40px 22px 0}
 .final h2 em{color:#000}
 .final p{margin:18px 0 28px;font-size:16px}
 footer{padding:60px 0 120px;overflow:hidden}
-.mega{font-family:Oswald;font-weight:700;font-size:clamp(90px,19vw,260px);line-height:.85;text-align:center;letter-spacing:-.02em;margin-bottom:46px;white-space:nowrap;text-transform:uppercase}
+.mega{font-family:Oswald;font-weight:700;font-size:clamp(90px,19vw,260px);line-height:1;padding:.02em 0 .1em;text-align:center;letter-spacing:-.02em;margin-bottom:30px;white-space:nowrap;text-transform:uppercase}
 .mega span{-webkit-text-fill-color:var(--r)}
 .fbar{display:flex;justify-content:space-between;gap:30px;align-items:flex-start;border-top:1px solid var(--ln);padding-top:28px;flex-wrap:wrap}
 .fbar img{height:30px;width:auto}
