@@ -2,7 +2,9 @@
 
 Borrador de Claude (3/12/2026). **Nada se publica sin el OK de Leandro:** él graba, monta y publica.
 Objetivo: llenar la lista de espera antes de la preventa fundador del **martes 5/1** (30 cupos a $30.000; después $39.000).
-Formato: Reel 9:16 de 40 a 60 s, con voz en off, animación y clips de Leandro cuando muestran lo que se explica.
+Formato: Reel 9:16 de 40 a 60 s. Leandro está empezando a hablar a cámara, así que el mes va de menos a más:
+- **R1 a R4, mixtos:** el gancho (3 s) a cámara y el resto con voz en off, animación y clips.
+- **R5 y R6, a cámara completos:** son los más personales. Tienen guion corto, frase por frase, para grabar por partes.
 
 ## Palabra clave: RETO (una sola para todo diciembre)
 
@@ -16,12 +18,12 @@ Cada Reel cierra con **"Comentá RETO"**. Para que funcione hay que configurar e
 
 | Fecha | Reel | Idea (una por Reel) | Estado |
 | --- | --- | --- | --- |
-| Lun 7/12 | R1 | Si abandonás cada enero, es por el plan, no por vos: con 3 sesiones por semana alcanza | **Guion listo** |
-| Jue 10/12 | R2 | Dejá de medir tu progreso solo con la balanza (en el reto el peso no suma puntos) | **Guion listo** |
-| Lun 14/12 | R3 | No necesitás un gimnasio para progresar: necesitás progresión (casa o gimnasio) | Idea y gancho |
-| Jue 17/12 | R4 | Qué pasa en 90 días: las 3 fases y los 4 controles | Idea y gancho |
-| Lun 21/12 | R5 | Cómo funciona el Reto ELESFIT 90 y cuándo abre la preventa (mismo día que el aviso a la lista) | Idea y gancho |
-| Mié 23/12 | R6 | Último Reel antes de las fiestas: "si este año no pudiste, no es tu culpa: entrenar solo es difícil" | Idea y gancho |
+| Lun 7/12 | R1 | Si abandonás cada enero, es por el plan, no por vos: con 3 sesiones por semana alcanza | **Aprobado** · mixto |
+| Jue 10/12 | R2 | Dejá de medir tu progreso solo con la balanza (en el reto el peso no suma puntos) | **Aprobado** · mixto |
+| Lun 14/12 | R3 | No necesitás un gimnasio para progresar: necesitás progresión (casa o gimnasio) | Idea y gancho · mixto |
+| Jue 17/12 | R4 | Qué pasa en 90 días: las 3 fases y los 4 controles | Idea y gancho · mixto |
+| Lun 21/12 | R5 | Cómo funciona el Reto ELESFIT 90 y cuándo abre la preventa (mismo día que el aviso a la lista) | **Guion listo** · a cámara |
+| Mié 23/12 | R6 | Último Reel antes de las fiestas: "si este año no pudiste, no es tu culpa: entrenar solo es difícil" | **Guion listo** · a cámara |
 | 28/12 – 3/1 | — | Pausa: solo una historia de recordatorio (ver plan de preventa) | — |
 
 **Historia destacada fija "RETO 90"** (desde el 7/12): 1) "Reto ELESFIT 90 · 1/2 al 1/5"; 2) "3 entrenamientos por semana · casa o gimnasio"; 3) "Lista de espera = precio fundador $30.000 (5 al 18/1)"; 4) sticker de enlace a WhatsApp.
@@ -132,17 +134,92 @@ clips:       vos en sentadilla (con contador de repeticiones); un ejercicio de m
 
 ---
 
-## R3 a R6 — idea y gancho (guion completo cuando apruebes R1 y R2)
+## Cómo grabar el gancho a cámara (R1 a R4)
+
+En R1 y R2, la primera línea la decís vos a cámara y desde el segundo 3 sigue la voz en off:
+- **R1:** "Si abandonás cada enero, esto es para vos."
+- **R2:** "Dejá de mirar la balanza. Mirá esto." (podés tener una balanza en la mano o al lado.)
+
+Grabá 5 o 6 tomas de esa sola frase y quedate con la mejor. Es la forma más fácil de acostumbrarte.
+
+## Guía rápida para hablar a cámara
+
+1. **Celular a la altura de los ojos**, en vertical, con trípode o apoyado. Lente de atrás si podés (mejor calidad); si necesitás verte, la de adelante.
+2. **Luz de frente**: una ventana delante tuyo, nunca atrás. Si es de noche, una lámpara detrás del celular.
+3. **Mirá el lente**, no la pantalla. Imaginá que le hablás a una persona que conocés.
+4. **Una frase por toma.** No hace falta decir todo de corrido: el montaje une las frases y cada corte es un cambio de imagen (eso hasta ayuda a la retención).
+5. **Arrancá ya hablando**: nada de "hola" ni pausa antes de la primera palabra.
+6. **Sonido:** un lugar sin eco (con cortinas o placares cerca) y el celular a un brazo de distancia. Si tenés micrófono de solapa, mejor.
+7. **Subtítulos siempre**, porque mucha gente mira sin sonido.
+8. **Las primeras tomas van a salir raras.** Es normal. Grabá el gancho del R1 varias veces hoy solo para practicar, sin publicar.
+
+---
+
+## R5 — Lunes 21/12: "¿Cuándo arranca el reto?" (a cámara)
+
+**Gancho:** #10 Pregunta textual · hablado "¿Cuándo arranca el reto? Todos me lo preguntan." / pantalla "¿CUÁNDO ARRANCA?" · 82/100 (arranque 20, concreción 16, en juego 14, a quién 16, brevedad 16).
+
+**Guion, frase por frase** (una toma cada una; ritmo a cámara ≈2,3 palabras por segundo)
+
+| # | Inicio | Frase | Tarjeta en pantalla | Inserto (opcional) |
+| --- | --- | --- | --- | --- |
+| 1 | 0:00 | ¿Cuándo arranca el reto? Todos me lo preguntan. | ¿CUÁNDO **ARRANCA**? | — |
+| 2 | 0:04 | Arranca el lunes 1 de febrero y termina el 1 de mayo. | **1/2** → 1/5 | Calendario |
+| 3 | 0:09 | Son noventa días. Tres entrenamientos por semana, de cuarenta y cinco a sesenta minutos. | 3 POR SEMANA · **45-60 MIN** | Clip tuyo entrenando |
+| 4 | 0:15 | En casa o en el gimnasio. Con la app, los controles y un grupo que arranca el mismo día que vos. | CASA O **GIMNASIO** | Mitad casa, mitad gimnasio; después la app |
+| 5 | 0:24 | Ahora, lo importante: los primeros treinta lugares son para la lista de espera. | **30 LUGARES** | — (a cámara, acercate un poco) |
+| 6 | 0:30 | Treinta mil pesos, del 5 al 18 de enero. Después pasa a treinta y nueve mil. | **$30.000** → $39.000 | Tarjeta de precios |
+| 7 | 0:37 | Comentá RETO y te anoto. | COMENTÁ **RETO** | — |
+| 8 | 0:40 | Y si te preguntan cuándo arranca, ya sabés: el 1 de febrero. | **1 DE FEBRERO** | — |
+
+```
+REEL LISTO PARA GRABAR
+gancho:      #10 Pregunta textual, 82/100
+duración:    ~45 s en 8 frases
+formato:     a cámara, con insertos opcionales
+cierre:      comentá RETO
+```
+
+---
+
+## R6 — Miércoles 23/12: "Si este año no pudiste" (a cámara)
+
+**Gancho:** #4 Lo hacés mal (y no es tu culpa) · hablado "Si este año no pudiste, no es tu culpa." / pantalla "NO ES TU CULPA" · 81/100 (arranque 20, concreción 12, en juego 15, a quién 18, brevedad 16).
+
+| # | Inicio | Frase | Tarjeta en pantalla | Inserto (opcional) |
+| --- | --- | --- | --- | --- |
+| 1 | 0:00 | Si este año no pudiste, no es tu culpa. | NO ES **TU CULPA** | — |
+| 2 | 0:04 | Entrenar solo es difícil. | ENTRENAR **SOLO** | Gimnasio vacío o living vacío |
+| 3 | 0:06 | Sin un plan, cada día tenés que decidir qué hacer. Y un día no decidís nada. | **SIN PLAN** | — |
+| 4 | 0:13 | Si faltás, nadie se entera. | NADIE **SE ENTERA** | — |
+| 5 | 0:15 | Lo que cambia eso no es más motivación. | NO ES **MOTIVACIÓN** | — |
+| 6 | 0:18 | Es tener un plan claro, alguien que te sigue y un grupo que avanza con vos. | PLAN · SEGUIMIENTO · **GRUPO** | La app y el chat del grupo (genéricos) |
+| 7 | 0:25 | Eso es el Reto ELESFIT 90. Noventa días, desde el 1 de febrero. | RETO ELESFIT 90 · **1/2** | Logo |
+| 8 | 0:31 | El 5 de enero abre la preventa. Comentá RETO y te llega el link primero. | COMENTÁ **RETO** | — |
+| 9 | 0:37 | Este año no pudiste solo. El que viene, no vas a estar solo. | NO VAS A ESTAR **SOLO** | — |
+
+```
+REEL LISTO PARA GRABAR
+gancho:      #4 Lo hacés mal (no es tu culpa), 81/100
+duración:    ~43 s en 9 frases
+formato:     a cámara, tono tranquilo y cercano
+cierre:      comentá RETO
+```
+
+Sin cifras de adherencia: el Reel habla de la experiencia común de entrenar solo, no de estadísticas.
+
+---
+
+## R3 y R4 — idea y gancho (guion completo cuando me confirmes las fases)
 
 | Reel | Gancho propuesto (hablado / pantalla) | Fórmula | Idea y respaldo |
 | --- | --- | --- | --- |
 | R3 · 14/12 | "No necesitás un gimnasio para crecer." / NO NECESITÁS GIMNASIO | #13 Permiso | Lo que hace progresar es la progresión: con cargas livianas llevadas cerca del fallo, la hipertrofia es parecida a la de cargas pesadas (Schoenfeld y col., 2017, metaanálisis). Mostrar progresión en casa: más repeticiones, más lento, una pierna. Cierre: el reto se hace en casa o en el gimnasio. |
 | R4 · 17/12 | "Esto es lo que pasa en 90 días." / 90 DÍAS, 3 FASES | #16 Revelación | Fase 1 aprender y ganar base; fase 2 subir cargas; fase 3 consolidar (con el día opcional). Los 4 controles (días 1, 30, 60 y 90) miden fuerza, movilidad y constancia. Sin prometer kilos ni "cuerpos". **[Leandro: confirmar cómo describís cada fase.]** |
-| R5 · 21/12 | "'¿Cuándo arranca el reto?' Me lo preguntan todos los días." / ¿CUÁNDO ARRANCA? | #10 Pregunta textual | Fechas: 1/2 al 1/5. Precio fundador $30.000 solo para la lista, del 5 al 18/1; después $39.000. 30 cupos. Mismo día que el primer aviso a la lista. |
-| R6 · 23/12 | "Si este año no pudiste, no es tu culpa." / NO ES TU CULPA | #4 Lo hacés mal | Entrenar solo y sin plan es difícil; el grupo, el plan y los controles ayudan a sostener. Último llamado antes de las fiestas: "anotate y el 5/1 te llega el link". Sin cifras de adherencia inventadas. |
 
 ## Pendientes
 
 - **[Leandro]** Confirmar si usás Manychat con la palabra RETO o el cierre por WhatsApp.
-- **[Leandro]** Aprobar R1 y R2 para pasar a storyboard, y los ganchos de R3 a R6.
+- **[Leandro]** R1 y R2 aprobados (mixtos). Grabar el gancho a cámara para practicar.
+- **[Leandro]** Contarme cómo describís cada fase, para escribir R3 y R4 completos.
 - **[Leandro]** Clips propios: casa, gimnasio, sentadilla, movilidad y una captura de la app con datos ficticios.
