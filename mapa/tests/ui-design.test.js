@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import {dashboardModules,dashboardCardsMarkup} from "../ui/platform-components.js";
+import {dashboardModules,dashboardCardsMarkup,qaAdminLinkMarkup} from "../ui/platform-components.js";
 const tokens=await readFile(new URL("../ui/tokens.css",import.meta.url),"utf8");
 const access=await readFile(new URL("../ui/access.css",import.meta.url),"utf8");
 const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
@@ -30,4 +30,13 @@ test("shared contrast pairs meet normal-text contrast at the chosen surfaces",()
     const ratio=(Math.max(lum(fg),lum(bg))+.05)/(Math.min(lum(fg),lum(bg))+.05);assert.ok(ratio>=4.5,`${fg}/${bg}: ${ratio}`);
   }
   assert.match(access,/platform-module:disabled/);
+});
+test("QA administrative navigation is isolated from production and participant state",()=>{
+  const staging={projectId:"elesfit-90-staging",apiBase:"https://api-staging.elesfit.com.ar"};
+  assert.match(qaAdminLinkMarkup(staging),/id="qa-admin-portal" href="admin\/"/);
+  assert.equal(qaAdminLinkMarkup({...staging,projectId:"elesfit-90"}),"");
+  assert.equal(qaAdminLinkMarkup({...staging,apiBase:"https://api.elesfit.com.ar"}),"");
+  assert.equal(qaAdminLinkMarkup(),"");
+  assert.equal(dashboardModules("pending")[0].enabled,false);
+  assert.equal(dashboardModules("blocked")[0].enabled,false);
 });

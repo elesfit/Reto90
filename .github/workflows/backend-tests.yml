@@ -6,6 +6,7 @@ on:
       - auth-access-control
       - fix/app-continuity-dec01
       - integration/reto90-launch-dec03
+      - integration/w0-stage-dec03
     paths:
       - "backend/**"
       - "scripts/**"
@@ -106,5 +107,5 @@ jobs:
       - name: Run synthetic modular platform browser smoke test
         run: node scripts/test-platform-browser.mjs
       - name: Run provisional EPS and commercial capacity contracts
-        if: github.ref == 'refs/heads/integration/reto90-launch-dec03'
+        if: github.ref == 'refs/heads/integration/reto90-launch-dec03' || github.ref == 'refs/heads/integration/w0-stage-dec03'
         run: node --test backend/tests/eps-*.test.mjs backend/tests/commercial-capacity.test.js mapa/design-lab/*.test.mjs

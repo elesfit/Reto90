@@ -60,6 +60,7 @@ try{
   assert.equal(await page.locator('#open-reto').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(244, 244, 244)');
   await page.locator('#access-root').evaluate(el=>el.setAttribute('data-ef-theme','dark'));
   assert.equal(await page.locator('#open-reto').isDisabled(),true);
+  assert.equal(await page.locator('#qa-admin-portal').getAttribute('href'),'admin/');
   await page.locator('#sandbox-order-create').click();await page.getByText('Orden de prueba pendiente.').waitFor();assert.match(await page.locator('#sandbox-order-link').getAttribute('href'),/^https:\/\/www\.mercadopago\.com\.ar\/checkout\/v1\/redirect\?order_id=ORDTST/);
   assert.equal(await page.getByRole('button',{name:/Asesorías Personalizadas/}).isDisabled(),true);
   assert.equal(await page.getByRole('button',{name:/Tienda ELESFIT/}).isDisabled(),true);
@@ -94,7 +95,7 @@ try{
   await page.locator('nav button[data-v="progreso"]').click();await page.locator('#v-progreso [data-ctl="1"]').first().click();
   await page.locator('#assessment-consent').check();await page.locator('#assessment-save').click();await page.getByText('Control privado guardado en tu cuenta.').waitFor();assert.equal(savedAssessment.metrics.peso,'75');
   await page.locator('#ctl-blk [data-c="peso"]').fill('76');page.once('dialog',dialog=>dialog.accept());await page.locator('#assessment-load').click();await page.getByText('Control recuperado de tu cuenta.').waitFor();assert.equal(await page.locator('#ctl-blk [data-c="peso"]').inputValue(),'75');assert.equal(savedBaseline.peso,'75');
-  await page.goto(base+'/mapa/admin/');await page.getByRole('button',{name:'Validar credenciales de prueba'}).waitFor({state:'visible'});await page.getByRole('button',{name:'Validar credenciales de prueba'}).click();
+  await page.goto(base+'/mapa/');await page.locator('#qa-admin-portal').click();await page.getByRole('button',{name:'Validar credenciales de prueba'}).waitFor({state:'visible'});await page.getByRole('button',{name:'Validar credenciales de prueba'}).click();
   await page.getByText('Vendedor: Confirmado. Cuenta de prueba: Confirmado. Aplicación: Confirmado. Firma webhook: Pendiente. Vendedor de prueba confirmado.').waitFor();assert.equal(readinessCalls,1);
   assert.deepEqual(errors,[]);console.log('Browser smoke: access, baseline, weekly restore, current goal, private assessment and staging payment-readiness passed.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
