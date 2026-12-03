@@ -20,8 +20,8 @@ Cada Reel cierra con **"Comentá RETO"**. Para que funcione hay que configurar e
 | --- | --- | --- | --- |
 | Lun 7/12 | R1 | Si abandonás cada enero, es por el plan, no por vos: con 3 sesiones por semana alcanza | **Aprobado** · mixto |
 | Jue 10/12 | R2 | Dejá de medir tu progreso solo con la balanza (en el reto el peso no suma puntos) | **Aprobado** · mixto |
-| Lun 14/12 | R3 | No necesitás un gimnasio para progresar: necesitás progresión (casa o gimnasio) | Idea y gancho · mixto |
-| Jue 17/12 | R4 | Qué pasa en 90 días: las 3 fases y los 4 controles | Idea y gancho · mixto |
+| Lun 14/12 | R3 | No necesitás un gimnasio para progresar: necesitás progresión (casa o gimnasio) | Guion completo · mixto |
+| Jue 17/12 | R4 | Qué pasa en 90 días: las 3 fases y los 4 controles | Guion completo · mixto |
 | Lun 21/12 | R5 | Cómo funciona el Reto ELESFIT 90 y cuándo abre la preventa (mismo día que el aviso a la lista) | **Guion listo** · a cámara |
 | Mié 23/12 | R6 | Último Reel antes de las fiestas: "si este año no pudiste, no es tu culpa: entrenar solo es difícil" | **Guion listo** · a cámara |
 | 28/12 – 3/1 | — | Pausa: solo una historia de recordatorio (ver plan de preventa) | — |
@@ -210,16 +210,119 @@ Sin cifras de adherencia: el Reel habla de la experiencia común de entrenar sol
 
 ---
 
-## R3 y R4 — idea y gancho (guion completo cuando me confirmes las fases)
+## R3 — Lunes 14/12: "No necesitás un gimnasio para progresar"
 
-| Reel | Gancho propuesto (hablado / pantalla) | Fórmula | Idea y respaldo |
-| --- | --- | --- | --- |
-| R3 · 14/12 | "No necesitás un gimnasio para crecer." / NO NECESITÁS GIMNASIO | #13 Permiso | Lo que hace progresar es la progresión: con cargas livianas llevadas cerca del fallo, la hipertrofia es parecida a la de cargas pesadas (Schoenfeld y col., 2017, metaanálisis). Mostrar progresión en casa: más repeticiones, más lento, una pierna. Cierre: el reto se hace en casa o en el gimnasio. |
-| R4 · 17/12 | "Esto es lo que pasa en 90 días." / 90 DÍAS, 3 FASES | #16 Revelación | Fase 1 aprender y ganar base; fase 2 subir cargas; fase 3 consolidar (con el día opcional). Los 4 controles (días 1, 30, 60 y 90) miden fuerza, movilidad y constancia. Sin prometer kilos ni "cuerpos". **[Leandro: confirmar cómo describís cada fase.]** |
+Mixto: el gancho a cámara y el resto con voz en off.
+
+**Ganchos**
+
+| Fórmula | Hablado | Pantalla | Arranque | Concreción | En juego | A quién | Brevedad | Total |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| #13 Permiso | No necesitás un gimnasio para progresar. | NO NECESITÁS **GIMNASIO** | 20 | 14 | 14 | 15 | 18 | **81** |
+| #3 Nadie te dice | Nadie te dice que en casa también se progresa. | EN CASA **TAMBIÉN** SE PROGRESA | 18 | 13 | 13 | 14 | 15 | 73 |
+| #14 Dicho invertido | El gimnasio no te hace progresar. La progresión sí. | NO ES EL GIMNASIO, ES LA **PROGRESIÓN** | 19 | 14 | 13 | 11 | 14 | 71 |
+
+**Guion de voz en off**
+
+```
+No necesitás un gimnasio para progresar.
+Lo que te hace avanzar no es el lugar. Es la progresión.
+Que cada semana el ejercicio te cueste un poco más que la anterior.
+En el gimnasio lo hacés sumando kilos.
+En casa lo hacés de otras formas: más repeticiones,
+bajar más lento, o hacerlo con una sola pierna.
+Con cargas livianas llevadas cerca de tu límite, el músculo también crece.
+En el Reto ELESFIT 90 cada ejercicio tiene su versión para casa:
+mancuernas, bandas, una mochila con peso o tu propio cuerpo.
+Arranca el 1 de febrero. Comentá RETO y te anoto en la lista de espera.
+Casa o gimnasio. Lo que importa es que progreses.
+```
+
+**Tiempos y pantalla**
+
+| Inicio | Dur. | Bloque | Tarjeta en pantalla | Qué cambia en la imagen |
+| --- | --- | --- | --- | --- |
+| 0:00 | 2,9 s | Gancho | NO NECESITÁS **GIMNASIO** | Vos a cámara en tu casa; a los 2 s, un gimnasio tachado |
+| 0:03 | 4,4 s | En juego | NO ES EL LUGAR, ES LA **PROGRESIÓN** | Escalera que sube un escalón por semana (animación) |
+| 0:07 | 4,8 s | Cuerpo 1 | UN POCO MÁS **CADA SEMANA** | Contador de semanas 1 → 4 |
+| 0:12 | 3,6 s | Cuerpo 2 | GIMNASIO: **+ KILOS** | Clip tuyo agregando un disco a la barra |
+| 0:16 | 6,2 s | Cuerpo 3 | CASA: **+ REPES · + LENTO · 1 PIERNA** | Tres clips cortos tuyos en casa, uno por variante |
+| 0:22 | 5,4 s | Cuerpo 4 | LIVIANO, CERCA DE TU **LÍMITE** | Clip de las últimas repeticiones difíciles |
+| 0:27 | 7,0 s | Cuerpo 5 | MANCUERNAS · BANDAS · **MOCHILA** | Los tres elementos en el piso; a los 4 s, vos con la mochila |
+| 0:34 | 5,6 s | Cierre | 1/2 · COMENTÁ **RETO** | Logo, fechas y tarjeta RETO |
+| 0:40 | 3,0 s | Loop | CASA O GIMNASIO: **PROGRESÁ** | Vuelve tu casa del gancho |
+
+```
+REEL LISTO PARA STORYBOARD
+gancho:      #13 Permiso, 81/100
+duración:    ~43 s en 9 bloques
+pantalla:    9 tarjetas
+cierre:      comentá RETO
+clips:       vos a cámara en casa; agregando un disco; 3 variantes en casa (más repeticiones, bajada lenta, una pierna); vos con la mochila
+```
+
+**Respaldo:** con cargas livianas (desde ~30% del máximo) llevadas cerca del fallo, la hipertrofia es parecida a la de cargas pesadas; la fuerza máxima sí sube más con cargas pesadas (Schoenfeld y col., 2017, metaanálisis, *Journal of Strength and Conditioning Research*). Por eso el guion dice "el músculo también crece" y no promete lo mismo en fuerza máxima. Las versiones para casa son las que ofrece la página del reto.
+
+---
+
+## R4 — Jueves 17/12: "Esto es lo que pasa en 90 días"
+
+Mixto: el gancho a cámara y el resto con voz en off. Las fases son las de la página del reto (Base, Construcción, Intensidad).
+
+**Ganchos**
+
+| Fórmula | Hablado | Pantalla | Arranque | Concreción | En juego | A quién | Brevedad | Total |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| #16 Revelación | Esto es lo que pasa en 90 días. | 90 DÍAS · **3 FASES** | 19 | 15 | 14 | 13 | 19 | **80** |
+| #5 Si te pasa esto | Si nunca terminaste un plan, mirá cómo está armado este. | NUNCA TERMINASTE **UN PLAN** | 18 | 12 | 15 | 15 | 14 | 74 |
+| #12 Número | 13 semanas. 3 fases. 4 controles. | **13 · 3 · 4** | 17 | 16 | 11 | 11 | 18 | 73 |
+
+**Guion de voz en off**
+
+```
+Esto es lo que pasa en 90 días.
+No arrancás a fondo para abandonar a la tercera semana. Va por fases.
+Fase 1, Base: semanas 1 a 4. Aprendés la técnica de cada ejercicio y armás el hábito.
+Cargas cómodas, foco en hacerlo bien.
+Fase 2, Construcción: semanas 5 a 8. Empezás a subir cargas con un método simple.
+Acá se empieza a notar el músculo.
+Fase 3, Intensidad: semanas 9 a 12. Sacás el máximo de lo que construiste.
+Y en la semana 13 cerramos con tus pruebas finales.
+En el camino hay 4 controles: días 1, 30, 60 y 90, para revisar tu plan y tus metas.
+Arranca el 1 de febrero. Comentá RETO y te anoto en la lista de espera.
+90 días. Una fase por vez.
+```
+
+**Tiempos y pantalla**
+
+| Inicio | Dur. | Bloque | Tarjeta en pantalla | Qué cambia en la imagen |
+| --- | --- | --- | --- | --- |
+| 0:00 | 2,6 s | Gancho | 90 DÍAS · **3 FASES** | Vos a cámara; a los 2 s, línea de 13 semanas que se dibuja |
+| 0:03 | 4,6 s | En juego | NO ES **A FONDO** | Gráfico que sube de golpe y se cae en la semana 3 |
+| 0:07 | 6,8 s | Fase 1 | **BASE** · SEMANAS 1-4 | Clip de técnica lenta (sentadilla o remo); tramo 1 de la línea en rojo |
+| 0:14 | 6,6 s | Fase 2 | **CONSTRUCCIÓN** · SEMANAS 5-8 | Clip agregando carga; tramo 2 en rojo |
+| 0:21 | 6,6 s | Fase 3 | **INTENSIDAD** · SEMANAS 9-12 | Clip de serie exigente; tramo 3 en rojo |
+| 0:27 | 3,6 s | Cierre de fases | SEMANA 13: **PRUEBAS FINALES** | Bandera al final de la línea |
+| 0:31 | 6,0 s | Controles | DÍA 1 · 30 · 60 · **90** | Cuatro marcas que aparecen sobre la línea |
+| 0:37 | 5,6 s | Cierre | 1/2 · COMENTÁ **RETO** | Logo, fechas y tarjeta RETO |
+| 0:43 | 2,4 s | Loop | **UNA FASE** POR VEZ | Vuelve la línea del gancho, vacía |
+
+```
+REEL LISTO PARA STORYBOARD
+gancho:      #16 Revelación, 80/100
+duración:    ~45 s en 9 bloques
+pantalla:    9 tarjetas
+cierre:      comentá RETO
+clips:       vos a cámara; técnica lenta; agregando carga; una serie exigente
+```
+
+**Respaldo:** son los datos del programa tal como figuran en la página del reto (fases, semanas, pruebas de la semana 13 y controles de los días 1, 30, 60 y 90). No promete kilos ni cambios físicos.
+
+---
 
 ## Pendientes
 
 - **[Leandro]** Confirmar si usás Manychat con la palabra RETO o el cierre por WhatsApp.
 - **[Leandro]** R1 y R2 aprobados (mixtos). Grabar el gancho a cámara para practicar.
-- **[Leandro]** Contarme cómo describís cada fase, para escribir R3 y R4 completos.
+- **[Leandro]** Revisar R3 y R4: están escritos con las fases de la página del reto.
 - **[Leandro]** Clips propios: casa, gimnasio, sentadilla, movilidad y una captura de la app con datos ficticios.
