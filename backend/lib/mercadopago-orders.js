@@ -6,6 +6,20 @@ export const isTestOrderId=v=>typeof v==='string'&&ID.test(v);
 export const isOrderReference=v=>typeof v==='string'&&REF.test(v);
 export function ordersEnabled(env){return env?.ELESFIT_ENVIRONMENT==='staging'&&env?.FIREBASE_PROJECT_ID==='elesfit-90-staging'&&env?.MP_SANDBOX_ENABLED==='true'&&env?.MP_SANDBOX_CREDENTIALS_CONFIRMED==='true'&&typeof env.MP_SANDBOX_ACCESS_TOKEN==='string'&&env.MP_SANDBOX_ACCESS_TOKEN.length>=20&&/^\d{1,20}$/.test(env.MP_SANDBOX_MERCHANT_ID||'')&&/^\d{1,20}$/.test(env.MP_SANDBOX_APPLICATION_ID||'');}
 export function sandboxOffer(env){const amount=Number(env.MP_SANDBOX_AMOUNT_MINOR);if(!ordersEnabled(env)||!Number.isSafeInteger(amount)||amount<100||amount>10_000_000||!['ene27','abr27'].includes(env.MP_SANDBOX_GROUP_ID))throw Error('Sandbox offer not configured');return {amountMinor:amount,groupId:env.MP_SANDBOX_GROUP_ID};}
+// Read-only preflight independent of Firebase. Never returns a credential,
+// profile or inferred production authorization; matching seller is necessary
+// but not sufficient to prove sandbox application scope.
+export async function validateSandboxSeller(env,{fetchImpl=fetch}={}){
+  if(env?.ELESFIT_ENVIRONMENT!=='staging'||env.MP_SANDBOX_ENABLED!=='false'||typeof env.MP_SANDBOX_ACCESS_TOKEN!=='string'||env.MP_SANDBOX_ACCESS_TOKEN.length<20||!/^\d{1,20}$/.test(env.MP_SANDBOX_MERCHANT_ID||''))return {ok:false,reason:'configuration'};
+  try {
+    const res=await fetchImpl('https://api.mercadopago.com/users/me',{method:'GET',headers:{Authorization:`Bearer ${env.MP_SANDBOX_ACCESS_TOKEN}`,Accept:'application/json'},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
+    if(!res.ok) { const reason=res.status===401?'credential-rejected':res.status===403?'provider-forbidden':res.status===429?'provider-rate-limit':'provider-unavailable'; return {ok:false,reason}; }
+    let data;try{data=await providerJson(res);}catch{return {ok:false,reason:'unexpected-response'};}
+    if(!data||!/^\d{1,20}$/.test(String(data.id)))return {ok:false,reason:'unexpected-response'};
+    const sellerMatches=String(data.id)===env.MP_SANDBOX_MERCHANT_ID,testAccount=Array.isArray(data.tags)&&data.tags.includes('test_user');
+    return {ok:sellerMatches&&testAccount,sellerMatches,testAccount,applicationVerified:false,...(!sellerMatches?{reason:'seller-mismatch'}:!testAccount?{reason:'test-account-unconfirmed'}:{})};
+  }catch{return {ok:false,reason:'provider-unavailable'};}
+}
 function minor(value){if(typeof value!=='string'||!/^\d{1,8}(?:\.\d{1,2})?$/.test(value))throw Error('Invalid provider amount');const [whole,dec='']=value.split('.');return Number(whole)*100+Number(dec.padEnd(2,'0'));}
 function money(n){return `${Math.floor(n/100)}.${String(n%100).padStart(2,'0')}`;}
 export function normalizeOrder(raw,env,expectedId){
@@ -14,9 +28,12 @@ export function normalizeOrder(raw,env,expectedId){
   if(!Array.isArray(payment)||!Array.isArray(refunds)||!Array.isArray(chargebacks)||payment.length>30||refunds.length>30||chargebacks.length>30)throw Error('Invalid order transactions');
   const credited=payment.filter(p=>p.status==='processed'&&p.status_detail==='accredited');
   const approved=raw.status==='processed'&&raw.status_detail==='accredited'&&paidMinor===amountMinor&&credited.length===1&&minor(credited[0].paid_amount)===amountMinor&&minor(credited[0].amount)===amountMinor&&refunds.length===0&&chargebacks.length===0;
-  const reversed=['refunded','charged_back'].includes(raw.status)||refunds.length>0||chargebacks.length>0;
+  const reversed=['refunded','charged_back'].includes(raw.status)||raw.status_detail==='partially_refunded'||refunds.length>0||chargebacks.length>0;
+  // A failed payment may be retried; only an unequivocally canceled, unpaid
+  // order without transactions can release capacity automatically.
+  const canceled=raw.status==='canceled'&&raw.status_detail==='canceled'&&paidMinor===0&&payment.length===0&&refunds.length===0&&chargebacks.length===0;
   const date=Date.parse(raw.last_updated_date);if(!Number.isFinite(date))throw Error('Invalid provider date');
-  return {providerOrderId:raw.id,reference:raw.external_reference,amountMinor,paidMinor,providerStatus:raw.status,providerUpdatedAt:new Date(date).toISOString(),state:reversed?'review-reversal':approved?'approved':['created','processing','action_required'].includes(raw.status)?'pending':'review'};
+  return {providerOrderId:raw.id,reference:raw.external_reference,amountMinor,paidMinor,providerStatus:raw.status,providerUpdatedAt:new Date(date).toISOString(),state:reversed?'review-reversal':approved?'approved':canceled?'canceled-unpaid':raw.status==='failed'?'rejected':['created','processing','action_required'].includes(raw.status)?'pending':'review'};
 }
 async function providerJson(response){if(!response.ok||!response.body||!/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')||''))throw Error('Orders API unavailable');const reader=response.body.getReader();let length=0;const parts=[];try{for(;;){const {done,value}=await reader.read();if(done)break;length+=value.byteLength;if(length>256*1024){await reader.cancel();throw Error('Orders response too large');}parts.push(value);}}finally{reader.releaseLock();}const out=new Uint8Array(length);let offset=0;for(const p of parts){out.set(p,offset);offset+=p.length;}return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(out));}
 export function createOrdersClient(env,{fetchImpl=fetch}={}){

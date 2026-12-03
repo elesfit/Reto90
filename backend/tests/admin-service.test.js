@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { getAdminSandboxPaymentReadiness } from "../lib/admin-service.js";
 import { approveAdminEnrollment, rejectAdminEnrollment, listAdminEnrollments, saveAdminRankingReview, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto, getAdminRankingReview } from "../lib/admin-service.js";
 
 const env = { FIREBASE_WEB_API_KEY: "test", ADMIN_UID_ALLOWLIST: "admin-uid" };
@@ -33,6 +34,22 @@ function deps(overrides = {}) {
     ...rest,
   };
 }
+
+test("sandbox readiness is read-only and restricted to verified staging administrators", async () => {
+  const staging={...env,ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:"elesfit-90-staging",MP_SANDBOX_ENABLED:"false"};
+  let calls=0;
+  const validateSeller=async()=>{calls++;return {ok:true,sellerMatches:true,testAccount:true,privateData:"not returned"};};
+  for(const e of [{...staging,ELESFIT_ENVIRONMENT:"production"},{...staging,MP_SANDBOX_ENABLED:"true"}]) assert.equal((await getAdminSandboxPaymentReadiness(e,"token",{dependencies:deps(),validateSeller})).status,503);
+  assert.equal((await getAdminSandboxPaymentReadiness(staging,"token",{dependencies:deps({getFirebaseAdminClaim:async()=>false}),validateSeller})).status,403);
+  assert.equal(calls,0);
+  assert.deepEqual(await getAdminSandboxPaymentReadiness(staging,"token",{dependencies:deps(),validateSeller}),{ok:true,sellerVerified:true,sellerMatches:true,testAccount:true,applicationVerified:false,webhookConfigured:false,diagnostic:"seller-confirmed"});
+  assert.equal(calls,1);
+});
+test("sandbox diagnostics never return raw provider reason or identity",async()=>{
+  const staging={...env,ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:"elesfit-90-staging",MP_SANDBOX_ENABLED:"false"};
+  const r=await getAdminSandboxPaymentReadiness(staging,"token",{dependencies:deps(),validateSeller:async()=>({ok:false,reason:"private-response",id:123})});
+  assert.equal(r.diagnostic,"provider-unavailable");assert.equal(r.id,undefined);assert.equal(r.sellerVerified,false);
+});
 
 test("edition status requires admin and commits status and audit atomically",async()=>{
   let batch;const dependencies=deps({getPrivateDocument:async(_env,path)=>path==="editions/ELESFIT_90"?doc({status:"upcoming"}):doc({accountStatus:"active"}),commitPrivateWrites:async(_env,writes)=>{batch=writes;return {committed:true}}});

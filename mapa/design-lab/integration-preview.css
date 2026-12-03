@@ -1,0 +1,25 @@
+/* Staging candidate only. No layout visibility, authorization, event or data changes.
+   Participant uses data-theme; admin uses data-ef-theme. */
+html[data-ef-visual="v2"] body.authorized .top .wrap{gap:12px}
+html[data-ef-visual="v2"] body.authorized .nav button{min-height:48px;font-weight:500}
+html[data-ef-visual="v2"] body.authorized .nav button.on{font-weight:700}
+html[data-ef-visual="v2"] body.authorized :is(.hello,.feature-hero,.pcard,.rank-consent-card,.rank-empty){border-radius:16px}
+html[data-ef-visual="v2"] body.authorized .tk{font-variant-numeric:tabular-nums}
+html[data-ef-visual="v2"] #access-root .auth-card{border-radius:18px}
+html[data-ef-visual="v2"] :is(button,a,input,select,textarea):focus-visible{outline:2px solid #E6454D;outline-offset:3px}
+html[data-ef-visual="v2"][data-theme="light"] :is(button,a,input,select,textarea):focus-visible,
+html[data-ef-visual="v2"][data-ef-theme="light"] :is(button,a,input,select,textarea):focus-visible{outline-color:#A13036}
+/* Admin scope: opt in separately, keep existing status and action colors. */
+html[data-ef-visual="v2"][data-ef-preview="admin"] .wrap{width:min(960px,calc(100% - 32px))}
+html[data-ef-visual="v2"][data-ef-preview="admin"] :is(.panel,.login){background:var(--panel);box-shadow:none;border-radius:16px}
+html[data-ef-visual="v2"][data-ef-preview="admin"] :is(.item,.empty){border-radius:12px}
+html[data-ef-visual="v2"][data-ef-preview="admin"] :is(.topline,.item-head){flex-wrap:wrap}
+html[data-ef-visual="v2"][data-ef-preview="admin"] .status{overflow-wrap:anywhere}
+@media(max-width:520px){html[data-ef-visual="v2"][data-ef-preview="admin"] .wrap{width:calc(100% - 24px)}}
+@media(prefers-reduced-motion:reduce){html[data-ef-visual="v2"] body.authorized :is(.prog-top i,.bar i){animation:none;transition:none}html[data-ef-visual="v2"] body.authorized .node.cur::before{animation:none;transition:none}}
+
+/* Additional existing components; appearance only. */
+html[data-ef-visual="v2"] body.authorized :is(.home-status,.home-metrics,.home-feature-grid,.home-shortcuts,.rank-meta,.rank-list,.download-card,.anatomy-note){overflow-wrap:anywhere}
+html[data-ef-visual="v2"] body.authorized :is(.download-card,.plate-photo-card,.rank-podium,.rank-list){border-radius:16px}
+html[data-ef-visual="v2"] body.authorized :is(.module-nav,.home-shortcuts) button:focus-visible{outline-offset:2px}
+html[data-ef-visual="v2"][data-ef-preview="admin"] :is(input,select){font-size:16px}
