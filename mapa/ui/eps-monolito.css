@@ -1,0 +1,5 @@
+.eps-monolito-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:12px;list-style:none;margin:0;padding:0}
+.eps-monolito-card{display:grid;justify-items:center;align-content:start;gap:5px;text-align:center;min-width:0;padding:8px}
+.eps-monolito-card img{display:block;width:min(100%,128px);height:auto;aspect-ratio:1;object-fit:contain;background:transparent}
+.eps-monolito-card strong{font-size:.9rem;overflow-wrap:anywhere}
+.eps-monolito-card span{font-size:.78rem;color:inherit;opacity:.8}

@@ -35,6 +35,16 @@ test('EPS dashboard renders locally at mobile and desktop widths, no network/API
       await page.getByRole('heading',{name:'Mis insignias'}).waitFor();
       assert.ok(await page.getByText('Todavía no hay reconocimientos oficiales publicados.').isVisible());
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`achievements overflow ${width}`);
+      await page.goto(origin+'/mapa/design-lab/monolito-gallery.html');
+      await page.getByRole('heading',{name:'Compañerismo'}).waitFor();
+      assert.equal(await page.locator('.monolito-gallery article').count(),15);
+      assert.equal(await page.locator('.monolito-gallery img').count(),30);
+      await page.locator('.monolito-gallery img').evaluateAll(imgs=>imgs.forEach(img=>img.loading='eager'));
+      await page.waitForFunction(()=>[...document.querySelectorAll('.monolito-gallery img')].every(img=>img.complete&&img.naturalWidth===256));
+      for(const theme of ['light','dark']){
+        await page.evaluate(theme=>document.documentElement.dataset.efTheme=theme,theme);
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`MONOLITO ${theme} overflow ${width}`);
+      }
       await page.goto(origin+'/mapa/design-lab/eps-source-view.html');
       await page.getByRole('heading',{name:'MIS REGISTROS'}).waitFor();
       await page.getByText('Semana 1 · Registros disponibles').click();
