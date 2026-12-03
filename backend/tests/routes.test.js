@@ -167,6 +167,20 @@ test("ranking reads fail closed when shared rate limiting is not configured", as
   }), {});
   assert.equal(consent.status, 503);
 });
+test("legacy ranking endpoints cannot read or write scores during EPS cutover", async () => {
+  const allow={limit:async()=>({success:true})},env={RANKING_LIMITER:allow,ADMIN_LIMITER:allow};
+  const headers={Origin:origin,Authorization:"Bearer "+"a".repeat(120)};
+  for(const request of [
+    new Request("https://api.elesfit.com.ar/v1/ranking/leaderboard",{headers}),
+    new Request("https://api.elesfit.com.ar/admin/ranking/review?username=athlete",{headers}),
+    post("/v1/ranking/progress",{workouts:1},{Authorization:headers.Authorization}),
+    post("/admin/ranking/review",{username:"athlete",score:80,strengthScore:70,completedControls:4,reason:"Control revisado"},{Authorization:headers.Authorization}),
+  ]){
+    const response=await handleApiRequest(request,env);
+    assert.equal(response.status,503);
+    assert.deepEqual(await response.json(),{ok:false,error:"Service temporarily unavailable"});
+  }
+});
 
 
 test("edition authorization fails closed when its shared limiter is missing", async () => {

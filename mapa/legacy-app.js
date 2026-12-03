@@ -1,4 +1,3 @@
-import { createRankingProgressSnapshot } from "./ranking-progress.js";
 import { projectTrainingWeek, planWeeklyReconciliation, restoreTrainingWeek, normalizeTrainingWeek,recordDailySteps,challengeDayIndex,captureSessionModality,hasSessionRecord } from "./data/weekly-progress-sync.js";
 import { PROFILE_GOALS } from "./prelaunch.js";
 import { createDevicePlatform } from "./device-platform.js";
@@ -51,9 +50,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   if (!S) S = {v:1, name:"", lugar:"gym", grupo:authorization.groupId, w:{}, L:{}, shop:{}, bk:0};
   S.grupo = authorization.groupId; // The server-approved cohort is authoritative, never localStorage.
   S.c = S.c || {}; S.f = S.f || {}; S.nh = S.nh || {}; S.nplan = S.nplan || {}; S.sets = S.sets || {}; S.q = S.q || []; S.up = S.up || {}; S.id = S.id || Math.random().toString(36).slice(2, 10);
-  let rankingSyncTimer = null;
   let disposed=false;
-  const save = () => { if (READ_ONLY) return; try { localStorage.setItem(KEY, JSON.stringify(S)); scheduleRankingSync(); } catch(e) { toast("No se pudo guardar en este navegador"); } };
+  const save = () => { if (READ_ONLY) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast("No se pudo guardar en este navegador"); } };
   const W = n => { const w = (S.w[n] = S.w[n] || {s:[0,0,0,0], h:[0,0,0,0,0,0,0], ci:0, ct:0, nt:""}); w.p = w.p || [0,0,0,0,0,0,0]; return w; };
   const C = n => (S.c[n] = S.c[n] || {});
   const today = () => Math.floor((serverNow() - startDate()) / 864e5);           // día del reto, 0 = primer lunes
@@ -457,21 +455,6 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     }
   }
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&pedometer)keepStepScreenOn();});
-  function rankingSnapshot(){
-    const current=currentWeek();
-    const elapsed=current.before?0:Math.max(0,Math.min(90,current.day-1));
-    return createRankingProgressSnapshot({
-      weeks:S.w,elapsedDays:elapsed,slotsForWeek:slots,
-      stepGoalForWeek:n=>PASOS[phaseOf(n)-1]||0,
-      completedControls:[1,5,9,13].filter(ctDone).length,
-      controls:S.c
-    });
-  }
-  function scheduleRankingSync(){
-    if(!rankingClient||!S.rankingConsent||READ_ONLY)return;
-    clearTimeout(rankingSyncTimer);
-    rankingSyncTimer=setTimeout(()=>rankingClient.syncRankingProgress(rankingSnapshot()).catch(()=>{}),1200);
-  }
   async function renderRanking(){
     const root=$("#v-ranking");if(!root)return;
     const status=$("#rank-consent-status"),name=$("#rank-display-name"),list=$("#rank-list"),podium=$("#rank-podium");
@@ -482,7 +465,6 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     }catch{}
     if(name)name.value=S.rankingDisplayName||name.value||S.name||"";
     if(status)status.textContent=S.rankingConsent?"Tu participación está activada. Podés retirarla cuando quieras.":"La participación es voluntaria. Tu nombre público y puntaje solo se muestran si aceptás.";
-    if(S.rankingConsent) scheduleRankingSync();
     const consentOn=$("#rank-consent-on"),consentOff=$("#rank-consent-off");
     if(consentOn)consentOn.textContent=S.rankingConsent?"Actualizar nombre público":"Quiero participar";
     if(consentOff)consentOff.hidden=!S.rankingConsent;
@@ -497,7 +479,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
           await rankingClient.setRankingConsent({consent:true,displayName});
           S.rankingConsent=true;S.rankingDisplayName=displayName;save();
           if(status)status.textContent="Listo. Aceptaste participar del ranking de tu grupo.";
-          scheduleRankingSync();await renderRanking();
+          await renderRanking();
         }catch{if(status)status.textContent="El servicio de ranking todavía no está disponible. Intentá más tarde.";}
         finally{button.disabled=false;}
       });
@@ -514,25 +496,10 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       });
       $("#rank-refresh")?.addEventListener("click",()=>void renderRanking());
     }
-    if(!rankingClient){if(list)list.innerHTML='<div class="pcard rank-empty"><b>RANKING NO DISPONIBLE</b><p>No se pudo inicializar el cliente de acceso.</p></div>';return;}
-    if(list)list.innerHTML='<div class="pcard rank-empty"><b>ACTUALIZANDO CLASIFICACIÓN…</b></div>';
-    try{
-      const data=await rankingClient.getRankingLeaderboard(),rows=Array.isArray(data.entries)?data.entries:[];
-      const updated=$("#rank-updated");
-      if(updated)updated.textContent=(data.official===true?"CLASIFICACIÓN OFICIAL":"CLASIFICACIÓN PROVISIONAL")+(data.updatedAt?" · "+new Date(data.updatedAt).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"}):"");
-      if(podium){
-        const top=[{rank:2,item:rows.find(x=>x.rank===2),label:"SEGUNDO"},{rank:1,item:rows.find(x=>x.rank===1),label:"PRIMERO"},{rank:3,item:rows.find(x=>x.rank===3),label:"TERCERO"}];
-        podium.innerHTML=top.map(x=>'<div class="'+(x.rank===1?'first':'')+'"><span>0'+x.rank+'</span><b>'+(x.item?esc(x.item.displayName):'—')+'</b><small>'+x.label+'</small></div>').join('');
-      }
-      if(list)list.innerHTML=rows.length?rows.map(item=>{
-        const rank=Number(item.rank)||0;
-        const special=data.official===true&&item.eligible===true?(rank===4?'<span class="rank-badge p4">FINALISTA · 4.º PUESTO</span>':rank===5?'<span class="rank-badge p5">DESTACADO · 5.º PUESTO</span>':''):'';
-        const rowStatus=data.official===true?(item.status||"En progreso"):(item.criteriaMet===true||item.eligible===true?"Pendiente de verificación":"En progreso");
-        return '<article class="rank-row"><span class="pos">'+String(rank).padStart(2,'0')+'</span><span class="avatar">'+esc((item.displayName||'E').trim().slice(0,1).toUpperCase())+'</span><span class="who"><b>'+esc(item.displayName||'Participante')+'</b><small>'+esc(rowStatus)+'</small>'+special+'</span><strong class="score">'+Math.round(Number(item.score)||0)+'<small> pts</small></strong></article>';
-      }).join(''):'<div class="pcard rank-empty"><b>TODAVÍA NO HAY PARTICIPANTES</b><p>La clasificación se completará cuando los participantes acepten y registren su progreso.</p></div>';
-    }catch{
-      if(list)list.innerHTML='<div class="pcard rank-empty"><b>RANKING EN PREPARACIÓN</b><p>El servicio compartido todavía no está desplegado. La participación y la clasificación se activarán cuando esté disponible.</p></div>';
-    }
+    // Never consume the old leaderboard, including when an older Worker is live.
+    if(podium)podium.hidden=true;
+    if($("#rank-updated"))$("#rank-updated").textContent="EPS · EN PREPARACIÓN";
+    if(list)list.innerHTML='<div class="pcard rank-empty"><b>RANKING EPS EN PREPARACIÓN</b><p>Tu progreso sigue guardándose. La clasificación se mostrará cuando el sistema EPS esté conectado y validado.</p></div>';
   }
   async function sendWeek(n){
     const w = W(n), sl = slots(n), done = sl.filter((s,i)=>!s.opt && w.s[i]).length, base = sl.filter(s=>!s.opt).length;
@@ -782,7 +749,6 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   
   return async () => {
     disposed=true;if(syncButton)syncButton.onclick=null;if(photoWithdrawButton)photoWithdrawButton.onclick=null;
-    clearTimeout(rankingSyncTimer);
     try { if (typeof stopPedometer === "function") await stopPedometer(); } catch {}
     for (const url of Object.values(urls)) {
       try { URL.revokeObjectURL(url); } catch {}
