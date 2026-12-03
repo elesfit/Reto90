@@ -12,6 +12,20 @@ const auth = getAuth(app);
 const authClient = createAuthClient({ firebaseAuth: auth, signInWithCustomToken, apiBase });
 const admin = createAdminClient({ firebaseAuth: auth, apiBase });
 const $ = (selector) => document.querySelector(selector);
+let withdrawalPage="", withdrawalGeneration=0;
+function clearWithdrawals(){++withdrawalGeneration;withdrawalPage="";$("#withdrawal-items").replaceChildren();$("#withdrawal-status").textContent="";$("#withdrawal-more").hidden=true;}
+async function loadWithdrawals(reset){
+  if(reset)clearWithdrawals(); const generation=++withdrawalGeneration, uid=auth.currentUser?.uid;
+  if(!uid||$("#dashboard").hidden)return;
+  $("#withdrawal-status").textContent="Consultando…";
+  try{const r=await admin.listWithdrawals({pageToken:withdrawalPage});if(generation!==withdrawalGeneration||auth.currentUser?.uid!==uid||$("#dashboard").hidden)return;
+    for(const item of r.items||[]){const row=document.createElement("article");row.className="item";for(const value of [item.number,item.name,item.contact,item.paymentDate,item.reason,item.status,item.receivedAt]){const p=document.createElement("p");p.textContent=value||"—";row.append(p);}$("#withdrawal-items").append(row);}
+    withdrawalPage=r.nextPageToken||"";$("#withdrawal-more").hidden=!withdrawalPage;$("#withdrawal-status").textContent="Solicitudes de prueba recibidas.";
+  }catch{if(generation===withdrawalGeneration)$("#withdrawal-status").textContent="Bandeja no disponible.";}
+}
+$("#withdrawal-inbox").hidden=!(firebaseConfig.projectId==="elesfit-90-staging"&&apiBase==="https://api-staging.elesfit.com.ar");
+$("#withdrawal-refresh").addEventListener("click",()=>loadWithdrawals(true));$("#withdrawal-more").addEventListener("click",()=>loadWithdrawals(false));
+$("#logout").addEventListener("click",clearWithdrawals);
 let nextPageToken = "";
 let loading = false;
 let auditPageToken = "";

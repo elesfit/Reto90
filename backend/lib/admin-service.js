@@ -5,6 +5,7 @@ import { getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestor
 import { initialControlPath, publicBaseline, initialControlEnabled } from "./initial-control-service.js";
 import { initialPhotosEnabled, photoKeyFor, POSES } from "./initial-photo-service.js";
 import { validateSandboxSeller } from "./mercadopago-orders.js";
+import { withdrawalEnabled, WITHDRAWAL_COLLECTION } from "./withdrawal-service.js";
 import {
   ALLOWED_GROUP_IDS, isAllowlistedAdministratorUid, isAuthorizedAdministrator,
   planEnrollmentApproval, planEnrollmentRejection, planAccountStatusChange,
@@ -45,6 +46,12 @@ async function requireAdmin(env, idToken, deps) {
   const adminAccess = fieldsOf(await deps.getPrivateDocument(env, "adminAccess/" + identity.uid));
   if (adminAccess.enabled !== true) return null;
   return identity.uid;
+}
+export async function listAdminWithdrawals(env, idToken, {pageToken="", dependencies=defaults}={}) {
+  if (!withdrawalEnabled(env)) return {ok:false,status:503};
+  if (!await requireAdmin(env,idToken,dependencies)) return {ok:false,status:403};
+  const page = await dependencies.listPrivateDocuments(env,WITHDRAWAL_COLLECTION,50,pageToken);
+  return {ok:true, items:(page.documents||[]).map(fieldsOf).filter(f=>f.editionId==="ELESFIT_90").map(({number,name,contact,paymentDate,reason,status,receivedAt})=>({number,name,contact,paymentDate,reason,status,receivedAt})), nextPageToken:page.nextPageToken||null};
 }
 // Read-only provider readiness check; no order, credential or profile returned.
 export async function getAdminSandboxPaymentReadiness(env, idToken, { dependencies = defaults, validateSeller = validateSandboxSeller } = {}) {

@@ -11,6 +11,8 @@ import { readAssessment,saveAssessment } from "./lib/assessment-service.js";
 import { createSandboxRetoOrder,getSandboxRetoOrder,refreshSandboxRetoOrder,handleSandboxOrderWebhook } from "./lib/mercadopago-orders-service.js";
 import { getAdminSandboxPaymentReadiness } from "./lib/admin-service.js";
 import { readPrivateEps } from "./lib/eps-private-service.js";
+import { submitWithdrawal, withdrawalEnabled } from "./lib/withdrawal-service.js";
+import { listAdminWithdrawals } from "./lib/admin-service.js";
 
 const EDITION_ID = "ELESFIT_90";
 const USERNAME_RE = /^[a-z0-9._-]{3,24}$/;
@@ -58,6 +60,23 @@ export async function handleApiRequest(request, env) {
   const preflight = corsPreflight(request);
   if (preflight) return preflight;
   if (!isAllowedOrigin(origin)) return response({ ok: false, error: "Forbidden" }, 403, origin);
+
+  if (path === "/v1/reto90/withdrawal" && request.method === "POST") {
+    if (requestUrl.hostname !== "api-staging.elesfit.com.ar" || !withdrawalEnabled(env)) return response({ok:false},503,origin);
+    let allowed; try { allowed = await limitRequest(env,"REGISTER_LIMITER","withdrawal",request); } catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    let body; try { body = await readJsonBody(request,4096); } catch { return genericFailure(origin,400); }
+    try { const result = await submitWithdrawal(env,body); return result.ok ? response(result,201,origin) : response({ok:false},result.status,origin); } catch { return genericFailure(origin,503); }
+  }
+
+  if (path === "/admin/withdrawals" && request.method === "GET") {
+    if (requestUrl.hostname !== "api-staging.elesfit.com.ar" || !withdrawalEnabled(env)) return response({ok:false},503,origin);
+    const token = readBearerToken(request); if (!token) return response({ok:false},401,origin);
+    let allowed; try { allowed = await limitRequest(env,"ADMIN_LIMITER","withdrawal-inbox",request); } catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    const pageToken = requestUrl.searchParams.get("pageToken") || ""; if (pageToken.length > 2048) return genericFailure(origin,400);
+    try { const result = await listAdminWithdrawals(env,token,{pageToken}); return result.ok ? response(result,200,origin) : response({ok:false},result.status,origin); } catch { return genericFailure(origin,503); }
+  }
 
   if(path==="/v1/reto90/eps/self"&&request.method==="GET"){
     if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging"||env?.FIREBASE_PROJECT_ID!=="elesfit-90-staging")return response({ok:false},404,origin);
