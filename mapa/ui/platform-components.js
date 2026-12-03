@@ -2,6 +2,11 @@
 // composition. The backend-derived access state is the only input to the reto card.
 const RETO_STATES=Object.freeze({pending:"Inscripción pendiente de aprobación",blocked:"Acceso no habilitado",prelaunch:"Prepará tu inicio","read-write":"Reto activo","read-only":"Consultar historial"});
 const CAN_OPEN=new Set(["prelaunch","read-write","read-only"]);
+// Navigation only: the administrative API still authorizes every request.
+export function qaAdminLinkMarkup({projectId,apiBase}={}){
+  if(projectId!=="elesfit-90-staging"||apiBase!=="https://api-staging.elesfit.com.ar")return "";
+  return '<div class="auth-links"><a id="qa-admin-portal" href="admin/">Panel de administración QA</a></div><p class="auth-note">Acceso exclusivo para administradores autorizados. La inscripción y el calendario del participante son independientes.</p>';
+}
 export function dashboardModules(state){
   const safeState=Object.hasOwn(RETO_STATES,state)?state:"blocked";
   return [

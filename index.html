@@ -295,6 +295,7 @@ footer{padding:60px 0 120px;overflow:hidden}
 .disc{max-width:620px;font-size:13px;color:var(--g)}
 .soc{display:flex;gap:22px;font-size:13px;color:var(--soft)}
 .soc a:hover{color:var(--r)}
+.soc{flex-wrap:wrap}.soc .arrep{color:var(--ink,#fff);text-decoration:underline;text-underline-offset:3px}
 .wa{position:fixed;z-index:65;right:18px;bottom:22px;width:56px;height:56px;border-radius:50%;background:var(--card);border:1px solid #333;display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.6);transition:transform .2s}
 .wa:hover{transform:scale(1.07)}
 .wa svg{width:28px;height:28px;fill:var(--fg)}
@@ -768,7 +769,7 @@ html{scroll-padding-top:120px}img{max-width:100%}
         <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a9 9 0 0 1-9 9 10 10 0 0 1-4-.9L3 21l1.4-5A9 9 0 1 1 21 11.5Z"/><path d="M8 12h8"/></svg></i><div><b>Comunidad privada</b><span>Un grupo de WhatsApp solo para participantes del reto.</span></div></div>
         <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15M15 6v15"/></svg></i><div><b>Tu mapa del reto</b><span>Tu espacio digital para registrar entrenamientos y seguir tu progreso.</span></div></div>
         <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 15h2M14 15h2"/></svg></i><div><b>Check-in semanal</b><span>2 minutos cada domingo para que no te pierdas en el camino.</span></div></div>
-        <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7v4M11 7v3M15 7v4M19 7v3"/></svg></i><div><b>4 controles de progreso</b><span>Días 1, 30, 60 y 90: fotos, medidas y pruebas de fuerza.</span></div></div>
+        <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7v4M11 7v3M15 7v4M19 7v3"/></svg></i><div><b>4 controles de progreso</b><span>Días 1, 30, 60 y 90: revisión de tu plan y de tus metas personales. Las fotos son opcionales.</span></div></div>
         <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17h.01"/></svg></i><div><b>Vivos de preguntas</b><span>Encuentros en vivo con Leandro para resolver tus dudas.</span></div></div>
         <div class="ft rv"><i class="i3x"><svg class="ef-vector ic3" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></i><div><b>Corrección de técnica</b><span>Mandás un video y recibís una corrección en cada fase.</span></div></div>
       </div>
@@ -789,7 +790,7 @@ html{scroll-padding-top:120px}img{max-width:100%}
         <div class="md"><div class="m mi"><img src="assets/v/medalla-bronce.webp" alt="" loading="lazy" decoding="async"><em>S1</em></div><b>Semana 1</b><span>Tus 3 primeros entrenamientos: primera mención</span></div>
         <div class="md"><div class="m mi"><img src="assets/v/medalla-plata.webp" alt="" loading="lazy" decoding="async"><em>F1</em></div><b>Fase 1</b><span>Nuevo reconocimiento al completarla</span></div>
         <div class="md"><div class="m mi"><img src="assets/v/medalla-oro.webp" alt="" loading="lazy" decoding="async"><em>F2</em></div><b>Fase 2</b><span>Nuevo reconocimiento al completarla</span></div>
-        <div class="md r"><div class="m mi shine"><img src="assets/v/trofeo.webp" alt="" loading="lazy" decoding="async"><em>90</em></div><b>Día 90</b><span>Certificado con tus resultados y premios para el top 5</span></div>
+        <div class="md r"><div class="m mi"><img src="assets/v/certificado.webp" alt="" loading="lazy" decoding="async"><em>90</em></div><b>Día 90</b><span>Certificado con tus resultados y reconocimientos para el top 5</span></div>
       </div>
     </div>
     <div class="chat rv" aria-hidden="true">
@@ -807,12 +808,12 @@ html{scroll-padding-top:120px}img{max-width:100%}
   <div class="wrap">
     <div class="rv"><span class="eyebrow">Premios</span><h2>Premios del <em>reto.</em></h2></div>
     <div class="podium">
-      <article class="pd rv"><img class="pdi" src="assets/v/placa.webp" alt="" loading="lazy" decoding="async"><div class="pos">2.º–5.º</div><h3>Placa con tu puesto</h3><p>Para los cuatro que le siguen.</p></article>
-      <article class="pd top rv"><span class="crown shine">Campeón</span><img class="pdi" src="assets/v/trofeo.webp" alt="" loading="lazy" decoding="async"><div class="pos">1.º</div><h3>Remera ELESFIT + placa de campeón</h3><p>Para el mayor cambio del grupo.</p></article>
+      <article class="pd rv"><img class="pdi" src="assets/v/placa.webp" alt="" loading="lazy" decoding="async"><div class="pos">2.º–5.º</div><h3>Reconocimiento ELITE y TOP 5</h3><p>Puestos 2 y 3: ELITE. Puestos 4 y 5: TOP 5.</p></article>
+      <article class="pd top rv"><span class="crown shine">Campeón</span><img class="pdi" src="assets/v/placa-champion.webp" alt="" loading="lazy" decoding="async"><div class="pos">1.º</div><h3>Reconocimiento CHAMPION</h3><p>Para el mayor puntaje del grupo.</p></article>
       <article class="pd rv"><img class="pdi" src="assets/v/certificado.webp" alt="" loading="lazy" decoding="async"><div class="pos">Todos</div><h3>Certificado</h3><p>Con tu nombre y tus resultados para todos los que completan el reto.</p></article>
     </div>
-    <div class="chips rv"><span><b>40%</b>Cambio en fotos y medidas</span><span><b>30%</b>Mejora en fuerza</span><span><b>30%</b>Cumplimiento</span></div>
-    <p class="muted rv">Para entrar en el ranking tenés que completar al menos el 80% de los entrenamientos y los 4 controles. Cada semana sube tu captura de pasos a la app: las semanas sin captura no suman al cumplimiento.</p>
+    <div class="chips rv"><span><b>30%</b>Entrenamiento</span><span><b>20%</b>Disciplina</span><span><b>15%</b>Progresión deportiva</span><span><b>15%</b>Función y evolución</span><span><b>10%</b>Actividad</span><span><b>5%</b>Recuperación</span><span><b>5%</b>Evaluaciones</span></div>
+    <p class="muted rv">Sumás puntos por cumplir tu plan, y cada persona se mide contra su propio objetivo: el peso, las fotos y el aspecto no puntúan. Para entrar en el ranking y recibir el certificado de Finisher tenés que completar al menos el 80% de los entrenamientos y los 4 controles. Tus pasos, o la alternativa de actividad que te corresponda, se cargan en la app y pueden ser manuales. El ranking es provisional hasta el cierre del reto. Si se suman premios físicos (ELESFIT Awards), se anuncian antes del inicio.</p>
   </div>
 </section>
 
@@ -838,19 +839,19 @@ html{scroll-padding-top:120px}img{max-width:100%}
         <span class="badge">Lista de espera</span>
         <h3>Precio fundador</h3><p class="who">Exclusivo para la lista de espera · 5 al 18 ene.</p><p class="quota-note">30 cupos a precio fundador · hasta agotar disponibilidad</p>
         <div class="amt">$30.000</div><p class="cuo">En un pago o en cuotas con tarjeta</p>
-        <ul><li>Programa completo en 3 fases</li><li>Videos de técnica</li><li>Guía de alimentación</li><li>Comunidad privada</li><li>Check-ins, 4 controles y vivos</li><li>Premios y certificado</li></ul>
+        <ul><li>Programa completo en 3 fases</li><li>Videos de técnica</li><li>Guía de alimentación</li><li>Comunidad privada</li><li>Check-ins, 4 controles y vivos</li><li>Reconocimientos y certificado</li></ul>
         <a class="btn dark js-fund" href="#"><span class="lbl">Quiero el precio fundador</span></a>
       </article>
       <article class="plan rv">
         <h3>Precio normal</h3><p class="who">Inscripción general · 19 al 31 de enero</p><p class="quota-note">70 cupos iniciales a precio general · sujeto a disponibilidad</p>
         <div class="amt">$39.000</div><p class="cuo">En un pago o en cuotas con tarjeta</p>
-        <ul><li>Programa completo en 3 fases</li><li>Videos de técnica</li><li>Guía de alimentación</li><li>Comunidad privada</li><li>Check-ins, 4 controles y vivos</li><li>Premios y certificado</li></ul>
+        <ul><li>Programa completo en 3 fases</li><li>Videos de técnica</li><li>Guía de alimentación</li><li>Comunidad privada</li><li>Check-ins, 4 controles y vivos</li><li>Reconocimientos y certificado</li></ul>
         <a class="btn js-join js-normal" href="#"><span class="lbl">Quiero entrar al reto</span></a>
       </article>
     </div>
     <div class="guar glass rv">
       <svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
-      <p><strong>Garantía de compromiso.</strong> Si completás al menos el 80% de los entrenamientos y de los check-ins y no mejorás en tus pruebas de fuerza ni en tus medidas, te devuelvo el dinero. Podés pedirlo hasta el 8 de mayo, por WhatsApp, y te respondo en un máximo de 5 días hábiles.</p>
+      <p><strong>Garantía de compromiso.</strong> Si completás al menos el 80% de los entrenamientos y de los check-ins y no avanzás en las metas personales que acordamos al empezar (por ejemplo fuerza o movilidad), te devuelvo el dinero. Podés pedirlo hasta el 8 de mayo, por WhatsApp, y te respondo en un máximo de 5 días hábiles.</p>
     </div>
   </div>
 </section>
@@ -867,7 +868,8 @@ html{scroll-padding-top:120px}img{max-width:100%}
       <details><summary>¿Cómo pago?</summary><p>Por Mercado Pago, en un pago o en cuotas con tarjeta. Cuando se confirma el pago, recibís el acceso a la app y te sumamos al grupo. Si pasado un rato no te llegó nada, escribime por WhatsApp con el comprobante y lo resuelvo.</p></details>
       <details><summary>¿Cuándo empieza y cuándo termina?</summary><p>Empieza el lunes 1 de febrero de 2027 y dura 90 días: termina el 1 de mayo de 2027.</p></details>
       <details><summary>¿Cuáles son los plazos importantes?</summary><p><b>Inscripción:</b> cierra el 31 de enero de 2027 a las 23:59, o antes si se agotan los cupos. <b>Acceso:</b> lo recibís dentro de las 24 horas de confirmado el pago. <b>Arrepentimiento:</b> podés cancelar sin dar explicaciones durante los 10 días corridos posteriores al pago, escribiéndome por WhatsApp, y te devuelvo el 100%. <b>Garantía de compromiso:</b> hasta el 8 de mayo de 2027, con respuesta en 5 días hábiles. <b>Devoluciones:</b> las aprobadas se hacen por el mismo medio de pago y se acreditan en hasta 10 días hábiles, según tu banco o tarjeta.</p></details>
-      <details><summary>¿Cómo funciona la garantía?</summary><p>Si completaste al menos el 80% de los entrenamientos y de los check-ins y no mejoraste en tus pruebas de fuerza ni en tus medidas, escribime por WhatsApp hasta el 8 de mayo de 2027 (7 días después de terminar el reto). Reviso tus registros en la app, te respondo en un máximo de 5 días hábiles y, si corresponde, te devuelvo el dinero por el mismo medio de pago.</p></details>
+      <details><summary>¿Cómo y cuándo se cierra el ranking?</summary><p>El reto termina el 1 de mayo de 2027 y podés cargar tus registros hasta el 2 de mayo a las 23:59. Del 3 al 9 de mayo se revisa a todo el grupo con el mismo criterio. El lunes 10 de mayo ves tu resultado provisional final en la app. Tenés hasta el 15 de mayo para reclamar o aclarar cualquier dato, por WhatsApp o desde la app; te respondo en un máximo de 5 días hábiles, en privado. El ranking definitivo y los reconocimientos se confirman a más tardar el 24 de mayo.</p></details>
+      <details><summary>¿Cómo funciona la garantía?</summary><p>Si completaste al menos el 80% de los entrenamientos y de los check-ins y no avanzaste en las metas personales que acordamos al empezar (por ejemplo fuerza o movilidad), escribime por WhatsApp hasta el 8 de mayo de 2027 (7 días después de terminar el reto). Reviso tus registros en la app, te respondo en un máximo de 5 días hábiles y, si corresponde, te devuelvo el dinero por el mismo medio de pago.</p></details>
     </div>
   </div>
 </section>
@@ -890,7 +892,7 @@ html{scroll-padding-top:120px}img{max-width:100%}
   <div class="wrap fbar">
     <img src="assets/logo-elesfit.png" alt="ELESFIT" width="240" height="117">
     <p class="disc">El reto brinda orientación general y no reemplaza la consulta médica. Si tenés lesiones, enfermedades o estás embarazada, consultá con tu médico antes de empezar. Los resultados no están garantizados y dependen de cada persona.</p>
-    <div class="soc"><a href="https://instagram.com/elesfit.ar" target="_blank" rel="noopener">Instagram ↗</a><a href="mapa/">Mi mapa (participantes)</a><a href="https://elesfit.com.ar" target="_blank" rel="noopener">elesfit.com.ar ↗</a></div>
+    <div class="soc"><a href="https://instagram.com/elesfit.ar" target="_blank" rel="noopener">Instagram ↗</a><a href="mapa/">Mi mapa (participantes)</a><a href="https://elesfit.com.ar" target="_blank" rel="noopener">elesfit.com.ar ↗</a><a class="arrep" href="https://wa.me/5491169128457?text=Hola%20Leandro%2C%20quiero%20usar%20mi%20derecho%20de%20arrepentimiento%20y%20cancelar%20mi%20inscripci%C3%B3n%20al%20Reto%20ELESFIT%2090." target="_blank" rel="noopener">Botón de arrepentimiento</a></div>
   </div>
 </footer>
 
