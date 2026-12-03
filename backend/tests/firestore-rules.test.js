@@ -11,6 +11,9 @@ import { firestoreFields,validateDocumentPath } from "../lib/firestore-rest.js";
 import { readWeeklyProgress,writeWeeklyProgress } from "../lib/weekly-progress-service.js";
 import { readAssessment,saveAssessment } from "../lib/assessment-service.js";
 import { projectTrainingWeek,restoreTrainingWeek } from "../../mapa/data/weekly-progress-sync.js";
+import {persistCanonicalEps} from "../lib/eps-canonical-store.js";
+import {readPrivateEps} from "../lib/eps-private-service.js";
+import {createTrackingPlan} from "../lib/eps-tracking.mjs";
 
 const PROJECT_ID = "demo-elesfit-90";
 const EDITION = "ELESFIT_90";
@@ -62,6 +65,17 @@ async function seed({ accountStatus = "active", enrollmentStatus = "approved", e
 function participantDb(uid = "user-1") {
   return testEnv.authenticatedContext(uid, { email: `${uid}@example.test`, email_verified: true }).firestore();
 }
+
+test("canonical EPS round-trip uses actual emulator commit revisions",async()=>{
+  const deps=activeCalendarEmulator(),scope={uid:"qa-store",editionId:EDITION,cohortId:"ene27"},now=new Date("2027-02-02T03:00:00Z");
+  const env={ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:"elesfit-90-staging",EPS_CANONICAL_WRITE_ENABLED:"true",EPS_CANONICAL_READ_ENABLED:"true"};
+  const record={...scope,accountActive:true,enrollmentApproved:true,rankingConsent:false,planRevision:"p1",startDate:"2027-02-01",throughDay:1,plan:createTrackingPlan({trainingDays:[1,8]}),events:[],goals:[],observations:[],evaluations:[],measurements:[],workouts:[],activity:[],evidence:[]};
+  const input={scope,record,actorRef:"coach-fixture",reason:"Canonical emulator fixture",operationId:"initial",expectedHeadRevision:null,expectedSnapshotRevision:null,now};
+  const saved=await persistCanonicalEps(env,input,{dependencies:deps});assert.equal(saved.ok,true);
+  const projection=await readPrivateEps(env,"synthetic",{dependencies:{...deps,authorize:async()=>({ok:true,uid:scope.uid,groupId:scope.cohortId,now:+now})}});
+  assert.equal(projection.ok,true);assert.equal(projection.dashboard.snapshot.total,0);assert.equal(projection.official,false);
+  assert.deepEqual(await persistCanonicalEps(env,input,{dependencies:deps}),{ok:false,status:409});
+});
 
 test("canonical EPS head and snapshot remain Worker-only even for admin clients",async()=>{
   await seed();const base=`editions/${EDITION}/participants/user-1/privateEps`;
