@@ -63,6 +63,13 @@ function participantDb(uid = "user-1") {
   return testEnv.authenticatedContext(uid, { email: `${uid}@example.test`, email_verified: true }).firestore();
 }
 
+test("canonical EPS head and snapshot remain Worker-only even for admin clients",async()=>{
+  await seed();const base=`editions/${EDITION}/participants/user-1/privateEps`;
+  await testEnv.withSecurityRulesDisabled(async context=>{const db=context.firestore();for(const name of ["head-v1","snapshot-v1"])await setDoc(doc(db,`${base}/${name}`),{schemaVersion:1});await setDoc(doc(db,"adminAccess/user-1"),{enabled:true});});
+  const admin=testEnv.authenticatedContext("user-1",{email:"user-1@example.test",email_verified:true,admin:true}).firestore();
+  for(const client of [participantDb(),participantDb("other"),admin,testEnv.unauthenticatedContext().firestore()])for(const name of ["head-v1","snapshot-v1"]){const ref=doc(client,`${base}/${name}`);await assertFails(getDoc(ref));await assertFails(setDoc(ref,{schemaVersion:2}));await assertFails(deleteDoc(ref));}
+});
+
 test("weekly backup documents are inaccessible through direct clients including admins", async()=>{
   await seed();
   const path=`editions/${EDITION}/participants/user-1/progress/week-01`;
