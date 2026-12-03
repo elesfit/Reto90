@@ -24,11 +24,13 @@ export function normalizeWeeklySource({week,response,observedThrough}){
   check(Array.isArray(data.sessions)&&data.sessions.length===4&&data.sessions.every(flag)&&h&&Array.isArray(h.steps)&&h.steps.length===7&&h.steps.every(v=>integer(v,0,99999))&&Array.isArray(h.daily)&&h.daily.length===7&&h.daily.every(flag)&&flag(h.checkIn)&&data.loads&&typeof data.loads==='object'&&!Array.isArray(data.loads),'Invalid weekly payload');
   if(h.stepSources!==undefined)check(Array.isArray(h.stepSources)&&h.stepSources.length===7&&h.stepSources.every((s,i)=>sources.has(s)&&(s!==null||h.steps[i]===0)),'Invalid step source');
   if(h.habitRecorded!==undefined)check(Array.isArray(h.habitRecorded)&&h.habitRecorded.length===7&&h.habitRecorded.every((v,i)=>typeof v==='boolean'&&(v||!h.daily[i])),'Invalid habit presence');
+  const modalities=data.sessionModalities;
+  if(modalities!==undefined)check(Array.isArray(modalities)&&modalities.length===4&&modalities.every((m,i)=>m===null||(['gym','casa'].includes(m)&&routine(week,i)!==null&&start+slots[i]<=observedThrough)),'Invalid session modality');
   const training=[],activity=[],legacyLoads=[];
   for(let s=0;s<4;s++){
     const day=start+slots[s],r=routine(week,s);
     check(!data.sessions[s]||(r&&day<=observedThrough&&day<=90),'Future or unavailable session');
-    if(r&&day<=observedThrough&&day<=90)training.push({day,slot:s,routine:r,declaredComplete:data.sessions[s]?true:null,sets:[],verification:'unverified',comparable:false});
+    if(r&&day<=observedThrough&&day<=90)training.push({day,slot:s,routine:r,modality:modalities?.[s]??null,declaredComplete:data.sessions[s]?true:null,sets:[],verification:'unverified',comparable:false});
   }
   for(const [key,value] of Object.entries(data.loads)){
     const parts=key.split('|'),[r,e,w,s]=parts;
