@@ -14,48 +14,105 @@
 
 ---
 
+## Cómo tiene que ser el sistema (resumen para vos)
+
+Es lo que le explica el Prompt 0 a ChatGPT. Si algo no te convence, cambialo acá antes de pegarlo.
+
+**Marca.** Todo es ELESFIT: negro como base, el rojo del logo como color de marca y un solo metal (dorado) para el mérito. ChatGPT puede inventar formas, materiales e íconos, pero no cambia la marca.
+
+**Toda pieza lleva el mismo "bloque de identidad"** (salvo las insignias, que son chicas):
+1. el logo de ELESFIT;
+2. "RETO ELESFIT 90 · EDICIÓN 2027";
+3. el logro: título + descripción (por ejemplo, "CHAMPION · 1.er puesto del ranking" o "FINISHER · 90 días completados");
+4. el nombre de la persona;
+5. la fecha;
+6. en los certificados, además, el número de certificado y el QR.
+
+**Jerarquía de lectura:** primero el logro (enorme), después el nombre, después el reto y el logo. El logo siempre se ve, pero no compite con el logro.
+
+**Un emblema, muchas piezas.** Hay una sola silueta de emblema (la propone ChatGPT) que se repite en placas, certificados, remeras, insignias y cartel. Adentro cambia el ícono y el texto del logro.
+
+**Niveles por material** (lo que "sube de nivel"):
+
+| Familia | Logro | Material o color |
+| --- | --- | --- |
+| El camino | Semana 1 | Bronce |
+| El camino | Fase 1 | Plata |
+| El camino | Fase 2 | Oro |
+| El camino | Finisher (día 90) | Negro y oro |
+| Reconocimientos | CHAMPION | Oro con rojo ELESFIT (el máximo) |
+| Reconocimientos | ELITE | Oro |
+| Reconocimientos | TOP 5 | Plata con negro |
+| Reconocimientos | TRANSFORMATION, DISCIPLINE, RESILIENCE | Negro con rojo ELESFIT |
+| Reconocimientos | COMPAÑERO/A | Blanco con rojo ELESFIT |
+
+**Formatos:**
+
+| Pieza | Formato |
+| --- | --- |
+| Placa CHAMPION | Cuadro de 30 x 40 cm con marco negro profundo (tipo caja, unos 4 cm), o acrílico o vidrio grueso sobre separadores metálicos |
+| Placas ELITE y TOP 5 | El mismo formato, más chico: 21 x 30 cm (A4). Mismo marco y mismos márgenes que la CHAMPION, para que juntas se lean como colección |
+| Certificados | A4 horizontal. Impreso: papel negro de 300 g con estampado dorado. Digital: PNG de 3508 x 2480 y PDF |
+| Remera | Negra, estampa de 2 colores planos como máximo (serigrafía o vinilo) |
+| Insignias | PNG de 1024 x 1024 con fondo transparente; se tienen que leer a 64 px. Versión ganada y bloqueada (gris) |
+| Cartel de ganador | 90 x 50 cm en cartón pluma o PVC; versión digital para historias |
+| Redes | 1080 x 1350 (post) y 1080 x 1920 (historia) |
+
+**Tipografía:** títulos y números en una condensada gruesa (Oswald, Bebas Neue o Teko), el nombre en una letra manuscrita elegante y los textos chicos en una sans limpia (Inter o Manrope). Todas son gratis en Google Fonts.
+
+**Personalización:** el nombre, el puesto, la fecha y el número de certificado van siempre en el mismo lugar, en una zona fija, porque se graban o imprimen recién después del 24/5, cuando se confirma el ranking.
+
+**Tono:** se reconoce el esfuerzo, la constancia y la superación. Nunca el peso, las medidas ni el aspecto.
+
+---
+
 ## Prompt 0. Sistema visual (pegalo primero)
 
 ```
-Sos director de arte y diseñador de producto premium. Vas a crear DESDE CERO el sistema visual de premios del "Reto ELESFIT 90": un reto grupal online de entrenamiento de 90 días, en Argentina (primera edición: 1 de febrero al 1 de mayo de 2027, hasta 100 personas, 3 fases y 4 controles en los días 1, 30, 60 y 90).
+Sos director de arte y diseñador de producto premium. Vas a crear DESDE CERO el sistema visual de premios del "Reto ELESFIT 90" de la marca ELESFIT: un reto grupal online de entrenamiento de 90 días, en Argentina (primera edición: 1 de febrero al 1 de mayo de 2027, hasta 100 personas, 3 fases y 4 controles en los días 1, 30, 60 y 90). Coach: Leandro Espinosa.
 
-Te adjunto el logo de ELESFIT: es lo ÚNICO que tenés que respetar tal cual (sin redibujarlo, sin cambiar su color rojo ni sus proporciones). Todo lo demás lo inventás vos.
+Te adjunto el logo de ELESFIT: es lo ÚNICO que tenés que respetar tal cual (sin redibujarlo, sin cambiar su color rojo ni sus proporciones). Las formas, materiales, íconos y composiciones los inventás vos, pero todo tiene que verse inconfundiblemente ELESFIT.
 
-Qué se premia:
-- Físico: una placa principal para el 1.er puesto (CHAMPION), placas secundarias para los puestos 2.º y 3.º (ELITE) y 4.º y 5.º (TOP 5), y una remera de premio.
-- Digital: certificados (para todos los que terminan y para los premiados) e insignias para la app.
+QUÉ SE PREMIA
+- Físico: placa principal para el 1.er puesto (CHAMPION), placas secundarias para el 2.º y 3.er puesto (ELITE) y para el 4.º y 5.º (TOP 5), y una remera de premio.
+- Digital: certificados (para todos los que terminan y para los premiados), insignias para la app, un cartel de ganador y piezas para redes.
+- Filosofía: que todos se sientan reconocidos y que el mérito sea real. Cada persona se compara consigo misma. Se reconoce el esfuerzo, la constancia y la superación: nunca el peso, las medidas ni el aspecto físico.
 
-Filosofía: que todos los que participan se sientan reconocidos y que el mérito sea real. Cada persona se compara consigo misma: nunca se muestra ni se premia el peso, las medidas ni el aspecto físico. Los valores son esfuerzo, constancia, superación y comunidad.
+CÓMO TIENE QUE SER EL SISTEMA (obligatorio)
+1. Marca: negro como base (#000000 / #0B0B0C), el rojo del logo (#E6454D) como color de marca y un solo metal, dorado (#D4AF37, degradado #FFF3B8 → #D4AF37 → #9C7A1C), para el mérito. Blanco roto (#F2F0EA) para textos secundarios. Máximo 3 colores por pieza.
+2. Bloque de identidad: toda pieza (salvo las insignias) lleva: (a) el logo de ELESFIT; (b) "RETO ELESFIT 90 · EDICIÓN 2027"; (c) el logro, con título y descripción (ej.: "CHAMPION · 1.er puesto del ranking", "FINISHER · 90 días completados"); (d) el nombre de la persona (en los ejemplos: "Laura Gómez", inventado); (e) la fecha. En los certificados, además, número de certificado y código QR.
+3. Jerarquía: primero el logro (enorme), después el nombre, después el reto y el logo. El logo siempre visible, sin competir con el logro.
+4. Un emblema: diseñá UNA silueta de emblema propia (no un escudo genérico) que se repita en todas las piezas. Adentro cambia el ícono y el texto del logro.
+5. Niveles por material: El camino: Semana 1 bronce → Fase 1 plata → Fase 2 oro → Finisher negro y oro. Reconocimientos: CHAMPION oro con rojo ELESFIT (el máximo); ELITE oro; TOP 5 plata con negro; TRANSFORMATION, DISCIPLINE y RESILIENCE negro con rojo ELESFIT; COMPAÑERO/A blanco con rojo ELESFIT.
+6. Formatos: placa CHAMPION en cuadro de 30 x 40 cm con marco negro profundo, o acrílico/vidrio grueso sobre separadores metálicos; placas ELITE y TOP 5 en el mismo formato a 21 x 30 cm, con el mismo marco y los mismos márgenes, para que juntas se lean como colección; certificados A4 horizontal (papel negro con estampado dorado y versión digital); remera negra con estampa de 2 colores planos como máximo; insignias de 1024 x 1024 con fondo transparente que se lean a 64 px, con versión bloqueada en gris; cartel de ganador de 90 x 50 cm; redes 1080 x 1350 y 1080 x 1920.
+7. Tipografía (Google Fonts): títulos y números en condensada gruesa (Oswald, Bebas Neue o Teko); el nombre en una manuscrita elegante; textos chicos en una sans limpia (Inter o Manrope).
+8. Personalización: el nombre, el puesto, la fecha y el número van siempre en una zona fija, porque se graban o imprimen después del 24 de mayo.
+9. Textos en español de Argentina, con la ortografía exacta que te indique (tildes y ordinales "1.er", "2.º", "3.er", "4.º", "5.º").
 
-Reglas de originalidad (obligatorias en todo este chat):
-1. Diseño 100 % original. No imites marcas deportivas, apps conocidas, medallas olímpicas ni trofeos genéricos de catálogo.
-2. Ninguna marca, logo ni símbolo de terceros.
-3. Nada de "placa rectangular con marco dorado y cinta roja en la esquina" ni "copa con asas": eso es lo que quiero evitar.
-4. Sin rostros ni personas. Si hace falta mostrar escala, solo una mano.
-5. Los textos, en español de Argentina, con la ortografía exacta que te indique (tildes y ordinales "1.er", "2.º", "3.er", "4.º", "5.º").
+REGLAS DE ORIGINALIDAD
+- Diseño 100 % original. No imites marcas deportivas, apps conocidas, medallas olímpicas ni trofeos de catálogo.
+- Ninguna marca, logo ni símbolo de terceros.
+- Nada de "placa rectangular con marco dorado y cinta roja en la esquina", ni copas con asas, ni diplomas con marco ornamentado.
+- Sin rostros ni personas. Si hace falta mostrar escala, solo una mano.
 
-Ideas de partida (son principios, no imágenes para copiar):
-- Formas geométricas fuertes y reconocibles (escudos, hexágonos, emblemas facetados) que funcionan igual en grande y en chico.
-- Números grandes, gruesos y condensados como protagonistas.
-- Progresión por materiales o niveles: algo que se note que "sube de nivel" a lo largo de las 3 fases.
-- Estados "bloqueado" en gris apagado y "desbloqueado" con brillo y color.
-- Pantallas de celebración a pantalla completa con una frase corta, tipo "DOS SEMANAS SEGUIDAS · La constancia es la clave".
-- Tarjetas de nivel apiladas, una por fase, cada una con su material.
-- Placas como cuadros de exhibición: marco negro profundo (tipo caja), con el número o el título grande en relieve dorado o metálico, un ícono y el nombre del nivel. Pensadas para verse bien en una biblioteca, una al lado de la otra, y para que se note la colección.
-- Placas de acrílico o vidrio grueso que "flotan" sobre separadores metálicos, apoyadas en un escritorio.
-- Certificados en papel negro con estampado dorado (hot stamping): título grande, mucho aire, firma manuscrita, número de certificado y un código QR para verificarlo.
-- Un cartel gigante de ganador, para sacarse la foto, con mucha presencia: el título enorme, el puesto y la fecha.
+IDEAS DE PARTIDA (principios, no imágenes para copiar)
+- Formas geométricas fuertes que funcionan igual en grande y en chico; números grandes y gruesos como protagonistas.
+- Estados "bloqueado" en gris y "desbloqueado" con brillo; pantallas de celebración a pantalla completa con una frase corta ("DOS SEMANAS SEGUIDAS · La constancia es la clave"); tarjetas de nivel apiladas, una por fase.
+- Placas como cuadros de exhibición: marco negro profundo, el logro enorme en relieve dorado, un ícono y el nombre del nivel; pensadas para coleccionarse en una biblioteca.
+- Placas de acrílico o vidrio grueso que flotan sobre separadores metálicos.
+- Certificados en papel negro con estampado dorado: título grande, mucho aire, firma manuscrita, número y QR.
+- Un cartel gigante de ganador para la foto.
 
-Tu primera tarea: proponeme 3 DIRECCIONES VISUALES bien distintas entre sí. Para cada dirección:
-- un nombre y una frase que la resuma;
-- paleta (máximo 4 colores, con HEX; el rojo del logo #E6454D puede ser acento, no está obligado a dominar);
-- materiales para lo físico (por ejemplo: metal cepillado, acrílico grueso en capas, madera oscura, cerámica, aluminio anodizado; elegí vos);
-- tipografía (gratuita, de Google Fonts) y estilo de los números;
-- la forma base del emblema (la "silueta" que se va a repetir en placas, certificados, remeras e insignias);
-- UNA imagen de mood board por dirección (1536 x 1024) que muestre juntos un boceto de la placa, una insignia, un detalle de material y la tipografía.
-
-No desarrolles todavía las piezas: primero quiero elegir la dirección.
+TU PRIMERA TAREA
+Proponeme 3 DIRECCIONES VISUALES distintas DENTRO de estas reglas (cambian la forma del emblema, los materiales, la textura y el estilo de los íconos; la marca es la misma). Para cada una:
+- nombre y una frase que la resuma;
+- la silueta del emblema;
+- materiales y acabados para lo físico;
+- tipografías elegidas;
+- UNA imagen de mood board (1536 x 1024) que muestre juntos: un boceto de la placa CHAMPION con el bloque de identidad completo, una insignia, un detalle de material y la tipografía.
+No desarrolles todavía las piezas: primero elijo la dirección.
 ```
+
 
 ---
 
@@ -67,11 +124,11 @@ Con la dirección que elegí, diseñá la PLACA PRINCIPAL para el CHAMPION (1.er
 Es el premio más importante: tiene que verse como un objeto de diseño, algo que la persona quiera exhibir. Tamaño real aproximado: 30 cm de alto. No es un trofeo con copa, y tampoco una placa rectangular común con texto: inventá una forma propia que derive del emblema del sistema. Explorá estos formatos (uno por concepto): (1) un cuadro de exhibición con marco negro profundo, 30 x 40 cm, con "1.º" o "CHAMPION" enorme en relieve dorado sobre fondo negro texturado; (2) una placa de acrílico o vidrio grueso que flota sobre separadores metálicos, de escritorio, con el emblema grabado; (3) una pieza escultórica propia, por ejemplo capas de acrílico superpuestas o un bloque de metal con el emblema en relieve.
 
 Textos que tiene que llevar, y nada más:
-- "CHAMPION"
-- "1.er PUESTO"
-- "RETO ELESFIT 90 · 2027"
-- una zona para grabar el nombre (en los ejemplos usá "Laura Gómez", nombre inventado)
-- el logo de ELESFIT, chico, en la base o en el dorso.
+- el logo de ELESFIT
+- "RETO ELESFIT 90 · EDICIÓN 2027"
+- el logro: "CHAMPION" (enorme) y "1.er PUESTO DEL RANKING"
+- el nombre en la zona fija de grabado: "Laura Gómez" (inventado)
+- la fecha: "MAYO 2027".
 
 Dame 3 CONCEPTOS distintos (forma, material y composición diferentes, no variaciones de color). Para cada concepto, una imagen: render fotorrealista de estudio, vista 3/4, fondo oscuro, con una frase debajo que explique la idea y los materiales. Para el concepto del cuadro, sumá un mockup del cuadro en una biblioteca, junto a otros objetos genéricos sin marcas.
 No hagas todavía vistas técnicas: primero elijo el concepto.
@@ -82,9 +139,9 @@ No hagas todavía vistas técnicas: primero elijo el concepto.
 ## Prompt 2. Placas secundarias ELITE y TOP 5
 
 ```
-Ahora diseñá las PLACAS SECUNDARIAS, derivadas del concepto de CHAMPION que elegí. Tienen que verse claramente de la misma familia, pero un escalón por debajo: más chicas (unos 20 cm de alto), más simples y con un material o acabado de menor jerarquía.
-- ELITE (2.º y 3.er puesto): textos "ELITE", "2.º PUESTO" (o "3.er PUESTO"), "RETO ELESFIT 90 · 2027" y la zona para el nombre.
-- TOP 5 (4.º y 5.º puesto): textos "TOP 5", "4.º PUESTO" (o "5.º PUESTO"), "RETO ELESFIT 90 · 2027" y la zona para el nombre.
+Ahora diseñá las PLACAS SECUNDARIAS, derivadas del concepto de CHAMPION que elegí. Tienen que verse claramente de la misma familia, pero un escalón por debajo: más chicas (unos 20 cm de alto), más simples y con el material que le corresponde a cada nivel (ELITE oro; TOP 5 plata con negro). Mismo bloque de identidad que la CHAMPION: logo, "RETO ELESFIT 90 · EDICIÓN 2027", logro, nombre ("Martín Pérez") y fecha.
+- ELITE (2.º y 3.er puesto): textos "ELITE" y "2.º PUESTO DEL RANKING" (o "3.er").
+- TOP 5 (4.º y 5.º puesto): textos "TOP 5" y "4.º PUESTO DEL RANKING" (o "5.º").
 
 Dame:
 1. Un render de ELITE y otro de TOP 5 (3/4, fondo oscuro).
@@ -102,7 +159,7 @@ Diseñá los CERTIFICADOS digitales del Reto ELESFIT 90 con el sistema visual el
 
 Dirección: papel negro (o el color de fondo del sistema) con estampado dorado tipo hot stamping; la palabra "CERTIFICADO" grande, como protagonista; mucho aire; la firma manuscrita en dorado; el emblema del sistema muy sutil, como marca de agua; y una fila de datos al pie: fecha, número de certificado (ejemplo: "N.º 0042") y un código QR de verificación (dibujalo como un cuadrado de QR genérico).
 
-Dos tipos, de la misma familia:
+Dos tipos, de la misma familia, con el bloque de identidad completo (logo, reto, logro, nombre, fecha, número y QR):
 A) Certificado de FINALIZACIÓN (para todos los que terminan): título "CERTIFICADO DE FINALIZACIÓN"; "Se otorga a"; nombre (ejemplo: "Laura Gómez"); "por completar los 90 días del Reto ELESFIT 90"; "Edición febrero 2027"; firma "Leandro Espinosa · Instructor de musculación y personal trainer"; el logo de ELESFIT. Al pie, chico: "Certificado de participación y finalización. No constituye una certificación profesional."
 B) Certificado de RECONOCIMIENTO (para los premiados): mismo esquema, con el emblema y el nombre del reconocimiento en grande. Mostralo con "CHAMPION · 1.er PUESTO".
 
@@ -120,7 +177,7 @@ Revisá que cada palabra esté bien escrita.
 Diseñá la REMERA DE PREMIO del Reto ELESFIT 90 con el sistema visual elegido. Se entrega al CHAMPION y a tres reconocimientos especiales: TRANSFORMATION, DISCIPLINE y RESILIENCE. Tiene que parecer ropa deportiva premium que la persona use con orgullo fuera del gimnasio, no una remera promocional.
 
 - El logo de ELESFIT tal cual, en el frente.
-- En la espalda, un diseño gráfico original con el título del premio como protagonista, "RETO ELESFIT 90" y "2027". Integrá el emblema del sistema.
+- En la espalda, un diseño gráfico original con el emblema del sistema y el logro como protagonista ("CHAMPION"), "RETO ELESFIT 90 · EDICIÓN 2027" y, opcional y chico, el nombre de la persona (en la nuca o abajo).
 - Tiene que poder estamparse: máximo 2 colores planos por estampa (serigrafía o vinilo), sin degradados ni fotos.
 
 Dame 3 CONCEPTOS gráficos distintos para la espalda, mostrados en un mockup de remera sobre maniquí invisible (sin personas), vista de espalda, usando "CHAMPION". Para cada uno, también la vista de frente.
@@ -139,7 +196,7 @@ Dos familias con siluetas distintas:
    "SEMANA 1", "FASE 1", "FASE 2", y los controles "DÍA 1", "DÍA 30", "DÍA 60" y "DÍA 90" (en estos, el número grande es el protagonista).
 2) RECONOCIMIENTOS (mérito), más brillantes y elaboradas:
    "FINISHER", "CHAMPION", "ELITE", "TOP 5", "TRANSFORMATION", "DISCIPLINE", "RESILIENCE" y "COMPAÑERO/A".
-Inventá un ícono original para cada una (nada de íconos genéricos de stock).
+Inventá un ícono original para cada una (nada de íconos genéricos de stock). Usá los materiales de cada nivel definidos en el sistema. Las insignias no llevan nombre ni logo (son chicas), pero la pantalla de celebración sí: logo de ELESFIT, el logro y el nombre ("¡Bien, Laura!").
 
 Primero dame 3 CONCEPTOS del set: en cada imagen, 4 insignias de muestra (SEMANA 1, FASE 2, DÍA 30 y CHAMPION) sobre fondo oscuro.
 Cuando elija uno, te voy a pedir:
