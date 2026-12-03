@@ -6,6 +6,7 @@ on:
       - auth-access-control
       - fix/app-continuity-dec01
       - integration/reto90-launch-dec03
+      - fix/launch-alignment-dec03
     paths:
       - "backend/**"
       - "scripts/**"
