@@ -9,7 +9,7 @@
 1. Abrí **un chat nuevo** en ChatGPT (un solo chat para todo, así mantiene la coherencia).
 2. Subí **solo** `logo-elesfit.png`. **No subas** fotos de la landing ni las imágenes de ideas: si las ve, las copia. Las ideas de tu carpeta ya están traducidas en palabras dentro de los prompts.
 3. Pegá el **Prompt 0** y elegí una de las direcciones que te proponga (por ejemplo: "Me quedo con la B").
-4. Pegá los prompts 1 a 6, **de a uno**. Cada uno pide 3 conceptos distintos: elegí uno y pedí que lo desarrolle, o usá los prompts de ajuste del final.
+4. Pegá los prompts 1 a 8, **de a uno**. Los 6 y 7 (cartel de ganador y destacado de la semana) son opcionales. Cada uno pide 3 conceptos distintos: elegí uno y pedí que lo desarrolle, o usá los prompts de ajuste del final.
 5. Si una imagen sale parecida a algo que ya existe o a la referencia vieja, usá el ajuste **"Más original"**.
 
 ---
@@ -41,6 +41,10 @@ Ideas de partida (son principios, no imágenes para copiar):
 - Estados "bloqueado" en gris apagado y "desbloqueado" con brillo y color.
 - Pantallas de celebración a pantalla completa con una frase corta, tipo "DOS SEMANAS SEGUIDAS · La constancia es la clave".
 - Tarjetas de nivel apiladas, una por fase, cada una con su material.
+- Placas como cuadros de exhibición: marco negro profundo (tipo caja), con el número o el título grande en relieve dorado o metálico, un ícono y el nombre del nivel. Pensadas para verse bien en una biblioteca, una al lado de la otra, y para que se note la colección.
+- Placas de acrílico o vidrio grueso que "flotan" sobre separadores metálicos, apoyadas en un escritorio.
+- Certificados en papel negro con estampado dorado (hot stamping): título grande, mucho aire, firma manuscrita, número de certificado y un código QR para verificarlo.
+- Un cartel gigante de ganador, para sacarse la foto, con mucha presencia: el título enorme, el puesto y la fecha.
 
 Tu primera tarea: proponeme 3 DIRECCIONES VISUALES bien distintas entre sí. Para cada dirección:
 - un nombre y una frase que la resuma;
@@ -60,7 +64,7 @@ No desarrolles todavía las piezas: primero quiero elegir la dirección.
 ```
 Con la dirección que elegí, diseñá la PLACA PRINCIPAL para el CHAMPION (1.er puesto) del Reto ELESFIT 90.
 
-Es el premio más importante: tiene que verse como un objeto de diseño, algo que la persona quiera exhibir. Tamaño real aproximado: 30 cm de alto. No es un trofeo con copa, y tampoco una placa rectangular común con texto: inventá una forma propia que derive del emblema del sistema (por ejemplo, capas de acrílico superpuestas, un bloque de metal con el emblema en relieve, una pieza esculpida sobre base de madera… elegí vos).
+Es el premio más importante: tiene que verse como un objeto de diseño, algo que la persona quiera exhibir. Tamaño real aproximado: 30 cm de alto. No es un trofeo con copa, y tampoco una placa rectangular común con texto: inventá una forma propia que derive del emblema del sistema. Explorá estos formatos (uno por concepto): (1) un cuadro de exhibición con marco negro profundo, 30 x 40 cm, con "1.º" o "CHAMPION" enorme en relieve dorado sobre fondo negro texturado; (2) una placa de acrílico o vidrio grueso que flota sobre separadores metálicos, de escritorio, con el emblema grabado; (3) una pieza escultórica propia, por ejemplo capas de acrílico superpuestas o un bloque de metal con el emblema en relieve.
 
 Textos que tiene que llevar, y nada más:
 - "CHAMPION"
@@ -69,7 +73,7 @@ Textos que tiene que llevar, y nada más:
 - una zona para grabar el nombre (en los ejemplos usá "Laura Gómez", nombre inventado)
 - el logo de ELESFIT, chico, en la base o en el dorso.
 
-Dame 3 CONCEPTOS distintos (forma, material y composición diferentes, no variaciones de color). Para cada concepto, una imagen: render fotorrealista de estudio, vista 3/4, fondo oscuro, con una frase debajo que explique la idea y los materiales.
+Dame 3 CONCEPTOS distintos (forma, material y composición diferentes, no variaciones de color). Para cada concepto, una imagen: render fotorrealista de estudio, vista 3/4, fondo oscuro, con una frase debajo que explique la idea y los materiales. Para el concepto del cuadro, sumá un mockup del cuadro en una biblioteca, junto a otros objetos genéricos sin marcas.
 No hagas todavía vistas técnicas: primero elijo el concepto.
 ```
 
@@ -86,6 +90,7 @@ Dame:
 1. Un render de ELITE y otro de TOP 5 (3/4, fondo oscuro).
 2. Una imagen de las tres placas juntas (CHAMPION al centro, más alta), para ver la jerarquía y la familia.
 3. Una propuesta alternativa de cómo diferenciar ELITE de TOP 5 (por material, color o detalle), en una sola imagen comparativa.
+4. Si elegí el formato cuadro: un mockup de los tres cuadros en una biblioteca, como una colección que se completa (la idea es que den ganas de tener el siguiente).
 ```
 
 ---
@@ -93,7 +98,9 @@ Dame:
 ## Prompt 3. Certificados
 
 ```
-Diseñá los CERTIFICADOS digitales del Reto ELESFIT 90 con el sistema visual elegido. Tienen que verse premium y actuales, como una pieza editorial de diseño: NO quiero el diploma clásico de papel negro con marco dorado ornamentado y sello con cinta.
+Diseñá los CERTIFICADOS digitales del Reto ELESFIT 90 con el sistema visual elegido. Tienen que verse premium y actuales, como una pieza editorial de diseño: NO quiero el diploma clásico con marco dorado ornamentado y sello con cinta.
+
+Dirección: papel negro (o el color de fondo del sistema) con estampado dorado tipo hot stamping; la palabra "CERTIFICADO" grande, como protagonista; mucho aire; la firma manuscrita en dorado; el emblema del sistema muy sutil, como marca de agua; y una fila de datos al pie: fecha, número de certificado (ejemplo: "N.º 0042") y un código QR de verificación (dibujalo como un cuadrado de QR genérico).
 
 Dos tipos, de la misma familia:
 A) Certificado de FINALIZACIÓN (para todos los que terminan): título "CERTIFICADO DE FINALIZACIÓN"; "Se otorga a"; nombre (ejemplo: "Laura Gómez"); "por completar los 90 días del Reto ELESFIT 90"; "Edición febrero 2027"; firma "Leandro Espinosa · Instructor de musculación y personal trainer"; el logo de ELESFIT. Al pie, chico: "Certificado de participación y finalización. No constituye una certificación profesional."
@@ -101,6 +108,7 @@ B) Certificado de RECONOCIMIENTO (para los premiados): mismo esquema, con el emb
 
 Formato A4 horizontal (proporción 1,414:1).
 Dame 3 CONCEPTOS distintos de diseño para el certificado A (cada uno en una imagen), y para el concepto que más te guste, también la versión B.
+Además, para el concepto elegido: (1) un mockup fotográfico del certificado impreso sostenido por una mano con guante negro, sobre una mesa clara con luz natural; (2) un mockup del certificado dentro de un portarretratos de vidrio con separadores metálicos, sobre un escritorio.
 Revisá que cada palabra esté bien escrita.
 ```
 
@@ -144,10 +152,38 @@ Cuando elija uno, te voy a pedir:
 
 ---
 
-## Prompt 6. Tablero final
+## Prompt 6. Cartel gigante de ganador (para la foto)
 
 ```
-Armá un tablero de presentación de 1920 x 1080 px con todo lo elegido: placa CHAMPION, placas ELITE y TOP 5, certificado, remera e insignias, ordenados en tres zonas rotuladas "FÍSICO", "CERTIFICADOS" e "INSIGNIAS", con la paleta (HEX) y las tipografías al pie. Fondo según el sistema visual. Es para presentar el proyecto y mostrarlo a proveedores.
+Diseñá el CARTEL GIGANTE DE GANADOR del Reto ELESFIT 90, para que la persona premiada se saque la foto sosteniéndolo (y una versión digital para publicar). Formato horizontal de unos 90 x 50 cm, para imprimir en cartón pluma o PVC.
+
+Con el sistema visual elegido. Contenido:
+- el emblema del sistema grande a la izquierda;
+- "RETO ELESFIT 90" chico arriba y el título enorme: "CHAMPION";
+- debajo, en una franja: "1.er PUESTO · EDICIÓN 2027";
+- el nombre (ejemplo: "Laura Gómez") y la fecha "30 DE MAYO DE 2027";
+- el logo de ELESFIT.
+
+Dame 3 CONCEPTOS distintos. Para el elegido, un mockup de una mano sosteniendo el cartel por el borde (sin mostrar rostros) y la versión para historia de Instagram (1080 x 1920) con espacio para la foto de la persona.
+```
+
+---
+
+## Prompt 7. Destacado de la semana (redes)
+
+```
+Diseñá una plantilla para Instagram de "DESTACADO DE LA SEMANA" del Reto ELESFIT 90, para reconocer cada semana a una persona por su constancia o su superación (nunca por su aspecto físico). Formato 1080 x 1350 y versión historia 1080 x 1920.
+
+Con el sistema visual elegido. Contenido: "DESTACADO DE LA SEMANA" grande, "SEMANA 6" (de ejemplo), el nombre en letra manuscrita ("Laura"), el motivo en una línea ("12 entrenamientos seguidos sin faltar"), un espacio grande para la foto de la persona, y el logo.
+Dame 3 CONCEPTOS. El espacio de la foto, dejalo como un recuadro gris con la palabra "FOTO": no generes personas.
+```
+
+---
+
+## Prompt 8. Tablero final
+
+```
+Armá un tablero de presentación de 1920 x 1080 px con todo lo elegido: placa CHAMPION, placas ELITE y TOP 5, certificado, remera, insignias y cartel de ganador, ordenados en tres zonas rotuladas "FÍSICO", "CERTIFICADOS Y CARTEL" e "INSIGNIAS", con la paleta (HEX) y las tipografías al pie. Fondo según el sistema visual. Es para presentar el proyecto y mostrarlo a proveedores.
 ```
 
 ---
