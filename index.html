@@ -749,6 +749,37 @@ html[data-theme="light"] .nav.solid{background:rgba(255,255,255,.88);--fg:#000;-
 .inc-list li{grid-template-columns:34px minmax(0,1fr);padding:18px 0}
 .inc-lead{font-size:16px}
 }
+
+/* Comunidad: franja oscura con la foto del grupo */
+.cmn{position:relative;overflow:hidden;text-align:left;background:#000;color:#fff;--fg:#fff;--soft:rgba(255,255,255,.8);--inv:255,255,255;--glassc:0,0,0;--card:#121212;--ln:rgba(255,255,255,.12)}
+.cmn-bg{position:absolute;inset:0}
+.cmn-bg img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.05) brightness(.45)}
+.cmn-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#000 0,rgba(0,0,0,.55) 22%,rgba(0,0,0,.7) 60%,#000 100%)}
+.cmn .wrap{position:relative}
+.cmn .wrap.cmn-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:64px;align-items:center}
+.cmn-lead{margin:22px 0 0;max-width:32em;color:rgba(255,255,255,.86);font-size:17px;line-height:1.6}
+.cmn .ed-kick{color:#a8a8a8}
+.cmn .ed-h2 em{color:var(--r)}
+.cmn .wrap.cmn-mw{display:block;margin-top:clamp(56px,7vw,88px)}
+.cmn-mt{font:600 24px/1.1 Oswald,sans-serif;text-transform:uppercase;margin:0 0 4px}
+.cmn-ms{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 32px}
+.cmn-ms li{padding:24px 0 0;margin-top:18px;border-top:1px solid rgba(255,255,255,.16);display:grid;gap:14px;align-content:start}
+.cmn-ms img{width:88px;height:88px;object-fit:cover;border-radius:50%;mix-blend-mode:lighten}
+.cmn-ms small{font:500 20px/1 Teko,sans-serif;color:var(--r);letter-spacing:.04em}
+.cmn-ms h3{font:600 22px/1.1 Oswald,sans-serif;text-transform:uppercase;margin:4px 0 6px}
+.cmn-ms p{margin:0;color:rgba(255,255,255,.78);font-size:14px;line-height:1.55}
+@media(max-width:899px){
+.cmn .wrap.cmn-top{grid-template-columns:1fr;gap:36px}
+.cmn-ms{grid-template-columns:1fr 1fr}
+}
+@media(max-width:600px){
+.cmn .chat.cmn-chat{display:flex}
+.cmn-lead{font-size:16px}
+.cmn-ms{grid-template-columns:1fr}
+.cmn-ms li{grid-template-columns:64px minmax(0,1fr);gap:16px;align-items:center;padding-top:16px;margin-top:0}
+.cmn-ms li:first-child{margin-top:14px}
+.cmn-ms img{width:64px;height:64px}
+}
 </style>
 <script>try{var t=localStorage.getItem("elesfit-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
@@ -890,26 +921,30 @@ html[data-theme="light"] .nav.solid{background:rgba(255,255,255,.88);--fg:#000;-
 <div class="fstrip" aria-label="Recetas de la guía"><div class="ftrk"><figure><img src="assets/v/food/g01.webp" alt="Avena con yogur" loading="lazy" width="640" height="800" decoding="async"><figcaption>Avena con yogur</figcaption></figure><figure><img src="assets/v/food/g04.webp" alt="Bowl de arroz y pollo" loading="lazy" width="640" height="800" decoding="async"><figcaption>Bowl de arroz y pollo</figcaption></figure><figure><img src="assets/v/food/g07.webp" alt="Bife con puré de calabaza" loading="lazy" width="640" height="800" decoding="async"><figcaption>Bife con puré de calabaza</figcaption></figure><figure><img src="assets/v/food/g02.webp" alt="Tostadas con huevo" loading="lazy" width="640" height="800" decoding="async"><figcaption>Tostadas con huevo</figcaption></figure><figure><img src="assets/v/food/g06.webp" alt="Ensalada de lentejas" loading="lazy" width="640" height="800" decoding="async"><figcaption>Ensalada de lentejas</figcaption></figure><figure><img src="assets/v/food/g08.webp" alt="Merluza al horno" loading="lazy" width="640" height="800" decoding="async"><figcaption>Merluza al horno</figcaption></figure><figure><img src="assets/v/food/g03.webp" alt="Licuado de banana" loading="lazy" width="640" height="800" decoding="async"><figcaption>Licuado de banana</figcaption></figure><figure><img src="assets/v/food/g09.webp" alt="Wok de cerdo" loading="lazy" width="640" height="800" decoding="async"><figcaption>Wok de cerdo</figcaption></figure><figure><img src="assets/v/food/g05.webp" alt="Fideos con atún" loading="lazy" width="640" height="800" decoding="async"><figcaption>Fideos con atún</figcaption></figure><figure><img src="assets/v/food/g10.webp" alt="Tortilla de verduras" loading="lazy" width="640" height="800" decoding="async"><figcaption>Tortilla de verduras</figcaption></figure><figure><img src="assets/v/food/g01.webp" aria-hidden="true" alt="Avena con yogur" loading="lazy" width="640" height="800" decoding="async"><figcaption>Avena con yogur</figcaption></figure><figure><img src="assets/v/food/g04.webp" aria-hidden="true" alt="Bowl de arroz y pollo" loading="lazy" width="640" height="800" decoding="async"><figcaption>Bowl de arroz y pollo</figcaption></figure><figure><img src="assets/v/food/g07.webp" aria-hidden="true" alt="Bife con puré de calabaza" loading="lazy" width="640" height="800" decoding="async"><figcaption>Bife con puré de calabaza</figcaption></figure><figure><img src="assets/v/food/g02.webp" aria-hidden="true" alt="Tostadas con huevo" loading="lazy" width="640" height="800" decoding="async"><figcaption>Tostadas con huevo</figcaption></figure><figure><img src="assets/v/food/g06.webp" aria-hidden="true" alt="Ensalada de lentejas" loading="lazy" width="640" height="800" decoding="async"><figcaption>Ensalada de lentejas</figcaption></figure><figure><img src="assets/v/food/g08.webp" aria-hidden="true" alt="Merluza al horno" loading="lazy" width="640" height="800" decoding="async"><figcaption>Merluza al horno</figcaption></figure><figure><img src="assets/v/food/g03.webp" aria-hidden="true" alt="Licuado de banana" loading="lazy" width="640" height="800" decoding="async"><figcaption>Licuado de banana</figcaption></figure><figure><img src="assets/v/food/g09.webp" aria-hidden="true" alt="Wok de cerdo" loading="lazy" width="640" height="800" decoding="async"><figcaption>Wok de cerdo</figcaption></figure><figure><img src="assets/v/food/g05.webp" aria-hidden="true" alt="Fideos con atún" loading="lazy" width="640" height="800" decoding="async"><figcaption>Fideos con atún</figcaption></figure><figure><img src="assets/v/food/g10.webp" aria-hidden="true" alt="Tortilla de verduras" loading="lazy" width="640" height="800" decoding="async"><figcaption>Tortilla de verduras</figcaption></figure></div></div>
 </section>
 
-<section class="sec com" id="comunidad"><div class="sbg" aria-hidden="true" style="background-image:url(assets/v/equipo.webp)"></div>
-  <div class="wrap">
+<section class="sec cmn" id="comunidad">
+  <div class="cmn-bg" aria-hidden="true"><img src="assets/v/equipo.webp" alt="" loading="lazy" decoding="async"></div>
+  <div class="wrap cmn-top">
     <div class="rv">
-      <span class="eyebrow">La comunidad</span>
-      <h2>No lo hacés <em>solo</em></h2>
-      <p class="lead" style="margin-top:20px">Todos arrancan el mismo día y avanzan juntos. En el grupo marcás tus entrenamientos, compartís tus logros y preguntás lo que necesites.</p>
-      <div class="medals sw">
-        <div class="md"><div class="m mi"><img src="assets/v/medalla-bronce.webp" alt="" loading="lazy" decoding="async"><em>S1</em></div><b>Semana 1</b><span>Tus 3 primeros entrenamientos: primera mención</span></div>
-        <div class="md"><div class="m mi"><img src="assets/v/medalla-plata.webp" alt="" loading="lazy" decoding="async"><em>F1</em></div><b>Fase 1</b><span>Nuevo reconocimiento al completarla</span></div>
-        <div class="md"><div class="m mi"><img src="assets/v/medalla-oro.webp" alt="" loading="lazy" decoding="async"><em>F2</em></div><b>Fase 2</b><span>Nuevo reconocimiento al completarla</span></div>
-        <div class="md r"><div class="m mi"><img src="assets/v/certificado.webp" alt="" loading="lazy" decoding="async"><em>90</em></div><b>Día 90</b><span>Certificado con tus resultados y reconocimientos para el top 5</span></div>
-      </div>
+      <span class="ed-kick">La comunidad</span>
+      <h2 class="ed-h2">No lo hacés <em>solo.</em></h2>
+      <p class="cmn-lead">Todos arrancan el mismo día y avanzan juntos. En el grupo marcás tus entrenamientos, compartís tus logros y preguntás lo que necesites.</p>
     </div>
-    <div class="chat rv" aria-hidden="true">
+    <div class="chat cmn-chat rv" aria-hidden="true">
       <div class="chat-h"><i>90</i><div><b>Reto ELESFIT 90 · Febrero</b><small>Comunidad privada</small></div></div>
       <div class="bb"><small>Leandro</small>Semana 3 arrancada. Foco: bajar lento en cada repetición.</div>
       <div class="bb"><small>Laura</small>Hecho A ✅ subí 2 kg en la sentadilla</div>
       <div class="bb"><small>Martín</small>Hecho A desde casa, con la mochila 💪</div>
       <div class="bb me"><small>Vos</small>Hecho A ✅ ¡primera semana completa!</div>
     </div>
+  </div>
+  <div class="wrap cmn-mw">
+    <h3 class="cmn-mt rv">Lo que vas ganando en el camino</h3>
+    <ol class="cmn-ms">
+      <li class="rv"><img src="assets/v/medalla-bronce.webp" alt="" loading="lazy" decoding="async" width="88" height="88"><div><small>S1</small><h3>Semana 1</h3><p>Tus 3 primeros entrenamientos: primera mención</p></div></li>
+      <li class="rv"><img src="assets/v/medalla-plata.webp" alt="" loading="lazy" decoding="async" width="88" height="88"><div><small>F1</small><h3>Fase 1</h3><p>Nuevo reconocimiento al completarla</p></div></li>
+      <li class="rv"><img src="assets/v/medalla-oro.webp" alt="" loading="lazy" decoding="async" width="88" height="88"><div><small>F2</small><h3>Fase 2</h3><p>Nuevo reconocimiento al completarla</p></div></li>
+      <li class="rv"><img src="assets/v/certificado.webp" alt="" loading="lazy" decoding="async" width="88" height="88"><div><small>90</small><h3>Día 90</h3><p>Certificado con tus resultados y reconocimientos para el top 5</p></div></li>
+    </ol>
   </div>
 </section>
 
