@@ -1,5 +1,5 @@
 // Commercial contract; amounts are ARS minor units. No production activation.
-export const COMMERCIAL_TERMS=Object.freeze({editionId:'ELESFIT_90',startsAt:'2027-02-01T03:00:00Z',founder:Object.freeze({limit:30,amountMinor:3000000,opensAt:'2026-12-14T03:00:00Z',closesAt:'2027-01-04T03:00:00Z'}),normal:Object.freeze({limit:70,amountMinor:3900000,opensAt:'2027-01-04T03:00:00Z',closesAt:'2027-02-01T03:00:00Z'})});
+export const COMMERCIAL_TERMS=Object.freeze({editionId:'ELESFIT_90',startsAt:'2027-02-01T03:00:00Z',founder:Object.freeze({limit:30,amountMinor:3000000,opensAt:'2027-01-05T03:00:00Z',closesAt:'2027-01-19T03:00:00Z'}),normal:Object.freeze({limit:70,amountMinor:3900000,opensAt:'2027-01-19T03:00:00Z',closesAt:'2027-02-01T03:00:00Z'})});
 export function commercialOffer(now,{founderEligible=false}={}){
   if(!Number.isFinite(now))throw Error('Invalid server time');
   for(const tier of ['founder','normal']){const term=COMMERCIAL_TERMS[tier];if(now>=Date.parse(term.opensAt)&&now<Date.parse(term.closesAt)){if(tier==='founder'&&founderEligible!==true)return null;return {tier,amountMinor:term.amountMinor,limit:term.limit};}}
