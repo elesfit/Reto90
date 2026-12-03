@@ -58,17 +58,30 @@ Pueden sumarse varios reconocimientos. Salón de la fama: **solo si vos querés*
 
 ## Revisión y reclamos
 
-Antes de cerrar, se revisa todo el grupo con el mismo criterio. Si hay una duda sobre tu registro, te la plantean en privado y podés aclarar o corregir. No se difunden acusaciones. El plazo exacto de revisión se comunica antes del cierre: **[PENDIENTE — Leandro]**.
+Antes de cerrar, se revisa todo el grupo con el mismo criterio. Si hay una duda sobre tu registro, te la plantean en privado y podés aclarar o corregir. No se difunden acusaciones. 
+
+| Fecha (2027) | Qué pasa |
+| --- | --- |
+| Sáb 1/5 | Termina el reto (día 90). |
+| Dom 2/5, 23:59 | Último momento para cargar registros. Una carga tardía solo se acepta con motivo, y se anota la fecha real. |
+| 3/5 – 9/5 | Se revisa a todo el grupo con el mismo criterio. |
+| Lun 10/5 | Ves tu resultado provisional final en la app. |
+| Hasta sáb 15/5 | Podés reclamar o aclarar cualquier dato, por WhatsApp o desde la app. |
+| 5 días hábiles | Máximo para responderte, en privado, desde tu reclamo. |
+| A más tardar lun 24/5 | Ranking definitivo y reconocimientos confirmados. |
+
+La garantía de compromiso se pide aparte, hasta el 8/5.
 
 ---
 
 ## Decisiones de Leandro (3/12/2026)
 
-- **Rige el EPS de Codex.** La landing se alinea (rama `claude/landing-ranking-eps-dec03`, sin publicar).
+- **Rige el EPS de Codex.** La landing quedó alineada y publicada en `main`.
+- **Premios:** la landing habla de reconocimientos (CHAMPION, ELITE, TOP 5) y certificado. Los premios físicos (ELESFIT Awards) son una opción sin decidir; si se confirman, se anuncian antes del inicio.
+- **Garantía:** confirmado el criterio de metas personales acordadas al empezar.
+- **Plazos de revisión y reclamos:** los de la tabla de arriba, propuestos por Claude y publicados en la landing (FAQ).
 
 ## Todavía por resolver
 
-1. **Premios físicos:** la landing sigue prometiendo remera y placas. El reglamento de Awards exige tu aprobación explícita de catálogo, cantidades y presupuesto antes de anunciarlos.
-2. **Garantía:** propuse ligarla a las metas personales acordadas al empezar, en vez de "medidas". Confirmar.
-3. **Plazo de revisión y reclamos del cierre.**
-4. **Empates y presupuesto** de premios compartidos.
+1. **Catálogo de ELESFIT Awards** (si se hace): qué se entrega, cuántos y presupuesto.
+2. **Cómo se reparten premios** si hay empate en un puesto.
