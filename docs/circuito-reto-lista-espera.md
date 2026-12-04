@@ -37,7 +37,7 @@ Te mandé el link por mensaje 🔴
 ¡Anotado/a! Revisá tus mensajes 💪
 ```
 
-**Mensaje privado** (en Instagram: Configuración > Herramientas para empresas > Respuestas guardadas; atajo sugerido: `reto`):
+**Mensaje privado** (en Instagram, buscá "Respuestas guardadas" en la configuración de tu cuenta profesional; atajo sugerido: `reto`):
 
 ```
 ¡Hola! Gracias por comentar 🔴
