@@ -138,6 +138,7 @@ CHAMPION:
 [nombre], ¡CAMPEÓN/A! 🏆
 Tu lugar en la edición 2 es gratis. ¿Lo confirmás? Respondeme "SÍ" y te anoto.
 Es personal y vale hasta el domingo 6/6.
+Si ya habías pagado $33.000, te lo devuelvo completo.
 ```
 
 ELITE y TOP 5:
