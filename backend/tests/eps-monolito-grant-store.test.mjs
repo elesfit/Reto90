@@ -36,3 +36,52 @@ test('default-off and scope mismatch cannot read another participant or final aw
   await assert.rejects(readMonolitoCheckpointGrants(env,{context:{...context,actorUid:'other'},record},f),/scope/);assert.equal(f.reads.length,0);
   assert.throws(()=>monolitoCheckpointPaths('qa','champion'));assert.throws(()=>monolitoCheckpointPaths('qa','day-01',{approvalRef:'../x',ruleRef:'rule'}));
 });
+
+import {epsPrivatePaths,readPrivateEps} from '../lib/eps-private-service.js';
+
+async function participant({flags={},mutate=false,revoke=false,invalidate=false,outage=false,missingControl=false}={}){
+  const f=fixture({mutate});
+  const canonical=epsPrivatePaths(scope.uid);
+  const payload=missingControl?{...record,events:[],evaluations:[]}:record;
+  f.records.set(canonical.head,doc({...scope,state:'ready',snapshotRevision:snapshotRef,planRevision:'p1'},grantRevision));
+  f.records.set(canonical.snapshot,doc({...scope,payload:JSON.stringify(payload)},snapshotRef));
+  const read=f.dependencies.getPrivateDocument;
+  let queried=false;
+  f.dependencies.getPrivateDocument=async(e,path)=>{
+    if(path===paths.grant){
+      queried=true;
+      if(invalidate)f.records.get(canonical.head).updateTime=approvalRevision;
+      if(outage)throw Error('private outage');
+    }
+    return read(e,path);
+  };
+  f.dependencies.authorize=async()=>queried&&revoke?{ok:false,status:403}:{ok:true,uid:scope.uid,groupId:scope.cohortId,now:+now};
+  const result=await readPrivateEps({...env,EPS_CANONICAL_READ_ENABLED:'true',EPS_MONOLITO_PREVIEW_ENABLED:'true',...flags},'test',f);
+  return {result,queried};
+}
+test('self shows only a verified approved checkpoint and keeps private references server-side',async()=>{
+  const {result}=await participant();
+  assert.equal(result.ok,true);
+  assert.deepEqual(result.monolito.badges.filter(b=>b.assetState==='earned').map(b=>b.id),['day-01']);
+  assert.doesNotMatch(JSON.stringify(result),/approval-01|checkpoint-v1|private-evidence|reviewerUid|snapshotRef/);
+  for(const opts of [{mutate:true},{missingControl:true}]){
+    const {result:r}=await participant(opts);
+    assert.equal(row(r.monolito,'day-01').assetState,'locked');
+  }
+});
+test('self checks access and canonical revisions after reading awards',async()=>{
+  assert.deepEqual((await participant({revoke:true})).result,{ok:false,status:403});
+  assert.deepEqual((await participant({invalidate:true})).result,{ok:false,status:503});
+});
+test('optional gallery respects both switches and isolates storage outages from EPS',async()=>{
+  const off=await participant({flags:{EPS_MONOLITO_PREVIEW_ENABLED:'false'}});
+  assert.equal(off.queried,false);
+  assert.equal(off.result.monolito,undefined);
+  const preview=await participant({flags:{EPS_MONOLITO_GRANTS_ENABLED:'false'}});
+  assert.equal(preview.queried,false);
+  assert.equal(row(preview.result.monolito,'day-01').assetState,'locked');
+  const {result}=await participant({outage:true});
+  assert.equal(result.ok,true);
+  assert.deepEqual(result.dashboard,preview.result.dashboard);
+  assert.equal(result.monolito,undefined);
+});

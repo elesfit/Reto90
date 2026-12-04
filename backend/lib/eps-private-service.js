@@ -1,6 +1,7 @@
 import { authorizeWeeklyProgress } from "./account-service.js";
 import { getPrivateDocument } from "./firestore-rest.js";
 import { participantProjection } from "./eps-integration.mjs";
+import {readMonolitoCheckpointGrants} from "./monolito-grant-store.js";
 import {monolitoProjection} from "./eps-monolito.mjs";
 import { COHORT_STARTS } from "./platform-policy.js";
 
@@ -39,6 +40,14 @@ export async function readPrivateEps(env,token,{dependencies=defaults}={}){
     const paths=epsPrivatePaths(access.uid);
     const head=readHead(await dependencies.getPrivateDocument(env,paths.head),access);
     const record=readSnapshot(await dependencies.getPrivateDocument(env,paths.snapshot),access,head);
+    const context={editionId,cohortId:access.groupId,actorUid:access.uid,subjectUid:access.uid,permission:"eps:self"};
+    let grants;
+    if(env.EPS_MONOLITO_PREVIEW_ENABLED==="true"&&access.groupId==="ene27"&&record.startDate==="2027-02-01"){
+      // Finish optional reads before rechecking access and canonical revisions.
+      // An unavailable gallery must never imply that every badge is locked.
+      try{ grants=await readMonolitoCheckpointGrants(env,{context,record},{dependencies}); }
+      catch{ grants=undefined; }
+    }
     const current=await dependencies.authorize(env,token);
     if(!current.ok||current.uid!==access.uid||current.groupId!==access.groupId)return {ok:false,status:403};
     const latest=readHead(await dependencies.getPrivateDocument(env,paths.head),current);
@@ -46,11 +55,8 @@ export async function readPrivateEps(env,token,{dependencies=defaults}={}){
     const final=await dependencies.getPrivateDocument(env,paths.snapshot);
     if(final?.updateTime!==head.snapshotRevision)return unavailable();
     const now=new Date(current.now);if(!Number.isFinite(+now))return unavailable();
-    const context={editionId,cohortId:current.groupId,actorUid:current.uid,subjectUid:current.uid,permission:"eps:self"};
     const result={ok:true,...participantProjection({context,record,now})};
-    // Read-only QA preview: no grant store has been authorized yet. Never
-    // manufacture earned states or apply final recognition grants here.
-    if(env.EPS_MONOLITO_PREVIEW_ENABLED==="true"&&current.groupId==="ene27"&&record.startDate==="2027-02-01")result.monolito=monolitoProjection({context,record,now,grants:[]});
+    if(grants)result.monolito=monolitoProjection({context,record,now,grants});
     return result;
   }catch{return unavailable();}
 }
