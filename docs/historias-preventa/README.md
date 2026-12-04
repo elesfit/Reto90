@@ -13,7 +13,7 @@ Fechas y precios tomados de la landing en `main` (CONFIG: apertura 5/1, general 
 | 6-ultimo-dia | 18/1 | último día a $30.000 |
 | 7-inscripcion-general | 19/1 | $39.000 hasta el 31/1 |
 
-`fuente.html` es el diseño editable (Oswald/Teko/Poppins, rojo #ef3946). Las imágenes de fondo salen de `assets/v/app` y la de montañas de `assets/v/app/route-mountains.webp` (rama `claude/app-visual-dec04`).
+`fuente.html` es el diseño editable (Oswald/Teko/Poppins, rojo #ef3946). Fotos reales de Leandro (`assets/leandro-*.webp`) en las historias 2, 3, 4 y 7; trofeo de `assets/v/app` en la 5; montañas de `assets/v/app/route-mountains.webp` (rama `claude/app-visual-dec04`).
 Si cambian las fechas de venta, hay que corregir las historias 3, 4, 6 y 7.
 
 Textos, stickers y respuestas por privado para cada historia: [textos.md](textos.md).
