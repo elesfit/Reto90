@@ -3,3 +3,21 @@
 /.dist-staging-build-*/
 /.dist-staging-previous-*/
 /.worker-staging-build-*/
+
+# Local credentials and provider tooling. Keep sanitized templates trackable.
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+!.env.example
+!.dev.vars.example
+.wrangler/
+application_default_credentials.json
+*firebase-adminsdk*.json
+service-account*.json
+service_account*.json
+*.p12
+*.pfx
+*.key
+*.jks
+*.keystore
