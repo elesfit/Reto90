@@ -26,6 +26,10 @@ test('authenticated self projection calculates verified EPS and never returns pr
   assert.doesNotMatch(JSON.stringify(result),/private-evidence|private-submit|private-review|actorRef/);
   assert.deepEqual(calls,[epsPrivatePaths('qa').head,epsPrivatePaths('qa').snapshot,epsPrivatePaths('qa').head,epsPrivatePaths('qa').snapshot]);
 });
+test('MONOLITO QA preview is opt-in and uses only canonical projection without grants',async()=>{
+  const a=fixture();const off=await readPrivateEps(env,'token',a);assert.equal(off.monolito,undefined);
+  const b=fixture(),on=await readPrivateEps({...env,EPS_MONOLITO_PREVIEW_ENABLED:'true'},'token',b);assert.equal(on.ok,true);assert.equal(on.monolito.badges.length,15);assert.equal(on.monolito.bonusPoints,0);assert.ok(on.monolito.badges.every(x=>x.state!=='earned'&&x.assetState==='locked'));assert.doesNotMatch(JSON.stringify(on.monolito),/private-evidence|actorRef|snapshotRef/);
+});
 test('unready, stale, missing, wrong scope and revision changes fail closed',async()=>{
   for(const opts of [{headPatch:{state:'pending'}},{headPatch:{snapshotRevision:headRev}},{headPatch:{planRevision:'p2'}},{payload:{...record,uid:'other'}},{payload:{...record,throughDay:0}},{payload:{...record,startDate:'2026-11-30'}},{snapshotPatch:{cohortId:'abr27'}},{headChange:true},{snapshotChange:true}]){
     const {dependencies}=fixture(opts);assert.deepEqual(await readPrivateEps(env,'token',{dependencies}),{ok:false,status:503});
