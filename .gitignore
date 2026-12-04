@@ -1,3 +1,8 @@
+# Complementa las exclusiones generales de W2 (#43).
+.wrangler/
+application_default_credentials.json
+*firebase-adminsdk*.json
+
 # Local build artifacts and generated environment-specific configuration
 /dist-staging/
 /.dist-staging-build-*/
