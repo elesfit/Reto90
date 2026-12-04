@@ -117,7 +117,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     $("#h-name").innerHTML = S.name ? "Hola, <em>" + esc(S.name) + "</em>" : "Hola";
     if (c.before) { $("#h-when").textContent = grupo().label.split(" · ")[0]; $("#h-st").textContent = "Faltan " + c.before + (c.before===1?" día":" días") + " para arrancar. Mirá tu semana 1 y prepará todo."; }
     else if (c.day > 91) { $("#h-when").textContent = "Reto terminado"; $("#h-st").textContent = "Completaste los 90 días. Mandá tu control final a Leandro."; }
-    else { $("#h-when").textContent = "Día " + c.day + " de 90 · Fase " + Math.min(3,phaseOf(c.n)); $("#h-st").textContent = "Estás en la semana " + c.n + " de 13."; }
+    else { $("#h-when").textContent = "Día " + c.day + " de 90 · Fase " + phaseOf(c.n); $("#h-st").textContent = "Estás en la semana " + c.n + " de 13."; }
+    $("#home-day").textContent = c.before ? "—" : Math.min(90,c.day);
     $("#h-pct").innerHTML = tp + "<span>%</span>";
     requestAnimationFrame(() => { $("#h-bar").style.width = tp + "%"; $("#ptop").style.width = tp + "%"; [1,2,3].forEach(p => { const v = phasePct(p); $("#p"+p).style.width = v + "%"; $("#p"+p+"t").textContent = v + "%"; }); $("#p4").style.width = weekPct(13) + "%"; $("#p4t").textContent = weekPct(13) + "%"; });
     $("#go-week span").textContent = c.before ? "Ver mi semana 1" : "Abrir mi semana " + c.n;
@@ -714,7 +715,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
    if(v==="inicio"||v==="mapa")renderHome();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();if(v==="ranking")renderRanking();if(v==="anatomia"){}scrollTo(0,0);
   }
   $$(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
-  $("#go-map").onclick=()=>go("mapa");$("#go-evolution").onclick=()=>go("progreso");$("#go-shop").onclick=()=>go("compras");$$("[data-open-shop]").forEach(b=>b.onclick=()=>go("compras"));
+  $("#go-map").onclick=()=>go("mapa");$("#go-shop").onclick=()=>go("compras");$$("[data-open-shop]").forEach(b=>b.onclick=()=>go("compras"));
   document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b){const v=b.dataset.go;if(v==="semana")go("semana");else go(v);}});
   /* ---------- bienvenida ---------- */
   function welcome(){

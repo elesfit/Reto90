@@ -18,3 +18,12 @@ for(const f of files.filter(f=>/\.(?:html|m?js)$/.test(f))){
   }
 }
 console.log("Verified 15 badges, 90 images, local imports and isolated HTML");
+const home=await read("mapa/index.html");
+assert.match(home,/href="ui\/cinematic.css"/);
+for(const id of ["go-week","go-map","go-evolution","home-day","home-workouts","home-habits","home-steps","h-bar"])
+  assert.equal(home.split('id="'+id+'"').length,2,id);
+const styles=await read("mapa/ui/cinematic.css");
+const modules=await read("mapa/ui/platform-components.js");
+for(const match of (home+styles+modules).matchAll(/assets\/v\/app\/[\w-]+\.webp/g))
+  await access(path.join(root,match[0]));
+console.log("Verified dashboard controls and local photography");
