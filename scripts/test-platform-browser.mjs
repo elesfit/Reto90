@@ -28,7 +28,7 @@ try{
     if(url.includes('gstatic.com/firebasejs/')&&url.endsWith('firebase-app.js'))return route.fulfill({headers:cors,contentType:'text/javascript',body:'export const initializeApp=x=>x;'});
     if(url.includes('gstatic.com/firebasejs/')&&url.endsWith('firebase-auth.js'))return route.fulfill({headers:cors,contentType:'text/javascript',body:`const user={uid:'test-user',getIdToken:async()=> 'synthetic-token'};export const getAuth=()=>({currentUser:user});export const setPersistence=async()=>{};export const browserLocalPersistence={};export const onIdTokenChanged=(a,cb)=>{queueMicrotask(()=>cb(user));return ()=>{};};export const signInWithCustomToken=async()=>{};export const signOut=async()=>{};`});
     if(url.endsWith('/v1/reto90/payment/order')){if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});assert.deepEqual(route.request().postDataJSON(),{});return route.fulfill({headers:cors,json:{ok:true,state:'pending',entitlement:'held',checkoutUrl:'https://www.mercadopago.com.ar/checkout/v1/redirect?order_id=ORDTST01KS5AJ6HTK2HRQ3XJ3C2JCKP9'}});}
-    if(url.endsWith('/v1/platform/access'))return route.request().method()==='OPTIONS'?route.fulfill({headers:cors,status:204}):route.fulfill({headers:cors,json:{ok:true,serverNow:state==='read-write'?'2027-02-01T03:00:01Z':'2027-01-31T03:00:00Z',modules:{reto90:{editionId:'ELESFIT_90',state,...(state==='pending'?{}:{groupId:'ene27',startAt:'2027-02-01T03:00:00Z',endAt:'2027-05-02T03:00:00Z'})},coaching:{state:'development',allowed:false}}}});
+    if(url.endsWith('/v1/platform/access'))return route.request().method()==='OPTIONS'?route.fulfill({headers:cors,status:204}):route.fulfill({headers:cors,json:{ok:true,serverNow:state==='read-write'?'2027-02-01T03:00:01Z':'2027-01-31T03:00:00Z',modules:{reto90:{editionId:'ELESFIT_90',state,...(state==='pending'?{}:{groupId:'ene27',startAt:'2027-02-01T03:00:00Z',endAt:'2027-05-02T03:00:00Z'})},coaching:{state:'development',allowed:false},reto90Editions:[{editionId:'ELESFIT_90_2027_E02',groupId:'jun27',state:'pending',startAt:'2027-06-07T03:00:00.000Z',endAt:'2027-09-05T03:00:00.000Z',mapAvailable:false}]}}});
     if(url.endsWith('/v1/reto90/weekly-progress?week=1')){if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});assert.equal(route.request().method(),'GET');weeklyCalls++;return route.fulfill({headers:cors,json:{ok:true,enabled:true,data:weeklyData,revision:'2027-02-01T03:00:01Z'}});}
     if(url.endsWith('/v1/reto90/current-goal')){if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});if(route.request().method()==='POST'){const b=route.request().postDataJSON();assert.equal(b.shareConsent,true);savedGoal=b.goal;}return route.fulfill({headers:cors,json:{ok:true,goal:savedGoal,revision:savedGoal===null?null:'2027-02-01T03:00:01Z'}});}
     if(url.endsWith('/v1/reto90/assessment?day=1')){if(route.request().method()==='OPTIONS')return route.fulfill({headers:cors,status:204});if(route.request().method()==='POST'){const b=route.request().postDataJSON();assert.equal(b.shareConsent,true);savedAssessment=b.data;}return route.fulfill({headers:cors,json:{ok:true,data:savedAssessment,revision:savedAssessment===null?null:'2027-02-01T03:00:01Z'}});}
@@ -51,6 +51,11 @@ try{
     return route.abort();
   });
   await page.goto(base+'/mapa/');await page.getByRole('heading',{name:'Tu ELESFIT.'}).waitFor();
+  await page.locator('#open-e02').click();
+  await page.getByRole('heading',{name:'RETO ELESFIT 90 · E02'}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Mapa no disponible'}).isDisabled(),true);
+  assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('authorized')),false);
+  await page.locator('#platform-back').click();
   for(const width of [320,360,430]){
     await page.setViewportSize({width,height:780});
     assert.equal(await page.evaluate(()=>{const root=document.querySelector('#access-root'),card=root.querySelector('.auth-card');return root.scrollWidth<=root.clientWidth+1&&card.scrollWidth<=card.clientWidth+1;}),true);

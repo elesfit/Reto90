@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {EDITIONS,editionScope,editionDocumentPaths,scopedEditionAccess} from "../lib/edition-scope.js";
-import {authorizeSecondEdition} from "../lib/account-service.js";
+import {authorizeSecondEdition,getPlatformAccess} from "../lib/account-service.js";
 import {firestoreFields} from "../lib/firestore-rest.js";
 const first=EDITIONS.ELESFIT_90,second=EDITIONS.ELESFIT_90_2027_E02;
 function fixture(scope,at){
@@ -46,4 +46,24 @@ test("internal E02 gate resolves actual authenticated account and only E02 enrol
   docs.set(editionDocumentPaths({...first,uid:"qa"}).enrollment,fixture(first,"2027-06-07T03:00:00Z").enrollment);
   assert.equal((await authorizeSecondEdition(env,"token",options)).status,403);
   assert.equal((await authorizeSecondEdition({...env,ELESFIT_E02_ENABLED:"false"},"token",options)).status,503);
+});
+test("platform catalog is optional, scoped to current user and never enables the E02 map",async()=>{
+  const env={ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:"elesfit-90-staging",FIREBASE_WEB_API_KEY:"synthetic-public-key",ELESFIT_E02_ENABLED:"true"};
+  const a=fixture(first,"2027-06-07T03:00:00Z"),b=fixture(second,"2027-06-07T03:00:00Z");
+  const ap=editionDocumentPaths({...first,uid:"qa"}),bp=editionDocumentPaths({...second,uid:"qa"});
+  const docs=new Map([["participants/qa",a.account],[ap.enrollment,a.enrollment],[ap.edition,a.editionDocument],[bp.enrollment,b.enrollment],[bp.edition,b.editionDocument]]);
+  let failure=false;
+  const dependencies={verifyFirebaseIdToken:async()=>({ok:true,emailVerified:true,uid:"qa"}),now:()=>a.now,getPrivateDocument:async(_,p)=>{if(failure&&p===bp.edition)throw Error("offline");return docs.has(p)?{fields:firestoreFields(docs.get(p))}:null;}};
+  const opts={dependencies,includeSecondEdition:true};
+  let result=await getPlatformAccess(env,"token",opts);
+  assert.equal(result.modules.reto90.state,"read-only");
+  assert.deepEqual(result.modules.reto90Editions,[{editionId:second.editionId,groupId:"jun27",state:"read-write",startAt:second.startAt,endAt:second.endAt,mapAvailable:false}]);
+  assert.equal((await getPlatformAccess(env,"token",{dependencies})).modules.reto90Editions,undefined);
+  assert.equal((await getPlatformAccess({...env,ELESFIT_E02_ENABLED:"false"},"token",opts)).modules.reto90Editions,undefined);
+  docs.delete(bp.enrollment);
+  assert.equal((await getPlatformAccess(env,"token",opts)).modules.reto90Editions[0].state,"blocked");
+  failure=true;
+  result=await getPlatformAccess(env,"token",opts);
+  assert.equal(result.modules.reto90.state,"read-only");
+  assert.equal(result.modules.reto90Editions,undefined);
 });
