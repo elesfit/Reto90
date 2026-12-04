@@ -1,23 +1,10 @@
+# Complementa las exclusiones generales de W2 (#43).
+.wrangler/
+application_default_credentials.json
+*firebase-adminsdk*.json
+
 # Local build artifacts and generated environment-specific configuration
 /dist-staging/
 /.dist-staging-build-*/
 /.dist-staging-previous-*/
 /.worker-staging-build-*/
-
-# Local credentials and provider tooling. Keep sanitized templates trackable.
-.env
-.env.*
-.dev.vars
-.dev.vars.*
-!.env.example
-!.dev.vars.example
-.wrangler/
-application_default_credentials.json
-*firebase-adminsdk*.json
-service-account*.json
-service_account*.json
-*.p12
-*.pfx
-*.key
-*.jks
-*.keystore
