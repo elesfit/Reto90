@@ -19,7 +19,7 @@ function expectedProjectId(env) {
   if (!["production", "staging"].includes(mode) ||
       typeof value !== "string" || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(value) ||
       (mode === "production" && value !== "elesfit-90") ||
-      (mode === "staging" && (!env?.FIREBASE_PROJECT_ID || value === "elesfit-90"))) {
+      (mode === "staging" && value !== "elesfit-90-staging")) {
     throw new Error("Server authentication is not configured");
   }
   return value;

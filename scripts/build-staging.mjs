@@ -3,6 +3,7 @@ import { cp, mkdtemp, readFile, rm, writeFile, lstat, realpath, rename } from "n
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { resolveStagingTestCalendar, patchStagingCalendar } from "./staging-calendar.mjs";
+import { sensitiveFilename } from "./check-secret-boundary.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const defaultRoot = path.resolve(scriptDir, "..");
@@ -25,7 +26,7 @@ export function resolveStagingConfig(env = process.env) {
   const projectId = env.ELESFIT_STAGING_FIREBASE_PROJECT_ID.trim();
   const authDomain = env.ELESFIT_STAGING_FIREBASE_AUTH_DOMAIN.trim();
   const api = new URL(env.ELESFIT_STAGING_API_BASE_URL.trim());
-  if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId) || projectId === "elesfit-90") {
+  if (projectId !== "elesfit-90-staging") {
     throw new Error("Staging Firebase project must be a valid non-production project");
   }
   if (authDomain !== `${projectId}.firebaseapp.com` || authDomain === "elesfit-90.firebaseapp.com") {
@@ -73,11 +74,15 @@ export async function buildStaging({ env = process.env, rootDir = defaultRoot, o
   // The EPS design lab is development-only. Keep it out of every generated
   // staging artifact, including builds invoked outside the Pages workflow.
   const designLab = path.join(root, "mapa", "design-lab");
+  const safeAsset = source => {
+    if (sensitiveFilename(path.relative(root,source))) throw Error("Credential file in frontend build input");
+    return true;
+  };
   await cp(path.join(root, "mapa"), path.join(temp, "mapa"), {
     recursive: true,
-    filter: (source) => source !== designLab,
+    filter: (source) => source !== designLab && safeAsset(source),
   });
-  await cp(path.join(root, "assets"), path.join(temp, "assets"), { recursive: true });
+  await cp(path.join(root, "assets"), path.join(temp, "assets"), { recursive: true, filter: safeAsset });
   if(calendar){const file=path.join(temp,"mapa","legacy-app.js"),adminFile=path.join(temp,"mapa","admin","admin.js");const patched=patchStagingCalendar({map:await readFile(file,"utf8"),admin:await readFile(adminFile,"utf8")},calendar);await writeFile(file,patched.map,{encoding:"utf8",flag:"w"});await writeFile(adminFile,patched.admin,{encoding:"utf8",flag:"w"});}
   const workerPath = path.join(temp, "mapa", "sw.js");
   const workerSource = await readFile(workerPath, "utf8");
