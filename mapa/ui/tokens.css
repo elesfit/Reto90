@@ -1,0 +1,35 @@
+/* ELESFIT brand primitives. Keep these values independent of screen layouts. */
+:root {
+  --ef-black:#000000;
+  --ef-charcoal:#121212;
+  --ef-gray:#8C8C8C;
+  --ef-white:#FFFFFF;
+  --ef-red-deep:#A13036;
+  --ef-red:#E6454D;
+  --ef-font-title:Oswald,system-ui,sans-serif;
+  --ef-font-number:Teko,system-ui,sans-serif;
+  --ef-font-body:Poppins,system-ui,sans-serif;
+  --ef-space-1:4px;--ef-space-2:8px;--ef-space-3:12px;--ef-space-4:16px;--ef-space-5:24px;--ef-space-6:32px;
+  --ef-radius-control:12px;--ef-radius-card:16px;--ef-radius-panel:24px;
+  --ef-touch:44px;
+  --ef-surface:var(--ef-black);--ef-panel:var(--ef-charcoal);--ef-panel-raised:#1b1b1b;
+  --ef-text:var(--ef-white);--ef-text-muted:var(--ef-gray);--ef-text-secondary:#c4c4c4;
+  --ef-border:#454545;--ef-border-soft:#333333;--ef-focus:var(--ef-red);
+  --ef-action:var(--ef-red-deep);--ef-action-text:var(--ef-white);--ef-accent:var(--ef-red);
+  --ef-error:#ff858a;--ef-success:#b6dfbb;
+}
+/* Explicit opt-in. The existing access screen remains intentionally dark. */
+[data-ef-theme="light"] {
+  color-scheme:light;
+  --ef-surface:var(--ef-white);--ef-panel:#f4f4f4;--ef-panel-raised:#ebebeb;
+  --ef-text:var(--ef-black);--ef-text-muted:#595959;--ef-text-secondary:#414141;
+  --ef-border:#777777;--ef-border-soft:#b5b5b5;--ef-focus:var(--ef-red-deep);
+  --ef-accent:var(--ef-red-deep);--ef-error:var(--ef-red-deep);--ef-success:#246b37;
+}
+[data-ef-theme="dark"] {
+  color-scheme:dark;
+  --ef-surface:var(--ef-black);--ef-panel:var(--ef-charcoal);--ef-panel-raised:#1b1b1b;
+  --ef-text:var(--ef-white);--ef-text-muted:var(--ef-gray);--ef-text-secondary:#c4c4c4;
+  --ef-border:#454545;--ef-border-soft:#333333;--ef-focus:var(--ef-red);
+  --ef-accent:var(--ef-red);--ef-error:#ff858a;--ef-success:#b6dfbb;
+}

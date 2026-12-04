@@ -1,0 +1,86 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createAdminClient } from "../admin-client.js";
+const ok = (data, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => data });
+
+test("admin API client sends the Firebase bearer token and paginates pending requests", async () => {
+  const calls = [];
+  const client = createAdminClient({
+    firebaseAuth: { currentUser: { getIdToken: async () => "firebase-id-token" } },
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init });
+      return ok({ ok: true, items: [], nextPageToken: "next" });
+    },
+  });
+  const result = await client.listPending({ pageToken: "previous" });
+  assert.equal(result.nextPageToken, "next");
+  assert.match(calls[0].url, /pageSize=50/);
+  assert.match(calls[0].url, /pageToken=previous/);
+  assert.equal(calls[0].init.headers.Authorization, "Bearer firebase-id-token");
+  assert.equal(calls[0].init.credentials, "omit");
+});
+
+test("admin decisions send only enrollment ID and selected cohort or reason", async () => {
+  const calls = [];
+  const client = createAdminClient({
+    firebaseAuth: { currentUser: { getIdToken: async () => "firebase-id-token" } },
+    fetchImpl: async (url, init) => { calls.push({ url, init }); return ok({ ok: true }); },
+  });
+  await client.approve("ELESFIT_90_uid-1", "ene27");
+  await client.reject("ELESFIT_90_uid-2", "Pago no acreditado");
+  assert.deepEqual(JSON.parse(calls[0].init.body), { enrollmentId: "ELESFIT_90_uid-1", groupId: "ene27" });
+  assert.deepEqual(JSON.parse(calls[1].init.body), { enrollmentId: "ELESFIT_90_uid-2", reason: "Pago no acreditado" });
+  assert.equal(calls[0].init.headers.Authorization, "Bearer firebase-id-token");
+});
+
+test("admin client uses the isolated staging Worker and rejects foreign APIs", async () => {
+  const calls = [];
+  const client = createAdminClient({
+    apiBase: "https://api-staging.elesfit.com.ar",
+    firebaseAuth: { currentUser: { getIdToken: async () => "staging-id-token" } },
+    fetchImpl: async (url, init) => { calls.push({ url, init }); return ok({ ok: true, items: [] }); },
+  });
+  await client.listPending();
+  assert.match(calls[0].url, /^https:\/\/api-staging\.elesfit\.com\.ar/);
+  assert.throws(() => createAdminClient({ apiBase: "https://attacker.example" }), /Invalid admin API origin/);
+});
+
+test("admin API client fails closed without a signed-in account", async () => {
+  const client = createAdminClient({ firebaseAuth: { currentUser: null }, fetchImpl: async () => { throw new Error("must not fetch"); } });
+  await assert.rejects(client.listPending(), /Iniciá sesión/);
+});
+
+test("admin client exposes audit and account status operations with bearer authentication", async () => {
+  const calls = [];
+  const client = createAdminClient({
+    firebaseAuth: { currentUser: { getIdToken: async () => "admin-id-token" } },
+    fetchImpl: async (url, init) => { calls.push({ url, init }); return ok({ ok: true, events: [] }); },
+  });
+  await client.listAudit({ pageToken: "audit-next" });
+  await client.suspend("athlete", "Solicitud de revisión");
+  await client.activate("athlete", "Revisión completada");
+  assert.match(calls[0].url, /admin\/audit/);
+  assert.equal(calls[0].init.headers.Authorization, "Bearer admin-id-token");
+  assert.deepEqual(JSON.parse(calls[1].init.body), { username: "athlete", reason: "Solicitud de revisión" });
+  assert.deepEqual(JSON.parse(calls[2].init.body), { username: "athlete", reason: "Revisión completada" });
+});
+
+
+test("admin client sends trainer review values only to the protected review endpoint", async () => {
+  const calls = [];
+  const client = createAdminClient({
+    firebaseAuth: { currentUser: { getIdToken: async () => "admin-id-token" } },
+    fetchImpl: async (url, init) => { calls.push({ url, init }); return ok({ ok: true, username: "athlete", rankingUpdated: true }); },
+  });
+  const review = {
+    username: "athlete", score: 82.5, strengthScore: 76,
+    completedControls: 4, reason: "Fotos y controles verificados",
+  };
+  const result = await client.saveRankingReview(review);
+  assert.equal(result.rankingUpdated, true);
+  assert.match(calls[0].url, /admin\/ranking\/review$/);
+  assert.equal(calls[0].init.method, "POST");
+  assert.equal(calls[0].init.headers.Authorization, "Bearer admin-id-token");
+  assert.deepEqual(JSON.parse(calls[0].init.body), review);
+  assert.equal(calls[0].init.credentials, "omit");
+});

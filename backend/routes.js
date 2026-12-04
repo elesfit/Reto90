@@ -1,0 +1,310 @@
+import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess } from "./lib/account-service.js";
+import { setRankingConsent, getRankingConsent, updateRankingProgress, getRankingLeaderboard } from "./lib/ranking-service.js";
+import { enforceRateLimit } from "./lib/rate-limit.js";
+import { listAdminEnrollments, approveAdminEnrollment, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, saveAdminRankingReview, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto, getAdminRankingReview } from "./lib/admin-service.js";
+import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOrigin } from "./lib/http-boundary.js";
+import { getInitialControl, saveInitialControl } from "./lib/initial-control-service.js";
+import { participantPhoto, initialPhotosEnabled } from "./lib/initial-photo-service.js";
+import { readWeeklyProgress, writeWeeklyProgress } from "./lib/weekly-progress-service.js";
+import { createSandboxRetoOrder,getSandboxRetoOrder,refreshSandboxRetoOrder,handleSandboxOrderWebhook } from "./lib/mercadopago-orders-service.js";
+
+const EDITION_ID = "ELESFIT_90";
+const USERNAME_RE = /^[a-z0-9._-]{3,24}$/;
+
+function response(data, status, origin) { return jsonResponse(data, status, origin); }
+function validString(value, min, max) { return typeof value === "string" && value.length >= min && value.length <= max; }
+async function digest(value) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function limitRequest(env, bindingName, purpose, request, identity = "") {
+  const binding = env[bindingName];
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const ipKey = await digest(`${purpose}:ip:${ip}`);
+  const ipResult = await enforceRateLimit(binding, ipKey);
+  if (!ipResult.allowed) return false;
+  if (identity) {
+    const identityKey = await digest(`${purpose}:identity:${identity.toLowerCase()}`);
+    const identityResult = await enforceRateLimit(binding, identityKey);
+    if (!identityResult.allowed) return false;
+  }
+  return true;
+}
+function genericFailure(origin, status = 400) {
+  return response({ ok: false, error: "Request could not be completed" }, status, origin);
+}
+function rateLimitUnavailable(origin) {
+  return response({ ok: false, error: "Service temporarily unavailable" }, 503, origin);
+}
+function rateLimited(origin) {
+  return response({ ok: false, error: "Too many requests" }, 429, origin);
+}
+
+export async function handleApiRequest(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  const requestUrl = new URL(request.url);
+  const path = requestUrl.pathname;
+  // Provider server-to-server notifications have no browser Origin. This
+  // exception is restricted to the staging host, exact path, and POST.
+  if(path==="/v1/payments/mercadopago/orders/webhook"&&request.method==="POST"){
+    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging")return response({ok:false},404,"");
+    let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","mp-orders-webhook",request);}catch{return rateLimitUnavailable("");}if(!allowed)return rateLimited("");
+    try{const result=await handleSandboxOrderWebhook(env,request);return result.ok?response({ok:true},200,""):response({ok:false},result.status,"");}catch{return genericFailure("",503);}
+  }
+  const preflight = corsPreflight(request);
+  if (preflight) return preflight;
+  if (!isAllowedOrigin(origin)) return response({ ok: false, error: "Forbidden" }, 403, origin);
+
+  if((path==="/v1/reto90/payment/order"&&["GET","POST"].includes(request.method))||(path==="/v1/reto90/payment/order/reconcile"&&request.method==="POST")){
+    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging")return response({ok:false},404,origin);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","mp-orders-checkout",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    if(request.method==="POST"){try{const body=await readJsonBody(request,1024);if(Object.keys(body).length)return genericFailure(origin,400);}catch{return genericFailure(origin,400);}}
+    try{const result=path.endsWith('/reconcile')?await refreshSandboxRetoOrder(env,token):request.method==="POST"?await createSandboxRetoOrder(env,token):await getSandboxRetoOrder(env,token);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
+  }
+
+  if(path==="/v1/reto90/weekly-progress"&&["GET","POST"].includes(request.method)){
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","weekly-progress",request);}catch{return rateLimitUnavailable(origin);}
+    if(!allowed)return rateLimited(origin);
+    const values=requestUrl.searchParams.getAll("week");
+    if(values.length!==1||! /^(?:[1-9]|1[0-3])$/.test(values[0]))return genericFailure(origin,400);
+    let body;if(request.method==="POST"){try{body=await readJsonBody(request,30*1024);}catch{return genericFailure(origin,400);}}
+    try{const week=Number(values[0]);const result=request.method==="GET"?await readWeeklyProgress(env,token,week):await writeWeeklyProgress(env,token,week,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
+  }
+
+  if(path==="/v1/reto90/initial-control"&&["GET","POST"].includes(request.method)){
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","initial-control",request);}catch{return rateLimitUnavailable(origin);}
+    if(!allowed)return rateLimited(origin);
+    let body;
+    if(request.method==="POST"){try{body=await readJsonBody(request);}catch{return genericFailure(origin,400);}}
+    try{const result=request.method==="GET"?await getInitialControl(env,token):await saveInitialControl(env,token,body);return result.ok?response({...result,photosEnabled:initialPhotosEnabled(env)},200,origin):response({ok:false},result.status,origin);}
+    catch{return genericFailure(origin,request.method==="GET"?503:400);}
+  }
+  if(["/v1/reto90/initial-photo","/v1/reto90/initial-photo/remove"].includes(path)&&["GET","POST"].includes(request.method)){
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","initial-photo",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    const action=path.endsWith("/remove")?(request.method==="POST"?"remove":null):request.method==="GET"?"read":"write";
+    if(!action)return genericFailure(origin,400);
+    try{const result=await participantPhoto(env,token,requestUrl.searchParams.get("pose"),{action,request,consent:requestUrl.searchParams.get("consent")==="true"});if(!result.ok)return response({ok:false},result.status,origin);
+      if(action==="read"){const headers=response({},200,origin).headers;headers.set("Content-Type","image/jpeg");headers.set("Content-Disposition","attachment; filename=control-inicial.jpg");return new Response(result.body,{status:200,headers});}
+      return response({ok:true},200,origin);
+    }catch{return genericFailure(origin,400);}
+  }
+  if(["/admin/initial-control","/admin/initial-photo","/admin/ranking/review"].includes(path)&&request.method==="GET"){
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","admin-initial-control",request);}catch{return rateLimitUnavailable(origin);}
+    if(!allowed)return rateLimited(origin);
+    const username=requestUrl.searchParams.get("username")||"";
+    if(!USERNAME_RE.test(username.toLowerCase()))return genericFailure(origin,400);
+    try{const result=path.endsWith("/initial-photo")?await getAdminInitialPhoto(env,token,username,requestUrl.searchParams.get("pose")):path.endsWith("/ranking/review")?await getAdminRankingReview(env,token,username):await getAdminInitialControl(env,token,username);
+      if(!result.ok)return response({ok:false},result.status,origin);
+      if(path.endsWith("/initial-photo")){const headers=response({},200,origin).headers;headers.set("Content-Type","image/jpeg");headers.set("Content-Disposition","attachment; filename=control-inicial.jpg");return new Response(result.body,{status:200,headers});}
+      return response(result,200,origin);
+    }catch{return genericFailure(origin,503);}
+  }
+
+  if (request.method === "GET" && path === "/v1/platform/access") {
+    const token = readBearerToken(request);
+    if (!token) return response({ ok: false }, 401, origin);
+    let allowed;
+    try { allowed = await limitRequest(env, "EDITION_LIMITER", "platform-access", request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    try {
+      const result = await getPlatformAccess(env, token);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    } catch { return genericFailure(origin, 503); }
+  }
+
+  if (request.method === "GET" && path === "/admin/enrollments") {
+    let allowed;
+    try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-read", request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    const token = readBearerToken(request);
+    if (!token) return response({ ok: false }, 401, origin);
+    const rawSize = requestUrl.searchParams.get("pageSize") || "50";
+    if (!/^\d{1,2}$/.test(rawSize)) return genericFailure(origin, 400);
+    const pageSize = Math.min(50, Math.max(1, Number(rawSize)));
+    const pageToken = requestUrl.searchParams.get("pageToken") || "";
+    if (pageToken.length > 2048) return genericFailure(origin, 400);
+    try {
+      const result = await listAdminEnrollments(env, token, { pageSize, pageToken });
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    } catch { return genericFailure(origin, 503); }
+  }
+
+  if (request.method === "GET" && path === "/admin/audit") {
+    let allowed;
+    try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-audit", request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    const token = readBearerToken(request);
+    if (!token) return response({ ok: false }, 401, origin);
+    const rawSize = requestUrl.searchParams.get("pageSize") || "50";
+    if (!/^\d{1,2}$/.test(rawSize)) return genericFailure(origin, 400);
+    const pageSize = Math.min(50, Math.max(1, Number(rawSize)));
+    const pageToken = requestUrl.searchParams.get("pageToken") || "";
+    if (pageToken.length > 2048) return genericFailure(origin, 400);
+    try {
+      const result = await listAdminAudit(env, token, { pageSize, pageToken });
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    } catch { return genericFailure(origin, 503); }
+  }
+
+  if (request.method === "GET" && path === "/v1/ranking/consent") {
+    const token = readBearerToken(request);
+    if (!token) return response({ ok: false }, 401, origin);
+    let allowed;
+    try { allowed = await limitRequest(env, "RANKING_LIMITER", "ranking-read", request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    try {
+      const result = await getRankingConsent(env, token);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    } catch { return genericFailure(origin, 503); }
+  }
+
+  if (request.method === "GET" && path === "/v1/ranking/leaderboard") {
+    const token = readBearerToken(request);
+    if (!token) return response({ ok: false }, 401, origin);
+    let allowed;
+    try { allowed = await limitRequest(env, "RANKING_LIMITER", "ranking-read", request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    try {
+      const result = await getRankingLeaderboard(env, token);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    } catch { return genericFailure(origin, 503); }
+  }
+
+  if (request.method !== "POST") return response({ ok: false, error: "Not found" }, 404, origin);
+  if (![
+    "/auth/register", "/auth/login", "/auth/recovery", "/edition/authorize",
+    "/v1/ranking/consent", "/v1/ranking/progress",
+    "/admin/enrollments/approve", "/admin/enrollments/reject",
+    "/admin/accounts/suspend", "/admin/accounts/activate", "/admin/ranking/review", "/admin/edition/status",
+  ].includes(path)) return response({ ok: false, error: "Not found" }, 404, origin);
+
+  let body;
+  try { body = await readJsonBody(request); }
+  catch { return genericFailure(origin, 400); }
+
+  try {
+    if (path === "/auth/register") {
+      if (!validString(body.username, 3, 24) || !validString(body.email, 5, 254) ||
+          !validString(body.password, 8, 128) || !USERNAME_RE.test(body.username.toLowerCase())) {
+        return genericFailure(origin, 400);
+      }
+      let allowed;
+      try { allowed = await limitRequest(env, "REGISTER_LIMITER", "register", request, body.username); }
+      catch { return rateLimitUnavailable(origin); }
+      if (!allowed) return rateLimited(origin);
+      const result = await registerParticipant(env, {
+        username: body.username, email: body.email, password: body.password,
+      }, { editionId: EDITION_ID });
+      return response(result, 201, origin);
+    }
+
+    if (path === "/auth/login") {
+      if (!validString(body.username, 3, 24) || !validString(body.password, 1, 128)) return genericFailure(origin, 401);
+      let allowed;
+      try { allowed = await limitRequest(env, "LOGIN_LIMITER", "login", request, body.username); }
+      catch { return rateLimitUnavailable(origin); }
+      if (!allowed) return rateLimited(origin);
+      return response(await loginWithUsername(env, body.username, body.password), 200, origin);
+    }
+
+    if (path === "/auth/recovery") {
+      if (!validString(body.username, 3, 24)) return genericFailure(origin, 400);
+      let allowed;
+      try { allowed = await limitRequest(env, "RECOVERY_LIMITER", "recovery", request, body.username); }
+      catch { return rateLimitUnavailable(origin); }
+      if (!allowed) return rateLimited(origin);
+      return response(await requestPasswordReset(env, body.username), 200, origin);
+    }
+
+    const token = readBearerToken(request);
+    if (!token) return response({ ok: false, authorized: false }, 401, origin);
+
+    if(path==="/admin/edition/status"){
+      let allowed;
+      try{allowed=await limitRequest(env,"ADMIN_LIMITER","admin-edition-status",request);}catch{return rateLimitUnavailable(origin);}
+      if(!allowed)return rateLimited(origin);
+      if(!["upcoming","active","paused","finished"].includes(body.status)||!validString(body.reason,3,120))return genericFailure(origin,400);
+      const result=await changeEditionStatus(env,token,body);
+      return result.ok?response(result,200,origin):response({ok:false},result.status,origin);
+    }
+
+    if (path === "/admin/enrollments/approve" || path === "/admin/enrollments/reject") {
+      let allowed;
+      try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-write", request); }
+      catch { return rateLimitUnavailable(origin); }
+      if (!allowed) return rateLimited(origin);
+      if (!validString(body.enrollmentId, 1, 180)) return genericFailure(origin, 400);
+      const result = path.endsWith("/approve")
+        ? await approveAdminEnrollment(env, token, body.enrollmentId, body.groupId)
+        : await rejectAdminEnrollment(env, token, body.enrollmentId, body.reason);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    }
+
+    if (path === "/admin/ranking/review") {
+      let allowed;
+      try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-ranking-review", request); }
+      catch { return rateLimitUnavailable(origin); }
+      if (!allowed) return rateLimited(origin);
+      if (!validString(body.username, 3, 24) || !validString(body.reason, 3, 120) ||
+          typeof body.score !== "number" || !Number.isFinite(body.score) || body.score < 0 || body.score > 100 ||
+          typeof body.strengthScore !== "number" || !Number.isFinite(body.strengthScore) ||
+          body.strengthScore < 0 || body.strengthScore > 100 ||
+          !Number.isInteger(body.completedControls) || body.completedControls < 0 || body.completedControls > 4) {
+        return genericFailure(origin, 400);
+      }
+      const result = await saveAdminRankingReview(env, token, body);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    }
+
+    if (path === "/admin/accounts/suspend" || path === "/admin/accounts/activate") {
+      let allowed;
+      try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-account", request); }
+      catch { return rateLimitUnavailable(origin); }
+      if (!allowed) return rateLimited(origin);
+      if (!validString(body.username, 3, 24) || !validString(body.reason, 3, 120)) return genericFailure(origin, 400);
+      const nextStatus = path.endsWith("/suspend") ? "suspended" : "active";
+      const result = await changeAdminAccountStatus(env, token, body.username, nextStatus, body.reason);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    }
+
+    if (path === "/v1/ranking/consent" || path === "/v1/ranking/progress") {
+      let allowed;
+      try { allowed = await limitRequest(env, "RANKING_LIMITER", "ranking", request); }
+      catch { return rateLimitUnavailable(origin); }
+      if (!allowed) return rateLimited(origin);
+      if (path === "/v1/ranking/consent") {
+        const result = await setRankingConsent(env, token, body.consent, body.displayName);
+        return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+      }
+      const result = await updateRankingProgress(env, token, body);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    }
+
+    let editionAllowed;
+    try { editionAllowed = await limitRequest(env, "EDITION_LIMITER", "edition-authorize", request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!editionAllowed) return rateLimited(origin);
+
+    const readable = await authorizeParticipantEdition(env, token, EDITION_ID);
+    if (!readable.ok) return response({ ok: false, authorized: false }, readable.status, origin);
+    const writable = await authorizeParticipantEdition(env, token, EDITION_ID, { write: true });
+    return response({
+      ok: true, authorized: true, editionId: EDITION_ID, groupId: readable.groupId,
+      access: writable.ok ? "read-write" : "read-only",
+    }, 200, origin);
+  } catch {
+    if (path === "/auth/login") return genericFailure(origin, 401);
+    if (path === "/auth/recovery") return response({ ok: true, message: "If the account exists, recovery instructions will be sent." }, 200, origin);
+    return genericFailure(origin, 400);
+  }
+}

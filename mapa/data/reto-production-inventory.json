@@ -1,0 +1,2160 @@
+{
+  "version": 1,
+  "occurrences": [
+    {
+      "routine": "f1a",
+      "slot": 1,
+      "context": "gym",
+      "label": "Sentadilla goblet",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-ex-1760"
+      ]
+    },
+    {
+      "routine": "f1a",
+      "slot": 1,
+      "context": "home",
+      "label": "Sentadilla goblet con mochila o mancuerna",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-ex-1760",
+        "ef-reto-goblet-mochila"
+      ]
+    },
+    {
+      "routine": "f1a",
+      "slot": 2,
+      "context": "gym",
+      "label": "Press de pecho en máquina",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-ex-0576"
+      ]
+    },
+    {
+      "routine": "f1a",
+      "slot": 2,
+      "context": "home",
+      "label": "Flexiones inclinadas en mesa o banco",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-ex-0493"
+      ]
+    },
+    {
+      "routine": "f1a",
+      "slot": 3,
+      "context": "gym",
+      "label": "Remo en polea sentado",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-ex-0861"
+      ]
+    },
+    {
+      "routine": "f1a",
+      "slot": 3,
+      "context": "home",
+      "label": "Remo con mancuerna o banda",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-ex-0292",
+        "ef-ex-3144"
+      ]
+    },
+    {
+      "routine": "f1a",
+      "slot": 4,
+      "context": "gym",
+      "label": "Hip thrust en máquina o banco",
+      "prescription": "3 × 12–15",
+      "exerciseIds": [
+        "ef-reto-hip-thrust-maquina",
+        "ef-reto-hip-thrust-banco"
+      ]
+    },
+    {
+      "routine": "f1a",
+      "slot": 4,
+      "context": "home",
+      "label": "Puente de glúteos",
+      "prescription": "3 × 12–15",
+      "exerciseIds": [
+        "ef-ex-3013"
+      ]
+    },
+    {
+      "routine": "f1a",
+      "slot": 5,
+      "context": "gym",
+      "label": "Plancha",
+      "prescription": "3 × 20–40 s",
+      "exerciseIds": [
+        "ef-reto-plancha-frontal"
+      ]
+    },
+    {
+      "routine": "f1a",
+      "slot": 5,
+      "context": "home",
+      "label": "Plancha",
+      "prescription": "3 × 20–40 s",
+      "exerciseIds": [
+        "ef-reto-plancha-frontal"
+      ]
+    },
+    {
+      "routine": "f1b",
+      "slot": 1,
+      "context": "gym",
+      "label": "Prensa",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-ex-0739"
+      ]
+    },
+    {
+      "routine": "f1b",
+      "slot": 1,
+      "context": "home",
+      "label": "Zancada estática",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-ex-2368"
+      ]
+    },
+    {
+      "routine": "f1b",
+      "slot": 2,
+      "context": "gym",
+      "label": "Jalón al pecho",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-ex-0198"
+      ]
+    },
+    {
+      "routine": "f1b",
+      "slot": 2,
+      "context": "home",
+      "label": "Remo con banda o remo invertido bajo una mesa firme",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-ex-3144",
+        "ef-reto-remo-mesa"
+      ]
+    },
+    {
+      "routine": "f1b",
+      "slot": 3,
+      "context": "gym",
+      "label": "Peso muerto rumano con mancuernas",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-ex-1459"
+      ]
+    },
+    {
+      "routine": "f1b",
+      "slot": 3,
+      "context": "home",
+      "label": "Peso muerto rumano con mochila",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-reto-rumano-mochila"
+      ]
+    },
+    {
+      "routine": "f1b",
+      "slot": 4,
+      "context": "gym",
+      "label": "Press de hombro con mancuernas, sentado",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-ex-0405"
+      ]
+    },
+    {
+      "routine": "f1b",
+      "slot": 4,
+      "context": "home",
+      "label": "Press de hombro con banda o mancuernas",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-ex-0997",
+        "ef-ex-0405"
+      ]
+    },
+    {
+      "routine": "f1b",
+      "slot": 5,
+      "context": "gym",
+      "label": "Dead bug",
+      "prescription": "3 × 8 por lado",
+      "exerciseIds": [
+        "ef-ex-0276"
+      ]
+    },
+    {
+      "routine": "f1b",
+      "slot": 5,
+      "context": "home",
+      "label": "Dead bug",
+      "prescription": "3 × 8 por lado",
+      "exerciseIds": [
+        "ef-ex-0276"
+      ]
+    },
+    {
+      "routine": "f2a",
+      "slot": 1,
+      "context": "gym",
+      "label": "Sentadilla con barra o en Smith",
+      "prescription": "3 × 8–12",
+      "exerciseIds": [
+        "ef-ex-0043",
+        "ef-ex-0770"
+      ]
+    },
+    {
+      "routine": "f2a",
+      "slot": 1,
+      "context": "home",
+      "label": "Sentadilla búlgara",
+      "prescription": "3 × 8–12",
+      "exerciseIds": [
+        "ef-reto-bulgara-corporal"
+      ]
+    },
+    {
+      "routine": "f2a",
+      "slot": 2,
+      "context": "gym",
+      "label": "Press de banca con mancuernas",
+      "prescription": "3 × 8–12",
+      "exerciseIds": [
+        "ef-ex-0289"
+      ]
+    },
+    {
+      "routine": "f2a",
+      "slot": 2,
+      "context": "home",
+      "label": "Flexiones (completas o de rodillas)",
+      "prescription": "3 × 8–12",
+      "exerciseIds": [
+        "ef-ex-0662",
+        "ef-ex-3211"
+      ]
+    },
+    {
+      "routine": "f2a",
+      "slot": 3,
+      "context": "gym",
+      "label": "Remo con barra",
+      "prescription": "3 × 8–12",
+      "exerciseIds": [
+        "ef-ex-0027"
+      ]
+    },
+    {
+      "routine": "f2a",
+      "slot": 3,
+      "context": "home",
+      "label": "Remo unilateral con mancuerna o mochila",
+      "prescription": "3 × 8–12",
+      "exerciseIds": [
+        "ef-ex-0292",
+        "ef-reto-remo-mochila"
+      ]
+    },
+    {
+      "routine": "f2a",
+      "slot": 4,
+      "context": "gym",
+      "label": "Curl femoral en máquina",
+      "prescription": "3 × 10–12",
+      "exerciseIds": [
+        "ef-ex-0599",
+        "ef-ex-0586"
+      ]
+    },
+    {
+      "routine": "f2a",
+      "slot": 4,
+      "context": "home",
+      "label": "Curl femoral deslizante con toalla",
+      "prescription": "3 × 10–12",
+      "exerciseIds": [
+        "ef-reto-femoral-toalla"
+      ]
+    },
+    {
+      "routine": "f2a",
+      "slot": 5,
+      "context": "gym",
+      "label": "Elevaciones laterales",
+      "prescription": "3 × 12–15",
+      "exerciseIds": [
+        "ef-ex-0334"
+      ]
+    },
+    {
+      "routine": "f2a",
+      "slot": 5,
+      "context": "home",
+      "label": "Elevaciones laterales con banda o botellas",
+      "prescription": "3 × 12–15",
+      "exerciseIds": [
+        "ef-reto-lateral-banda",
+        "ef-reto-lateral-botellas"
+      ]
+    },
+    {
+      "routine": "f2a",
+      "slot": 6,
+      "context": "gym",
+      "label": "Curl de bíceps con mancuernas",
+      "prescription": "2 × 10–12",
+      "exerciseIds": [
+        "ef-ex-0294"
+      ]
+    },
+    {
+      "routine": "f2a",
+      "slot": 6,
+      "context": "home",
+      "label": "Curl de bíceps con banda o mochila",
+      "prescription": "2 × 10–12",
+      "exerciseIds": [
+        "ef-reto-biceps-banda",
+        "ef-reto-biceps-mochila"
+      ]
+    },
+    {
+      "routine": "f2b",
+      "slot": 1,
+      "context": "gym",
+      "label": "Peso muerto rumano con barra",
+      "prescription": "3 × 8–12",
+      "exerciseIds": [
+        "ef-ex-0085"
+      ]
+    },
+    {
+      "routine": "f2b",
+      "slot": 1,
+      "context": "home",
+      "label": "Peso muerto rumano a una pierna",
+      "prescription": "3 × 8–12",
+      "exerciseIds": [
+        "ef-reto-rumano-unilateral"
+      ]
+    },
+    {
+      "routine": "f2b",
+      "slot": 2,
+      "context": "gym",
+      "label": "Jalón al pecho o dominadas asistidas",
+      "prescription": "3 × 8–12",
+      "exerciseIds": [
+        "ef-ex-0198",
+        "ef-ex-0017"
+      ]
+    },
+    {
+      "routine": "f2b",
+      "slot": 2,
+      "context": "home",
+      "label": "Dominadas asistidas con banda o remo invertido",
+      "prescription": "3 × 8–12",
+      "exerciseIds": [
+        "ef-ex-0970",
+        "ef-ex-0499"
+      ]
+    },
+    {
+      "routine": "f2b",
+      "slot": 3,
+      "context": "gym",
+      "label": "Press inclinado con mancuernas",
+      "prescription": "3 × 8–12",
+      "exerciseIds": [
+        "ef-ex-0314"
+      ]
+    },
+    {
+      "routine": "f2b",
+      "slot": 3,
+      "context": "home",
+      "label": "Flexiones lentas (3 segundos al bajar)",
+      "prescription": "3 × 8–12",
+      "exerciseIds": [
+        "ef-reto-flexion-tempo3"
+      ]
+    },
+    {
+      "routine": "f2b",
+      "slot": 4,
+      "context": "gym",
+      "label": "Zancadas caminando",
+      "prescription": "3 × 10 por pierna",
+      "exerciseIds": [
+        "ef-ex-1460"
+      ]
+    },
+    {
+      "routine": "f2b",
+      "slot": 4,
+      "context": "home",
+      "label": "Zancadas hacia atrás",
+      "prescription": "3 × 10 por pierna",
+      "exerciseIds": [
+        "ef-reto-zancada-atras"
+      ]
+    },
+    {
+      "routine": "f2b",
+      "slot": 5,
+      "context": "gym",
+      "label": "Extensión de tríceps en polea",
+      "prescription": "2 × 10–12",
+      "exerciseIds": [
+        "ef-ex-0201"
+      ]
+    },
+    {
+      "routine": "f2b",
+      "slot": 5,
+      "context": "home",
+      "label": "Fondos en silla",
+      "prescription": "2 × 10–12",
+      "exerciseIds": [
+        "ef-ex-0129"
+      ]
+    },
+    {
+      "routine": "f2b",
+      "slot": 6,
+      "context": "gym",
+      "label": "Plancha lateral",
+      "prescription": "3 × 20–30 s por lado",
+      "exerciseIds": [
+        "ef-reto-plancha-lateral"
+      ]
+    },
+    {
+      "routine": "f2b",
+      "slot": 6,
+      "context": "home",
+      "label": "Plancha lateral",
+      "prescription": "3 × 20–30 s por lado",
+      "exerciseIds": [
+        "ef-reto-plancha-lateral"
+      ]
+    },
+    {
+      "routine": "f3a",
+      "slot": 1,
+      "context": "gym",
+      "label": "Sentadilla con barra o en Smith",
+      "prescription": "4 × 6–10",
+      "exerciseIds": [
+        "ef-ex-0043",
+        "ef-ex-0770"
+      ]
+    },
+    {
+      "routine": "f3a",
+      "slot": 1,
+      "context": "home",
+      "label": "Sentadilla búlgara",
+      "prescription": "4 × 6–10",
+      "exerciseIds": [
+        "ef-reto-bulgara-corporal"
+      ]
+    },
+    {
+      "routine": "f3a",
+      "slot": 2,
+      "context": "gym",
+      "label": "Press de banca con mancuernas",
+      "prescription": "4 × 6–10",
+      "exerciseIds": [
+        "ef-ex-0289"
+      ]
+    },
+    {
+      "routine": "f3a",
+      "slot": 2,
+      "context": "home",
+      "label": "Flexiones (completas o de rodillas)",
+      "prescription": "4 × 6–10",
+      "exerciseIds": [
+        "ef-ex-0662",
+        "ef-ex-3211"
+      ]
+    },
+    {
+      "routine": "f3a",
+      "slot": 3,
+      "context": "gym",
+      "label": "Remo con barra",
+      "prescription": "4 × 6–10",
+      "exerciseIds": [
+        "ef-ex-0027"
+      ]
+    },
+    {
+      "routine": "f3a",
+      "slot": 3,
+      "context": "home",
+      "label": "Remo unilateral con mancuerna o mochila",
+      "prescription": "4 × 6–10",
+      "exerciseIds": [
+        "ef-ex-0292",
+        "ef-reto-remo-mochila"
+      ]
+    },
+    {
+      "routine": "f3a",
+      "slot": 4,
+      "context": "gym",
+      "label": "Curl femoral en máquina",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-ex-0599",
+        "ef-ex-0586"
+      ]
+    },
+    {
+      "routine": "f3a",
+      "slot": 4,
+      "context": "home",
+      "label": "Curl femoral deslizante con toalla",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-reto-femoral-toalla"
+      ]
+    },
+    {
+      "routine": "f3a",
+      "slot": 5,
+      "context": "gym",
+      "label": "Elevaciones laterales",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-ex-0334"
+      ]
+    },
+    {
+      "routine": "f3a",
+      "slot": 5,
+      "context": "home",
+      "label": "Elevaciones laterales con banda o botellas",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-reto-lateral-banda",
+        "ef-reto-lateral-botellas"
+      ]
+    },
+    {
+      "routine": "f3a",
+      "slot": 6,
+      "context": "gym",
+      "label": "Curl de bíceps con mancuernas",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-ex-0294"
+      ]
+    },
+    {
+      "routine": "f3a",
+      "slot": 6,
+      "context": "home",
+      "label": "Curl de bíceps con banda o mochila",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-reto-biceps-banda",
+        "ef-reto-biceps-mochila"
+      ]
+    },
+    {
+      "routine": "f3b",
+      "slot": 1,
+      "context": "gym",
+      "label": "Peso muerto rumano con barra",
+      "prescription": "4 × 6–10",
+      "exerciseIds": [
+        "ef-ex-0085"
+      ]
+    },
+    {
+      "routine": "f3b",
+      "slot": 1,
+      "context": "home",
+      "label": "Peso muerto rumano a una pierna",
+      "prescription": "4 × 6–10",
+      "exerciseIds": [
+        "ef-reto-rumano-unilateral"
+      ]
+    },
+    {
+      "routine": "f3b",
+      "slot": 2,
+      "context": "gym",
+      "label": "Jalón al pecho o dominadas asistidas",
+      "prescription": "4 × 6–10",
+      "exerciseIds": [
+        "ef-ex-0198",
+        "ef-ex-0017"
+      ]
+    },
+    {
+      "routine": "f3b",
+      "slot": 2,
+      "context": "home",
+      "label": "Dominadas asistidas con banda o remo invertido",
+      "prescription": "4 × 6–10",
+      "exerciseIds": [
+        "ef-ex-0970",
+        "ef-ex-0499"
+      ]
+    },
+    {
+      "routine": "f3b",
+      "slot": 3,
+      "context": "gym",
+      "label": "Press inclinado con mancuernas",
+      "prescription": "4 × 6–10",
+      "exerciseIds": [
+        "ef-ex-0314"
+      ]
+    },
+    {
+      "routine": "f3b",
+      "slot": 3,
+      "context": "home",
+      "label": "Flexiones lentas (3 segundos al bajar)",
+      "prescription": "4 × 6–10",
+      "exerciseIds": [
+        "ef-reto-flexion-tempo3"
+      ]
+    },
+    {
+      "routine": "f3b",
+      "slot": 4,
+      "context": "gym",
+      "label": "Zancadas caminando",
+      "prescription": "3 × 10–12 por pierna",
+      "exerciseIds": [
+        "ef-ex-1460"
+      ]
+    },
+    {
+      "routine": "f3b",
+      "slot": 4,
+      "context": "home",
+      "label": "Zancadas hacia atrás",
+      "prescription": "3 × 10–12 por pierna",
+      "exerciseIds": [
+        "ef-reto-zancada-atras"
+      ]
+    },
+    {
+      "routine": "f3b",
+      "slot": 5,
+      "context": "gym",
+      "label": "Extensión de tríceps en polea",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-ex-0201"
+      ]
+    },
+    {
+      "routine": "f3b",
+      "slot": 5,
+      "context": "home",
+      "label": "Fondos en silla",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-ex-0129"
+      ]
+    },
+    {
+      "routine": "f3b",
+      "slot": 6,
+      "context": "gym",
+      "label": "Plancha lateral",
+      "prescription": "3 × 30–40 s por lado",
+      "exerciseIds": [
+        "ef-reto-plancha-lateral"
+      ]
+    },
+    {
+      "routine": "f3b",
+      "slot": 6,
+      "context": "home",
+      "label": "Plancha lateral",
+      "prescription": "3 × 30–40 s por lado",
+      "exerciseIds": [
+        "ef-reto-plancha-lateral"
+      ]
+    },
+    {
+      "routine": "fc",
+      "slot": 1,
+      "context": "gym",
+      "label": "Hip thrust",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-reto-hip-thrust-banco"
+      ]
+    },
+    {
+      "routine": "fc",
+      "slot": 1,
+      "context": "home",
+      "label": "Puente de glúteos a una pierna",
+      "prescription": "3 × 10–15",
+      "exerciseIds": [
+        "ef-ex-3645"
+      ]
+    },
+    {
+      "routine": "fc",
+      "slot": 2,
+      "context": "gym",
+      "label": "Elevaciones laterales",
+      "prescription": "3 × 12–15",
+      "exerciseIds": [
+        "ef-ex-0334"
+      ]
+    },
+    {
+      "routine": "fc",
+      "slot": 2,
+      "context": "home",
+      "label": "Elevaciones laterales con banda",
+      "prescription": "3 × 12–15",
+      "exerciseIds": [
+        "ef-reto-lateral-banda"
+      ]
+    },
+    {
+      "routine": "fc",
+      "slot": 3,
+      "context": "gym",
+      "label": "Curl de bíceps + extensión de tríceps (alternados)",
+      "prescription": "3 × 10–12",
+      "exerciseIds": [
+        "ef-ex-0294",
+        "ef-ex-0201"
+      ]
+    },
+    {
+      "routine": "fc",
+      "slot": 3,
+      "context": "home",
+      "label": "Igual, con banda",
+      "prescription": "3 × 10–12",
+      "exerciseIds": [
+        "ef-reto-biceps-banda",
+        "ef-reto-triceps-banda"
+      ]
+    },
+    {
+      "routine": "fc",
+      "slot": 4,
+      "context": "gym",
+      "label": "Abdominal en polea o crunch",
+      "prescription": "3 × 12–15",
+      "exerciseIds": [
+        "ef-ex-0175",
+        "ef-ex-0274"
+      ]
+    },
+    {
+      "routine": "fc",
+      "slot": 4,
+      "context": "home",
+      "label": "Crunch inverso",
+      "prescription": "3 × 12–15",
+      "exerciseIds": [
+        "ef-ex-0872"
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "ef-ex-0198",
+      "name": "Jalón al pecho en polea",
+      "equipment": "Polea alta",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-0198",
+      "upstreamName": "cable pulldown",
+      "maleMediaId": "ef-ex-0198:male",
+      "femaleMediaId": "ef-ex-0198:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Jalón al pecho",
+        "Jalón al pecho o dominadas asistidas"
+      ],
+      "routines": [
+        "f1b",
+        "f2b",
+        "f3b"
+      ],
+      "firstWeek": 1,
+      "notes": [],
+      "occurrenceCount": 3,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0292",
+      "name": "Remo unilateral con mancuerna",
+      "equipment": "Mancuerna",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-0292",
+      "upstreamName": "dumbbell one arm bent-over row",
+      "maleMediaId": "ef-ex-0292:male",
+      "femaleMediaId": "ef-ex-0292:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Remo con mancuerna o banda",
+        "Remo unilateral con mancuerna o mochila"
+      ],
+      "routines": [
+        "f1a",
+        "f2a",
+        "f3a"
+      ],
+      "firstWeek": 1,
+      "notes": [],
+      "occurrenceCount": 3,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0276",
+      "name": "Dead bug",
+      "equipment": "Suelo / colchoneta",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-0276",
+      "upstreamName": "dead bug",
+      "maleMediaId": "ef-ex-0276:male",
+      "femaleMediaId": "ef-ex-0276:female",
+      "contexts": [
+        "gym",
+        "home"
+      ],
+      "labels": [
+        "Dead bug"
+      ],
+      "routines": [
+        "f1b"
+      ],
+      "firstWeek": 1,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0405",
+      "name": "Press de hombro sentado con mancuernas",
+      "equipment": "Mancuernas y banco",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-0405",
+      "upstreamName": "dumbbell seated shoulder press",
+      "maleMediaId": "ef-ex-0405:male",
+      "femaleMediaId": "ef-ex-0405:female",
+      "contexts": [
+        "gym",
+        "home"
+      ],
+      "labels": [
+        "Press de hombro con mancuernas, sentado",
+        "Press de hombro con banda o mancuernas"
+      ],
+      "routines": [
+        "f1b"
+      ],
+      "firstWeek": 1,
+      "notes": [
+        "Demostración sentada, variante del mismo ejercicio"
+      ],
+      "occurrenceCount": 2,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-1760",
+      "name": "Sentadilla goblet con mancuerna",
+      "equipment": "Mancuerna",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-1760",
+      "upstreamName": "dumbbell goblet squat",
+      "maleMediaId": "ef-ex-1760:male",
+      "femaleMediaId": "ef-ex-1760:female",
+      "contexts": [
+        "gym",
+        "home"
+      ],
+      "labels": [
+        "Sentadilla goblet",
+        "Sentadilla goblet con mochila o mancuerna"
+      ],
+      "routines": [
+        "f1a"
+      ],
+      "firstWeek": 1,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-3144",
+      "name": "Remo sentado con banda",
+      "equipment": "Banda de resistencia",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-3144",
+      "upstreamName": "resistance band seated straight back row",
+      "maleMediaId": "ef-ex-3144:male",
+      "femaleMediaId": "ef-ex-3144:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Remo con mancuerna o banda",
+        "Remo con banda o remo invertido bajo una mesa firme"
+      ],
+      "routines": [
+        "f1a",
+        "f1b"
+      ],
+      "firstWeek": 1,
+      "notes": [
+        "Variante de demostración; revisar anclaje"
+      ],
+      "occurrenceCount": 2,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-reto-hip-thrust-banco",
+      "name": "Hip thrust en banco",
+      "equipment": "Banco estable; carga opcional",
+      "difficulty": "Intermedio",
+      "upstreamId": null,
+      "upstreamName": null,
+      "maleMediaId": "ef-reto-hip-thrust-banco:male",
+      "femaleMediaId": "ef-reto-hip-thrust-banco:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Hip thrust en máquina o banco",
+        "Hip thrust"
+      ],
+      "routines": [
+        "f1a",
+        "fc"
+      ],
+      "firstWeek": 1,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-reto-plancha-frontal",
+      "name": "Plancha frontal isométrica",
+      "equipment": "Suelo / colchoneta",
+      "difficulty": "Inicial",
+      "upstreamId": null,
+      "upstreamName": null,
+      "maleMediaId": "ef-reto-plancha-frontal:male",
+      "femaleMediaId": "ef-reto-plancha-frontal:female",
+      "contexts": [
+        "gym",
+        "home"
+      ],
+      "labels": [
+        "Plancha"
+      ],
+      "routines": [
+        "f1a"
+      ],
+      "firstWeek": 1,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0493",
+      "name": "Flexiones inclinadas",
+      "equipment": "Banco o mesa firme",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-0493",
+      "upstreamName": "incline push-up",
+      "maleMediaId": "ef-ex-0493:male",
+      "femaleMediaId": "ef-ex-0493:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Flexiones inclinadas en mesa o banco"
+      ],
+      "routines": [
+        "f1a"
+      ],
+      "firstWeek": 1,
+      "notes": [],
+      "occurrenceCount": 1,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0576",
+      "name": "Press de pecho en máquina",
+      "equipment": "Máquina de pecho",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-0576",
+      "upstreamName": "lever chest press",
+      "maleMediaId": "ef-ex-0576:male",
+      "femaleMediaId": "ef-ex-0576:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Press de pecho en máquina"
+      ],
+      "routines": [
+        "f1a"
+      ],
+      "firstWeek": 1,
+      "notes": [
+        "Demostración de una máquina representativa; verificar modelo"
+      ],
+      "occurrenceCount": 1,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0739",
+      "name": "Prensa de piernas a 45°",
+      "equipment": "Prensa de piernas",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-0739",
+      "upstreamName": "sled 45в° leg press",
+      "maleMediaId": "ef-ex-0739:male",
+      "femaleMediaId": "ef-ex-0739:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Prensa"
+      ],
+      "routines": [
+        "f1b"
+      ],
+      "firstWeek": 1,
+      "notes": [
+        "Representativa; el tipo de prensa no está especificado"
+      ],
+      "occurrenceCount": 1,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0861",
+      "name": "Remo en polea sentado",
+      "equipment": "Polea baja",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-0861",
+      "upstreamName": "cable seated row",
+      "maleMediaId": "ef-ex-0861:male",
+      "femaleMediaId": "ef-ex-0861:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Remo en polea sentado"
+      ],
+      "routines": [
+        "f1a"
+      ],
+      "firstWeek": 1,
+      "notes": [],
+      "occurrenceCount": 1,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0997",
+      "name": "Press de hombro con banda",
+      "equipment": "Banda de resistencia",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-0997",
+      "upstreamName": "band shoulder press",
+      "maleMediaId": "ef-ex-0997:male",
+      "femaleMediaId": "ef-ex-0997:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Press de hombro con banda o mancuernas"
+      ],
+      "routines": [
+        "f1b"
+      ],
+      "firstWeek": 1,
+      "notes": [],
+      "occurrenceCount": 1,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-1459",
+      "name": "Peso muerto rumano con mancuernas",
+      "equipment": "Mancuernas",
+      "difficulty": "Intermedio",
+      "upstreamId": "ef-ex-1459",
+      "upstreamName": "dumbbell romanian deadlift",
+      "maleMediaId": "ef-ex-1459:male",
+      "femaleMediaId": "ef-ex-1459:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Peso muerto rumano con mancuernas"
+      ],
+      "routines": [
+        "f1b"
+      ],
+      "firstWeek": 1,
+      "notes": [],
+      "occurrenceCount": 1,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-2368",
+      "name": "Zancada estática (split squat)",
+      "equipment": "Peso corporal",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-2368",
+      "upstreamName": "split squats",
+      "maleMediaId": "ef-ex-2368:male",
+      "femaleMediaId": "ef-ex-2368:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Zancada estática"
+      ],
+      "routines": [
+        "f1b"
+      ],
+      "firstWeek": 1,
+      "notes": [],
+      "occurrenceCount": 1,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-3013",
+      "name": "Puente de glúteos en suelo",
+      "equipment": "Suelo / colchoneta",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-3013",
+      "upstreamName": "low glute bridge on floor",
+      "maleMediaId": "ef-ex-3013:male",
+      "femaleMediaId": "ef-ex-3013:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Puente de glúteos"
+      ],
+      "routines": [
+        "f1a"
+      ],
+      "firstWeek": 1,
+      "notes": [],
+      "occurrenceCount": 1,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-reto-goblet-mochila",
+      "name": "Sentadilla goblet con mochila",
+      "equipment": "Mochila lastrada",
+      "difficulty": "Inicial",
+      "upstreamId": null,
+      "upstreamName": null,
+      "maleMediaId": "ef-reto-goblet-mochila:male",
+      "femaleMediaId": "ef-reto-goblet-mochila:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Sentadilla goblet con mochila o mancuerna"
+      ],
+      "routines": [
+        "f1a"
+      ],
+      "firstWeek": 1,
+      "notes": [],
+      "occurrenceCount": 1,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-reto-hip-thrust-maquina",
+      "name": "Hip thrust en máquina",
+      "equipment": "Máquina de hip thrust",
+      "difficulty": "Intermedio",
+      "upstreamId": null,
+      "upstreamName": null,
+      "maleMediaId": "ef-reto-hip-thrust-maquina:male",
+      "femaleMediaId": "ef-reto-hip-thrust-maquina:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Hip thrust en máquina o banco"
+      ],
+      "routines": [
+        "f1a"
+      ],
+      "firstWeek": 1,
+      "notes": [],
+      "occurrenceCount": 1,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-reto-remo-mesa",
+      "name": "Remo invertido bajo mesa firme",
+      "equipment": "Mesa estable apta para soportar carga",
+      "difficulty": "Intermedio",
+      "upstreamId": null,
+      "upstreamName": null,
+      "maleMediaId": "ef-reto-remo-mesa:male",
+      "femaleMediaId": "ef-reto-remo-mesa:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Remo con banda o remo invertido bajo una mesa firme"
+      ],
+      "routines": [
+        "f1b"
+      ],
+      "firstWeek": 1,
+      "notes": [
+        "Revisar estabilidad antes de filmar"
+      ],
+      "occurrenceCount": 1,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-reto-rumano-mochila",
+      "name": "Peso muerto rumano con mochila",
+      "equipment": "Mochila lastrada",
+      "difficulty": "Intermedio",
+      "upstreamId": null,
+      "upstreamName": null,
+      "maleMediaId": "ef-reto-rumano-mochila:male",
+      "femaleMediaId": "ef-reto-rumano-mochila:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Peso muerto rumano con mochila"
+      ],
+      "routines": [
+        "f1b"
+      ],
+      "firstWeek": 1,
+      "notes": [],
+      "occurrenceCount": 1,
+      "priority": "P1",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-reto-plancha-lateral",
+      "name": "Plancha lateral isométrica",
+      "equipment": "Suelo / colchoneta",
+      "difficulty": "Intermedio",
+      "upstreamId": null,
+      "upstreamName": null,
+      "maleMediaId": "ef-reto-plancha-lateral:male",
+      "femaleMediaId": "ef-reto-plancha-lateral:female",
+      "contexts": [
+        "gym",
+        "home"
+      ],
+      "labels": [
+        "Plancha lateral"
+      ],
+      "routines": [
+        "f2b",
+        "f3b"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 4,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0201",
+      "name": "Extensión de tríceps en polea",
+      "equipment": "Polea alta",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-0201",
+      "upstreamName": "cable pushdown",
+      "maleMediaId": "ef-ex-0201:male",
+      "femaleMediaId": "ef-ex-0201:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Extensión de tríceps en polea",
+        "Curl de bíceps + extensión de tríceps (alternados)"
+      ],
+      "routines": [
+        "f2b",
+        "f3b",
+        "fc"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 3,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0294",
+      "name": "Curl de bíceps con mancuernas",
+      "equipment": "Mancuernas",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-0294",
+      "upstreamName": "dumbbell biceps curl",
+      "maleMediaId": "ef-ex-0294:male",
+      "femaleMediaId": "ef-ex-0294:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Curl de bíceps con mancuernas",
+        "Curl de bíceps + extensión de tríceps (alternados)"
+      ],
+      "routines": [
+        "f2a",
+        "f3a",
+        "fc"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 3,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0334",
+      "name": "Elevaciones laterales con mancuernas",
+      "equipment": "Mancuernas",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-0334",
+      "upstreamName": "dumbbell lateral raise",
+      "maleMediaId": "ef-ex-0334:male",
+      "femaleMediaId": "ef-ex-0334:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Elevaciones laterales"
+      ],
+      "routines": [
+        "f2a",
+        "f3a",
+        "fc"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 3,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-reto-biceps-banda",
+      "name": "Curl de bíceps con banda",
+      "equipment": "Banda de resistencia",
+      "difficulty": "Inicial",
+      "upstreamId": null,
+      "upstreamName": null,
+      "maleMediaId": "ef-reto-biceps-banda:male",
+      "femaleMediaId": "ef-reto-biceps-banda:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Curl de bíceps con banda o mochila",
+        "Igual, con banda"
+      ],
+      "routines": [
+        "f2a",
+        "f3a",
+        "fc"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 3,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-reto-lateral-banda",
+      "name": "Elevaciones laterales con banda",
+      "equipment": "Banda de resistencia",
+      "difficulty": "Inicial",
+      "upstreamId": null,
+      "upstreamName": null,
+      "maleMediaId": "ef-reto-lateral-banda:male",
+      "femaleMediaId": "ef-reto-lateral-banda:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Elevaciones laterales con banda o botellas",
+        "Elevaciones laterales con banda"
+      ],
+      "routines": [
+        "f2a",
+        "f3a",
+        "fc"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 3,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0017",
+      "name": "Dominadas asistidas en máquina",
+      "equipment": "Máquina de asistencia",
+      "difficulty": "Intermedio",
+      "upstreamId": "ef-ex-0017",
+      "upstreamName": "assisted pull-up",
+      "maleMediaId": "ef-ex-0017:male",
+      "femaleMediaId": "ef-ex-0017:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Jalón al pecho o dominadas asistidas"
+      ],
+      "routines": [
+        "f2b",
+        "f3b"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0027",
+      "name": "Remo con barra",
+      "equipment": "Barra",
+      "difficulty": "Intermedio",
+      "upstreamId": "ef-ex-0027",
+      "upstreamName": "barbell bent over row",
+      "maleMediaId": "ef-ex-0027:male",
+      "femaleMediaId": "ef-ex-0027:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Remo con barra"
+      ],
+      "routines": [
+        "f2a",
+        "f3a"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0043",
+      "name": "Sentadilla con barra",
+      "equipment": "Barra y rack",
+      "difficulty": "Intermedio",
+      "upstreamId": "ef-ex-0043",
+      "upstreamName": "barbell full squat",
+      "maleMediaId": "ef-ex-0043:male",
+      "femaleMediaId": "ef-ex-0043:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Sentadilla con barra o en Smith"
+      ],
+      "routines": [
+        "f2a",
+        "f3a"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0085",
+      "name": "Peso muerto rumano con barra",
+      "equipment": "Barra",
+      "difficulty": "Intermedio",
+      "upstreamId": "ef-ex-0085",
+      "upstreamName": "barbell romanian deadlift",
+      "maleMediaId": "ef-ex-0085:male",
+      "femaleMediaId": "ef-ex-0085:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Peso muerto rumano con barra"
+      ],
+      "routines": [
+        "f2b",
+        "f3b"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0129",
+      "name": "Fondos con rodillas flexionadas",
+      "equipment": "Silla o banco estable",
+      "difficulty": "Intermedio",
+      "upstreamId": "ef-ex-0129",
+      "upstreamName": "bench dip (knees bent)",
+      "maleMediaId": "ef-ex-0129:male",
+      "femaleMediaId": "ef-ex-0129:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Fondos en silla"
+      ],
+      "routines": [
+        "f2b",
+        "f3b"
+      ],
+      "firstWeek": 5,
+      "notes": [
+        "Revisar apoyo y rango de movimiento"
+      ],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0289",
+      "name": "Press de banca con mancuernas",
+      "equipment": "Mancuernas y banco plano",
+      "difficulty": "Intermedio",
+      "upstreamId": "ef-ex-0289",
+      "upstreamName": "dumbbell bench press",
+      "maleMediaId": "ef-ex-0289:male",
+      "femaleMediaId": "ef-ex-0289:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Press de banca con mancuernas"
+      ],
+      "routines": [
+        "f2a",
+        "f3a"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0314",
+      "name": "Press inclinado con mancuernas",
+      "equipment": "Mancuernas y banco inclinado",
+      "difficulty": "Intermedio",
+      "upstreamId": "ef-ex-0314",
+      "upstreamName": "dumbbell incline bench press",
+      "maleMediaId": "ef-ex-0314:male",
+      "femaleMediaId": "ef-ex-0314:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Press inclinado con mancuernas"
+      ],
+      "routines": [
+        "f2b",
+        "f3b"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0499",
+      "name": "Remo invertido",
+      "equipment": "Barra baja estable",
+      "difficulty": "Intermedio",
+      "upstreamId": "ef-ex-0499",
+      "upstreamName": "inverted row",
+      "maleMediaId": "ef-ex-0499:male",
+      "femaleMediaId": "ef-ex-0499:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Dominadas asistidas con banda o remo invertido"
+      ],
+      "routines": [
+        "f2b",
+        "f3b"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0586",
+      "name": "Curl femoral acostado",
+      "equipment": "Máquina femoral acostada",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-0586",
+      "upstreamName": "lever lying leg curl",
+      "maleMediaId": "ef-ex-0586:male",
+      "femaleMediaId": "ef-ex-0586:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Curl femoral en máquina"
+      ],
+      "routines": [
+        "f2a",
+        "f3a"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0599",
+      "name": "Curl femoral sentado",
+      "equipment": "Máquina femoral sentada",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-0599",
+      "upstreamName": "lever seated leg curl",
+      "maleMediaId": "ef-ex-0599:male",
+      "femaleMediaId": "ef-ex-0599:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Curl femoral en máquina"
+      ],
+      "routines": [
+        "f2a",
+        "f3a"
+      ],
+      "firstWeek": 5,
+      "notes": [
+        "La postura no está definida: mostrar las dos opciones"
+      ],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0662",
+      "name": "Flexiones completas",
+      "equipment": "Peso corporal",
+      "difficulty": "Intermedio",
+      "upstreamId": "ef-ex-0662",
+      "upstreamName": "push-up",
+      "maleMediaId": "ef-ex-0662:male",
+      "femaleMediaId": "ef-ex-0662:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Flexiones (completas o de rodillas)"
+      ],
+      "routines": [
+        "f2a",
+        "f3a"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0770",
+      "name": "Sentadilla en Smith",
+      "equipment": "Máquina Smith",
+      "difficulty": "Intermedio",
+      "upstreamId": "ef-ex-0770",
+      "upstreamName": "smith squat",
+      "maleMediaId": "ef-ex-0770:male",
+      "femaleMediaId": "ef-ex-0770:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Sentadilla con barra o en Smith"
+      ],
+      "routines": [
+        "f2a",
+        "f3a"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0970",
+      "name": "Dominadas asistidas con banda",
+      "equipment": "Barra de dominadas y banda",
+      "difficulty": "Intermedio",
+      "upstreamId": "ef-ex-0970",
+      "upstreamName": "band assisted pull-up",
+      "maleMediaId": "ef-ex-0970:male",
+      "femaleMediaId": "ef-ex-0970:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Dominadas asistidas con banda o remo invertido"
+      ],
+      "routines": [
+        "f2b",
+        "f3b"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-1460",
+      "name": "Zancadas caminando",
+      "equipment": "Peso corporal",
+      "difficulty": "Intermedio",
+      "upstreamId": "ef-ex-1460",
+      "upstreamName": "walking lunge",
+      "maleMediaId": "ef-ex-1460:male",
+      "femaleMediaId": "ef-ex-1460:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Zancadas caminando"
+      ],
+      "routines": [
+        "f2b",
+        "f3b"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-3211",
+      "name": "Flexiones de rodillas",
+      "equipment": "Suelo / colchoneta",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-3211",
+      "upstreamName": "kneeling push-up (male)",
+      "maleMediaId": "ef-ex-3211:male",
+      "femaleMediaId": "ef-ex-3211:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Flexiones (completas o de rodillas)"
+      ],
+      "routines": [
+        "f2a",
+        "f3a"
+      ],
+      "firstWeek": 5,
+      "notes": [
+        "El nombre upstream dice male; producir ambas presentaciones"
+      ],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-reto-biceps-mochila",
+      "name": "Curl de bíceps con mochila",
+      "equipment": "Mochila lastrada",
+      "difficulty": "Inicial",
+      "upstreamId": null,
+      "upstreamName": null,
+      "maleMediaId": "ef-reto-biceps-mochila:male",
+      "femaleMediaId": "ef-reto-biceps-mochila:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Curl de bíceps con banda o mochila"
+      ],
+      "routines": [
+        "f2a",
+        "f3a"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-reto-bulgara-corporal",
+      "name": "Sentadilla búlgara con pie posterior elevado",
+      "equipment": "Banco estable",
+      "difficulty": "Intermedio",
+      "upstreamId": null,
+      "upstreamName": null,
+      "maleMediaId": "ef-reto-bulgara-corporal:male",
+      "femaleMediaId": "ef-reto-bulgara-corporal:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Sentadilla búlgara"
+      ],
+      "routines": [
+        "f2a",
+        "f3a"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-reto-femoral-toalla",
+      "name": "Curl femoral deslizante con toalla",
+      "equipment": "Toalla y suelo deslizante",
+      "difficulty": "Intermedio",
+      "upstreamId": null,
+      "upstreamName": null,
+      "maleMediaId": "ef-reto-femoral-toalla:male",
+      "femaleMediaId": "ef-reto-femoral-toalla:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Curl femoral deslizante con toalla"
+      ],
+      "routines": [
+        "f2a",
+        "f3a"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-reto-flexion-tempo3",
+      "name": "Flexiones con descenso de 3 segundos",
+      "equipment": "Peso corporal",
+      "difficulty": "Intermedio",
+      "upstreamId": null,
+      "upstreamName": null,
+      "maleMediaId": "ef-reto-flexion-tempo3:male",
+      "femaleMediaId": "ef-reto-flexion-tempo3:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Flexiones lentas (3 segundos al bajar)"
+      ],
+      "routines": [
+        "f2b",
+        "f3b"
+      ],
+      "firstWeek": 5,
+      "notes": [
+        "Tempo específico: no sustituir con video normal"
+      ],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-reto-lateral-botellas",
+      "name": "Elevaciones laterales con botellas",
+      "equipment": "Botellas con carga simétrica",
+      "difficulty": "Inicial",
+      "upstreamId": null,
+      "upstreamName": null,
+      "maleMediaId": "ef-reto-lateral-botellas:male",
+      "femaleMediaId": "ef-reto-lateral-botellas:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Elevaciones laterales con banda o botellas"
+      ],
+      "routines": [
+        "f2a",
+        "f3a"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-reto-remo-mochila",
+      "name": "Remo unilateral con mochila",
+      "equipment": "Mochila lastrada",
+      "difficulty": "Inicial",
+      "upstreamId": null,
+      "upstreamName": null,
+      "maleMediaId": "ef-reto-remo-mochila:male",
+      "femaleMediaId": "ef-reto-remo-mochila:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Remo unilateral con mancuerna o mochila"
+      ],
+      "routines": [
+        "f2a",
+        "f3a"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-reto-rumano-unilateral",
+      "name": "Peso muerto rumano a una pierna sin carga",
+      "equipment": "Peso corporal",
+      "difficulty": "Intermedio",
+      "upstreamId": null,
+      "upstreamName": null,
+      "maleMediaId": "ef-reto-rumano-unilateral:male",
+      "femaleMediaId": "ef-reto-rumano-unilateral:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Peso muerto rumano a una pierna"
+      ],
+      "routines": [
+        "f2b",
+        "f3b"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-reto-zancada-atras",
+      "name": "Zancadas hacia atrás sin carga",
+      "equipment": "Peso corporal",
+      "difficulty": "Inicial",
+      "upstreamId": null,
+      "upstreamName": null,
+      "maleMediaId": "ef-reto-zancada-atras:male",
+      "femaleMediaId": "ef-reto-zancada-atras:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Zancadas hacia atrás"
+      ],
+      "routines": [
+        "f2b",
+        "f3b"
+      ],
+      "firstWeek": 5,
+      "notes": [],
+      "occurrenceCount": 2,
+      "priority": "P2",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0175",
+      "name": "Crunch de rodillas en polea",
+      "equipment": "Polea alta",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-0175",
+      "upstreamName": "cable kneeling crunch",
+      "maleMediaId": "ef-ex-0175:male",
+      "femaleMediaId": "ef-ex-0175:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Abdominal en polea o crunch"
+      ],
+      "routines": [
+        "fc"
+      ],
+      "firstWeek": 9,
+      "notes": [],
+      "occurrenceCount": 1,
+      "priority": "P3",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0274",
+      "name": "Crunch en suelo",
+      "equipment": "Suelo / colchoneta",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-0274",
+      "upstreamName": "crunch floor",
+      "maleMediaId": "ef-ex-0274:male",
+      "femaleMediaId": "ef-ex-0274:female",
+      "contexts": [
+        "gym"
+      ],
+      "labels": [
+        "Abdominal en polea o crunch"
+      ],
+      "routines": [
+        "fc"
+      ],
+      "firstWeek": 9,
+      "notes": [],
+      "occurrenceCount": 1,
+      "priority": "P3",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-0872",
+      "name": "Crunch inverso",
+      "equipment": "Suelo / colchoneta",
+      "difficulty": "Inicial",
+      "upstreamId": "ef-ex-0872",
+      "upstreamName": "reverse crunch",
+      "maleMediaId": "ef-ex-0872:male",
+      "femaleMediaId": "ef-ex-0872:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Crunch inverso"
+      ],
+      "routines": [
+        "fc"
+      ],
+      "firstWeek": 9,
+      "notes": [],
+      "occurrenceCount": 1,
+      "priority": "P3",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-ex-3645",
+      "name": "Puente de glúteos a una pierna",
+      "equipment": "Suelo / colchoneta",
+      "difficulty": "Intermedio",
+      "upstreamId": "ef-ex-3645",
+      "upstreamName": "single leg bridge with outstretched leg",
+      "maleMediaId": "ef-ex-3645:male",
+      "femaleMediaId": "ef-ex-3645:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Puente de glúteos a una pierna"
+      ],
+      "routines": [
+        "fc"
+      ],
+      "firstWeek": 9,
+      "notes": [],
+      "occurrenceCount": 1,
+      "priority": "P3",
+      "status": "pending-review"
+    },
+    {
+      "id": "ef-reto-triceps-banda",
+      "name": "Extensión de tríceps con banda",
+      "equipment": "Banda con anclaje estable",
+      "difficulty": "Inicial",
+      "upstreamId": null,
+      "upstreamName": null,
+      "maleMediaId": "ef-reto-triceps-banda:male",
+      "femaleMediaId": "ef-reto-triceps-banda:female",
+      "contexts": [
+        "home"
+      ],
+      "labels": [
+        "Igual, con banda"
+      ],
+      "routines": [
+        "fc"
+      ],
+      "firstWeek": 9,
+      "notes": [],
+      "occurrenceCount": 1,
+      "priority": "P3",
+      "status": "pending-review"
+    }
+  ]
+}

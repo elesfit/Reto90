@@ -1,0 +1,5 @@
+# Local build artifacts and generated environment-specific configuration
+/dist-staging/
+/.dist-staging-build-*/
+/.dist-staging-previous-*/
+/.worker-staging-build-*/
