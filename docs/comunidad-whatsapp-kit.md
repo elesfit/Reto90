@@ -159,9 +159,28 @@ Para el ranking y el Finisher cuenta el 80% de los entrenamientos y los 4 contro
 | Sáb 8/5 | Último día para pedir la garantía | Ver plantilla abajo (por privado, solo a quien corresponda). |
 | Lun 10/5 | Resultado provisorio | "Resultado provisorio del ranking: [link]. Si ves un error, podés reclamar hasta el sábado 15/5 por privado." |
 | Sáb 15/5 | Cierre de reclamos | "Hoy cierran los reclamos. El resultado final sale a más tardar el lunes 24/5." |
-| Lun 24/5 | Resultado final | "🏆 Resultado final: CHAMPION [nombre] · ELITE [nombres] · TOP 5 [nombres]. Gracias por estos 90 días." |
+| Lun 17/5 | Aviso del vivo | "El lunes 24/5 a las [hora] hacemos el vivo de cierre: anunciamos el ranking final y mostramos las placas. Agendalo." |
+| Dom 23/5 | Recordatorio del vivo | "Mañana a las [hora], vivo de cierre del Reto ELESFIT 90 en Instagram. No te lo pierdas." |
+| Lun 24/5 | Vivo de cierre y resultado final | Antes del vivo: "En 1 hora arrancamos el vivo de cierre: [link]". Después del vivo: "🏆 Resultado final: CHAMPION [nombre] · ELITE [nombres] · TOP 5 [nombres]. Certificados e insignias ya en la app. Placas y remeras: les escribo por privado para el envío. Gracias por estos 90 días." |
 
 Recordatorio del puntaje (para responder dudas): el ranking mide entrenamiento, disciplina, progresión deportiva, función y evolución, actividad, recuperación y evaluaciones. El peso, las fotos y el aspecto no suman puntos.
+
+**Vivo de cierre · lunes 24/5**
+
+Guion sugerido (30 a 40 minutos, en Instagram):
+1. Bienvenida y números del grupo: cuántos arrancaron, cuántos llegaron al Finisher, entrenamientos totales.
+2. Momentos del reto: S1, F1, F2 y el día 90.
+3. Ranking final de abajo hacia arriba: TOP 5, ELITE y, al final, CHAMPION, con cada placa en cámara.
+4. Reconocimientos especiales, si ya están aprobados.
+5. Gracias y lo que viene (próxima edición).
+
+Antes del vivo, avisá por privado a los premiados para que estén conectados, sin decirles el puesto. Los nombres solo se anuncian si la persona aceptó aparecer públicamente.
+
+**Envío de premios físicos (por privado, 24/5)**
+
+```
+¡Felicitaciones, [nombre]! Para mandarte tu [placa/remera] necesito, hasta el lunes 31/5: nombre completo, dirección, código postal y un teléfono. Te llega a más tardar el 23/6.
+```
 
 **Garantía (por privado, antes del 8/5)**
 
