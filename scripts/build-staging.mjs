@@ -3,7 +3,7 @@ import { cp, mkdtemp, readFile, rm, writeFile, lstat, realpath, rename } from "n
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { resolveStagingTestCalendar, patchStagingCalendar } from "./staging-calendar.mjs";
-import { sensitiveFilename } from "./check-secret-boundary.mjs";
+import { sensitiveFilename, inspectSource } from "./check-secret-boundary.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const defaultRoot = path.resolve(scriptDir, "..");
@@ -74,8 +74,15 @@ export async function buildStaging({ env = process.env, rootDir = defaultRoot, o
   // The EPS design lab is development-only. Keep it out of every generated
   // staging artifact, including builds invoked outside the Pages workflow.
   const designLab = path.join(root, "mapa", "design-lab");
-  const safeAsset = source => {
-    if (sensitiveFilename(path.relative(root,source))) throw Error("Credential file in frontend build input");
+  const safeAsset = async source => {
+    const relative=path.relative(root,source).split(path.sep).join("/");
+    if (sensitiveFilename(relative)) throw Error("Credential file in frontend build input");
+    const stat=await lstat(source);
+    if(stat.isSymbolicLink()||(!stat.isDirectory()&&!stat.isFile()))throw Error("Unsupported frontend build input");
+    if(stat.isFile()){
+      const data=await readFile(source);
+      if(!data.includes(0)&&inspectSource(relative,data.toString("utf8")).length)throw Error("Credential material in frontend build input");
+    }
     return true;
   };
   await cp(path.join(root, "mapa"), path.join(temp, "mapa"), {

@@ -1,6 +1,7 @@
 import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
-import {readFileSync} from "node:fs";
+import {readFileSync,lstatSync,readdirSync} from "node:fs";
+import path from "node:path";
 import {pathToFileURL} from "node:url";
 
 // Only the reviewed public Firebase web identifier, in its existing locations.
@@ -8,7 +9,7 @@ import {pathToFileURL} from "node:url";
 const publicFingerprint="e9ee16ac7075f4990ec7e04c0ef28ac81f9d20e9a982bafaa2a626948d22e377";
 const reviewed=new Set(["mapa/firebase-config.js","backend/lib/account-service.js","backend/lib/mercadopago-orders-service.js","backend/staging-worker.js","backend/tests/account-service.test.js","backend/tests/staging-build.test.js","scripts/build-staging.mjs"]);
 export function sensitiveFilename(path){
-  return /(?:^|\/)(?:\.env(?:\..*)?|\.dev\.vars(?:\..*)?|[^/]*\.(?:pem|p12|pfx|jks|keystore|key)|(?:service[-_]?account|credentials)[^/]*\.json)$/i.test(path);
+  return /(?:^|\/)(?:\.env(?:\..*)?|\.dev\.vars(?:\..*)?|\.wrangler(?:\/.*)?|[^/]*\.(?:pem|p12|pfx|jks|keystore|key)|[^/]*(?:service[-_]?account|firebase-adminsdk|credentials)[^/]*\.json)$/i.test(path);
 }
 export function inspectSource(path,source){
   const problems=[];
@@ -22,13 +23,21 @@ export function inspectSource(path,source){
   return [...new Set(problems)];
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  const files=execFileSync("git",["ls-files","-z"]).toString().split("\0").filter(Boolean);
+  const root=process.argv.includes("--native-web")?"native/www":null;
+  function collect(dir){
+    const stat=lstatSync(dir);
+    if(stat.isSymbolicLink()||!stat.isDirectory()&&!stat.isFile())throw Error("Unsupported native web input");
+    if(stat.isFile())return [dir];
+    if(sensitiveFilename(dir))throw Error("Credential directory in native web input");
+    return readdirSync(dir).flatMap(name=>collect(path.join(dir,name)));
+  }
+  const files=root?collect(root):execFileSync("git",["ls-files","-z"]).toString().split("\0").filter(Boolean);
   let count=0;
   for(const path of files){
     const data=readFileSync(path);
     const findings=inspectSource(path,data.includes(0)?"":data.toString("utf8"));
     for(const finding of findings){console.error(`${path}: ${finding}`);count++;}
   }
-  console.log(`Credential boundary: ${count} finding(s) across ${files.length} tracked files`);
+  console.log(`Credential boundary: ${count} finding(s) across ${files.length} ${root?"native web":"tracked"} files`);
   if(count)process.exitCode=1;
 }
