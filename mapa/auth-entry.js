@@ -5,7 +5,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { firebaseConfig, apiBase } from "./firebase-config.js";
 import { createAuthClient } from "./auth-client.js";
-import { validatePlatformAccess } from "./platform-access.js";
+import { validatePlatformAccess, secondEditionCardMarkup } from "./platform-access.js";
 import { mountPrelaunch, baselineKeys, mergeBaseline } from "./prelaunch.js";
 import { dashboardCardsMarkup, qaAdminLinkMarkup } from "./ui/platform-components.js";
 
@@ -99,6 +99,18 @@ function renderDashboard(){
   root.querySelector("#open-reto").onclick=()=>void openReto();
   root.querySelector("#open-recetario").onclick=()=>{screen="recetario";shell('<h1>Recetario ELESFIT.</h1><img class="product-cover" src="../assets/v/libro-recetas.webp" alt="Recetario ELESFIT"><p>80 recetas para comer rico y organizar tu semana. El producto digital y su entrega se mantienen en Hotmart.</p><p>En esta versión de la app no se realizan compras ni se entrega contenido adquirido.</p><div class="auth-links"><button id="platform-back">Volver a servicios</button></div>');root.querySelector("#platform-back").onclick=renderDashboard;};
   root.querySelector("#platform-refresh").onclick=()=>void refreshPlatform(true);
+  if(firebaseConfig.projectId==="elesfit-90-staging"&&apiBase==="https://api-staging.elesfit.com.ar"){
+    const second=secondEditionCardMarkup(platformAccess.secondEdition);
+    if(second){
+      root.querySelector(".platform-grid").insertAdjacentHTML("beforeend",second);
+      root.querySelector("#open-e02").onclick=()=>{
+        if(!platformAccess?.secondEdition||auth.currentUser?.uid!==platformUid)return;
+        screen="edition-e02";
+        shell('<h1>RETO ELESFIT 90 · E02</h1><p>7 de junio al 4 de septiembre de 2027.</p><p>Tu progreso de esta edición será independiente de tu historial anterior.</p><p>El mapa de E02 está en preparación.</p><button class="auth-primary" disabled>Mapa no disponible</button><div class="auth-links"><button id="platform-back">Volver a servicios</button></div>');
+        root.querySelector("#platform-back").onclick=renderDashboard;
+      };
+    }
+  }
   if(state==="pending"&&firebaseConfig.projectId==="elesfit-90-staging"&&apiBase==="https://api-staging.elesfit.com.ar"){
     const card=document.createElement("section");card.className="platform-card";card.innerHTML='<h2>Inscripción de prueba</h2><p>Solo para cuentas de prueba. No realices un pago con datos reales.</p><p id="sandbox-payment-status" role="status"></p><div class="auth-links"><button id="sandbox-order-create" type="button">Crear o recuperar orden de prueba</button><button id="sandbox-order-check" type="button">Verificar orden</button></div><a id="sandbox-order-link" hidden rel="noopener noreferrer">Abrir checkout de prueba</a>';root.querySelector(".platform-grid").after(card);
     const uid=platformUid,ticket=generation,status=card.querySelector("#sandbox-payment-status"),link=card.querySelector("#sandbox-order-link"),buttons=[...card.querySelectorAll("button")];
