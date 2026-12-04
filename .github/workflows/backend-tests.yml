@@ -27,12 +27,15 @@ on:
       - "mapa/data/**"
       - "mapa/package.json"
       - "mapa/tests/**"
+      - "mapa/assets/awards/monolito/**"
+      - "mapa/design-lab/**"
       - "firestore.rules"
       - "firebase.json"
       - ".github/workflows/backend-tests.yml"
   pull_request:
     branches:
       - main
+      - integration/reto90-launch-dec03
     paths:
       - "backend/**"
       - "scripts/**"
@@ -53,6 +56,8 @@ on:
       - "mapa/data/**"
       - "mapa/package.json"
       - "mapa/tests/**"
+      - "mapa/assets/awards/monolito/**"
+      - "mapa/design-lab/**"
       - "firestore.rules"
       - "firebase.json"
       - ".github/workflows/backend-tests.yml"
@@ -88,9 +93,9 @@ jobs:
       - name: Run backend unit tests
         working-directory: backend
         run: npm test
-      - name: Run browser authentication and local storage tests
+      - name: Run map tests including MONOLITO artwork
         working-directory: backend
-        run: node --test ../mapa/tests/*.test.js
+        run: node --test ../mapa/tests/*.test.js ../mapa/tests/*.test.mjs
       - name: Verify exact Reto90 production inventory
         run: node scripts/build-reto-inventory.mjs --check
       - name: Run Firestore Security Rules Emulator tests
@@ -107,5 +112,5 @@ jobs:
       - name: Run synthetic modular platform browser smoke test
         run: node scripts/test-platform-browser.mjs
       - name: Run provisional EPS and commercial capacity contracts
-        if: github.ref == 'refs/heads/integration/reto90-launch-dec03' || github.ref == 'refs/heads/integration/w0-stage-dec03'
+        if: github.base_ref == 'integration/reto90-launch-dec03' || github.ref == 'refs/heads/integration/reto90-launch-dec03' || github.ref == 'refs/heads/integration/w0-stage-dec03'
         run: node --test backend/tests/eps-*.test.mjs backend/tests/commercial-capacity.test.js mapa/design-lab/*.test.mjs
