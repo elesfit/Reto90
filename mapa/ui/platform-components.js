@@ -11,7 +11,7 @@ export function dashboardModules(state){
   const safeState=Object.hasOwn(RETO_STATES,state)?state:"blocked";
   return [
     {id:"reto90",buttonId:"open-reto",eyebrow:"RETO · 90 DÍAS",title:"Reto ELESFIT 90",detail:RETO_STATES[safeState],image:"../assets/v/trofeo.webp",enabled:CAN_OPEN.has(safeState)},
-    {id:"coaching",eyebrow:"ENTRENAMIENTO PERSONAL",title:"Asesorías Personalizadas",detail:"EN DESARROLLO",image:"../assets/v/app/coach.webp",enabled:false},
+    {id:"coaching",eyebrow:"ENTRENAMIENTO PERSONAL",title:"Asesorías Personalizadas",detail:"EN DESARROLLO",image:"../assets/v/app/leandro-coaching.webp",enabled:false},
     {id:"recipe",buttonId:"open-recetario",eyebrow:"80 RECETAS",title:"Recetario ELESFIT",detail:"Conocé el producto",image:"../assets/v/app/food.webp",enabled:true},
     {id:"store",eyebrow:"PRODUCTOS ELESFIT",title:"Tienda ELESFIT",detail:"EN DESARROLLO",image:"../assets/v/app/store.webp",enabled:false},
   ].map(Object.freeze);
