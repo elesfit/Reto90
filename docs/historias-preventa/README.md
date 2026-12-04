@@ -5,7 +5,7 @@ Fechas y precios tomados de la landing en `main` (CONFIG: apertura 5/1, general 
 
 | Archivo | Cuándo | Mensaje |
 |---|---|---|
-| 1-se-viene | hasta el 4/1 | 90 días, arranca el lunes 1/2, comentá «RETO» |
+| 1-se-viene | hasta el 4/1 | 90 días, arranca el lunes 1/2, respondé «RETO» |
 | 2-que-es | se repite | 3 entrenamientos por semana, app, controles 1·30·60·90, ranking, 100 cupos |
 | 3-precio-fundador | desde ya | $30.000 del 5 al 18/1 (30 cupos, solo lista de espera) frente a $39.000 |
 | 4-abre-hoy | 5/1 | link de pago por privado a la lista de espera |
@@ -15,3 +15,5 @@ Fechas y precios tomados de la landing en `main` (CONFIG: apertura 5/1, general 
 
 `fuente.html` es el diseño editable (Oswald/Teko/Poppins, rojo #ef3946). Las imágenes de fondo salen de `assets/v/app` y la de montañas de `assets/v/app/route-mountains.webp` (rama `claude/app-visual-dec04`).
 Si cambian las fechas de venta, hay que corregir las historias 3, 4, 6 y 7.
+
+Textos, stickers y respuestas por privado para cada historia: [textos.md](textos.md).
