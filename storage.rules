@@ -1,0 +1,9 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // The current app has no direct Firebase Storage client workflows.
+    match /{object=**} {
+      allow read, write: if false;
+    }
+  }
+}
