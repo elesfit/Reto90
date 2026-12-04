@@ -70,3 +70,6 @@ main.wrap:has(#v-inicio.on){padding-top:0}
 #access-root .auth-card.platform-card:before{background:linear-gradient(180deg,transparent 35%,var(--ef-panel-raised,#151515) 100%),url(../../assets/v/app/challenge.webp) center 40%/cover}
 #access-root .platform-countdown{padding:14px 10px;border:1px solid rgba(239,57,70,.45);border-radius:14px;background:linear-gradient(120deg,rgba(239,57,70,.14),rgba(255,255,255,.02));text-align:center;letter-spacing:.04em}
 @media(max-width:370px){#access-root .auth-card{padding-top:140px}#access-root .auth-card:before{height:160px}}
+.welcome .wrap>h1{transform-origin:0 100%}.welcome .wrap>h1:before{transform-origin:0 100%;margin-left:-16px;margin-right:-16px}
+#access-root .auth-card:has(.product-cover){padding-top:28px}#access-root .auth-card:has(.product-cover):before{display:none}
+#access-root .product-cover{border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
