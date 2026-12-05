@@ -8,6 +8,7 @@ import { registerParticipant, getPlatformAccess } from "../lib/account-service.j
 import { approveAdminEnrollmentWithCapacity, listAdminEnrollments, MANUAL_CAPACITY_PATH } from "../lib/admin-service.js";
 import { firestoreFields } from "../lib/firestore-rest.js";
 import { COMMERCIAL_TERMS } from "../lib/commercial-capacity.js";
+import { ensureManualCapacityCounter } from "../lib/manual-capacity-init.js";
 
 const env = { ELESFIT_ENVIRONMENT: "staging", FIREBASE_PROJECT_ID: "demo-elesfit-90", FIREBASE_WEB_API_KEY: "synthetic-key", ADMIN_UID_ALLOWLIST: "admin-uid" };
 
@@ -134,4 +135,32 @@ test("E01 plan B: approval fails closed without a seeded counter and never doubl
   await assert.rejects(h.approve(uid, "founder"), /not pending/);
   assert.equal(h.counter().founderSold, 1);
   await assert.rejects(approveAdminEnrollmentWithCapacity(env, "admin-token", `ELESFIT_90_${uid}`, "ene27", "vip", { dependencies: h.deps }), /capacity tier/);
+});
+
+test("counter initialization is repeatable and never overwrites stored counts", async () => {
+  const db = memoryFirestore(), deps = { ...db, firestoreFields };
+  assert.deepEqual(await ensureManualCapacityCounter(env, { dependencies: deps }), { created: true, path: MANUAL_CAPACITY_PATH, counts: { founderHeld: 0, founderSold: 0, normalHeld: 0, normalSold: 0 } });
+  const first = db.docs.get(MANUAL_CAPACITY_PATH).updateTime;
+  assert.equal((await ensureManualCapacityCounter(env, { dependencies: deps })).created, false);
+  assert.equal(db.docs.get(MANUAL_CAPACITY_PATH).updateTime, first);
+
+  db.seed(MANUAL_CAPACITY_PATH, { founderHeld: 0, founderSold: 29, normalHeld: 0, normalSold: 4 });
+  const stored = db.docs.get(MANUAL_CAPACITY_PATH).updateTime, commits = db.commits;
+  assert.deepEqual((await ensureManualCapacityCounter(env, { dependencies: deps })).counts, { founderHeld: 0, founderSold: 29, normalHeld: 0, normalSold: 4 });
+  assert.equal(db.docs.get(MANUAL_CAPACITY_PATH).updateTime, stored);
+  assert.equal(db.commits, commits);
+
+  db.seed(MANUAL_CAPACITY_PATH, { founderHeld: 0, founderSold: 31, normalHeld: 0, normalSold: 0 });
+  await assert.rejects(ensureManualCapacityCounter(env, { dependencies: deps }), /exceeds/);
+  assert.equal(db.commits, commits);
+});
+
+test("counter initialization refuses production and reports a concurrent winner untouched", async () => {
+  const db = memoryFirestore(), deps = { ...db, firestoreFields };
+  for (const bad of [{ ...env, ELESFIT_ENVIRONMENT: "production", FIREBASE_PROJECT_ID: "elesfit-90" }, { ...env, FIREBASE_PROJECT_ID: "elesfit-90" }, { ...env, FIREBASE_PROJECT_ID: "otro-proyecto" }]) {
+    await assert.rejects(ensureManualCapacityCounter(bad, { dependencies: deps }), /staging or demo/);
+  }
+  assert.equal(db.commits, 0);
+  const racing = { ...deps, commitPrivateWrites: async () => { db.seed(MANUAL_CAPACITY_PATH, { founderHeld: 1, founderSold: 2, normalHeld: 0, normalSold: 0 }); return { committed: false }; } };
+  assert.deepEqual(await ensureManualCapacityCounter(env, { dependencies: racing }), { created: false, path: MANUAL_CAPACITY_PATH, counts: { founderHeld: 1, founderSold: 2, normalHeld: 0, normalSold: 0 } });
 });

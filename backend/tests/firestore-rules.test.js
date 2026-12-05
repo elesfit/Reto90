@@ -326,3 +326,18 @@ test("isolated staging calendar verifies actual active and prelaunch cohort acce
     await assertFails(setDoc(doc(db("first"),`editions/${EDITION}/participants/first/progress/week-01`),{payload:"{}"}));
   }finally{await staging.cleanup();}
 });
+
+test("E01 manual seat counter is server-only: no client, admin claim included, can read or write it", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "commercialCapacity/ELESFIT_90"), { founderHeld: 0, founderSold: 29, normalHeld: 0, normalSold: 0 });
+  });
+  const clients = [
+    testEnv.unauthenticatedContext().firestore(),
+    participantDb("user-1"),
+    testEnv.authenticatedContext("admin-uid", { email: "admin@example.test", email_verified: true, admin: true }).firestore(),
+  ];
+  for (const db of clients) {
+    await assertFails(getDoc(doc(db, "commercialCapacity/ELESFIT_90")));
+    await assertFails(setDoc(doc(db, "commercialCapacity/ELESFIT_90"), { founderHeld: 0, founderSold: 0, normalHeld: 0, normalSold: 0 }));
+  }
+});

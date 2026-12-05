@@ -43,9 +43,9 @@ test("admin decisions send only enrollment ID and selected cohort or reason", as
     firebaseAuth: { currentUser: { getIdToken: async () => "firebase-id-token" } },
     fetchImpl: async (url, init) => { calls.push({ url, init }); return ok({ ok: true }); },
   });
-  await client.approve("ELESFIT_90_uid-1", "ene27");
+  await client.approve("ELESFIT_90_uid-1", "ene27", "normal");
   await client.reject("ELESFIT_90_uid-2", "Pago no acreditado");
-  assert.deepEqual(JSON.parse(calls[0].init.body), { enrollmentId: "ELESFIT_90_uid-1", groupId: "ene27" });
+  assert.deepEqual(JSON.parse(calls[0].init.body), { enrollmentId: "ELESFIT_90_uid-1", groupId: "ene27", tier: "normal" });
   assert.deepEqual(JSON.parse(calls[1].init.body), { enrollmentId: "ELESFIT_90_uid-2", reason: "Pago no acreditado" });
   assert.equal(calls[0].init.headers.Authorization, "Bearer firebase-id-token");
 });
@@ -111,4 +111,15 @@ test("manual approval sends the verified price tier and explains a full tier", a
   await client.approve("ELESFIT_90_uid-1", "ene27", "founder");
   assert.deepEqual(JSON.parse(calls[0].init.body), { enrollmentId: "ELESFIT_90_uid-1", groupId: "ene27", tier: "founder" });
   await assert.rejects(client.approve("ELESFIT_90_uid-2", "ene27", "founder"), (error) => error.reason === "capacity-full" && /cupos/.test(error.message));
+});
+
+test("manual approval without a price tier never reaches the API", async () => {
+  let calls = 0;
+  const client = createAdminClient({
+    firebaseAuth: { currentUser: { getIdToken: async () => "firebase-id-token" } },
+    fetchImpl: async () => { calls++; return ok({ ok: true }); },
+  });
+  await assert.rejects(client.approve("ELESFIT_90_uid-1", "ene27"), /precio/);
+  await assert.rejects(client.approve("ELESFIT_90_uid-1", "ene27", ""), /precio/);
+  assert.equal(calls, 0);
 });

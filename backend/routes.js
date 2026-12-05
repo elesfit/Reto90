@@ -1,7 +1,7 @@
 import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess } from "./lib/account-service.js";
 import { setRankingConsent, getRankingConsent } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
-import { listAdminEnrollments, approveAdminEnrollment, approveAdminEnrollmentWithCapacity, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "./lib/admin-service.js";
+import { listAdminEnrollments, approveAdminEnrollmentWithCapacity, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "./lib/admin-service.js";
 import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOrigin } from "./lib/http-boundary.js";
 import { getInitialControl, saveInitialControl } from "./lib/initial-control-service.js";
 import { participantPhoto, initialPhotosEnabled } from "./lib/initial-photo-service.js";
@@ -291,11 +291,11 @@ export async function handleApiRequest(request, env) {
       catch { return rateLimitUnavailable(origin); }
       if (!allowed) return rateLimited(origin);
       if (!validString(body.enrollmentId, 1, 180)) return genericFailure(origin, 400);
-      if (path.endsWith("/approve") && body.tier !== undefined && !["founder", "normal"].includes(body.tier)) return genericFailure(origin, 400);
+      // E01 plan B: every administrator approval must name the verified price
+      // tier and consume one seat; there is no tierless approval route.
+      if (path.endsWith("/approve") && !["founder", "normal"].includes(body.tier)) return genericFailure(origin, 400);
       const result = path.endsWith("/approve")
-        ? (body.tier !== undefined
-          ? await approveAdminEnrollmentWithCapacity(env, token, body.enrollmentId, body.groupId, body.tier)
-          : await approveAdminEnrollment(env, token, body.enrollmentId, body.groupId))
+        ? await approveAdminEnrollmentWithCapacity(env, token, body.enrollmentId, body.groupId, body.tier)
         : await rejectAdminEnrollment(env, token, body.enrollmentId, body.reason);
       return result.ok ? response(result, 200, origin) : response({ ok: false, ...(result.reason === "capacity-full" ? { reason: "capacity-full" } : {}) }, result.status, origin);
     }

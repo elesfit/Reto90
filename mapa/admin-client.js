@@ -50,7 +50,8 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, 
       return request(`/admin/enrollments?${query}`);
     },
     approve(enrollmentId, groupId, tier) {
-      return request("/admin/enrollments/approve", "POST", { enrollmentId, groupId, ...(tier === undefined ? {} : { tier }) });
+      if (!["founder", "normal"].includes(tier)) return Promise.reject(new Error("Elegí el precio pagado antes de aprobar."));
+      return request("/admin/enrollments/approve", "POST", { enrollmentId, groupId, tier });
     },
     reject(enrollmentId, reason) {
       return request("/admin/enrollments/reject", "POST", { enrollmentId, reason });

@@ -139,6 +139,8 @@ async function decideEnrollment(env, idToken, enrollmentId, decision, value, { d
   ]);
   return result.committed ? { ok: true, status: plan.to, ...(plan.groupId ? { groupId: plan.groupId } : {}), ...(capacityWrite ? { capacityTier } : {}) } : { ok: false, status: 409 };
 }
+// Internal policy primitive without capacity accounting. Not routed: the admin
+// API only exposes approveAdminEnrollmentWithCapacity (see routes.js).
 export function approveAdminEnrollment(env, idToken, enrollmentId, groupId, options) {
   return decideEnrollment(env, idToken, enrollmentId, "approve", groupId, options);
 }
