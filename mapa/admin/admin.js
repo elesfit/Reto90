@@ -92,6 +92,7 @@ function renderItem(item) {
       await admin.approve(item.enrollmentId, group.value, tier.value);
       card.remove();
       status("Inscripción aprobada, cupo descontado y cohorte asignada. Auditoría registrada.", "success");
+      void loadCapacity();
       if (!$("#items").children.length) $("#items").append(make("div", "empty", "No quedan solicitudes en esta página."));
     } catch (error) { status(error.message, "error"); approve.disabled = reject.disabled = false; }
   });
@@ -145,12 +146,24 @@ async function loadAudit(reset = true) {
     auditLoading = false; $("#audit-refresh").disabled = $("#audit-more").disabled = false;
   }
 }
+// Seat counts come only from the server counter; the panel never computes them.
+async function loadCapacity() {
+  const node = $("#capacity");
+  try {
+    const c = await admin.getCapacity();
+    if (!c.initialized) { node.className = "status error"; node.textContent = "Cupos: contador sin inicializar. No envíes links de pago hasta que esté creado."; return; }
+    const line = (label, t) => `${label}: ${t.sold} aprobados${t.held ? `, ${t.held} reservados` : ""} de ${t.limit} · quedan ${t.remaining}`;
+    node.className = "status" + (c.founder.remaining === 0 ? " error" : "");
+    node.textContent = `${line("Fundador", c.founder)} | ${line("General", c.normal)}`;
+  } catch { node.className = "status error"; node.textContent = "No se pudo consultar el cupo. No envíes links de pago hasta verlo."; }
+}
 async function load(reset = true) {
   if (loading) return;
   loading = true;
   $("#refresh").disabled = $("#more").disabled = true;
   if (reset) { $("#items").replaceChildren(); nextPageToken = ""; }
   status("Consultando solicitudes…");
+  void loadCapacity();
   try {
     const result = await admin.listPending({ pageToken: reset ? "" : nextPageToken });
     for (const item of result.items) $("#items").append(renderItem(item));
@@ -319,7 +332,7 @@ $("#initial-photo-view").onclick=async()=>{
   catch(error){if(ticket===privateControlGeneration)node.textContent=error.message;}finally{button.disabled=false;}
 };
 $("#initial-username").addEventListener("input",()=>{++privateControlGeneration;clearPrivatePhoto();$("#initial-control-result").textContent="";});
-$("#logout").addEventListener("click", async () => { clearPrivateControl();clearRankingReviewForm();$("#payment-readiness-result").textContent="";$("#payment-readiness").hidden=true;await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
+$("#logout").addEventListener("click", async () => { $("#capacity").textContent = ""; clearPrivateControl();clearRankingReviewForm();$("#payment-readiness-result").textContent="";$("#payment-readiness").hidden=true;await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
 try {
   await setPersistence(auth, browserLocalPersistence);
   let observedUid=auth.currentUser?.uid||null;

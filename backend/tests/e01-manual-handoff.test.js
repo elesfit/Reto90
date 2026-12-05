@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { registerParticipant, getPlatformAccess } from "../lib/account-service.js";
-import { approveAdminEnrollmentWithCapacity, listAdminEnrollments, MANUAL_CAPACITY_PATH } from "../lib/admin-service.js";
+import { approveAdminEnrollmentWithCapacity, listAdminEnrollments, getAdminCapacity, MANUAL_CAPACITY_PATH } from "../lib/admin-service.js";
 import { firestoreFields } from "../lib/firestore-rest.js";
 import { COMMERCIAL_TERMS } from "../lib/commercial-capacity.js";
 import { ensureManualCapacityCounter } from "../lib/manual-capacity-init.js";
@@ -163,4 +163,29 @@ test("counter initialization refuses production and reports a concurrent winner 
   assert.equal(db.commits, 0);
   const racing = { ...deps, commitPrivateWrites: async () => { db.seed(MANUAL_CAPACITY_PATH, { founderHeld: 1, founderSold: 2, normalHeld: 0, normalSold: 0 }); return { committed: false }; } };
   assert.deepEqual(await ensureManualCapacityCounter(env, { dependencies: racing }), { created: false, path: MANUAL_CAPACITY_PATH, counts: { founderHeld: 1, founderSold: 2, normalHeld: 0, normalSold: 0 } });
+});
+
+test("E01 plan B: a person with a sandbox checkout attempt cannot also be approved manually", async () => {
+  const h = harness();
+  const uid = await h.register(1);
+  h.db.seed(`sandboxPaymentAttempts/${uid}`, { reference: "00000000-0000-4000-8000-000000000001" });
+  const commits = h.db.commits;
+  assert.deepEqual(await h.approve(uid, "founder"), { ok: false, status: 409, reason: "payment-order-exists" });
+  assert.equal(h.db.commits, commits);
+  assert.deepEqual(h.counter(), { founderHeld: 0, founderSold: 0, normalHeld: 0, normalSold: 0 });
+  assert.equal((await h.access(uid)).modules.reto90.state, "pending");
+});
+
+test("E01 plan B: operators read seat counts before sending a link; participants cannot", async () => {
+  const h = harness();
+  const read = (token) => getAdminCapacity(env, token, { dependencies: h.deps });
+  const uid = await h.register(1);
+  assert.deepEqual(await read(`token-${uid}`), { ok: false, status: 403 });
+  assert.deepEqual(await read("admin-token"), { ok: true, initialized: true, founder: { limit: 30, held: 0, sold: 0, remaining: 30 }, normal: { limit: 70, held: 0, sold: 0, remaining: 70 } });
+  await h.approve(uid, "founder");
+  assert.equal((await read("admin-token")).founder.remaining, 29);
+  h.db.docs.delete(MANUAL_CAPACITY_PATH);
+  assert.deepEqual(await read("admin-token"), { ok: true, initialized: false });
+  h.db.seed(MANUAL_CAPACITY_PATH, { founderHeld: 0, founderSold: 31, normalHeld: 0, normalSold: 0 });
+  await assert.rejects(read("admin-token"), /Invalid capacity counter/);
 });

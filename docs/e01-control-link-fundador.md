@@ -12,6 +12,9 @@ Se aplica mientras el cobro sea por **link de pago + aprobación manual** (plan 
 - **No aprueba más de 30 fundadores.** Cada aprobación del panel exige elegir el precio pagado. En el mismo commit descuenta un cupo de `commercialCapacity/ELESFIT_90`.
 - **Si el cupo fundador está lleno, la aprobación se rechaza** ("No quedan cupos en ese precio") y la persona sigue pendiente. Se la puede aprobar como General.
 - **No hay aprobación sin precio.** Ni el panel ni la API la aceptan.
+- **No hay doble conteo con Mercado Pago de prueba.** Si la persona ya inició una orden de prueba (que reserva su lugar en otro contador), la aprobación manual se rechaza con un aviso.
+- **El panel muestra el cupo** arriba de la lista de solicitudes, leído del contador del servidor. Por ejemplo: "Fundador: 29 aprobados de 30 · quedan 1". Si el contador no existe o no se puede leer, muestra que no hay que enviar links.
+- **La cobranza automática de Mercado Pago está desactivada.** El build de staging fija `MP_SANDBOX_ENABLED=false`, y en producción el código no la habilita. El plan manual no depende de ella.
 
 ## Qué NO garantiza (lo controla este procedimiento)
 
@@ -37,7 +40,7 @@ Se aplica mientras el cobro sea por **link de pago + aprobación manual** (plan 
 
    `fundadores aprobados + pagos fundador sin aprobar + links enviados sin vencer ≤ 30`
 
-   El número de aprobados lo da el contador. El inicializador lo muestra sin cambiarlo: `node scripts/init-staging-manual-capacity.mjs` en staging. Si la cuenta da 30, no se envían más links hasta que alguno venza.
+   El número de aprobados está en la línea **Cupos** del panel admin. Hay que mirarla justo antes de cada envío y no usar un número anotado de memoria. Si el panel dice "quedan 0" o no puede leer el cupo, no se envían links. Si la cuenta da 30, no se envían más links hasta que alguno venza.
 5. **Vencimiento a las 48 h.** Si no pagó en 48 h, marcalo `vencido` y ese lugar pasa al siguiente de la lista. Si el link era personal, desactivalo, si Mercado Pago te lo permite en tu cuenta. Antes de prometer el vencimiento en el mensaje, confirmá en tu panel de Mercado Pago cómo vencen o se desactivan los links.
 6. **Al recibir un pago:**
    1. Verificá en Mercado Pago que esté acreditado y que el monto sea $30.000.

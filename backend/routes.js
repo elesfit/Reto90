@@ -1,7 +1,7 @@
 import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess } from "./lib/account-service.js";
 import { setRankingConsent, getRankingConsent } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
-import { listAdminEnrollments, approveAdminEnrollmentWithCapacity, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "./lib/admin-service.js";
+import { listAdminEnrollments, approveAdminEnrollmentWithCapacity, getAdminCapacity, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "./lib/admin-service.js";
 import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOrigin } from "./lib/http-boundary.js";
 import { getInitialControl, saveInitialControl } from "./lib/initial-control-service.js";
 import { participantPhoto, initialPhotosEnabled } from "./lib/initial-photo-service.js";
@@ -185,6 +185,19 @@ export async function handleApiRequest(request, env) {
     } catch { return genericFailure(origin, 503); }
   }
 
+  if (request.method === "GET" && path === "/admin/capacity") {
+    let allowed;
+    try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-read", request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    const token = readBearerToken(request);
+    if (!token) return response({ ok: false }, 401, origin);
+    try {
+      const result = await getAdminCapacity(env, token);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    } catch { return genericFailure(origin, 503); }
+  }
+
   if (request.method === "GET" && path === "/admin/audit") {
     let allowed;
     try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-audit", request); }
@@ -297,7 +310,7 @@ export async function handleApiRequest(request, env) {
       const result = path.endsWith("/approve")
         ? await approveAdminEnrollmentWithCapacity(env, token, body.enrollmentId, body.groupId, body.tier)
         : await rejectAdminEnrollment(env, token, body.enrollmentId, body.reason);
-      return result.ok ? response(result, 200, origin) : response({ ok: false, ...(result.reason === "capacity-full" ? { reason: "capacity-full" } : {}) }, result.status, origin);
+      return result.ok ? response(result, 200, origin) : response({ ok: false, ...(["capacity-full", "payment-order-exists"].includes(result.reason) ? { reason: result.reason } : {}) }, result.status, origin);
     }
 
     if (path === "/admin/ranking/review") {

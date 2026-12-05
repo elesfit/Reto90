@@ -6,8 +6,10 @@ async function parse(response) {
       ? "Esta cuenta no tiene permisos administrativos."
       : data?.reason === "capacity-full"
         ? "No quedan cupos en ese precio. No se aprobó la inscripción."
+        : data?.reason === "payment-order-exists"
+        ? "Esta persona tiene una orden de pago de prueba con cupo reservado. Resolvela por ese camino; no se aprobó."
         : "No se pudo completar la operación. Intentá nuevamente.");
-    if (data?.reason === "capacity-full") error.reason = "capacity-full";
+    if (["capacity-full", "payment-order-exists"].includes(data?.reason)) error.reason = data.reason;
     error.status = response.status;
     throw error;
   }
@@ -43,6 +45,9 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, 
     getSandboxPaymentReadiness() {
       if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
       return request("/admin/payments/sandbox/readiness");
+    },
+    getCapacity() {
+      return request("/admin/capacity");
     },
     listPending({ pageToken = "" } = {}) {
       const query = new URLSearchParams({ pageSize: "50" });

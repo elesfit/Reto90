@@ -123,3 +123,15 @@ test("manual approval without a price tier never reaches the API", async () => {
   await assert.rejects(client.approve("ELESFIT_90_uid-1", "ene27", ""), /precio/);
   assert.equal(calls, 0);
 });
+
+test("operators read seat counts with bearer auth and see why a duplicate approval was refused", async () => {
+  const calls = [];
+  const client = createAdminClient({
+    firebaseAuth: { currentUser: { getIdToken: async () => "firebase-id-token" } },
+    fetchImpl: async (url, init) => { calls.push({ url, init }); return calls.length === 1 ? ok({ ok: true, initialized: false }) : ok({ ok: false, reason: "payment-order-exists" }, 409); },
+  });
+  assert.deepEqual(await client.getCapacity(), { ok: true, initialized: false });
+  assert.equal(calls[0].url, "https://api.elesfit.com.ar/admin/capacity");
+  assert.equal(calls[0].init.headers.Authorization, "Bearer firebase-id-token");
+  await assert.rejects(client.approve("ELESFIT_90_uid-1", "ene27", "founder"), (error) => error.reason === "payment-order-exists" && /orden de pago de prueba/.test(error.message));
+});

@@ -6,7 +6,7 @@ import { initialControlPath, publicBaseline, initialControlEnabled } from "./ini
 import { initialPhotosEnabled, photoKeyFor, POSES } from "./initial-photo-service.js";
 import { validateSandboxSeller } from "./mercadopago-orders.js";
 import {challengeAccess} from "./platform-policy.js";
-import { planCapacity } from "./commercial-capacity.js";
+import { planCapacity, capacitySummary } from "./commercial-capacity.js";
 import {
   ALLOWED_GROUP_IDS, isAllowlistedAdministratorUid, isAuthorizedAdministrator,
   planEnrollmentApproval, planEnrollmentRejection, planAccountStatusChange,
@@ -112,6 +112,10 @@ async function decideEnrollment(env, idToken, enrollmentId, decision, value, { d
   if (capacityTier !== undefined) {
     if (decision !== "approve" || !CAPACITY_TIERS.includes(capacityTier)) throw new Error("Invalid capacity tier");
     if (enrollment.capacityTier !== undefined) return { ok: false, status: 409 };
+    // A sandbox checkout attempt already holds (or sold) a seat in its own
+    // counter; approving manually too would count the same person twice.
+    const attempt = await deps.getPrivateDocument(env, `sandboxPaymentAttempts/${target.uid}`);
+    if (attempt) return { ok: false, status: 409, reason: "payment-order-exists" };
     const counter = await deps.getPrivateDocument(env, MANUAL_CAPACITY_PATH);
     if (!counter || typeof counter.updateTime !== "string") return { ok: false, status: 503 };
     const reserved = planCapacity(fieldsOf(counter), capacityTier, "reserve");
@@ -143,6 +147,13 @@ async function decideEnrollment(env, idToken, enrollmentId, decision, value, { d
 // API only exposes approveAdminEnrollmentWithCapacity (see routes.js).
 export function approveAdminEnrollment(env, idToken, enrollmentId, groupId, options) {
   return decideEnrollment(env, idToken, enrollmentId, "approve", groupId, options);
+}
+/** Read-only seat counts for the operator before sending a manual payment link. */
+export async function getAdminCapacity(env, idToken, { dependencies = defaults } = {}) {
+  if (!await requireAdmin(env, idToken, dependencies)) return { ok: false, status: 403 };
+  const counter = await dependencies.getPrivateDocument(env, MANUAL_CAPACITY_PATH);
+  if (!counter) return { ok: true, initialized: false };
+  return { ok: true, initialized: true, ...capacitySummary(fieldsOf(counter)) };
 }
 /** Plan B: approve a manually verified payment and consume one founder/normal seat atomically. */
 export async function approveAdminEnrollmentWithCapacity(env, idToken, enrollmentId, groupId, capacityTier, options = {}) {

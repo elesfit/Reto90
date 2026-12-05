@@ -165,12 +165,15 @@ try {
   if (shotsDir) await mkdir(shotsDir, { recursive: true });
   browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ["--no-sandbox"] });
   const vp = { viewport: { width: 390, height: 844 }, serviceWorkers: "block" };
-  const [ctxA, ctxB, ctxAdmin] = await Promise.all([browser.newContext(vp), browser.newContext(vp), browser.newContext({ viewport: { width: 1100, height: 900 }, serviceWorkers: "block" })]);
-  await Promise.all([wire(ctxA), wire(ctxB), wire(ctxAdmin)]);
+  const [ctxA, ctxB, ctxC, ctxAdmin] = await Promise.all([browser.newContext(vp), browser.newContext(vp), browser.newContext(vp), browser.newContext({ viewport: { width: 1100, height: 900 }, serviceWorkers: "block" })]);
+  await Promise.all([wire(ctxA), wire(ctxB), wire(ctxC), wire(ctxAdmin)]);
 
   // 1. Registration -> pending
   const A = await registerAndLogin(ctxA, "prueba.fundador", "fundador@example.invalid");
   const B = await registerAndLogin(ctxB, "prueba.sincupo", "sincupo@example.invalid");
+  // A third person already started a sandbox checkout (seat held elsewhere).
+  const C = await registerAndLogin(ctxC, "prueba.conorden", "conorden@example.invalid");
+  putDoc(`sandboxPaymentAttempts/${byEmail.get("conorden@example.invalid")}`, fieldsOf({ reference: "00000000-0000-4000-8000-000000000001" }));
   for (const p of [A.page, B.page]) assert.deepEqual(await retoCard(p), { text: (await retoCard(p)).text, enabled: false });
   assert.match((await retoCard(A.page)).text, /Inscripción pendiente de aprobación/);
   await shot(A.page, "1-participante-pendiente.png");
@@ -182,7 +185,8 @@ try {
   await admin.fill("#username", "admin.ficticio"); await admin.fill("#password", "Admin-ficticio-123");
   await admin.click("#login-button");
   await admin.locator("#items article.item").first().waitFor();
-  assert.equal(await admin.locator("#items article.item").count(), 2);
+  assert.equal(await admin.locator("#items article.item").count(), 3);
+  await admin.getByText("Fundador: 29 aprobados de 30 · quedan 1").waitFor();
   const card = (name) => admin.locator("#items article.item", { has: admin.getByRole("heading", { name }) });
   const tierOf = (name) => card(name).locator("label", { hasText: "Precio pagado" }).locator("select");
   await shot(admin, "2-panel-pendientes.png");
@@ -202,6 +206,7 @@ try {
   await card("prueba.fundador").getByRole("button", { name: "Aprobar solicitud" }).click();
   await admin.getByText("Inscripción aprobada, cupo descontado").waitFor();
   assert.deepEqual(counter(), { founderHeld: 0, founderSold: 30, normalHeld: 0, normalSold: 0 });
+  await admin.getByText("Fundador: 30 aprobados de 30 · quedan 0").waitFor();
 
   // 4. Founder tier full: refused, nothing written, still pending
   const revBefore = docs.get(MANUAL_CAPACITY_PATH).updateTime;
@@ -213,10 +218,18 @@ try {
   await shot(admin, "3-panel-cupo-agotado.png");
   assert.match((await refresh(B.page)).text, /pendiente de aprobación/);
 
+  // 4b. Duplicate guard: the person with a sandbox checkout attempt is refused
+  await tierOf("prueba.conorden").selectOption("normal");
+  await card("prueba.conorden").getByRole("button", { name: "Aprobar solicitud" }).click();
+  await admin.getByText("Esta persona tiene una orden de pago de prueba con cupo reservado").waitFor();
+  assert.equal(docs.get(`enrollments/ELESFIT_90_${byEmail.get("conorden@example.invalid")}`).fields.status.stringValue, "pending");
+  assert.deepEqual(counter(), { founderHeld: 0, founderSold: 30, normalHeld: 0, normalSold: 0 });
+
   // 5. Same person admitted at the general price
   await tierOf("prueba.sincupo").selectOption("normal");
   await card("prueba.sincupo").getByRole("button", { name: "Aprobar solicitud" }).click();
-  await admin.waitForFunction(() => document.querySelectorAll("#items article.item").length === 0);
+  await admin.waitForFunction(() => document.querySelectorAll("#items article.item").length === 1);
+  await admin.getByText("General: 1 aprobados de 70 · quedan 69").waitFor();
   assert.deepEqual(counter(), { founderHeld: 0, founderSold: 30, normalHeld: 0, normalSold: 1 });
   const audits = [...docs.entries()].filter(([k]) => k.startsWith("adminAudit/")).map(([, d]) => d.fields.capacityTier?.stringValue).sort();
   assert.deepEqual(audits, ["founder", "normal"]);
@@ -232,8 +245,9 @@ try {
   await shot(A.page, "5-participante-reto-activo.png");
 
   assert.equal(outsideCalls, 0);
-  assert.deepEqual([...A.errors, ...B.errors, ...adminErrors], []);
-  console.log("E01 manual browser walkthrough passed: register -> pending -> panel approval (founder, full, general) -> prelaunch -> active; counter init idempotent; tierless approval refused.");
+  assert.deepEqual([...A.errors, ...B.errors, ...C.errors, ...adminErrors], []);
+  assert.match((await refresh(C.page)).text, /pendiente de aprobación/);
+  console.log("E01 manual browser walkthrough passed: register -> pending -> panel approval (capacity view, founder, full, duplicate guard, general) -> prelaunch -> active; counter init idempotent; tierless approval refused.");
 } finally {
   Date.now = realNow; globalThis.fetch = realFetch;
   await browser?.close();
