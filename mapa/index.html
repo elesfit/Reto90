@@ -374,6 +374,31 @@ html[data-theme="light"] body:after{opacity:.04}
 .plate-guide i.fat{box-shadow:0 0 10px rgba(212,175,55,.35)}
 @media(hover:hover){.home-shortcuts .shortcut:hover{transform:translateY(-2px);border-color:rgba(212,175,55,.32);box-shadow:0 16px 34px -26px rgba(212,175,55,.22)}}
 @media(prefers-reduced-motion:reduce){.home-shortcuts .shortcut{transition:none!important}}
+
+/* Entrenar: solo la rutina, primer ejercicio a la vista */
+.sheet[data-mode="train"] .grab{padding:6px 0 6px}.sheet[data-mode="train"] .grab:before{margin-bottom:4px}
+.sheet[data-mode="train"] .hd{padding-top:4px;padding-bottom:4px}.sheet[data-mode="train"] .hd h3{font-size:19px;line-height:1.15}.sheet[data-mode="train"] .hd small{font-size:9.5px;letter-spacing:.1em}.sheet[data-mode="train"] .hd .tk{font-size:26px}
+.tr-switch{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:10px 0 8px;padding-bottom:2px}.tr-switch::-webkit-scrollbar{display:none}
+.tr-switch button{flex:none;min-height:44px;padding:5px 11px;border-radius:11px;border:1px solid var(--ln);background:var(--card);font:600 12px/1.15 inherit;text-align:left;color:var(--fg)}
+.tr-switch button small{display:block;font-size:10px;font-weight:500;color:var(--soft)}.tr-switch button.on{border-color:var(--r);background:rgba(230,69,77,.12)}.tr-switch button.done{color:#5BC98A}
+.tr-ses{margin-bottom:8px}.tr-ses .exl{display:block;border-top:0;padding:0 12px 6px}.tr-ses .exr-sets{padding:10px 0}
+.tr-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px 0;font-size:10.5px;color:var(--soft)}
+.lockmsg.slim{padding:7px 10px;font-size:11.5px;margin-bottom:8px}
+.tech{margin-top:8px}.tech summary{display:inline-flex;align-items:center;min-height:32px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--r);cursor:pointer}
+.tech-body{padding:2px 0 4px}.tech-body p{margin:4px 0}.tech-video{width:100%;border-radius:10px;background:#000;aspect-ratio:16/9}
+.tr-notes{margin-top:12px}.tr-notes textarea{min-height:64px}.tr-done{margin:12px 0 4px}.tr-done .tg{width:100%;min-height:52px;padding:10px 12px;border:1px solid var(--ln);border-radius:14px;background:var(--card)}
+/* Reto 90: ficha semanal */
+.btn.tr-go{width:100%;min-height:52px;margin:12px 0 10px;font-size:14px}.btn.tr-go svg{width:18px;height:18px;fill:currentColor;stroke:none}
+.wk-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin-bottom:6px}
+.wk-links button{min-height:44px;padding:6px 8px;border-radius:11px;border:1px solid var(--ln);background:var(--card);font-size:12px;font-weight:600;color:var(--fg)}.wk-links button.ok{border-color:#5BC98A;color:#5BC98A}
+.wk-routines{display:grid;gap:6px}.wk-r{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:9px 12px;border-radius:13px;border:1px solid var(--ln);background:var(--card);text-align:left;color:var(--fg)}
+.wk-r b{display:block;font-size:13px}.wk-r small{font-size:11px;color:var(--soft)}.wk-r em{flex:none;font-style:normal;font-size:11px;font-weight:600;color:var(--soft)}.wk-r.done em{color:#5BC98A}.wk-r.part em{color:#E8B04B}
+/* Control: autorización y botones sin solaparse */
+#assessment-account{display:flex;flex-direction:column;gap:10px}#assessment-account h5,#assessment-account p{margin:0}
+#assessment-account label{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:10px 0;font-size:13px;line-height:1.35;color:var(--fg)}
+#assessment-account label input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--r)}
+#assessment-account .btn{position:static;width:100%;margin:0;white-space:normal;min-height:48px}
+.prog-tabs{margin:0 0 12px}
 </style>
 <style>
 /* Acceso protegido: el mapa está oculto hasta autorización del Worker. */
@@ -438,7 +463,7 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
 <section class="view" id="v-mapa"><div class="map-intro"><div><h1>MI <em>RECORRIDO</em></h1><p>13 semanas. Un objetivo: llegar al día 90.</p></div><div class="map-total" id="map-total">0%<small>COMPLETADO</small></div></div>
 <div class="pcard" style="padding:13px 15px;margin:0"><div class="sh" style="margin:0 0 7px"><b class="os" style="font-size:12px">PROGRESO DEL RETO</b><span id="map-count">0 / 13 semanas</span></div><div class="bar"><i id="map-bar"></i></div><div class="map-legend"><span><i class="lg-done"></i>Completado</span><span><i class="lg-now"></i>Semana actual</span><span><i></i>Pendiente</span></div></div>
 <div class="sh"><h2>El <em>camino</em></h2><span>Tocá una semana</span></div><div class="route-map" id="path"></div></section>
-<section class="view" id="v-progreso"><div class="feature-hero"><img src="../assets/v/app/stock-cinta.webp" alt=""><div><small>CONTROLES 1 · 30 · 60 · 90</small><h1>MI <em>EVOLUCIÓN</em></h1><p>Registrá tus números, fotos y constancia. Tus datos personales son privados.</p></div></div><div id="prog"></div></section>
+<section class="view" id="v-progreso"><div class="feature-hero"><img src="../assets/v/app/stock-cinta.webp" alt=""><div><small>CONTROLES 1 · 30 · 60 · 90</small><h1>MI <em>EVOLUCIÓN</em></h1><p>Registrá tus números, fotos y constancia. Tus datos personales son privados.</p></div></div><div id="prog"></div><div class="card" id="bk-card" hidden><h3>Tu <em>respaldo</em></h3><p>Tu progreso se guarda en este celular. Guardá un respaldo semanal: si cambiás de celular o se borra el navegador, podés recuperar tus datos.</p><div class="stack"><button class="btn" id="bk-wa">Mandarme el respaldo por WhatsApp</button><button class="btn ghost" id="bk-copy">Copiar link de respaldo</button></div><p class="small" id="bk-last">Todavía no guardaste ningún respaldo.</p></div></section>
 <section class="view" id="v-nutricion">
 <div class="module-nav"><button data-go="perfil">← MÁS</button><button data-go="nutricion">NUTRICIÓN</button><button data-go="anatomia">ANATOMÍA</button><button data-go="ranking">RANKING</button></div>
 <div class="feature-hero"><img src="../assets/v/app/food.webp" alt=""><div><small>RETO ELESFIT 90</small><h1>NUTRICIÓN <em>SIMPLE</em></h1><p>Una guía práctica para acompañar tus entrenamientos durante estos 90 días. Sin registros ni tareas extra.</p></div></div>
@@ -466,7 +491,6 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
 <div class="card"><h3>Tus <em>datos</em></h3><label class="f" for="pf-name">Tu nombre</label><input class="inp" id="pf-name" autocomplete="given-name" placeholder="Tu nombre"><label class="f">Dónde entrenás</label><div class="seg" data-seg="lugar"><button data-v="gym">Gimnasio</button><button data-v="casa">Casa</button></div><label class="f" for="pf-grupo">Tu grupo</label><select class="inp" id="pf-grupo"></select></div>
 <div class="card" id="fs-card" hidden><h3>Tus <em>fotos</em></h3><p>Las fotos de control se guardan en este dispositivo. No hay envío automático activo. Para compartirlas con Leandro, usá «Mandar mi semana a Leandro» desde la semana correspondiente.</p><p class="small" id="fs-st"></p></div>
 <div class="card"><h3>Herramientas</h3><p>Accedé a los recursos que acompañan tu reto.</p><div class="stack"><button class="btn ghost" data-open-shop>Lista de compras</button><button class="btn ghost" data-go="nutricion">Nutrición y comidas</button><button class="btn ghost" data-go="anatomia">Atlas muscular</button><button class="btn ghost" data-go="ranking">Ranking de la edición</button></div></div>
-<div class="card"><h3>Tu <em>respaldo</em></h3><p>Tu progreso se guarda en este celular. Guardá un respaldo semanal: si cambiás de celular o se borra el navegador, podés recuperar tus datos.</p><div class="stack"><button class="btn" id="bk-wa">Mandarme el respaldo por WhatsApp</button><button class="btn ghost" id="bk-copy">Copiar link de respaldo</button></div><p class="small" id="bk-last">Todavía no guardaste ningún respaldo.</p></div>
 <div class="card" id="weekly-sync-card" hidden><h3>Respaldo <em>semanal</em> en cuenta · pruebas</h3><p>Guardá o recuperá sesiones, hábitos, pasos y cargas de una semana. No incluye fotos, peso, medidas ni notas. Si hay conflicto no se sobrescribe ninguna copia.</p><label class="f" for="weekly-sync-week">Semana</label><select class="inp" id="weekly-sync-week"></select><div class="stack"><button class="btn ghost" id="weekly-sync-button" type="button">Comparar y sincronizar</button></div><p class="small" id="weekly-sync-status" role="status"></p></div>
 <div class="card" id="photo-withdraw-card" hidden><h3>Privacidad de <em>fotos iniciales</em> · pruebas</h3><p>Podés retirar una imagen inicial que hayas compartido desde tu cuenta. No borra la copia de este dispositivo.</p><label class="f" for="photo-withdraw-pose">Fotografía inicial</label><select class="inp" id="photo-withdraw-pose"><option value="fr">Frente</option><option value="pe">Perfil</option><option value="es">Espalda</option></select><div class="stack"><button class="btn ghost" id="photo-withdraw-button" type="button">Retirar copia remota</button></div><p class="small" id="photo-withdraw-status" role="status"></p></div>
 <div class="card"><h3>Instalá la app</h3><p id="inst-txt">En Android: tocá los tres puntos de Chrome y elegí «Agregar a la pantalla principal». En iPhone: en Safari tocá «Compartir» y después «Agregar a inicio».</p><div class="stack"><button class="btn ghost" id="inst-btn" hidden>Instalar ahora</button></div></div>
