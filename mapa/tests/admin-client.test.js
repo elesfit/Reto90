@@ -165,3 +165,27 @@ test("a founder link after the presale close is explained to the operator", asyn
   });
   await assert.rejects(client.holdLink("ELESFIT_90_uid-1", "founder"), (e) => e.reason === "founder-closed" && /cerró el 18\/1/.test(e.message));
 });
+
+test("E01 withdrawal: lookup by username, mandatory reason, and a clear message when it is no longer approved", async () => {
+  const calls = [];
+  const replies = [
+    ok({ ok: true, enrollmentId: "ELESFIT_90_uid-1", username: "devolucion1", status: "approved" }),
+    ok({ ok: true, status: "withdrawn" }),
+    ok({ ok: false, reason: "not-approved" }, 409),
+  ];
+  const client = createAdminClient({
+    firebaseAuth: { currentUser: { getIdToken: async () => "firebase-id-token" } },
+    fetchImpl: async (url, init) => { calls.push({ url, init }); return replies[calls.length - 1]; },
+  });
+  assert.equal((await client.findEnrollment("devolucion1")).status, "approved");
+  assert.equal(calls[0].url, "https://api.elesfit.com.ar/admin/enrollments/lookup?username=devolucion1");
+  assert.equal(calls[0].init.method, "GET");
+  assert.equal((await client.withdraw("ELESFIT_90_uid-1", "  Devolución aprobada  ")).status, "withdrawn");
+  assert.equal(calls[1].url, "https://api.elesfit.com.ar/admin/enrollments/withdraw");
+  assert.equal(calls[1].init.method, "POST");
+  assert.deepEqual(JSON.parse(calls[1].init.body), { enrollmentId: "ELESFIT_90_uid-1", reason: "Devolución aprobada" });
+  await assert.rejects(client.withdraw("ELESFIT_90_uid-1", "Devolución"), (e) => e.reason === "not-approved" && /ya no está aprobada/.test(e.message));
+  const before = calls.length;
+  for (const reason of ["", "  ", "no", undefined]) await assert.rejects(client.withdraw("ELESFIT_90_uid-1", reason), /motivo del retiro/);
+  assert.equal(calls.length, before, "no request without a reason");
+});

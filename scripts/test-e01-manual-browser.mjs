@@ -265,10 +265,52 @@ try {
   assert.match(a2.text, /Reto activo/); assert.equal(a2.enabled, true);
   await shot(A.page, "5-participante-reto-activo.png");
 
+  // 7. Refund approved: withdraw prueba.fundador from E01 only (account stays
+  // active, history and seat untouched, no read-only mode)
+  const uidA = byEmail.get("fundador@example.invalid");
+  putDoc(`editions/ELESFIT_90/rankingProgress/${uidA}`, fieldsOf({ uid: uidA, groupId: "ene27", total: 12 }));
+  const keep = [`participants/${uidA}`, `editions/ELESFIT_90/rankingProgress/${uidA}`, MANUAL_CAPACITY_PATH, "usernames/prueba.fundador"].map((k) => [k, docs.get(k).updateTime]);
+  const withdrawCalls = () => apiLog.filter((l) => l.path === "/admin/enrollments/withdraw").length;
+  await admin.fill("#withdraw-username", "nadie.aqui"); await admin.click("#withdraw-lookup");
+  await admin.getByText("No hay una inscripción E01 para ese usuario.").waitFor();
+  assert.equal(await admin.locator("#withdraw-form").isHidden(), true);
+  await admin.fill("#withdraw-username", "prueba.fundador"); await admin.click("#withdraw-lookup");
+  await admin.locator("#withdraw-result", { hasText: "Inscripción: Aprobada · Precio: Fundador · Grupo: Febrero 2027 · Cuenta: activa" }).waitFor();
+  // Reason and confirmation are both mandatory: nothing is sent without them.
+  await admin.getByRole("button", { name: "Retirar de E01" }).click();
+  await admin.fill("#withdraw-reason", "Devolución por arrepentimiento, reintegro por el mismo medio");
+  await admin.getByRole("button", { name: "Retirar de E01" }).click();
+  assert.equal(withdrawCalls(), 0);
+  await shot(admin, "6-panel-retiro-confirmacion.png");
+  await admin.check("#withdraw-confirm");
+  await admin.getByRole("button", { name: "Retirar de E01" }).click();
+  await admin.getByText("@prueba.fundador quedó retirada de E01. La cuenta sigue activa y el cupo sigue ocupado.").waitFor();
+  await admin.locator("#withdraw-result", { hasText: "Inscripción: Retirada de E01" }).waitFor();
+  assert.match(await admin.locator("#withdraw-result").innerText(), /Cuenta: activa/);
+  assert.equal(await admin.locator("#withdraw-form").isHidden(), true, "no second withdrawal from the panel");
+  await admin.locator("#audit-items", { hasText: "enrollment.withdrawn" }).waitFor();
+  await shot(admin, "7-panel-retirado.png");
+  assert.equal(withdrawCalls(), 1);
+  assert.equal(docs.get(`enrollments/ELESFIT_90_${uidA}`).fields.status.stringValue, "withdrawn");
+  for (const [k, updateTime] of keep) assert.equal(docs.get(k).updateTime, updateTime, `${k} untouched`);
+  assert.deepEqual(counter(), { founderHeld: 0, founderSold: 30, normalHeld: 0, normalSold: 1 }, "the refunded seat is not returned to sale");
+  // A second withdrawal through the API is refused without writing.
+  const again = await admin.evaluate(async ([api, token, id]) => { const r = await fetch(api + "/admin/enrollments/withdraw", { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ enrollmentId: id, reason: "Otra vez" }) }); return [r.status, await r.json()]; }, [API, idTokenFor("admin-ficticio"), `ELESFIT_90_${uidA}`]);
+  assert.deepEqual(again, [409, { ok: false, reason: "not-approved" }]);
+  // The participant keeps the session and the account, but E01 is closed.
+  const a3 = await refresh(A.page);
+  assert.equal(a3.enabled, false, "E01 closed for the withdrawn person");
+  assert.doesNotMatch(a3.text, /Reto activo|Prepará tu inicio/);
+  assert.equal(await A.page.locator("#open-reto").isVisible(), true, "still signed in to the platform");
+  await shot(A.page, "8-participante-retirado.png");
+  const b3 = await refresh(B.page);
+  assert.match(b3.text, /Reto activo/, "others are unaffected"); assert.equal(b3.enabled, true);
+  console.log("E01 withdrawal card text:", a3.text);
+
   assert.equal(outsideCalls, 0);
   assert.deepEqual([...A.errors, ...B.errors, ...C.errors, ...adminErrors], []);
   assert.match((await refresh(C.page)).text, /pendiente de aprobación/);
-  console.log("E01 manual browser walkthrough passed: register -> pending -> panel link hold -> approval (capacity view, founder link reserved, full with link in flight, converted without double count, general link released, duplicate guard, general) -> prelaunch -> active; counter init idempotent; tierless approval refused.");
+  console.log("E01 manual browser walkthrough passed: register -> pending -> panel link hold -> approval (capacity view, founder link reserved, full with link in flight, converted without double count, general link released, duplicate guard, general) -> prelaunch -> active; counter init idempotent; tierless approval refused; refund withdrawal closes E01 only (account active, history and seat kept).");
 } finally {
   Date.now = realNow; globalThis.fetch = realFetch;
   await browser?.close();
