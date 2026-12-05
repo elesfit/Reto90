@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {E02,quoteE02,reserveE02,planE02Difference} from '../lib/commercial-e02.js';
+import {E02,quoteE02,reserveE02,planE02Difference,transitionE02Seat,obligationIdFor} from '../lib/commercial-e02.js';
 const uid='member', now=Date.parse('2027-05-24T22:00:00Z');
 const enrollment={uid,editionId:'ELESFIT_90',groupId:'ene27',status:'approved'};
 const award=(...recognitions)=>({uid,editionId:'ELESFIT_90',cohortId:'ene27',status:'official',revision:'r1',releasedAt:now,recognitions});
@@ -47,6 +47,41 @@ test('refund amounts, same-day early payment, replay and scope',()=>{
     assert.equal(planE02Difference({...args,alreadyRefundedMinor:1}).remainingMinor,delta-1);
     assert.equal(planE02Difference({...args,payment:{...payment,uid:'other'}}),null);
     assert.equal(planE02Difference({...args,payment:{...payment,status:'pending'}}),null);
-    assert.equal(planE02Difference({...args,payment:{...payment,paidAt:now}}),null);
+    // Paid at/after the official release with a stale participant quote: still owed.
+    assert.equal(planE02Difference({...args,payment:{...payment,paidAt:now}}).remainingMinor,delta);
   }
+});
+
+test('obligation IDs are deterministic Firestore-safe document IDs',()=>{
+  assert.equal(obligationIdFor(uid,'p1'),'ELESFIT_90_2027_E02__member__p1');
+  for(const bad of ['a/b','',' ','x'.repeat(65)])assert.throws(()=>obligationIdFor(uid,bad));
+  const payment={uid,editionId:E02.editionId,id:'p/1',status:'approved',currency:'ARS',offer:'participant',amountMinor:3300000,paidAt:now-1};
+  assert.equal(planE02Difference({uid,now,enrollment,award:award('ELITE'),payment}),null);
+});
+test('seat transitions: payment, idempotent replay, double charge, cancel and late payment',()=>{
+  const held={...reserveE02({uid,now:Date.parse(E02.opensAt),counter}).seat};
+  const c1={...counter,founder:1};
+  const ok={type:'provider-approved',paymentId:'pay1',currency:'ARS',amountMinor:held.amountMinor};
+  const paid=transitionE02Seat({counter:c1,seat:held,uid,event:ok});
+  assert.equal(paid.seat.status,'paid');assert.deepEqual(paid.counter,c1);
+  assert.equal(transitionE02Seat({counter:c1,seat:paid.seat,uid,event:ok}),null);
+  const dup=transitionE02Seat({counter:c1,seat:paid.seat,uid,event:{...ok,paymentId:'pay2'}});
+  assert.deepEqual(dup.seat,paid.seat);
+  assert.deepEqual(dup.duplicateCharge,{editionId:E02.editionId,uid,paymentId:'pay2',obligationId:obligationIdFor(uid,'pay2'),kind:'duplicate-charge',totalDifferenceMinor:3300000,remainingMinor:3300000,status:'review-required'});
+  assert.equal(transitionE02Seat({counter:c1,seat:held,uid,event:{...ok,amountMinor:100}}).seat.reviewReason,'amount-mismatch');
+  const released=transitionE02Seat({counter:c1,seat:held,uid,event:{type:'provider-canceled-unpaid'}});
+  assert.equal(released.seat.status,'released');assert.equal(released.counter.founder,0);
+  assert.equal(transitionE02Seat({counter:released.counter,seat:released.seat,uid,event:{type:'provider-canceled-unpaid'}}),null);
+  const late=transitionE02Seat({counter:released.counter,seat:released.seat,uid,event:ok});
+  assert.equal(late.seat.status,'review');assert.equal(late.seat.reviewReason,'paid-after-release');assert.equal(late.counter.founder,0);
+  assert.equal(transitionE02Seat({counter:c1,seat:paid.seat,uid,event:{type:'provider-canceled-unpaid'}}),null);
+});
+test('seat transitions: free seats never accept a charge and scope is enforced',()=>{
+  const free=reserveE02({uid,now,enrollment,award:award('CHAMPION'),counter});
+  const charge=transitionE02Seat({counter:free.counter,seat:free.seat,uid,event:{type:'provider-approved',paymentId:'pay9',currency:'ARS',amountMinor:3300000}});
+  assert.equal(charge.duplicateCharge.kind,'duplicate-charge');assert.equal(charge.seat.status,'awaiting-free-confirmation');
+  assert.throws(()=>transitionE02Seat({counter:free.counter,seat:free.seat,uid:'other',event:{type:'provider-canceled-unpaid'}}),/scope/);
+  assert.throws(()=>transitionE02Seat({counter:{...free.counter,editionId:'ELESFIT_90'},seat:free.seat,uid,event:{type:'provider-canceled-unpaid'}}),/edition/);
+  assert.throws(()=>transitionE02Seat({counter:free.counter,seat:free.seat,uid,event:{type:'provider-approved',paymentId:'pay9',currency:'USD',amountMinor:1}}),/observation/);
+  assert.throws(()=>transitionE02Seat({counter:{...counter,founder:0},seat:{...free.seat,tier:'founder',status:'held'},uid,event:{type:'provider-canceled-unpaid'}}),/capacity/);
 });
