@@ -9,7 +9,7 @@ import {challengeAccess} from "./platform-policy.js";
 import { planCapacity, capacitySummary, COMMERCIAL_TERMS } from "./commercial-capacity.js";
 import {
   ALLOWED_GROUP_IDS, isAllowlistedAdministratorUid, isAuthorizedAdministrator,
-  planEnrollmentApproval, planEnrollmentRejection, planAccountStatusChange,
+  planEnrollmentApproval, planEnrollmentRejection, planEnrollmentWithdrawal, planAccountStatusChange,
 } from "./admin-policy.js";
 
 const EDITION_ID = "ELESFIT_90";
@@ -245,6 +245,65 @@ export async function releaseAdminEnrollmentLink(env, idToken, enrollmentId, { d
     linkHoldAudit(deps, ctx, "enrollment.link-hold.released", tier, now),
   ]);
   return result.committed ? { ok: true, tier } : { ok: false, status: 409 };
+}
+/**
+ * Find one participant's E01 enrollment by username, whatever its state, so
+ * the operator can act on an approved person (refund, withdrawal). Read-only.
+ */
+export async function findAdminEnrollmentByUsername(env, idToken, usernameInput, { dependencies = defaults } = {}) {
+  const deps = dependencies;
+  const actorUid = await requireAdmin(env, idToken, deps);
+  if (!actorUid) return { ok: false, status: 403 };
+  const username = normalizeUsername(usernameInput);
+  const index = fieldsOf(await deps.getPrivateDocument(env, "usernames/" + username));
+  if (typeof index.uid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(index.uid)) return { ok: false, status: 404 };
+  const enrollmentId = `${EDITION_ID}_${index.uid}`;
+  const [enrollmentDocument, participantDocument] = await Promise.all([
+    deps.getPrivateDocument(env, "enrollments/" + enrollmentId),
+    deps.getPrivateDocument(env, "participants/" + index.uid),
+  ]);
+  const enrollment = fieldsOf(enrollmentDocument);
+  if (enrollment.uid !== index.uid || enrollment.editionId !== EDITION_ID) return { ok: false, status: 404 };
+  const participant = fieldsOf(participantDocument);
+  const text = (value) => (typeof value === "string" ? value : null);
+  return {
+    ok: true, enrollmentId, username,
+    status: text(enrollment.status), accountStatus: text(participant.accountStatus),
+    groupId: text(enrollment.groupId), capacityTier: CAPACITY_TIERS.includes(enrollment.capacityTier) ? enrollment.capacityTier : null,
+    reviewedAt: text(enrollment.reviewedAt), withdrawnAt: text(enrollment.withdrawnAt), withdrawalReason: text(enrollment.withdrawalReason),
+  };
+}
+/**
+ * Withdraw an approved person from E01 after a refund. One commit: the
+ * enrollment (approved -> withdrawn) and its audit record. It never writes the
+ * account, the seat counter or any progress document.
+ */
+export async function withdrawAdminEnrollment(env, idToken, enrollmentId, reason, { dependencies = defaults } = {}) {
+  const deps = dependencies;
+  const actorUid = await requireAdmin(env, idToken, deps);
+  if (!actorUid) return { ok: false, status: 403 };
+  const target = safeEnrollmentId(enrollmentId);
+  if (target.uid === actorUid) return { ok: false, status: 409 };
+  const document = await deps.getPrivateDocument(env, target.path);
+  if (!document || typeof document.updateTime !== "string") return { ok: false, status: 404 };
+  const enrollment = fieldsOf(document);
+  if (enrollment.uid !== target.uid || enrollment.editionId !== EDITION_ID) return { ok: false, status: 404 };
+  if (enrollment.status !== "approved") return { ok: false, status: 409, reason: "not-approved" };
+  const plan = planEnrollmentWithdrawal(enrollment, reason);
+  const participant = fieldsOf(await deps.getPrivateDocument(env, "participants/" + target.uid));
+  const now = new Date(deps.now());
+  const result = await deps.commitPrivateWrites(env, [
+    { mode: "update", path: target.path, updateTime: document.updateTime, fields: deps.firestoreFields({ status: plan.to, withdrawnAt: now, withdrawnBy: actorUid, withdrawalReason: plan.reason }) },
+    { mode: "create", path: "adminAudit/" + crypto.randomUUID(), fields: deps.firestoreFields({
+      actorUid, action: "enrollment.withdrawn", targetUid: target.uid, editionId: EDITION_ID,
+      ...(typeof participant.usernameLower === "string" ? { targetUsername: participant.usernameLower } : {}),
+      fromStatus: plan.from, toStatus: plan.to, reason: plan.reason,
+      ...(typeof enrollment.groupId === "string" ? { groupId: enrollment.groupId } : {}),
+      ...(CAPACITY_TIERS.includes(enrollment.capacityTier) ? { capacityTier: enrollment.capacityTier } : {}),
+      createdAt: now,
+    }) },
+  ]);
+  return result.committed ? { ok: true, status: plan.to } : { ok: false, status: 409 };
 }
 export function rejectAdminEnrollment(env, idToken, enrollmentId, reason, options) {
   return decideEnrollment(env, idToken, enrollmentId, "reject", reason, options);

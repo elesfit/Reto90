@@ -262,6 +262,60 @@ $("#refresh").addEventListener("click", () => load(true));
 $("#more").addEventListener("click", () => load(false));
 $("#audit-refresh").addEventListener("click", () => loadAudit(true));
 $("#audit-more").addEventListener("click", () => loadAudit(false));
+const ENROLLMENT_LABELS = Object.freeze({ pending: "Pendiente", approved: "Aprobada", rejected: "Rechazada", withdrawn: "Retirada de E01" });
+const TIER_LABELS = Object.freeze({ founder: "Fundador", normal: "General" });
+const GROUP_LABELS = Object.freeze({ ene27: "Febrero 2027", abr27: "Mayo 2027" });
+let withdrawTarget = null;
+function clearWithdraw({ keepUsername = false } = {}) {
+  withdrawTarget = null;
+  $("#withdraw-form").hidden = true; $("#withdraw-form").reset();
+  $("#withdraw-result").textContent = ""; $("#withdraw-status").textContent = "";
+  if (!keepUsername) $("#withdraw-username").value = "";
+}
+function describeEnrollment(found) {
+  return [
+    `@${found.username}`,
+    `Inscripción: ${ENROLLMENT_LABELS[found.status] || "Estado desconocido"}`,
+    found.capacityTier ? `Precio: ${TIER_LABELS[found.capacityTier]}` : "",
+    found.groupId ? `Grupo: ${GROUP_LABELS[found.groupId] || found.groupId}` : "",
+    `Cuenta: ${found.accountStatus === "active" ? "activa" : found.accountStatus === "suspended" ? "suspendida" : "sin dato"}`,
+    found.withdrawnAt ? `Retirada el ${new Date(found.withdrawnAt).toLocaleString("es-AR")} · ${found.withdrawalReason || ""}` : "",
+  ].filter(Boolean).join(" · ");
+}
+$("#withdraw-username").addEventListener("input", () => clearWithdraw({ keepUsername: true }));
+$("#withdraw-lookup-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const username = $("#withdraw-username").value.trim();
+  clearWithdraw({ keepUsername: true });
+  $("#withdraw-lookup").disabled = true;
+  $("#withdraw-result").textContent = "Buscando inscripción…";
+  try {
+    const found = await admin.findEnrollment(username);
+    $("#withdraw-result").textContent = describeEnrollment(found);
+    if (found.status === "approved") { withdrawTarget = { enrollmentId: found.enrollmentId, username: found.username }; $("#withdraw-form").hidden = false; }
+    else $("#withdraw-status").textContent = "Solo se puede retirar una inscripción aprobada.";
+  } catch (error) {
+    $("#withdraw-result").textContent = error.status === 404 ? "No hay una inscripción E01 para ese usuario." : error.message;
+  } finally { $("#withdraw-lookup").disabled = false; }
+});
+$("#withdraw-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!withdrawTarget) return;
+  const reason = $("#withdraw-reason").value.trim();
+  if (reason.length < 3) { $("#withdraw-status").textContent = "Ingresá el motivo del retiro (al menos 3 caracteres)."; return; }
+  if (!$("#withdraw-confirm").checked) { $("#withdraw-status").textContent = "Marcá la confirmación antes de retirar."; return; }
+  const target = withdrawTarget;
+  $("#withdraw-submit").disabled = true;
+  $("#withdraw-status").textContent = "Retirando de E01…";
+  try {
+    await admin.withdraw(target.enrollmentId, reason);
+    $("#withdraw-form").hidden = true; $("#withdraw-form").reset(); withdrawTarget = null;
+    $("#withdraw-result").textContent = describeEnrollment(await admin.findEnrollment(target.username));
+    $("#withdraw-status").textContent = `@${target.username} quedó retirada de E01. La cuenta sigue activa y el cupo sigue ocupado.`;
+    await loadAudit(true);
+  } catch (error) { $("#withdraw-status").textContent = error.message; }
+  finally { $("#withdraw-submit").disabled = false; }
+});
 $("#account-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const submitter = event.submitter;
@@ -364,7 +418,7 @@ $("#initial-photo-view").onclick=async()=>{
   catch(error){if(ticket===privateControlGeneration)node.textContent=error.message;}finally{button.disabled=false;}
 };
 $("#initial-username").addEventListener("input",()=>{++privateControlGeneration;clearPrivatePhoto();$("#initial-control-result").textContent="";});
-$("#logout").addEventListener("click", async () => { $("#capacity").textContent = ""; clearPrivateControl();clearRankingReviewForm();$("#payment-readiness-result").textContent="";$("#payment-readiness").hidden=true;await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
+$("#logout").addEventListener("click", async () => { $("#capacity").textContent = ""; clearWithdraw(); clearPrivateControl();clearRankingReviewForm();$("#payment-readiness-result").textContent="";$("#payment-readiness").hidden=true;await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
 try {
   await setPersistence(auth, browserLocalPersistence);
   let observedUid=auth.currentUser?.uid||null;

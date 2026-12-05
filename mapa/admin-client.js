@@ -7,6 +7,7 @@ const REASON_MESSAGES = Object.freeze({
   "no-link-hold": "Esta persona no tiene un cupo reservado por link.",
   "not-pending": "La solicitud ya no está pendiente. Actualizá la lista.",
   "founder-closed": "La preventa fundador cerró el 18/1 a las 23:59. No se reservan links fundador; ofrecé el precio General.",
+  "not-approved": "La inscripción ya no está aprobada (puede que ya se haya retirado). Buscala de nuevo antes de seguir.",
 });
 async function parse(response) {
   const data = await response.json().catch(() => null);
@@ -69,6 +70,13 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, 
     },
     releaseLink(enrollmentId) {
       return request("/admin/enrollments/release-link", "POST", { enrollmentId });
+    },
+    findEnrollment(username) {
+      return request(`/admin/enrollments/lookup?${new URLSearchParams({ username })}`);
+    },
+    withdraw(enrollmentId, reason) {
+      if (typeof reason !== "string" || reason.trim().length < 3) return Promise.reject(new Error("Ingresá el motivo del retiro (al menos 3 caracteres)."));
+      return request("/admin/enrollments/withdraw", "POST", { enrollmentId, reason: reason.trim() });
     },
     reject(enrollmentId, reason) {
       return request("/admin/enrollments/reject", "POST", { enrollmentId, reason });
