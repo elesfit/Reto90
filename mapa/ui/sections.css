@@ -1,0 +1,143 @@
+/* Shared photography and type for the participant, coach and EPS views. */
+:root{
+ --sport:Oswald,"Arial Narrow",sans-serif;
+ --signal:#ef3946;
+ --fade:linear-gradient(90deg,#030303 0%,#030303dc 30%,#03030330 83%);
+ --kit:url(../../assets/v/app/leandro-training.webp);
+ --steps:url(../../assets/v/app/stock-kettlebells.webp);
+ --camera:url(../../assets/v/app/camera.webp);
+ --coach:url(../../assets/v/app/leandro-coaching.webp);
+ --summit:url(../../assets/v/app/route-mountains.webp);
+}
+:is(#access-root,.coach-console,.eps-shell) :is(h1,h2),.sheet .blk h4,.workout-hero b{
+ font:700 clamp(23px,6vw,34px)/1.14 var(--sport);
+ text-transform:uppercase;letter-spacing:-.015em;transform:skewX(-8deg);
+ overflow-wrap:anywhere
+}
+:is(#access-root,.coach-console,.eps-shell) h2,.sheet .blk h4{
+ font-size:21px;border-left:4px solid var(--signal);padding-left:10px;margin:22px 0 12px
+}
+:is(#access-root,.coach-console) :is(input,select,textarea){max-width:100%;min-width:0;font-size:16px}
+#access-root .auth-card{padding:16px;background:#070707;box-shadow:none;border:0;border-radius:0}
+#access-root .auth-brand{justify-content:center;letter-spacing:.02em;font:italic 700 19px var(--sport);color:white}
+#access-root .auth-brand img{width:48px;height:28px}
+#access-root .auth-card:has(#auth-form,#baseline-form,.product-cover,#auth-gate-detail) h1,
+.coach-console #login h1,.coach-console #dashboard>.topline:first-child,.eps-shell .eps-hero{
+ padding:100px 18px 18px;margin:14px 0;border:1px solid #303030;border-radius:14px;
+ color:white;background:linear-gradient(0deg,#020202 0%,#0001 80%),var(--cover,var(--kit)) center/cover;
+ transform:none;text-shadow:0 2px 6px black
+}
+#access-root .auth-card:has(#auth-form){--cover:url(../../assets/v/app/leandro-portrait-editorial.webp)}
+#access-root .auth-card:has(#auth-form) h1{background-position:center 18%;padding-top:clamp(140px,28vh,270px);font-style:italic}
+#access-root .auth-card:has(.product-cover){--cover:url(../../assets/v/app/food.webp)}
+#access-root .product-cover{width:100%;max-width:none;height:155px;object-fit:cover;border-radius:12px}
+#access-root .auth-primary,.coach-console button:not(.secondary):enabled{
+ background:#c52331;color:white;border-radius:9px;font:600 16px var(--sport);text-transform:uppercase;min-height:46px
+}
+#access-root .platform-countdown{background:#141414;border:1px solid #333;border-radius:12px;padding:14px 6px;text-align:center;color:#ff626b;font:600 clamp(18px,5vw,28px) var(--sport);font-variant-numeric:tabular-nums}
+#access-root :is(.camera-title,.steps-title){transform:none;color:white;padding:28px 12px;background:var(--fade),var(--cover) right center/cover}
+.camera-title{--cover:var(--camera)}
+.steps-title{--cover:var(--steps)}
+#access-root input[type=file]{font-size:13px;width:100%}
+#access-root input::file-selector-button{border:1px solid #555;border-radius:7px;color:white;background:#222;padding:10px}
+#access-root .platform-module:not([data-module=reto90]){padding:0 10px 0 0;overflow:hidden;border-radius:11px}
+#access-root .platform-module:not([data-module=reto90]) img{width:26%;height:96px;object-fit:cover}
+#access-root .platform-module:not([data-module=reto90]) b{font-size:19px}
+#access-root .platform-module>span{padding-block:8px}
+#access-root .platform-module[data-module=reto90]{min-height:240px}
+#access-root .platform-module[data-module=reto90] small{color:#fff}
+#access-root .platform-module[data-module=reto90]:enabled em:after{content:"   ›"}
+/* A short photo masthead leaves the first control within reach. */
+#v-progreso{--cover:url(../../assets/v/app/progress.webp)}
+#v-perfil{--cover:url(../../assets/v/app/profile.webp)}
+#v-compras{--cover:url(../../assets/v/app/groceries.webp)}
+:is(#v-progreso,#v-perfil,#v-compras)>.sh:first-child,.map-intro,#ctl-blk>h4{
+ min-height:126px;padding:16px;align-items:end;color:white;border-radius:14px;
+ background:var(--fade),var(--cover) center 40%/cover #080808
+}
+:is(#v-progreso,#v-perfil,#v-compras)>.sh:first-child h2{font-size:clamp(24px,7vw,36px)}
+#shop-reset{background:#090909;padding:10px;border:1px solid #444;border-radius:9px}
+.map-intro{--cover:var(--summit);background-position:center 16%}
+.map-intro p,.map-intro small{color:#eee}
+.map-total{padding:10px;background:#000c;border-radius:10px}
+#v-mapa .route-map{background:linear-gradient(#0002,#0006),var(--summit) center/100% 100% no-repeat #080808;color:#fff}
+#v-mapa .route-track{stroke:#ffffff70;stroke-width:7;stroke-dasharray:none}
+#v-mapa .route-fill{stroke:var(--signal);stroke-width:6}
+#v-mapa .route-stop.complete{border-color:var(--signal);box-shadow:0 0 0 3px #0008}
+#v-mapa .route-caption,#v-mapa .route-phase-label>div{background:#080808e8;color:white;border-radius:10px;padding:6px}
+.view .feature-hero,.sheet .workout-hero{position:relative;isolation:isolate;overflow:hidden;min-height:184px;border-radius:15px;padding:17px;align-items:end;background:#080808;color:white}
+:is(.view .feature-hero,.sheet .workout-hero)>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+:is(.view .feature-hero,.sheet .workout-hero):after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#030303fa,#030303ac 48%,#0001),linear-gradient(transparent,#0006)}
+:is(.view .feature-hero,.sheet .workout-hero)>div{max-width:72%;text-shadow:0 1px 5px black}
+:is(.view .feature-hero,.sheet .workout-hero) :is(p,span){color:#eee;font-size:13px}
+:is(.view .feature-hero,.sheet .workout-hero) small{color:#ff737a}
+#v-anatomia .feature-hero>img{object-fit:contain;object-position:right;width:58%;left:auto}
+#v-anatomia .feature-hero>div{max-width:58%}
+.module-nav button{flex:1;min-height:42px;font:500 12px var(--sport)}
+#v-ranking [data-go=ranking],#v-nutricion [data-go=nutricion],#v-anatomia [data-go=anatomia]{background:#bc202d;color:white}
+.ctls button,.calendar-card,.view .card,.view .pcard{border-radius:12px}
+.ctls button b,.ptab th{font:600 17px var(--sport);text-transform:uppercase}
+.ptab td{font-variant-numeric:tabular-nums}
+.cmp figure{overflow:hidden;border-radius:12px;border:1px solid var(--ln)}
+/* Week, exercise sets and step counts all read the existing participant state. */
+.sheet .grab .hd{min-height:72px;gap:8px}
+.sheet #s-pct,.walk-ring{
+ background:linear-gradient(#0b0b0b,#0b0b0b) padding-box,conic-gradient(var(--signal) var(--filled,0%),#393939 0) border-box;
+ border:4px solid transparent;border-radius:50%;display:grid;place-content:center;text-align:center;color:#fff
+}
+.sheet #s-pct{width:54px;height:54px;flex:none;font:600 18px var(--sport)}
+.sheet .workout-hero b{display:block;margin:6px 0;font-size:29px}
+.week-links{display:flex;gap:6px}
+.week-links button,.ses .top2 .ex{background:var(--card);border:1px solid var(--ln);color:var(--fg);font:500 15px var(--sport);border-radius:9px;min-height:44px;padding:8px}
+.week-links button{flex:1}
+.week-links button:first-child,.ses .top2 .ex{background:#bd2030;color:#fff}
+#sessions,#walking,#ctl-blk{scroll-margin-top:105px}
+#sessions{counter-reset:exercise}
+#sessions .ses{border-radius:11px;counter-reset:exercise}
+#sessions .ses.open{border-color:var(--signal)}
+#sessions .lbl b,.ex-title b{font:600 18px var(--sport)}
+#sessions .lbl{min-width:0;overflow-wrap:anywhere}
+.ses .exr-sets{counter-increment:exercise;padding:15px 0}
+.ses .ex-title b:before{content:counter(exercise,decimal-leading-zero) "   ";color:var(--r);margin-right:6px}
+.ses .set-row input{font-size:16px;text-align:center;min-width:0;min-height:42px}
+.ses .set-done.on{background:#bf2231;color:white}
+#ctl-blk>h4{--cover:var(--camera);display:flex;transform:none}
+#walking>h4{margin-bottom:14px}
+.walk-summary{background:var(--fade),var(--steps) center/cover;min-height:178px;border-radius:15px;display:flex;align-items:center;gap:15px;padding:14px;color:white}
+.walk-ring{width:clamp(122px,36vw,160px);aspect-ratio:1;border-width:8px;flex:none}
+.walk-ring b{font:600 31px/1.25 var(--sport)}
+.walk-summary small{font:500 13px var(--sport);text-transform:uppercase}
+.walk-week{background:#000b;padding:9px;border-radius:10px}
+.walk-week b{display:block;font:600 19px var(--sport)}
+#walking .days{gap:3px}
+#walking .day{height:auto;padding:6px 0;background:var(--card);color:var(--fg);border-radius:6px}
+#walking .day.sel{border-color:var(--signal);outline:1px solid var(--signal)}
+#walking .day.on small{color:var(--fg)}
+.walk-column{display:block;height:68px;width:54%;margin:4px auto 8px;background:linear-gradient(to top,var(--signal) var(--height,0%),transparent 0);border-bottom:1px solid var(--ln)}
+.coach-console{--cover:var(--coach)}
+.coach-console #dashboard>.topline:first-child{align-items:end;flex-wrap:wrap}
+.coach-console #dashboard>.topline strong,.coach-console .brand{font:italic 700 24px var(--sport);text-transform:uppercase}
+.coach-console .panel{border-radius:13px}
+.coach-console .actions button{min-height:44px;white-space:normal}
+.coach-console .kicker{color:#ff777f}
+.eps-shell .eps-hero{--cover:url(../../assets/v/app/leandro-deadlift.webp)}
+.eps-shell .eps-hero h1{font-style:italic;transform:none}
+.eps-shell .eps-panel{border-radius:13px}
+@media(max-width:380px){
+ .sheet .workout-hero b{font-size:23px}
+ .walk-summary{padding:9px;gap:6px}
+ .module-nav{gap:2px}
+ .module-nav button{padding-inline:4px}
+ .coach-console .item-grid{grid-template-columns:minmax(0,1fr)}
+}
+#walking .day{aspect-ratio:auto;min-height:120px}
+#walking .day.on{border-bottom:3px solid var(--signal)}
+#walking .day small{font-size:12px}
+#walking .walk-column{flex:none}
+#walking .day:focus-visible,.week-links button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#access-root .auth-card:before{display:none}
+#access-root .edition-hero{padding:122px 18px 18px;border:1px solid #333;border-radius:14px;background:linear-gradient(0deg,#000,#0001),url(../../assets/v/app/leandro-deadlift.webp) center/cover;color:white}
+#access-root .edition-hero h1{margin:8px 0;transform:none;font-style:italic}
+.edition-state,.edition-independent{padding:16px;margin:12px 0;background:#141414;border:1px solid #333;border-radius:12px}
+.edition-state small{display:block;color:#ff737a;font:500 13px var(--sport)}
+.edition-state strong{font:600 23px var(--sport)}

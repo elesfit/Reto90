@@ -1,9 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validatePlatformAccess, countdownParts, secondEditionCardMarkup } from "../platform-access.js";
+import { validatePlatformAccess, countdownParts, secondEditionCardMarkup, secondEditionDetailMarkup } from "../platform-access.js";
 import { baselineKeys, mergeBaseline } from "../prelaunch.js";
 
 const response={ok:true,serverNow:"2027-02-01T02:59:59Z",modules:{reto90:{editionId:"ELESFIT_90",state:"prelaunch",groupId:"ene27",startAt:"2027-02-01T03:00:00Z",endAt:"2027-05-02T03:00:00Z"},coaching:{state:"development",allowed:false}}};
+test("E02 detail cannot unlock an E01 map or present unverified awards",()=>{
+  const e={editionId:"ELESFIT_90_2027_E02",state:"pending",mapAvailable:false};
+  const html=secondEditionDetailMarkup(e);
+  assert.match(html,/Inscripción pendiente/);
+  assert.match(html,/disabled>Mapa no disponible/);
+  assert.doesNotMatch(html,/id="open-reto"/);
+  assert.equal(secondEditionDetailMarkup({...e,mapAvailable:true}),"");
+  assert.equal(secondEditionDetailMarkup({...e,editionId:"ELESFIT_90"}),"");
+});
 test("countdown reaches zero without granting access",()=>{
   const access=validatePlatformAccess(response);
   assert.deepEqual(countdownParts(access.reto.startAt,access.serverNow),[0,0,0,1]);

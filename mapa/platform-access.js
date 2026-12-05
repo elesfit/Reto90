@@ -33,6 +33,13 @@ export function secondEditionCardMarkup(edition){
   return `<section class="platform-card" aria-label="Segunda edición"><h2>RETO ELESFIT 90 · E02</h2><p>7 de junio al 4 de septiembre de 2027</p><p>${label}</p><button class="auth-primary" id="open-e02" type="button">Ver edición</button></section>`;
 }
 
+// The selected edition has no implicit access to the E01 progress or awards.
+export function secondEditionDetailMarkup(edition){
+  if(!secondEditionCardMarkup(edition))return "";
+  const labels={blocked:"Sin inscripción habilitada",pending:"Inscripción pendiente",prelaunch:"Inscripción aprobada", "read-write":"Edición en curso","read-only":"Edición finalizada"};
+  return `<div class="edition-hero"><small>EDICIÓN 02 · 2027</small><h1>RETO ELESFIT 90</h1><p>7 de junio — 4 de septiembre</p></div><div class="edition-state"><small>ESTADO DE TU INSCRIPCIÓN E02</small><strong>${labels[edition.state]}</strong></div><div class="edition-independent"><h2>Tu recorrido E02</h2><p>90 días · 13 semanas</p><p>Entrenamientos, pasos, controles y reconocimientos de esta edición tendrán su propio historial.</p><p>Tu historial E01 permanece disponible según tus permisos.</p></div><p>El mapa y los reconocimientos E02 están en preparación.</p><button class="auth-primary" disabled>Mapa no disponible</button><div class="auth-links"><button id="platform-back" type="button">Volver a servicios</button></div>`;
+}
+
 export function countdownParts(startAt, serverNow, elapsedMs = 0) {
   const seconds = Math.max(0, Math.ceil((Date.parse(startAt) - serverNow - Math.max(0, elapsedMs)) / 1000));
   return [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60];

@@ -1,10 +1,11 @@
 // Loaded only by the generated preview. Keep the real screens and their navigation.
 const screenId=new URLSearchParams(location.search).get("screen")||"services";
 const key="elesfit-mapa-v1:elesfit-preview:preview-atleta:ELESFIT_90";
-const weeks=Object.fromEntries(Array.from({length:13},(_,i)=>[i+1,{s:[1,1,1,0],h:[1,1,1,1,1,1,0],p:[8200,9100,7400,9600,8400,7500,6400],ci:1,ct:1,nt:"Semana de muestra"}]));
+const weeks=Object.fromEntries(Array.from({length:13},(_,i)=>[i+1,{s:[1,1,1,0],h:[1,1,1,1,1,1,0],p:[8200,9100,7400,9600,8400,7500,i===12?0:6400],ci:1,ct:1,nt:"Semana de muestra"}]));
 if(screenId==="welcome")localStorage.removeItem(key);
 else if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({v:1,name:"Alex Demo",lugar:"gym",grupo:"ene27",w:weeks,L:{},shop:{},bk:0,c:{1:{peso:"74",cin:"81"},5:{peso:"73",cin:"79"}}}));
 document.addEventListener("click",event=>{
+  if(event.target.closest('[data-act="step-start"],#prepare-steps')){event.preventDefault();event.stopImmediatePropagation();alert("Los sensores están desactivados en esta muestra.");return;}
   const a=event.target.closest("a");
   if(a&&(a.origin!==location.origin||a.hasAttribute("download"))){event.preventDefault();event.stopImmediatePropagation();}
   if(event.target.closest('input[type=file]')){event.preventDefault();event.stopImmediatePropagation();}
@@ -43,7 +44,14 @@ if(location.pathname==="/mapa/index.html"){
     if(!document.body.classList.contains("authorized"))return;
     clearInterval(timer);
     if(["welcome","history","inicio"].includes(screenId))return;
-    if(screenId==="semana"){click("#go-week");return}
+    if(["semana","sets","steps","control"].includes(screenId)){
+      click("#go-week");
+      const target={sets:"#sessions",steps:"#walking",control:"#ctl-blk"}[screenId];
+      if(screenId==="sets")click('#sessions [data-act="tog"]');
+      if(screenId==="steps")click("#walking .day.open:not(:has(~ .day.open))");
+      if(target)requestAnimationFrame(()=>document.querySelector(target)?.scrollIntoView({block:"start"}));
+      return;
+    }
     const target=document.querySelector('nav button[data-v="'+CSS.escape(screenId)+'"],[data-go="'+CSS.escape(screenId)+'"]');
     if(target)target.click();
     else if(screenId==="compras")click("[data-open-shop]");
