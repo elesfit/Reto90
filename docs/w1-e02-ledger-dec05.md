@@ -76,9 +76,10 @@ W1 consume este registro, cargado por el servidor y nunca enviado por el navegad
 
 ## Decisiones pendientes de Leandro
 
-1. **Los precios personales consumen el cupo general (70).** Es la propuesta de #49. Hay otra opción: un cupo separado.
-2. **E01 `abr27`:** `prior()` solo reconoce `ene27`. Si existieran participantes E01 en `abr27`, no recibirían precio personal. Hoy W2 considera `abr27` un grupo legado sin uso.
-3. **Medio y plazo de las devoluciones.** Un humano las ejecuta fuera del sistema. El registro solo anota lo que se verificó.
+**Decidido por Leandro (5/12/2026):** los precios personales (participante E01 y todos los de reconocimiento) salen del cupo general de 70, nunca del fundador de 30. Lo cubre la prueba `personal prices consume the general allocation of 70, never founder`.
+
+1. **E01 `abr27`:** `prior()` solo reconoce `ene27`. Si existieran participantes E01 en `abr27`, no recibirían precio personal. Hoy W2 considera `abr27` un grupo legado sin uso.
+2. **Medio y plazo de las devoluciones.** Un humano las ejecuta fuera del sistema. El registro solo anota lo que se verificó.
 
 ## Pruebas (datos ficticios)
 
@@ -97,6 +98,6 @@ Cubren:
 
 - W2 persiste reserva, conciliación y registro con estas funciones.
 - W3 entrega la concesión oficial con la forma indicada.
-- Leandro decide los tres puntos pendientes.
+- Leandro decide los dos puntos pendientes.
 - Una prueba de punta a punta con datos ficticios cubre reserva → pago → publicación → obligación → devolución verificada → `settled`.
 - Mientras tanto, no se activa ninguna ruta ni cobro.

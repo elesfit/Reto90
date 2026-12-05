@@ -37,6 +37,21 @@ test('independent capacity and duplicate/free seat',()=>{
   assert.throws(()=>reserveE02({...args,counter:{...counter,editionId:'ELESFIT_90'}}));
   assert.equal(reserveE02({uid,now:Date.parse(E02.opensAt),counter:{...counter,founder:30}}),null);
 });
+test('personal prices consume the general allocation of 70, never founder',()=>{
+  const openNow=Date.parse(E02.opensAt);
+  const participant=reserveE02({uid,now:openNow,enrollment,counter});
+  assert.equal(participant.seat.offer,'participant');
+  assert.equal(participant.seat.tier,'general');
+  assert.deepEqual([participant.counter.founder,participant.counter.general],[0,1]);
+  assert.equal(reserveE02({uid,now:openNow,enrollment,counter:{...counter,general:70}}),null);
+  assert.equal(reserveE02({uid,now:openNow,counter:{...counter,general:70}}).seat.tier,'founder');
+  for(const type of ['FINISHER','TOP_5','ELITE','CHAMPION']) {
+    const r=reserveE02({uid,now,enrollment,award:award(type),counter:{...counter,founder:5}});
+    assert.equal(r.seat.tier,'general');
+    assert.deepEqual([r.counter.founder,r.counter.general],[5,1]);
+    assert.equal(reserveE02({uid,now,enrollment,award:award(type),counter:{...counter,general:70}}),null);
+  }
+});
 test('refund amounts, same-day early payment, replay and scope',()=>{
   const payment={uid,editionId:E02.editionId,id:'p1',status:'approved',currency:'ARS',offer:'participant',amountMinor:3300000,paidAt:now-1};
   for(const [type,delta] of [['FINISHER',300000],['TOP_5',360000],['ELITE',1200000],['CHAMPION',3300000]]) {

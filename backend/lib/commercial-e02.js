@@ -40,8 +40,9 @@ export function quoteE02({uid, now, enrollment, award}) {
   return {editionId:E02.editionId,cohortId:E02.cohortId,uid,tier,offer,amountMinor:price[offer]};
 }
 // Caller atomically persists counter, UID-indexed seat and payment reference.
-// No network, no provider calls. Personal offers use the general allocation
-// (proposed allocation; owner approval required before activation).
+// No network, no provider calls. Personal offers (participant and every
+// recognition price) use the general allocation of 70, never the founder 30.
+// Decided by the owner on 5/12/2026.
 export function reserveE02({counter, existing, uid, now, enrollment, award}) {
   const quote = quoteE02({uid,now,enrollment,award});
   if (!quote) return null;
