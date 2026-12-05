@@ -72,9 +72,33 @@ Lo que **falta** (propuesta de interfaz; la implementa W2):
    **No** escribe en `participants/{uid}`, ni en `commercialCapacity`, ni en el progreso.
 3. `routes.js`: `POST /admin/enrollments/withdraw` con `{enrollmentId, reason}`, `ADMIN_LIMITER` y token bearer de admin. Agregarla a `ADMIN_ROUTE_CASES`.
 4. Panel: la lista actual muestra solo pendientes. Hace falta buscar por usuario una inscripción aprobada y un botón "Retirar de E01" con motivo obligatorio y confirmación.
-5. **Decisiones para W2 con Leandro:**
-   - ¿La persona retirada ve su historial en solo lectura (`read-only`) o queda `blocked`? La propuesta es `blocked`, que es lo que hace hoy `challengeAccess`.
-   - **EPS y reconocimientos (W3):** la cola admin de EPS pasa por `authorizeEpsAdminTarget`, que usa `challengeAccess` y por lo tanto excluye a `withdrawn`. Pero la proyección privada de EPS guarda una **copia** de `enrollmentApproved` (`eps-canonical-store.js`, `eps-integration.mjs`, `eps-review-commands.mjs`). El retiro tiene que poner esa copia en `false` (o regenerar la proyección); si no, la persona podría seguir contando para reconocimientos.
+5. **Decidido por Leandro (5/12/2026):** cuando se aprueba una devolución, la persona pierde **solo el acceso a E01**:
+   - la cuenta queda activa;
+   - se conserva el historial;
+   - el cupo no vuelve a venta;
+   - **no hay modo solo lectura por ahora**: E01 queda `blocked`, que es lo que ya devuelve `challengeAccess` para `withdrawn`.
+
+## Tareas listas para implementar
+
+### W2: retiro de E01
+Implementar los puntos 1 a 4 de arriba. Criterio de cierre: el caso de aceptación de W0 de este documento pasa en staging, más pruebas que cubran lo siguiente:
+- **Retiro:** `approved → withdrawn` en un solo commit con auditoría `enrollment.withdrawn`.
+- **Cuenta:** `participants/{uid}.accountStatus` sigue en `active`, y `getPlatformAccess` responde `ok:true` con `reto90.state === "blocked"`.
+- **Sin borrados:** no se borra ni se modifica ningún documento de progreso.
+- **Cupo:** `commercialCapacity/ELESFIT_90` no cambia.
+- **Repetición y estados:** retirar dos veces falla sin escribir; retirar a una persona `pending` o `rejected` falla.
+- **Permisos:** un participante no puede llamar a la ruta (403), y sin `ADMIN_LIMITER` la ruta falla cerrada.
+- **Sin solo lectura:** no agregar `read-only` para `withdrawn`.
+
+Antes del 1/2/2027.
+
+### W3: exclusión de EPS, ranking y premios
+Comprobar con una cuenta ficticia retirada:
+1. **Ranking:** no aparece en el ranking de su cohorte. Hoy `ranking-service.js` filtra por `enrollment.status === "approved"`; falta la prueba con `withdrawn`.
+2. **EPS:** no entra en la cola admin (`authorizeEpsAdminTarget` vía `challengeAccess`), y su proyección privada queda con `enrollmentApproved:false`. El retiro de W2 tiene que actualizar esa copia, o W3 la regenera.
+3. **Premios y reconocimientos:** no aparece en el plan de destinatarios (`prepareAwardRecipientPlan`, #39) ni en las entregas (#38). Si ya tenía una mención o un premio calculado antes del retiro, queda excluido.
+
+Criterio de cierre: una prueba por cada punto con `withdrawn`, verde en la CI de W3.
 
 ## Faltante para registrar la devolución (W1, coordinado con W0)
 
