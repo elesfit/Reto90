@@ -58,6 +58,13 @@ const openAnatomy = async (page) => {
   await page.locator("#v-anatomia.on").waitFor();
 };
 
+const pickFromPanel = async (page, category, name) => {
+  await page.getByRole("button", { name: "Grupos", exact: true }).click();
+  await page.locator(".atlas3d-panel").waitFor();
+  await page.getByRole("tab", { name: category }).click();
+  await page.locator(".atlas3d-panel").getByRole("button", { name, exact: true }).click();
+};
+
 let browser;
 try {
   if (shots) await mkdir(shots, { recursive: true });
@@ -102,9 +109,13 @@ try {
   assert.equal(await page.locator(`.atlas3d-groups [data-group="${picked}"]`).getAttribute("aria-pressed"), "true");
   await shot(page, "2-atlas-toque.png", stage);
 
-  // 4. Elegir un grupo, cambiar a espalda, zoom y quitar selección.
-  await page.getByRole("button", { name: "Dorsales" }).click();
+  // 4. Elegir un grupo desde el panel, cambiar de vista, zoom y quitar selección.
+  await pickFromPanel(page, "Torso", "Dorsales");
   assert.equal(await page.locator(".atlas3d").getAttribute("data-selected"), "lats");
+  assert.equal(await page.locator(".atlas3d-panel").isHidden(), true, "choosing closes the panel");
+  assert.equal(await page.getByRole("button", { name: "Espalda", exact: true }).getAttribute("aria-pressed"), "true", "back muscles turn the model");
+  await page.getByRole("button", { name: "Frente", exact: true }).click();
+  assert.equal(await page.getByRole("button", { name: "Frente", exact: true }).getAttribute("aria-pressed"), "true");
   await page.getByRole("button", { name: "Espalda", exact: true }).click();
   assert.equal(await page.getByRole("button", { name: "Espalda", exact: true }).getAttribute("aria-pressed"), "true");
   assert.equal(await page.getByRole("button", { name: "Frente", exact: true }).getAttribute("aria-pressed"), "false");
@@ -140,7 +151,7 @@ try {
   await page.locator(".atlas3d-from").scrollIntoViewIfNeeded();
   await shot(page, "4-desde-ejercicio-goblet.png");
   // Elegir otro grupo y volver al ejercicio.
-  await page.getByRole("button", { name: "Bíceps" }).click();
+  await pickFromPanel(page, "Torso", "Bíceps");
   assert.equal(await page.locator(".atlas3d").getAttribute("data-selected"), "biceps");
   await page.getByRole("button", { name: "Ver músculos del ejercicio" }).click();
   assert.equal(await page.locator(".atlas3d").getAttribute("data-selected"), "quadriceps");
@@ -190,7 +201,53 @@ try {
   assert.equal(await noGl.page.locator(".anatomy-atlas-wrap").isVisible(), true);
   await ctx3.close();
 
-  console.log(`Atlas 3D OK: carga bajo demanda, toque (${picked}), grupos, frente/espalda, zoom, giro, ejercicio con datos (cuádriceps) y sin datos, alternativa WebP (modelo caído y sin WebGL).`);
+  // 9. Teléfono chico: desde «Grupos» se elige «Dorsales» y se ve el resultado sin desplazar la página.
+  const small = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: devices["Pixel 7"].userAgent, serviceWorkers: "block" });
+  const sp = (await openApp(small)).page;
+  await openAnatomy(sp);
+  await sp.locator('.atlas3d[data-state="ready"]').waitFor({ timeout: 60000 });
+  await sp.evaluate(() => scrollTo(0, 0));
+  const rect = (sel) => sp.locator(sel).first().evaluate((n) => { const r = n.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height }; });
+  const vh = await sp.evaluate(() => innerHeight);
+  const [st, bar, nav] = [await rect(".atlas3d-stage"), await rect(".atlas3d-bar"), await rect("nav.nav")];
+  assert.ok(st.top >= 0 && st.bottom <= bar.top + 1, `viewer fits above the bar (${JSON.stringify({ st, bar })})`);
+  assert.ok(st.height >= 240, "viewer keeps a usable height");
+  assert.ok(Math.abs(bar.bottom - nav.top) <= 1 && nav.bottom <= vh + 1, "bar sits right above the app navigation");
+  for (const name of ["Frente", "Espalda", "Grupos"]) assert.equal(await sp.locator(".atlas3d-bar").getByRole("button", { name, exact: true }).isVisible(), true, name);
+  await shot(sp, "7-chico-inicio.png");
+  await sp.locator(".atlas3d-bar").getByRole("button", { name: "Grupos", exact: true }).tap();
+  const panel = await rect(".atlas3d-panel");
+  assert.ok(panel.top > st.top + 120 && Math.abs(panel.bottom - bar.top) <= 1, "panel is compact and leaves the model in view");
+  assert.equal(await sp.getByRole("tab", { name: "Torso" }).getAttribute("aria-selected"), "true");
+  for (const cat of ["Torso", "Core", "Piernas"]) assert.equal(await sp.getByRole("tab", { name: cat }).isVisible(), true, cat);
+  assert.equal(await sp.locator(".atlas3d-panel-body").evaluate((n) => getComputedStyle(n).overflowY), "auto", "only the panel scrolls");
+  const lats = sp.locator(".atlas3d-panel").getByRole("button", { name: "Dorsales", exact: true });
+  const lr = await lats.boundingBox();
+  assert.ok(lr.y >= panel.top && lr.y + lr.height <= panel.bottom, "Dorsales visible inside the panel without scrolling");
+  await shot(sp, "8-chico-panel-grupos.png");
+  await lats.tap();
+  assert.equal(await sp.locator(".atlas3d").getAttribute("data-selected"), "lats");
+  assert.equal(await sp.locator(".atlas3d-stage").getAttribute("data-highlight"), "lats");
+  assert.equal(await sp.locator(".atlas3d-panel").isHidden(), true);
+  const label = await rect(".atlas3d-selected b");
+  assert.equal(await sp.locator(".atlas3d-selected b").textContent(), "Dorsales");
+  assert.ok(label.top >= 0 && label.bottom <= vh, "selected name visible");
+  assert.equal(await sp.evaluate(() => scrollY), 0, "the page never scrolled");
+  await shot(sp, "9-chico-dorsales.png");
+  // Si hay más opciones que alto, se desplaza el panel y no la página.
+  await sp.setViewportSize({ width: 360, height: 520 });
+  await sp.evaluate(() => scrollTo(0, 0));
+  await sp.locator(".atlas3d-bar").getByRole("button", { name: "Grupos", exact: true }).tap();
+  const bodyBox = await sp.locator(".atlas3d-panel-body").boundingBox();
+  await sp.mouse.move(bodyBox.x + bodyBox.width / 2, bodyBox.y + bodyBox.height / 2);
+  await sp.mouse.wheel(0, 400);
+  await sp.waitForTimeout(200);
+  const scrolled = await sp.locator(".atlas3d-panel-body").evaluate((n) => ({ over: n.scrollHeight > n.clientHeight, top: n.scrollTop }));
+  if (scrolled.over) assert.ok(scrolled.top > 0, "panel scrolls");
+  assert.equal(await sp.evaluate(() => scrollY), 0, "page stays put while the panel scrolls");
+  await small.close();
+
+  console.log(`Atlas 3D OK: carga bajo demanda, toque (${picked}), grupos, frente/espalda, zoom, giro, ejercicio con datos (cuádriceps) y sin datos, alternativa WebP (modelo caído y sin WebGL), teléfono chico 360×640: Grupos → Dorsales sin desplazar la página.`);
 } finally {
   await browser?.close();
   server.close();

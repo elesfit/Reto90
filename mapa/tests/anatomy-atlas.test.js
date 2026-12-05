@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { ATLAS_GROUP_IDS, atlasGroupFor, unmappedLabel, musclesForOccurrence, findOccurrence } from "../atlas3d/muscle-map.js";
+import { ATLAS_GROUP_IDS, atlasGroupFor, unmappedLabel, musclesForOccurrence, findOccurrence, ATLAS_CATEGORIES, categoryOf, preferredSide } from "../atlas3d/muscle-map.js";
 
 const file = (rel) => new URL(`../${rel}`, import.meta.url);
 const read = (rel) => readFileSync(file(rel), "utf8");
@@ -84,4 +84,17 @@ test("the atlas loads only when Anatomía opens and never enters the app shell c
   assert.doesNotMatch(read("index.html"), /atlas3d\/|three\.module/);
   // The original WebP stays in the page as the fallback.
   assert.match(read("index.html"), /<img class="anatomy-atlas" src="\.\.\/assets\/v\/anatomia-muscular\.webp"/);
+});
+
+test("the Grupos panel splits the 17 groups into Torso, Core and Piernas without gaps or repeats", () => {
+  assert.deepEqual(ATLAS_CATEGORIES.map((c) => c.nombre), ["Torso", "Core", "Piernas"]);
+  const all = ATLAS_CATEGORIES.flatMap((c) => c.groups);
+  assert.equal(new Set(all).size, all.length, "no group in two categories");
+  assert.deepEqual([...all].sort(), [...ATLAS_GROUP_IDS].sort());
+  assert.equal(categoryOf("lats"), "torso");
+  assert.equal(categoryOf("abdominals"), "core");
+  assert.equal(categoryOf("hamstrings"), "piernas");
+  assert.equal(preferredSide("lats"), "back");
+  assert.equal(preferredSide("chest"), "front");
+  assert.equal(preferredSide("shoulders"), null);
 });

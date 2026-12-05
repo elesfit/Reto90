@@ -79,3 +79,16 @@ export function musclesForOccurrence(occurrence, catalogById) {
 export function findOccurrence(inventory, { routine, slot, context, label }) {
   return (inventory?.occurrences || []).find((row) => row.routine === routine && row.slot === slot && row.context === context && row.label === label) ?? null;
 }
+
+// Categorías del panel «Grupos» (mismas tres de la pantalla Anatomía).
+export const ATLAS_CATEGORIES = Object.freeze([
+  Object.freeze({ id: "torso", nombre: "Torso", groups: Object.freeze(["chest", "shoulders", "traps", "lats", "middle back", "biceps", "triceps", "forearms", "neck"]) }),
+  Object.freeze({ id: "core", nombre: "Core", groups: Object.freeze(["abdominals", "lower back"]) }),
+  Object.freeze({ id: "piernas", nombre: "Piernas", groups: Object.freeze(["glutes", "quadriceps", "hamstrings", "adductors", "abductors", "calves"]) }),
+]);
+export const categoryOf = (group) => ATLAS_CATEGORIES.find((c) => c.groups.includes(group))?.id || null;
+
+// Vista que muestra mejor cada grupo al elegirlo desde el panel (el resto no cambia la vista).
+const BACK_VIEW = new Set(["lats", "middle back", "traps", "lower back", "glutes", "hamstrings", "triceps"]);
+const FRONT_VIEW = new Set(["chest", "abdominals", "biceps", "quadriceps", "adductors"]);
+export const preferredSide = (group) => (BACK_VIEW.has(group) ? "back" : FRONT_VIEW.has(group) ? "front" : null);
