@@ -6,6 +6,7 @@ import { initialControlPath, publicBaseline, initialControlEnabled } from "./ini
 import { initialPhotosEnabled, photoKeyFor, POSES } from "./initial-photo-service.js";
 import { validateSandboxSeller } from "./mercadopago-orders.js";
 import {challengeAccess} from "./platform-policy.js";
+import { planCapacity, capacitySummary } from "./commercial-capacity.js";
 import {
   ALLOWED_GROUP_IDS, isAllowlistedAdministratorUid, isAuthorizedAdministrator,
   planEnrollmentApproval, planEnrollmentRejection, planAccountStatusChange,
@@ -13,6 +14,10 @@ import {
 
 const EDITION_ID = "ELESFIT_90";
 const REVIEW_PATH = `editions/${EDITION_ID}/rankingReviews`;
+// Server-only counter for manual (plan B) approvals; Firestore Rules' catch-all
+// keeps it closed to clients. It must be seeded with zeros before use.
+export const MANUAL_CAPACITY_PATH = `commercialCapacity/${EDITION_ID}`;
+const CAPACITY_TIERS = Object.freeze(["founder", "normal"]);
 const defaults = { verifyFirebaseIdToken, getFirebaseAdminClaim, getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields, now: () => new Date() };
 function fieldsOf(document) {
   const out = {};
@@ -87,7 +92,7 @@ export async function listAdminEnrollments(env, idToken, { pageSize = 50, pageTo
   }
   return { ok: true, items, nextPageToken: page.nextPageToken || null };
 }
-async function decideEnrollment(env, idToken, enrollmentId, decision, value, { dependencies = defaults } = {}) {
+async function decideEnrollment(env, idToken, enrollmentId, decision, value, { dependencies = defaults, capacityTier } = {}) {
   const deps = dependencies;
   const actorUid = await requireAdmin(env, idToken, deps);
   if (!actorUid) return { ok: false, status: 403 };
@@ -101,9 +106,26 @@ async function decideEnrollment(env, idToken, enrollmentId, decision, value, { d
   const plan = decision === "approve"
     ? planEnrollmentApproval(enrollment, value)
     : planEnrollmentRejection(enrollment, value);
+  // Manual approval after a verified payment sells one seat directly: the same
+  // pure reserve+confirm plan used by checkout, committed with the decision.
+  let capacityWrite = null;
+  if (capacityTier !== undefined) {
+    if (decision !== "approve" || !CAPACITY_TIERS.includes(capacityTier)) throw new Error("Invalid capacity tier");
+    if (enrollment.capacityTier !== undefined) return { ok: false, status: 409 };
+    // A sandbox checkout attempt already holds (or sold) a seat in its own
+    // counter; approving manually too would count the same person twice.
+    const attempt = await deps.getPrivateDocument(env, `sandboxPaymentAttempts/${target.uid}`);
+    if (attempt) return { ok: false, status: 409, reason: "payment-order-exists" };
+    const counter = await deps.getPrivateDocument(env, MANUAL_CAPACITY_PATH);
+    if (!counter || typeof counter.updateTime !== "string") return { ok: false, status: 503 };
+    const reserved = planCapacity(fieldsOf(counter), capacityTier, "reserve");
+    if (!reserved) return { ok: false, status: 409, reason: "capacity-full" };
+    const sold = planCapacity(reserved, capacityTier, "confirm");
+    capacityWrite = { mode: "update", path: MANUAL_CAPACITY_PATH, updateTime: counter.updateTime, fields: deps.firestoreFields(sold) };
+  }
   const now = new Date();
   const nextFields = decision === "approve"
-    ? deps.firestoreFields({ status: "approved", groupId: plan.groupId, reviewedAt: now, reviewedBy: actorUid })
+    ? deps.firestoreFields({ status: "approved", groupId: plan.groupId, reviewedAt: now, reviewedBy: actorUid, ...(capacityWrite ? { capacityTier } : {}) })
     : deps.firestoreFields({ status: "rejected", rejectionReason: plan.reason, reviewedAt: now, reviewedBy: actorUid });
   const auditId = crypto.randomUUID();
   const auditFields = deps.firestoreFields({
@@ -111,16 +133,32 @@ async function decideEnrollment(env, idToken, enrollmentId, decision, value, { d
     targetUid: target.uid, editionId: EDITION_ID, fromStatus: plan.from, toStatus: plan.to,
     ...(typeof participant.usernameLower === "string" ? { targetUsername: participant.usernameLower } : {}),
     ...(decision === "approve" ? { groupId: plan.groupId } : { reason: plan.reason }),
+    ...(capacityWrite ? { capacityTier } : {}),
     createdAt: now,
   });
   const result = await deps.commitPrivateWrites(env, [
     { mode: "update", path: target.path, updateTime: document.updateTime, fields: nextFields },
     { mode: "create", path: "adminAudit/" + auditId, fields: auditFields },
+    ...(capacityWrite ? [capacityWrite] : []),
   ]);
-  return result.committed ? { ok: true, status: plan.to, ...(plan.groupId ? { groupId: plan.groupId } : {}) } : { ok: false, status: 409 };
+  return result.committed ? { ok: true, status: plan.to, ...(plan.groupId ? { groupId: plan.groupId } : {}), ...(capacityWrite ? { capacityTier } : {}) } : { ok: false, status: 409 };
 }
+// Internal policy primitive without capacity accounting. Not routed: the admin
+// API only exposes approveAdminEnrollmentWithCapacity (see routes.js).
 export function approveAdminEnrollment(env, idToken, enrollmentId, groupId, options) {
   return decideEnrollment(env, idToken, enrollmentId, "approve", groupId, options);
+}
+/** Read-only seat counts for the operator before sending a manual payment link. */
+export async function getAdminCapacity(env, idToken, { dependencies = defaults } = {}) {
+  if (!await requireAdmin(env, idToken, dependencies)) return { ok: false, status: 403 };
+  const counter = await dependencies.getPrivateDocument(env, MANUAL_CAPACITY_PATH);
+  if (!counter) return { ok: true, initialized: false };
+  return { ok: true, initialized: true, ...capacitySummary(fieldsOf(counter)) };
+}
+/** Plan B: approve a manually verified payment and consume one founder/normal seat atomically. */
+export async function approveAdminEnrollmentWithCapacity(env, idToken, enrollmentId, groupId, capacityTier, options = {}) {
+  if (!CAPACITY_TIERS.includes(capacityTier)) throw new Error("Invalid capacity tier");
+  return decideEnrollment(env, idToken, enrollmentId, "approve", groupId, { ...options, capacityTier });
 }
 export function rejectAdminEnrollment(env, idToken, enrollmentId, reason, options) {
   return decideEnrollment(env, idToken, enrollmentId, "reject", reason, options);
