@@ -1,4 +1,4 @@
-const C = "reto90-shell-v14";
+const C = "reto90-shell-v15";
 const SHELL = [
   "./",
   "./index.html",
@@ -7,7 +7,8 @@ const SHELL = [
   "./ui/components.css",
   "./ui/access.css",
   "./ui/cinematic.css",
-  ...["athlete","challenge","training","food","progress","welcome","store","coach"].map(name => "../assets/v/app/"+name+".webp"),
+  "./ui/sections.css",
+  ...["athlete","challenge","training","food","progress","welcome","store","coach","camera","groceries","gym","home","kit","mountain","plate","profile","steps","team","trainer","anatomy","gear","leandro-coaching","leandro-deadlift","leandro-portrait-editorial","leandro-pose-gym","leandro-training","leandro-with-bar","mobility","route-mountains","stock-cable","stock-capucha","stock-celular-gym","stock-cinta","stock-kettlebells","stock-living","stock-rack","trophy"].map(name => "../assets/v/app/"+name+".webp"),
   "./icon-192.png",
   "./icon-512.png",
   "../assets/logo-elesfit.png",

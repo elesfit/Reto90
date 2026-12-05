@@ -138,7 +138,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   $("#ctl-card").addEventListener("click", e => { const b = e.target.closest("[data-ctl]"); if (b) openControl(+b.dataset.ctl); });
   function openControl(k){ openWeek(k); setTimeout(() => { const el = $("#ctl-blk"); if (el) el.scrollIntoView({behavior:"smooth", block:"start"}); }, 350); }
   function renderPath(c,M){
-   const phases=[{n:1,title:"BASE",img:"app/stock-rack.webp",weeks:[1,2,3,4],y:0},{n:2,title:"CONSTRUCCIÓN",img:"app/stock-cable.webp",weeks:[5,6,7,8],y:450},{n:3,title:"INTENSIDAD",img:"app/stock-capucha.webp",weeks:[9,10,11,12],y:900},{n:4,title:"CIERRE",img:"trofeo.webp",weeks:[13],y:1350}];
+   const phases=[{n:1,title:"BASE",img:"app/stock-rack.webp",weeks:[1,2,3,4],y:0},{n:2,title:"CONSTRUCCIÓN",img:"app/stock-cable.webp",weeks:[5,6,7,8],y:450},{n:3,title:"INTENSIDAD",img:"app/stock-capucha.webp",weeks:[9,10,11,12],y:900},{n:4,title:"CIERRE",img:"app/trophy.webp",weeks:[13],y:1350}];
    const coords=[],parts=[],xs=[50,76,50,24];
    phases.forEach(ph=>{
     const v=Math.round(ph.weeks.reduce((a,n)=>a+weekPct(n),0)/ph.weeks.length),stars=[34,67,100].map(t=>v>=t);
@@ -214,8 +214,12 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (ws8 === "fut") h += `<div class="lockmsg"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Esta semana arranca el ${fmt(ws)}. Podés mirar las rutinas, pero se marca recién cuando empiece.</span></div>`;
     if (ws8 === "closed") h += `<div class="lockmsg"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Esta semana ya cerró. Lo que marcaste queda guardado.</span></div>`;
     h += `<div class="workout-hero"><img src="../assets/v/${casa?"app/stock-living.webp":"app/stock-rack.webp"}" alt="${casa?"Entrenamiento en casa":"Entrenamiento en gimnasio"}"><div><small>FASE 0${p} · ${p===1?"BASE":p===2?"CONSTRUCCIÓN":p===3?"INTENSIDAD":"CIERRE"}</small><b>${casa?"ENTRENÁ EN CASA":"ENTRENÁ EN EL GIMNASIO"}</b><span>Rutinas guiadas · registrá cada serie y cada carga</span></div></div>`;
+    h += `<div class="week-links" aria-label="Secciones de la semana">
+      <button data-act="jump" data-target="sessions">Rutinas</button>
+      <button data-act="jump" data-target="walking">Pasos</button>
+      ${CONTROL[n]?'<button data-act="jump" data-target="ctl-blk">Control</button>':""}</div>`;
     h += "@@CTL@@";
-    h += '<div class="blk"><h4>Entrenamientos</h4>';
+    h += '<div class="blk" id="sessions"><h4>Entrenamientos</h4>';
     slots(n).forEach((s,i) => {
       const ex = s.r ? R[s.r] : null;
       const savedMode=SESSION_RECORDS&&["casa","gym"].includes(w.sessionModalities?.[i])?w.sessionModalities[i]:null,mode=savedMode||(S.lugar==="casa"?"casa":"gym");
@@ -236,9 +240,12 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     });
     h += '</div>';
     const hp = Math.min(3, p), meta = PASOS[p-1];
-    h += `<div class="blk"><h4>Hábito de la fase</h4><p class="habit"><b>${HABITS.slice(0,hp).join(" ")}</b><br>Meta: ${nf(meta)} pasos por día. Cada día anotá los pasos que marca tu celular y si cumpliste el hábito de comida. Cuenta el día que cumple las dos cosas (con 5 de 7 ya está).</p>
+    h += `<div class="blk" id="walking"><h4>Mis pasos</h4>
+      <div class="walk-summary"><div class="walk-ring"><small id="walk-label"></small><b id="walk-value"></b><small>Meta ${nf(meta)}</small></div>
+      <div class="walk-week"><small>Esta semana</small><b id="walk-total"></b></div></div>
+      <p class="small">Elegí un día para ver tus pasos y registrar tu hábito.</p><p class="habit"><b>${HABITS.slice(0,hp).join(" ")}</b><br>Meta: ${nf(meta)} pasos por día. Cada día anotá los pasos que marca tu celular y si cumpliste el hábito de comida. Cuenta el día que cumple las dos cosas (con 5 de 7 ya está).</p>
     <div class="days">${["L","M","M","J","V","S","D"].map((d,i)=>{ const st = dayState(n,i), ok = dayOk(w,i,n), has = w.p[i] > 0 || w.h[i];
-      return `<button class="day ${ok?"on":has?"part":""} ${st==="open"?"open":""} ${st!=="open"&&!has?"lock":""}" data-act="day" data-i="${i}" aria-label="Día ${i+1}">${d}<small>${w.p[i]>0?(w.p[i]>=1000?(w.p[i]/1000).toFixed(1).replace(".0","").replace(".",",")+"k":w.p[i]):"–"}</small></button>`; }).join("")}</div>
+      return `<button class="day ${ok?"on":has?"part":""} ${st==="open"?"open":""} ${st!=="open"&&!has?"lock":""}" data-act="day" data-i="${i}" aria-label="Día ${i+1}"><i class="walk-column" aria-hidden="true"></i>${d}<small>${w.p[i]>0?(w.p[i]>=1000?(w.p[i]/1000).toFixed(1).replace(".0","").replace(".",",")+"k":w.p[i]):"–"}</small></button>`; }).join("")}</div>
     <div class="dayed" id="dayed" hidden></div>
     <p class="rule"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Solo se puede cargar hoy y ayer, no días futuros ni días viejos. Así tu mapa muestra lo que hiciste de verdad.</span></p>
     <h6 style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);font-weight:600;margin:16px 0 8px">Captura de tus pasos · evidencia para revisión</h6>
@@ -301,11 +308,35 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     };
     load.onclick=()=>void run("load");persist.onclick=()=>void run("save");
   }
-  function updSheet(){ $("#s-pct").textContent = weekPct(openW) + "%"; }
+  function paintWalk(){
+    const ring=$("#walking .walk-ring");
+    if(!ring)return;
+    const week=W(openW),goal=PASOS[phaseOf(openW)-1];
+    const values=Array.from({length:7},(_,i)=>dayState(openW,i)==="fut"?0:Math.max(0,Number(week.p[i])||0));
+    const today=todayIndexForWeek(openW);
+    const selected=$("#walking .day.sel");
+    const day=selected?Number(selected.dataset.i):(Number.isInteger(today)&&today>=0&&today<7?today:0);
+    const peak=Math.max(goal,...values);
+    $("#walk-label").textContent=["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"][day];
+    $("#walk-value").textContent=nf(values[day]);
+    $("#walk-total").textContent=nf(values.reduce((a,b)=>a+b,0))+" pasos";
+    ring.style.setProperty("--filled",Math.min(100,values[day]*100/goal)+"%");
+    $$("#walking .day").forEach((button,i)=>{
+      button.querySelector(".walk-column").style.setProperty("--height",values[i]*100/peak+"%");
+      button.setAttribute("aria-label","Día "+(i+1)+", "+nf(values[i])+" pasos");
+    });
+  }
+  function updSheet(){
+    const pct=weekPct(openW),node=$("#s-pct");
+    node.textContent=pct+"%";
+    node.style.setProperty("--filled",pct+"%");
+    paintWalk();
+  }
   function closeSheet(fromPop){ if (!$("#sheet").classList.contains("on")) return; stopPedometer(false); $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); renderHome(); if (!fromPop && history.state && history.state.sheet) history.back(); }
   $("#s-body").addEventListener("click", e => {
     const b = e.target.closest("[data-act]"); if (!b) return;
     const w = W(openW), a = b.dataset.act, before = medals().filter(m=>m.on).length, wpBefore = weekPct(openW);
+    if (a === "jump") { document.getElementById(b.dataset.target)?.scrollIntoView({block:"start"}); return; }
     if (a === "tog") { b.closest(".ses").classList.toggle("open"); b.textContent = b.closest(".ses").classList.contains("open") ? "Ocultar" : "Ver rutina"; return; }
     if (a === "send") { sendWeek(openW); return; }
     if (a === "ses") {
@@ -338,7 +369,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (t.dataset.act === "nt") { W(openW).nt = t.value; save(); }
     if (t.dataset.pw) { W(openW).pw = t.value.replace(",", ".").trim(); save(); }
     if (t.dataset.c) { const v = t.value.replace(",", ".").trim(); const c = C(openW); if (v) c[t.dataset.c] = v; else delete c[t.dataset.c]; save(); ctStatus(); }
-    if (t.dataset.steps !== undefined) { const i = +t.dataset.steps;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;const raw=t.value.trim();if(raw!==""&&!/^\d{1,5}$/.test(raw)){t.value=W(openW).p[i]||"";return;}const count=raw===""?0:Number(raw);if(SESSION_RECORDS){recordDailySteps(W(openW),i,count,raw===""?null:"manual");void stopPedometer(false);}else W(openW).p[i]=count;save();paintDays();updSheet(); }
+    if (t.dataset.steps !== undefined) { const i = +t.dataset.steps;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;const raw=t.value.trim();if(raw!==""&&!/^\d{1,5}$/.test(raw)){t.value=W(openW).p[i]||"";return;}const count=raw===""?0:Number(raw);if(SESSION_RECORDS){recordDailySteps(W(openW),i,count,raw===""?null:"manual");void stopPedometer(false);}else W(openW).p[i]=count;save();if($("#step-live"))$("#step-live").textContent=nf(W(openW).p[i]);paintDays(); }
   });
   $("#s-body").addEventListener("change", async e => {
     const t = e.target; if (!t.dataset.ph || !t.files || !t.files[0]) return;
@@ -368,6 +399,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const n = openW, w = W(n), st = dayState(n,i), ed = $("#dayed"), dd = new Date(weekStart(n).getTime() + i*864e5);
     const name = dd.toLocaleDateString("es-AR", {weekday:"long", day:"numeric", month:"short"}).replace(".", "");
     $$("#s-body .day").forEach((d,k) => d.classList.toggle("sel", k === i));
+    paintWalk();
     if (st !== "open") {
       ed.hidden = false;
       ed.innerHTML = `<b class="os">${name}</b><p class="small" style="margin:0">${st === "fut" ? "Este día todavía no llegó. Lo vas a poder cargar ese mismo día o al día siguiente." : (w.p[i] > 0 ? "Pasos: " + nf(w.p[i]) + " · Comida: " + (w.h[i] ? "cumplido" : "no") + ". " : "") + "Ya pasó el plazo para cargar este día (hoy y ayer)."}</p>`;
@@ -401,7 +433,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       if(SESSION_RECORDS){if(!recordDailySteps(w,actual,count,"android-sensor"))return;if(count!==previous||previousSource!=="android-sensor")save();}
       else if(count!==previous){w.p[actual]=count;save();}
       const live=$("#step-live"),input=$('[data-steps="'+actual+'"]');
-      if(live)live.textContent=nf(count);if(input)input.value=count;
+      if(live)live.textContent=nf(count);if(input)input.value=count;paintDays();
     };
     // startForegroundService() returns before Android finishes registering
     // the hardware sensor. Confirm the service reports running before telling
@@ -442,7 +474,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if(disposed||!isCurrentSession()||openW!==week||todayIndexForWeek(week)!==i)return;
     stopPedometer();stepIndex=i;stepCount=+(W(week).p[i]||0);stepLast=0;stepAbove=false;
     await keepStepScreenOn();if(disposed||!isCurrentSession()||openW!==week||todayIndexForWeek(week)!==i){void stopPedometer(false);return;}
-    pedometer=e=>{if(disposed||!isCurrentSession()||openW!==week||todayIndexForWeek(week)!==i){void stopPedometer(false);return;}const a=e.accelerationIncludingGravity;if(!a)return;const mag=Math.sqrt((a.x||0)**2+(a.y||0)**2+(a.z||0)**2);const now=performance.now();if(mag>12.1&&!stepAbove&&now-stepLast>280&&stepCount<99999){stepCount++;stepLast=now;if(SESSION_RECORDS){if(!recordDailySteps(W(week),i,stepCount,"web-motion")){void stopPedometer(false);return;}}else W(week).p[i]=stepCount;save();const live=$("#step-live"),inp=$('[data-steps="'+i+'"]');if(live)live.textContent=nf(stepCount);if(inp)inp.value=stepCount;stepAbove=true;}if(mag<10.5)stepAbove=false;};
+    pedometer=e=>{if(disposed||!isCurrentSession()||openW!==week||todayIndexForWeek(week)!==i){void stopPedometer(false);return;}const a=e.accelerationIncludingGravity;if(!a)return;const mag=Math.sqrt((a.x||0)**2+(a.y||0)**2+(a.z||0)**2);const now=performance.now();if(mag>12.1&&!stepAbove&&now-stepLast>280&&stepCount<99999){stepCount++;stepLast=now;if(SESSION_RECORDS){if(!recordDailySteps(W(week),i,stepCount,"web-motion")){void stopPedometer(false);return;}}else W(week).p[i]=stepCount;save();const live=$("#step-live"),inp=$('[data-steps="'+i+'"]');if(live)live.textContent=nf(stepCount);if(inp)inp.value=stepCount;paintDays();stepAbove=true;}if(mag<10.5)stepAbove=false;};
     window.addEventListener("devicemotion",pedometer,{passive:true});
     toast(stepWakeLock?"Contador activo. Mantengo la pantalla encendida.":"Contador activo. Dejá la app abierta y la pantalla encendida.");
   }

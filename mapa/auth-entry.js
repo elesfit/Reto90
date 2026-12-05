@@ -5,7 +5,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { firebaseConfig, apiBase } from "./firebase-config.js";
 import { createAuthClient } from "./auth-client.js";
-import { validatePlatformAccess, secondEditionCardMarkup } from "./platform-access.js";
+import { validatePlatformAccess, secondEditionCardMarkup, secondEditionDetailMarkup } from "./platform-access.js";
 import { mountPrelaunch, baselineKeys, mergeBaseline } from "./prelaunch.js";
 import { dashboardCardsMarkup, qaAdminLinkMarkup } from "./ui/platform-components.js";
 
@@ -106,7 +106,7 @@ function renderDashboard(){
       root.querySelector("#open-e02").onclick=()=>{
         if(!platformAccess?.secondEdition||auth.currentUser?.uid!==platformUid)return;
         screen="edition-e02";
-        shell('<h1>RETO ELESFIT 90 · E02</h1><p>7 de junio al 4 de septiembre de 2027.</p><p>Tu progreso de esta edición será independiente de tu historial anterior.</p><p>El mapa de E02 está en preparación.</p><button class="auth-primary" disabled>Mapa no disponible</button><div class="auth-links"><button id="platform-back">Volver a servicios</button></div>');
+        shell(secondEditionDetailMarkup(platformAccess.secondEdition));
         root.querySelector("#platform-back").onclick=renderDashboard;
       };
     }
