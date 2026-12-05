@@ -16,6 +16,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   const editionId = authorization.editionId;
   const READ_ONLY = authorization.access === "read-only";
   const SESSION_RECORDS = firebaseProjectId === "elesfit-90-staging";
+  // Technique demo pilot: staging and Design Preview only, never production.
+  const TECHNIQUE_PILOT = ["elesfit-90-staging", "elesfit-preview"].includes(firebaseProjectId);
   if (!Number.isFinite(authorization.serverNow)) throw new Error("Fecha de servidor no disponible");
   if (READ_ONLY) document.body.classList.add("read-only");
   /* ====== CONFIGURACIÓN ====== */
@@ -320,16 +322,17 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const none = '<p class="small">Todavía no hay video ni animación aprobada por ELESFIT para esta variante exacta. La rutina funciona igual.</p>';
     let mod, tech;
     try {
-      techniqueP = techniqueP || import("./data/exercise-technique.js").then(async m => ({m, index: await m.loadTechnique()}));
+      techniqueP = techniqueP || import("./data/exercise-technique.js").then(async m => ({m, index: await m.loadTechnique(undefined, undefined, {pilot: TECHNIQUE_PILOT})}));
       ({m: mod, index: tech} = await techniqueP);
     } catch (e) { techniqueP = null; if (det.isConnected) box.innerHTML = '<p class="small">No pudimos cargar la demostración. La indicación escrita y tus registros siguen disponibles.</p>'; return; }
     if (!det.isConnected) return;
     const t = tech.techniqueFor({routine:r, slot:+j, context, label});
     if (!t) { box.innerHTML = none; return; }
-    text.insertAdjacentHTML("beforeend", `<ul class="tech-demos">${t.demos.map(d => `<li><b>${esc(d.name)}</b> · ${esc(d.equipment)}</li>`).join("")}</ul><p class="small">La explicación escrita de ELESFIT para este ejercicio todavía no está publicada.</p>`);
+    const written = t.demos.filter(d => d.text);
+    text.insertAdjacentHTML("beforeend", `<ul class="tech-demos">${t.demos.map(d => `<li><b>${esc(d.name)}</b> · ${esc(d.equipment)}</li>`).join("")}</ul>` + (written.length ? written.map(d => `<div class="tech-steps"><small>Pasos · ${esc(d.name)}${d.text.status === "draft" ? " · borrador del piloto, pendiente de validación" : ""}</small><ol>${d.text.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`).join("") : `<p class="small">La explicación escrita de ELESFIT para este ejercicio todavía no está publicada.</p>`));
     const withMedia = t.demos.filter(d => d.media);
     if (!withMedia.length) { box.innerHTML = none; return; }
-    box.innerHTML = withMedia.map(d => `<figure class="tech-fig"><video class="tech-video" aria-label="Demostración: ${esc(d.name)}"></video><figcaption class="small">${esc(d.name)} · ${esc(d.equipment)}</figcaption></figure>`).join("") + (withMedia.length < t.demos.length ? `<p class="small">Sin video aprobado: ${t.demos.filter(d => !d.media).map(d => esc(d.name)).join(", ")}.</p>` : "");
+    box.innerHTML = withMedia.map(d => `<figure class="tech-fig"><video class="tech-video" aria-label="Demostración: ${esc(d.name)}"></video><figcaption class="small">${d.media.pilot ? "Demostración piloto · " : ""}${esc(d.name)} · ${esc(d.equipment)}</figcaption></figure>`).join("") + (withMedia.length < t.demos.length ? `<p class="small">Sin video aprobado: ${t.demos.filter(d => !d.media).map(d => esc(d.name)).join(", ")}.</p>` : "");
     box.querySelectorAll("video").forEach((v, k) => {
       v.addEventListener("error", () => { const f = v.closest("figure"); if (f) f.innerHTML = `<p class="small">El video de ${esc(withMedia[k].name)} no se pudo reproducir. Seguí con la indicación escrita.</p>`; }, {once:true});
       try { mod.mountTechniqueVideo(v, withMedia[k].media); } catch (e) { v.dispatchEvent(new Event("error")); }

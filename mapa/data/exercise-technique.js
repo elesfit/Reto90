@@ -9,7 +9,9 @@ export const TECHNIQUE_VARIANTS = Object.freeze(["male", "female"]);
 const ID = /^ef-(?:ex-\d{4}|reto-[a-z0-9]+(?:-[a-z0-9]+)*)$/;
 const CONTEXTS = ["gym", "home"];
 
-export function indexTechnique(inventory, manifest = { version: 1, assets: [] }) {
+// `pilot` (staging and Design Preview only) adds entries with status "pilot"
+// and draft written steps; production reads only approved entries.
+export function indexTechnique(inventory, manifest = { version: 1, assets: [] }, { pilot = null } = {}) {
   if (inventory?.version !== 1 || !Array.isArray(inventory.occurrences) || !Array.isArray(inventory.assets)) throw new Error("Invalid production inventory");
   if (manifest?.version !== 1 || !Array.isArray(manifest.assets)) throw new Error("Invalid media manifest");
   const demos = new Map();
@@ -31,24 +33,40 @@ export function indexTechnique(inventory, manifest = { version: 1, assets: [] })
     const root = `assets/exercises/${exerciseId}/${variant}/v${revision}`;
     media.set(key, Object.freeze({ exerciseId, variant, revision, video: `${root}/video.mp4`, poster: `${root}/poster.webp` }));
   }
+  const steps = new Map();
+  if (pilot) {
+    if (pilot.media?.version !== 1 || !Array.isArray(pilot.media.assets) || pilot.steps?.version !== 1 || typeof pilot.steps.exercises !== "object") throw new Error("Invalid technique pilot");
+    for (const entry of pilot.media.assets) {
+      const { exerciseId, variant, status, revision, owner } = entry ?? {};
+      const key = `${exerciseId}:${variant}`;
+      if (!demos.has(exerciseId) || !TECHNIQUE_VARIANTS.includes(variant) || status !== "pilot" || owner !== "ELESFIT" || !Number.isSafeInteger(revision) || revision < 1) throw new Error("Invalid pilot asset");
+      if (media.has(key)) continue; // An approved file always wins over a pilot one.
+      const root = `assets/exercises/${exerciseId}/${variant}/v${revision}`;
+      media.set(key, Object.freeze({ exerciseId, variant, revision, pilot: true, video: `${root}/video.mp4`, poster: `${root}/poster.webp` }));
+    }
+    for (const [id, text] of Object.entries(pilot.steps.exercises)) {
+      if (!demos.has(id) || text?.status !== "draft" || !Array.isArray(text.steps) || !text.steps.length || text.steps.length > 6 || !text.steps.every(x => typeof x === "string" && x.length > 0 && x.length <= 240)) throw new Error("Invalid pilot steps");
+      steps.set(id, Object.freeze({ status: "draft", steps: Object.freeze([...text.steps]) }));
+    }
+  }
   const mediaFor = id => TECHNIQUE_VARIANTS.map(v => media.get(`${id}:${v}`)).find(Boolean) ?? null;
   // slot is 0-based here (as in the routine table); the inventory stores 1-based positions.
   function techniqueFor({ routine, slot, context, label }) {
     const o = positions.get(`${routine}|${slot + 1}|${context}`);
     if (!o || o.label !== label) return null; // A renamed or reordered exercise never inherits another one's video.
-    return Object.freeze({ label, prescription: o.prescription, demos: o.exerciseIds.map(id => { const d = demos.get(id); return Object.freeze({ id, name: d.name, equipment: d.equipment, media: mediaFor(id) }); }) });
+    return Object.freeze({ label, prescription: o.prescription, demos: o.exerciseIds.map(id => { const d = demos.get(id); return Object.freeze({ id, name: d.name, equipment: d.equipment, media: mediaFor(id), text: steps.get(id) ?? null }); }) });
   }
   return Object.freeze({ techniqueFor, approvedCount: media.size });
 }
 
-export async function loadTechnique(fetcher = fetch, base = new URL("./", import.meta.url)) {
+export async function loadTechnique(fetcher = fetch, base = new URL("./", import.meta.url), { pilot = false } = {}) {
   const read = async name => {
     const response = await fetcher(new URL(name, base), { credentials: "same-origin" });
     if (!response.ok) throw new Error("Technique data unavailable");
     return response.json();
   };
-  const [inventory, manifest] = await Promise.all([read("reto-production-inventory.json"), read("exercise-media.json")]);
-  return indexTechnique(inventory, manifest);
+  const [inventory, manifest, media, steps] = await Promise.all([read("reto-production-inventory.json"), read("exercise-media.json"), ...(pilot ? [read("exercise-media-pilot.json"), read("exercise-steps-pilot.json")] : [])]);
+  return indexTechnique(inventory, manifest, { pilot: pilot ? { media, steps } : null });
 }
 
 // Mounts one approved demonstration. Only called after the person opens «Ver técnica».
