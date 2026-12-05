@@ -532,10 +532,11 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   
   /* ---------- progreso ---------- */
+  const CAL_STATE={complete:"Completado",partial:"Parcial",empty:"Pendiente",future:"Pendiente"};
   function activityCalendar(){
    let cells="";
-   for(let n=1;n<=13;n++){const ws=weekStart(n);for(let i=0;i<7;i++){if(n===13&&i===6)continue;const w=S.w[n]||{p:[],h:[]},ok=dayOk(w,i,n),partial=!!((w.p||[])[i]||((w.h||[])[i])),future=dayState(n,i)==="fut",d=new Date(ws.getTime()+i*864e5),cls=ok?"complete":partial?"partial":future?"future":"empty";cells+='<span class="cal-day '+cls+'" title="Semana '+n+' · '+d.toLocaleDateString("es-AR")+'">'+d.getDate()+'</span>';}}
-   return '<div class="pcard calendar-card"><div class="cal-head"><div><small>VISTA GENERAL</small><h3>90 días de constancia</h3></div><b>13 semanas</b></div><div class="cal-weekdays"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal-grid">'+cells+'</div><div class="cal-legend"><span><i class="complete"></i>Completado</span><span><i class="partial"></i>Parcial</span><span><i></i>Pendiente</span></div></div>';
+   for(let n=1;n<=13;n++){const ws=weekStart(n);for(let i=0;i<7;i++){if(n===13&&i===6)continue;const w=S.w[n]||{p:[],h:[]},ok=dayOk(w,i,n),partial=!!((w.p||[])[i]||((w.h||[])[i])),future=dayState(n,i)==="fut",d=new Date(ws.getTime()+i*864e5),cls=ok?"complete":partial?"partial":future?"future":"empty";cells+='<span class="cal-day '+cls+'" role="img" aria-label="'+d.getDate()+': '+CAL_STATE[cls]+'" title="Semana '+n+' · '+d.toLocaleDateString("es-AR")+' · '+CAL_STATE[cls]+'">'+d.getDate()+'</span>';}}
+   return '<div class="pcard calendar-card"><div class="cal-head"><div><small>VISTA GENERAL</small><h3>90 días de constancia</h3></div><b>13 semanas</b></div><div class="cal-weekdays"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal-grid">'+cells+'</div><div class="cal-legend"><span><i class="complete" aria-hidden="true"></i>Completado</span><span><i class="partial" aria-hidden="true"></i>Parcial</span><span><i class="pending" aria-hidden="true"></i>Pendiente</span></div></div>';
   }
   async function renderProg(){
     const el = $("#prog"), ks = [1,5,9,13], lab = {1:"Día 1",5:"Día 30",9:"Día 60",13:"Día 90"};
