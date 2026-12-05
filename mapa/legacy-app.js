@@ -532,16 +532,29 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   
   /* ---------- progreso ---------- */
-  // Estados visibles del calendario. Solo leen los registros y el plazo que ya existen:
-  // dayOk (cumplimiento) y dayState (fut / open = hoy o ayer / past = día cerrado). No los cambian.
-  const CAL_STATE={complete:"Completado",partial:"Parcial",empty:"Pendiente",future:"Próximo",missed:"No completado"};
-  const CAL_NOTE={complete:"Completado",partial:"Parcial · todavía podés completarlo","partial closed":"Parcial · día cerrado",empty:"Pendiente · todavía podés registrarlo",future:"Próximo",missed:"No completado · día cerrado"};
+  // Estados visibles del calendario. Solo leen registros y plazos que ya existen, sin cambiarlos:
+  // días = dayOk (pasos y alimentación) + dayState; sesiones = w.s + cargas anotadas + weekState (cierre semanal).
+  // Una fecha vacía que ya pasó queda en gris: nunca se marca en rojo por sí sola.
+  const CAL_NOTE={complete:"Pasos y alimentación completos",partial:"Parcial · todavía podés completarlo","partial closed":"Parcial · día cerrado",empty:"Pendiente · todavía podés registrarlo",past:"Sin registro · día cerrado",future:"Próximo"};
+  // Sesión iniciada = hay cargas o series anotadas con esa sesión exacta. Las claves antiguas sin
+  // número de sesión no se atribuyen a ninguna (no se adivina cuál era).
+  const slotStarted=(n,i)=>[...Object.entries(S.L||{}),...Object.entries(S.sets||{})].some(([key,v])=>{const k=key.split("|");return k.length===4&&+k[2]===n&&+k[3]===i&&(Array.isArray(v)?v.some(x=>x&&(x.kg||x.reps)):!!v);});
+  function sessionStrip(n){
+   const sl=slots(n),w=S.w[n]||{s:[]},st=weekState(n),must=sl.filter(s=>!s.opt).length;let done=0,boxes="";
+   sl.forEach((s,i)=>{const ok=!!(w.s||[])[i],started=!ok&&slotStarted(n,i),cls=ok?"done":started?"partial":s.opt?"extra":st==="closed"?"missed":"todo";if(ok&&!s.opt)done++;
+    const name=s.opt?"Sesión extra (opcional)":"Sesión "+(i+1),note=ok?"Completada":started?"Parcial · iniciada, no cuenta como completada":s.opt?"Sin hacer · es opcional, no se marca en rojo":st==="closed"?"No hecha · semana cerrada":st==="fut"?"Falta · la semana todavía no empezó":"Falta · la semana sigue abierta";
+    boxes+=(s.opt?'<i class="cal-sep" aria-hidden="true"></i>':'')+'<button type="button" class="cal-slot '+cls+'" aria-label="Semana '+n+', '+name+': '+note+'" data-cal-note="Semana '+n+' · '+name+' · '+note+'"></button>';});
+   const lbl=st==="closed"?"cerrada":st==="fut"?"próxima":"abierta";
+   return '<div class="cal-ses" data-week="'+n+'"><span class="cal-ses-lbl"><b>Semana '+n+'</b> · '+done+'/'+must+' sesiones · '+lbl+'</span><span class="cal-ses-boxes">'+boxes+'</span></div>';
+  }
   function activityCalendar(){
    let cells="";
-   for(let n=1;n<=13;n++){const ws=weekStart(n);for(let i=0;i<7;i++){if(n===13&&i===6)continue;const w=S.w[n]||{p:[],h:[]},ok=dayOk(w,i,n),partial=!!((w.p||[])[i]||((w.h||[])[i])),st=dayState(n,i),future=st==="fut",d=new Date(ws.getTime()+i*864e5),cls=ok?"complete":partial?(st==="past"?"partial closed":"partial"):future?"future":st==="past"?"missed":"empty",note=CAL_NOTE[cls],when=d.toLocaleDateString("es-AR",{day:"numeric",month:"short"});cells+='<button type="button" class="cal-day '+cls+'" aria-label="'+when+': '+note+'" data-cal-note="'+when+' · '+note+'">'+d.getDate()+'</button>';}}
-   return '<div class="pcard calendar-card"><div class="cal-head"><div><small>VISTA GENERAL</small><h3>90 días de constancia</h3></div><b>13 semanas</b></div><div class="cal-weekdays"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal-grid">'+cells+'</div><p class="cal-note" role="status" aria-live="polite">Tocá un día para ver su estado.</p><div class="cal-legend"><span><i class="complete" aria-hidden="true"></i>Completado</span><span><i class="partial" aria-hidden="true"></i>Parcial</span><span><i class="pending" aria-hidden="true"></i>Pendiente</span><span><i class="missed" aria-hidden="true"></i>No completado</span></div></div>';
+   for(let n=1;n<=13;n++){const ws=weekStart(n);for(let i=0;i<7;i++){if(n===13&&i===6)continue;const w=S.w[n]||{p:[],h:[]},ok=dayOk(w,i,n),partial=!!((w.p||[])[i]||((w.h||[])[i])),st=dayState(n,i),future=st==="fut",d=new Date(ws.getTime()+i*864e5),cls=ok?"complete":partial?(st==="past"?"partial closed":"partial"):future?"future":st==="past"?"past":"empty",note=CAL_NOTE[cls],when=d.toLocaleDateString("es-AR",{day:"numeric",month:"short"});cells+='<button type="button" class="cal-day '+cls+'" aria-label="'+when+': '+note+'" data-cal-note="'+when+' · '+note+'">'+d.getDate()+'</button>';}cells+=sessionStrip(n);}
+   return '<div class="pcard calendar-card"><div class="cal-head"><div><small>VISTA GENERAL</small><h3>90 días de constancia</h3></div><b>13 semanas</b></div><div class="cal-weekdays"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal-grid">'+cells+'</div><p class="cal-note" role="status" aria-live="polite">Tocá un día o una sesión para ver su estado.</p>'
+    +'<div class="cal-legend"><b>Días · pasos y alimentación</b><span><i class="complete" aria-hidden="true"></i>Completado</span><span><i class="partial" aria-hidden="true"></i>Parcial</span><span><i class="pending" aria-hidden="true"></i>Pendiente</span></div>'
+    +'<div class="cal-legend"><b>Sesiones · 3 obligatorias por semana · extra en semanas 9 a 12</b><span><i class="cal-slot done" aria-hidden="true"></i>Completada</span><span><i class="cal-slot partial" aria-hidden="true"></i>Parcial</span><span><i class="cal-slot todo" aria-hidden="true"></i>Falta</span><span><i class="cal-slot missed" aria-hidden="true"></i>No hecha (semana cerrada)</span><span><i class="cal-slot extra" aria-hidden="true"></i>Extra</span></div></div>';
   }
-  document.addEventListener("click",e=>{const c=e.target.closest(".cal-day[data-cal-note]");if(!c)return;const card=c.closest(".calendar-card");card.querySelectorAll(".cal-day.sel").forEach(x=>x.classList.remove("sel"));c.classList.add("sel");card.querySelector(".cal-note").textContent=c.dataset.calNote;});
+  document.addEventListener("click",e=>{const c=e.target.closest(".calendar-card [data-cal-note]");if(!c)return;const card=c.closest(".calendar-card");card.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel"));c.classList.add("sel");card.querySelector(".cal-note").textContent=c.dataset.calNote;});
   async function renderProg(){
     const el = $("#prog"), ks = [1,5,9,13], lab = {1:"Día 1",5:"Día 30",9:"Día 60",13:"Día 90"};
     const has = ks.filter(k => S.c[k] && Object.keys(S.c[k]).length);
