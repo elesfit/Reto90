@@ -1,0 +1,87 @@
+[
+  {
+    "id": "forearms",
+    "nombre": "Antebrazos",
+    "mallas": 70
+  },
+  {
+    "id": "neck",
+    "nombre": "Cuello",
+    "mallas": 66
+  },
+  {
+    "id": "calves",
+    "nombre": "Pantorrillas",
+    "mallas": 32
+  },
+  {
+    "id": "lower back",
+    "nombre": "Zona lumbar",
+    "mallas": 28
+  },
+  {
+    "id": "quadriceps",
+    "nombre": "Cuádriceps",
+    "mallas": 18
+  },
+  {
+    "id": "adductors",
+    "nombre": "Aductores",
+    "mallas": 14
+  },
+  {
+    "id": "shoulders",
+    "nombre": "Hombros",
+    "mallas": 14
+  },
+  {
+    "id": "chest",
+    "nombre": "Pectorales",
+    "mallas": 12
+  },
+  {
+    "id": "glutes",
+    "nombre": "Glúteos",
+    "mallas": 12
+  },
+  {
+    "id": "abdominals",
+    "nombre": "Abdominales",
+    "mallas": 11
+  },
+  {
+    "id": "middle back",
+    "nombre": "Espalda media",
+    "mallas": 10
+  },
+  {
+    "id": "triceps",
+    "nombre": "Tríceps",
+    "mallas": 8
+  },
+  {
+    "id": "biceps",
+    "nombre": "Bíceps",
+    "mallas": 8
+  },
+  {
+    "id": "hamstrings",
+    "nombre": "Isquiotibiales",
+    "mallas": 8
+  },
+  {
+    "id": "abductors",
+    "nombre": "Abductores",
+    "mallas": 6
+  },
+  {
+    "id": "traps",
+    "nombre": "Trapecios",
+    "mallas": 4
+  },
+  {
+    "id": "lats",
+    "nombre": "Dorsales",
+    "mallas": 4
+  }
+]

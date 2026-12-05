@@ -228,7 +228,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
           let pres = e[2]; if (s.half) pres = pres.replace(/^4 ×/,"2 ×").replace(/^3 ×/,"2 ×").replace(/^2 ×/,"1–2 ×");
           const key = trainingKey(s.r,j,n,i), v = S.L[key] || "", pv = historicalUnknown?"":prevLoad(s.r,j,n,i,mode), count = Math.max(1, +(pres.match(/^(\d+)/)||[0,3])[1]);
           const saved = S.sets[key] || (v ? [{kg:(v.match(/([\d.,]+)/)||[])[1]||"",reps:(v.match(/×\s*(\d+)/)||[])[1]||"",done:0}] : []);
-          return `<div class="exr exr-sets"><div class="ex-title"><b>${esc(casa?e[1]:e[0])}</b><span>${esc(pres)}</span>${pv?`<small>Última vez: ${esc(pv)}</small>`:""}</div><div class="set-head"><span>SERIE</span><span>PESO (KG)</span><span>REPS</span><span>OK</span></div>${Array.from({length:count},(_,si)=>{const z=saved[si]||{};return `<div class="set-row"><b>${String(si+1).padStart(2,"0")}</b><input inputmode="decimal" type="number" min="0" step="0.5" data-set="${key}" data-si="${si}" data-field="kg" value="${esc(z.kg||"")}" placeholder="kg"><input inputmode="numeric" type="number" min="0" step="1" data-set="${key}" data-si="${si}" data-field="reps" value="${esc(z.reps||"")}" placeholder="reps"><button class="set-done ${z.done?"on":""}" data-act="setdone" data-set-done="${key}" data-si="${si}" aria-label="Completar serie ${si+1}">${ICK}</button></div>`}).join("")}</div>`;
+          return `<div class="exr exr-sets"><div class="ex-title"><b>${esc(casa?e[1]:e[0])}</b><span>${esc(pres)}</span>${pv?`<small>Última vez: ${esc(pv)}</small>`:""}<button type="button" class="ex-atlas" data-act="atlas" data-r="${esc(s.r)}" data-slot="${j+1}" data-ctx="${casa?"home":"gym"}" data-label="${esc(casa?e[1]:e[0])}">Ver músculos</button></div><div class="set-head"><span>SERIE</span><span>PESO (KG)</span><span>REPS</span><span>OK</span></div>${Array.from({length:count},(_,si)=>{const z=saved[si]||{};return `<div class="set-row"><b>${String(si+1).padStart(2,"0")}</b><input inputmode="decimal" type="number" min="0" step="0.5" data-set="${key}" data-si="${si}" data-field="kg" value="${esc(z.kg||"")}" placeholder="kg"><input inputmode="numeric" type="number" min="0" step="1" data-set="${key}" data-si="${si}" data-field="reps" value="${esc(z.reps||"")}" placeholder="reps"><button class="set-done ${z.done?"on":""}" data-act="setdone" data-set-done="${key}" data-si="${si}" aria-label="Completar serie ${si+1}">${ICK}</button></div>`}).join("")}</div>`;
         }).join("") + `<p class="tip">Anotá el peso y las repeticiones de tu mejor serie, por ejemplo «20 kg × 12». La semana que viene vas a ver acá lo que hiciste.</p></div>`;
       }
       h += '</div>';
@@ -307,6 +307,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const w = W(openW), a = b.dataset.act, before = medals().filter(m=>m.on).length, wpBefore = weekPct(openW);
     if (a === "tog") { b.closest(".ses").classList.toggle("open"); b.textContent = b.closest(".ses").classList.contains("open") ? "Ocultar" : "Ver rutina"; return; }
     if (a === "send") { sendWeek(openW); return; }
+    if (a === "atlas") { atlasFrom = { routine: b.dataset.r, slot: Number(b.dataset.slot), context: b.dataset.ctx, label: b.dataset.label }; closeSheet(); go("anatomia"); return; }
     if (a === "ses") {
       const i = +b.dataset.i, sl = slots(openW)[i], st = weekState(openW);
       if (!w.s[i]) {
@@ -711,8 +712,11 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
    if(v==="semana"){openWeek(currentWeek().n);$$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==="semana"));return}
    $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
    $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
-   if(v==="inicio"||v==="mapa")renderHome();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();if(v==="ranking")renderRanking();if(v==="anatomia"){}scrollTo(0,0);
+   if(v==="inicio"||v==="mapa")renderHome();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();if(v==="ranking")renderRanking();if(v==="anatomia")openAnatomy();scrollTo(0,0);
   }
+  // Atlas muscular 3D: se importa solo al abrir Anatomía. Si falla, queda el WebP.
+  let atlasModule=null,atlasFrom=null;
+  function openAnatomy(){const from=atlasFrom;atlasFrom=null;(atlasModule||=import("./atlas3d/anatomy-screen.js")).then(m=>m.showAnatomy($("#v-anatomia"),{from})).catch(error=>{atlasModule=null;console.warn("Atlas 3D no disponible",error);});}
   $$(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
   $("#go-map").onclick=()=>go("mapa");$("#go-evolution").onclick=()=>go("progreso");$("#go-shop").onclick=()=>go("compras");$$("[data-open-shop]").forEach(b=>b.onclick=()=>go("compras"));
   document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b){const v=b.dataset.go;if(v==="semana")go("semana");else go(v);}});

@@ -1,0 +1,30 @@
+/* Atlas muscular 3D dentro de #v-anatomia. Fondo oscuro fijo (también en tema claro). */
+.atlas3d{margin:12px 0;display:grid;gap:10px}
+.atlas3d-from{display:grid;gap:3px;background:var(--card);border-left:3px solid var(--r);border-radius:0 12px 12px 0;padding:10px 12px}
+.atlas3d-from small{font:12px Teko;color:var(--r);letter-spacing:.14em}
+.atlas3d-from b{font:16px Oswald}
+.atlas3d-from p{font-size:11px;color:var(--soft);line-height:1.45}
+.atlas3d-stage{position:relative;width:100%;height:clamp(380px,62svh,620px);border:1px solid #2c2c31;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#26262b,#111113 72%);touch-action:none}
+.atlas3d-stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.atlas3d-status{position:absolute;inset:auto 0 50% 0;text-align:center;color:#cfcfd4;font-size:12px;pointer-events:none}
+.atlas3d[data-state="loading"] .atlas3d-status::before{content:"";display:block;width:26px;height:26px;margin:0 auto 10px;border:2px solid #444;border-top-color:#E6454D;border-radius:50%;animation:atlas3d-spin 1s linear infinite}
+@keyframes atlas3d-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.atlas3d[data-state="loading"] .atlas3d-status::before{animation:none}}
+.atlas3d-selected{position:absolute;left:12px;top:10px;right:12px;margin:0;font:600 18px Oswald;letter-spacing:.02em;color:#fff;text-transform:uppercase;pointer-events:none;text-shadow:0 1px 6px #000}
+.atlas3d-selected:empty{display:none}
+.atlas3d-hint{font-size:10px;color:var(--g);text-align:center}
+.atlas3d-tools{display:grid;grid-template-columns:1fr 1fr 44px 44px;gap:7px}
+.atlas3d-tools [data-atlas="clear"]{grid-column:1/-1}
+.atlas3d button{min-height:42px;border:1px solid #3a3a40;border-radius:10px;background:#18181c;color:#fff;font:13px Oswald;letter-spacing:.04em;padding:8px 10px;cursor:pointer}
+.atlas3d button[aria-pressed="true"]{background:#A13036;border-color:#E6454D}
+.atlas3d button:focus-visible{outline:2px solid #E6454D;outline-offset:2px}
+.atlas3d-chip{justify-self:start;margin-top:4px;min-height:34px!important;font-size:11px!important}
+.atlas3d-groups{display:flex;flex-wrap:wrap;gap:6px}
+.atlas3d-groups button{min-height:36px;font:12px Oswald;padding:6px 10px}
+.atlas3d-legend{display:flex;gap:14px;font-size:11px;color:var(--soft)}
+.atlas3d-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.atlas3d-legend .p{background:#E6454D}.atlas3d-legend .s{background:#8f2f35}
+.atlas3d-credits{font-size:9.5px;line-height:1.5;color:var(--g)}
+.atlas3d-credits a{color:var(--soft)}
+.atlas3d-fallback-note{font-size:11px;color:var(--soft);background:var(--card);border-radius:10px;padding:10px 12px}
+.atlas3d [hidden],#v-anatomia .anatomy-atlas-wrap[hidden]{display:none!important}
