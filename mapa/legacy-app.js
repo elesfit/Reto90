@@ -309,7 +309,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     openW = k; const w = W(k);
     let h = controlForm(k);
     if (k === 13) h += `<div class="blk"><h4>Cierre del reto</h4><button class="tg" data-act="ses" data-i="2"><span class="chk ${w.s[2]?"on":""}">${ICK}</span><span>Control final hecho · pruebas, fotos y medidas</span></button><p class="small">Se marca cuando el control del día 90 está completo.</p></div>`;
-    showSheet("control", "Control · " + CONTROL[k], "Evolución · Semana " + k, h);
+    showSheet("control", "Control " + CONTROL[k].toLowerCase(), "Evolución · Semana " + k, h);
     if(SESSION_RECORDS&&ctOpen(k)&&typeof rankingClient?.getAssessment==="function")mountAssessmentSync(k);
   }
   let catalogP = null;
