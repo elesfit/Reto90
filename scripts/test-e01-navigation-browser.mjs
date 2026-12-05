@@ -29,13 +29,20 @@ const SEED = {
   w: Object.fromEntries(Array.from({ length: 13 }, (_, k) => [k + 1, week(k < 10 ? [1, 1, 1, 0] : k === 10 ? [1, 1, 0, 0] : [0, 0, 0, 0])]))
 };
 
-async function openApp(context, date) {
+async function openApp(context, date, { manifest = null, mediaRequests = null } = {}) {
   const page = await context.newPage();
   await page.clock.setFixedTime(new Date(date));
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   await page.route("**/*", async (route) => {
     const url = route.request().url();
     if (url === base + "/mapa/firebase-config.js") return route.fulfill({ contentType: "text/javascript", body: "export const firebaseConfig={projectId:'elesfit-90-staging'};export const apiBase='https://api-staging.elesfit.com.ar';" });
+    if (manifest && url === base + "/mapa/data/exercise-media.json") return route.fulfill({ json: manifest });
+    if (mediaRequests && url.startsWith(base + "/assets/exercises/")) {
+      mediaRequests.push(url);
+      // Test-only stand-in bytes for an approved gym video; the home one is missing on purpose.
+      if (url.endsWith("/ef-ex-1760/male/v1/video.mp4")) return route.fulfill({ contentType: "video/mp4", body: await readFile(path.join(root, "assets/v/vid/gym-v.mp4")) });
+      return route.fulfill({ status: 404, body: "" });
+    }
     if (url.startsWith(base + "/")) return route.continue();
     const cors = { "access-control-allow-origin": base, "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, OPTIONS" };
     if (url.includes("gstatic.com/firebasejs/") && url.endsWith("firebase-app.js")) return route.fulfill({ headers: cors, contentType: "text/javascript", body: "export const initializeApp=x=>x;" });
@@ -89,7 +96,7 @@ try {
   await page.getByText("Esta sesión se puede registrar desde el sábado.").waitFor();
   // Técnica: sin videos aprobados hoy, lo dice sin inventar.
   await page.locator("#s-body details.tech summary").first().tap();
-  await page.getByText("Todavía no hay video ni animación aprobada para este ejercicio.").first().waitFor();
+  await page.getByText("Todavía no hay video ni animación aprobada por ELESFIT para esta variante exacta. La rutina funciona igual.").first().waitFor();
   await page.locator("#s-close").tap(); await page.locator("#sheet:not(.on)").waitFor({ state: "attached" });
   // Reto 90 → ficha semanal → Ir a la rutina.
   await page.locator('nav button[data-v="mapa"]').tap();
@@ -147,5 +154,45 @@ try {
   await page.locator('#prog [data-tab="constancia"]').tap();
   assert.ok(await page.locator("#bk-card").isHidden());
   assert.deepEqual(errors, []);
+  await page.close();
+
+  // «Ver técnica» en Semana 1, gimnasio y casa, con un manifiesto ficticio de prueba.
+  const approved = (exerciseId) => ({ exerciseId, variant: "male", revision: 1, status: "approved", owner: "ELESFIT" });
+  for (const lugar of ["gym", "casa"]) {
+    const mediaRequests = [];
+    ({ page, errors } = await openApp(ctx, "2027-02-01T12:00:00-03:00", { manifest: { version: 1, assets: [approved("ef-ex-1760"), approved("ef-ex-3013")] }, mediaRequests }));
+    await page.evaluate(([key, l]) => { const s = JSON.parse(localStorage.getItem(key)); s.lugar = l; s.w[1].s = [0, 0, 0, 0]; localStorage.setItem(key, JSON.stringify(s)); }, [STORE, lugar]);
+    await page.reload(); await page.locator("#open-reto").click(); await page.waitForFunction(() => document.body.classList.contains("authorized"));
+    await page.locator('nav button[data-v="semana"]').tap();
+    await firstExerciseVisible(page);
+    assert.deepEqual(mediaRequests, [], "no media is requested before opening «Ver técnica»");
+    const first = page.locator("#s-body details.tech").first();
+    await first.locator("summary").tap();
+    if (lugar === "gym") {
+      // Exact match: Sentadilla goblet → ef-ex-1760 has a video and it loads.
+      await first.locator("video.tech-video").waitFor();
+      await page.waitForFunction(() => document.querySelector("#s-body details.tech video")?.readyState >= 1);
+      assert.match(await first.locator(".tech-text").textContent(), /Sentadilla goblet con mancuerna · Mancuerna/);
+    } else {
+      // Home lists both exact options; the dumbbell video exists, the backpack one has none and is named.
+      await first.getByText("Sin video aprobado: Sentadilla goblet con mochila.").waitFor();
+      // Puente de glúteos: the approved file is missing on the server → written card stays, routine keeps working.
+      const bridge = page.locator("#s-body details.tech").nth(3);
+      await bridge.locator("summary").tap();
+      await bridge.getByText("no se pudo reproducir").waitFor();
+      assert.match(await bridge.locator(".tech-text").textContent(), /Puente de glúteos[\s\S]*Puente de glúteos en suelo · Suelo \/ colchoneta/);
+      await page.locator('#s-body [data-set="f1a|3|1|0"][data-si="0"][data-field="kg"]').fill("0");
+      await page.locator('#s-body [data-set="f1a|3|1|0"][data-si="0"][data-field="reps"]').fill("15");
+      assert.equal(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).sets["f1a|3|1|0"][0].reps, STORE), "15");
+      // An exercise without approved media says so and keeps the written card.
+      const press = page.locator("#s-body details.tech").nth(1);
+      await press.locator("summary").tap();
+      await press.getByText("Todavía no hay video ni animación aprobada por ELESFIT para esta variante exacta.").waitFor();
+    }
+    await shot(page, "tecnica-semana1-" + lugar);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  console.log("Ver técnica: media loads only on open, exact variant only, a failing video keeps the written card and the routine working.");
   console.log("E01 navigation: Entrenar opens the routine with the first exercise visible at 360×640; Reto 90 reaches the routine without the control; week 13 keeps the final control out of the routine list; controls, weekly weight and backup live in Evolución → Controles.");
 } finally { await browser.close(); server.close(); }

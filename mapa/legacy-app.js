@@ -247,7 +247,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       const key = trainingKey(s.r,j,n,i), v = S.L[key] || "", pv = historicalUnknown?"":prevLoad(s.r,j,n,i,mode), count = Math.max(1, +(pres.match(/^(\d+)/)||[0,3])[1]);
       const savedSets = S.sets[key] || (v ? [{kg:(v.match(/([\d.,]+)/)||[])[1]||"",reps:(v.match(/×\s*(\d+)/)||[])[1]||"",done:0}] : []);
       const label = casa ? e[1] : e[0];
-      return `<div class="exr exr-sets"><div class="ex-title"><b>${String(j+1).padStart(2,"0")} · ${esc(label)}</b><span>${esc(pres)}</span>${pv?`<small>Última vez: ${esc(pv)}</small>`:""}</div><div class="set-head"><span>SERIE</span><span>PESO (KG)</span><span>REPS</span><span>OK</span></div>${Array.from({length:count},(_,si)=>{const z=savedSets[si]||{};return `<div class="set-row"><b>${String(si+1).padStart(2,"0")}</b><input inputmode="decimal" type="number" min="0" step="0.5" data-set="${key}" data-si="${si}" data-field="kg" value="${esc(z.kg||"")}" placeholder="kg" aria-label="${esc(label)}, serie ${si+1}, peso"><input inputmode="numeric" type="number" min="0" step="1" data-set="${key}" data-si="${si}" data-field="reps" value="${esc(z.reps||"")}" placeholder="reps" aria-label="${esc(label)}, serie ${si+1}, repeticiones"><button class="set-done ${z.done?"on":""}" data-act="setdone" data-set-done="${key}" data-si="${si}" aria-label="Completar serie ${si+1}">${ICK}</button></div>`}).join("")}<details class="tech" data-tech="${s.r}|${j}|${casa?"home":"gym"}"><summary>Técnica</summary><div class="tech-body"><p class="small">Cargando ficha…</p></div></details></div>`;
+      return `<div class="exr exr-sets"><div class="ex-title"><b>${String(j+1).padStart(2,"0")} · ${esc(label)}</b><span>${esc(pres)}</span>${pv?`<small>Última vez: ${esc(pv)}</small>`:""}</div><div class="set-head"><span>SERIE</span><span>PESO (KG)</span><span>REPS</span><span>OK</span></div>${Array.from({length:count},(_,si)=>{const z=savedSets[si]||{};return `<div class="set-row"><b>${String(si+1).padStart(2,"0")}</b><input inputmode="decimal" type="number" min="0" step="0.5" data-set="${key}" data-si="${si}" data-field="kg" value="${esc(z.kg||"")}" placeholder="kg" aria-label="${esc(label)}, serie ${si+1}, peso"><input inputmode="numeric" type="number" min="0" step="1" data-set="${key}" data-si="${si}" data-field="reps" value="${esc(z.reps||"")}" placeholder="reps" aria-label="${esc(label)}, serie ${si+1}, repeticiones"><button class="set-done ${z.done?"on":""}" data-act="setdone" data-set-done="${key}" data-si="${si}" aria-label="Completar serie ${si+1}">${ICK}</button></div>`}).join("")}<details class="tech" data-tech="${s.r}|${j}|${casa?"home":"gym"}"><summary>Ver técnica</summary><div class="tech-body"><div class="tech-text"><b>${esc(label)}</b><p class="small">${esc(pres)}${s.half?" · mitad de las series":""}</p></div><div class="tech-media"><p class="small">Buscando la demostración…</p></div></div></details></div>`;
     }).join("");
   }
   /* ---------- Entrenar: solo la rutina ---------- */
@@ -312,19 +312,30 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     showSheet("control", "Control " + CONTROL[k].toLowerCase(), "Evolución · Semana " + k, h);
     if(SESSION_RECORDS&&ctOpen(k)&&typeof rankingClient?.getAssessment==="function")mountAssessmentSync(k);
   }
-  let catalogP = null;
+  let techniqueP = null;
   async function paintTechnique(det){
-    const body = det.querySelector(".tech-body"); if (det.dataset.done) return; det.dataset.done = "1";
+    if (det.dataset.done) return; det.dataset.done = "1";
+    const box = det.querySelector(".tech-media"), text = det.querySelector(".tech-text");
     const [r, j, context] = det.dataset.tech.split("|"), label = R[r][+j][context === "home" ? 1 : 0];
+    const none = '<p class="small">Todavía no hay video ni animación aprobada por ELESFIT para esta variante exacta. La rutina funciona igual.</p>';
+    let mod, tech;
     try {
-      catalogP = catalogP || Promise.all([import("./data/exercise-catalog.js"), import("./data/reto-exercise-associations.js")]).then(async ([cat, assoc]) => { const index = await cat.loadExerciseCatalog(); return {cat, index, resolve: assoc.resolveRetoExercise, rows: assoc.buildRetoAssociations(R, index)}; });
-      const {cat, index, resolve, rows} = await catalogP; if (!det.isConnected) return;
-      const id = resolve(rows, {routineId:r, slot:+j, context, label}), row = id ? index.get(id) : null;
-      const media = id ? index.mediaFor(id, "male") || index.mediaFor(id, "female") : null;
-      body.innerHTML = (media ? '<video class="tech-video"></video>' : '<p class="small">Todavía no hay video ni animación aprobada para este ejercicio.</p>') + (row ? `<p class="small">Músculo principal: ${esc(row.target)} · Equipo: ${esc(row.equipment)}</p>` : "");
-      if (media) cat.mountExerciseVideo(body.querySelector("video"), media);
-    } catch (e) { if (det.isConnected) body.innerHTML = '<p class="small">No pudimos cargar la ficha técnica. Tus registros no se modificaron.</p>'; }
+      techniqueP = techniqueP || import("./data/exercise-technique.js").then(async m => ({m, index: await m.loadTechnique()}));
+      ({m: mod, index: tech} = await techniqueP);
+    } catch (e) { techniqueP = null; if (det.isConnected) box.innerHTML = '<p class="small">No pudimos cargar la demostración. La indicación escrita y tus registros siguen disponibles.</p>'; return; }
+    if (!det.isConnected) return;
+    const t = tech.techniqueFor({routine:r, slot:+j, context, label});
+    if (!t) { box.innerHTML = none; return; }
+    text.insertAdjacentHTML("beforeend", `<ul class="tech-demos">${t.demos.map(d => `<li><b>${esc(d.name)}</b> · ${esc(d.equipment)}</li>`).join("")}</ul><p class="small">La explicación escrita de ELESFIT para este ejercicio todavía no está publicada.</p>`);
+    const withMedia = t.demos.filter(d => d.media);
+    if (!withMedia.length) { box.innerHTML = none; return; }
+    box.innerHTML = withMedia.map(d => `<figure class="tech-fig"><video class="tech-video" aria-label="Demostración: ${esc(d.name)}"></video><figcaption class="small">${esc(d.name)} · ${esc(d.equipment)}</figcaption></figure>`).join("") + (withMedia.length < t.demos.length ? `<p class="small">Sin video aprobado: ${t.demos.filter(d => !d.media).map(d => esc(d.name)).join(", ")}.</p>` : "");
+    box.querySelectorAll("video").forEach((v, k) => {
+      v.addEventListener("error", () => { const f = v.closest("figure"); if (f) f.innerHTML = `<p class="small">El video de ${esc(withMedia[k].name)} no se pudo reproducir. Seguí con la indicación escrita.</p>`; }, {once:true});
+      try { mod.mountTechniqueVideo(v, withMedia[k].media); } catch (e) { v.dispatchEvent(new Event("error")); }
+    });
   }
+
   function mountAssessmentSync(week){
     const day={1:1,5:30,9:60,13:90}[week];
     $("#ctl-blk").insertAdjacentHTML("beforeend",'<div class="cform" id="assessment-account"><h5>Respaldo privado del control</h5><p class="small">Guardá tus medidas y pruebas en tu cuenta, sin subir fotos ni modificar el control inicial compartido.</p><label><input type="checkbox" id="assessment-consent"> Autorizo guardar este control en mi cuenta.</label><button type="button" class="btn" id="assessment-load">Recuperar control</button><button type="button" class="btn" id="assessment-save">Guardar control en mi cuenta</button><p role="status" class="small" id="assessment-status"></p></div>');
