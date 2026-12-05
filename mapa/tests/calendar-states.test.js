@@ -14,11 +14,18 @@ test("90-day calendar: Completado is green #5BC98A with a drawn check, not brand
   assert.match(html, /--r:#E6454D/i, "brand red unchanged");
 });
 
-test("legend uses the same marks as the cells and every cell names its state", () => {
-  assert.match(app, /<i class="complete" aria-hidden="true"><\/i>Completado<\/span><span><i class="partial" aria-hidden="true"><\/i>Parcial<\/span><span><i class="pending" aria-hidden="true"><\/i>Pendiente/);
-  assert.match(html, /\.cal-legend i\.pending::after/);
-  assert.match(app, /role="img" aria-label="'\+d\.getDate\(\)\+': '\+CAL_STATE\[cls\]\+'"/);
-  // La lógica de cumplimiento no cambia.
-  assert.match(app, /ok=dayOk\(w,i,n\),partial=!!\(\(w\.p\|\|\[\]\)\[i\]\|\|\(\(w\.h\|\|\[\]\)\[i\]\)\),future=dayState\(n,i\)==="fut"/);
-  assert.match(app, /cls=ok\?"complete":partial\?"partial":future\?"future":"empty"/);
+test("legend uses the same marks as the cells and every day names its state on tap", () => {
+  assert.match(app, /<i class="complete" aria-hidden="true"><\/i>Completado<\/span><span><i class="partial" aria-hidden="true"><\/i>Parcial<\/span><span><i class="pending" aria-hidden="true"><\/i>Pendiente<\/span><span><i class="missed" aria-hidden="true"><\/i>No completado/);
+  for (const sel of [".cal-legend i.pending::after", ".cal-legend i.missed::before", ".cal-day.missed::before"]) assert.ok(html.includes(sel), sel);
+  assert.match(app, /aria-label="'\+when\+': '\+note\+'" data-cal-note="'\+when\+' · '\+note\+'"/);
+  for (const text of ['"partial closed":"Parcial · día cerrado"', 'future:"Próximo"', 'missed:"No completado · día cerrado"']) assert.ok(app.includes(text), text);
+  assert.match(app, /<p class="cal-note" role="status"/, "note sits below the grid, not over the numbers");
+});
+
+test("calendar states only read existing records and deadlines", () => {
+  // Cumplimiento y plazo sin cambios.
+  assert.match(app, /const dayState = \(n,i\) => \{ const t = today\(\), a = dayAbs\(n,i\); return a >= 90 \|\| a > t \? "fut" : t - a > 1 \? "past" : "open"; \};/);
+  assert.match(app, /const dayOk = \(w,i,n\) => \(w\.p && w\.p\[i\] >= PASOS\[phaseOf\(n\)-1\]\) && !!w\.h\[i\];/);
+  assert.match(app, /ok=dayOk\(w,i,n\),partial=!!\(\(w\.p\|\|\[\]\)\[i\]\|\|\(\(w\.h\|\|\[\]\)\[i\]\)\),st=dayState\(n,i\)/);
+  assert.match(app, /cls=ok\?"complete":partial\?\(st==="past"\?"partial closed":"partial"\):future\?"future":st==="past"\?"missed":"empty"/);
 });

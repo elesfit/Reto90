@@ -532,12 +532,16 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   
   /* ---------- progreso ---------- */
-  const CAL_STATE={complete:"Completado",partial:"Parcial",empty:"Pendiente",future:"Pendiente"};
+  // Estados visibles del calendario. Solo leen los registros y el plazo que ya existen:
+  // dayOk (cumplimiento) y dayState (fut / open = hoy o ayer / past = día cerrado). No los cambian.
+  const CAL_STATE={complete:"Completado",partial:"Parcial",empty:"Pendiente",future:"Próximo",missed:"No completado"};
+  const CAL_NOTE={complete:"Completado",partial:"Parcial · todavía podés completarlo","partial closed":"Parcial · día cerrado",empty:"Pendiente · todavía podés registrarlo",future:"Próximo",missed:"No completado · día cerrado"};
   function activityCalendar(){
    let cells="";
-   for(let n=1;n<=13;n++){const ws=weekStart(n);for(let i=0;i<7;i++){if(n===13&&i===6)continue;const w=S.w[n]||{p:[],h:[]},ok=dayOk(w,i,n),partial=!!((w.p||[])[i]||((w.h||[])[i])),future=dayState(n,i)==="fut",d=new Date(ws.getTime()+i*864e5),cls=ok?"complete":partial?"partial":future?"future":"empty";cells+='<span class="cal-day '+cls+'" role="img" aria-label="'+d.getDate()+': '+CAL_STATE[cls]+'" title="Semana '+n+' · '+d.toLocaleDateString("es-AR")+' · '+CAL_STATE[cls]+'">'+d.getDate()+'</span>';}}
-   return '<div class="pcard calendar-card"><div class="cal-head"><div><small>VISTA GENERAL</small><h3>90 días de constancia</h3></div><b>13 semanas</b></div><div class="cal-weekdays"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal-grid">'+cells+'</div><div class="cal-legend"><span><i class="complete" aria-hidden="true"></i>Completado</span><span><i class="partial" aria-hidden="true"></i>Parcial</span><span><i class="pending" aria-hidden="true"></i>Pendiente</span></div></div>';
+   for(let n=1;n<=13;n++){const ws=weekStart(n);for(let i=0;i<7;i++){if(n===13&&i===6)continue;const w=S.w[n]||{p:[],h:[]},ok=dayOk(w,i,n),partial=!!((w.p||[])[i]||((w.h||[])[i])),st=dayState(n,i),future=st==="fut",d=new Date(ws.getTime()+i*864e5),cls=ok?"complete":partial?(st==="past"?"partial closed":"partial"):future?"future":st==="past"?"missed":"empty",note=CAL_NOTE[cls],when=d.toLocaleDateString("es-AR",{day:"numeric",month:"short"});cells+='<button type="button" class="cal-day '+cls+'" aria-label="'+when+': '+note+'" data-cal-note="'+when+' · '+note+'">'+d.getDate()+'</button>';}}
+   return '<div class="pcard calendar-card"><div class="cal-head"><div><small>VISTA GENERAL</small><h3>90 días de constancia</h3></div><b>13 semanas</b></div><div class="cal-weekdays"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal-grid">'+cells+'</div><p class="cal-note" role="status" aria-live="polite">Tocá un día para ver su estado.</p><div class="cal-legend"><span><i class="complete" aria-hidden="true"></i>Completado</span><span><i class="partial" aria-hidden="true"></i>Parcial</span><span><i class="pending" aria-hidden="true"></i>Pendiente</span><span><i class="missed" aria-hidden="true"></i>No completado</span></div></div>';
   }
+  document.addEventListener("click",e=>{const c=e.target.closest(".cal-day[data-cal-note]");if(!c)return;const card=c.closest(".calendar-card");card.querySelectorAll(".cal-day.sel").forEach(x=>x.classList.remove("sel"));c.classList.add("sel");card.querySelector(".cal-note").textContent=c.dataset.calNote;});
   async function renderProg(){
     const el = $("#prog"), ks = [1,5,9,13], lab = {1:"Día 1",5:"Día 30",9:"Día 60",13:"Día 90"};
     const has = ks.filter(k => S.c[k] && Object.keys(S.c[k]).length);
