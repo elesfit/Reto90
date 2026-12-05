@@ -6,6 +6,7 @@ const REASON_MESSAGES = Object.freeze({
   "link-hold-tier-mismatch": "El cupo reservado por link es de otro precio. Liberalo primero o aprobá con el precio del link.",
   "no-link-hold": "Esta persona no tiene un cupo reservado por link.",
   "not-pending": "La solicitud ya no está pendiente. Actualizá la lista.",
+  "founder-closed": "La preventa fundador cerró el 18/1 a las 23:59. No se reservan links fundador; ofrecé el precio General.",
 });
 async function parse(response) {
   const data = await response.json().catch(() => null);

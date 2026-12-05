@@ -157,3 +157,11 @@ test("link hold and release send only the enrollment and price, and explain refu
   await assert.rejects(client.holdLink("ELESFIT_90_uid-1", "vip"), /precio del link/);
   assert.equal(calls.length, before);
 });
+
+test("a founder link after the presale close is explained to the operator", async () => {
+  const client = createAdminClient({
+    firebaseAuth: { currentUser: { getIdToken: async () => "firebase-id-token" } },
+    fetchImpl: async () => ok({ ok: false, reason: "founder-closed" }, 409),
+  });
+  await assert.rejects(client.holdLink("ELESFIT_90_uid-1", "founder"), (e) => e.reason === "founder-closed" && /cerró el 18\/1/.test(e.message));
+});

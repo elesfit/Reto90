@@ -6,7 +6,7 @@ import { initialControlPath, publicBaseline, initialControlEnabled } from "./ini
 import { initialPhotosEnabled, photoKeyFor, POSES } from "./initial-photo-service.js";
 import { validateSandboxSeller } from "./mercadopago-orders.js";
 import {challengeAccess} from "./platform-policy.js";
-import { planCapacity, capacitySummary } from "./commercial-capacity.js";
+import { planCapacity, capacitySummary, COMMERCIAL_TERMS } from "./commercial-capacity.js";
 import {
   ALLOWED_GROUP_IDS, isAllowlistedAdministratorUid, isAuthorizedAdministrator,
   planEnrollmentApproval, planEnrollmentRejection, planAccountStatusChange,
@@ -215,9 +215,13 @@ export async function holdAdminEnrollmentLink(env, idToken, enrollmentId, capaci
   if (ctx.enrollment.capacityTier !== undefined || ctx.enrollment.linkHoldStatus === "active") return { ok: false, status: 409, reason: "link-hold-exists" };
   const attempt = await deps.getPrivateDocument(env, `sandboxPaymentAttempts/${ctx.target.uid}`);
   if (attempt) return { ok: false, status: 409, reason: "payment-order-exists" };
+  const now = new Date(deps.now());
+  // No new founder links after the presale closes (18/1 23:59 AR). Approving a
+  // payment made before the close is still allowed. The opening date is not
+  // enforced so staging can be verified before 5/1.
+  if (capacityTier === "founder" && now.getTime() >= Date.parse(COMMERCIAL_TERMS.founder.closesAt)) return { ok: false, status: 409, reason: "founder-closed" };
   const reserved = planCapacity(fieldsOf(ctx.counter), capacityTier, "reserve");
   if (!reserved) return { ok: false, status: 409, reason: "capacity-full" };
-  const now = new Date(deps.now());
   const expiresAt = new Date(now.getTime() + LINK_HOLD_HOURS * 3600 * 1000);
   const result = await deps.commitPrivateWrites(env, [
     { mode: "update", path: ctx.target.path, updateTime: ctx.document.updateTime, fields: deps.firestoreFields({ linkHoldStatus: "active", linkHoldTier: capacityTier, linkHoldAt: now, linkHoldExpiresAt: expiresAt, linkHoldBy: ctx.actorUid }) },

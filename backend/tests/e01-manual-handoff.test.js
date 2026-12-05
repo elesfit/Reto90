@@ -285,3 +285,18 @@ test("E01 link hold: two operators holding the last founder seat cannot both com
   assert.deepEqual(results.map((r) => r.ok).sort(), [false, true]);
   assert.deepEqual(h.counter(), { founderHeld: 1, founderSold: 29, normalHeld: 0, normalSold: 0 });
 });
+
+test("E01 link hold: no new founder links after the presale closes; paid holds still convert", async () => {
+  const h = harness();
+  const a = await h.register(1), b = await h.register(2);
+  h.setClock("2027-01-19T02:59:59Z"); // 18/1 23:59:59 AR
+  assert.equal((await h.hold(a, "founder")).ok, true);
+  h.setClock("2027-01-19T03:00:00Z"); // 19/1 00:00 AR
+  const commits = h.db.commits;
+  assert.deepEqual(await h.hold(b, "founder"), { ok: false, status: 409, reason: "founder-closed" });
+  assert.equal(h.db.commits, commits);
+  assert.equal((await h.hold(b, "normal")).ok, true);
+  // A founder link sent before the close and paid on time is still approved.
+  assert.equal((await h.approve(a, "founder")).ok, true);
+  assert.deepEqual(h.counter(), { founderHeld: 0, founderSold: 1, normalHeld: 1, normalSold: 0 });
+});

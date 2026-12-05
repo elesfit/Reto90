@@ -12,7 +12,7 @@ import { createSandboxRetoOrder,getSandboxRetoOrder,refreshSandboxRetoOrder,hand
 import { getAdminSandboxPaymentReadiness } from "./lib/admin-service.js";
 import { readPrivateEps } from "./lib/eps-private-service.js";
 // Capacity outcomes the admin panel can explain; anything else stays generic.
-const PUBLIC_CAPACITY_REASONS = Object.freeze(["capacity-full", "payment-order-exists", "link-hold-exists", "link-hold-tier-mismatch", "no-link-hold", "not-pending"]);
+const PUBLIC_CAPACITY_REASONS = Object.freeze(["capacity-full", "payment-order-exists", "link-hold-exists", "link-hold-tier-mismatch", "no-link-hold", "not-pending", "founder-closed"]);
 import {readAdminEpsQueue} from "./lib/eps-admin-queue-service.js";
 
 const EDITION_ID = "ELESFIT_90";

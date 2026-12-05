@@ -27,7 +27,8 @@ Se aplica mientras el cobro sea por **link de pago + aprobación manual** (plan 
 - Que no paguen más de 30 personas a precio fundador. Un link de pago genérico lo puede usar cualquiera que lo reciba. El sistema controla a quién le *reservaste* el lugar, no quién pagó.
 - Que reserves antes de mandar el link: el botón hay que apretarlo vos.
 - Que solo pague quien está en la lista de espera.
-- La fecha de cierre. El sistema **no** bloquea por fecha la aprobación fundador. Un pago hecho el 18/1 a las 23:50 se puede aprobar el 19/1 como Fundador.
+- La fecha de cierre de la *aprobación*. Desde el 19/1 a las 00:00 el panel **no deja reservar links fundador** ("La preventa fundador cerró"), pero sí aprobar como Fundador a quien ya tenía link y pagó antes del cierre. Un pago hecho el 18/1 a las 23:50 se puede aprobar el 19/1 como Fundador.
+- La fecha de apertura: el panel deja reservar links fundador antes del 5/1 (para poder probar en staging). No los mandes antes de la apertura.
 
 ## Procedimiento
 
