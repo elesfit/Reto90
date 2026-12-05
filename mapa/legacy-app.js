@@ -138,7 +138,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   $("#ctl-card").addEventListener("click", e => { const b = e.target.closest("[data-ctl]"); if (b) openControl(+b.dataset.ctl); });
   function openControl(k){ openWeek(k); setTimeout(() => { const el = $("#ctl-blk"); if (el) el.scrollIntoView({behavior:"smooth", block:"start"}); }, 350); }
   function renderPath(c,M){
-   const phases=[{n:1,title:"BASE",img:"gimnasio-rojo.webp",weeks:[1,2,3,4],y:0},{n:2,title:"CONSTRUCCIÓN",img:"equipo.webp",weeks:[5,6,7,8],y:450},{n:3,title:"INTENSIDAD",img:"montana.webp",weeks:[9,10,11,12],y:900},{n:4,title:"CIERRE",img:"trofeo.webp",weeks:[13],y:1350}];
+   const phases=[{n:1,title:"BASE",img:"app/stock-rack.webp",weeks:[1,2,3,4],y:0},{n:2,title:"CONSTRUCCIÓN",img:"app/stock-cable.webp",weeks:[5,6,7,8],y:450},{n:3,title:"INTENSIDAD",img:"app/stock-capucha.webp",weeks:[9,10,11,12],y:900},{n:4,title:"CIERRE",img:"trofeo.webp",weeks:[13],y:1350}];
    const coords=[],parts=[],xs=[50,76,50,24];
    phases.forEach(ph=>{
     const v=Math.round(ph.weeks.reduce((a,n)=>a+weekPct(n),0)/ph.weeks.length),stars=[34,67,100].map(t=>v>=t);
@@ -213,7 +213,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     let h = "";
     if (ws8 === "fut") h += `<div class="lockmsg"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Esta semana arranca el ${fmt(ws)}. Podés mirar las rutinas, pero se marca recién cuando empiece.</span></div>`;
     if (ws8 === "closed") h += `<div class="lockmsg"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Esta semana ya cerró. Lo que marcaste queda guardado.</span></div>`;
-    h += `<div class="workout-hero"><img src="../assets/v/${casa?"casa-living.webp":"gimnasio-rojo.webp"}" alt="${casa?"Entrenamiento en casa":"Entrenamiento en gimnasio"}"><div><small>FASE 0${p} · ${p===1?"BASE":p===2?"CONSTRUCCIÓN":p===3?"INTENSIDAD":"CIERRE"}</small><b>${casa?"ENTRENÁ EN CASA":"ENTRENÁ EN EL GIMNASIO"}</b><span>Rutinas guiadas · registrá cada serie y cada carga</span></div></div>`;
+    h += `<div class="workout-hero"><img src="../assets/v/${casa?"app/stock-living.webp":"app/stock-rack.webp"}" alt="${casa?"Entrenamiento en casa":"Entrenamiento en gimnasio"}"><div><small>FASE 0${p} · ${p===1?"BASE":p===2?"CONSTRUCCIÓN":p===3?"INTENSIDAD":"CIERRE"}</small><b>${casa?"ENTRENÁ EN CASA":"ENTRENÁ EN EL GIMNASIO"}</b><span>Rutinas guiadas · registrá cada serie y cada carga</span></div></div>`;
     h += "@@CTL@@";
     h += '<div class="blk"><h4>Entrenamientos</h4>';
     slots(n).forEach((s,i) => {

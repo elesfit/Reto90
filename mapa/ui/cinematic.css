@@ -41,7 +41,7 @@ main.wrap:has(#v-inicio.on){padding-top:0}
 .photo-pair .photo{min-height:111px;padding:14px 12px;background-position:65% center;text-shadow:0 1px 5px #000,0 0 12px #000}
 .photo-pair strong{font-size:clamp(18px,4.7vw,24px);margin-top:9px}
 .meals{--art:url(../../assets/v/app/food.webp)}
-.progress-photo{--art:url(../../assets/v/app/progress.webp)}
+.progress-photo{--art:url(../../assets/v/app/stock-cinta.webp)}
 .phase-summary{margin:3px 0 14px}
 .phase-summary summary{cursor:pointer;padding:12px 0;font:500 16px var(--display)}
 .nav button.on{color:var(--accent);background:none}
