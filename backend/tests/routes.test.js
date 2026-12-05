@@ -291,3 +291,11 @@ test("every administrative route is blocked by a rejecting shared ADMIN_LIMITER"
   }
   assert.equal(calls, ADMIN_ROUTE_CASES.length);
 });
+
+test("manual approval rejects an unknown price tier before contacting identity services", async () => {
+  const env = { ADMIN_LIMITER: { limit: async () => ({ success: true }) } };
+  const response = await handleApiRequest(post("/admin/enrollments/approve", {
+    enrollmentId: "ELESFIT_90_uid-1", groupId: "ene27", tier: "vip",
+  }, { Authorization: "Bearer " + "a".repeat(120) }), env);
+  assert.equal(response.status, 400);
+});

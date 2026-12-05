@@ -63,6 +63,16 @@ function renderItem(item) {
   groupLabel.append(group);
   grid.append(groupLabel);
 
+  const tierLabel = make("label", "");
+  tierLabel.append(document.createTextNode("Precio pagado (descuenta un cupo)"));
+  const tier = document.createElement("select");
+  for (const [value, label] of [["", "Elegí el precio verificado"], ["founder", "Fundador · $30.000"], ["normal", "General · $39.000"]]) {
+    const option = document.createElement("option");
+    option.value = value; option.textContent = label; tier.append(option);
+  }
+  tierLabel.append(tier);
+  grid.append(tierLabel);
+
   const reasonLabel = make("label", "");
   reasonLabel.append(document.createTextNode("Motivo de rechazo (si corresponde)"));
   const reason = document.createElement("input");
@@ -75,12 +85,13 @@ function renderItem(item) {
   const reject = make("button", "secondary", "Rechazar");
   approve.type = reject.type = "button";
   approve.addEventListener("click", async () => {
+    if (!tier.value) { status("Elegí el precio pagado antes de aprobar.", "error"); tier.focus(); return; }
     approve.disabled = reject.disabled = true;
     status("Guardando aprobación…");
     try {
-      await admin.approve(item.enrollmentId, group.value);
+      await admin.approve(item.enrollmentId, group.value, tier.value);
       card.remove();
-      status("Inscripción aprobada y cohorte asignada. Auditoría registrada.", "success");
+      status("Inscripción aprobada, cupo descontado y cohorte asignada. Auditoría registrada.", "success");
       if (!$("#items").children.length) $("#items").append(make("div", "empty", "No quedan solicitudes en esta página."));
     } catch (error) { status(error.message, "error"); approve.disabled = reject.disabled = false; }
   });

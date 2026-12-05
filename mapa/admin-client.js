@@ -4,7 +4,10 @@ async function parse(response) {
   if (!response.ok || !data || data.ok !== true) {
     const error = new Error(response.status === 403
       ? "Esta cuenta no tiene permisos administrativos."
-      : "No se pudo completar la operación. Intentá nuevamente.");
+      : data?.reason === "capacity-full"
+        ? "No quedan cupos en ese precio. No se aprobó la inscripción."
+        : "No se pudo completar la operación. Intentá nuevamente.");
+    if (data?.reason === "capacity-full") error.reason = "capacity-full";
     error.status = response.status;
     throw error;
   }
@@ -46,8 +49,8 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, 
       if (pageToken) query.set("pageToken", pageToken);
       return request(`/admin/enrollments?${query}`);
     },
-    approve(enrollmentId, groupId) {
-      return request("/admin/enrollments/approve", "POST", { enrollmentId, groupId });
+    approve(enrollmentId, groupId, tier) {
+      return request("/admin/enrollments/approve", "POST", { enrollmentId, groupId, ...(tier === undefined ? {} : { tier }) });
     },
     reject(enrollmentId, reason) {
       return request("/admin/enrollments/reject", "POST", { enrollmentId, reason });

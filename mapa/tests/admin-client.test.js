@@ -101,3 +101,14 @@ test("admin client sends trainer review values only to the protected review endp
   assert.deepEqual(JSON.parse(calls[0].init.body), review);
   assert.equal(calls[0].init.credentials, "omit");
 });
+
+test("manual approval sends the verified price tier and explains a full tier", async () => {
+  const calls = [];
+  const client = createAdminClient({
+    firebaseAuth: { currentUser: { getIdToken: async () => "firebase-id-token" } },
+    fetchImpl: async (url, init) => { calls.push({ url, init }); return calls.length === 1 ? ok({ ok: true }) : ok({ ok: false, reason: "capacity-full" }, 409); },
+  });
+  await client.approve("ELESFIT_90_uid-1", "ene27", "founder");
+  assert.deepEqual(JSON.parse(calls[0].init.body), { enrollmentId: "ELESFIT_90_uid-1", groupId: "ene27", tier: "founder" });
+  await assert.rejects(client.approve("ELESFIT_90_uid-2", "ene27", "founder"), (error) => error.reason === "capacity-full" && /cupos/.test(error.message));
+});
