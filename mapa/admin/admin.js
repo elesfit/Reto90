@@ -63,6 +63,48 @@ function renderItem(item) {
   groupLabel.append(group);
   grid.append(groupLabel);
 
+  const tierLabel = make("label", "");
+  tierLabel.append(document.createTextNode("Precio pagado (descuenta un cupo)"));
+  const tier = document.createElement("select");
+  for (const [value, label] of [["", "Elegí el precio verificado"], ["founder", "Fundador · $30.000"], ["normal", "General · $39.000"]]) {
+    const option = document.createElement("option");
+    option.value = value; option.textContent = label; tier.append(option);
+  }
+  tierLabel.append(tier);
+  grid.append(tierLabel);
+
+  // Link hold: the seat is reserved on the server when the payment link is sent.
+  const hold = item.linkHold && ["founder", "normal"].includes(item.linkHold.tier) ? item.linkHold : null;
+  const holdBox = make("div", "full");
+  const holdLine = make("p", "status", "");
+  const holdButton = make("button", "secondary", hold ? "Liberar cupo (link vencido o sin pago)" : "Link enviado: reservar cupo");
+  holdButton.type = "button";
+  if (hold) {
+    tier.value = hold.tier;
+    const expires = hold.expiresAt ? new Date(hold.expiresAt) : null;
+    const expired = expires ? expires.getTime() <= Date.now() : false;
+    const label = hold.tier === "founder" ? "Fundador" : "General";
+    holdLine.className = "status" + (expired ? " error" : "");
+    holdLine.textContent = `Cupo ${label} reservado por link` +
+      (hold.heldAt ? ` el ${new Date(hold.heldAt).toLocaleString("es-AR")}` : "") +
+      (expires ? (expired ? ` · VENCIÓ el ${expires.toLocaleString("es-AR")}: si no pagó, liberá el cupo.` : ` · vence ${expires.toLocaleString("es-AR")}`) : "");
+  } else {
+    holdLine.textContent = "Sin link enviado. Antes de mandar el link de pago, elegí el precio y reservá el cupo.";
+  }
+  holdButton.addEventListener("click", async () => {
+    if (!hold && !tier.value) { status("Elegí el precio del link antes de reservar el cupo.", "error"); tier.focus(); return; }
+    holdButton.disabled = true;
+    status(hold ? "Liberando cupo…" : "Reservando cupo…");
+    try {
+      if (hold) await admin.releaseLink(item.enrollmentId);
+      else await admin.holdLink(item.enrollmentId, tier.value);
+      await load(true);
+      status(hold ? "Cupo liberado. Auditoría registrada." : "Cupo reservado por 48 h. Ya podés enviar el link. Auditoría registrada.", "success");
+    } catch (error) { status(error.message, "error"); holdButton.disabled = false; }
+  });
+  holdBox.append(holdLine, holdButton);
+  grid.append(holdBox);
+
   const reasonLabel = make("label", "");
   reasonLabel.append(document.createTextNode("Motivo de rechazo (si corresponde)"));
   const reason = document.createElement("input");
@@ -75,12 +117,14 @@ function renderItem(item) {
   const reject = make("button", "secondary", "Rechazar");
   approve.type = reject.type = "button";
   approve.addEventListener("click", async () => {
+    if (!tier.value) { status("Elegí el precio pagado antes de aprobar.", "error"); tier.focus(); return; }
     approve.disabled = reject.disabled = true;
     status("Guardando aprobación…");
     try {
-      await admin.approve(item.enrollmentId, group.value);
+      await admin.approve(item.enrollmentId, group.value, tier.value);
       card.remove();
-      status("Inscripción aprobada y cohorte asignada. Auditoría registrada.", "success");
+      status("Inscripción aprobada, cupo descontado y cohorte asignada. Auditoría registrada.", "success");
+      void loadCapacity();
       if (!$("#items").children.length) $("#items").append(make("div", "empty", "No quedan solicitudes en esta página."));
     } catch (error) { status(error.message, "error"); approve.disabled = reject.disabled = false; }
   });
@@ -134,12 +178,24 @@ async function loadAudit(reset = true) {
     auditLoading = false; $("#audit-refresh").disabled = $("#audit-more").disabled = false;
   }
 }
+// Seat counts come only from the server counter; the panel never computes them.
+async function loadCapacity() {
+  const node = $("#capacity");
+  try {
+    const c = await admin.getCapacity();
+    if (!c.initialized) { node.className = "status error"; node.textContent = "Cupos: contador sin inicializar. No envíes links de pago hasta que esté creado."; return; }
+    const line = (label, t) => `${label}: ${t.sold} aprobados${t.held ? `, ${t.held} reservados` : ""} de ${t.limit} · quedan ${t.remaining}`;
+    node.className = "status" + (c.founder.remaining === 0 ? " error" : "");
+    node.textContent = `${line("Fundador", c.founder)} | ${line("General", c.normal)}`;
+  } catch { node.className = "status error"; node.textContent = "No se pudo consultar el cupo. No envíes links de pago hasta verlo."; }
+}
 async function load(reset = true) {
   if (loading) return;
   loading = true;
   $("#refresh").disabled = $("#more").disabled = true;
   if (reset) { $("#items").replaceChildren(); nextPageToken = ""; }
   status("Consultando solicitudes…");
+  void loadCapacity();
   try {
     const result = await admin.listPending({ pageToken: reset ? "" : nextPageToken });
     for (const item of result.items) $("#items").append(renderItem(item));
@@ -308,7 +364,7 @@ $("#initial-photo-view").onclick=async()=>{
   catch(error){if(ticket===privateControlGeneration)node.textContent=error.message;}finally{button.disabled=false;}
 };
 $("#initial-username").addEventListener("input",()=>{++privateControlGeneration;clearPrivatePhoto();$("#initial-control-result").textContent="";});
-$("#logout").addEventListener("click", async () => { clearPrivateControl();clearRankingReviewForm();$("#payment-readiness-result").textContent="";$("#payment-readiness").hidden=true;await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
+$("#logout").addEventListener("click", async () => { $("#capacity").textContent = ""; clearPrivateControl();clearRankingReviewForm();$("#payment-readiness-result").textContent="";$("#payment-readiness").hidden=true;await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
 try {
   await setPersistence(auth, browserLocalPersistence);
   let observedUid=auth.currentUser?.uid||null;

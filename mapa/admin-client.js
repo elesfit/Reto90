@@ -1,10 +1,20 @@
 const API_BASE = "https://api.elesfit.com.ar";
+const REASON_MESSAGES = Object.freeze({
+  "capacity-full": "No quedan cupos en ese precio. No se guardó el cambio.",
+  "payment-order-exists": "Esta persona tiene una orden de pago de prueba con cupo reservado. Resolvela por ese camino; no se guardó el cambio.",
+  "link-hold-exists": "Esta persona ya tiene un cupo reservado por link. Liberalo antes de reservar otro.",
+  "link-hold-tier-mismatch": "El cupo reservado por link es de otro precio. Liberalo primero o aprobá con el precio del link.",
+  "no-link-hold": "Esta persona no tiene un cupo reservado por link.",
+  "not-pending": "La solicitud ya no está pendiente. Actualizá la lista.",
+  "founder-closed": "La preventa fundador cerró el 18/1 a las 23:59. No se reservan links fundador; ofrecé el precio General.",
+});
 async function parse(response) {
   const data = await response.json().catch(() => null);
   if (!response.ok || !data || data.ok !== true) {
     const error = new Error(response.status === 403
       ? "Esta cuenta no tiene permisos administrativos."
-      : "No se pudo completar la operación. Intentá nuevamente.");
+      : REASON_MESSAGES[data?.reason] || "No se pudo completar la operación. Intentá nuevamente.");
+    if (Object.hasOwn(REASON_MESSAGES, data?.reason ?? "")) error.reason = data.reason;
     error.status = response.status;
     throw error;
   }
@@ -41,13 +51,24 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, 
       if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
       return request("/admin/payments/sandbox/readiness");
     },
+    getCapacity() {
+      return request("/admin/capacity");
+    },
     listPending({ pageToken = "" } = {}) {
       const query = new URLSearchParams({ pageSize: "50" });
       if (pageToken) query.set("pageToken", pageToken);
       return request(`/admin/enrollments?${query}`);
     },
-    approve(enrollmentId, groupId) {
-      return request("/admin/enrollments/approve", "POST", { enrollmentId, groupId });
+    approve(enrollmentId, groupId, tier) {
+      if (!["founder", "normal"].includes(tier)) return Promise.reject(new Error("Elegí el precio pagado antes de aprobar."));
+      return request("/admin/enrollments/approve", "POST", { enrollmentId, groupId, tier });
+    },
+    holdLink(enrollmentId, tier) {
+      if (!["founder", "normal"].includes(tier)) return Promise.reject(new Error("Elegí el precio del link antes de reservar el cupo."));
+      return request("/admin/enrollments/hold-link", "POST", { enrollmentId, tier });
+    },
+    releaseLink(enrollmentId) {
+      return request("/admin/enrollments/release-link", "POST", { enrollmentId });
     },
     reject(enrollmentId, reason) {
       return request("/admin/enrollments/reject", "POST", { enrollmentId, reason });
