@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { registerParticipant, getPlatformAccess } from "../lib/account-service.js";
-import { approveAdminEnrollmentWithCapacity, listAdminEnrollments, getAdminCapacity, MANUAL_CAPACITY_PATH } from "../lib/admin-service.js";
+import { approveAdminEnrollmentWithCapacity, listAdminEnrollments, getAdminCapacity, holdAdminEnrollmentLink, releaseAdminEnrollmentLink, rejectAdminEnrollment, MANUAL_CAPACITY_PATH } from "../lib/admin-service.js";
 import { firestoreFields } from "../lib/firestore-rest.js";
 import { COMMERCIAL_TERMS } from "../lib/commercial-capacity.js";
 import { ensureManualCapacityCounter } from "../lib/manual-capacity-init.js";
@@ -67,6 +67,10 @@ function harness() {
     },
     access(uid) { return getPlatformAccess(env, `token-${uid}`, { dependencies: deps }); },
     approve(uid, tier) { return approveAdminEnrollmentWithCapacity(env, "admin-token", `ELESFIT_90_${uid}`, "ene27", tier, { dependencies: deps }); },
+    hold(uid, tier, token = "admin-token") { return holdAdminEnrollmentLink(env, token, `ELESFIT_90_${uid}`, tier, { dependencies: deps }); },
+    release(uid) { return releaseAdminEnrollmentLink(env, "admin-token", `ELESFIT_90_${uid}`, { dependencies: deps }); },
+    reject(uid) { return rejectAdminEnrollment(env, "admin-token", `ELESFIT_90_${uid}`, "Pago no recibido", { dependencies: deps }); },
+    enrollment(uid) { return Object.fromEntries(Object.entries(db.docs.get(`enrollments/ELESFIT_90_${uid}`).fields).map(([k, v]) => [k, Object.values(v)[0]])); },
     counter() { return Object.fromEntries(Object.entries(db.docs.get(MANUAL_CAPACITY_PATH).fields).map(([k, v]) => [k, Number(v.integerValue)])); },
   };
 }
@@ -188,4 +192,96 @@ test("E01 plan B: operators read seat counts before sending a link; participants
   assert.deepEqual(await read("admin-token"), { ok: true, initialized: false });
   h.db.seed(MANUAL_CAPACITY_PATH, { founderHeld: 0, founderSold: 31, normalHeld: 0, normalSold: 0 });
   await assert.rejects(read("admin-token"), /Invalid capacity counter/);
+});
+
+// Link holds: the seat is reserved when the manual payment link is sent, so
+// links in flight count against the limit before anyone pays.
+test("E01 link hold: sending a founder link reserves the seat; approval converts it without double counting", async () => {
+  const h = harness();
+  const uid = await h.register(1);
+  const held = await h.hold(uid, "founder");
+  assert.equal(held.ok, true);
+  assert.equal(held.expiresAt, "2027-01-08T15:00:00.000Z"); // 48 h after the synthetic clock
+  assert.deepEqual(h.counter(), { founderHeld: 1, founderSold: 0, normalHeld: 0, normalSold: 0 });
+  assert.equal((await h.access(uid)).modules.reto90.state, "pending");
+  const queue = await listAdminEnrollments(env, "admin-token", { dependencies: h.deps });
+  assert.deepEqual(queue.items[0].linkHold, { tier: "founder", heldAt: "2027-01-06T15:00:00.000Z", expiresAt: "2027-01-08T15:00:00.000Z" });
+
+  assert.deepEqual(await h.approve(uid, "founder"), { ok: true, status: "approved", groupId: "ene27", capacityTier: "founder" });
+  assert.deepEqual(h.counter(), { founderHeld: 0, founderSold: 1, normalHeld: 0, normalSold: 0 });
+  assert.equal(h.enrollment(uid).linkHoldStatus, "converted");
+  assert.equal((await h.access(uid)).modules.reto90.state, "prelaunch");
+  const audit = [...h.db.docs.entries()].filter(([p]) => p.startsWith("adminAudit/")).map(([, d]) => d.fields.action.stringValue).sort();
+  assert.deepEqual(audit, ["enrollment.approved", "enrollment.link-hold.created"]);
+});
+
+test("E01 link hold: links in flight block new links and approvals once the founder limit is reached", async () => {
+  const h = harness();
+  h.db.seed(MANUAL_CAPACITY_PATH, { founderHeld: 0, founderSold: 28, normalHeld: 0, normalSold: 0 });
+  const a = await h.register(1), b = await h.register(2), c = await h.register(3);
+  assert.equal((await h.hold(a, "founder")).ok, true);
+  assert.equal((await h.hold(b, "founder")).ok, true);
+  const commits = h.db.commits;
+  assert.deepEqual(await h.hold(c, "founder"), { ok: false, status: 409, reason: "capacity-full" });
+  assert.deepEqual(await h.approve(c, "founder"), { ok: false, status: 409, reason: "capacity-full" });
+  assert.equal(h.db.commits, commits);
+  assert.deepEqual(await getAdminCapacity(env, "admin-token", { dependencies: h.deps }).then((r) => r.founder), { limit: 30, held: 2, sold: 28, remaining: 0 });
+  // The holders still get in: their seats were already counted.
+  assert.equal((await h.approve(a, "founder")).ok, true);
+  assert.equal((await h.approve(b, "founder")).ok, true);
+  assert.deepEqual(h.counter(), { founderHeld: 0, founderSold: 30, normalHeld: 0, normalSold: 0 });
+});
+
+test("E01 link hold: an unpaid link is released and the seat goes to the next person", async () => {
+  const h = harness();
+  h.db.seed(MANUAL_CAPACITY_PATH, { founderHeld: 0, founderSold: 29, normalHeld: 0, normalSold: 0 });
+  const a = await h.register(1), b = await h.register(2);
+  assert.equal((await h.hold(a, "founder")).ok, true);
+  assert.equal((await h.hold(b, "founder")).reason, "capacity-full");
+  h.setClock("2027-01-08T16:00:00Z"); // link expired, nothing happens automatically
+  assert.equal(h.counter().founderHeld, 1);
+  assert.deepEqual(await h.release(a), { ok: true, tier: "founder" });
+  assert.deepEqual(h.counter(), { founderHeld: 0, founderSold: 29, normalHeld: 0, normalSold: 0 });
+  assert.equal(h.enrollment(a).linkHoldStatus, "released");
+  assert.deepEqual(await h.release(a), { ok: false, status: 409, reason: "no-link-hold" });
+  assert.equal((await h.hold(b, "founder")).ok, true);
+  assert.equal((await h.approve(b, "founder")).ok, true);
+  // A released person who pays late is approved only if a seat is free.
+  assert.deepEqual(await h.approve(a, "founder"), { ok: false, status: 409, reason: "capacity-full" });
+  assert.equal((await h.approve(a, "normal")).ok, true);
+  assert.deepEqual(h.counter(), { founderHeld: 0, founderSold: 30, normalHeld: 0, normalSold: 1 });
+});
+
+test("E01 link hold: duplicates, price mismatch, rejection and sandbox orders keep the counter exact", async () => {
+  const h = harness();
+  const a = await h.register(1), b = await h.register(2), c = await h.register(3);
+  assert.equal((await h.hold(a, "founder")).ok, true);
+  assert.deepEqual(await h.hold(a, "founder"), { ok: false, status: 409, reason: "link-hold-exists" });
+  assert.deepEqual(await h.hold(a, "normal"), { ok: false, status: 409, reason: "link-hold-exists" });
+  assert.deepEqual(await h.approve(a, "normal"), { ok: false, status: 409, reason: "link-hold-tier-mismatch" });
+  assert.deepEqual(h.counter(), { founderHeld: 1, founderSold: 0, normalHeld: 0, normalSold: 0 });
+
+  // Rejecting a person with a live link gives the seat back in the same commit.
+  assert.equal((await h.reject(a)).ok, true);
+  assert.deepEqual(h.counter(), { founderHeld: 0, founderSold: 0, normalHeld: 0, normalSold: 0 });
+  assert.equal(h.enrollment(a).linkHoldStatus, "released");
+  assert.deepEqual(await h.hold(a, "founder"), { ok: false, status: 409, reason: "not-pending" });
+
+  h.db.seed(`sandboxPaymentAttempts/${b}`, { reference: "00000000-0000-4000-8000-000000000002" });
+  assert.deepEqual(await h.hold(b, "founder"), { ok: false, status: 409, reason: "payment-order-exists" });
+  assert.deepEqual(await h.hold(c, "founder", `token-${c}`), { ok: false, status: 403 });
+  assert.equal((await h.approve(c, "founder")).ok, true);
+  assert.deepEqual(await h.hold(c, "founder"), { ok: false, status: 409, reason: "not-pending" });
+  h.db.docs.delete(MANUAL_CAPACITY_PATH);
+  const d = await h.register(4);
+  assert.deepEqual(await h.hold(d, "founder"), { ok: false, status: 503 });
+});
+
+test("E01 link hold: two operators holding the last founder seat cannot both commit", async () => {
+  const h = harness();
+  h.db.seed(MANUAL_CAPACITY_PATH, { founderHeld: 0, founderSold: 29, normalHeld: 0, normalSold: 0 });
+  const a = await h.register(1), b = await h.register(2);
+  const results = await Promise.all([h.hold(a, "founder"), h.hold(b, "founder")]);
+  assert.deepEqual(results.map((r) => r.ok).sort(), [false, true]);
+  assert.deepEqual(h.counter(), { founderHeld: 1, founderSold: 29, normalHeld: 0, normalSold: 0 });
 });

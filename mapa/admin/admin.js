@@ -73,6 +73,38 @@ function renderItem(item) {
   tierLabel.append(tier);
   grid.append(tierLabel);
 
+  // Link hold: the seat is reserved on the server when the payment link is sent.
+  const hold = item.linkHold && ["founder", "normal"].includes(item.linkHold.tier) ? item.linkHold : null;
+  const holdBox = make("div", "full");
+  const holdLine = make("p", "status", "");
+  const holdButton = make("button", "secondary", hold ? "Liberar cupo (link vencido o sin pago)" : "Link enviado: reservar cupo");
+  holdButton.type = "button";
+  if (hold) {
+    tier.value = hold.tier;
+    const expires = hold.expiresAt ? new Date(hold.expiresAt) : null;
+    const expired = expires ? expires.getTime() <= Date.now() : false;
+    const label = hold.tier === "founder" ? "Fundador" : "General";
+    holdLine.className = "status" + (expired ? " error" : "");
+    holdLine.textContent = `Cupo ${label} reservado por link` +
+      (hold.heldAt ? ` el ${new Date(hold.heldAt).toLocaleString("es-AR")}` : "") +
+      (expires ? (expired ? ` · VENCIÓ el ${expires.toLocaleString("es-AR")}: si no pagó, liberá el cupo.` : ` · vence ${expires.toLocaleString("es-AR")}`) : "");
+  } else {
+    holdLine.textContent = "Sin link enviado. Antes de mandar el link de pago, elegí el precio y reservá el cupo.";
+  }
+  holdButton.addEventListener("click", async () => {
+    if (!hold && !tier.value) { status("Elegí el precio del link antes de reservar el cupo.", "error"); tier.focus(); return; }
+    holdButton.disabled = true;
+    status(hold ? "Liberando cupo…" : "Reservando cupo…");
+    try {
+      if (hold) await admin.releaseLink(item.enrollmentId);
+      else await admin.holdLink(item.enrollmentId, tier.value);
+      await load(true);
+      status(hold ? "Cupo liberado. Auditoría registrada." : "Cupo reservado por 48 h. Ya podés enviar el link. Auditoría registrada.", "success");
+    } catch (error) { status(error.message, "error"); holdButton.disabled = false; }
+  });
+  holdBox.append(holdLine, holdButton);
+  grid.append(holdBox);
+
   const reasonLabel = make("label", "");
   reasonLabel.append(document.createTextNode("Motivo de rechazo (si corresponde)"));
   const reason = document.createElement("input");

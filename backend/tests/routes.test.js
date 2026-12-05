@@ -260,6 +260,8 @@ const ADMIN_ROUTE_CASES = [
   ["GET", "/admin/ranking/review?username=test.user", null],
   ["POST", "/admin/enrollments/approve", { enrollmentId: "ELESFIT_90_uid-1", groupId: "ene27", tier: "founder" }],
   ["POST", "/admin/enrollments/reject", { enrollmentId: "ELESFIT_90_uid-1", reason: "Solicitud incompleta" }],
+  ["POST", "/admin/enrollments/hold-link", { enrollmentId: "ELESFIT_90_uid-1", tier: "founder" }],
+  ["POST", "/admin/enrollments/release-link", { enrollmentId: "ELESFIT_90_uid-1" }],
   ["POST", "/admin/accounts/suspend", { username: "athlete", reason: "Solicitud de revisión" }],
   ["POST", "/admin/accounts/activate", { username: "athlete", reason: "Solicitud de revisión" }],
   ["POST", "/admin/ranking/review", { username: "athlete", score: 80, strengthScore: 70, completedControls: 4, reason: "Control revisado" }],
@@ -293,16 +295,18 @@ test("every administrative route is blocked by a rejecting shared ADMIN_LIMITER"
   assert.equal(calls, ADMIN_ROUTE_CASES.length);
 });
 
-test("manual approval without a valid price tier is refused before identity or Firestore calls", async () => {
+test("manual approval or link hold without a valid price tier is refused before identity or Firestore calls", async () => {
   const env = { ADMIN_LIMITER: { limit: async () => ({ success: true }) } };
   const realFetch = globalThis.fetch; let outbound = 0;
   globalThis.fetch = async () => { outbound++; throw new Error("no network in this test"); };
   try {
-    for (const tier of [undefined, "", "vip", null]) {
-      const response = await handleApiRequest(post("/admin/enrollments/approve", {
-        enrollmentId: "ELESFIT_90_uid-1", groupId: "ene27", ...(tier === undefined ? {} : { tier }),
-      }, { Authorization: "Bearer " + "a".repeat(120) }), env);
-      assert.equal(response.status, 400, String(tier));
+    for (const route of ["/admin/enrollments/approve", "/admin/enrollments/hold-link"]) {
+      for (const tier of [undefined, "", "vip", null]) {
+        const response = await handleApiRequest(post(route, {
+          enrollmentId: "ELESFIT_90_uid-1", groupId: "ene27", ...(tier === undefined ? {} : { tier }),
+        }, { Authorization: "Bearer " + "a".repeat(120) }), env);
+        assert.equal(response.status, 400, route + " " + String(tier));
+      }
     }
   } finally { globalThis.fetch = realFetch; }
   assert.equal(outbound, 0);

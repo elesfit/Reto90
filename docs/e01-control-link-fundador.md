@@ -7,18 +7,25 @@ Procedimiento operativo para la preventa fundador de la edición 1:
 
 Se aplica mientras el cobro sea por **link de pago + aprobación manual** (plan B). En esta pasada **no se cambió el checkout**.
 
-## Qué garantiza hoy el sistema (PR #51)
+## Qué garantiza hoy el sistema (PR #51 + reserva por link)
 
 - **No aprueba más de 30 fundadores.** Cada aprobación del panel exige elegir el precio pagado. En el mismo commit descuenta un cupo de `commercialCapacity/ELESFIT_90`.
 - **Si el cupo fundador está lleno, la aprobación se rechaza** ("No quedan cupos en ese precio") y la persona sigue pendiente. Se la puede aprobar como General.
 - **No hay aprobación sin precio.** Ni el panel ni la API la aceptan.
+- **El cupo se reserva al enviar el link** (botón "Link enviado: reservar cupo" en cada solicitud). Desde ese momento el lugar cuenta en el contador como *reservado*, por 48 h. Si no hay lugar, el panel no deja reservar ("No quedan cupos en ese precio") y no hay que mandar el link.
+- **Los links vivos cuentan contra el límite.** Con 29 aprobados y 1 link reservado, el panel muestra "quedan 0" y no deja reservar ni aprobar a otra persona como Fundador.
+- **Al aprobar a quien tenía la reserva, el lugar pasa de reservado a vendido** sin contarse dos veces. El precio de la aprobación tiene que ser el mismo del link.
+- **Liberar a mano.** Si el link vence o la persona no paga, el botón "Liberar cupo (link vencido o sin pago)" devuelve el lugar. El panel marca en rojo las reservas vencidas. **No hay vencimiento automático:** una reserva vencida sigue ocupando el lugar hasta que la liberes.
+- **Rechazar libera.** Si rechazás una solicitud con link reservado, el lugar vuelve en la misma operación.
+- Cada reserva y cada liberación quedan en la auditoría.
 - **No hay doble conteo con Mercado Pago de prueba.** Si la persona ya inició una orden de prueba (que reserva su lugar en otro contador), la aprobación manual se rechaza con un aviso.
 - **El panel muestra el cupo** arriba de la lista de solicitudes, leído del contador del servidor. Por ejemplo: "Fundador: 29 aprobados de 30 · quedan 1". Si el contador no existe o no se puede leer, muestra que no hay que enviar links.
 - **La cobranza automática de Mercado Pago está desactivada.** El build de staging fija `MP_SANDBOX_ENABLED=false`, y en producción el código no la habilita. El plan manual no depende de ella.
 
 ## Qué NO garantiza (lo controla este procedimiento)
 
-- Que no paguen más de 30 personas a precio fundador. Un link de pago genérico lo puede usar cualquiera que lo reciba. El sistema recién actúa al aprobar, no al pagar.
+- Que no paguen más de 30 personas a precio fundador. Un link de pago genérico lo puede usar cualquiera que lo reciba. El sistema controla a quién le *reservaste* el lugar, no quién pagó.
+- Que reserves antes de mandar el link: el botón hay que apretarlo vos.
 - Que solo pague quien está en la lista de espera.
 - La fecha de cierre. El sistema **no** bloquea por fecha la aprobación fundador. Un pago hecho el 18/1 a las 23:50 se puede aprobar el 19/1 como Fundador.
 
@@ -36,16 +43,13 @@ Se aplica mientras el cobro sea por **link de pago + aprobación manual** (plan 
    - el precio;
    - que el link vence a las 48 h;
    - que mande el comprobante por este chat con su usuario de la app.
-4. **Nunca más links vivos que cupos libres.** Antes de cada envío, la cuenta tiene que dar:
-
-   `fundadores aprobados + pagos fundador sin aprobar + links enviados sin vencer ≤ 30`
-
-   El número de aprobados está en la línea **Cupos** del panel admin. Hay que mirarla justo antes de cada envío y no usar un número anotado de memoria. Si el panel dice "quedan 0" o no puede leer el cupo, no se envían links. Si la cuenta da 30, no se envían más links hasta que alguno venza.
-5. **Vencimiento a las 48 h.** Si no pagó en 48 h, marcalo `vencido` y ese lugar pasa al siguiente de la lista. Si el link era personal, desactivalo, si Mercado Pago te lo permite en tu cuenta. Antes de prometer el vencimiento en el mensaje, confirmá en tu panel de Mercado Pago cómo vencen o se desactivan los links.
+4. **Reservá el cupo antes de mandar el link.** En la solicitud de esa persona elegí el precio y apretá **"Link enviado: reservar cupo"**. Solo si el panel confirma "Cupo reservado por 48 h", mandá el link. Si responde "No quedan cupos" o el panel no puede leer el cupo, no se envía. El sistema ya hace la cuenta `aprobados + links reservados ≤ 30`; la planilla queda como respaldo.
+5. **Vencimiento a las 48 h.** Revisá a diario las reservas marcadas en rojo ("VENCIÓ"). Si no pagó, apretá **"Liberar cupo"**, marcalo `vencido` en la planilla y ese lugar pasa al siguiente de la lista. Si el link era personal, desactivalo, si Mercado Pago te lo permite en tu cuenta. Antes de prometer el vencimiento en el mensaje, confirmá en tu panel de Mercado Pago cómo vencen o se desactivan los links.
 6. **Al recibir un pago:**
    1. Verificá en Mercado Pago que esté acreditado y que el monto sea $30.000.
    2. Cruzá el comprobante con el usuario de la planilla.
-   3. Si todo coincide, aprobá desde el panel con **Fundador · $30.000** y la cohorte Febrero 2027.
+   3. Si todo coincide, aprobá desde el panel con **Fundador · $30.000** y la cohorte Febrero 2027. Si tenía link reservado, el precio ya aparece elegido y el lugar pasa de reservado a vendido.
+   4. Si pagó después de que liberaste su reserva, la aprobación como Fundador solo entra si queda lugar; si no, seguí el punto 7.
 7. **Casos que no entran como Fundador:**
    - **El pagador no está en la lista o pagó un link que no era para él:** no lo apruebes como Fundador sin tu decisión explícita.
    - **El panel responde "No quedan cupos":** no lo fuerces. Ofrecé una de dos opciones, según las condiciones comerciales vigentes:
@@ -65,6 +69,7 @@ Se aplica mientras el cobro sea por **link de pago + aprobación manual** (plan 
 - Para producción hace falta otro paso, autorizado por Leandro. El script rechaza el proyecto de producción a propósito.
 - Si antes de activar el contador ya hubo aprobaciones manuales fundador, el conteo inicial **no** es 0. Hay que cargarlo a mano una sola vez, con la cifra real, antes de aprobar a nadie más. El script nunca lo corrige.
 
-## Próximo paso técnico (no hecho en esta pasada)
+## Pendiente técnico
 
-Reservar el cupo **antes** del pago, como ya hace el checkout de Mercado Pago de prueba (`createSandboxRetoOrder` reserva un lugar al crear la orden). Con eso, el control de los puntos 4 y 5 lo haría el sistema y no la planilla. Requiere decidir si el contador de prueba (`sandboxCommercialCapacity`) y el manual se unifican, para no vender más de 30 entre los dos caminos.
+- **Unificar contadores.** El checkout de Mercado Pago de prueba reserva en su propio contador (`sandboxCommercialCapacity`). Mientras esté desactivado no afecta la preventa manual; antes de activarlo hay que decidir si se unifica con `commercialCapacity`, para no vender más de 30 entre los dos caminos.
+- **Vencimiento automático** de reservas a las 48 h: no está hecho a propósito (no hay tareas programadas en el backend). Se libera a mano desde el panel.

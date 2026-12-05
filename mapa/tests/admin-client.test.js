@@ -135,3 +135,25 @@ test("operators read seat counts with bearer auth and see why a duplicate approv
   assert.equal(calls[0].init.headers.Authorization, "Bearer firebase-id-token");
   await assert.rejects(client.approve("ELESFIT_90_uid-1", "ene27", "founder"), (error) => error.reason === "payment-order-exists" && /orden de pago de prueba/.test(error.message));
 });
+
+test("link hold and release send only the enrollment and price, and explain refusals", async () => {
+  const calls = [];
+  const replies = [ok({ ok: true, tier: "founder" }), ok({ ok: true, tier: "founder" }), ok({ ok: false, reason: "link-hold-exists" }, 409), ok({ ok: false, reason: "link-hold-tier-mismatch" }, 409), ok({ ok: false, reason: "otra-cosa" }, 409)];
+  const client = createAdminClient({
+    firebaseAuth: { currentUser: { getIdToken: async () => "firebase-id-token" } },
+    fetchImpl: async (url, init) => { calls.push({ url, init }); return replies[calls.length - 1]; },
+  });
+  await client.holdLink("ELESFIT_90_uid-1", "founder");
+  assert.equal(calls[0].url, "https://api.elesfit.com.ar/admin/enrollments/hold-link");
+  assert.deepEqual(JSON.parse(calls[0].init.body), { enrollmentId: "ELESFIT_90_uid-1", tier: "founder" });
+  await client.releaseLink("ELESFIT_90_uid-1");
+  assert.equal(calls[1].url, "https://api.elesfit.com.ar/admin/enrollments/release-link");
+  assert.deepEqual(JSON.parse(calls[1].init.body), { enrollmentId: "ELESFIT_90_uid-1" });
+  await assert.rejects(client.holdLink("ELESFIT_90_uid-1", "founder"), (e) => e.reason === "link-hold-exists" && /ya tiene un cupo reservado/.test(e.message));
+  await assert.rejects(client.approve("ELESFIT_90_uid-1", "ene27", "normal"), (e) => e.reason === "link-hold-tier-mismatch" && /otro precio/.test(e.message));
+  await assert.rejects(client.holdLink("ELESFIT_90_uid-1", "founder"), (e) => e.reason === undefined && /No se pudo completar/.test(e.message));
+  const before = calls.length;
+  await assert.rejects(client.holdLink("ELESFIT_90_uid-1", ""), /precio del link/);
+  await assert.rejects(client.holdLink("ELESFIT_90_uid-1", "vip"), /precio del link/);
+  assert.equal(calls.length, before);
+});

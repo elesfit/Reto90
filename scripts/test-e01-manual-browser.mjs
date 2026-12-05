@@ -201,22 +201,34 @@ try {
   assert.equal(direct, 400);
   assert.deepEqual(counter(), { founderHeld: 0, founderSold: 29, normalHeld: 0, normalSold: 0 });
 
-  // 3. Founder approval takes the last founder seat (29 -> 30)
+  // 3. Sending the founder link reserves the last founder seat before payment
   await tierOf("prueba.fundador").selectOption("founder");
-  await card("prueba.fundador").getByRole("button", { name: "Aprobar solicitud" }).click();
-  await admin.getByText("Inscripción aprobada, cupo descontado").waitFor();
-  assert.deepEqual(counter(), { founderHeld: 0, founderSold: 30, normalHeld: 0, normalSold: 0 });
-  await admin.getByText("Fundador: 30 aprobados de 30 · quedan 0").waitFor();
+  await card("prueba.fundador").getByRole("button", { name: "Link enviado: reservar cupo" }).click();
+  await admin.getByText("Cupo reservado por 48 h. Ya podés enviar el link.").waitFor();
+  assert.deepEqual(counter(), { founderHeld: 1, founderSold: 29, normalHeld: 0, normalSold: 0 });
+  await admin.getByText("Fundador: 29 aprobados, 1 reservados de 30 · quedan 0").waitFor();
+  await card("prueba.fundador").getByText("Cupo Fundador reservado por link").waitFor();
+  await shot(admin, "3a-panel-link-reservado.png");
 
-  // 4. Founder tier full: refused, nothing written, still pending
+  // 4. Founder tier full while a link is in flight: no new founder link and no
+  // founder approval for anyone else; nothing written, still pending
   const revBefore = docs.get(MANUAL_CAPACITY_PATH).updateTime;
   await tierOf("prueba.sincupo").selectOption("founder");
+  await card("prueba.sincupo").getByRole("button", { name: "Link enviado: reservar cupo" }).click();
+  await admin.getByText("No quedan cupos en ese precio. No se guardó el cambio.").waitFor();
   await card("prueba.sincupo").getByRole("button", { name: "Aprobar solicitud" }).click();
-  await admin.getByText("No quedan cupos en ese precio. No se aprobó la inscripción.").waitFor();
+  await admin.getByText("No quedan cupos en ese precio. No se guardó el cambio.").waitFor();
   assert.equal(docs.get(MANUAL_CAPACITY_PATH).updateTime, revBefore);
   assert.equal(docs.get("enrollments/ELESFIT_90_ficticio-2").fields.status.stringValue, "pending");
   await shot(admin, "3-panel-cupo-agotado.png");
   assert.match((await refresh(B.page)).text, /pendiente de aprobación/);
+
+  // 4a. The holder pays: approval converts the held seat (29+1 -> 30), no double count
+  assert.equal(await tierOf("prueba.fundador").inputValue(), "founder");
+  await card("prueba.fundador").getByRole("button", { name: "Aprobar solicitud" }).click();
+  await admin.getByText("Inscripción aprobada, cupo descontado").waitFor();
+  assert.deepEqual(counter(), { founderHeld: 0, founderSold: 30, normalHeld: 0, normalSold: 0 });
+  await admin.getByText("Fundador: 30 aprobados de 30 · quedan 0").waitFor();
 
   // 4b. Duplicate guard: the person with a sandbox checkout attempt is refused
   await tierOf("prueba.conorden").selectOption("normal");
@@ -225,14 +237,23 @@ try {
   assert.equal(docs.get(`enrollments/ELESFIT_90_${byEmail.get("conorden@example.invalid")}`).fields.status.stringValue, "pending");
   assert.deepEqual(counter(), { founderHeld: 0, founderSold: 30, normalHeld: 0, normalSold: 0 });
 
+  // 4c. A general link that is never paid is released by the operator
+  await tierOf("prueba.sincupo").selectOption("normal");
+  await card("prueba.sincupo").getByRole("button", { name: "Link enviado: reservar cupo" }).click();
+  await card("prueba.sincupo").getByText("Cupo General reservado por link").waitFor();
+  assert.deepEqual(counter(), { founderHeld: 0, founderSold: 30, normalHeld: 1, normalSold: 0 });
+  await card("prueba.sincupo").getByRole("button", { name: "Liberar cupo (link vencido o sin pago)" }).click();
+  await admin.getByText("Cupo liberado. Auditoría registrada.").waitFor();
+  assert.deepEqual(counter(), { founderHeld: 0, founderSold: 30, normalHeld: 0, normalSold: 0 });
+
   // 5. Same person admitted at the general price
   await tierOf("prueba.sincupo").selectOption("normal");
   await card("prueba.sincupo").getByRole("button", { name: "Aprobar solicitud" }).click();
   await admin.waitForFunction(() => document.querySelectorAll("#items article.item").length === 1);
   await admin.getByText("General: 1 aprobados de 70 · quedan 69").waitFor();
   assert.deepEqual(counter(), { founderHeld: 0, founderSold: 30, normalHeld: 0, normalSold: 1 });
-  const audits = [...docs.entries()].filter(([k]) => k.startsWith("adminAudit/")).map(([, d]) => d.fields.capacityTier?.stringValue).sort();
-  assert.deepEqual(audits, ["founder", "normal"]);
+  const audits = [...docs.entries()].filter(([k]) => k.startsWith("adminAudit/")).map(([, d]) => `${d.fields.action.stringValue}:${d.fields.capacityTier?.stringValue}`).sort();
+  assert.deepEqual(audits, ["enrollment.approved:founder", "enrollment.approved:normal", "enrollment.link-hold.created:founder", "enrollment.link-hold.created:normal", "enrollment.link-hold.released:normal"]);
 
   // 6. Correct access after approval: prelaunch before 1/2, active from 1/2
   const a1 = await refresh(A.page), b1 = await refresh(B.page);
@@ -247,7 +268,7 @@ try {
   assert.equal(outsideCalls, 0);
   assert.deepEqual([...A.errors, ...B.errors, ...C.errors, ...adminErrors], []);
   assert.match((await refresh(C.page)).text, /pendiente de aprobación/);
-  console.log("E01 manual browser walkthrough passed: register -> pending -> panel approval (capacity view, founder, full, duplicate guard, general) -> prelaunch -> active; counter init idempotent; tierless approval refused.");
+  console.log("E01 manual browser walkthrough passed: register -> pending -> panel link hold -> approval (capacity view, founder link reserved, full with link in flight, converted without double count, general link released, duplicate guard, general) -> prelaunch -> active; counter init idempotent; tierless approval refused.");
 } finally {
   Date.now = realNow; globalThis.fetch = realFetch;
   await browser?.close();
