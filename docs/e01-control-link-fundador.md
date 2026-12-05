@@ -48,13 +48,13 @@ Se aplica mientras el cobro sea por **link de pago + aprobación manual** (plan 
 6. **Al recibir un pago:**
    1. Verificá en Mercado Pago que esté acreditado y que el monto sea $30.000.
    2. Cruzá el comprobante con el usuario de la planilla.
-   3. Si todo coincide, aprobá desde el panel con **Fundador · $30.000** y la cohorte Febrero 2027. Si tenía link reservado, el precio ya aparece elegido y el lugar pasa de reservado a vendido.
+   3. Si todo coincide, aprobá desde el panel con **Fundador · $30.000**. La cohorte es siempre Febrero 2027: la edición 1 tiene un solo grupo y el panel ya no ofrece otro. Si tenía link reservado, el precio ya aparece elegido y el lugar pasa de reservado a vendido.
    4. Si pagó después de que liberaste su reserva, la aprobación como Fundador solo entra si queda lugar; si no, seguí el punto 7.
 7. **Casos que no entran como Fundador:**
    - **El pagador no está en la lista o pagó un link que no era para él:** no lo apruebes como Fundador sin tu decisión explícita.
    - **El panel responde "No quedan cupos":** no lo fuerces. Ofrecé una de dos opciones, según las condiciones comerciales vigentes:
      - aprobarlo como **General** pagando la diferencia ($9.000);
-     - devolverle el pago.
+     - devolverle el pago **por el mismo medio por el que pagó** (misma cuenta o mismo Mercado Pago de origen). Decisión de Leandro, 5/12/2026.
 
    Registrá la decisión en la planilla.
 8. **Si el link se filtró:** desactivalo en Mercado Pago, generá uno nuevo y reenvialo por privado solo a quienes tengan `enviado` sin pagar. Los pagos que entren por el link filtrado se tratan como en el punto 7.

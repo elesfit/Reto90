@@ -56,7 +56,9 @@ function renderItem(item) {
   const groupLabel = make("label", "");
   groupLabel.append(document.createTextNode("Asignar cohorte"));
   const group = document.createElement("select");
-  for (const [value, label] of [["ene27", "Febrero 2027"], ["abr27", "Mayo 2027"]]) {
+  // E01 has a single cohort (starts 1/2/2027). The legacy May group stays
+  // accepted by the server for compatibility but is not offered to operators.
+  for (const [value, label] of [["ene27", "Febrero 2027"]]) {
     const option = document.createElement("option");
     option.value = value; option.textContent = label; group.append(option);
   }
