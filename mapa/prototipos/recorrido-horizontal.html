@@ -1,0 +1,283 @@
+<title>Recorrido ELESFIT90</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: game "system" screen inside a fitness app
+   IDEA the 13-week challenge as a side-scrolling level map with a boss at the end of each week
+   PICTURE the horizontal map: circuit path, glowing walked path, pulsing today, character, bosses, phase zones
+   COLOUR black ground, ink white, brand red #E6454D leads, cold blue-grey for phase 1 zones
+   TYPE Chakra Petch (HUD, numbers) + Inter (text)
+   LAYOUT phone: header, status window, week strip, map (full width), detail window; laptop: same column, max 960px */
+:root{color-scheme:dark;--bg:#050506;--panel:#0d0e10;--line:#24272c;--ink:#f4f4f4;--soft:#9aa0a8;--r:#E6454D;--r2:#ff6a70;--cold:#6f8fa3;--hud:"Chakra Petch",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:960px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));padding-block:16px 40px}
+.top{display:flex;align-items:center;gap:10px}
+.top .mk{width:38px;height:29px;--m90-num:var(--r);--m90-ef:#fff;flex:none}
+.top b{font:700 18px/1 var(--hud);letter-spacing:.02em}
+.top small{display:block;color:var(--soft);font-size:13px}
+.top button{margin-left:auto}
+.btn{font:600 14px/1 var(--hud);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-height:40px;cursor:pointer}
+.btn:hover{border-color:var(--r)}
+[data-boss]:focus,[data-day]:focus{outline:none}
+[data-boss]:focus-visible>rect:nth-of-type(2),[data-day]:focus-visible>circle:last-of-type{stroke:#fff;stroke-width:3}
+.btn:focus-visible,.chip:focus-visible{outline:2px solid var(--r2);outline-offset:2px}
+.win{position:relative;margin-top:14px;border:1px solid color-mix(in srgb,var(--r) 55%,transparent);background:linear-gradient(180deg,rgba(230,69,77,.08),rgba(230,69,77,.01) 60%),var(--panel);border-radius:4px;padding:14px 16px;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 24px rgba(230,69,77,.12) inset}
+.win::before,.win::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--r)}
+.win::before{top:-2px;left:-2px;border-right:0;border-bottom:0}
+.win::after{bottom:-2px;right:-2px;border-left:0;border-top:0}
+.wt{font:700 13px/1 var(--hud);letter-spacing:.18em;color:var(--r2);text-align:center;border:1px solid color-mix(in srgb,var(--r) 45%,transparent);padding:6px;margin:0 auto 12px;max-width:220px}
+.stat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:center}
+.lvl{text-align:center}
+.lvl b{display:block;font:700 clamp(48px,12vw,64px)/.9 var(--hud);text-shadow:0 0 18px rgba(230,69,77,.55)}
+.lvl span{font:600 13px var(--hud);color:var(--soft)}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+.kv div{font-size:13px;color:var(--soft)}
+.kv b{display:block;font:600 16px/1.2 var(--hud);color:var(--ink)}
+.bar{grid-column:1/-1;margin-top:10px;height:8px;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#8e1f25,var(--r));box-shadow:0 0 10px var(--r)}
+.barl{grid-column:1/-1;display:flex;justify-content:space-between;font:500 13px var(--hud);color:var(--soft)}
+.strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:16px 0 10px;padding:2px}
+.chip{flex:none;font:600 13px/1 var(--hud);color:var(--soft);background:var(--panel);border:1px solid var(--line);border-bottom:3px solid var(--ph,var(--line));border-radius:4px;min-width:44px;height:40px;cursor:pointer}
+.chip.ok{color:var(--ink);background:#2a0d10}
+.chip.miss{color:#c98a8d}
+.chip.now{color:#fff;border-color:var(--r);box-shadow:0 0 12px rgba(230,69,77,.5)}
+.mapbox{position:relative;margin-inline:calc(-1*max(4vw,16px));border-block:1px solid var(--line);background:#07080a}
+.map{overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:#3a1216 transparent;touch-action:pan-x}
+.map svg{display:block}
+.nav{position:absolute;top:50%;translate:0 -50%;width:40px;height:56px;background:rgba(5,5,6,.75);border:1px solid var(--line);color:var(--ink);font:700 20px var(--hud);cursor:pointer;z-index:2}
+.nav.p{left:4px}.nav.n{right:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--soft);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.det h3{font:700 20px/1.15 var(--hud);margin:0 0 4px}
+.det p{margin:0 0 10px;color:var(--soft);font-size:15px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.row b{font:600 15px var(--hud);white-space:nowrap}
+.row b.ok{color:var(--r2)}
+.row b.no{color:var(--soft)}
+.sim{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:18px;font-size:14px;color:var(--soft)}
+.sim input{flex:1 1 180px;accent-color:var(--r)}
+.note{font-size:13px;color:var(--soft);margin-top:8px}
+.pick{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(0,0,0,.82);padding:16px}
+.pick[hidden]{display:none}
+.pick .win{max-width:420px;width:100%}
+.pick p{color:var(--soft);font-size:15px;text-align:center;margin:0 0 12px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{background:#0a0b0d;border:1px solid var(--line);border-radius:4px;padding:10px;color:var(--ink);font:600 15px var(--hud);cursor:pointer}
+.opt:hover,.opt:focus-visible{border-color:var(--r);box-shadow:0 0 14px rgba(230,69,77,.35);outline:none}
+.opt svg{display:block;width:100%;height:120px}
+/* map motion */
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 1.2s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.6);opacity:.95}100%{transform:scale(2.4);opacity:0}}
+.blink{animation:blink 1s steps(2,jump-none) infinite}
+@keyframes blink{50%{opacity:.35}}
+.glitch{animation:gl 3.2s steps(1) infinite}
+@keyframes gl{0%,86%,100%{opacity:0}88%{opacity:.7;transform:translateX(-6px)}92%{opacity:.4;transform:translateX(8px)}}
+.pt{animation:rise var(--d,6s) linear infinite;animation-delay:var(--l,0s)}
+@keyframes rise{from{transform:translateY(0);opacity:0}15%{opacity:.9}to{transform:translateY(-220px);opacity:0}}
+.hero .lg,.hero .ar{transform-box:fill-box;transform-origin:50% 0}
+.hero.walk .lf{animation:sw .5s ease-in-out infinite alternate}
+.hero.walk .lb{animation:sw .5s ease-in-out infinite alternate-reverse}
+.hero.walk .af{animation:sa .5s ease-in-out infinite alternate-reverse}
+.hero.walk .ab{animation:sa .5s ease-in-out infinite alternate}
+.hero.walk .bd{animation:bob .25s ease-in-out infinite alternate}
+.hero:not(.walk) .bd{animation:bob 1.6s ease-in-out infinite alternate}
+@keyframes sw{from{rotate:-28deg}to{rotate:28deg}}
+@keyframes sa{from{rotate:-22deg}to{rotate:22deg}}
+@keyframes bob{to{translate:0 -1.5px}}
+.boss.act .halo{animation:halo 1.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes halo{from{opacity:.25;scale:.92}to{opacity:.8;scale:1.08}}
+@media (prefers-reduced-motion:reduce){.pulse,.blink,.glitch,.pt,.hero *,.boss .halo{animation:none!important}.pulse{opacity:.5}.map{scroll-behavior:auto}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="m90" viewBox="200 300 856 653"><path fill="var(--m90-num,#E6454D)" fill-rule="evenodd" d="M293 945C256 939 224 912 212 876C207 862 207 854 207 824L207 797L254 796C280 796 307 796 313 796L325 796L325 808C325 815 325 823 326 826C327 833 331 839 337 842L341 844L409 844C454 845 480 844 483 844C491 842 496 838 499 832L502 827L501 766L501 704L415 704C368 704 324 705 317 705C295 706 277 703 260 695C230 680 211 653 207 620C206 616 206 568 205 507C205 410 205 399 207 392C216 348 246 318 290 308C296 306 311 306 401 306C458 306 511 306 518 306C537 308 551 312 567 321C589 334 605 355 613 379C618 396 618 383 618 630C618 841 618 860 616 867C608 902 586 929 553 941C537 947 541 947 414 946C350 946 296 946 293 945ZM720 945C707 944 687 936 678 929C653 911 640 887 636 854C635 848 635 778 635 624C635 383 634 396 640 378C654 337 688 310 731 307C741 306 921 306 947 307C972 308 996 319 1016 338C1032 353 1042 371 1047 394C1049 403 1049 404 1049 586L1050 769L1010 769C988 769 962 769 952 769C941 769 932 769 931 769L929 769L928 602L928 436L926 432C923 427 917 421 912 419C909 418 897 418 841 418C765 418 768 417 760 425C752 433 753 417 753 615C753 788 753 790 755 797C756 800 758 805 760 808C764 813 779 835 793 854C813 883 853 944 853 945C853 947 729 947 720 945ZM488 592C493 589 498 584 500 578C502 574 502 567 501 505C501 438 501 437 499 432C496 426 493 423 487 420L482 418L412 418L343 418L338 420C335 422 331 424 330 426C323 434 323 432 324 508C324 572 324 576 326 580C330 587 336 592 343 594C345 594 377 594 415 594C480 594 484 594 488 592Z"/><path fill="var(--m90-ef,#fff)" d="M775 787L880 787L897 818L793 818ZM897 787L1046 787L1027 820L916 820ZM897 787L934 787L990 886L974 913L969 913ZM832 835L1018 835L1001 866L849 866ZM829 883L935 883L952 913L846 913Z"/></symbol></svg>
+
+<div class="wrap">
+  <header class="top">
+    <svg class="mk" viewBox="0 0 856 653" aria-hidden="true"><use href="#m90"/></svg>
+    <div><b>ELESFIT90</b><small>Mi recorrido</small></div>
+    <button class="btn" id="chg" type="button">Personaje</button>
+  </header>
+
+  <section class="win" aria-label="Estado del reto">
+    <div class="wt">ESTADO</div>
+    <div class="stat">
+      <div class="lvl"><b id="s-week">06</b><span>SEMANA</span></div>
+      <div class="kv">
+        <div>Fase<b id="s-phase">2</b></div>
+        <div>Hoy<b id="s-day">Día 38 · Mié</b></div>
+        <div>Meta de pasos<b id="s-steps">8.000</b></div>
+        <div>Jefes superados<b id="s-boss">4/13</b></div>
+      </div>
+      <div class="barl"><span>Días cumplidos</span><span id="s-pct">0/91</span></div>
+      <div class="bar"><i id="s-bar" style="width:0"></i></div>
+    </div>
+  </section>
+
+  <nav class="strip" id="strip" aria-label="Semanas"></nav>
+
+  <div class="mapbox">
+    <button class="nav p" id="prev" type="button" aria-label="Semana anterior">‹</button>
+    <div class="map" id="map" tabindex="0" aria-label="Mapa del reto, deslizá hacia la derecha"></div>
+    <button class="nav n" id="next" type="button" aria-label="Semana siguiente">›</button>
+  </div>
+  <div class="legend"><span><i style="background:var(--r)"></i>Día cumplido</span><span><i style="border:2px solid #6b3236"></i>No cumplido</span><span><i style="border:2px solid #3a4048"></i>Por venir</span><span><i style="background:var(--r2);box-shadow:0 0 8px var(--r)"></i>Hoy</span></div>
+
+  <section class="win det" id="det" aria-live="polite"></section>
+
+  <div class="sim"><label for="simday">Simular día del reto</label><input id="simday" type="range" min="0" max="90" value="37"><b id="simlbl" style="font-family:var(--hud);color:var(--ink)">Día 38</b></div>
+  <p class="note">Prototipo con datos de ejemplo. Personaje y jefes provisorios, hechos con símbolos.</p>
+</div>
+
+<div class="pick" id="pick" hidden>
+  <div class="win" role="dialog" aria-modal="true" aria-labelledby="pk-t">
+    <div class="wt" id="pk-t">ELEGÍ TU PERSONAJE</div>
+    <p>Es el que va a avanzar por tu mapa. Lo podés cambiar cuando quieras.</p>
+    <div class="opts">
+      <button class="opt" data-g="m" type="button"><svg viewBox="-30 -82 60 92" aria-hidden="true"><g class="hero" id="pv-m"></g></svg>Hombre</button>
+      <button class="opt" data-g="f" type="button"><svg viewBox="-30 -82 60 92" aria-hidden="true"><g class="hero" id="pv-f"></g></svg>Mujer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const map=document.querySelector("#map");
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const PASOS=[7000,8000,9000,9000];
+const SES=[2,2,3,3];
+const DL=["L","M","M","J","V","S","D"],DN=["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
+const phaseOf=w=>w<=4?1:w<=8?2:w<=12?3:4;
+const PH_COL=["#6f8fa3","#b3343b","#E6454D","#ff6a70"];
+const nf=n=>n.toLocaleString("es-AR");
+let gender=null;try{gender=localStorage.getItem("e90-hero")}catch(e){}
+let today=37;
+
+/* sample data, deterministic */
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const DATA=Array.from({length:91},(_,a)=>{const w=Math.floor(a/7)+1,meta=PASOS[phaseOf(w)-1],ok=rnd()<.84;return{steps:ok?meta+Math.round(rnd()*3200):Math.round(meta*(.45+rnd()*.45)),habit:ok||rnd()<.4}});
+const SESS=Array.from({length:13},(_,i)=>i===2?1:SES[phaseOf(i+1)-1]);
+const CI=Array.from({length:13},(_,i)=>i!==2);
+const dayOk=a=>{const w=Math.floor(a/7)+1;return DATA[a].steps>=PASOS[phaseOf(w)-1]&&DATA[a].habit};
+const weekInfo=w=>{const a0=(w-1)*7,last=Math.min(today,a0+6),cur=today>=a0&&today<=a0+6;let days=0;for(let a=a0;a<=a0+6;a++)if(a<today&&dayOk(a))days++;
+  const need=SES[phaseOf(w)-1],done=today<a0?0:cur?Math.min(SESS[w-1],Math.floor((today-a0)/3)+1):SESS[w-1],ci=today>a0+6&&CI[w-1];
+  const st=today<a0?"fut":cur?"now":done>=need&&days>=5&&ci?"ok":"miss";return{w,days,need,done,ci,st,cur}};
+
+/* character, provisional: side view facing right, feet at 0,0 */
+const hero=g=>{const skin="#c9977a",cloth="#16171a",rim="#E6454D";
+  const leg=c=>`<g class="lg ${c}" transform="translate(0,-30)"><path d="M-3 0h6l-.5 26h-5z" fill="${g==="f"?"#101114":cloth}" stroke="${rim}" stroke-width=".6"/><path d="M-4 26h10v3.5h-10z" fill="#0b0b0b"/><path d="M-4 29h10v1.2h-10z" fill="${rim}"/></g>`;
+  const arm=c=>`<g class="ar ${c}" transform="translate(1,-50)"><path d="M-2.4 0h4.8l-.4 19h-4z" fill="${g==="f"?skin:cloth}"/><circle cx="0" cy="20" r="2.4" fill="${skin}"/></g>`;
+  const torso=g==="f"?`<path d="M-6 -54h12l-1 11h-10z" fill="${cloth}" stroke="${rim}" stroke-width=".8"/><path d="M-5 -43h10l1 14h-12z" fill="${skin}"/><path d="M-6.5 -31h13v3h-13z" fill="#101114" stroke="${rim}" stroke-width=".6"/>`
+    :`<path d="M-7 -54h14l-1 25h-12z" fill="${cloth}" stroke="${rim}" stroke-width=".8"/><path d="M5 -53l1 23" stroke="${rim}" stroke-width="1.2"/>`;
+  const hair=g==="f"?`<path d="M-6 -62a7.5 7.5 0 0 1 14-2v-2l-14 0z" fill="#1d1410"/><path d="M-6.5 -64c-5 1-7 6-6 12 2-3 4-5 6-6z" fill="#1d1410"/><circle cx="-6.5" cy="-64" r="1.6" fill="${rim}"/>`
+    :`<path d="M-6.5 -61a7.5 7.5 0 0 1 14.5-3c-3-1-9-1-14.5 3z" fill="#1d1410"/>`;
+  return `<ellipse cx="1" cy="0" rx="13" ry="3" fill="${rim}" opacity=".35"/><g class="bd">${arm("ab")}${leg("lb")}${torso}<rect x="-2" y="-58" width="5" height="5" fill="${skin}"/><circle cx="1" cy="-62" r="7" fill="${skin}"/>${hair}<circle cx="5" cy="-62.5" r=".9" fill="#111"/>${leg("lf")}${arm("af")}</g>`};
+
+/* geometry */
+let WW=440;const H=350,PAD=60;let TW=0;const pts=[];
+function geo(){WW=Math.max(340,Math.min(520,(map.clientWidth||400)-24));TW=PAD*2+13*WW;pts.length=0;
+for(let w=0;w<13;w++)for(let d=0;d<7;d++){const ph=phaseOf(w+1),k=w*7+d,amp=[18,30,22,12][ph-1];
+  let y=H*.64+Math.sin(k*.85)*amp;if(ph===3)y-=((w-8)*7+d)/28*95;if(ph===4)y=H*.64-105+Math.sin(k*.6)*8;if(d===6)y-=8;
+  pts.push([PAD+w*WW+46+d*(WW-92)/6,Math.max(120,Math.min(H-56,y))])}}
+const curve=p=>{let s=`M${p[0][0]},${p[0][1]}`;for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;s+=`C${b[0]+(c[0]-a[0])/6},${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6},${c[1]-(e[1]-b[1])/6} ${c[0]},${c[1]}`}return s};
+
+const bossShape=(w,info)=>{const [x,y]=pts[w*7+6],fin=w===12,big=[3,7,11].includes(w),s=fin?46:big?30:20,on=info.st==="ok",act=info.st==="now",miss=info.st==="miss";
+  const col=on?"var(--r)":act?"var(--r2)":miss?"#6b3236":"#3a4048";
+  const lab=fin?"JEFE FINAL":big?`JEFE DE FASE ${phaseOf(w+1)}`:`JEFE · SEM ${w+1}`;
+  const glyph=fin?`<svg x="${-s*.62}" y="${-s*.48}" width="${s*1.24}" height="${s*.95}" viewBox="0 0 856 653" style="--m90-num:${on||act?"#E6454D":"#4a5058"};--m90-ef:#fff"><use href="#m90"/></svg>`
+    :on?`<path d="M${-s*.32},0l${s*.22},${s*.24}l${s*.42},${-s*.46}" fill="none" stroke="#fff" stroke-width="3"/>`
+    :info.st==="fut"?`<path d="M-5 -1h10v8h-10z M-3 -1v-4a3 3 0 0 1 6 0v4" fill="none" stroke="#5a616b" stroke-width="1.6"/>`
+    :`<path d="M${-s*.35},${-s*.1}l${s*.35},${s*.3}l${s*.35},${-s*.3}M${-s*.35},${-s*.4}l${s*.35},${s*.3}l${s*.35},${-s*.3}" fill="none" stroke="${col}" stroke-width="2.4"/>`;
+  const spikes=big||fin?`<path d="M0 ${-s*1.55}l${s*.16} ${s*.3}h${-s*.32}zM${s*1.5} 0l${-s*.3} ${s*.16}v${-s*.32}zM${-s*1.5} 0l${s*.3} ${s*.16}v${-s*.32}z" fill="${col}"/>`:"";
+  return `<g class="boss ${act?"act":""}" data-boss="${w+1}" tabindex="0" role="button" aria-label="${lab}, ${on?"superado":act?"en curso":miss?"no superado":"bloqueado"}" transform="translate(${x},${y})" style="cursor:pointer">
+   ${act||on||fin?`<circle class="halo" r="${s*1.6}" fill="url(#halo)"/>`:""}
+   ${act?`<rect x="-2" y="${-H}" width="4" height="${H}" fill="url(#beam)" opacity=".5"/>`:""}
+   <rect x="${-s}" y="${-s}" width="${s*2}" height="${s*2}" transform="rotate(45)" fill="${on?"#3a0e12":"#0a0b0d"}" stroke="${col}" stroke-width="${act?3:2}"/>
+   <rect x="${-s*.7}" y="${-s*.7}" width="${s*1.4}" height="${s*1.4}" transform="rotate(45)" fill="none" stroke="${col}" stroke-width="1" opacity=".6"/>
+   ${spikes}${glyph}
+   <text y="${-s*1.75}" text-anchor="middle" class="${act?"blink":""}" style="font:700 13px var(--hud);fill:${act?"#fff":on?"var(--r2)":"#7d848d"}">${lab}</text>
+   ${act?`<text y="${s*1.6+18}" text-anchor="middle" style="font:500 13px var(--hud);fill:#fff">Tocá para ver la misión</text>`:""}</g>`};
+
+const zone=w=>{const ph=phaseOf(w+1),x=w===0?0:PAD+w*WW,wd=w===12?TW-x:WW;let r=0;seed=100+w;
+  let z=`<rect x="${x}" y="0" width="${wd}" height="${H}" fill="url(#g${ph})"/>`;
+  if(ph===2)for(let i=0;i<3;i++)z+=`<rect class="glitch" style="animation-delay:${(rnd()*3).toFixed(2)}s" x="${x+rnd()*wd*.7}" y="${30+rnd()*(H-80)}" width="${60+rnd()*120}" height="${2+rnd()*5}" fill="#E6454D"/>`;
+  if(ph>=3)for(let i=0;i<10;i++)z+=`<circle class="pt" style="--d:${(4+rnd()*5).toFixed(1)}s;--l:${(-rnd()*8).toFixed(1)}s" cx="${x+rnd()*wd}" cy="${H-10-rnd()*60}" r="${1+rnd()*1.6}" fill="#ff6a70"/>`;
+  if(ph===4)z+=`<ellipse cx="${pts[90][0]}" cy="${pts[90][1]}" rx="260" ry="200" fill="url(#halo)" opacity=".7"/>`;
+  return z};
+const gate=(w,t,sub)=>{const x=w===0?PAD-30:PAD+w*WW;return `<rect x="${x-1}" y="0" width="2" height="${H}" fill="url(#gate)"/><text x="${x+12}" y="34" style="font:700 15px var(--hud);fill:#fff;letter-spacing:.08em">${t}</text><text x="${x+12}" y="54" style="font:500 13px var(--hud);fill:#c9ced4">${sub}</text>`};
+
+function render(){
+  geo();
+  const cur=today,w0=Math.floor(cur/7);
+  const done=pts.slice(0,cur+1),walkFrom=Math.max(0,cur-Math.min(cur,(cur%7)||3));
+  let s=`<svg width="${TW}" height="${H}" viewBox="0 0 ${TW} ${H}" role="img" aria-label="Mapa de 13 semanas"><defs>
+   <pattern id="g1" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#16222b"/></pattern>
+   <pattern id="g2" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="#0a0506"/><path d="M28 0H0V28" fill="none" stroke="#2a0e11"/></pattern>
+   <pattern id="g3" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#14060a"/><path d="M20 0H0V20" fill="none" stroke="#561a1f"/></pattern>
+   <pattern id="g4" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#140507"/><path d="M20 0H0V20" fill="none" stroke="#4d151a"/></pattern>
+   <radialGradient id="halo"><stop offset="0" stop-color="#E6454D" stop-opacity=".55"/><stop offset="1" stop-color="#E6454D" stop-opacity="0"/></radialGradient>
+   <linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff6a70"/><stop offset="1" stop-color="#ff6a70" stop-opacity="0"/></linearGradient>
+   <linearGradient id="gate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6454D"/><stop offset="1" stop-color="#E6454D" stop-opacity=".05"/></linearGradient></defs>`;
+  for(let w=0;w<13;w++)s+=zone(w);
+  s+=gate(0,"FASE 1","Meta 7.000 pasos · 2 sesiones")+gate(4,"FASE 2","Meta 8.000 pasos")+gate(8,"FASE 3","Meta 9.000 pasos · 3 sesiones")+gate(12,"SEMANA 13","Cierre del reto");
+  for(let w=0;w<13;w++)s+=`<text x="${pts[w*7][0]-10}" y="${H-14}" style="font:600 13px var(--hud);fill:${w===w0?"#fff":"#5d646d"}">SEMANA ${w+1}</text>`;
+  const full=curve(pts);
+  s+=`<path d="${full}" fill="none" stroke="#2b3038" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>`;
+  s+=`<path id="trail-g" d="${curve(done)}" fill="none" stroke="#E6454D" stroke-opacity=".28" stroke-width="12" stroke-linecap="round"/><path id="trail" d="${curve(done)}" fill="none" stroke="#ff5b62" stroke-width="3.5" stroke-linecap="round"/>`;
+  for(let a=0;a<91;a++){if(a%7===6)continue;const [x,y]=pts[a],t=a===cur,past=a<cur,ok=past&&dayOk(a);
+    const fill=t?"#ff6a70":ok?"#E6454D":"#0a0b0d",st=t?"#fff":ok?"#ff8a8f":past?"#6b3236":"#3a4048";
+    s+=`<g class="node" data-day="${a}" tabindex="0" role="button" aria-label="Día ${a+1}${t?", hoy":ok?", cumplido":past?", no cumplido":""}" style="cursor:pointer">${t?`<circle class="pulse" cx="${x}" cy="${y}" r="9" fill="none" stroke="#ff6a70" stroke-width="2"/>`:""}<circle cx="${x}" cy="${y}" r="14" fill="transparent"/><circle cx="${x}" cy="${y}" r="${t?8:6}" fill="${fill}" stroke="${st}" stroke-width="2" class="${t?"blink":""}"/><text x="${x}" y="${y+26}" text-anchor="middle" style="font:500 13px var(--hud);fill:${t?"#fff":"#5d646d"}">${DL[a%7]}</text></g>`}
+  for(let w=0;w<13;w++)s+=bossShape(w,weekInfo(w+1));
+  s+=`<g id="hero" class="hero" transform="translate(${pts[cur][0]},${pts[cur][1]-8}) scale(1.6)">${gender?hero(gender):""}</g></svg>`;
+  map.innerHTML=s;
+  hud();strip();detail({day:cur});
+  walk(walkFrom);
+}
+function walk(from){
+  const tr=$("#trail"),tg=$("#trail-g"),h=$("#hero"),L=tr.getTotalLength();
+  const L0=from===today?L:document.createElementNS("http://www.w3.org/2000/svg","path");
+  let start=L;if(from<today){L0.setAttribute("d",curve(pts.slice(0,from+1)));start=from===0?0:L0.getTotalLength()}
+  [tr,tg].forEach(p=>{p.style.strokeDasharray=L;p.style.strokeDashoffset=L-start});
+  center(today,false);
+  if(RM||start>=L){[tr,tg].forEach(p=>p.style.strokeDashoffset=0);return}
+  h.classList.add("walk");const t0=performance.now(),dur=Math.min(2600,(L-start)*6);
+  const step=t=>{const k=Math.min(1,(t-t0)/dur),e=1-(1-k)**2,l=start+(L-start)*e,p=tr.getPointAtLength(l);
+    [tr,tg].forEach(q=>q.style.strokeDashoffset=L-l);h.setAttribute("transform",`translate(${p.x},${p.y-8}) scale(1.6)`);
+    if(k<1)requestAnimationFrame(step);else h.classList.remove("walk")};
+  requestAnimationFrame(step)}
+function center(a,smooth=true){const x=pts[a][0]-map.clientWidth/2;map.scrollTo({left:x,behavior:smooth&&!RM?"smooth":"auto"})}
+function hud(){const w=Math.floor(today/7)+1,ph=phaseOf(w);let ok=0,b=0;for(let a=0;a<today;a++)if(dayOk(a))ok++;for(let i=1;i<=13;i++)if(weekInfo(i).st==="ok")b++;
+  $("#s-week").textContent=String(w).padStart(2,"0");$("#s-phase").textContent=ph===4?"Cierre":ph;$("#s-day").textContent=`Día ${today+1} · ${DN[today%7]}`;
+  $("#s-steps").textContent=nf(PASOS[ph-1]);$("#s-boss").textContent=`${b}/13`;$("#s-pct").textContent=`${ok}/91`;$("#s-bar").style.width=(ok/91*100).toFixed(1)+"%";$("#simlbl").textContent=`Día ${today+1}`}
+function strip(){$("#strip").innerHTML=Array.from({length:13},(_,i)=>{const f=weekInfo(i+1);return `<button class="chip ${f.st==="ok"?"ok":f.st==="miss"?"miss":f.st==="now"?"now":""}" style="--ph:${PH_COL[phaseOf(i+1)-1]}" data-w="${i+1}" type="button" aria-label="Semana ${i+1}">S${i+1}</button>`}).join("")}
+const row=(k,v,ok)=>`<div class="row"><span>${k}</span><b class="${ok?"ok":"no"}">${v}</b></div>`;
+function detail(o){const d=$("#det");
+  if(o.boss){const f=weekInfo(o.boss),ph=phaseOf(o.boss),fin=o.boss===13,big=[4,8,12].includes(o.boss);
+    const title=fin?"Jefe final":big?`Jefe de fase ${ph}`:`Jefe de la semana ${o.boss}`;
+    const state={ok:"Superado",miss:"No superado",now:"En curso",fut:"Bloqueado"}[f.st];
+    d.innerHTML=`<div class="wt">MISIÓN DE CIERRE</div><h3>${title} · ${state}</h3><p>${f.st==="fut"?"Se desbloquea cuando llegues a esta semana.":fin?"Cerrá el reto: completá la última semana y mandá tu check-in final.":"Para vencerlo antes del domingo a la noche:"}</p>`+
+      row(`Sesiones de entrenamiento`,`${f.done}/${f.need}`,f.done>=f.need)+row(`Días con pasos y hábito (meta 5)`,`${f.days}/7`,f.days>=5)+row("Check-in del domingo",f.ci?"Hecho":"Pendiente",f.ci);return}
+  const a=o.day,w=Math.floor(a/7)+1,meta=PASOS[phaseOf(w)-1],t=a===today,fut=a>today,x=DATA[a];
+  d.innerHTML=`<div class="wt">${t?"MISIÓN DE HOY":"REGISTRO"}</div><h3>Día ${a+1} · ${DN[a%7]} · Semana ${w}</h3><p>${fut?"Todavía no llegaste a este día.":t?"Cuenta el día si cumplís los pasos y el hábito de comida.":dayOk(a)?"Día cumplido.":"Este día no llegó a la meta."}</p>`+
+    (fut?row("Meta de pasos",nf(meta),false):row("Pasos",`${t?nf(Math.round(meta*.42)):nf(x.steps)} / ${nf(meta)}`,!t&&x.steps>=meta)+row("Hábito de comida",t?"Pendiente":x.habit?"Hecho":"No",!t&&x.habit))}
+
+map.addEventListener("click",e=>{const n=e.target.closest("[data-day],[data-boss]");if(!n)return;n.dataset.boss?detail({boss:+n.dataset.boss}):detail({day:+n.dataset.day})});
+map.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const n=e.target.closest("[data-day],[data-boss]");if(n){e.preventDefault();n.dispatchEvent(new MouseEvent("click",{bubbles:true}))}}
+  if(e.key==="ArrowRight")$("#next").click();if(e.key==="ArrowLeft")$("#prev").click()});
+$("#strip").addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(!b)return;const w=+b.dataset.w;center((w-1)*7+3);detail({boss:w})});
+const curWeek=()=>Math.round((map.scrollLeft+map.clientWidth/2-PAD)/WW);
+$("#next").onclick=()=>center(Math.min(12,curWeek()+1)*7+3);
+$("#prev").onclick=()=>center(Math.max(0,curWeek()-1)*7+3);
+$("#simday").oninput=e=>{today=+e.target.value;render()};
+const pick=$("#pick");
+$("#pv-m").innerHTML=hero("m");$("#pv-f").innerHTML=hero("f");
+document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{gender=b.dataset.g;try{localStorage.setItem("e90-hero",gender)}catch(e){}pick.hidden=true;render()});
+$("#chg").onclick=()=>{pick.hidden=false;pick.querySelector(".opt").focus()};
+let rz,lw=innerWidth;addEventListener("resize",()=>{if(innerWidth===lw)return;lw=innerWidth;clearTimeout(rz);rz=setTimeout(render,200)});
+render();
+if(!gender){pick.hidden=false}
+}
+</script>
