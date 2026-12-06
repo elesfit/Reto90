@@ -21,4 +21,5 @@ Desde el 6/12 (pedido de Leandro):
 - Resiliencia (decisión de Leandro): la pantalla muestra «Solo vos ves esta insignia hasta que decidas compartirla.»; el anuncio al grupo va solo con consentimiento.
 - Aura: brillo que sigue la silueta de cada insignia, en su color, generado en el navegador (sombra difusa del contorno). Es un plano dentro de la insignia 3D (en el medio de su espesor), así que gira con ella y coincide con su forma desde cualquier ángulo. Late suave, más intensa en el nivel máximo y más tenue en los controles.
 - Sin personaje (decisión de Leandro): se sacaron los sprites del mapa de todas las pantallas; la carga baja a 1,6 MB.
-- Foco de luz: una luz difusa, sin bordes marcados, baja desde arriba sobre la insignia y deja un reflejo en el piso, en su color; más tenue en los controles y más intenso en el nivel máximo.
+- Foco de luz: un resplandor muy sutil y redondeado (sin forma de cono) baja desde arriba sobre la insignia y deja un reflejo en el piso, en su color; más tenue en los controles y más intenso en el nivel máximo.
+- Sin texto de ayuda para girar o pellizcar (decisión de Leandro: suma ruido).
