@@ -55,7 +55,7 @@ main.wrap:has(#v-inicio.on){padding-top:0}
 #access-root{background:var(--ef-surface);align-items:safe center}
 #access-root .platform-module b{display:block}
 #access-root .platform-module[data-module=reto90]{min-height:218px;align-items:end;color:white;
- background:linear-gradient(0deg,#000 0%,transparent 95%),url(../../assets/v/app/leandro-deadlift.webp) center 30%/cover}
+ background:linear-gradient(0deg,#000 0%,transparent 95%),url(../../assets/v/app/leandro-deadlift.webp) center 30%/cover #121212}
 #access-root .platform-module[data-module=reto90] img{display:none}
 #access-root .platform-module[data-module=reto90] b{font-size:30px}
 #access-root .platform-module[data-module=reto90] em{color:white}

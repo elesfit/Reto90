@@ -63,7 +63,11 @@ try{
   await page.setViewportSize({width:360,height:780});
   assert.equal(await page.locator('#access-root').evaluate(el=>getComputedStyle(el).getPropertyValue('--ef-red').trim()),'#E6454D');
   await page.locator('#access-root').evaluate(el=>el.setAttribute('data-ef-theme','light'));
-  assert.equal(await page.locator('#open-reto').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(244, 244, 244)');
+  // Tema claro: las tarjetas comunes toman el panel claro; la del Reto es una foto con texto blanco
+  // y conserva un fondo oscuro de respaldo para que el texto se lea si la foto no carga.
+  assert.equal(await page.locator('#open-recetario').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(244, 244, 244)');
+  assert.equal(await page.locator('#open-reto').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(18, 18, 18)');
+  assert.match(await page.locator('#open-reto').evaluate(el=>getComputedStyle(el).backgroundImage),/leandro-deadlift\.webp/);
   await page.locator('#access-root').evaluate(el=>el.setAttribute('data-ef-theme','dark'));
   assert.equal(await page.locator('#open-reto').isDisabled(),true);
   assert.equal(await page.locator('#qa-admin-portal').getAttribute('href'),'admin/');
