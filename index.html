@@ -53,7 +53,10 @@ p{margin:0}
 .nav{position:absolute;top:0;left:0;right:0;z-index:30;color:#fff}
 .nav .wrap{display:flex;align-items:center;gap:18px;min-height:64px}
 .brand{display:flex;align-items:center;gap:8px;text-decoration:none;margin-right:auto}
-.brand img{width:44px;height:auto}
+.mk{--m90-num:var(--r);--m90-ef:var(--fg);display:block;flex:none}
+.brand .mk{width:39px;height:30px}
+.hed-mk{width:84px;height:64px;margin-bottom:16px}
+@media (max-width:859px){.hed-mk{display:none}}
 .brand span{font:700 20px/1 Oswald,sans-serif;letter-spacing:.02em}
 .brand em{font-style:normal;color:var(--r)}
 .nav-l{display:flex;gap:20px}
@@ -245,10 +248,11 @@ footer img{width:110px}
 <script>try{var t=localStorage.getItem("elesfit-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}document.documentElement.classList.add("js")</script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="m90" viewBox="200 300 856 653"><path fill="var(--m90-num,#E6454D)" fill-rule="evenodd" d="M293 945C256 939 224 912 212 876C207 862 207 854 207 824L207 797L254 796C280 796 307 796 313 796L325 796L325 808C325 815 325 823 326 826C327 833 331 839 337 842L341 844L409 844C454 845 480 844 483 844C491 842 496 838 499 832L502 827L501 766L501 704L415 704C368 704 324 705 317 705C295 706 277 703 260 695C230 680 211 653 207 620C206 616 206 568 205 507C205 410 205 399 207 392C216 348 246 318 290 308C296 306 311 306 401 306C458 306 511 306 518 306C537 308 551 312 567 321C589 334 605 355 613 379C618 396 618 383 618 630C618 841 618 860 616 867C608 902 586 929 553 941C537 947 541 947 414 946C350 946 296 946 293 945ZM720 945C707 944 687 936 678 929C653 911 640 887 636 854C635 848 635 778 635 624C635 383 634 396 640 378C654 337 688 310 731 307C741 306 921 306 947 307C972 308 996 319 1016 338C1032 353 1042 371 1047 394C1049 403 1049 404 1049 586L1050 769L1010 769C988 769 962 769 952 769C941 769 932 769 931 769L929 769L928 602L928 436L926 432C923 427 917 421 912 419C909 418 897 418 841 418C765 418 768 417 760 425C752 433 753 417 753 615C753 788 753 790 755 797C756 800 758 805 760 808C764 813 779 835 793 854C813 883 853 944 853 945C853 947 729 947 720 945ZM488 592C493 589 498 584 500 578C502 574 502 567 501 505C501 438 501 437 499 432C496 426 493 423 487 420L482 418L412 418L343 418L338 420C335 422 331 424 330 426C323 434 323 432 324 508C324 572 324 576 326 580C330 587 336 592 343 594C345 594 377 594 415 594C480 594 484 594 488 592Z"/><path fill="var(--m90-ef,#fff)" d="M775 787L880 787L897 818L793 818ZM897 787L1046 787L1027 820L916 820ZM897 787L934 787L990 886L974 913L969 913ZM832 835L1018 835L1001 866L849 866ZM829 883L935 883L952 913L846 913Z"/></symbol></svg>
 
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="#inicio" aria-label="ELESFIT, inicio"><img src="assets/logo-elesfit.png" alt="" width="240" height="117"><span aria-hidden="true">ELES<em>FIT</em></span></a>
+    <a class="brand" href="#inicio" aria-label="Reto ELESFIT 90, inicio"><svg class="mk" viewBox="0 0 856 653" aria-hidden="true" focusable="false"><use href="#m90"/></svg><span aria-hidden="true">RETO ELESFIT <em>90</em></span></a>
     <nav class="nav-l" aria-label="Secciones">
       <a href="#por-dentro" data-cta="nav-demo">Por dentro</a>
       <a href="#como-funciona">Cómo funciona</a>
@@ -265,6 +269,7 @@ footer img{width:110px}
   <div class="hed-im"><img src="assets/leandro-pose-gym.webp" alt="Leandro Espinosa, entrenador de ELESFIT" width="1104" height="944" fetchpriority="high" decoding="async"></div>
   <div class="wrap hed-w">
     <div class="hed-copy">
+      <svg class="mk hed-mk" viewBox="0 0 856 653" aria-hidden="true" focusable="false"><use href="#m90"/></svg>
       <h1>Reto ELESFIT 90</h1>
       <p class="hed-sub">90 días para dejar de improvisar.</p>
       <p class="hed-lead">Entrená tres veces por semana, en casa o en el gimnasio, con un plan claro y un grupo que arranca con vos.</p>
