@@ -1,0 +1,226 @@
+<title>Insignias Reto90 prototipo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a fitness app celebrating a real step, warm but not childish
+   IDEA the Reto90 app itself: the phone shows the exact screen a participant sees
+   PICTURE the phone with the unlock screen, the map character and the EPS badge
+   COLOUR app black, white ink, ELESFIT red #E6454D, award gold #D9B46A
+   TYPE Oswald 700 display + Poppins text
+   LAYOUT laptop: phone left (sticky), simulator right; phone: title, phone, simulator */
+:root{color-scheme:dark;--bg:#000;--ink:#fff;--mut:#a9a9a9;--line:#2a2a2a;--card:#111;--red:#E6454D;--btn:#D63B43;--gold:#D9B46A}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip;margin:0}
+h1,h2,h3{font-family:Oswald,Impact,sans-serif;font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{color:var(--mut);max-width:62ch;margin:.5em 0 0}
+.main{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start;margin-top:24px}
+.phone-col{position:sticky;top:16px}
+.phone{position:relative;width:100%;max-width:360px;aspect-ratio:390/800;margin:0 auto;border:10px solid #1c1c1c;border-radius:46px;background:#000;overflow:hidden;box-shadow:0 0 0 1px #333}
+.status{display:flex;justify-content:space-between;padding:10px 24px 0;font-size:13px;font-weight:600}
+.scr{position:absolute;inset:34px 0 0;overflow-y:auto;padding:8px 16px 24px}
+.scr h2{font-size:26px}
+.sub{color:var(--mut);font-size:13px;margin:2px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0}
+.grid li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 4px 10px;text-align:center;font-size:13px;line-height:1.2;position:relative}
+.grid img{width:100%;max-width:84px;display:block;margin:0 auto 4px}
+.grid strong{display:block;font-weight:600}
+.grid span{color:var(--mut);font-size:13px}
+.grid li.earned{border-color:color-mix(in srgb,var(--gold) 55%,transparent)}
+.grid li.earned span{color:var(--gold)}
+.grid li.pending span{color:var(--red)}
+.grid li.pending img{opacity:.75}
+.grid li.flash{animation:fl 1.2s ease-out}
+@keyframes fl{0%{background:color-mix(in srgb,var(--gold) 35%,#111)}100%{background:var(--card)}}
+.toast{position:absolute;left:12px;right:12px;top:44px;display:flex;gap:12px;align-items:center;background:#161616;border:1px solid var(--line);border-radius:16px;padding:10px 12px;transform:translateY(-140%);transition:transform .45s cubic-bezier(.2,1.3,.4,1);z-index:5}
+.toast.on{transform:none}
+.toast img{width:56px;height:56px}
+.toast b{display:block;font-family:Oswald,sans-serif;font-size:18px;letter-spacing:.01em}
+.toast small{color:var(--mut);font-size:13px;display:block;line-height:1.3}
+.toast.rev{border-color:var(--red)}
+.ov{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;text-align:center;padding:44px 20px 20px;background:radial-gradient(circle at 50% 34%,#2a1d0b 0,#000 62%);opacity:0;pointer-events:none;transition:opacity .35s}
+.ov.final{background:radial-gradient(circle at 50% 34%,#3a2a0c 0,#120406 55%,#000 80%)}
+.ov.on{opacity:1;pointer-events:auto}
+.ov canvas.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.kick{font-size:13px;color:var(--gold);font-weight:600;margin-bottom:6px}
+.ov h3{font-size:34px;margin-bottom:4px}
+.stage{position:relative;width:100%;height:250px;margin:6px 0}
+.stage .badge{position:absolute;left:50%;top:6px;width:170px;transform:translateX(-50%) scale(.2);opacity:0;transition:transform .7s cubic-bezier(.2,1.5,.4,1),opacity .3s}
+.ov.on .stage .badge{transform:translateX(-50%) scale(1);opacity:1}
+.stage canvas.hero{position:absolute;right:-6px;bottom:-8px;width:108px;height:122px}
+.ov.final .stage .badge{width:190px}
+.why{font-size:14px;color:#ddd;margin:0 0 12px;max-width:32ch}
+.next{width:100%;text-align:left;background:#111;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:auto}
+.bar{height:8px;background:#262626;border-radius:4px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);border-radius:4px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:14px}
+.b{font:600 15px Poppins,sans-serif;min-height:46px;border-radius:12px;border:1px solid #444;background:transparent;color:#fff;cursor:pointer}
+.b.p{background:var(--btn);border-color:var(--btn)}
+.b:hover{filter:brightness(1.12)}
+.b:focus-visible,.pick:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.story{position:absolute;inset:0;z-index:7;background:#000;display:flex;flex-direction:column;align-items:center;padding:44px 20px 20px;gap:12px}
+.story[hidden]{display:none}
+.st{width:72%;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:linear-gradient(170deg,#1b0507,#000 55%,#1a1307);border:1px solid #333;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center}
+.st img{width:62%}
+.st .t{font-family:Oswald,sans-serif;font-size:24px;margin-top:6px}
+.st .s{font-size:13px;color:#ccc;line-height:1.3}
+.st .brand{margin-top:auto;font-family:Oswald,sans-serif;color:var(--red);font-size:15px}
+.st .top{font-size:13px;color:var(--gold);margin-bottom:auto}
+.story p{font-size:13px;color:var(--mut);margin:0;text-align:center}
+.side h2{font-size:28px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 18px}
+.seg{display:inline-flex;border:1px solid #444;border-radius:12px;overflow:hidden}
+.seg button{font:600 14px Poppins,sans-serif;background:none;color:#fff;border:0;min-height:44px;padding:0 14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:#000}
+.tier{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.tier h3{font-size:22px}
+.tier>p{color:var(--mut);font-size:14px;margin:2px 0 10px}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:8px}
+.pick{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px 6px 6px;color:#fff;font:600 14px Poppins,sans-serif;text-align:left;cursor:pointer;min-height:56px}
+.pick img{width:44px;height:44px;flex:none}
+.pick small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.pick:hover{border-color:#555}
+.pick.done small{color:var(--gold)}
+.pick.rev small{color:var(--red)}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.notes h3{font-size:20px;margin-bottom:4px}
+.notes p,.notes li{font-size:15px;color:#ccc}
+.notes ul{padding-left:18px;margin:0}
+.fine{color:var(--mut);font-size:13px}
+@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}.phone-col{position:static}.notes{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.toast,.ov,.stage .badge{transition:none}.grid li.flash{animation:none}}
+</style>
+
+<div class="band"><div class="wrap">
+<header>
+<h1>Pantallas al ganar una insignia</h1>
+<p>Prototipo con las 15 insignias del EPS MONOLITO. Tocá una insignia en el simulador y mirá en el teléfono lo que vería quien participa. Datos ficticios, no toca la app.</p>
+</header>
+
+<div class="main">
+<div class="phone-col">
+<div class="phone" id="phone">
+<div class="status"><span>9:41</span><span>Reto ELESFIT 90</span></div>
+<div class="scr" id="scr">
+<h2>Mis insignias</h2>
+<p class="sub">ELESFIT 90 · 2027 / E01 · <span id="cnt">0</span> de 15 ganadas</p>
+<ul class="grid" id="grid"></ul>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"><img id="tImg" alt=""><div><b id="tTit"></b><small id="tTxt"></small></div></div>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="oTit">
+<canvas class="fx" id="fx"></canvas>
+<div class="kick" id="oKick">Insignia ganada</div>
+<h3 id="oTit"></h3>
+<div class="stage"><img class="badge" id="oImg" alt=""><canvas class="hero" id="hero" width="216" height="244"></canvas></div>
+<p class="why" id="oWhy"></p>
+<div class="next" id="oNext"></div>
+<div class="acts"><button class="b" id="bShare">Compartir</button><button class="b p" id="bGo">Seguir</button></div>
+</div>
+<div class="story" id="story" hidden>
+<div class="st"><div class="top">Insignia ganada</div><img id="sImg" alt=""><div class="t" id="sTit"></div><div class="s" id="sTxt"></div><div class="brand">RETO ELESFIT 90 · 2027</div></div>
+<p>Imagen 1080×1920 para historias. Solo el nombre de la insignia, sin datos personales ni de salud.</p>
+<div class="acts"><button class="b" id="bBack">Volver</button><button class="b p" id="bSave">Guardar imagen</button></div>
+</div>
+</div>
+</div>
+
+<div class="side">
+<h2>Simulador</h2>
+<div class="ctl">
+<div class="seg" role="group" aria-label="Personaje"><button id="gM" aria-pressed="true">Personaje hombre</button><button id="gF" aria-pressed="false">Personaje mujer</button></div>
+<button class="b" id="bReset" style="padding:0 14px">Reiniciar</button>
+</div>
+<div id="tiers"></div>
+</div>
+</div>
+</div></div>
+
+<div class="band" style="border-top:1px solid var(--line)"><div class="wrap">
+<div class="notes">
+<div><h3>Tres niveles de festejo</h3><ul><li><b>Aviso:</b> días 1, 30 y 60. Una tarjeta arriba que se va sola en 4 segundos.</li><li><b>Pantalla completa:</b> semana 1, fases y premios del grupo, con el personaje del mapa.</li><li><b>Final:</b> día 90, Finisher y el podio, con el personaje campeón.</li></ul></div>
+<div><h3>Revisión antes del festejo</h3><p>Según el EPS, las insignias de período y los premios pasan primero por <b>revisión pendiente</b> y se ganan cuando se aprueban. El prototipo muestra los dos pasos: el aviso de revisión y, después, el festejo. Los premios del ranking se confirman con el ranking final, hasta el 24/5.</p></div>
+<div><h3>Para decidir</h3><ul><li>Si las insignias de control (días 1, 30, 60 y 90) también pasan por revisión. Acá se ganan directo.</li><li>Si Resiliencia se festeja en privado: nunca muestra motivos médicos.</li><li>Los avances de «Próxima insignia» son de ejemplo.</li></ul></div>
+</div>
+<p class="fine">Insignias: assets del EPS MONOLITO (rama claude/app-logo-90). Personaje: sprites del mapa horizontal. Prototipo sin conexión al servidor.</p>
+</div></div>
+
+<script>/*ASSETS*/</script>
+<script>
+{
+const B=[
+{id:'day-01',n:'Día 1',t:1,rev:0,why:'Completaste el control del día 1. Tu punto de partida quedó registrado para comparar el día 90.',nx:['Semana 1','3 de 3 entrenamientos',100]},
+{id:'week-01',n:'Semana 1',t:2,rev:1,why:'Cumpliste al menos el 80 % de tus entrenamientos y de tus misiones de disciplina en los días 1 a 7.',nx:['Fase 1','Día 7 de 28',25],a:'achievement'},
+{id:'phase-01',n:'Fase 1',t:2,rev:1,why:'Base completa: al menos el 80 % de entrenamientos y misiones verificados en los días 1 a 28.',nx:['Día 30','Control en 2 días',93],a:'level_up'},
+{id:'day-30',n:'Día 30',t:1,rev:0,why:'Completaste el control del día 30. Ya podés comparar con el día 1 en Evolución.',nx:['Fase 2','Día 30 de 56',4]},
+{id:'phase-02',n:'Fase 2',t:2,rev:1,why:'Construcción completa: al menos el 80 % de entrenamientos y misiones verificados en los días 29 a 56.',nx:['Día 60','Control en 4 días',87],a:'level_up'},
+{id:'day-60',n:'Día 60',t:1,rev:0,why:'Completaste el control del día 60. Quedan 30 días de intensidad.',nx:['Día 90','Día 60 de 90',67]},
+{id:'day-90',n:'Día 90',t:3,rev:0,why:'Completaste el control del día 90. Ahora se comparan tus pruebas con las del día 1.',nx:['Finisher','En revisión',100],a:'champion'},
+{id:'finisher',n:'Finisher',t:3,rev:1,why:'Llegaste al día 90 con al menos el 80 % de tus sesiones verificadas y los 4 controles. No depende del peso, las fotos ni el ranking.',nx:['Certificado','Disponible en Evolución',100],a:'champion'},
+{id:'champion',n:'Champion',t:3,rev:1,why:'Primer puesto del ranking final: quien mejor cumplió su plan.',a:'champion'},
+{id:'elite',n:'Elite',t:3,rev:1,why:'Segundo o tercer puesto del ranking final.',a:'champion'},
+{id:'top-05',n:'Top 5',t:3,rev:1,why:'Cuarto o quinto puesto del ranking final.',a:'victory'},
+{id:'transformation',n:'Transformation',t:2,rev:1,why:'La mejor evolución funcional respecto de tu meta personal. No es un premio estético.',a:'achievement'},
+{id:'discipline',n:'Discipline',t:2,rev:1,why:'El mayor puntaje de disciplina del grupo. Si hay empate, se comparte.',a:'achievement'},
+{id:'resilience',n:'Resilience',t:2,rev:1,why:'Te adaptaste de forma segura y seguiste. Los motivos son privados y nunca se publican.',a:'achievement'},
+{id:'companion',n:'Compañerismo',t:2,rev:1,why:'Tus compañeros te eligieron en la votación del 18 al 25 de abril.',a:'achievement'}];
+const TIERS=[[1,'Aviso','Tarjeta arriba de la pantalla. No interrumpe.'],[2,'Pantalla completa','Fases, semana 1 y premios del grupo. Con el personaje del mapa.'],[3,'Final','Día 90, Finisher y el podio.']];
+const $=id=>document.getElementById(id);
+const st={};let g='m',cur=null,tT=0,raf=0,fxRaf=0;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LBL={locked:'Bloqueada',pending:'Revisión pendiente',earned:'Ganada'};
+const img=(id,s)=>BI[id+'-'+(s==='earned'?'earned':'locked')];
+const sheets={};
+for(const k in SP.src){const i=new Image();i.src=SP.src[k];sheets[k]=i;}
+function reset(){B.forEach(b=>st[b.id]='locked');render();}
+function render(){
+$('grid').innerHTML=B.map(b=>`<li class="${st[b.id]}" data-id="${b.id}"><img src="${img(b.id,st[b.id])}" alt=""><strong>${b.n}</strong><span>${LBL[st[b.id]]}</span></li>`).join('');
+$('cnt').textContent=B.filter(b=>st[b.id]==='earned').length;
+$('tiers').innerHTML=TIERS.map(([t,h,p])=>`<div class="tier"><h3>${h}</h3><p>${p}</p><div class="picks">${B.filter(b=>b.t===t).map(b=>{const s=st[b.id];const hint=s==='earned'?'Ganada · ver otra vez':s==='pending'?'En revisión · tocá para aprobar':b.rev?'Tocá: pasa a revisión':'Tocá para ganarla';return `<button class="pick ${s==='earned'?'done':s==='pending'?'rev':''}" data-id="${b.id}"><img src="${img(b.id,'earned')}" alt=""><span>${b.n}<small>${hint}</small></span></button>`}).join('')}</div></div>`).join('');
+}
+function flash(id){const li=$('grid').querySelector(`[data-id="${id}"]`);if(li){li.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});li.classList.remove('flash');void li.offsetWidth;li.classList.add('flash');}}
+function toast(b,rev){clearTimeout(tT);$('tImg').src=img(b.id,rev?'locked':'earned');$('tTit').textContent=rev?b.n+': en revisión':b.n;$('tTxt').textContent=rev?'Cumpliste el criterio. Leandro lo confirma y te avisamos.':'Insignia ganada · '+b.why.split('.')[0]+'.';$('toast').classList.toggle('rev',!!rev);$('toast').classList.add('on');tT=setTimeout(()=>$('toast').classList.remove('on'),4000);}
+function pick(id){
+const b=B.find(x=>x.id===id),s=st[id];
+if(b.rev&&s==='locked'){st[id]='pending';render();flash(id);toast(b,1);return;}
+st[id]='earned';render();flash(id);
+if(b.t===1){toast(b,0);return;}
+show(b);
+}
+function show(b){
+cur=b;$('toast').classList.remove('on');
+const o=$('ov');o.classList.toggle('final',b.t===3);
+$('oKick').textContent=b.t===3?'Logro final':'Insignia ganada';
+$('oTit').textContent=b.n;$('oImg').src=img(b.id,'earned');$('oWhy').textContent='Lo lograste porque '+b.why.charAt(0).toLowerCase()+b.why.slice(1);
+const nx=b.nx;$('oNext').innerHTML=nx?`<b>Próxima: ${nx[0]}</b> · <span style="color:var(--mut)">${nx[1]}</span><div class="bar"><i style="width:${nx[2]}%"></i></div>`:`<b>Ranking final confirmado</b> · <span style="color:var(--mut)">Tu certificado se actualiza en Evolución</span>`;
+$('oNext').hidden=false;
+o.classList.remove('on');void o.offsetWidth;o.classList.add('on');
+hero(b.a||'achievement');confetti(b.t===3?160:90);$('bGo').focus({preventScroll:true});
+}
+function hero(a){
+cancelAnimationFrame(raf);const c=$('hero'),x=c.getContext('2d'),k=g+a,im=sheets[k],n=SP.n[k],W=SP.W,H=SP.H;let f=0,last=0,loops=0;
+const tick=t=>{if(t-last>90){last=t;x.clearRect(0,0,W,H);if(im.complete)x.drawImage(im,f*W,0,W,H,0,0,W,H);f++;if(f>=n){f=0;loops++;}}if(!RM&&loops<3)raf=requestAnimationFrame(tick);else{x.clearRect(0,0,W,H);if(im.complete)x.drawImage(im,(n-1)*W,0,W,H,0,0,W,H);}};
+if(RM){im.complete?tick(1e9):im.onload=()=>tick(1e9);}else raf=requestAnimationFrame(tick);
+}
+function confetti(N){
+cancelAnimationFrame(fxRaf);const c=$('fx'),x=c.getContext('2d');const r=c.getBoundingClientRect();c.width=r.width*2;c.height=r.height*2;x.clearRect(0,0,c.width,c.height);if(RM)return;
+let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;const col=['#E6454D','#D9B46A','#ffffff','#f3d79a'];
+const P=Array.from({length:N},()=>({x:c.width/2+(rnd()-.5)*60,y:c.height*.3,vx:(rnd()-.5)*22,vy:-rnd()*24-6,a:rnd()*6,va:(rnd()-.5)*.4,w:8+rnd()*10,h:5+rnd()*6,c:col[(rnd()*4)|0]}));
+const t0=performance.now();const tick=t=>{x.clearRect(0,0,c.width,c.height);for(const p of P){p.vy+=.7;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore();}if(t-t0<3200)fxRaf=requestAnimationFrame(tick);else x.clearRect(0,0,c.width,c.height);};fxRaf=requestAnimationFrame(tick);
+}
+function close(){$('ov').classList.remove('on');$('story').hidden=true;cancelAnimationFrame(raf);if(cur)flash(cur.id);}
+$('bGo').onclick=close;
+$('bShare').onclick=()=>{const b=cur;$('sImg').src=img(b.id,'earned');$('sTit').textContent=b.n;$('sTxt').textContent=b.t===3?'Terminé el Reto ELESFIT 90':'Voy por más en el Reto ELESFIT 90';$('story').hidden=false;$('bBack').focus({preventScroll:true});};
+$('bBack').onclick=()=>{$('story').hidden=true;$('bShare').focus({preventScroll:true});};
+$('bSave').onclick=()=>{$('bSave').textContent='Prototipo: no descarga';setTimeout(()=>$('bSave').textContent='Guardar imagen',1800);};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ov').classList.contains('on'))close();});
+$('tiers').onclick=e=>{const p=e.target.closest('.pick');if(p)pick(p.dataset.id);};
+$('grid').onclick=e=>{const li=e.target.closest('li');if(li&&st[li.dataset.id]==='earned'){const b=B.find(x=>x.id===li.dataset.id);b.t===1?toast(b,0):show(b);}};
+const setG=v=>{g=v;$('gM').setAttribute('aria-pressed',v==='m');$('gF').setAttribute('aria-pressed',v==='f');if($('ov').classList.contains('on')&&cur)hero(cur.a||'achievement');};
+$('gM').onclick=()=>setG('m');$('gF').onclick=()=>setG('f');
+$('bReset').onclick=()=>{close();reset();};
+reset();
+}
+</script>
