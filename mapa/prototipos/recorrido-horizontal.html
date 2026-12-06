@@ -1,57 +1,54 @@
 <title>Recorrido ELESFIT90</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE occasion: game "system" screen inside a fitness app
+/* VOICE everyday: the app's own look (Oswald skewed titles, Poppins, dark cards) inside a fitness app
    IDEA the 13-week challenge as a side-scrolling level map with a boss at the end of each week
    PICTURE the horizontal map: circuit path, glowing walked path, pulsing today, character, bosses, phase zones
-   COLOUR black ground, ink white, brand red #E6454D leads, cold blue-grey for phase 1 zones
-   TYPE Chakra Petch (HUD, numbers) + Inter (text)
+   COLOUR black ground, ink white, brand red #E6454D leads, neutral greys
+   TYPE Oswald (titles, numbers) + Poppins (text)
    LAYOUT phone: header, status window, week strip, map (full width), detail window; laptop: same column, max 960px */
-:root{color-scheme:dark;--bg:#050506;--panel:#0d0e10;--line:#24272c;--ink:#f4f4f4;--soft:#9aa0a8;--r:#E6454D;--r2:#ff6a70;--cold:#6f8fa3;--hud:"Chakra Petch",ui-monospace,monospace}
+:root{color-scheme:dark;--bg:#050506;--panel:#0d0e10;--line:#24272c;--ink:#f4f4f4;--soft:#9aa0a8;--r:#E6454D;--r2:#ff6a70;--cold:#6f8fa3;--hud:Oswald,"Arial Narrow",sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{background:var(--bg);color:var(--ink)}
-body{margin:0;font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;font:15px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:960px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));padding-block:16px 40px}
 .top{display:flex;align-items:center;gap:10px}
 .top .mk{width:38px;height:29px;--m90-num:var(--r);--m90-ef:#fff;flex:none}
-.top b{font:700 18px/1 var(--hud);letter-spacing:.02em}
+.top b{font:700 22px/1 var(--hud);text-transform:uppercase;display:inline-block;transform:skewX(-9deg)}
 .top small{display:block;color:var(--soft);font-size:13px}
 .top button{margin-left:auto}
-.btn{font:600 14px/1 var(--hud);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-height:40px;cursor:pointer}
+.btn{font:600 14px/1 var(--hud);text-transform:uppercase;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:40px;cursor:pointer}
 .btn:hover{border-color:var(--r)}
 [data-boss]:focus,[data-day]:focus{outline:none}
 [data-boss]:focus-visible>rect:nth-of-type(2),[data-day]:focus-visible>circle:last-of-type{stroke:#fff;stroke-width:3}
 .btn:focus-visible,.chip:focus-visible{outline:2px solid var(--r2);outline-offset:2px}
-.win{position:relative;margin-top:14px;border:1px solid color-mix(in srgb,var(--r) 55%,transparent);background:linear-gradient(180deg,rgba(230,69,77,.08),rgba(230,69,77,.01) 60%),var(--panel);border-radius:4px;padding:14px 16px;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 24px rgba(230,69,77,.12) inset}
-.win::before,.win::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--r)}
-.win::before{top:-2px;left:-2px;border-right:0;border-bottom:0}
-.win::after{bottom:-2px;right:-2px;border-left:0;border-top:0}
-.wt{font:700 13px/1 var(--hud);letter-spacing:.18em;color:var(--r2);text-align:center;border:1px solid color-mix(in srgb,var(--r) 45%,transparent);padding:6px;margin:0 auto 12px;max-width:220px}
+.win{position:relative;margin-top:14px;border:1px solid #303030;background:linear-gradient(#191919,#080808);border-radius:16px;padding:16px}
+.wt{font:600 13px/1 var(--hud);text-transform:uppercase;letter-spacing:.04em;color:var(--r);margin:0 0 10px}
 .stat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:center}
 .lvl{text-align:center}
-.lvl b{display:block;font:700 clamp(48px,12vw,64px)/.9 var(--hud);text-shadow:0 0 18px rgba(230,69,77,.55)}
-.lvl span{font:600 13px var(--hud);color:var(--soft)}
+.lvl b{display:block;font:700 clamp(48px,12vw,64px)/.9 var(--hud);transform:skewX(-9deg)}
+.lvl span{font:600 13px var(--hud);color:var(--soft);text-transform:uppercase}
 .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
 .kv div{font-size:13px;color:var(--soft)}
 .kv b{display:block;font:600 16px/1.2 var(--hud);color:var(--ink)}
-.bar{grid-column:1/-1;margin-top:10px;height:8px;border:1px solid var(--line);border-radius:2px;overflow:hidden}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,#8e1f25,var(--r));box-shadow:0 0 10px var(--r)}
+.bar{grid-column:1/-1;margin-top:8px;height:6px;border-radius:99px;background:#494949;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--r);border-radius:99px}
 .barl{grid-column:1/-1;display:flex;justify-content:space-between;font:500 13px var(--hud);color:var(--soft)}
 .strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:16px 0 10px;padding:2px}
-.chip{flex:none;font:600 13px/1 var(--hud);color:var(--soft);background:var(--panel);border:1px solid var(--line);border-bottom:3px solid var(--ph,var(--line));border-radius:4px;min-width:44px;height:40px;cursor:pointer}
-.chip.ok{color:var(--ink);background:#2a0d10}
+.chip{flex:none;font:600 14px/1 var(--hud);color:var(--soft);background:#121212;border:1px solid #303030;border-radius:10px;min-width:46px;height:40px;cursor:pointer}
+.chip.ok{color:#fff;background:#3a1215;border-color:#5c1d22}
 .chip.miss{color:#c98a8d}
-.chip.now{color:#fff;border-color:var(--r);box-shadow:0 0 12px rgba(230,69,77,.5)}
-.mapbox{position:relative;margin-inline:calc(-1*max(4vw,16px));border-block:1px solid var(--line);background:#07080a}
+.chip.now{color:#fff;background:var(--r);border-color:var(--r)}
+.mapbox{position:relative;margin-top:4px;border:1px solid #303030;border-radius:16px;overflow:hidden;background:#080808}
 .map{overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:#3a1216 transparent;touch-action:pan-x}
 .map svg{display:block}
-.nav{position:absolute;top:50%;translate:0 -50%;width:40px;height:56px;background:rgba(5,5,6,.75);border:1px solid var(--line);color:var(--ink);font:700 20px var(--hud);cursor:pointer;z-index:2}
+.nav{position:absolute;top:50%;translate:0 -50%;width:40px;height:40px;border-radius:50%;background:rgba(18,18,18,.85);border:1px solid #303030;color:var(--ink);font:700 20px var(--hud);cursor:pointer;z-index:2}
 .nav.p{left:4px}.nav.n{right:4px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--soft);margin-top:10px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
-.det h3{font:700 20px/1.15 var(--hud);margin:0 0 4px}
+.det h3{font:700 22px/1.1 var(--hud);text-transform:uppercase;transform:skewX(-9deg);transform-origin:left;margin:0 0 6px}
 .det p{margin:0 0 10px;color:var(--soft);font-size:15px}
 .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
 .row b{font:600 15px var(--hud);white-space:nowrap}
@@ -62,11 +59,11 @@ body{margin:0;font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 .note{font-size:13px;color:var(--soft);margin-top:8px}
 .pick{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(0,0,0,.82);padding:16px}
 .pick[hidden]{display:none}
-.pick .win{max-width:420px;width:100%}
+.pick .win{position:relative;margin-top:14px;border:1px solid #303030;background:linear-gradient(#191919,#080808);border-radius:16px;padding:16px}
 .pick p{color:var(--soft);font-size:15px;text-align:center;margin:0 0 12px}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.opt{background:#0a0b0d;border:1px solid var(--line);border-radius:4px;padding:10px;color:var(--ink);font:600 15px var(--hud);cursor:pointer}
-.opt:hover,.opt:focus-visible{border-color:var(--r);box-shadow:0 0 14px rgba(230,69,77,.35);outline:none}
+.opt{background:#121212;border:1px solid #303030;border-radius:14px;text-transform:uppercase;padding:10px;color:var(--ink);font:600 15px var(--hud);cursor:pointer}
+.opt:hover,.opt:focus-visible{border-color:var(--r);outline:none}
 .opt svg{display:block;width:100%;height:120px}
 /* map motion */
 .pulse{transform-box:fill-box;transform-origin:center;animation:pulse 1.2s ease-out infinite}
@@ -194,7 +191,7 @@ const bossShape=(w,info)=>{const [x,y]=pts[w*7+6],fin=w===12,big=[3,7,11].includ
   const spikes=big||fin?`<path d="M0 ${-s*1.55}l${s*.16} ${s*.3}h${-s*.32}zM${s*1.5} 0l${-s*.3} ${s*.16}v${-s*.32}zM${-s*1.5} 0l${s*.3} ${s*.16}v${-s*.32}z" fill="${col}"/>`:"";
   return `<g class="boss ${act?"act":""}" data-boss="${w+1}" tabindex="0" role="button" aria-label="${lab}, ${on?"superado":act?"en curso":miss?"no superado":"bloqueado"}" transform="translate(${x},${y})" style="cursor:pointer">
    ${act||on||fin?`<circle class="halo" r="${s*1.6}" fill="url(#halo)"/>`:""}
-   ${act?`<rect x="-2" y="${-H}" width="4" height="${H}" fill="url(#beam)" opacity=".5"/>`:""}
+   
    <rect x="${-s}" y="${-s}" width="${s*2}" height="${s*2}" transform="rotate(45)" fill="${on?"#3a0e12":"#0a0b0d"}" stroke="${col}" stroke-width="${act?3:2}"/>
    <rect x="${-s*.7}" y="${-s*.7}" width="${s*1.4}" height="${s*1.4}" transform="rotate(45)" fill="none" stroke="${col}" stroke-width="1" opacity=".6"/>
    ${spikes}${glyph}
@@ -203,21 +200,20 @@ const bossShape=(w,info)=>{const [x,y]=pts[w*7+6],fin=w===12,big=[3,7,11].includ
 
 const zone=w=>{const ph=phaseOf(w+1),x=w===0?0:PAD+w*WW,wd=w===12?TW-x:WW;let r=0;seed=100+w;
   let z=`<rect x="${x}" y="0" width="${wd}" height="${H}" fill="url(#g${ph})"/>`;
-  if(ph===2)for(let i=0;i<3;i++)z+=`<rect class="glitch" style="animation-delay:${(rnd()*3).toFixed(2)}s" x="${x+rnd()*wd*.7}" y="${30+rnd()*(H-80)}" width="${60+rnd()*120}" height="${2+rnd()*5}" fill="#E6454D"/>`;
-  if(ph>=3)for(let i=0;i<10;i++)z+=`<circle class="pt" style="--d:${(4+rnd()*5).toFixed(1)}s;--l:${(-rnd()*8).toFixed(1)}s" cx="${x+rnd()*wd}" cy="${H-10-rnd()*60}" r="${1+rnd()*1.6}" fill="#ff6a70"/>`;
+  {const hh=[0,60,95,140,170][ph],col=["","#161616","#1f1214","#2a1316","#33151a"][ph];let d=`M${x},${H}`;for(let i=0;i<=8;i++)d+=`L${x+i*wd/8},${H-30-hh*(.45+rnd()*.55)}`;z+=`<path d="${d}L${x+wd},${H}Z" fill="${col}"/>`}
   if(ph===4)z+=`<ellipse cx="${pts[90][0]}" cy="${pts[90][1]}" rx="260" ry="200" fill="url(#halo)" opacity=".7"/>`;
   return z};
-const gate=(w,t,sub)=>{const x=w===0?PAD-30:PAD+w*WW;return `<rect x="${x-1}" y="0" width="2" height="${H}" fill="url(#gate)"/><text x="${x+12}" y="34" style="font:700 15px var(--hud);fill:#fff;letter-spacing:.08em">${t}</text><text x="${x+12}" y="54" style="font:500 13px var(--hud);fill:#c9ced4">${sub}</text>`};
+const gate=(w,t,sub)=>{const x=w===0?PAD-30:PAD+w*WW;return `<rect x="${x-1}" y="0" width="2" height="${H}" fill="url(#gate)"/><text x="${x+12}" y="34" style="font:700 17px var(--hud);fill:#fff">${t}</text><text x="${x+12}" y="54" style="font:500 13px var(--hud);fill:#c9ced4">${sub}</text>`};
 
 function render(){
   geo();
   const cur=today,w0=Math.floor(cur/7);
   const done=pts.slice(0,cur+1),walkFrom=Math.max(0,cur-Math.min(cur,(cur%7)||3));
   let s=`<svg width="${TW}" height="${H}" viewBox="0 0 ${TW} ${H}" role="img" aria-label="Mapa de 13 semanas"><defs>
-   <pattern id="g1" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#16222b"/></pattern>
-   <pattern id="g2" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="#0a0506"/><path d="M28 0H0V28" fill="none" stroke="#2a0e11"/></pattern>
-   <pattern id="g3" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#14060a"/><path d="M20 0H0V20" fill="none" stroke="#561a1f"/></pattern>
-   <pattern id="g4" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#140507"/><path d="M20 0H0V20" fill="none" stroke="#4d151a"/></pattern>
+   <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101010"/><stop offset="1" stop-color="#070707"/></linearGradient>
+   <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#160c0d"/><stop offset="1" stop-color="#080707"/></linearGradient>
+   <linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f0d0f"/><stop offset="1" stop-color="#090707"/></linearGradient>
+   <linearGradient id="g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0f12"/><stop offset="1" stop-color="#0a0707"/></linearGradient>
    <radialGradient id="halo"><stop offset="0" stop-color="#E6454D" stop-opacity=".55"/><stop offset="1" stop-color="#E6454D" stop-opacity="0"/></radialGradient>
    <linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff6a70"/><stop offset="1" stop-color="#ff6a70" stop-opacity="0"/></linearGradient>
    <linearGradient id="gate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6454D"/><stop offset="1" stop-color="#E6454D" stop-opacity=".05"/></linearGradient></defs>`;
@@ -226,7 +222,7 @@ function render(){
   for(let w=0;w<13;w++)s+=`<text x="${pts[w*7][0]-10}" y="${H-14}" style="font:600 13px var(--hud);fill:${w===w0?"#fff":"#5d646d"}">SEMANA ${w+1}</text>`;
   const full=curve(pts);
   s+=`<path d="${full}" fill="none" stroke="#2b3038" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>`;
-  s+=`<path id="trail-g" d="${curve(done)}" fill="none" stroke="#E6454D" stroke-opacity=".28" stroke-width="12" stroke-linecap="round"/><path id="trail" d="${curve(done)}" fill="none" stroke="#ff5b62" stroke-width="3.5" stroke-linecap="round"/>`;
+  s+=`<path id="trail-g" d="${curve(done)}" fill="none" stroke="#E6454D" stroke-opacity=".18" stroke-width="10" stroke-linecap="round"/><path id="trail" d="${curve(done)}" fill="none" stroke="#ff5b62" stroke-width="3.5" stroke-linecap="round"/>`;
   for(let a=0;a<91;a++){if(a%7===6)continue;const [x,y]=pts[a],t=a===cur,past=a<cur,ok=past&&dayOk(a);
     const fill=t?"#ff6a70":ok?"#E6454D":"#0a0b0d",st=t?"#fff":ok?"#ff8a8f":past?"#6b3236":"#3a4048";
     s+=`<g class="node" data-day="${a}" tabindex="0" role="button" aria-label="Día ${a+1}${t?", hoy":ok?", cumplido":past?", no cumplido":""}" style="cursor:pointer">${t?`<circle class="pulse" cx="${x}" cy="${y}" r="9" fill="none" stroke="#ff6a70" stroke-width="2"/>`:""}<circle cx="${x}" cy="${y}" r="14" fill="transparent"/><circle cx="${x}" cy="${y}" r="${t?8:6}" fill="${fill}" stroke="${st}" stroke-width="2" class="${t?"blink":""}"/><text x="${x}" y="${y+26}" text-anchor="middle" style="font:500 13px var(--hud);fill:${t?"#fff":"#5d646d"}">${DL[a%7]}</text></g>`}
