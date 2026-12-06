@@ -75,14 +75,18 @@ svg.over{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .ld{position:absolute;inset:0;display:grid;place-items:center;font:600 14px var(--hud);color:var(--soft);text-transform:uppercase;letter-spacing:.05em;background:#080808;z-index:6}
 .ld[hidden]{display:none}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--soft);margin-top:10px;align-items:center}
-.legend img{width:20px;height:20px;vertical-align:-5px;margin-right:4px}
+.legend .li{display:inline-block;width:22px;height:22px;vertical-align:-6px;margin-right:4px;background:center/290% no-repeat}
 .det h3{font:700 22px/1.1 var(--hud);text-transform:uppercase;transform:skewX(-9deg);transform-origin:left;margin:0 0 6px}
 .det p{margin:0 0 10px;color:var(--soft);font-size:15px}
 .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
 .row b{font:600 15px var(--hud);white-space:nowrap}
 .row b.ok{color:var(--r2)}.row b.no{color:var(--soft)}
 .sim{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:18px;font-size:14px;color:var(--soft)}
-.sim input{flex:1 1 180px;accent-color:var(--r)}
+.sim input{flex:1 1 100%;accent-color:var(--r);height:32px}
+.sim label{flex:1 1 auto}
+.step{display:flex;align-items:center;gap:8px}
+.step b{font:600 16px var(--hud);color:var(--ink);min-width:62px;text-align:center;white-space:nowrap}
+.step .btn{min-width:64px;min-height:44px}
 .note{font-size:13px;color:var(--soft);margin-top:8px}
 .pick{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(0,0,0,.82);padding:16px}
 .pick[hidden]{display:none}
@@ -128,11 +132,11 @@ svg.over{position:absolute;inset:0;pointer-events:none;overflow:visible}
     <button class="nav n" id="next" type="button" aria-label="Semana siguiente">›</button>
     <div class="ld" id="ld">Cargando el mapa… <span id="ldp">0%</span></div>
   </div>
-  <div class="legend"><span><img src="mapa-sprites/obj-dia-cumplido.webp" alt="">Día cumplido</span><span><img src="mapa-sprites/obj-dia-pendiente.webp" alt="" style="opacity:.6">No cumplido o por venir</span><span>Portal: cierre de semana</span><span>Jefe: cierre de fase</span></div>
+  <div class="legend"><span><i class="li" style="background-image:url(mapa-sprites/obj-dia-cumplido.webp)"></i>Día cumplido</span><span><i class="li" style="background-image:url(mapa-sprites/obj-dia-pendiente.webp);opacity:.6"></i>No cumplido o por venir</span><span>Portal: cierre de semana</span><span>Jefe: cierre de fase</span></div>
 
   <section class="win det" id="det" aria-live="polite"></section>
 
-  <div class="sim"><label for="simday">Simular día del reto</label><input id="simday" type="range" min="0" max="90" value="37"><b id="simlbl" style="font-family:var(--hud);color:var(--ink)">Día 38</b></div>
+  <div class="sim"><label for="simday">Simular día del reto</label><div class="step"><button class="btn" id="dprev" type="button" aria-label="Día anterior">‹ Día</button><b id="simlbl">Día 38</b><button class="btn" id="dnext" type="button" aria-label="Día siguiente">Día ›</button></div><input id="simday" type="range" min="0" max="90" step="1" value="37"></div>
   <p class="note">Prototipo con datos de ejemplo. Tocá al personaje para que entrene, el portal o el jefe de la semana para ver la misión, y uno ya superado para festejar.</p>
 </div>
 
@@ -191,9 +195,8 @@ let WW=440,G=74,H=400,TW=0;const X0=[],pts=[];const PAD=40,EX=230;
 function geo(){const vw=map.clientWidth||400;WW=Math.max(380,Math.min(560,vw-24));H=vw<560?380:420;G=vw<560?70:80;
   X0.length=0;let x=PAD;for(let w=0;w<13;w++){if([4,8,12].includes(w))x+=EX;X0.push(x);x+=WW}TW=x+(vw<560?260:320);
   pts.length=0;const base=H-G+18;
-  for(let w=0;w<13;w++)for(let d=0;d<7;d++){const ph=phaseOf(w+1),k=w*7+d;let y=base+Math.sin(k*.9)*6;
-    if(ph===3)y-=((w-8)*7+d)/27*22;if(ph===4)y=base-22+Math.sin(k*.6)*3;
-    const xs=d<6?X0[w]+40+d*(WW-220)/5:X0[w]+WW-80;pts.push([xs,y])}}
+  for(let w=0;w<13;w++)for(let d=0;d<7;d++){const ph=phaseOf(w+1),k=w*7+d;const y=base+Math.sin(k*.9)*(ph===4?3:6);
+    const xs=d<6?X0[w]+40+d*(WW-220)/5:X0[w]+WW-100;pts.push([xs,y])}}
 const curve=p=>{let s=`M${p[0][0]},${p[0][1]}`;for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;s+=`C${b[0]+(c[0]-a[0])/6},${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6},${c[1]-(e[1]-b[1])/6} ${c[0]},${c[1]}`}return s};
 
 /* personaje */
@@ -201,10 +204,10 @@ let hero=null,heroAnc=null,fx=null,heroFlip=1;
 const HS=()=>H<400?150:170;
 const C=a=>gender==="f"?"mujer-"+a:"hombre-"+a;
 const nOf=a=>META.personajes[gender==="f"?"mujer":"hombre"][a].n;
-const FPS={idle:7,ready:9,walk:12,run:16,climb:12,sleep:5,rest:4,workout:10,warm_up:8,saludo:9,senalar:8,comida:7,checkin:8,jump:13,achievement:9,champion:9,level_up:11,victory:10,levantarse:9,escalar:9};
+const FPS={idle:7,ready:9,walk:12,run:16,sleep:5,rest:4,workout:10,warm_up:8,saludo:9,senalar:8,comida:7,checkin:8,jump:13,achievement:9,champion:9,level_up:11,victory:10,levantarse:9};
 const sleepy=()=>today>=2&&!dayOk(today-1)&&!dayOk(today-2)&&doneToday!==today;
 const idleName=()=>sleepy()?"sleep":today%7>=5&&weekInfo(Math.floor(today/7)+1).st==="now"?"ready":"idle";
-function act(a,o={}){if(!hero)return;const lp=o.loop??["idle","ready","walk","run","climb","sleep"].includes(a);hero.set(C(a),nOf(a),{fps:FPS[a]||10,loop:lp,hold:o.hold??({achievement:900,champion:1400,victory:600,level_up:300})[a]??250,end:lp?null:(o.next||rest)})}
+function act(a,o={}){if(!hero)return;const lp=o.loop??["idle","ready","walk","run","sleep"].includes(a);hero.set(C(a),nOf(a),{fps:FPS[a]||10,loop:lp,hold:o.hold??({achievement:900,champion:1400,victory:600,level_up:300})[a]??250,end:lp?null:(o.next||rest)})}
 function rest(){const n=idleName();act(n)}
 function effect(name,x,y,size=200){const n=META.efectos[name];const s=sprite(fx,{src:"efecto-"+name,n,size,ax:.5,ay:.62,fps:14,loop:false,end:()=>{ALL.delete(s);s.a.remove()}});s.a.style.left=x+"px";s.a.style.top=y+"px";return s}
 const heroXY=()=>{const m=/translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(heroAnc.style.transform)||[0,0,0];return[+m[1],+m[2]]};
@@ -212,7 +215,7 @@ const heroXY=()=>{const m=/translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(heroAnc.s
 /* jefes y portales */
 const marks={};
 function weekMark(w){const info=weekInfo(w),[x0,y]=pts[(w-1)*7+6],boss=isBoss(w),fin=w===13;
-  const x=x0+(boss?(fin?(H<400?250:280):(H<400?190:215))*.42:(H<400?120:136)*.3);
+  const x=x0+(boss?(fin?(H<400?250:280):(H<400?190:215))*.5:(H<400?120:136)*.5);
   const lay=document.createElement("div");lay.className="anc";lay.style.left=x+"px";lay.style.top=y+"px";world.appendChild(lay);
   let s,label,size;
   if(boss){const id=PH[phaseOf(w)-1];size=fin?(H<400?250:280):(H<400?190:215);
@@ -243,7 +246,7 @@ function scene(){
   const gates=[[0,"FASE 1",`Meta ${nf(PASOS[0])} pasos · 2 sesiones`],[4,"FASE 2",`Meta ${nf(PASOS[1])} pasos · 2 sesiones`],[8,"FASE 3",`Meta ${nf(PASOS[2])} pasos · 3 sesiones`],[12,"SEMANA 13","Cierre del reto"]];
   gates.forEach(([w,t,sub],i)=>{const gx=w?X0[w]-EX+20:16;const g=document.createElement("div");g.className="gate";g.style.left=gx+"px";g.innerHTML=`${t}<small>${sub}</small>`;world.appendChild(g);
     const gy=pts[w*7][1];
-    if(i){const tr=document.createElement("div");tr.className="anc";tr.style.left=X0[w]-70+"px";tr.style.top=gy+4+"px";world.appendChild(tr);
+    if(i){const tr=document.createElement("div");tr.className="anc";tr.style.left=X0[w]-55+"px";tr.style.top=gy+4+"px";world.appendChild(tr);
       const im=document.createElement("img");im.src=`${D}trans-${["1a2","2a3","3afinal"][i-1]}.webp`;im.alt="";Object.assign(im.style,{position:"absolute",width:"150px",left:"-75px",top:"-132px",pointerEvents:"none"});tr.appendChild(im)}
     const fl=document.createElement("div");fl.className="anc";fl.style.left=(w?X0[w]+20:X0[0]+4)+"px";fl.style.top=gy+"px";world.appendChild(fl);
     sprite(fl,{src:"obj-bandera-fase",n:6,size:70,ax:.5,ay:.86,fps:8})});
@@ -281,7 +284,7 @@ function walk(from){
   const dash=l=>[tr,tg].forEach(q=>{q.style.strokeDasharray=Lt;q.style.strokeDashoffset=Lt-Math.min(l,Lt)});
   dash(L0);center(Math.min(from,today),false);
   if(!gender||RM||Math.abs(L1-L0)<1){dash(Lt);center(today,false);placeHero(pts[today][0],pts[today][1]-2,1);rest();return}
-  const far=Math.abs(today-from)>7,p3=phaseOf(Math.floor(today/7)+1)===3&&!far&&dir>0;const mv=far?"run":p3?"climb":"walk";act(mv);
+  const far=Math.abs(today-from)>7;const mv=far?"run":"walk";act(mv);
   const [sx,sy]=pts[from];effect("polvo",sx-dir*20,sy,120);
   const t0=performance.now(),dur=Math.max(1300,Math.min(4800,Math.abs(L1-L0)*(far?3.2:7)));
   const step=t=>{if(id!==walkId)return;const k=Math.min(1,(t-t0)/dur),e=k<.5?2*k*k:1-(-2*k+2)**2/2,l=L0+(L1-L0)*e,pt=mp.getPointAtLength(l);
@@ -296,7 +299,7 @@ function arrive(from){placeHero(pts[today][0],pts[today][1]-2,1);const [x,y]=pts
 function center(a,smooth=true){const x=pts[a][0]-map.clientWidth/2;map.scrollTo({left:x,behavior:smooth&&!RM?"smooth":"auto"});world.style.setProperty("--sx",Math.max(0,x))}
 function hud(){const w=Math.floor(today/7)+1,ph=phaseOf(w);let ok=0,b=0;for(let a=0;a<=today;a++)if((a<today||a===doneToday)&&dayOk(a))ok++;for(let i=1;i<=13;i++)if(weekInfo(i).st==="ok")b++;
   $("#s-week").textContent=String(w).padStart(2,"0");$("#s-phase").textContent=ph===4?"Cierre":ph;$("#s-day").textContent=`Día ${today+1} · ${DN[today%7]}`;
-  $("#s-steps").textContent=nf(PASOS[ph-1]);$("#s-boss").textContent=`${b}/13`;$("#s-pct").textContent=`${ok}/91`;$("#s-bar").style.width=(ok/91*100).toFixed(1)+"%";$("#simlbl").textContent=`Día ${today+1}`}
+  $("#s-steps").textContent=nf(PASOS[ph-1]);$("#s-boss").textContent=`${b}/13`;$("#s-pct").textContent=`${ok}/91`;$("#s-bar").style.width=(ok/91*100).toFixed(1)+"%";$("#simlbl").textContent=`Día ${today+1}`;$("#simday").value=today;$("#dprev").disabled=today===0;$("#dnext").disabled=today===90}
 function strip(){$("#strip").innerHTML=Array.from({length:13},(_,i)=>{const f=weekInfo(i+1);return `<button class="chip ${f.st==="ok"?"ok":f.st==="miss"?"miss":f.st==="now"?"now":""}" data-w="${i+1}" type="button" aria-label="Semana ${i+1}">S${i+1}</button>`}).join("")}
 const row=(k,v,ok)=>`<div class="row"><span>${k}</span><b class="${ok?"ok":"no"}">${v}</b></div>`;
 function detail(o){const d=$("#det");
@@ -309,7 +312,7 @@ function detail(o){const d=$("#det");
   d.innerHTML=`<div class="wt">${t?"MISIÓN DE HOY":"REGISTRO"}</div><h3>Día ${a+1} · ${DN[a%7]} · Semana ${w}</h3><p>${fut?"Todavía no llegaste a este día.":t?(dn?"¡Día cumplido!":"Cuenta el día si cumplís los pasos y el hábito de comida."):dayOk(a)?"Día cumplido.":"Este día no llegó a la meta."}</p>`+
     (t&&!dn?`<button class="btn" id="mark" type="button" style="margin:2px 0 8px">Marcar hoy como cumplido (demo)</button>`:"")+(fut?row("Meta de pasos",nf(meta),false):row("Pasos",`${t&&!dn?nf(Math.round(meta*.42)):nf(Math.max(x.steps,meta))} / ${nf(meta)}`,(!t||dn)&&(x.steps>=meta||dn))+row("Hábito de comida",t&&!dn?"Pendiente":x.habit||dn?"Hecho":"No",(!t||dn)&&(x.habit||dn)))}
 
-const TAP=["workout","warm_up","saludo","comida","senalar","rest","escalar"];let tapI=0;
+const TAP=["workout","warm_up","saludo","comida","senalar","rest"];let tapI=0;
 function onBoss(w){const m=marks[w];detail({boss:w});const st=m.info.st;
   if(st==="now"){act("ready",{loop:false,next:rest});if(m.boss){const id=PH[phaseOf(w)-1];m.s.set(`jefe-${id}-golpe`,META.jefes[id].golpe,{fps:12,loop:false,end:()=>m.s.set(`jefe-${id}-quieto`,8,{fps:7})});effect("golpe",m.x-m.size*.2,m.y-m.size*.45,150)}
     else{effect("golpe",m.x,m.y-m.size*.45,110)}}
@@ -331,6 +334,8 @@ const curWeek=()=>{const c=map.scrollLeft+map.clientWidth/2;let w=0;for(let i=0;
 $("#next").onclick=()=>center(Math.min(12,curWeek()+1)*7+3);
 $("#prev").onclick=()=>center(Math.max(0,curWeek()-1)*7+3);
 let simT,simFrom=null;$("#simday").oninput=e=>{if(simFrom===null)simFrom=today;$("#simlbl").textContent=`Día ${+e.target.value+1}`;clearTimeout(simT);simT=setTimeout(()=>{const f=simFrom;simFrom=null;today=+e.target.value;doneToday=-1;render(f)},250)};
+const goDay=d=>{d=Math.max(0,Math.min(90,d));if(d===today)return;const f=today;today=d;doneToday=-1;render(f)};
+$("#dprev").onclick=()=>goDay(today-1);$("#dnext").onclick=()=>goDay(today+1);
 const pick=$("#pick");
 function setAvatar(){const im=$("#avatar");if(!gender){im.hidden=true;return}im.src=`${D}retrato-${gender==="f"?"mujer":"hombre"}.webp`;im.hidden=false}
 document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{gender=b.dataset.g;try{localStorage.setItem("e90-hero",gender)}catch(e){}pick.hidden=true;setAvatar();render()});

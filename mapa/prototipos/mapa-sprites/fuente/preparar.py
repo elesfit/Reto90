@@ -1,16 +1,20 @@
 """Prepara los sprites del Drive «RETO 90 - SPRITES» para el mapa.
-Uso: python3 -I preparar.py <carpeta_extraida> <carpeta_salida>
+Uso: python3 -I preparar.py <carpeta_extraida> <carpeta_salida> <medidas.json>
+(medidas.json sale de medir_escala.py: escala de la cabeza de cada cuadro respecto de idle_01)
 - Corrige el tinte violeta del pelo (hombre/walk, mujer/run, mujer/walk).
-- Iguala tamaño y apoyo de pies entre animaciones del mismo personaje.
+- Iguala el tamaño de cada cuadro (por la cabeza, no por la silueta) y el apoyo de pies.
+- No exporta climb ni escalar (el mapa no tiene subidas).
 - Reduce a celdas livianas y arma tiras horizontales webp.
 """
 import sys,os,glob,json
 import numpy as np
 from PIL import Image
 SRC,OUT=sys.argv[1],sys.argv[2]
+MED=json.load(open(sys.argv[3]))
+FUERA={"climb","escalar"}
+PARADO={"achievement","champion","checkin","comida","level_up","saludo","senalar","victory","walk","warm_up","workout"}
 os.makedirs(OUT,exist_ok=True)
 TINTE={('hombre','walk'),('mujer','run'),('mujer','walk')}
-ESCALA_PARADO={'saludo','senalar','victory','level_up','checkin'}  # se comparan con idle (cuadro 1)
 PIE_Y=930  # línea de pies común en la celda de 1024
 
 def sin_tinte(im):
@@ -21,6 +25,23 @@ def sin_tinte(im):
     hsv[...,0]=np.where(m,22*255/360,hsv[...,0]);hsv[...,1]=np.where(m,s*.8,s)
     out=np.asarray(Image.fromarray(hsv.astype(np.uint8),'HSV').convert('RGB'))
     return Image.fromarray(np.dstack([out,(a[...,3]*255).astype(np.uint8)]),'RGBA')
+
+def escalas(m):
+    """m: [(escala_cabeza, correlación)] por cuadro. Devuelve el factor que la lleva a 1.
+    Cuadros con poca coincidencia o lejos de la mediana usan la mediana de la animación."""
+    cand=[s for s,c in m if c>=.7]
+    if len(cand)<3:return [1.0]*len(m)  # pose sin cabeza reconocible (acostado): se deja como está
+    med=float(np.median(cand))
+    buenos=[s for s in cand if abs(s-med)<=.03*med]
+    if len(buenos)<max(3,len(m)//3):return [1.0]*len(m)  # medición dispersa: no se toca
+    med=float(np.median(buenos))
+    out=[]
+    for s,c in m:
+        v=s if c>=.7 and abs(s-med)<=.04*med else med
+        out.append(1/v)
+    # suaviza saltos sueltos entre cuadros vecinos
+    sm=[float(np.median([out[max(0,i-1)],out[i],out[min(len(out)-1,i+1)]])) for i in range(len(out))]
+    return [k if abs(k-1)>.012 else 1.0 for k in sm]
 
 def tira(frames,cell,path,q=82):
     t=Image.new('RGBA',(cell*len(frames),cell))
@@ -33,17 +54,21 @@ for g in ['hombre','mujer']:
     ref=Image.open(f'{SRC}/{g}/idle/idle_01.png').getchannel('A').getbbox();ref_h=ref[3]-ref[1]
     meta['personajes'][g]={}
     for a in sorted(os.listdir(f'{SRC}/{g}')):
+        if a in FUERA:continue
         fs=sorted(glob.glob(f'{SRC}/{g}/{a}/*.png'));ims=[Image.open(f).convert('RGBA') for f in fs]
         if (g,a) in TINTE:ims=[sin_tinte(i) for i in ims]
         bbs=[i.getchannel('A').getbbox() for i in ims]
         pie=int(np.median([b[3] for b in bbs]))
-        k=1.0
-        if a in ESCALA_PARADO:
-            h1=bbs[0][3]-bbs[0][1];k=ref_h/h1
-            if 0.95<k<1.05:k=1.0
-        k=min(k,1.35)
+        ks=escalas(MED[g][a])
+        if a in PARADO:
+            # mezcla: la cabeza manda el detalle cuadro a cuadro; el tamaño general se
+            # promedia con la altura del cuerpo parado (algunas tandas tienen otras proporciones)
+            kh=ref_h/(bbs[0][3]-bbs[0][1]);kc=float(np.median(ks));kg=(kc*kh)**.5
+            ks=[k/kc*kg for k in ks]
+        elif a=="ready":  # agachado: la cabeza exagera la corrección, se aplica a medias
+            kc=float(np.median(ks));ks=[k/kc*kc**.5 for k in ks]
         out=[]
-        for im in ims:
+        for im,k in zip(ims,ks):
             c=Image.new('RGBA',(1024,1024))
             s=im.resize((round(1024*k),round(1024*k)),Image.LANCZOS) if k!=1 else im
             # escala alrededor de (512,pie) y lleva pie a PIE_Y
@@ -51,7 +76,7 @@ for g in ['hombre','mujer']:
             c.alpha_composite(s,(0,0)) if (ox,oy)==(0,0) else c.paste(s,(ox,oy),s)
             out.append(c)
         n=tira(out,CEL,f'{OUT}/{g}-{a}.webp')
-        meta['personajes'][g][a]={'n':n,'escala':round(k,3)}
+        meta['personajes'][g][a]={'n':n,'escala':[round(k,3) for k in ks]}
 meta['cell']['personaje']=CEL
 
 def anim_dir(d,name,cell):
