@@ -68,18 +68,16 @@ header p{color:var(--mut);max-width:62ch;margin:.5em 0 0}
 .b:focus-visible,.pick:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .bgfx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 .glow{position:absolute;left:50%;top:32%;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;background:radial-gradient(circle,var(--glow),transparent 66%);animation:pulse 2.6s ease-in-out infinite}
-.ring{position:absolute;left:50%;top:32%;width:150px;height:150px;margin:-75px 0 0 -75px;border:2px solid var(--gold);border-radius:50%;opacity:0;animation:ring 2.8s ease-out infinite}
-.ring.d{animation-delay:1.4s}
+.ring{position:absolute;left:50%;top:32%;width:180px;height:180px;margin:-90px 0 0 -90px;border:1px solid var(--bcl);border-radius:50%;opacity:0;animation:ring 4.2s ease-out infinite}
 canvas.spk{position:absolute;inset:0;width:100%;height:100%}
-.ov{--ray:rgba(217,180,106,.15);--glow:rgba(217,180,106,.32)}
-.ov.t1{--ray:rgba(255,255,255,.09);--glow:rgba(230,69,77,.30)}
-.ov.final{--ray:rgba(240,200,110,.22);--glow:rgba(230,69,77,.42)}
+.ov{--bc:#D9B46A;--bcl:#f3d79a;--glow:color-mix(in srgb,var(--bc) 34%,transparent);background:radial-gradient(circle at 50% 34%,color-mix(in srgb,var(--bc) 30%,#000) 0,color-mix(in srgb,var(--bc) 8%,#000) 45%,#000 75%)!important;transition:opacity .35s,--bc .4s}
+.ov.final{--glow:color-mix(in srgb,var(--bc) 48%,transparent)}
 .ov>*:not(.bgfx):not(.fx){position:relative;z-index:1}
 .ov canvas.fx{z-index:2}
 .bf{position:absolute;left:0;right:0;top:0;height:220px;animation:float 3.4s ease-in-out infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pulse{0%,100%{transform:scale(.9);opacity:.75}50%{transform:scale(1.1);opacity:1}}
-@keyframes ring{0%{transform:scale(.6);opacity:.8}100%{transform:scale(2.6);opacity:0}}
+@keyframes ring{0%{transform:scale(.9);opacity:.28}100%{transform:scale(1.55);opacity:0}}
 @keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(2deg)}}
 .story{position:absolute;inset:0;z-index:7;background:#000;display:flex;flex-direction:column;align-items:center;padding:44px 20px 20px;gap:12px}
 .story[hidden]{display:none}
@@ -131,7 +129,7 @@ canvas.spk{position:absolute;inset:0;width:100%;height:100%}
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"><img id="tImg" alt=""><div><b id="tTit"></b><small id="tTxt"></small></div></div>
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="oTit">
-<div class="bgfx"><div class="glow"></div><div class="ring"></div><div class="ring d"></div><canvas class="spk" id="spk"></canvas></div>
+<div class="bgfx"><div class="glow"></div><div class="ring"></div><canvas class="spk" id="spk"></canvas></div>
 <canvas class="fx" id="fx"></canvas>
 <div class="kick" id="oKick">Insignia ganada</div>
 <h3 id="oTit"></h3>
@@ -163,7 +161,7 @@ canvas.spk{position:absolute;inset:0;width:100%;height:100%}
 
 <div class="band" style="border-top:1px solid var(--line)"><div class="wrap">
 <div class="notes">
-<div><h3>Tres niveles de festejo</h3><ul><li><b>Controles:</b> días 1, 30 y 60. Pantalla completa más corta, con luz roja.</li><li><b>Fases y premios:</b> semana 1, fases y premios del grupo, con rayos dorados y el personaje del mapa.</li><li><b>Final:</b> día 90, Finisher y el podio, dorado intenso y el personaje campeón.</li><li>En todas el fondo se mueve: rayos que giran, brillo que late, anillos y chispas que suben.</li></ul></div>
+<div><h3>Tres niveles de festejo</h3><ul><li><b>Controles:</b> días 1, 30 y 60. Pantalla completa, con menos confeti.</li><li><b>Fases y premios:</b> semana 1, fases y premios del grupo, con el personaje del mapa.</li><li><b>Final:</b> día 90, Finisher y el podio, brillo más intenso y el personaje campeón.</li><li>En todas el fondo toma el color de la insignia y se mueve: brillo que late, un anillo suave y chispas que suben.</li></ul></div>
 <div><h3>Revisión antes del festejo</h3><p>Según el EPS, las insignias de período y los premios pasan primero por <b>revisión pendiente</b> y se ganan cuando se aprueban. Con «Con revisión» el prototipo muestra los dos pasos: el aviso de revisión y, después, el festejo. Con «Festejo directo» (el modo inicial) se ve la pantalla al primer toque. Los premios del ranking se confirman con el ranking final, hasta el 24/5.</p></div>
 <div><h3>Para decidir</h3><ul><li>Si Resiliencia se festeja en privado: nunca muestra motivos médicos.</li><li>Los avances de «Próxima insignia» son de ejemplo.</li></ul></div>
 </div>
@@ -189,7 +187,7 @@ const B=[
 {id:'discipline',n:'Discipline',t:2,rev:1,why:'Tuviste el mayor puntaje de disciplina del grupo. Si hay empate, se comparte.',a:'achievement'},
 {id:'resilience',n:'Resilience',t:2,rev:1,why:'Te adaptaste de forma segura y seguiste. Los motivos son privados y nunca se publican.',a:'achievement'},
 {id:'companion',n:'Compañerismo',t:2,rev:1,why:'Tus compañeros te eligieron en la votación del 18 al 25 de abril.',a:'achievement'}];
-const TIERS=[[1,'Controles','Pantalla completa más corta: luz roja, menos confeti.'],[2,'Fases y premios del grupo','Pantalla completa con rayos dorados y el personaje del mapa.'],[3,'Final','Día 90, Finisher y el podio: dorado intenso y personaje con trofeo.']];
+const TIERS=[[1,'Controles','Pantalla completa, con menos confeti.'],[2,'Fases y premios del grupo','Pantalla completa con el personaje del mapa.'],[3,'Final','Día 90, Finisher y el podio: brillo más intenso y personaje con trofeo.']];
 const $=id=>document.getElementById(id);
 const st={};let g='m',cur=null,tT=0,raf=0,fxRaf=0,spRaf=0,REV=false;
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -220,7 +218,7 @@ $('oTit').textContent=b.n;coin3d(b.id);$('oWhy').textContent='Lo lograste porque
 const nx=b.nx;$('oNext').innerHTML=nx?`<b>Próxima: ${nx[0]}</b> · <span style="color:var(--mut)">${nx[1]}</span><div class="bar"><i style="width:${nx[2]}%"></i></div>`:`<b>Ranking final confirmado</b> · <span style="color:var(--mut)">Tu certificado se actualiza en Evolución</span>`;
 $('oNext').hidden=false;
 o.classList.remove('on');void o.offsetWidth;o.classList.add('on');
-hero(b.a||'achievement');confetti(b.t===3?160:b.t===1?50:90);sparks(b.t);$('bGo').focus({preventScroll:true});
+hero(b.a||'achievement');edgeOf(b.id,()=>{confetti(b.t===3?160:b.t===1?50:90);sparks(b.t);});$('bGo').focus({preventScroll:true});
 }
 function hero(a){
 cancelAnimationFrame(raf);const c=$('hero'),x=c.getContext('2d'),k=g+a,im=sheets[k],n=SP.n[k],W=SP.W,H=SP.H;let f=0,last=0,loops=0;
@@ -229,30 +227,34 @@ if(RM){im.complete?tick(1e9):im.onload=()=>tick(1e9);}else raf=requestAnimationF
 }
 function confetti(N){
 cancelAnimationFrame(fxRaf);const c=$('fx'),x=c.getContext('2d');const r=c.getBoundingClientRect();c.width=r.width*2;c.height=r.height*2;x.clearRect(0,0,c.width,c.height);if(RM)return;
-let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;const col=['#E6454D','#D9B46A','#ffffff','#f3d79a'];
+let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;const col=SPC?[SPC[0],SPC[1],'#ffffff','#E6454D']:['#E6454D','#D9B46A','#ffffff','#f3d79a'];
 const P=Array.from({length:N},()=>({x:c.width/2+(rnd()-.5)*60,y:c.height*.3,vx:(rnd()-.5)*22,vy:-rnd()*24-6,a:rnd()*6,va:(rnd()-.5)*.4,w:8+rnd()*10,h:5+rnd()*6,c:col[(rnd()*4)|0]}));
 const t0=performance.now();const tick=t=>{x.clearRect(0,0,c.width,c.height);for(const p of P){p.vy+=.7;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore();}if(t-t0<3200)fxRaf=requestAnimationFrame(tick);else x.clearRect(0,0,c.width,c.height);};fxRaf=requestAnimationFrame(tick);
 }
 function sparks(t){
 cancelAnimationFrame(spRaf);const c=$('spk'),x=c.getContext('2d'),r=c.getBoundingClientRect();c.width=r.width*2;c.height=r.height*2;if(RM)return;
-let s=11;const rnd=()=>(s=s*16807%2147483647)/2147483647;const col=t===1?['#ff8a90','#ffffff']:['#f3d79a','#D9B46A','#ffffff'];
+let s=11;const rnd=()=>(s=s*16807%2147483647)/2147483647;const col=SPC||['#f3d79a','#D9B46A','#ffffff'];
 const mk=y=>({x:rnd()*c.width,y:y??c.height+rnd()*40,v:.6+rnd()*1.8,r:1.5+rnd()*3.5,ph:rnd()*6.3,c:col[(rnd()*col.length)|0]});
 const P=Array.from({length:t===3?70:45},()=>mk(rnd()*c.height));
 const tick=()=>{x.clearRect(0,0,c.width,c.height);for(const p of P){p.y-=p.v;p.ph+=.05;if(p.y<-10)Object.assign(p,mk());x.globalAlpha=.35+.45*Math.abs(Math.sin(p.ph));x.fillStyle=p.c;x.beginPath();x.arc(p.x+Math.sin(p.ph)*6,p.y,p.r,0,6.3);x.fill();}x.globalAlpha=1;if($('ov').classList.contains('on'))spRaf=requestAnimationFrame(tick);};spRaf=requestAnimationFrame(tick);
 }
 const coins={};
+function badgeColor(d){let r=0,g=0,b=0,w=0;for(let i=0;i<d.length;i+=16){if(d[i+3]<200)continue;const R=d[i],G=d[i+1],B=d[i+2],mx=Math.max(R,G,B),mn=Math.min(R,G,B),sat=mx?(mx-mn)/mx:0,ww=.02+sat*sat*(mx/255);r+=R*ww;g+=G*ww;b+=B*ww;w+=ww;}
+r/=w;g/=w;b/=w;const m=Math.max(r,g,b)||1,f=210/m;return [r*f|0,g*f|0,b*f|0];}
 function edgeOf(id,cb){
 if(coins[id])return cb(coins[id]);const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.drawImage(im,0,0,256,256);
 const d=x.getImageData(0,0,256,256).data;let r=0,g2=0,bb=0,n=0;for(let i=0;i<d.length;i+=16)if(d[i+3]>200){r+=d[i];g2+=d[i+1];bb+=d[i+2];n++;}
-n=n||1;const k=.42;x.globalCompositeOperation='source-in';x.fillStyle=`rgb(${r/n*k|0},${g2/n*k|0},${bb/n*k|0})`;x.fillRect(0,0,256,256);
+const C=badgeColor(d);n=n||1;const k=.42;x.globalCompositeOperation='source-in';x.fillStyle=`rgb(${r/n*k|0},${g2/n*k|0},${bb/n*k|0})`;x.fillRect(0,0,256,256);
 const c2=document.createElement('canvas');c2.width=c2.height=256;const y=c2.getContext('2d');y.drawImage(im,0,0,256,256);y.globalCompositeOperation='source-in';y.fillStyle=`rgb(${r/n*.62|0},${g2/n*.62|0},${bb/n*.62|0})`;y.fillRect(0,0,256,256);
-coins[id]={e:c.toDataURL(),e2:c2.toDataURL()};cb(coins[id]);};im.src=img(id,'earned');
+const c3=document.createElement('canvas');c3.width=c3.height=256;const z=c3.getContext('2d');z.drawImage(im,0,0,256,256);z.globalCompositeOperation='source-atop';z.fillStyle='rgba(0,0,0,.55)';z.fillRect(0,0,256,256);
+coins[id]={e:c.toDataURL(),e2:c2.toDataURL(),bk:c3.toDataURL(),c:C};cb(coins[id]);};im.src=img(id,'earned');
 }
-let rot={y:0,x:0,vy:0,drag:false,px:0,py:0,t0:0,idle:0},cRaf=0;const TH=12,ST=1.1;
+let SPC=null;let rot={y:0,x:0,vy:0,drag:false,px:0,py:0,t0:0,idle:0},cRaf=0;const TH=12,ST=1.1;
 function coin3d(id){
 const el=$('coin'),src=img(id,'earned');el.innerHTML='';$('hint').style.opacity=1;
 edgeOf(id,E=>{let h='';for(let i=0;i<TH;i++){const z=(i-(TH-1)/2)*ST;h+=`<img src="${i===0||i===TH-1?E.e2:E.e}" style="transform:translateZ(${z.toFixed(2)}px)" alt="">`;}
-const zf=((TH-1)/2*ST+.6).toFixed(2);h+=`<img class="f" src="${src}" style="transform:translateZ(${zf}px)" alt=""><img class="f" src="${src}" style="transform:rotateY(180deg) translateZ(${zf}px)" alt="">`;el.innerHTML=h;});
+const zf=((TH-1)/2*ST+.6).toFixed(2);h+=`<img class="f" src="${src}" style="transform:translateZ(${zf}px)" alt=""><img class="f" src="${E.bk}" style="transform:rotateY(180deg) translateZ(${zf}px) scaleX(-1)" alt="">`;el.innerHTML=h;
+const [r,g,b]=E.c,o=$('ov');o.style.setProperty('--bc',`rgb(${r},${g},${b})`);o.style.setProperty('--bcl',`rgb(${Math.min(255,r+60)},${Math.min(255,g+60)},${Math.min(255,b+60)})`);SPC=[`rgb(${r},${g},${b})`,`rgb(${Math.min(255,r+70)},${Math.min(255,g+70)},${Math.min(255,b+70)})`,'#ffffff'];});
 rot.y=RM?0:-360;rot.x=0;rot.vy=0;rot.t0=performance.now();rot.idle=0;cancelAnimationFrame(cRaf);
 const tick=t=>{const tt=(t-rot.t0)/1000;
 if(!rot.drag){if(rot.idle>0||RM){rot.y+=rot.vy;rot.vy*=.95;rot.x*=.92;if(Math.abs(rot.vy)<.05&&!RM){rot.idle=0;rot.base=rot.y;rot.t1=t;}}
