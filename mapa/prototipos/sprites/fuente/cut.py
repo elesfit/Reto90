@@ -14,8 +14,12 @@ for g in 'mf':
     for k,(r,c) in enumerate(fr):
       x0,y0,x1,y1,li,_=rows[r][c]
       sub=im[y0:y1,x0:x1].copy();dd=d[y0:y1,x0:x1];own=ndimage.binary_dilation(lab[y0:y1,x0:x1]==li,iterations=2)
-      alpha=np.clip((dd-25)/45,0,1)*own
-      R,G,B=sub[...,0],sub[...,1],sub[...,2];sub[...,1]=np.where(alpha<1,np.minimum(G,np.maximum(R,B)),G)  # despill
+      raw=(dd>55)&own
+      raw=ndimage.binary_opening(raw,iterations=1);raw=ndimage.binary_fill_holes(raw)|((dd>55)&own&ndimage.binary_erosion(raw,iterations=1))
+      ll,nn=ndimage.label(raw);sz=ndimage.sum(raw,ll,range(1,nn+1));raw=np.isin(ll,[i+1 for i,v in enumerate(sz) if v>=25])
+      core=ndimage.binary_erosion(raw,iterations=1);rim=raw&~core
+      sub[rim]=[28,16,18]
+      alpha=raw.astype(float)
       rgba=np.dstack([sub,alpha*255]).astype(np.uint8)
       m=alpha>.5;hh=m.shape[0];top=m[:int(hh*.3)]
       cx=np.nonzero(top)[1].mean() if top.any() else m.shape[1]/2
