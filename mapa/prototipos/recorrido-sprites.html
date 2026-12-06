@@ -132,7 +132,7 @@ svg.over{position:absolute;inset:0;pointer-events:none;overflow:visible}
     <button class="nav n" id="next" type="button" aria-label="Semana siguiente">›</button>
     <div class="ld" id="ld">Cargando el mapa… <span id="ldp">0%</span></div>
   </div>
-  <div class="legend"><span><i class="li" style="background-image:url(mapa-sprites/obj-dia-cumplido.webp)"></i>Día cumplido</span><span><i class="li" style="background-image:url(mapa-sprites/obj-dia-pendiente.webp);opacity:.6"></i>No cumplido o por venir</span><span>Portal: cierre de semana</span><span>Jefe: cierre de fase</span></div>
+  <div class="legend"><span><i class="li" style="background-image:url(mapa-sprites/obj-dia-cumplido.webp?v=4)"></i>Día cumplido</span><span><i class="li" style="background-image:url(mapa-sprites/obj-dia-pendiente.webp?v=4);opacity:.6"></i>No cumplido o por venir</span><span>Portal: cierre de semana</span><span>Jefe: cierre de fase</span></div>
 
   <section class="win det" id="det" aria-live="polite"></section>
 
@@ -145,8 +145,8 @@ svg.over{position:absolute;inset:0;pointer-events:none;overflow:visible}
     <div class="wt" id="pk-t">ELEGÍ TU PERSONAJE</div>
     <p>Es el que va a avanzar por tu mapa. Lo podés cambiar cuando quieras.</p>
     <div class="opts">
-      <button class="opt" data-g="m" type="button"><img src="mapa-sprites/retrato-hombre.webp" alt="">Hombre</button>
-      <button class="opt" data-g="f" type="button"><img src="mapa-sprites/retrato-mujer.webp" alt="">Mujer</button>
+      <button class="opt" data-g="m" type="button"><img src="mapa-sprites/retrato-hombre.webp?v=4" alt="">Hombre</button>
+      <button class="opt" data-g="f" type="button"><img src="mapa-sprites/retrato-mujer.webp?v=4" alt="">Mujer</button>
     </div>
   </div>
 </div>
@@ -154,7 +154,7 @@ svg.over{position:absolute;inset:0;pointer-events:none;overflow:visible}
 <script>
 {
 const $=s=>document.querySelector(s);
-const D="mapa-sprites/";
+const D="mapa-sprites/",V="?v=4"; /* cambiar V al regenerar los sprites, para que el navegador no use los viejos */
 const map=$("#map"),world=$("#world");
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const PASOS=[7000,8000,9000,9000],SES=[2,2,3,3];
@@ -181,7 +181,7 @@ const ALL=new Set();
 function sprite(parent,o){ // o:{src,n,cell,size,ax,ay,fps,loop}
   const a=document.createElement("div");a.className="anc";const el=document.createElement("div");el.className="spr";a.appendChild(el);parent.appendChild(a);
   const s={a,el,f:0,t:0,set(src,n,opt={}){this.src=src;this.n=n;this.f=opt.from??0;this.fps=opt.fps||10;this.loop=opt.loop!==false;this.hold=opt.hold||0;this.end=opt.end||null;this.t=performance.now();this.done=false;
-      el.style.backgroundImage=`url(${D+src}.webp)`;el.style.backgroundSize=`${this.size*n}px ${this.size}px`;this.draw()},
+      el.style.backgroundImage=`url(${D+src}.webp${V})`;el.style.backgroundSize=`${this.size*n}px ${this.size}px`;this.draw()},
     draw(){el.style.backgroundPosition=`${-this.f*this.size}px 0`},
     size:o.size};
   el.style.width=el.style.height=o.size+"px";el.style.left=-o.size*o.ax+"px";el.style.top=-o.size*o.ay+"px";
@@ -240,14 +240,14 @@ function scene(){
   const zones=[[0,X0[4]],[X0[4]-EX,X0[8]],[X0[8]-EX,X0[12]],[X0[12]-EX,TW]];
   zones.forEach(([L,R],i)=>{const z=document.createElement("div");z.className="zone"+(i?" fade":"");
     Object.assign(z.style,{left:L+"px",width:R-L+"px"});z.style.setProperty("--fd",EX+"px");
-    [["lejana",.75,"far"],["media",.45,""],["cercana",.15,""]].forEach(([c,p,k])=>{const l=document.createElement("div");l.className="ly "+k;l.style.backgroundImage=`url(${D}fondo-${PH[i]}-${c}.webp)`;l.style.setProperty("--p",RM?0:p);l.style.setProperty("--x0",L*(RM?0:p));z.appendChild(l)});
+    [["lejana",.75,"far"],["media",.45,""],["cercana",.15,""]].forEach(([c,p,k])=>{const l=document.createElement("div");l.className="ly "+k;l.style.backgroundImage=`url(${D}fondo-${PH[i]}-${c}.webp${V})`;l.style.setProperty("--p",RM?0:p);l.style.setProperty("--x0",L*(RM?0:p));z.appendChild(l)});
     const t=document.createElement("div");t.className="tint";z.appendChild(t);world.appendChild(z)});
   const gr=document.createElement("div");gr.className="ground";world.appendChild(gr);
   const gates=[[0,"FASE 1",`Meta ${nf(PASOS[0])} pasos · 2 sesiones`],[4,"FASE 2",`Meta ${nf(PASOS[1])} pasos · 2 sesiones`],[8,"FASE 3",`Meta ${nf(PASOS[2])} pasos · 3 sesiones`],[12,"SEMANA 13","Cierre del reto"]];
   gates.forEach(([w,t,sub],i)=>{const gx=w?X0[w]-EX+20:16;const g=document.createElement("div");g.className="gate";g.style.left=gx+"px";g.innerHTML=`${t}<small>${sub}</small>`;world.appendChild(g);
     const gy=pts[w*7][1];
     if(i){const tr=document.createElement("div");tr.className="anc";tr.style.left=X0[w]-55+"px";tr.style.top=gy+4+"px";world.appendChild(tr);
-      const im=document.createElement("img");im.src=`${D}trans-${["1a2","2a3","3afinal"][i-1]}.webp`;im.alt="";Object.assign(im.style,{position:"absolute",width:"150px",left:"-75px",top:"-132px",pointerEvents:"none"});tr.appendChild(im)}
+      const im=document.createElement("img");im.src=`${D}trans-${["1a2","2a3","3afinal"][i-1]}.webp${V}`;im.alt="";Object.assign(im.style,{position:"absolute",width:"150px",left:"-75px",top:"-132px",pointerEvents:"none"});tr.appendChild(im)}
     const fl=document.createElement("div");fl.className="anc";fl.style.left=(w?X0[w]+20:X0[0]+4)+"px";fl.style.top=gy+"px";world.appendChild(fl);
     sprite(fl,{src:"obj-bandera-fase",n:6,size:70,ax:.5,ay:.86,fps:8})});
   for(let w=0;w<13;w++){const k=document.createElement("div");k.className="wk"+(w===Math.floor(today/7)?" now":"");k.style.left=X0[w]+WW/2-40+"px";k.textContent=`SEMANA ${w+1}`;world.appendChild(k)}
@@ -260,7 +260,7 @@ function scene(){
   for(let a=0;a<91;a++){if(a%7===6)continue;const [x,y]=pts[a],t=a===today,past=a<today||a===doneToday,ok=past&&dayOk(a);
     const b=document.createElement("button");b.type="button";b.className="nd "+(t?"now":ok?"ok":past?"miss":"fut");b.dataset.day=a;
     b.setAttribute("aria-label",`Día ${a+1}${t?", hoy":ok?", cumplido":past?", no cumplido":""}`);b.style.left=x+"px";b.style.top=y+"px";
-    b.style.backgroundImage=`url(${D}obj-${ok?"dia-cumplido":"dia-pendiente"}.webp)`;b.innerHTML=`<span>${DL[a%7]}</span>`;world.appendChild(b);
+    b.style.backgroundImage=`url(${D}obj-${ok?"dia-cumplido":"dia-pendiente"}.webp${V})`;b.innerHTML=`<span>${DL[a%7]}</span>`;world.appendChild(b);
     if(t&&!ok){b.style.backgroundImage="none";const h=document.createElement("div");h.className="anc";h.style.left=h.style.top="17px";b.appendChild(h);sprite(h,{src:"obj-dia-hoy",n:4,size:52,ax:.5,ay:.5,fps:6})}}
   for(let w=1;w<=13;w++)weekMark(w);
   if(today===90&&doneToday===90){const tr=document.createElement("div");tr.className="anc";tr.style.left=pts[90][0]-80+"px";tr.style.top=pts[90][1]+"px";world.appendChild(tr);sprite(tr,{src:"obj-trofeo",n:1,size:90,ax:.5,ay:.9})}
@@ -324,7 +324,7 @@ world.addEventListener("click",e=>{
   const n=e.target.closest("[data-day]");if(n){const dd=+n.dataset.day;detail({day:dd});if(dd===today)walk(Math.max(0,today-1))}});
 map.addEventListener("keydown",e=>{if(e.key==="ArrowRight")$("#next").click();if(e.key==="ArrowLeft")$("#prev").click()});
 $("#det").addEventListener("click",e=>{if(e.target.id!=="mark")return;const wk=Math.floor(today/7)+1,before=weekInfo(wk).days,wasSleepy=sleepy();doneToday=today;
-  const nd=world.querySelector(`[data-day="${today}"]`);if(nd){nd.className="nd ok";nd.innerHTML=`<span>${DL[today%7]}</span>`;nd.style.backgroundImage=`url(${D}obj-dia-cumplido.webp)`}
+  const nd=world.querySelector(`[data-day="${today}"]`);if(nd){nd.className="nd ok";nd.innerHTML=`<span>${DL[today%7]}</span>`;nd.style.backgroundImage=`url(${D}obj-dia-cumplido.webp${V})`}
   hud();strip();detail({day:today});const [x,y]=pts[today];
   const fin=()=>{if(today===90){const m=marks[13];act("champion");effect("golpe",m.x-m.size*.15,m.y-m.size*.45,170);m.s.set("jefe-final-derrotado",8,{fps:8,loop:false,hold:400,end:()=>{effect("confeti",m.x,m.y-m.size*.6,280);setTimeout(()=>render(today),1600)}})}else if(weekInfo(wk).days>=5&&before<5){act("achievement");effect("confeti",x,y-HS()*.5,220)}else rest()};
   const jump=()=>{act("jump",{next:fin});setTimeout(()=>effect("polvo",x,y,120),650)};
@@ -337,20 +337,20 @@ let simT,simFrom=null;$("#simday").oninput=e=>{if(simFrom===null)simFrom=today;$
 const goDay=d=>{d=Math.max(0,Math.min(90,d));if(d===today)return;const f=today;today=d;doneToday=-1;render(f)};
 $("#dprev").onclick=()=>goDay(today-1);$("#dnext").onclick=()=>goDay(today+1);
 const pick=$("#pick");
-function setAvatar(){const im=$("#avatar");if(!gender){im.hidden=true;return}im.src=`${D}retrato-${gender==="f"?"mujer":"hombre"}.webp`;im.hidden=false}
+function setAvatar(){const im=$("#avatar");if(!gender){im.hidden=true;return}im.src=`${D}retrato-${gender==="f"?"mujer":"hombre"}.webp${V}`;im.hidden=false}
 document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{gender=b.dataset.g;try{localStorage.setItem("e90-hero",gender)}catch(e){}pick.hidden=true;setAvatar();render()});
 $("#chg").onclick=()=>{pick.hidden=false;pick.querySelector(".opt").focus()};
 let rz,lw=innerWidth;addEventListener("resize",()=>{if(innerWidth===lw)return;lw=innerWidth;clearTimeout(rz);rz=setTimeout(()=>render(today),200)});
 
 /* carga previa */
-async function boot(){META=await (await fetch(D+"sprites.json")).json();
+async function boot(){META=await (await fetch(D+"sprites.json"+V)).json();
   const list=[];for(const g of["hombre","mujer"])for(const a in META.personajes[g])list.push(`${g}-${a}`);
   for(const j in META.jefes)for(const e in META.jefes[j])list.push(`jefe-${j}-${e}`);
   for(const e in META.portal)list.push("portal-"+e);for(const e in META.efectos)list.push("efecto-"+e);
   ["bandera-fase","cofre","dia-hoy","dia-cumplido","dia-pendiente","trofeo"].forEach(o=>list.push("obj-"+o));
   PH.forEach(p=>["lejana","media","cercana"].forEach(c=>list.push(`fondo-${p}-${c}`)));["1a2","2a3","3afinal"].forEach(t=>list.push("trans-"+t));
   let n=0;const pr=$("#ldp");
-  await Promise.all(list.map(s=>new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>{n++;pr.textContent=Math.round(n/list.length*100)+"%";r()};i.src=D+s+".webp"})));
+  await Promise.all(list.map(s=>new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>{n++;pr.textContent=Math.round(n/list.length*100)+"%";r()};i.src=D+s+".webp"+V})));
   $("#ld").hidden=true;requestAnimationFrame(loop);setAvatar();render();if(!gender)pick.hidden=false}
 boot().catch(e=>{$("#ld").textContent="No se pudo cargar el mapa."+(location.protocol==="file:"?" Abrilo desde un servidor local.":"");console.error(e)});
 }
