@@ -1,0 +1,11 @@
+{"settings":{
+ "styles":{"direction":"ltr","theme":"CUSTOM",
+  "color":{"background":"#000000","text":"#FFFFFF","accent":"#E6454D","buttonBackground":"#D63B43","buttonText":"#FFFFFF"},
+  "font":{"provider":"Google","family":"Poppins"},
+  "advanced":{"baseFontSize":16,"inputHeight":44,"inputHorizontalPadding":12,"inputMarginBottom":12,"inputBorderRadius":2,"inputBorderWidth":1,"inputPlaceholder":"#B3B3B3"}},
+ "hasProgressBar":true,
+ "metaTitle":"Control del día 1 · Reto ELESFIT 90",
+ "metaDescription":"Tu punto de partida y tus metas para el Reto ELESFIT 90.",
+ "metaSiteName":"ELESFIT",
+ "metaSiteFaviconUrl":"https://elesfit.com.ar/Reto90/assets/favicon-32.png",
+ "metaImageUrl":"https://elesfit.com.ar/Reto90/assets/leandro-portrait-editorial.webp"}}
