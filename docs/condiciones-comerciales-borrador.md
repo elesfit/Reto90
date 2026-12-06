@@ -38,7 +38,7 @@ No incluye atención individual, plan a medida ni planes de alimentación person
 - Si pasadas 24 horas no recibiste el acceso, escribime por WhatsApp con el comprobante y lo resuelvo.
 
 **5. Arrepentimiento (botón de arrepentimiento).**
-Podés cancelar la compra **sin dar explicaciones** hasta el **10 de febrero de 2027**, 10 días corridos después del inicio del reto. Si pagaste después del 31 de enero, cuentan 10 días corridos desde el pago (lo último que ocurra). Usá el **Botón de arrepentimiento** que está al pie de la página del reto (o escribime por WhatsApp). Completás un formulario corto en la app y recibís un **número de trámite**. Te devuelvo el **100 %** y te confirmo la cancelación dentro de las 24 horas.
+Podés cancelar la compra **sin dar explicaciones** hasta el **10 de febrero de 2027**, 10 días corridos después del inicio del reto. Usá el **Botón de arrepentimiento** que está al pie de la página del reto (o escribime por WhatsApp). Completás un formulario corto en la app y recibís un **número de trámite**. Te devuelvo el **100 %** y te confirmo la cancelación dentro de las 24 horas.
 
 **6. Garantía de compromiso.**
 Si completaste **al menos el 80 % de los entrenamientos y de los check-ins** y **no avanzaste en las metas personales que fijamos juntos en el control del día 1**, te devuelvo el dinero. El control del día 1 es un formulario con pruebas simples de fuerza, resistencia y movilidad que completás antes del arranque; el día 90 repetís las mismas pruebas y se comparan.
