@@ -12,3 +12,4 @@ Desde el 6/12 (pedido de Leandro):
 - Tamaños parejos: al cargar, cada PNG se recorta a su silueta y se reescala igual (los originales tienen márgenes distintos: Día 1 medía 117 px de alto y Top 5, 167).
 - Reverso: placa del color de la insignia con borde y el logo ELESFIT (`assets/logo-elesfit.png`) grabado en la parte de abajo, sin color.
 - Los sprites incluyen también `victory` (lo usa Top 5).
+- Nitidez y relieve: la cara de la insignia usa los PNG de 1024 px recortados a la silueta y reducidos a 640 px (webp). `relieve-hires.py` (lee `hi/*-earned.png`, copia de `assets/1024/`) genera además dos pares de capas de relieve (brillo y sombra, con luz desde la izquierda y desde la derecha) a partir de la luminancia y el borde; al girar, la app mezcla esas capas según el ángulo y la luz parece moverse sobre los detalles. Salida: `const HI=…` que reemplaza `/*HIRES*/` en `fuente.html`.
