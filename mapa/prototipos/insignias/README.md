@@ -19,4 +19,4 @@ Desde el 6/12 (pedido de Leandro):
 - Sombra en el piso, que se achica al ponerla de perfil y acompaña la flotación y el zoom.
 - Zoom con pellizco en toda la pantalla de la insignia (también gestos de Safari en iPhone); doble toque y rueda del mouse siguen funcionando. Se sacó el botón +.
 - Resiliencia (decisión de Leandro): la pantalla muestra «Solo vos ves esta insignia hasta que decidas compartirla.»; el anuncio al grupo va solo con consentimiento.
-- Aura: brillo que sigue la silueta de cada insignia, en su color, generado en el navegador (sombra difusa del contorno). Late suave, más intensa en el nivel máximo y más tenue en los controles; se angosta al girar de perfil.
+- Aura: brillo que sigue la silueta de cada insignia, en su color, generado en el navegador (sombra difusa del contorno). Es un plano dentro de la insignia 3D (en el medio de su espesor), así que gira con ella y coincide con su forma desde cualquier ángulo. Late suave, más intensa en el nivel máximo y más tenue en los controles.
