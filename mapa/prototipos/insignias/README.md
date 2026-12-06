@@ -23,3 +23,4 @@ Desde el 6/12 (pedido de Leandro):
 - Sin personaje (decisión de Leandro): se sacaron los sprites del mapa de todas las pantallas; la carga baja a 1,6 MB.
 - Foco de luz: un resplandor muy sutil y redondeado (sin forma de cono) baja desde arriba sobre la insignia y deja un reflejo en el piso, en su color; más tenue en los controles y más intenso en el nivel máximo.
 - Sin texto de ayuda para girar o pellizcar (decisión de Leandro: suma ruido).
+- Compartir: la imagen para historias lleva el logo del reto (90 con el EF, el mismo de la landing) sobre «RETO ELESFIT 90 · 2027».
