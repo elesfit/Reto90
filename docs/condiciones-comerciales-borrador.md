@@ -38,10 +38,10 @@ No incluye atención individual, plan a medida ni planes de alimentación person
 - Si pasadas 24 horas no recibiste el acceso, escribime por WhatsApp con el comprobante y lo resuelvo.
 
 **5. Arrepentimiento (botón de arrepentimiento).**
-Podés cancelar la compra **sin dar explicaciones** dentro de los **10 días corridos** posteriores al pago. Usá el **Botón de arrepentimiento** que está al pie de la página del reto (o escribime por WhatsApp). Completás un formulario corto en la app y recibís un **número de trámite**. Te devuelvo el **100 %** y te confirmo la cancelación dentro de las 24 horas.
+Podés cancelar la compra **sin dar explicaciones** hasta el **10 de febrero de 2027**, 10 días corridos después del inicio del reto. Si pagaste después del 31 de enero, cuentan 10 días corridos desde el pago (lo último que ocurra). Usá el **Botón de arrepentimiento** que está al pie de la página del reto (o escribime por WhatsApp). Completás un formulario corto en la app y recibís un **número de trámite**. Te devuelvo el **100 %** y te confirmo la cancelación dentro de las 24 horas.
 
 **6. Garantía de compromiso.**
-Si completaste **al menos el 80 % de los entrenamientos y de los check-ins** y **no avanzaste en las metas personales que acordamos al empezar** (por ejemplo, fuerza o movilidad), te devuelvo el dinero.
+Si completaste **al menos el 80 % de los entrenamientos y de los check-ins** y **no avanzaste en las metas personales que fijamos juntos en el control del día 1**, te devuelvo el dinero. El control del día 1 es un formulario con pruebas simples de fuerza, resistencia y movilidad que completás antes del arranque; el día 90 repetís las mismas pruebas y se comparan.
 - **Cómo se pide:** por WhatsApp, hasta el **8 de mayo de 2027** (7 días después de terminar el reto).
 - **Cómo se revisa:** miro tus registros en la app (entrenamientos, check-ins y controles).
 - **Respuesta:** en un máximo de **5 días hábiles**.
@@ -91,7 +91,7 @@ Cualquier consulta o reclamo: por WhatsApp **11 6912-8457** o por correo **elesf
 
 1. **Botón de arrepentimiento (aprobado).** La Resolución 424/2020 pide un enlace visible "Botón de arrepentimiento" en la página principal, que lleve a un formulario simple y entregue un número de trámite. Decisión: el formulario lo arma Codex en la app. Mientras no exista, el enlace de la landing abre WhatsApp con el pedido ya escrito (rama `claude/landing-arrepentimiento-dec03`, sin publicar).
 2. **Situación fiscal: importante.** Respondiste que hoy no tenés situación fiscal. Para cobrar el reto y **dar factura a pedido** hay que estar inscripto (lo habitual es el **monotributo**, categoría servicios). Sin inscripción no se puede emitir factura y cobrar por Mercado Pago puede traer reclamos de ARCA. **Recomendación: inscribirte en el monotributo antes de abrir la preventa el 5/1.** Se hace online en el sitio de ARCA con clave fiscal. Cuando lo tengas, cambio "precio final" por la leyenda que corresponda, si hace falta.
-3. **Desde cuándo corren los 10 días.** La ley (art. 34, Ley 24.240) los cuenta desde la contratación o la entrega, lo que ocurra último. Como el acceso se entrega en 24 h, "desde el pago" es razonable.
+3. **Desde cuándo corren los 10 días (actualizado 6/12).** La ley (art. 34, Ley 24.240) los cuenta desde la contratación o la entrega, lo que ocurra último. **Decisión de Leandro (6/12):** se cuentan desde el pago o desde el inicio del reto (1/2), lo último que ocurra; para el primer grupo vence el **10/2/2027**. Da más que el mínimo legal. Confirmarlo en la consulta legal. **Para Codex:** `mapa/legal.html` del PR #24 todavía dice «10 días corridos posteriores al pago».
 4. **Factura a pedido:** depende del punto 2.
 5. **Premios físicos:** decidido esperar a tener presupuesto y proveedor. El texto solo dice que, si los hay, se anuncian antes del reto y se entregan por correo o en mano.
 6. **Sin asesor legal.** No tenés quien lo revise. Opciones de bajo costo: una consulta única con un abogado o un contador (el contador del monotributo también puede revisar la parte fiscal y de facturación), o los consultorios jurídicos gratuitos del Colegio de Abogados de tu zona. Este texto sigue los requisitos básicos de la Ley de Defensa del Consumidor, pero **no reemplaza esa revisión**.
