@@ -15,3 +15,6 @@ Desde el 6/12 (pedido de Leandro):
 - Reverso: frase corta grabada de cada insignia sobre el logo (por ejemplo, Día 1 «Acá empieza todo», Champion «Nadie cumplió mejor», Compañerismo «Nadie llega solo»). Las 15 están en `index.html`, campo `ph`.
 - Zoom: botón +, doble toque, rueda del mouse o pellizco (hasta 2,2x).
 - La versión de 5,7 MB en un solo archivo no se veía en el celular de Leandro; ahora la página pesa 49 KB y carga los datos aparte (2,9 MB en total).
+- Canto cerrado: `contorno.py` saca el contorno de cada insignia (con sus muescas) y lo guarda en `insignias-hires.json` (`p`). El canto se arma con una cara por tramo del contorno, sombreada según su orientación; ya no son capas sueltas, así que de perfil la insignia se ve sólida.
+- Sombra en el piso, que se achica al ponerla de perfil y acompaña la flotación y el zoom.
+- Zoom con pellizco en toda la pantalla de la insignia (también gestos de Safari en iPhone); doble toque y rueda del mouse siguen funcionando. Se sacó el botón +.
