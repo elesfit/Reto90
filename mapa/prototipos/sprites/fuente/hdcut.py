@@ -1,7 +1,7 @@
 import json,base64,io,sys
 from PIL import Image
 X='x';m=json.load(open(X+'/manifest.json'))
-USE=['idle','walk','run','ready','workout','victory','level_up','champion']
+USE=['idle','walk','run','ready','workout','victory','level_up','champion','jump','achievement','climb','sleep']
 CROP=(150,100,870,912);S=0.3
 FW,FH=round((CROP[2]-CROP[0])*S),round((CROP[3]-CROP[1])*S)
 out={};n={};kb={}
