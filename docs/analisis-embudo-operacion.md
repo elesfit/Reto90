@@ -128,3 +128,16 @@ Quien paga recibe la app semanas antes del arranque. Ese tiempo se puede usar pa
 3. ¿Querés contar el arrepentimiento desde el pago o desde el 1 de febrero?
 4. ¿El control del día 1 es una charla, un formulario o un video?
 5. ¿Alguien te ayuda con el grupo o con las correcciones?
+
+---
+
+## 9. Respuestas de Leandro (6/12/2026) y qué cambia
+
+- **Lista de espera:** al menos 6 personas seguras, sin haber publicado nada. Los 100 cupos dependen de la difusión de diciembre y enero, así que el calendario de la sección 3 pasa a ser lo más urgente. Con un primer grupo más chico, la carga de la sección 5 baja en proporción.
+- **Cuotas:** el interés lo paga quien compra y la idea es que la mayoría pague en un solo pago. En la FAQ de pago se aclaró que las cuotas pueden tener interés según la tarjeta.
+- **Arrepentimiento:** recomendación, a confirmar con un profesional: «10 días corridos desde el pago o desde el inicio del reto, lo último que ocurra». Para todo el primer grupo, eso es hasta el 10 de febrero.
+  - Da más que lo que pide la ley, nunca menos.
+  - Deja probar la primera semana y saca el miedo a pagar.
+  - Con un grupo chico, el riesgo económico es bajo.
+- **Control del día 1:** formulario en la semana 0, con pruebas medibles que se repiten el día 90 (ver la respuesta en el chat). Leandro confirma las metas por escrito.
+- **Ayuda:** hay una persona para administrar el grupo, pero no un segundo entrenador. Las correcciones siguen a cargo de Leandro, con fechas de envío por fase.
