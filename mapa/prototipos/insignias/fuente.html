@@ -61,6 +61,24 @@ header p{color:var(--mut);max-width:62ch;margin:.5em 0 0}
 .b.p{background:var(--btn);border-color:var(--btn)}
 .b:hover{filter:brightness(1.12)}
 .b:focus-visible,.pick:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.bgfx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.raysW{position:absolute;inset:0;-webkit-mask:radial-gradient(circle at 50% 32%,#000 0,transparent 62%);mask:radial-gradient(circle at 50% 32%,#000 0,transparent 62%)}
+.rays{position:absolute;left:50%;top:32%;width:900px;height:900px;margin:-450px 0 0 -450px;background:repeating-conic-gradient(from 0deg,var(--ray) 0 8deg,transparent 8deg 20deg);animation:spin 26s linear infinite}
+.rays.b{animation-direction:reverse;animation-duration:40s;opacity:.55}
+.glow{position:absolute;left:50%;top:32%;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;background:radial-gradient(circle,var(--glow),transparent 66%);animation:pulse 2.6s ease-in-out infinite}
+.ring{position:absolute;left:50%;top:32%;width:150px;height:150px;margin:-75px 0 0 -75px;border:2px solid var(--gold);border-radius:50%;opacity:0;animation:ring 2.8s ease-out infinite}
+.ring.d{animation-delay:1.4s}
+canvas.spk{position:absolute;inset:0;width:100%;height:100%}
+.ov{--ray:rgba(217,180,106,.15);--glow:rgba(217,180,106,.32)}
+.ov.t1{--ray:rgba(255,255,255,.09);--glow:rgba(230,69,77,.30)}
+.ov.final{--ray:rgba(240,200,110,.22);--glow:rgba(230,69,77,.42)}
+.ov>*:not(.bgfx):not(.fx){position:relative;z-index:1}
+.ov canvas.fx{z-index:2}
+.bf{position:absolute;left:0;right:0;top:0;height:200px;animation:float 3.4s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{transform:scale(.9);opacity:.75}50%{transform:scale(1.1);opacity:1}}
+@keyframes ring{0%{transform:scale(.6);opacity:.8}100%{transform:scale(2.6);opacity:0}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(2deg)}}
 .story{position:absolute;inset:0;z-index:7;background:#000;display:flex;flex-direction:column;align-items:center;padding:44px 20px 20px;gap:12px}
 .story[hidden]{display:none}
 .st{width:72%;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:linear-gradient(170deg,#1b0507,#000 55%,#1a1307);border:1px solid #333;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center}
@@ -91,7 +109,7 @@ header p{color:var(--mut);max-width:62ch;margin:.5em 0 0}
 .notes ul{padding-left:18px;margin:0}
 .fine{color:var(--mut);font-size:13px}
 @media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}.phone-col{position:static}.notes{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){.toast,.ov,.stage .badge{transition:none}.grid li.flash{animation:none}}
+@media(prefers-reduced-motion:reduce){.rays,.glow,.ring,.bf{animation:none}.ring{display:none}.toast,.ov,.stage .badge{transition:none}.grid li.flash{animation:none}}
 </style>
 
 <div class="band"><div class="wrap">
@@ -111,10 +129,11 @@ header p{color:var(--mut);max-width:62ch;margin:.5em 0 0}
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"><img id="tImg" alt=""><div><b id="tTit"></b><small id="tTxt"></small></div></div>
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="oTit">
+<div class="bgfx"><div class="raysW"><div class="rays"></div><div class="rays b"></div></div><div class="glow"></div><div class="ring"></div><div class="ring d"></div><canvas class="spk" id="spk"></canvas></div>
 <canvas class="fx" id="fx"></canvas>
 <div class="kick" id="oKick">Insignia ganada</div>
 <h3 id="oTit"></h3>
-<div class="stage"><img class="badge" id="oImg" alt=""><canvas class="hero" id="hero" width="216" height="244"></canvas></div>
+<div class="stage"><div class="bf"><img class="badge" id="oImg" alt=""></div><canvas class="hero" id="hero" width="216" height="244"></canvas></div>
 <p class="why" id="oWhy"></p>
 <div class="next" id="oNext"></div>
 <div class="acts"><button class="b" id="bShare">Compartir</button><button class="b p" id="bGo">Seguir</button></div>
@@ -131,6 +150,7 @@ header p{color:var(--mut);max-width:62ch;margin:.5em 0 0}
 <h2>Simulador</h2>
 <div class="ctl">
 <div class="seg" role="group" aria-label="Personaje"><button id="gM" aria-pressed="true">Personaje hombre</button><button id="gF" aria-pressed="false">Personaje mujer</button></div>
+<div class="seg" role="group" aria-label="Revisión"><button id="rOff" aria-pressed="true">Festejo directo</button><button id="rOn" aria-pressed="false">Con revisión</button></div>
 <button class="b" id="bReset" style="padding:0 14px">Reiniciar</button>
 </div>
 <div id="tiers"></div>
@@ -140,8 +160,8 @@ header p{color:var(--mut);max-width:62ch;margin:.5em 0 0}
 
 <div class="band" style="border-top:1px solid var(--line)"><div class="wrap">
 <div class="notes">
-<div><h3>Tres niveles de festejo</h3><ul><li><b>Aviso:</b> días 1, 30 y 60. Una tarjeta arriba que se va sola en 4 segundos.</li><li><b>Pantalla completa:</b> semana 1, fases y premios del grupo, con el personaje del mapa.</li><li><b>Final:</b> día 90, Finisher y el podio, con el personaje campeón.</li></ul></div>
-<div><h3>Revisión antes del festejo</h3><p>Según el EPS, las insignias de período y los premios pasan primero por <b>revisión pendiente</b> y se ganan cuando se aprueban. El prototipo muestra los dos pasos: el aviso de revisión y, después, el festejo. Los premios del ranking se confirman con el ranking final, hasta el 24/5.</p></div>
+<div><h3>Tres niveles de festejo</h3><ul><li><b>Controles:</b> días 1, 30 y 60. Pantalla completa más corta, con luz roja.</li><li><b>Fases y premios:</b> semana 1, fases y premios del grupo, con rayos dorados y el personaje del mapa.</li><li><b>Final:</b> día 90, Finisher y el podio, dorado intenso y el personaje campeón.</li><li>En todas el fondo se mueve: rayos que giran, brillo que late, anillos y chispas que suben.</li></ul></div>
+<div><h3>Revisión antes del festejo</h3><p>Según el EPS, las insignias de período y los premios pasan primero por <b>revisión pendiente</b> y se ganan cuando se aprueban. Con «Con revisión» el prototipo muestra los dos pasos: el aviso de revisión y, después, el festejo. Con «Festejo directo» (el modo inicial) se ve la pantalla al primer toque. Los premios del ranking se confirman con el ranking final, hasta el 24/5.</p></div>
 <div><h3>Para decidir</h3><ul><li>Si las insignias de control (días 1, 30, 60 y 90) también pasan por revisión. Acá se ganan directo.</li><li>Si Resiliencia se festeja en privado: nunca muestra motivos médicos.</li><li>Los avances de «Próxima insignia» son de ejemplo.</li></ul></div>
 </div>
 <p class="fine">Insignias: assets del EPS MONOLITO (rama claude/app-logo-90). Personaje: sprites del mapa horizontal. Prototipo sin conexión al servidor.</p>
@@ -153,22 +173,22 @@ header p{color:var(--mut);max-width:62ch;margin:.5em 0 0}
 const B=[
 {id:'day-01',n:'Día 1',t:1,rev:0,why:'Completaste el control del día 1. Tu punto de partida quedó registrado para comparar el día 90.',nx:['Semana 1','3 de 3 entrenamientos',100]},
 {id:'week-01',n:'Semana 1',t:2,rev:1,why:'Cumpliste al menos el 80 % de tus entrenamientos y de tus misiones de disciplina en los días 1 a 7.',nx:['Fase 1','Día 7 de 28',25],a:'achievement'},
-{id:'phase-01',n:'Fase 1',t:2,rev:1,why:'Base completa: al menos el 80 % de entrenamientos y misiones verificados en los días 1 a 28.',nx:['Día 30','Control en 2 días',93],a:'level_up'},
+{id:'phase-01',n:'Fase 1',t:2,rev:1,why:'Completaste la Base: al menos el 80 % de entrenamientos y misiones verificados en los días 1 a 28.',nx:['Día 30','Control en 2 días',93],a:'level_up'},
 {id:'day-30',n:'Día 30',t:1,rev:0,why:'Completaste el control del día 30. Ya podés comparar con el día 1 en Evolución.',nx:['Fase 2','Día 30 de 56',4]},
-{id:'phase-02',n:'Fase 2',t:2,rev:1,why:'Construcción completa: al menos el 80 % de entrenamientos y misiones verificados en los días 29 a 56.',nx:['Día 60','Control en 4 días',87],a:'level_up'},
+{id:'phase-02',n:'Fase 2',t:2,rev:1,why:'Completaste la Construcción: al menos el 80 % de entrenamientos y misiones verificados en los días 29 a 56.',nx:['Día 60','Control en 4 días',87],a:'level_up'},
 {id:'day-60',n:'Día 60',t:1,rev:0,why:'Completaste el control del día 60. Quedan 30 días de intensidad.',nx:['Día 90','Día 60 de 90',67]},
 {id:'day-90',n:'Día 90',t:3,rev:0,why:'Completaste el control del día 90. Ahora se comparan tus pruebas con las del día 1.',nx:['Finisher','En revisión',100],a:'champion'},
 {id:'finisher',n:'Finisher',t:3,rev:1,why:'Llegaste al día 90 con al menos el 80 % de tus sesiones verificadas y los 4 controles. No depende del peso, las fotos ni el ranking.',nx:['Certificado','Disponible en Evolución',100],a:'champion'},
-{id:'champion',n:'Champion',t:3,rev:1,why:'Primer puesto del ranking final: quien mejor cumplió su plan.',a:'champion'},
-{id:'elite',n:'Elite',t:3,rev:1,why:'Segundo o tercer puesto del ranking final.',a:'champion'},
-{id:'top-05',n:'Top 5',t:3,rev:1,why:'Cuarto o quinto puesto del ranking final.',a:'victory'},
-{id:'transformation',n:'Transformation',t:2,rev:1,why:'La mejor evolución funcional respecto de tu meta personal. No es un premio estético.',a:'achievement'},
-{id:'discipline',n:'Discipline',t:2,rev:1,why:'El mayor puntaje de disciplina del grupo. Si hay empate, se comparte.',a:'achievement'},
+{id:'champion',n:'Champion',t:3,rev:1,why:'Terminaste en el primer puesto del ranking final: fuiste quien mejor cumplió su plan.',a:'champion'},
+{id:'elite',n:'Elite',t:3,rev:1,why:'Terminaste en el segundo o tercer puesto del ranking final.',a:'champion'},
+{id:'top-05',n:'Top 5',t:3,rev:1,why:'Terminaste en el cuarto o quinto puesto del ranking final.',a:'victory'},
+{id:'transformation',n:'Transformation',t:2,rev:1,why:'Tuviste la mejor evolución funcional respecto de tu meta personal. No es un premio estético.',a:'achievement'},
+{id:'discipline',n:'Discipline',t:2,rev:1,why:'Tuviste el mayor puntaje de disciplina del grupo. Si hay empate, se comparte.',a:'achievement'},
 {id:'resilience',n:'Resilience',t:2,rev:1,why:'Te adaptaste de forma segura y seguiste. Los motivos son privados y nunca se publican.',a:'achievement'},
 {id:'companion',n:'Compañerismo',t:2,rev:1,why:'Tus compañeros te eligieron en la votación del 18 al 25 de abril.',a:'achievement'}];
-const TIERS=[[1,'Aviso','Tarjeta arriba de la pantalla. No interrumpe.'],[2,'Pantalla completa','Fases, semana 1 y premios del grupo. Con el personaje del mapa.'],[3,'Final','Día 90, Finisher y el podio.']];
+const TIERS=[[1,'Controles','Pantalla completa más corta: luz roja, menos confeti.'],[2,'Fases y premios del grupo','Pantalla completa con rayos dorados y el personaje del mapa.'],[3,'Final','Día 90, Finisher y el podio: dorado intenso y personaje con trofeo.']];
 const $=id=>document.getElementById(id);
-const st={};let g='m',cur=null,tT=0,raf=0,fxRaf=0;
+const st={};let g='m',cur=null,tT=0,raf=0,fxRaf=0,spRaf=0,REV=false;
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LBL={locked:'Bloqueada',pending:'Revisión pendiente',earned:'Ganada'};
 const img=(id,s)=>BI[id+'-'+(s==='earned'?'earned':'locked')];
@@ -178,26 +198,26 @@ function reset(){B.forEach(b=>st[b.id]='locked');render();}
 function render(){
 $('grid').innerHTML=B.map(b=>`<li class="${st[b.id]}" data-id="${b.id}"><img src="${img(b.id,st[b.id])}" alt=""><strong>${b.n}</strong><span>${LBL[st[b.id]]}</span></li>`).join('');
 $('cnt').textContent=B.filter(b=>st[b.id]==='earned').length;
-$('tiers').innerHTML=TIERS.map(([t,h,p])=>`<div class="tier"><h3>${h}</h3><p>${p}</p><div class="picks">${B.filter(b=>b.t===t).map(b=>{const s=st[b.id];const hint=s==='earned'?'Ganada · ver otra vez':s==='pending'?'En revisión · tocá para aprobar':b.rev?'Tocá: pasa a revisión':'Tocá para ganarla';return `<button class="pick ${s==='earned'?'done':s==='pending'?'rev':''}" data-id="${b.id}"><img src="${img(b.id,'earned')}" alt=""><span>${b.n}<small>${hint}</small></span></button>`}).join('')}</div></div>`).join('');
+$('tiers').innerHTML=TIERS.map(([t,h,p])=>`<div class="tier"><h3>${h}</h3><p>${p}</p><div class="picks">${B.filter(b=>b.t===t).map(b=>{const s=st[b.id];const hint=s==='earned'?'Ganada · ver otra vez':s==='pending'?'En revisión · tocá para aprobar':REV&&b.rev?'Tocá: pasa a revisión':'Tocá para ganarla';return `<button class="pick ${s==='earned'?'done':s==='pending'?'rev':''}" data-id="${b.id}"><img src="${img(b.id,'earned')}" alt=""><span>${b.n}<small>${hint}</small></span></button>`}).join('')}</div></div>`).join('');
 }
 function flash(id){const li=$('grid').querySelector(`[data-id="${id}"]`);if(li){li.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});li.classList.remove('flash');void li.offsetWidth;li.classList.add('flash');}}
 function toast(b,rev){clearTimeout(tT);$('tImg').src=img(b.id,rev?'locked':'earned');$('tTit').textContent=rev?b.n+': en revisión':b.n;$('tTxt').textContent=rev?'Cumpliste el criterio. Leandro lo confirma y te avisamos.':'Insignia ganada · '+b.why.split('.')[0]+'.';$('toast').classList.toggle('rev',!!rev);$('toast').classList.add('on');tT=setTimeout(()=>$('toast').classList.remove('on'),4000);}
 function pick(id){
 const b=B.find(x=>x.id===id),s=st[id];
-if(b.rev&&s==='locked'){st[id]='pending';render();flash(id);toast(b,1);return;}
+if(s==='earned'){show(b);return;}
+if(REV&&b.rev&&s==='locked'){st[id]='pending';render();flash(id);toast(b,1);return;}
 st[id]='earned';render();flash(id);
-if(b.t===1){toast(b,0);return;}
 show(b);
 }
 function show(b){
 cur=b;$('toast').classList.remove('on');
-const o=$('ov');o.classList.toggle('final',b.t===3);
-$('oKick').textContent=b.t===3?'Logro final':'Insignia ganada';
+const o=$('ov');o.classList.toggle('final',b.t===3);o.classList.toggle('t1',b.t===1);
+$('oKick').textContent=b.t===3?'Logro final':b.t===1?'Control completo':'Insignia ganada';
 $('oTit').textContent=b.n;$('oImg').src=img(b.id,'earned');$('oWhy').textContent='Lo lograste porque '+b.why.charAt(0).toLowerCase()+b.why.slice(1);
 const nx=b.nx;$('oNext').innerHTML=nx?`<b>Próxima: ${nx[0]}</b> · <span style="color:var(--mut)">${nx[1]}</span><div class="bar"><i style="width:${nx[2]}%"></i></div>`:`<b>Ranking final confirmado</b> · <span style="color:var(--mut)">Tu certificado se actualiza en Evolución</span>`;
 $('oNext').hidden=false;
 o.classList.remove('on');void o.offsetWidth;o.classList.add('on');
-hero(b.a||'achievement');confetti(b.t===3?160:90);$('bGo').focus({preventScroll:true});
+hero(b.a||'achievement');confetti(b.t===3?160:b.t===1?50:90);sparks(b.t);$('bGo').focus({preventScroll:true});
 }
 function hero(a){
 cancelAnimationFrame(raf);const c=$('hero'),x=c.getContext('2d'),k=g+a,im=sheets[k],n=SP.n[k],W=SP.W,H=SP.H;let f=0,last=0,loops=0;
@@ -210,15 +230,23 @@ let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;const col=['#E6454D','#D
 const P=Array.from({length:N},()=>({x:c.width/2+(rnd()-.5)*60,y:c.height*.3,vx:(rnd()-.5)*22,vy:-rnd()*24-6,a:rnd()*6,va:(rnd()-.5)*.4,w:8+rnd()*10,h:5+rnd()*6,c:col[(rnd()*4)|0]}));
 const t0=performance.now();const tick=t=>{x.clearRect(0,0,c.width,c.height);for(const p of P){p.vy+=.7;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore();}if(t-t0<3200)fxRaf=requestAnimationFrame(tick);else x.clearRect(0,0,c.width,c.height);};fxRaf=requestAnimationFrame(tick);
 }
-function close(){$('ov').classList.remove('on');$('story').hidden=true;cancelAnimationFrame(raf);if(cur)flash(cur.id);}
+function sparks(t){
+cancelAnimationFrame(spRaf);const c=$('spk'),x=c.getContext('2d'),r=c.getBoundingClientRect();c.width=r.width*2;c.height=r.height*2;if(RM)return;
+let s=11;const rnd=()=>(s=s*16807%2147483647)/2147483647;const col=t===1?['#ff8a90','#ffffff']:['#f3d79a','#D9B46A','#ffffff'];
+const mk=y=>({x:rnd()*c.width,y:y??c.height+rnd()*40,v:.6+rnd()*1.8,r:1.5+rnd()*3.5,ph:rnd()*6.3,c:col[(rnd()*col.length)|0]});
+const P=Array.from({length:t===3?70:45},()=>mk(rnd()*c.height));
+const tick=()=>{x.clearRect(0,0,c.width,c.height);for(const p of P){p.y-=p.v;p.ph+=.05;if(p.y<-10)Object.assign(p,mk());x.globalAlpha=.35+.45*Math.abs(Math.sin(p.ph));x.fillStyle=p.c;x.beginPath();x.arc(p.x+Math.sin(p.ph)*6,p.y,p.r,0,6.3);x.fill();}x.globalAlpha=1;if($('ov').classList.contains('on'))spRaf=requestAnimationFrame(tick);};spRaf=requestAnimationFrame(tick);
+}
+function close(){$('ov').classList.remove('on');$('story').hidden=true;cancelAnimationFrame(raf);cancelAnimationFrame(spRaf);if(cur)flash(cur.id);}
 $('bGo').onclick=close;
 $('bShare').onclick=()=>{const b=cur;$('sImg').src=img(b.id,'earned');$('sTit').textContent=b.n;$('sTxt').textContent=b.t===3?'Terminé el Reto ELESFIT 90':'Voy por más en el Reto ELESFIT 90';$('story').hidden=false;$('bBack').focus({preventScroll:true});};
 $('bBack').onclick=()=>{$('story').hidden=true;$('bShare').focus({preventScroll:true});};
 $('bSave').onclick=()=>{$('bSave').textContent='Prototipo: no descarga';setTimeout(()=>$('bSave').textContent='Guardar imagen',1800);};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ov').classList.contains('on'))close();});
 $('tiers').onclick=e=>{const p=e.target.closest('.pick');if(p)pick(p.dataset.id);};
-$('grid').onclick=e=>{const li=e.target.closest('li');if(li&&st[li.dataset.id]==='earned'){const b=B.find(x=>x.id===li.dataset.id);b.t===1?toast(b,0):show(b);}};
+$('grid').onclick=e=>{const li=e.target.closest('li');if(li&&st[li.dataset.id]==='earned')show(B.find(x=>x.id===li.dataset.id));};
 const setG=v=>{g=v;$('gM').setAttribute('aria-pressed',v==='m');$('gF').setAttribute('aria-pressed',v==='f');if($('ov').classList.contains('on')&&cur)hero(cur.a||'achievement');};
+const setR=v=>{REV=v;$('rOff').setAttribute('aria-pressed',!v);$('rOn').setAttribute('aria-pressed',v);render();};$('rOff').onclick=()=>setR(false);$('rOn').onclick=()=>setR(true);
 $('gM').onclick=()=>setG('m');$('gF').onclick=()=>setG('f');
 $('bReset').onclick=()=>{close();reset();};
 reset();
