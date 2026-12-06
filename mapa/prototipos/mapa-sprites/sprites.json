@@ -1,0 +1,210 @@
+{
+ "personajes": {
+  "hombre": {
+   "achievement": {
+    "n": 12,
+    "escala": 1.0
+   },
+   "champion": {
+    "n": 16,
+    "escala": 1.0
+   },
+   "checkin": {
+    "n": 8,
+    "escala": 1.0
+   },
+   "climb": {
+    "n": 16,
+    "escala": 1.0
+   },
+   "comida": {
+    "n": 8,
+    "escala": 1.0
+   },
+   "escalar": {
+    "n": 8,
+    "escala": 1.0
+   },
+   "idle": {
+    "n": 8,
+    "escala": 1.0
+   },
+   "jump": {
+    "n": 16,
+    "escala": 1.0
+   },
+   "levantarse": {
+    "n": 8,
+    "escala": 1.0
+   },
+   "level_up": {
+    "n": 16,
+    "escala": 1.134
+   },
+   "ready": {
+    "n": 8,
+    "escala": 1.0
+   },
+   "rest": {
+    "n": 6,
+    "escala": 1.0
+   },
+   "run": {
+    "n": 16,
+    "escala": 1.0
+   },
+   "saludo": {
+    "n": 8,
+    "escala": 1.284
+   },
+   "senalar": {
+    "n": 8,
+    "escala": 1.199
+   },
+   "sleep": {
+    "n": 8,
+    "escala": 1.0
+   },
+   "victory": {
+    "n": 12,
+    "escala": 1.095
+   },
+   "walk": {
+    "n": 16,
+    "escala": 1.0
+   },
+   "warm_up": {
+    "n": 12,
+    "escala": 1.0
+   },
+   "workout": {
+    "n": 16,
+    "escala": 1.0
+   }
+  },
+  "mujer": {
+   "achievement": {
+    "n": 12,
+    "escala": 1.0
+   },
+   "champion": {
+    "n": 16,
+    "escala": 1.0
+   },
+   "checkin": {
+    "n": 8,
+    "escala": 1.069
+   },
+   "climb": {
+    "n": 16,
+    "escala": 1.0
+   },
+   "comida": {
+    "n": 8,
+    "escala": 1.0
+   },
+   "escalar": {
+    "n": 8,
+    "escala": 1.0
+   },
+   "idle": {
+    "n": 8,
+    "escala": 1.0
+   },
+   "jump": {
+    "n": 16,
+    "escala": 1.0
+   },
+   "levantarse": {
+    "n": 8,
+    "escala": 1.0
+   },
+   "level_up": {
+    "n": 16,
+    "escala": 1.0
+   },
+   "ready": {
+    "n": 8,
+    "escala": 1.0
+   },
+   "rest": {
+    "n": 6,
+    "escala": 1.0
+   },
+   "run": {
+    "n": 16,
+    "escala": 1.0
+   },
+   "saludo": {
+    "n": 8,
+    "escala": 1.223
+   },
+   "senalar": {
+    "n": 8,
+    "escala": 1.125
+   },
+   "sleep": {
+    "n": 8,
+    "escala": 1.0
+   },
+   "victory": {
+    "n": 12,
+    "escala": 1.323
+   },
+   "walk": {
+    "n": 16,
+    "escala": 1.0
+   },
+   "warm_up": {
+    "n": 12,
+    "escala": 1.0
+   },
+   "workout": {
+    "n": 16,
+    "escala": 1.0
+   }
+  }
+ },
+ "cell": {
+  "personaje": 256
+ },
+ "jefes": {
+  "fase1": {
+   "quieto": 8,
+   "golpe": 8,
+   "derrotado": 8
+  },
+  "fase2": {
+   "quieto": 8,
+   "golpe": 8,
+   "derrotado": 8
+  },
+  "fase3": {
+   "quieto": 8,
+   "golpe": 8,
+   "derrotado": 8
+  },
+  "final": {
+   "quieto": 8,
+   "golpe": 8,
+   "derrotado": 8
+  }
+ },
+ "portal": {
+  "bloqueado": 1,
+  "activo": 8,
+  "abrir": 8,
+  "abierto": 1
+ },
+ "efectos": {
+  "confeti": 8,
+  "golpe": 8,
+  "polvo": 8,
+  "subir-nivel": 8
+ },
+ "objetos": {
+  "bandera-fase": 6,
+  "cofre": 6,
+  "dia-hoy": 4
+ }
+}

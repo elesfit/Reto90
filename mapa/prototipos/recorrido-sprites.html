@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Recorrido ELESFIT90</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050506;--line:#24272c;--ink:#f4f4f4;--soft:#9aa0a8;--r:#E6454D;--r2:#ff6a70;--hud:Oswald,"Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:15px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:960px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));padding-block:16px 40px}
+.top{display:flex;align-items:center;gap:10px}
+.top .mk{width:38px;height:29px;--m90-num:var(--r);--m90-ef:#fff;flex:none}
+.top b{font:700 22px/1 var(--hud);text-transform:uppercase;display:inline-block;transform:skewX(-9deg)}
+.top small{display:block;color:var(--soft);font-size:13px}
+.top .av{margin-left:auto;display:flex;align-items:center;gap:8px}
+.top .av img{width:40px;height:40px;border-radius:50%;background:#1a0d0f;border:1px solid #3a1a1d;object-fit:cover}
+.btn{font:600 14px/1 var(--hud);text-transform:uppercase;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:40px;cursor:pointer}
+.btn:hover{border-color:var(--r)}
+.btn:focus-visible,.chip:focus-visible,.hit:focus-visible{outline:2px solid var(--r2);outline-offset:2px}
+.win{position:relative;margin-top:14px;border:1px solid #303030;background:linear-gradient(#191919,#080808);border-radius:16px;padding:16px}
+.wt{font:600 13px/1 var(--hud);text-transform:uppercase;letter-spacing:.04em;color:var(--r);margin:0 0 10px}
+.stat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:center}
+.lvl{text-align:center}
+.lvl b{display:block;font:700 clamp(48px,12vw,64px)/.9 var(--hud);transform:skewX(-9deg)}
+.lvl span{font:600 13px var(--hud);color:var(--soft);text-transform:uppercase}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+.kv div{font-size:13px;color:var(--soft)}
+.kv b{display:block;font:600 16px/1.2 var(--hud);color:var(--ink)}
+.bar{grid-column:1/-1;margin-top:8px;height:6px;border-radius:99px;background:#494949;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--r);border-radius:99px;transition:width .4s}
+.barl{grid-column:1/-1;display:flex;justify-content:space-between;font:500 13px var(--hud);color:var(--soft)}
+.strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:16px 0 10px;padding:2px}
+.chip{flex:none;font:600 14px/1 var(--hud);color:var(--soft);background:#121212;border:1px solid #303030;border-radius:10px;min-width:46px;height:40px;cursor:pointer}
+.chip.ok{color:#fff;background:#3a1215;border-color:#5c1d22}
+.chip.miss{color:#c98a8d}
+.chip.now{color:#fff;background:var(--r);border-color:var(--r)}
+
+/* mapa */
+.mapbox{position:relative;margin-top:4px;border:1px solid #303030;border-radius:16px;overflow:hidden;background:#080808}
+.map{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;-webkit-overflow-scrolling:touch}
+.map::-webkit-scrollbar{display:none}
+.world{position:relative;height:var(--H);--sx:0}
+.zone{position:absolute;top:0;bottom:0;overflow:hidden}
+.zone.fade{-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fd));mask-image:linear-gradient(90deg,transparent,#000 var(--fd))}
+.ly{position:absolute;left:0;right:0;top:0;bottom:var(--G);background-repeat:repeat-x;background-size:auto 100%;background-position:calc(var(--sx) * var(--p) * 1px - var(--x0) * 1px) 100%}
+.ly.far{bottom:calc(var(--G) - 2px)}
+.zone .tint{position:absolute;inset:0 0 var(--G);background:linear-gradient(180deg,rgba(5,5,6,.15),rgba(5,5,6,0) 40%,rgba(5,5,6,.55))}
+.ground{position:absolute;left:0;right:0;bottom:0;height:var(--G);background:linear-gradient(#1b1012,#0b0809 40%,#060506);border-top:1px solid #3a1a1d}
+.ground::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(255,255,255,.025) 46px 48px)}
+svg.over{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.spr{position:absolute;background-repeat:no-repeat;pointer-events:none}
+.anc{position:absolute;width:0;height:0}
+.hit{position:absolute;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nd{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:0;padding:0;background:center/290% no-repeat;cursor:pointer}
+.nd.miss{opacity:.6;filter:grayscale(.4)}
+.nd.miss::after{content:"";position:absolute;inset:9px;background:linear-gradient(45deg,transparent 44%,#c84a50 44% 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,#c84a50 44% 56%,transparent 56%)}
+.nd.fut{opacity:.55}
+.nd span{position:absolute;top:29px;font-size:11px;left:50%;translate:-50% 0;font:500 12px var(--hud);color:#6b727b;pointer-events:none}
+.nd.now span{color:#fff}
+.lab{position:absolute;font:700 13px/1.1 var(--hud);text-transform:uppercase;white-space:nowrap;translate:-50% 0;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none;text-align:center}
+.lab small{display:block;font:500 12px var(--hud);color:#c9ced4;text-transform:none}
+.lab.now{color:#fff;animation:blink 1.1s steps(2,jump-none) infinite}
+.lab.ok{color:var(--r2)}.lab.off{color:#8a9099}
+.gate{position:absolute;top:12px;font:700 17px/1.1 var(--hud);color:#fff;text-shadow:0 1px 4px #000,0 0 10px #000;pointer-events:none}
+.gate small{display:block;font:500 13px var(--hud);color:#d6dade}
+.wk{position:absolute;bottom:3px;font:600 11px var(--hud);color:#5d646d;translate:-50% 0;pointer-events:none}
+.wk.now{color:#fff}
+.nav{position:absolute;top:50%;translate:0 -50%;width:40px;height:40px;border-radius:50%;background:rgba(18,18,18,.85);border:1px solid #303030;color:var(--ink);font:700 20px var(--hud);cursor:pointer;z-index:5}
+.nav.p{left:4px}.nav.n{right:4px}
+.ld{position:absolute;inset:0;display:grid;place-items:center;font:600 14px var(--hud);color:var(--soft);text-transform:uppercase;letter-spacing:.05em;background:#080808;z-index:6}
+.ld[hidden]{display:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--soft);margin-top:10px;align-items:center}
+.legend img{width:20px;height:20px;vertical-align:-5px;margin-right:4px}
+.det h3{font:700 22px/1.1 var(--hud);text-transform:uppercase;transform:skewX(-9deg);transform-origin:left;margin:0 0 6px}
+.det p{margin:0 0 10px;color:var(--soft);font-size:15px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.row b{font:600 15px var(--hud);white-space:nowrap}
+.row b.ok{color:var(--r2)}.row b.no{color:var(--soft)}
+.sim{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:18px;font-size:14px;color:var(--soft)}
+.sim input{flex:1 1 180px;accent-color:var(--r)}
+.note{font-size:13px;color:var(--soft);margin-top:8px}
+.pick{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(0,0,0,.82);padding:16px}
+.pick[hidden]{display:none}
+.pick .win{max-width:420px}
+.pick p{color:var(--soft);font-size:15px;text-align:center;margin:0 0 12px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{background:#121212;border:1px solid #303030;border-radius:14px;text-transform:uppercase;padding:10px;color:var(--ink);font:600 15px var(--hud);cursor:pointer}
+.opt:hover,.opt:focus-visible{border-color:var(--r);outline:none}
+.opt img{display:block;width:100%;aspect-ratio:1;object-fit:contain;margin-bottom:6px}
+@keyframes blink{50%{opacity:.4}}
+@media (prefers-reduced-motion:reduce){.lab.now{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="m90" viewBox="200 300 856 653"><path fill="var(--m90-num,#E6454D)" fill-rule="evenodd" d="M293 945C256 939 224 912 212 876C207 862 207 854 207 824L207 797L254 796C280 796 307 796 313 796L325 796L325 808C325 815 325 823 326 826C327 833 331 839 337 842L341 844L409 844C454 845 480 844 483 844C491 842 496 838 499 832L502 827L501 766L501 704L415 704C368 704 324 705 317 705C295 706 277 703 260 695C230 680 211 653 207 620C206 616 206 568 205 507C205 410 205 399 207 392C216 348 246 318 290 308C296 306 311 306 401 306C458 306 511 306 518 306C537 308 551 312 567 321C589 334 605 355 613 379C618 396 618 383 618 630C618 841 618 860 616 867C608 902 586 929 553 941C537 947 541 947 414 946C350 946 296 946 293 945ZM720 945C707 944 687 936 678 929C653 911 640 887 636 854C635 848 635 778 635 624C635 383 634 396 640 378C654 337 688 310 731 307C741 306 921 306 947 307C972 308 996 319 1016 338C1032 353 1042 371 1047 394C1049 403 1049 404 1049 586L1050 769L1010 769C988 769 962 769 952 769C941 769 932 769 931 769L929 769L928 602L928 436L926 432C923 427 917 421 912 419C909 418 897 418 841 418C765 418 768 417 760 425C752 433 753 417 753 615C753 788 753 790 755 797C756 800 758 805 760 808C764 813 779 835 793 854C813 883 853 944 853 945C853 947 729 947 720 945ZM488 592C493 589 498 584 500 578C502 574 502 567 501 505C501 438 501 437 499 432C496 426 493 423 487 420L482 418L412 418L343 418L338 420C335 422 331 424 330 426C323 434 323 432 324 508C324 572 324 576 326 580C330 587 336 592 343 594C345 594 377 594 415 594C480 594 484 594 488 592Z"/><path fill="var(--m90-ef,#fff)" d="M775 787L880 787L897 818L793 818ZM897 787L1046 787L1027 820L916 820ZM897 787L934 787L990 886L974 913L969 913ZM832 835L1018 835L1001 866L849 866ZM829 883L935 883L952 913L846 913Z"/></symbol></svg>
+<div class="wrap">
+  <header class="top">
+    <svg class="mk" viewBox="0 0 856 653" aria-hidden="true"><use href="#m90"/></svg>
+    <div><b>ELESFIT90</b><small>Mi recorrido</small></div>
+    <div class="av"><img id="avatar" alt="" hidden><button class="btn" id="chg" type="button">Personaje</button></div>
+  </header>
+
+  <section class="win" aria-label="Estado del reto">
+    <div class="wt">ESTADO</div>
+    <div class="stat">
+      <div class="lvl"><b id="s-week">06</b><span>SEMANA</span></div>
+      <div class="kv">
+        <div>Fase<b id="s-phase">2</b></div>
+        <div>Hoy<b id="s-day">Día 38</b></div>
+        <div>Meta de pasos<b id="s-steps">8.000</b></div>
+        <div>Semanas superadas<b id="s-boss">4/13</b></div>
+      </div>
+      <div class="barl"><span>Días cumplidos</span><span id="s-pct">0/91</span></div>
+      <div class="bar"><i id="s-bar" style="width:0"></i></div>
+    </div>
+  </section>
+
+  <nav class="strip" id="strip" aria-label="Semanas"></nav>
+
+  <div class="mapbox">
+    <button class="nav p" id="prev" type="button" aria-label="Semana anterior">‹</button>
+    <div class="map" id="map" tabindex="0" aria-label="Mapa del reto, deslizá hacia los costados"><div class="world" id="world"></div></div>
+    <button class="nav n" id="next" type="button" aria-label="Semana siguiente">›</button>
+    <div class="ld" id="ld">Cargando el mapa… <span id="ldp">0%</span></div>
+  </div>
+  <div class="legend"><span><img src="mapa-sprites/obj-dia-cumplido.webp" alt="">Día cumplido</span><span><img src="mapa-sprites/obj-dia-pendiente.webp" alt="" style="opacity:.6">No cumplido o por venir</span><span>Portal: cierre de semana</span><span>Jefe: cierre de fase</span></div>
+
+  <section class="win det" id="det" aria-live="polite"></section>
+
+  <div class="sim"><label for="simday">Simular día del reto</label><input id="simday" type="range" min="0" max="90" value="37"><b id="simlbl" style="font-family:var(--hud);color:var(--ink)">Día 38</b></div>
+  <p class="note">Prototipo con datos de ejemplo. Tocá al personaje para que entrene, el portal o el jefe de la semana para ver la misión, y uno ya superado para festejar.</p>
+</div>
+
+<div class="pick" id="pick" hidden>
+  <div class="win" role="dialog" aria-modal="true" aria-labelledby="pk-t">
+    <div class="wt" id="pk-t">ELEGÍ TU PERSONAJE</div>
+    <p>Es el que va a avanzar por tu mapa. Lo podés cambiar cuando quieras.</p>
+    <div class="opts">
+      <button class="opt" data-g="m" type="button"><img src="mapa-sprites/retrato-hombre.webp" alt="">Hombre</button>
+      <button class="opt" data-g="f" type="button"><img src="mapa-sprites/retrato-mujer.webp" alt="">Mujer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const D="mapa-sprites/";
+const map=$("#map"),world=$("#world");
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const PASOS=[7000,8000,9000,9000],SES=[2,2,3,3];
+const DL=["L","M","M","J","V","S","D"],DN=["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
+const phaseOf=w=>w<=4?1:w<=8?2:w<=12?3:4;
+const PH=["fase1","fase2","fase3","final"];
+const nf=n=>n.toLocaleString("es-AR");
+let gender=null;try{gender=localStorage.getItem("e90-hero")}catch(e){}
+let today=37,doneToday=-1,META=null;
+
+/* datos de ejemplo, deterministas */
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const DATA=Array.from({length:91},(_,a)=>{const w=Math.floor(a/7)+1,meta=PASOS[phaseOf(w)-1],ok=rnd()<.84;return{steps:ok?meta+Math.round(rnd()*3200):Math.round(meta*(.45+rnd()*.45)),habit:ok||rnd()<.4}});
+const SESS=Array.from({length:13},(_,i)=>i===2?1:SES[phaseOf(i+1)-1]);
+const CI=Array.from({length:13},(_,i)=>i!==2);
+const dayOk=a=>{if(a===doneToday)return true;const w=Math.floor(a/7)+1;return DATA[a].steps>=PASOS[phaseOf(w)-1]&&DATA[a].habit};
+const weekInfo=w=>{const a0=(w-1)*7,cur=today>=a0&&today<=a0+6;let days=0;for(let a=a0;a<=a0+6;a++)if((a<today||a===doneToday)&&dayOk(a))days++;
+  const need=SES[phaseOf(w)-1],done=today<a0?0:cur?Math.min(SESS[w-1],Math.floor((today-a0)/3)+1):SESS[w-1],ci=today>a0+6&&CI[w-1];
+  const st=w===13&&doneToday===90?"ok":today<a0?"fut":cur?"now":done>=need&&days>=5&&ci?"ok":"miss";return{w,days,need,done,ci,st,cur}};
+const isBoss=w=>[4,8,12,13].includes(w);
+
+/* motor de sprites: tiras horizontales, un reloj para todos */
+const ALL=new Set();
+function sprite(parent,o){ // o:{src,n,cell,size,ax,ay,fps,loop}
+  const a=document.createElement("div");a.className="anc";const el=document.createElement("div");el.className="spr";a.appendChild(el);parent.appendChild(a);
+  const s={a,el,f:0,t:0,set(src,n,opt={}){this.src=src;this.n=n;this.f=opt.from??0;this.fps=opt.fps||10;this.loop=opt.loop!==false;this.hold=opt.hold||0;this.end=opt.end||null;this.t=performance.now();this.done=false;
+      el.style.backgroundImage=`url(${D+src}.webp)`;el.style.backgroundSize=`${this.size*n}px ${this.size}px`;this.draw()},
+    draw(){el.style.backgroundPosition=`${-this.f*this.size}px 0`},
+    size:o.size};
+  el.style.width=el.style.height=o.size+"px";el.style.left=-o.size*o.ax+"px";el.style.top=-o.size*o.ay+"px";
+  s.set(o.src,o.n,o);ALL.add(s);return s}
+function loop(t){for(const s of ALL){if(s.done||s.n<2&&!s.end)continue;const fr=1000/s.fps;if(t-s.t<fr)continue;s.t=t;
+    if(s.f<s.n-1){s.f++;s.draw()}else if(s.loop){s.f=0;s.draw()}else{s.done=true;const e=s.end;if(e){s.end=null;setTimeout(e,s.hold)}}}
+  requestAnimationFrame(loop)}
+
+/* geometría: semanas con más aire al empezar una fase */
+let WW=440,G=74,H=400,TW=0;const X0=[],pts=[];const PAD=40,EX=230;
+function geo(){const vw=map.clientWidth||400;WW=Math.max(380,Math.min(560,vw-24));H=vw<560?380:420;G=vw<560?70:80;
+  X0.length=0;let x=PAD;for(let w=0;w<13;w++){if([4,8,12].includes(w))x+=EX;X0.push(x);x+=WW}TW=x+(vw<560?260:320);
+  pts.length=0;const base=H-G+18;
+  for(let w=0;w<13;w++)for(let d=0;d<7;d++){const ph=phaseOf(w+1),k=w*7+d;let y=base+Math.sin(k*.9)*6;
+    if(ph===3)y-=((w-8)*7+d)/27*22;if(ph===4)y=base-22+Math.sin(k*.6)*3;
+    const xs=d<6?X0[w]+40+d*(WW-220)/5:X0[w]+WW-80;pts.push([xs,y])}}
+const curve=p=>{let s=`M${p[0][0]},${p[0][1]}`;for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;s+=`C${b[0]+(c[0]-a[0])/6},${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6},${c[1]-(e[1]-b[1])/6} ${c[0]},${c[1]}`}return s};
+
+/* personaje */
+let hero=null,heroAnc=null,fx=null,heroFlip=1;
+const HS=()=>H<400?150:170;
+const C=a=>gender==="f"?"mujer-"+a:"hombre-"+a;
+const nOf=a=>META.personajes[gender==="f"?"mujer":"hombre"][a].n;
+const FPS={idle:7,ready:9,walk:12,run:16,climb:12,sleep:5,rest:4,workout:10,warm_up:8,saludo:9,senalar:8,comida:7,checkin:8,jump:13,achievement:9,champion:9,level_up:11,victory:10,levantarse:9,escalar:9};
+const sleepy=()=>today>=2&&!dayOk(today-1)&&!dayOk(today-2)&&doneToday!==today;
+const idleName=()=>sleepy()?"sleep":today%7>=5&&weekInfo(Math.floor(today/7)+1).st==="now"?"ready":"idle";
+function act(a,o={}){if(!hero)return;const lp=o.loop??["idle","ready","walk","run","climb","sleep"].includes(a);hero.set(C(a),nOf(a),{fps:FPS[a]||10,loop:lp,hold:o.hold??({achievement:900,champion:1400,victory:600,level_up:300})[a]??250,end:lp?null:(o.next||rest)})}
+function rest(){const n=idleName();act(n)}
+function effect(name,x,y,size=200){const n=META.efectos[name];const s=sprite(fx,{src:"efecto-"+name,n,size,ax:.5,ay:.62,fps:14,loop:false,end:()=>{ALL.delete(s);s.a.remove()}});s.a.style.left=x+"px";s.a.style.top=y+"px";return s}
+const heroXY=()=>{const m=/translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(heroAnc.style.transform)||[0,0,0];return[+m[1],+m[2]]};
+
+/* jefes y portales */
+const marks={};
+function weekMark(w){const info=weekInfo(w),[x0,y]=pts[(w-1)*7+6],boss=isBoss(w),fin=w===13;
+  const x=x0+(boss?(fin?(H<400?250:280):(H<400?190:215))*.42:(H<400?120:136)*.3);
+  const lay=document.createElement("div");lay.className="anc";lay.style.left=x+"px";lay.style.top=y+"px";world.appendChild(lay);
+  let s,label,size;
+  if(boss){const id=PH[phaseOf(w)-1];size=fin?(H<400?250:280):(H<400?190:215);
+    const st=info.st==="ok"?"derrotado":"quieto";
+    s=sprite(lay,{src:`jefe-${id}-${st}`,n:META.jefes[id][st],size,ax:.5,ay:.88,fps:7,loop:st==="quieto",from:st==="derrotado"?4:0});
+    if(info.st==="ok"){s.done=true;const c=sprite(lay,{src:"obj-cofre",n:6,size:76,ax:.5,ay:.82,loop:false,from:5});c.done=true;c.a.style.left=size*.42+"px"}
+    if(info.st==="miss")s.el.style.filter="grayscale(.6) brightness(.7)";if(info.st==="fut")s.el.style.filter="brightness(.45) saturate(.5)";
+    label=fin?"Jefe final":`Jefe de fase ${phaseOf(w)}`}
+  else{size=H<400?120:136;const st=info.st==="ok"?"abierto":info.st==="now"?"activo":"bloqueado";
+    s=sprite(lay,{src:"portal-"+st,n:META.portal[st],size,ax:.5,ay:.86,fps:8,loop:true});
+    if(info.st!=="ok"&&info.st!=="now")s.el.style.filter=info.st==="miss"?"grayscale(.7) brightness(.75)":"brightness(.6)";
+    label=`Portal · semana ${w}`}
+  const st={ok:"Superado",now:"En curso",miss:"No superado",fut:"Bloqueado"}[info.st];
+  const lb=document.createElement("div");lb.className="lab "+(info.st==="now"?"now":info.st==="ok"?"ok":"off");lb.style.left=x+"px";lb.style.top=y-size*(boss?.86:.8)-26+"px";lb.innerHTML=`${label}<small>${info.st==="now"?"Tocá para ver la misión":st}</small>`;world.appendChild(lb);
+  const hb=document.createElement("button");hb.className="hit";hb.type="button";hb.dataset.boss=w;hb.setAttribute("aria-label",`${label}, ${st}`);
+  Object.assign(hb.style,{left:x-size*.35+"px",top:y-size*.8+"px",width:size*.7+"px",height:size*.8+"px"});world.appendChild(hb);
+  marks[w]={s,info,boss,size,x,y,lay}}
+
+/* escenario */
+function scene(){
+  world.style.setProperty("--H",H+"px");world.style.setProperty("--G",G+"px");world.style.width=TW+"px";world.innerHTML="";ALL.clear();
+  const zones=[[0,X0[4]],[X0[4]-EX,X0[8]],[X0[8]-EX,X0[12]],[X0[12]-EX,TW]];
+  zones.forEach(([L,R],i)=>{const z=document.createElement("div");z.className="zone"+(i?" fade":"");
+    Object.assign(z.style,{left:L+"px",width:R-L+"px"});z.style.setProperty("--fd",EX+"px");
+    [["lejana",.75,"far"],["media",.45,""],["cercana",.15,""]].forEach(([c,p,k])=>{const l=document.createElement("div");l.className="ly "+k;l.style.backgroundImage=`url(${D}fondo-${PH[i]}-${c}.webp)`;l.style.setProperty("--p",RM?0:p);l.style.setProperty("--x0",L*(RM?0:p));z.appendChild(l)});
+    const t=document.createElement("div");t.className="tint";z.appendChild(t);world.appendChild(z)});
+  const gr=document.createElement("div");gr.className="ground";world.appendChild(gr);
+  const gates=[[0,"FASE 1",`Meta ${nf(PASOS[0])} pasos · 2 sesiones`],[4,"FASE 2",`Meta ${nf(PASOS[1])} pasos · 2 sesiones`],[8,"FASE 3",`Meta ${nf(PASOS[2])} pasos · 3 sesiones`],[12,"SEMANA 13","Cierre del reto"]];
+  gates.forEach(([w,t,sub],i)=>{const gx=w?X0[w]-EX+20:16;const g=document.createElement("div");g.className="gate";g.style.left=gx+"px";g.innerHTML=`${t}<small>${sub}</small>`;world.appendChild(g);
+    const gy=pts[w*7][1];
+    if(i){const tr=document.createElement("div");tr.className="anc";tr.style.left=X0[w]-70+"px";tr.style.top=gy+4+"px";world.appendChild(tr);
+      const im=document.createElement("img");im.src=`${D}trans-${["1a2","2a3","3afinal"][i-1]}.webp`;im.alt="";Object.assign(im.style,{position:"absolute",width:"150px",left:"-75px",top:"-132px",pointerEvents:"none"});tr.appendChild(im)}
+    const fl=document.createElement("div");fl.className="anc";fl.style.left=(w?X0[w]+20:X0[0]+4)+"px";fl.style.top=gy+"px";world.appendChild(fl);
+    sprite(fl,{src:"obj-bandera-fase",n:6,size:70,ax:.5,ay:.86,fps:8})});
+  for(let w=0;w<13;w++){const k=document.createElement("div");k.className="wk"+(w===Math.floor(today/7)?" now":"");k.style.left=X0[w]+WW/2-40+"px";k.textContent=`SEMANA ${w+1}`;world.appendChild(k)}
+  const done=pts.slice(0,today+1);
+  world.insertAdjacentHTML("beforeend",`<svg class="over" width="${TW}" height="${H}" viewBox="0 0 ${TW} ${H}" aria-hidden="true">
+    <path d="${curve(pts)}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="9" stroke-linecap="round"/>
+    <path d="${curve(pts)}" fill="none" stroke="#3a4048" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
+    <path id="trail-g" d="${curve(done)}" fill="none" stroke="#E6454D" stroke-opacity=".25" stroke-width="12" stroke-linecap="round"/>
+    <path id="trail" d="${curve(done)}" fill="none" stroke="#ff5b62" stroke-width="4" stroke-linecap="round"/></svg>`);
+  for(let a=0;a<91;a++){if(a%7===6)continue;const [x,y]=pts[a],t=a===today,past=a<today||a===doneToday,ok=past&&dayOk(a);
+    const b=document.createElement("button");b.type="button";b.className="nd "+(t?"now":ok?"ok":past?"miss":"fut");b.dataset.day=a;
+    b.setAttribute("aria-label",`Día ${a+1}${t?", hoy":ok?", cumplido":past?", no cumplido":""}`);b.style.left=x+"px";b.style.top=y+"px";
+    b.style.backgroundImage=`url(${D}obj-${ok?"dia-cumplido":"dia-pendiente"}.webp)`;b.innerHTML=`<span>${DL[a%7]}</span>`;world.appendChild(b);
+    if(t&&!ok){b.style.backgroundImage="none";const h=document.createElement("div");h.className="anc";h.style.left=h.style.top="17px";b.appendChild(h);sprite(h,{src:"obj-dia-hoy",n:4,size:52,ax:.5,ay:.5,fps:6})}}
+  for(let w=1;w<=13;w++)weekMark(w);
+  if(today===90&&doneToday===90){const tr=document.createElement("div");tr.className="anc";tr.style.left=pts[90][0]-80+"px";tr.style.top=pts[90][1]+"px";world.appendChild(tr);sprite(tr,{src:"obj-trofeo",n:1,size:90,ax:.5,ay:.9})}
+  heroAnc=document.createElement("div");heroAnc.className="anc";heroAnc.style.zIndex=3;world.appendChild(heroAnc);
+  const hi=document.createElement("div");hi.className="anc";heroAnc.appendChild(hi);
+  hero=gender?sprite(hi,{src:C("idle"),n:nOf("idle"),size:HS(),ax:.5,ay:930/1024,fps:7}):null;heroFlip=1;
+  const hh=document.createElement("button");hh.className="hit";hh.type="button";hh.dataset.hero=1;hh.setAttribute("aria-label","Tu personaje");Object.assign(hh.style,{left:"-34px",top:-HS()*.82+"px",width:"68px",height:HS()*.8+"px"});heroAnc.appendChild(hh);
+  fx=document.createElement("div");fx.className="anc";fx.style.zIndex=4;world.appendChild(fx);
+  placeHero(pts[today][0],pts[today][1]-2,1)}
+function placeHero(x,y,dir){heroAnc.style.transform=`translate(${x}px, ${y}px)`;if(dir!==heroFlip&&hero){heroFlip=dir;hero.a.style.transform=`scaleX(${dir})`}}
+map.addEventListener("scroll",()=>world.style.setProperty("--sx",map.scrollLeft),{passive:true});
+
+function render(fromDay){geo();scene();hud();strip();detail({day:today});walk(fromDay??Math.max(0,today-4))}
+let walkId=0;
+const tmpPath=d=>{const q=document.createElementNS("http://www.w3.org/2000/svg","path");q.setAttribute("d",d);return q};
+function walk(from){
+  const id=++walkId,tr=$("#trail"),tg=$("#trail-g"),Lt=tr.getTotalLength(),hi=Math.max(from,today);
+  const mp=tmpPath(curve(pts.slice(0,hi+1))),Lhi=mp.getTotalLength();
+  const lenAt=i=>i===0?0:i===hi?Lhi:tmpPath(curve(pts.slice(0,i+1))).getTotalLength();
+  const L0=lenAt(from),L1=lenAt(today),dir=L1>=L0?1:-1;
+  const dash=l=>[tr,tg].forEach(q=>{q.style.strokeDasharray=Lt;q.style.strokeDashoffset=Lt-Math.min(l,Lt)});
+  dash(L0);center(Math.min(from,today),false);
+  if(!gender||RM||Math.abs(L1-L0)<1){dash(Lt);center(today,false);placeHero(pts[today][0],pts[today][1]-2,1);rest();return}
+  const far=Math.abs(today-from)>7,p3=phaseOf(Math.floor(today/7)+1)===3&&!far&&dir>0;const mv=far?"run":p3?"climb":"walk";act(mv);
+  const [sx,sy]=pts[from];effect("polvo",sx-dir*20,sy,120);
+  const t0=performance.now(),dur=Math.max(1300,Math.min(4800,Math.abs(L1-L0)*(far?3.2:7)));
+  const step=t=>{if(id!==walkId)return;const k=Math.min(1,(t-t0)/dur),e=k<.5?2*k*k:1-(-2*k+2)**2/2,l=L0+(L1-L0)*e,pt=mp.getPointAtLength(l);
+    dash(l);map.scrollLeft=pt.x-map.clientWidth/2;placeHero(pt.x,pt.y-2,dir);
+    if(k<1)requestAnimationFrame(step);else arrive(from)};
+  requestAnimationFrame(step)}
+function arrive(from){placeHero(pts[today][0],pts[today][1]-2,1);const [x,y]=pts[today];
+  const up=today>from&&phaseOf(Math.floor(from/7)+1)!==phaseOf(Math.floor(today/7)+1);
+  if(up){act("level_up");effect("subir-nivel",x,y,190)}
+  else if(weekInfo(Math.floor(today/7)+1).days>=5){act("achievement");effect("confeti",x,y-HS()*.5,220)}
+  else rest()}
+function center(a,smooth=true){const x=pts[a][0]-map.clientWidth/2;map.scrollTo({left:x,behavior:smooth&&!RM?"smooth":"auto"});world.style.setProperty("--sx",Math.max(0,x))}
+function hud(){const w=Math.floor(today/7)+1,ph=phaseOf(w);let ok=0,b=0;for(let a=0;a<=today;a++)if((a<today||a===doneToday)&&dayOk(a))ok++;for(let i=1;i<=13;i++)if(weekInfo(i).st==="ok")b++;
+  $("#s-week").textContent=String(w).padStart(2,"0");$("#s-phase").textContent=ph===4?"Cierre":ph;$("#s-day").textContent=`Día ${today+1} · ${DN[today%7]}`;
+  $("#s-steps").textContent=nf(PASOS[ph-1]);$("#s-boss").textContent=`${b}/13`;$("#s-pct").textContent=`${ok}/91`;$("#s-bar").style.width=(ok/91*100).toFixed(1)+"%";$("#simlbl").textContent=`Día ${today+1}`}
+function strip(){$("#strip").innerHTML=Array.from({length:13},(_,i)=>{const f=weekInfo(i+1);return `<button class="chip ${f.st==="ok"?"ok":f.st==="miss"?"miss":f.st==="now"?"now":""}" data-w="${i+1}" type="button" aria-label="Semana ${i+1}">S${i+1}</button>`}).join("")}
+const row=(k,v,ok)=>`<div class="row"><span>${k}</span><b class="${ok?"ok":"no"}">${v}</b></div>`;
+function detail(o){const d=$("#det");
+  if(o.boss){const f=weekInfo(o.boss),ph=phaseOf(o.boss),fin=o.boss===13,boss=isBoss(o.boss);
+    const title=fin?"Jefe final":boss?`Jefe de fase ${ph}`:`Portal de la semana ${o.boss}`;
+    const state={ok:boss?"Derrotado":"Abierto",miss:"No superado",now:"En curso",fut:"Bloqueado"}[f.st];
+    d.innerHTML=`<div class="wt">${boss?"JEFE DE CIERRE":"PORTAL DE LA SEMANA"}</div><h3>${title} · ${state}</h3><p>${f.st==="fut"?"Se desbloquea cuando llegues a esta semana.":fin?(doneToday===90?"¡Reto completado! Mandá tu check-in final a Leandro.":"Cerrá el reto: completá la última semana y mandá tu check-in final. En el último día, marcalo como cumplido para ver el festejo."):f.st==="ok"?(boss?"Lo venciste. Tocalo para repetir el festejo.":"Lo abriste. Tocalo para verlo abrirse de nuevo."):boss?"Para vencerlo antes del domingo a la noche:":"Para abrirlo antes del domingo a la noche:"}</p>`+
+      row("Sesiones de entrenamiento",`${f.done}/${f.need}`,f.done>=f.need)+row("Días con pasos y hábito (meta 5)",`${f.days}/7`,f.days>=5)+row("Check-in del domingo",f.ci?"Hecho":"Pendiente",f.ci);return}
+  const a=o.day,w=Math.floor(a/7)+1,meta=PASOS[phaseOf(w)-1],t=a===today,fut=a>today,x=DATA[a],dn=doneToday===today;
+  d.innerHTML=`<div class="wt">${t?"MISIÓN DE HOY":"REGISTRO"}</div><h3>Día ${a+1} · ${DN[a%7]} · Semana ${w}</h3><p>${fut?"Todavía no llegaste a este día.":t?(dn?"¡Día cumplido!":"Cuenta el día si cumplís los pasos y el hábito de comida."):dayOk(a)?"Día cumplido.":"Este día no llegó a la meta."}</p>`+
+    (t&&!dn?`<button class="btn" id="mark" type="button" style="margin:2px 0 8px">Marcar hoy como cumplido (demo)</button>`:"")+(fut?row("Meta de pasos",nf(meta),false):row("Pasos",`${t&&!dn?nf(Math.round(meta*.42)):nf(Math.max(x.steps,meta))} / ${nf(meta)}`,(!t||dn)&&(x.steps>=meta||dn))+row("Hábito de comida",t&&!dn?"Pendiente":x.habit||dn?"Hecho":"No",(!t||dn)&&(x.habit||dn)))}
+
+const TAP=["workout","warm_up","saludo","comida","senalar","rest","escalar"];let tapI=0;
+function onBoss(w){const m=marks[w];detail({boss:w});const st=m.info.st;
+  if(st==="now"){act("ready",{loop:false,next:rest});if(m.boss){const id=PH[phaseOf(w)-1];m.s.set(`jefe-${id}-golpe`,META.jefes[id].golpe,{fps:12,loop:false,end:()=>m.s.set(`jefe-${id}-quieto`,8,{fps:7})});effect("golpe",m.x-m.size*.2,m.y-m.size*.45,150)}
+    else{effect("golpe",m.x,m.y-m.size*.45,110)}}
+  else if(st==="ok"){if(m.boss){const id=PH[phaseOf(w)-1];m.s.set(`jefe-${id}-derrotado`,8,{fps:9,loop:false,hold:900,end:()=>{m.s.set(`jefe-${id}-derrotado`,8,{from:4});m.s.done=true;m.s.el.animate([{opacity:0},{opacity:1}],{duration:500})}});effect("confeti",m.x,m.y-m.size*.6,240);act(w===13?"champion":"level_up")}
+    else{m.s.set("portal-abrir",8,{fps:10,loop:false,end:()=>m.s.set("portal-abierto",1,{})});effect("subir-nivel",m.x,m.y,150);act("victory")}}}
+world.addEventListener("click",e=>{
+  if(e.target.closest("[data-hero]")){const a=TAP[tapI++%TAP.length];act(a);return}
+  const b=e.target.closest("[data-boss]");if(b){onBoss(+b.dataset.boss);return}
+  const n=e.target.closest("[data-day]");if(n){const dd=+n.dataset.day;detail({day:dd});if(dd===today)walk(Math.max(0,today-4))}});
+map.addEventListener("keydown",e=>{if(e.key==="ArrowRight")$("#next").click();if(e.key==="ArrowLeft")$("#prev").click()});
+$("#det").addEventListener("click",e=>{if(e.target.id!=="mark")return;const wk=Math.floor(today/7)+1,before=weekInfo(wk).days,wasSleepy=sleepy();doneToday=today;
+  const nd=world.querySelector(`[data-day="${today}"]`);if(nd){nd.className="nd ok";nd.innerHTML=`<span>${DL[today%7]}</span>`;nd.style.backgroundImage=`url(${D}obj-dia-cumplido.webp)`}
+  hud();strip();detail({day:today});const [x,y]=pts[today];
+  const fin=()=>{if(today===90){const m=marks[13];act("champion");effect("golpe",m.x-m.size*.15,m.y-m.size*.45,170);m.s.set("jefe-final-derrotado",8,{fps:8,loop:false,hold:400,end:()=>{effect("confeti",m.x,m.y-m.size*.6,280);setTimeout(()=>render(today),1600)}})}else if(weekInfo(wk).days>=5&&before<5){act("achievement");effect("confeti",x,y-HS()*.5,220)}else rest()};
+  const jump=()=>{act("jump",{next:fin});setTimeout(()=>effect("polvo",x,y,120),650)};
+  wasSleepy?act("levantarse",{next:()=>act("checkin",{next:jump})}):act("checkin",{next:jump})});
+$("#strip").addEventListener("click",e=>{const b=e.target.closest("[data-w]");if(!b)return;const w=+b.dataset.w;center((w-1)*7+6);detail({boss:w})});
+const curWeek=()=>{const c=map.scrollLeft+map.clientWidth/2;let w=0;for(let i=0;i<13;i++)if(c>=X0[i]-EX/2)w=i;return w};
+$("#next").onclick=()=>center(Math.min(12,curWeek()+1)*7+3);
+$("#prev").onclick=()=>center(Math.max(0,curWeek()-1)*7+3);
+let simT,simFrom=null;$("#simday").oninput=e=>{if(simFrom===null)simFrom=today;$("#simlbl").textContent=`Día ${+e.target.value+1}`;clearTimeout(simT);simT=setTimeout(()=>{const f=simFrom;simFrom=null;today=+e.target.value;doneToday=-1;render(f)},250)};
+const pick=$("#pick");
+function setAvatar(){const im=$("#avatar");if(!gender){im.hidden=true;return}im.src=`${D}retrato-${gender==="f"?"mujer":"hombre"}.webp`;im.hidden=false}
+document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{gender=b.dataset.g;try{localStorage.setItem("e90-hero",gender)}catch(e){}pick.hidden=true;setAvatar();render()});
+$("#chg").onclick=()=>{pick.hidden=false;pick.querySelector(".opt").focus()};
+let rz,lw=innerWidth;addEventListener("resize",()=>{if(innerWidth===lw)return;lw=innerWidth;clearTimeout(rz);rz=setTimeout(()=>render(today),200)});
+
+/* carga previa */
+async function boot(){META=await (await fetch(D+"sprites.json")).json();
+  const list=[];for(const g of["hombre","mujer"])for(const a in META.personajes[g])list.push(`${g}-${a}`);
+  for(const j in META.jefes)for(const e in META.jefes[j])list.push(`jefe-${j}-${e}`);
+  for(const e in META.portal)list.push("portal-"+e);for(const e in META.efectos)list.push("efecto-"+e);
+  ["bandera-fase","cofre","dia-hoy","dia-cumplido","dia-pendiente","trofeo"].forEach(o=>list.push("obj-"+o));
+  PH.forEach(p=>["lejana","media","cercana"].forEach(c=>list.push(`fondo-${p}-${c}`)));["1a2","2a3","3afinal"].forEach(t=>list.push("trans-"+t));
+  let n=0;const pr=$("#ldp");
+  await Promise.all(list.map(s=>new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>{n++;pr.textContent=Math.round(n/list.length*100)+"%";r()};i.src=D+s+".webp"})));
+  $("#ld").hidden=true;requestAnimationFrame(loop);setAvatar();render();if(!gender)pick.hidden=false}
+boot().catch(e=>{$("#ld").textContent="No se pudo cargar el mapa."+(location.protocol==="file:"?" Abrilo desde un servidor local.":"");console.error(e)});
+}
+</script>
+</body>
+</html>
