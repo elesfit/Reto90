@@ -18,3 +18,4 @@ Desde el 6/12 (pedido de Leandro):
 - Canto cerrado: `contorno.py` saca el contorno de cada insignia (con sus muescas) y lo guarda en `insignias-hires.json` (`p`). El canto se arma con una cara por tramo del contorno, sombreada según su orientación; ya no son capas sueltas, así que de perfil la insignia se ve sólida.
 - Sombra en el piso, que se achica al ponerla de perfil y acompaña la flotación y el zoom.
 - Zoom con pellizco en toda la pantalla de la insignia (también gestos de Safari en iPhone); doble toque y rueda del mouse siguen funcionando. Se sacó el botón +.
+- Resiliencia (decisión de Leandro): la pantalla muestra «Solo vos ves esta insignia hasta que decidas compartirla.»; el anuncio al grupo va solo con consentimiento.

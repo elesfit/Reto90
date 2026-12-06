@@ -82,6 +82,8 @@ header p{color:var(--mut);max-width:62ch;margin:.5em 0 0}
 .zm{position:absolute;inset:0;transform-origin:50% 60px;transition:transform .35s cubic-bezier(.2,1.2,.4,1)}
 .zbtn{position:absolute;left:0;top:0;width:44px;height:44px;border-radius:50%;border:1px solid #555;background:rgba(0,0,0,.5);color:#fff;font:600 20px Poppins,sans-serif;cursor:pointer;z-index:2}
 .ov.zoomed .why,.ov.zoomed .next,.ov.zoomed canvas.hero{opacity:0;transition:opacity .25s}
+.priv{font-size:13px;color:var(--bcl);border:1px solid color-mix(in srgb,var(--bcl) 45%,transparent);border-radius:10px;padding:6px 10px;margin:-4px 0 10px;max-width:34ch}
+.priv[hidden]{display:none}
 .hint{font-size:13px;color:var(--mut);margin:-4px 0 6px;transition:opacity .6s}
 .stage canvas.hero{position:absolute;right:-6px;bottom:-8px;width:108px;height:122px}
 .ov.final .coinW{width:200px;height:200px;margin-left:-100px}
@@ -165,6 +167,7 @@ canvas.spk{position:absolute;inset:0;width:100%;height:100%}
 <div class="stage"><div class="gsh" id="gsh"><i></i></div><div class="bf"><div class="zm" id="zm"><div class="coinW" id="coinW" role="img" aria-label="Insignia, se puede girar"><div class="coin" id="coin"></div></div></div></div><canvas class="hero" id="hero" width="216" height="244"></canvas></div>
 <p class="hint" id="hint">Arrastrá para girar · pellizcá para acercar o alejar</p>
 <p class="why" id="oWhy"></p>
+<p class="priv" id="oPriv" hidden>Solo vos ves esta insignia hasta que decidas compartirla.</p>
 <div class="next" id="oNext"></div>
 <div class="acts"><button class="b" id="bShare">Compartir</button><button class="b p" id="bGo">Seguir</button></div>
 </div>
@@ -192,7 +195,7 @@ canvas.spk{position:absolute;inset:0;width:100%;height:100%}
 <div class="notes">
 <div><h3>Tres niveles de festejo</h3><ul><li><b>Controles:</b> días 1, 30 y 60. Pantalla completa, con menos confeti.</li><li><b>Fases y premios:</b> semana 1, fases y premios del grupo, con el personaje del mapa y un brillo que recorre la insignia.</li><li><b>Final:</b> día 90, Finisher y el podio. Entra de golpe con destello y sacudida, doble giro, brillo que recorre la insignia más seguido, halo, más chispas y doble confeti.</li><li>En todas la insignia tiene el logo ELESFIT grabado atrás y el fondo toma el color de la insignia y se mueve: brillo que late, un anillo suave y chispas que suben.</li></ul></div>
 <div><h3>Revisión antes del festejo</h3><p>Según el EPS, las insignias de período y los premios pasan primero por <b>revisión pendiente</b> y se ganan cuando se aprueban. Con «Con revisión» el prototipo muestra los dos pasos: el aviso de revisión y, después, el festejo. Con «Festejo directo» (el modo inicial) se ve la pantalla al primer toque. Los premios del ranking se confirman con el ranking final, hasta el 24/5.</p></div>
-<div><h3>Para decidir</h3><ul><li>Si Resiliencia se festeja en privado: nunca muestra motivos médicos.</li><li>Los avances de «Próxima insignia» son de ejemplo.</li></ul></div>
+<div><h3>Para decidir</h3><ul><li>Resiliencia: la pantalla la ve solo quien la gana; el anuncio al grupo, solo con su consentimiento. Nunca se muestran motivos médicos.</li><li>Los avances de «Próxima insignia» son de ejemplo.</li></ul></div>
 </div>
 <p class="fine">Insignias: assets del EPS MONOLITO (rama claude/app-logo-90). Personaje: sprites del mapa horizontal. Prototipo sin conexión al servidor.</p>
 </div></div>
@@ -244,11 +247,11 @@ st[id]='earned';render();flash(id);
 show(b);
 }
 function show(b){
-cur=b;setZ(1);$('toast').classList.remove('on');
+cur=b;setZ(1);$('oPriv').hidden=b.id!=='resilience';$('toast').classList.remove('on');
 const o=$('ov');o.classList.toggle('final',b.t===3);o.classList.toggle('t1',b.t===1);
 $('oKick').textContent=b.t===3?'Logro final':b.t===1?'Control completo':'Insignia ganada';
 $('oTit').textContent=b.n;coin3d(b.id);$('oWhy').textContent='Lo lograste porque '+b.why.charAt(0).toLowerCase()+b.why.slice(1);
-const nx=b.nx;$('oNext').innerHTML=nx?`<b>Próxima: ${nx[0]}</b> · <span style="color:var(--mut)">${nx[1]}</span><div class="bar"><i style="width:${nx[2]}%"></i></div>`:`<b>Ranking final confirmado</b> · <span style="color:var(--mut)">Tu certificado se actualiza en Evolución</span>`;
+const nx=b.nx;$('oNext').innerHTML=nx?`<b>Próxima: ${nx[0]}</b> · <span style="color:var(--mut)">${nx[1]}</span><div class="bar"><i style="width:${nx[2]}%"></i></div>`:['champion','elite','top-05'].includes(b.id)?`<b>Ranking final confirmado</b> · <span style="color:var(--mut)">Tu certificado se actualiza en Evolución</span>`:`<b>Reconocimiento confirmado</b> · <span style="color:var(--mut)">Queda en tu perfil y en tu certificado</span>`;
 $('oNext').hidden=false;
 o.classList.toggle('t2',b.t===2);$('oTag').hidden=b.t===1;$('oTag').textContent=b.t===3?'Nivel máximo':'Nivel 2';
 o.classList.remove('on');void o.offsetWidth;o.classList.add('on');
