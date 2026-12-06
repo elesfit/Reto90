@@ -55,7 +55,7 @@ header p{color:var(--mut);max-width:62ch;margin:.5em 0 0}
 .coin img,.coin canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none;user-select:none}
 .coin .f{backface-visibility:hidden}
 .wall{position:absolute;display:block}
-.spot{position:absolute;left:50%;top:-20px;width:380px;height:440px;margin-left:-190px;clip-path:polygon(43% 0,57% 0,100% 100%,0 100%);background:linear-gradient(to bottom,color-mix(in srgb,var(--bcl) 55%,transparent),color-mix(in srgb,var(--bcl) 18%,transparent) 55%,transparent 88%);opacity:0;transform-origin:50% 0;transition:opacity 1s .2s}
+.spot{position:absolute;left:50%;top:-30px;width:420px;height:460px;margin-left:-210px;background:conic-gradient(from 152deg at 50% 0%,transparent 0deg,color-mix(in srgb,var(--bcl) 22%,transparent) 12deg,color-mix(in srgb,var(--bcl) 60%,transparent) 28deg,color-mix(in srgb,var(--bcl) 22%,transparent) 44deg,transparent 56deg);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12%,rgba(0,0,0,.7) 50%,transparent 92%);mask-image:linear-gradient(to bottom,transparent 0,#000 12%,rgba(0,0,0,.7) 50%,transparent 92%);opacity:0;transform-origin:50% 0;transition:opacity 1s .2s}
 .ov.on .spot{opacity:var(--so,.45);animation:spot 5s ease-in-out 1.2s infinite}
 .ov.t1{--so:.3}.ov.final{--so:.7}
 @keyframes spot{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}
