@@ -132,7 +132,7 @@ svg.over{position:absolute;inset:0;pointer-events:none;overflow:visible}
     <button class="nav n" id="next" type="button" aria-label="Semana siguiente">›</button>
     <div class="ld" id="ld">Cargando el mapa… <span id="ldp">0%</span></div>
   </div>
-  <div class="legend"><span><i class="li" style="background-image:url(mapa-sprites/obj-dia-cumplido.webp?v=4)"></i>Día cumplido</span><span><i class="li" style="background-image:url(mapa-sprites/obj-dia-pendiente.webp?v=4);opacity:.6"></i>No cumplido o por venir</span><span>Portal: cierre de semana</span><span>Jefe: cierre de fase</span></div>
+  <div class="legend"><span><i class="li" style="background-image:url(mapa-sprites/obj-dia-cumplido.webp?v=5)"></i>Día cumplido</span><span><i class="li" style="background-image:url(mapa-sprites/obj-dia-pendiente.webp?v=5);opacity:.6"></i>No cumplido o por venir</span><span>Portal: cierre de semana</span><span>Jefe: cierre de fase</span></div>
 
   <section class="win det" id="det" aria-live="polite"></section>
 
@@ -145,8 +145,8 @@ svg.over{position:absolute;inset:0;pointer-events:none;overflow:visible}
     <div class="wt" id="pk-t">ELEGÍ TU PERSONAJE</div>
     <p>Es el que va a avanzar por tu mapa. Lo podés cambiar cuando quieras.</p>
     <div class="opts">
-      <button class="opt" data-g="m" type="button"><img src="mapa-sprites/retrato-hombre.webp?v=4" alt="">Hombre</button>
-      <button class="opt" data-g="f" type="button"><img src="mapa-sprites/retrato-mujer.webp?v=4" alt="">Mujer</button>
+      <button class="opt" data-g="m" type="button"><img src="mapa-sprites/retrato-hombre.webp?v=5" alt="">Hombre</button>
+      <button class="opt" data-g="f" type="button"><img src="mapa-sprites/retrato-mujer.webp?v=5" alt="">Mujer</button>
     </div>
   </div>
 </div>
@@ -154,7 +154,7 @@ svg.over{position:absolute;inset:0;pointer-events:none;overflow:visible}
 <script>
 {
 const $=s=>document.querySelector(s);
-const D="mapa-sprites/",V="?v=4"; /* cambiar V al regenerar los sprites, para que el navegador no use los viejos */
+const D="mapa-sprites/",V="?v=5"; /* cambiar V al regenerar los sprites, para que el navegador no use los viejos */
 const map=$("#map"),world=$("#world");
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const PASOS=[7000,8000,9000,9000],SES=[2,2,3,3];

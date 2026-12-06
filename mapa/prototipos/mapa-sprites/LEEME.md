@@ -14,7 +14,7 @@ Qué hace el script:
   altura del cuerpo, porque algunas tandas salieron con otras proporciones. Las poses
   acostadas sin cabeza reconocible no se tocan. Todas apoyan los pies en la misma línea.
   La escala aplicada a cada cuadro queda en `sprites.json`.
-- Portal: el arco de piedra queda con el mismo ancho y piso en los cuatro estados
+- Portal: el arco de piedra queda con el mismo ancho, alto (piso a hombro del arco) y piso en los cuatro estados
   (bloqueado, activo, se abre, abierto); solo cambia el interior.
 - Jefes: los tres estados apoyan en el mismo piso.
 - No exporta `climb` ni `escalar`: el mapa no tiene subidas.

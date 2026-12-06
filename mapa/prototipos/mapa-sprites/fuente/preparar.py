@@ -94,9 +94,13 @@ def portal_fijo(im,ancho=777,piso=880):
     """Lleva el arco de piedra al mismo ancho (medido en la base de los pilares) y al mismo piso:
     entre estados solo cambia el interior, no el tamaño de la puerta."""
     al=np.asarray(im.getchannel('A'))>128;ys=np.nonzero(al.any(1))[0];y=ys.max()-40
-    xs=np.nonzero(al[y])[0];k=ancho/(xs.max()-xs.min()+1);cx=(xs.max()+xs.min())/2
-    s=im.resize((round(1024*k),round(1024*k)),Image.LANCZOS);c=Image.new('RGBA',(1024,1024))
-    c.paste(s,(round(512-cx*k),round(piso-ys.max()*k)),s);return c
+    xs=np.nonzero(al[y])[0];bw=xs.max()-xs.min()+1;k=ancho/bw;cx=(xs.max()+xs.min())/2
+    # alto del arco: del piso al hombro (primera fila más ancha que 55 % de la base; ignora la bandera)
+    anchos=al.sum(1);hombro=next(r for r in range(ys.min(),ys.max()) if anchos[r]>=.55*bw)
+    ky=ALTO_ARCO/((ys.max()-hombro)*k)
+    s=im.resize((round(1024*k),round(1024*k*ky)),Image.LANCZOS);c=Image.new('RGBA',(1024,1024))
+    c.paste(s,(round(512-cx*k),round(piso-ys.max()*k*ky)),s);return c
+ALTO_ARCO=690  # mismo alto de arco (piso a hombro) en todos los estados
 meta['portal']={}
 for e in ['bloqueado','activo','abrir','abierto']:
     fs=sorted(glob.glob(f'{SRC}/portal_semanal/{e}/*.png'))
