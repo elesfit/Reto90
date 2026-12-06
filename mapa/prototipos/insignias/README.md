@@ -23,5 +23,5 @@ Desde el 6/12 (pedido de Leandro):
 - Sin personaje (decisión de Leandro): se sacaron los sprites del mapa de todas las pantallas; la carga baja a 1,6 MB.
 - Foco de luz: un resplandor muy sutil y redondeado (sin forma de cono) baja desde arriba sobre la insignia y deja un reflejo en el piso, en su color; más tenue en los controles y más intenso en el nivel máximo.
 - Sin texto de ayuda para girar o pellizcar (decisión de Leandro: suma ruido).
-- Compartir: la imagen para historias lleva la insignia, su nombre, su frase y abajo el logo del reto (90 con el EF) con «EDICIÓN 2027». Se sacaron las repeticiones de «Reto ELESFIT 90».
+- Compartir (historia 9:16): fondo y aura del color de la insignia, la insignia con su aura y un reflejo en el piso, su nombre y su frase, el avance de la colección (15 puntos y «N de 15 insignias»), el logo del 90 con «EDICIÓN 2027» y «elesfit.com.ar/Reto90». Todo dentro de la zona segura de Instagram (13 % libre arriba y abajo). Sin nombre ni datos personales o de salud.
 - Reverso: frase, logo ELESFIT y «RETO 90 · 2027» grabado debajo, como sello de edición (decisión de Leandro).
