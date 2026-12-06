@@ -1,0 +1,1961 @@
+{
+  "resolution": [
+    1024,
+    1024
+  ],
+  "characters": {
+    "hombre": {
+      "idle": {
+        "frames": [
+          {
+            "file": "hombre/idle/idle_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "hombre/idle/idle_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/idle/idle_03.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "hombre/idle/idle_04.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "hombre/idle/idle_05.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "hombre/idle/idle_06.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "hombre/idle/idle_07.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "hombre/idle/idle_08.png",
+            "type": "interpolado",
+            "source_frame": null
+          }
+        ],
+        "loop": true,
+        "mode": "secuencia"
+      },
+      "walk": {
+        "frames": [
+          {
+            "file": "hombre/walk/walk_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "hombre/walk/walk_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/walk/walk_03.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "hombre/walk/walk_04.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/walk/walk_05.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "hombre/walk/walk_06.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/walk/walk_07.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "hombre/walk/walk_08.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/walk/walk_09.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "hombre/walk/walk_10.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/walk/walk_11.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "hombre/walk/walk_12.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/walk/walk_13.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "hombre/walk/walk_14.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/walk/walk_15.png",
+            "type": "fuente",
+            "source_frame": 8
+          },
+          {
+            "file": "hombre/walk/walk_16.png",
+            "type": "interpolado",
+            "source_frame": null
+          }
+        ],
+        "loop": true,
+        "mode": "secuencia"
+      },
+      "run": {
+        "frames": [
+          {
+            "file": "hombre/run/run_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "hombre/run/run_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/run/run_03.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "hombre/run/run_04.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/run/run_05.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "hombre/run/run_06.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/run/run_07.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "hombre/run/run_08.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/run/run_09.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "hombre/run/run_10.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/run/run_11.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "hombre/run/run_12.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/run/run_13.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "hombre/run/run_14.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/run/run_15.png",
+            "type": "fuente",
+            "source_frame": 8
+          },
+          {
+            "file": "hombre/run/run_16.png",
+            "type": "interpolado",
+            "source_frame": null
+          }
+        ],
+        "loop": true,
+        "mode": "secuencia"
+      },
+      "jump": {
+        "frames": [
+          {
+            "file": "hombre/jump/jump_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "hombre/jump/jump_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/jump/jump_03.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/jump/jump_04.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "hombre/jump/jump_05.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/jump/jump_06.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "hombre/jump/jump_07.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/jump/jump_08.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "hombre/jump/jump_09.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/jump/jump_10.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "hombre/jump/jump_11.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/jump/jump_12.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "hombre/jump/jump_13.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/jump/jump_14.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "hombre/jump/jump_15.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/jump/jump_16.png",
+            "type": "fuente",
+            "source_frame": 8
+          }
+        ],
+        "loop": false,
+        "mode": "secuencia"
+      },
+      "victory": {
+        "frames": [
+          {
+            "file": "hombre/victory/victory_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "hombre/victory/victory_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/victory/victory_03.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "hombre/victory/victory_04.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "hombre/victory/victory_05.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/victory/victory_06.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "hombre/victory/victory_07.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "hombre/victory/victory_08.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/victory/victory_09.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "hombre/victory/victory_10.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "hombre/victory/victory_11.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/victory/victory_12.png",
+            "type": "fuente",
+            "source_frame": 8
+          }
+        ],
+        "loop": false,
+        "mode": "secuencia"
+      },
+      "rest": {
+        "frames": [
+          {
+            "file": "hombre/rest/rest_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "hombre/rest/rest_02.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "hombre/rest/rest_03.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "hombre/rest/rest_04.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "hombre/rest/rest_05.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "hombre/rest/rest_06.png",
+            "type": "fuente",
+            "source_frame": 6
+          }
+        ],
+        "loop": false,
+        "mode": "poses_independientes"
+      },
+      "workout": {
+        "frames": [
+          {
+            "file": "hombre/workout/workout_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "hombre/workout/workout_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/workout/workout_03.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "hombre/workout/workout_04.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/workout/workout_05.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "hombre/workout/workout_06.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/workout/workout_07.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "hombre/workout/workout_08.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/workout/workout_09.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "hombre/workout/workout_10.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/workout/workout_11.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "hombre/workout/workout_12.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/workout/workout_13.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "hombre/workout/workout_14.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/workout/workout_15.png",
+            "type": "fuente",
+            "source_frame": 8
+          },
+          {
+            "file": "hombre/workout/workout_16.png",
+            "type": "interpolado",
+            "source_frame": null
+          }
+        ],
+        "loop": true,
+        "mode": "secuencia"
+      },
+      "champion": {
+        "frames": [
+          {
+            "file": "hombre/champion/champion_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "hombre/champion/champion_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/champion/champion_03.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/champion/champion_04.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "hombre/champion/champion_05.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/champion/champion_06.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "hombre/champion/champion_07.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/champion/champion_08.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "hombre/champion/champion_09.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/champion/champion_10.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "hombre/champion/champion_11.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/champion/champion_12.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "hombre/champion/champion_13.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/champion/champion_14.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "hombre/champion/champion_15.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/champion/champion_16.png",
+            "type": "fuente",
+            "source_frame": 8
+          }
+        ],
+        "loop": false,
+        "mode": "secuencia"
+      },
+      "climb": {
+        "frames": [
+          {
+            "file": "hombre/climb/climb_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "hombre/climb/climb_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/climb/climb_03.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "hombre/climb/climb_04.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/climb/climb_05.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "hombre/climb/climb_06.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/climb/climb_07.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "hombre/climb/climb_08.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/climb/climb_09.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "hombre/climb/climb_10.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/climb/climb_11.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "hombre/climb/climb_12.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/climb/climb_13.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "hombre/climb/climb_14.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/climb/climb_15.png",
+            "type": "fuente",
+            "source_frame": 8
+          },
+          {
+            "file": "hombre/climb/climb_16.png",
+            "type": "interpolado",
+            "source_frame": null
+          }
+        ],
+        "loop": true,
+        "mode": "secuencia"
+      },
+      "warm_up": {
+        "frames": [
+          {
+            "file": "hombre/warm_up/warm_up_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "hombre/warm_up/warm_up_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/warm_up/warm_up_03.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "hombre/warm_up/warm_up_04.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "hombre/warm_up/warm_up_05.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/warm_up/warm_up_06.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "hombre/warm_up/warm_up_07.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "hombre/warm_up/warm_up_08.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/warm_up/warm_up_09.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "hombre/warm_up/warm_up_10.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "hombre/warm_up/warm_up_11.png",
+            "type": "fuente",
+            "source_frame": 8
+          },
+          {
+            "file": "hombre/warm_up/warm_up_12.png",
+            "type": "interpolado",
+            "source_frame": null
+          }
+        ],
+        "loop": true,
+        "mode": "secuencia"
+      },
+      "level_up": {
+        "frames": [
+          {
+            "file": "hombre/level_up/level_up_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "hombre/level_up/level_up_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/level_up/level_up_03.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/level_up/level_up_04.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "hombre/level_up/level_up_05.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/level_up/level_up_06.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "hombre/level_up/level_up_07.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/level_up/level_up_08.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "hombre/level_up/level_up_09.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/level_up/level_up_10.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "hombre/level_up/level_up_11.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/level_up/level_up_12.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "hombre/level_up/level_up_13.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/level_up/level_up_14.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "hombre/level_up/level_up_15.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/level_up/level_up_16.png",
+            "type": "fuente",
+            "source_frame": 8
+          }
+        ],
+        "loop": false,
+        "mode": "secuencia"
+      },
+      "achievement": {
+        "frames": [
+          {
+            "file": "hombre/achievement/achievement_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "hombre/achievement/achievement_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/achievement/achievement_03.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "hombre/achievement/achievement_04.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "hombre/achievement/achievement_05.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/achievement/achievement_06.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "hombre/achievement/achievement_07.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "hombre/achievement/achievement_08.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/achievement/achievement_09.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "hombre/achievement/achievement_10.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "hombre/achievement/achievement_11.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "hombre/achievement/achievement_12.png",
+            "type": "fuente",
+            "source_frame": 8
+          }
+        ],
+        "loop": false,
+        "mode": "secuencia"
+      },
+      "ready": {
+        "frames": [
+          {
+            "file": "hombre/ready/ready_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "hombre/ready/ready_02.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "hombre/ready/ready_03.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "hombre/ready/ready_04.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "hombre/ready/ready_05.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "hombre/ready/ready_06.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "hombre/ready/ready_07.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "hombre/ready/ready_08.png",
+            "type": "fuente",
+            "source_frame": 8
+          }
+        ],
+        "loop": false,
+        "mode": "secuencia"
+      },
+      "sleep": {
+        "frames": [
+          {
+            "file": "hombre/sleep/sleep_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "hombre/sleep/sleep_02.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "hombre/sleep/sleep_03.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "hombre/sleep/sleep_04.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "hombre/sleep/sleep_05.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "hombre/sleep/sleep_06.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "hombre/sleep/sleep_07.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "hombre/sleep/sleep_08.png",
+            "type": "fuente",
+            "source_frame": 8
+          }
+        ],
+        "loop": false,
+        "mode": "secuencia"
+      }
+    },
+    "mujer": {
+      "idle": {
+        "frames": [
+          {
+            "file": "mujer/idle/idle_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "mujer/idle/idle_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/idle/idle_03.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "mujer/idle/idle_04.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "mujer/idle/idle_05.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "mujer/idle/idle_06.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "mujer/idle/idle_07.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "mujer/idle/idle_08.png",
+            "type": "interpolado",
+            "source_frame": null
+          }
+        ],
+        "loop": true,
+        "mode": "secuencia"
+      },
+      "walk": {
+        "frames": [
+          {
+            "file": "mujer/walk/walk_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "mujer/walk/walk_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/walk/walk_03.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "mujer/walk/walk_04.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/walk/walk_05.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "mujer/walk/walk_06.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/walk/walk_07.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "mujer/walk/walk_08.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/walk/walk_09.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "mujer/walk/walk_10.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/walk/walk_11.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "mujer/walk/walk_12.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/walk/walk_13.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "mujer/walk/walk_14.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/walk/walk_15.png",
+            "type": "fuente",
+            "source_frame": 8
+          },
+          {
+            "file": "mujer/walk/walk_16.png",
+            "type": "interpolado",
+            "source_frame": null
+          }
+        ],
+        "loop": true,
+        "mode": "secuencia"
+      },
+      "run": {
+        "frames": [
+          {
+            "file": "mujer/run/run_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "mujer/run/run_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/run/run_03.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "mujer/run/run_04.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/run/run_05.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "mujer/run/run_06.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/run/run_07.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "mujer/run/run_08.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/run/run_09.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "mujer/run/run_10.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/run/run_11.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "mujer/run/run_12.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/run/run_13.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "mujer/run/run_14.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/run/run_15.png",
+            "type": "fuente",
+            "source_frame": 8
+          },
+          {
+            "file": "mujer/run/run_16.png",
+            "type": "interpolado",
+            "source_frame": null
+          }
+        ],
+        "loop": true,
+        "mode": "secuencia"
+      },
+      "jump": {
+        "frames": [
+          {
+            "file": "mujer/jump/jump_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "mujer/jump/jump_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/jump/jump_03.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/jump/jump_04.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "mujer/jump/jump_05.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/jump/jump_06.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "mujer/jump/jump_07.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/jump/jump_08.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "mujer/jump/jump_09.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/jump/jump_10.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "mujer/jump/jump_11.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/jump/jump_12.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "mujer/jump/jump_13.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/jump/jump_14.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "mujer/jump/jump_15.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/jump/jump_16.png",
+            "type": "fuente",
+            "source_frame": 8
+          }
+        ],
+        "loop": false,
+        "mode": "secuencia"
+      },
+      "victory": {
+        "frames": [
+          {
+            "file": "mujer/victory/victory_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "mujer/victory/victory_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/victory/victory_03.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "mujer/victory/victory_04.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "mujer/victory/victory_05.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/victory/victory_06.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "mujer/victory/victory_07.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "mujer/victory/victory_08.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/victory/victory_09.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "mujer/victory/victory_10.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "mujer/victory/victory_11.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/victory/victory_12.png",
+            "type": "fuente",
+            "source_frame": 8
+          }
+        ],
+        "loop": false,
+        "mode": "secuencia"
+      },
+      "rest": {
+        "frames": [
+          {
+            "file": "mujer/rest/rest_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "mujer/rest/rest_02.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "mujer/rest/rest_03.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "mujer/rest/rest_04.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "mujer/rest/rest_05.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "mujer/rest/rest_06.png",
+            "type": "fuente",
+            "source_frame": 6
+          }
+        ],
+        "loop": false,
+        "mode": "poses_independientes"
+      },
+      "workout": {
+        "frames": [
+          {
+            "file": "mujer/workout/workout_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "mujer/workout/workout_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/workout/workout_03.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "mujer/workout/workout_04.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/workout/workout_05.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "mujer/workout/workout_06.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/workout/workout_07.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "mujer/workout/workout_08.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/workout/workout_09.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "mujer/workout/workout_10.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/workout/workout_11.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "mujer/workout/workout_12.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/workout/workout_13.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "mujer/workout/workout_14.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/workout/workout_15.png",
+            "type": "fuente",
+            "source_frame": 8
+          },
+          {
+            "file": "mujer/workout/workout_16.png",
+            "type": "interpolado",
+            "source_frame": null
+          }
+        ],
+        "loop": true,
+        "mode": "secuencia"
+      },
+      "champion": {
+        "frames": [
+          {
+            "file": "mujer/champion/champion_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "mujer/champion/champion_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/champion/champion_03.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/champion/champion_04.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "mujer/champion/champion_05.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/champion/champion_06.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "mujer/champion/champion_07.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/champion/champion_08.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "mujer/champion/champion_09.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/champion/champion_10.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "mujer/champion/champion_11.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/champion/champion_12.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "mujer/champion/champion_13.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/champion/champion_14.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "mujer/champion/champion_15.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/champion/champion_16.png",
+            "type": "fuente",
+            "source_frame": 8
+          }
+        ],
+        "loop": false,
+        "mode": "secuencia"
+      },
+      "climb": {
+        "frames": [
+          {
+            "file": "mujer/climb/climb_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "mujer/climb/climb_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/climb/climb_03.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "mujer/climb/climb_04.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/climb/climb_05.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "mujer/climb/climb_06.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/climb/climb_07.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "mujer/climb/climb_08.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/climb/climb_09.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "mujer/climb/climb_10.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/climb/climb_11.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "mujer/climb/climb_12.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/climb/climb_13.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "mujer/climb/climb_14.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/climb/climb_15.png",
+            "type": "fuente",
+            "source_frame": 8
+          },
+          {
+            "file": "mujer/climb/climb_16.png",
+            "type": "interpolado",
+            "source_frame": null
+          }
+        ],
+        "loop": true,
+        "mode": "secuencia"
+      },
+      "warm_up": {
+        "frames": [
+          {
+            "file": "mujer/warm_up/warm_up_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "mujer/warm_up/warm_up_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/warm_up/warm_up_03.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "mujer/warm_up/warm_up_04.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "mujer/warm_up/warm_up_05.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/warm_up/warm_up_06.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "mujer/warm_up/warm_up_07.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "mujer/warm_up/warm_up_08.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/warm_up/warm_up_09.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "mujer/warm_up/warm_up_10.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "mujer/warm_up/warm_up_11.png",
+            "type": "fuente",
+            "source_frame": 8
+          },
+          {
+            "file": "mujer/warm_up/warm_up_12.png",
+            "type": "interpolado",
+            "source_frame": null
+          }
+        ],
+        "loop": true,
+        "mode": "secuencia"
+      },
+      "level_up": {
+        "frames": [
+          {
+            "file": "mujer/level_up/level_up_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "mujer/level_up/level_up_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/level_up/level_up_03.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/level_up/level_up_04.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "mujer/level_up/level_up_05.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/level_up/level_up_06.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "mujer/level_up/level_up_07.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/level_up/level_up_08.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "mujer/level_up/level_up_09.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/level_up/level_up_10.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "mujer/level_up/level_up_11.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/level_up/level_up_12.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "mujer/level_up/level_up_13.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/level_up/level_up_14.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "mujer/level_up/level_up_15.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/level_up/level_up_16.png",
+            "type": "fuente",
+            "source_frame": 8
+          }
+        ],
+        "loop": false,
+        "mode": "secuencia"
+      },
+      "achievement": {
+        "frames": [
+          {
+            "file": "mujer/achievement/achievement_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "mujer/achievement/achievement_02.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/achievement/achievement_03.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "mujer/achievement/achievement_04.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "mujer/achievement/achievement_05.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/achievement/achievement_06.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "mujer/achievement/achievement_07.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "mujer/achievement/achievement_08.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/achievement/achievement_09.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "mujer/achievement/achievement_10.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "mujer/achievement/achievement_11.png",
+            "type": "interpolado",
+            "source_frame": null
+          },
+          {
+            "file": "mujer/achievement/achievement_12.png",
+            "type": "fuente",
+            "source_frame": 8
+          }
+        ],
+        "loop": false,
+        "mode": "secuencia"
+      },
+      "ready": {
+        "frames": [
+          {
+            "file": "mujer/ready/ready_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "mujer/ready/ready_02.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "mujer/ready/ready_03.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "mujer/ready/ready_04.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "mujer/ready/ready_05.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "mujer/ready/ready_06.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "mujer/ready/ready_07.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "mujer/ready/ready_08.png",
+            "type": "fuente",
+            "source_frame": 8
+          }
+        ],
+        "loop": false,
+        "mode": "secuencia"
+      },
+      "sleep": {
+        "frames": [
+          {
+            "file": "mujer/sleep/sleep_01.png",
+            "type": "fuente",
+            "source_frame": 1
+          },
+          {
+            "file": "mujer/sleep/sleep_02.png",
+            "type": "fuente",
+            "source_frame": 2
+          },
+          {
+            "file": "mujer/sleep/sleep_03.png",
+            "type": "fuente",
+            "source_frame": 3
+          },
+          {
+            "file": "mujer/sleep/sleep_04.png",
+            "type": "fuente",
+            "source_frame": 4
+          },
+          {
+            "file": "mujer/sleep/sleep_05.png",
+            "type": "fuente",
+            "source_frame": 5
+          },
+          {
+            "file": "mujer/sleep/sleep_06.png",
+            "type": "fuente",
+            "source_frame": 6
+          },
+          {
+            "file": "mujer/sleep/sleep_07.png",
+            "type": "fuente",
+            "source_frame": 7
+          },
+          {
+            "file": "mujer/sleep/sleep_08.png",
+            "type": "fuente",
+            "source_frame": 8
+          }
+        ],
+        "loop": false,
+        "mode": "secuencia"
+      }
+    }
+  },
+  "note": "Fuentes reescaladas; intermedios experimentales de flujo óptico, no ilustraciones redibujadas."
+}

@@ -1,0 +1,2 @@
+ELESFIT 90 - paquete HD de trabajo
+356 PNG RGBA de 1024x1024: 216 derivados de hojas fuente y 140 intermedios experimentales de flujo óptico. I en las vistas previas = interpolado. No son redibujos individuales ni resolución nativa 1024. Revisar deformaciones, recortes y anclajes antes de producción. CLIMB femenino contiene roca; algunos efectos de aura y poses pueden tocar bordes de la hoja fuente. REST son seis poses independientes.
