@@ -83,8 +83,24 @@ def anim_dir(d,name,cell):
     fs=sorted(glob.glob(f'{SRC}/{d}/*.png'));return tira([Image.open(f).convert('RGBA') for f in fs],cell,f'{OUT}/{name}.webp')
 meta['jefes']={}
 for j in ['fase1','fase2','fase3','final']:
-    meta['jefes'][j]={e:anim_dir(f'jefes/{j}/{e}',f'jefe-{j}-{e}',320) for e in ['quieto','golpe','derrotado']}
-meta['portal']={e:anim_dir(f'portal_semanal/{e}',f'portal-{e}',224) for e in ['bloqueado','activo','abrir','abierto']}
+    meta['jefes'][j]={}
+    for e in ['quieto','golpe','derrotado']:
+        ims=[Image.open(f).convert('RGBA') for f in sorted(glob.glob(f'{SRC}/jefes/{j}/{e}/*.png'))]
+        p=int(np.median([i.getchannel('A').getbbox()[3] for i in ims]))  # mismo piso en los tres estados
+        al=[]
+        for i in ims:c=Image.new('RGBA',(1024,1024));c.paste(i,(0,905-p),i);al.append(c)
+        meta['jefes'][j][e]=tira(al,320,f'{OUT}/jefe-{j}-{e}.webp')
+def portal_fijo(im,ancho=777,piso=880):
+    """Lleva el arco de piedra al mismo ancho (medido en la base de los pilares) y al mismo piso:
+    entre estados solo cambia el interior, no el tamaño de la puerta."""
+    al=np.asarray(im.getchannel('A'))>128;ys=np.nonzero(al.any(1))[0];y=ys.max()-40
+    xs=np.nonzero(al[y])[0];k=ancho/(xs.max()-xs.min()+1);cx=(xs.max()+xs.min())/2
+    s=im.resize((round(1024*k),round(1024*k)),Image.LANCZOS);c=Image.new('RGBA',(1024,1024))
+    c.paste(s,(round(512-cx*k),round(piso-ys.max()*k)),s);return c
+meta['portal']={}
+for e in ['bloqueado','activo','abrir','abierto']:
+    fs=sorted(glob.glob(f'{SRC}/portal_semanal/{e}/*.png'))
+    meta['portal'][e]=tira([portal_fijo(Image.open(f).convert('RGBA')) for f in fs],224,f'{OUT}/portal-{e}.webp')
 meta['efectos']={e:anim_dir(f'efectos/{e}',f'efecto-{e}',224) for e in ['confeti','golpe','polvo','subir-nivel']}
 meta['objetos']={e:anim_dir(f'objetos/{e}',f'obj-{e}',128) for e in ['bandera-fase','cofre','dia-hoy']}
 for e in ['dia-cumplido','dia-pendiente']:Image.open(f'{SRC}/objetos/{e}.png').resize((96,96),Image.LANCZOS).save(f'{OUT}/obj-{e}.webp','WEBP',quality=85)

@@ -192,7 +192,7 @@ function loop(t){for(const s of ALL){if(s.done||s.n<2&&!s.end)continue;const fr=
 
 /* geometría: semanas con más aire al empezar una fase */
 let WW=440,G=74,H=400,TW=0;const X0=[],pts=[];const PAD=40,EX=230;
-function geo(){const vw=map.clientWidth||400;WW=Math.max(380,Math.min(560,vw-24));H=vw<560?380:420;G=vw<560?70:80;
+function geo(){const vw=map.clientWidth||400;const DAY=Math.round(Math.max(150,Math.min(190,vw*.4)));WW=220+5*DAY;H=vw<560?380:420;G=vw<560?70:80;
   X0.length=0;let x=PAD;for(let w=0;w<13;w++){if([4,8,12].includes(w))x+=EX;X0.push(x);x+=WW}TW=x+(vw<560?260:320);
   pts.length=0;const base=H-G+18;
   for(let w=0;w<13;w++)for(let d=0;d<7;d++){const ph=phaseOf(w+1),k=w*7+d;const y=base+Math.sin(k*.9)*(ph===4?3:6);
@@ -273,7 +273,7 @@ function scene(){
 function placeHero(x,y,dir){heroAnc.style.transform=`translate(${x}px, ${y}px)`;if(dir!==heroFlip&&hero){heroFlip=dir;hero.a.style.transform=`scaleX(${dir})`}}
 map.addEventListener("scroll",()=>world.style.setProperty("--sx",map.scrollLeft),{passive:true});
 
-function render(fromDay){geo();scene();hud();strip();detail({day:today});walk(fromDay??Math.max(0,today-4))}
+function render(fromDay){geo();scene();hud();strip();detail({day:today});walk(fromDay??Math.max(0,today-1))}
 let walkId=0;
 const tmpPath=d=>{const q=document.createElementNS("http://www.w3.org/2000/svg","path");q.setAttribute("d",d);return q};
 function walk(from){
@@ -284,17 +284,17 @@ function walk(from){
   const dash=l=>[tr,tg].forEach(q=>{q.style.strokeDasharray=Lt;q.style.strokeDashoffset=Lt-Math.min(l,Lt)});
   dash(L0);center(Math.min(from,today),false);
   if(!gender||RM||Math.abs(L1-L0)<1){dash(Lt);center(today,false);placeHero(pts[today][0],pts[today][1]-2,1);rest();return}
-  const far=Math.abs(today-from)>7;const mv=far?"run":"walk";act(mv);
-  const [sx,sy]=pts[from];effect("polvo",sx-dir*20,sy,120);
-  const t0=performance.now(),dur=Math.max(1300,Math.min(4800,Math.abs(L1-L0)*(far?3.2:7)));
-  const step=t=>{if(id!==walkId)return;const k=Math.min(1,(t-t0)/dur),e=k<.5?2*k*k:1-(-2*k+2)**2/2,l=L0+(L1-L0)*e,pt=mp.getPointAtLength(l);
+  const nd=Math.abs(today-from),far=nd>2,dist=Math.abs(L1-L0);const mv=far?"run":"walk";
+  const [sx,sy]=pts[from];if(far)effect("polvo",sx-dir*20,sy,120);const t0=performance.now();
+  /* velocidad pareja al paso: caminar ~115 px/s, correr ~420 px/s; los saltos largos aceleran la carrera */
+  const v=far?Math.max(420,dist/4.5):115,dur=dist/v*1000;act(mv);hero.fps=far?Math.min(24,16*v/420):12;
+  const step=t=>{if(id!==walkId)return;const k=Math.min(1,(t-t0)/dur),r=Math.min(.12,200/dur),e=k<r?k*k/(2*r*(1-r)):k>1-r?1-(1-k)**2/(2*r*(1-r)):(k-r/2)/(1-r),l=L0+(L1-L0)*e,pt=mp.getPointAtLength(l);
     dash(l);map.scrollLeft=pt.x-map.clientWidth/2;placeHero(pt.x,pt.y-2,dir);
     if(k<1)requestAnimationFrame(step);else arrive(from)};
   requestAnimationFrame(step)}
 function arrive(from){placeHero(pts[today][0],pts[today][1]-2,1);const [x,y]=pts[today];
   const up=today>from&&phaseOf(Math.floor(from/7)+1)!==phaseOf(Math.floor(today/7)+1);
   if(up){act("level_up");effect("subir-nivel",x,y,190)}
-  else if(weekInfo(Math.floor(today/7)+1).days>=5){act("achievement");effect("confeti",x,y-HS()*.5,220)}
   else rest()}
 function center(a,smooth=true){const x=pts[a][0]-map.clientWidth/2;map.scrollTo({left:x,behavior:smooth&&!RM?"smooth":"auto"});world.style.setProperty("--sx",Math.max(0,x))}
 function hud(){const w=Math.floor(today/7)+1,ph=phaseOf(w);let ok=0,b=0;for(let a=0;a<=today;a++)if((a<today||a===doneToday)&&dayOk(a))ok++;for(let i=1;i<=13;i++)if(weekInfo(i).st==="ok")b++;
@@ -321,7 +321,7 @@ function onBoss(w){const m=marks[w];detail({boss:w});const st=m.info.st;
 world.addEventListener("click",e=>{
   if(e.target.closest("[data-hero]")){const a=TAP[tapI++%TAP.length];act(a);return}
   const b=e.target.closest("[data-boss]");if(b){onBoss(+b.dataset.boss);return}
-  const n=e.target.closest("[data-day]");if(n){const dd=+n.dataset.day;detail({day:dd});if(dd===today)walk(Math.max(0,today-4))}});
+  const n=e.target.closest("[data-day]");if(n){const dd=+n.dataset.day;detail({day:dd});if(dd===today)walk(Math.max(0,today-1))}});
 map.addEventListener("keydown",e=>{if(e.key==="ArrowRight")$("#next").click();if(e.key==="ArrowLeft")$("#prev").click()});
 $("#det").addEventListener("click",e=>{if(e.target.id!=="mark")return;const wk=Math.floor(today/7)+1,before=weekInfo(wk).days,wasSleepy=sleepy();doneToday=today;
   const nd=world.querySelector(`[data-day="${today}"]`);if(nd){nd.className="nd ok";nd.innerHTML=`<span>${DL[today%7]}</span>`;nd.style.backgroundImage=`url(${D}obj-dia-cumplido.webp)`}
