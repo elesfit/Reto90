@@ -51,6 +51,17 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/elesfit-prueba.apk"
+      - name: Verificar el contenido del APK
+        run: |
+          apk=elesfit-prueba.apk
+          unzip -l "$apk" | grep -q 'assets/public/index.html'
+          unzip -l "$apk" | grep -q 'assets/public/mapa-sprites/sprites.json'
+          unzip -p "$apk" assets/public/index.html | grep -q 'window.E90_MODO="real";</script>'
+          unzip -p "$apk" assets/capacitor.config.json | tee /dev/stderr | grep -q '"appId": *"com.elesfit.reto90.prueba"'
+          ! unzip -p "$apk" assets/capacitor.config.json | grep -q '"url"'
+          unzip -p "$apk" 'classes*.dex' | grep -a -q 'StepCounterPlugin'
+          unzip -p "$apk" AndroidManifest.xml | grep -a -q 'S.t.e.p.C.o.u.n.t.e.r.S.e.r.v.i.c.e\|StepCounterService' || unzip -p "$apk" AndroidManifest.xml | tr -d '\0' | grep -q StepCounterService
+          echo "APK verificado: $(du -h "$apk" | cut -f1)"
       - uses: actions/upload-artifact@v4
         with:
           name: elesfit-prueba-apk
