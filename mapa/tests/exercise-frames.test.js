@@ -44,3 +44,12 @@ test("cada ejercicio del inventario tiene explicación escrita en borrador", () 
     assert.ok(e.steps.every((s) => s.length > 0 && s.length <= 240), id);
   }
 });
+
+test("variantes de casa: peso muerto a una pierna sin carga y fondos con rodillas flexionadas", () => {
+  const slugs = (k) => frames.exercises[k].map((c) => frames.clips[c].slug);
+  assert.deepEqual(slugs("home|Peso muerto rumano a una pierna"), ["peso-muerto-una-pierna-sin-carga"]);
+  assert.deepEqual(slugs("home|Fondos en silla"), ["fondos-silla-rodillas-flexionadas"]);
+  // La versión con mancuernas no se vincula a ninguna posición de la rutina.
+  assert.ok(Object.values(frames.clips).every((c) => c.slug !== "peso-muerto-una-pierna"));
+  assert.ok(Object.values(frames.clips).filter((c) => c.slug === "remo-invertido-mesa").every((c) => c.exerciseId === "ef-reto-remo-mesa"));
+});

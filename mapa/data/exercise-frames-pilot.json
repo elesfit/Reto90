@@ -3,7 +3,9 @@
  "status": "pilot",
  "note": "Fotogramas ELESFIT (piloto: staging, Design Preview y APK de prueba). Cada clip muestra un ejercicio exacto del inventario; la app solo lo muestra si ese ID está en esa posición de la rutina.",
  "unlinked": {
-  "curl-triceps-alternado f3-f4": "Extensión de tríceps con mancuerna sobre la cabeza: no figura en la rutina; queda sin vincular."
+  "curl-triceps-alternado f3-f4": "Extensión de tríceps con mancuerna sobre la cabeza: no figura en la rutina; queda sin vincular.",
+  "peso-muerto-una-pierna": "Peso muerto a una pierna con mancuernas: la rutina pide sin carga; se usa peso-muerto-una-pierna-sin-carga.",
+  "fondos-silla": "Secuencia #44 original; el mismo dibujo se vincula con su nombre explícito fondos-silla-rodillas-flexionadas."
  },
  "clips": {
   "sentadilla-goblet": {
@@ -336,9 +338,9 @@
     4
    ]
   },
-  "peso-muerto-una-pierna": {
+  "peso-muerto-una-pierna-sin-carga": {
    "exerciseId": "ef-reto-rumano-unilateral",
-   "slug": "peso-muerto-una-pierna",
+   "slug": "peso-muerto-una-pierna-sin-carga",
    "frames": [
     1,
     2,
@@ -416,9 +418,9 @@
     4
    ]
   },
-  "fondos-silla": {
+  "fondos-silla-rodillas-flexionadas": {
    "exerciseId": "ef-ex-0129",
-   "slug": "fondos-silla",
+   "slug": "fondos-silla-rodillas-flexionadas",
    "frames": [
     1,
     2,
@@ -597,7 +599,7 @@
    "peso-muerto-rumano-barra"
   ],
   "home|Peso muerto rumano a una pierna": [
-   "peso-muerto-una-pierna"
+   "peso-muerto-una-pierna-sin-carga"
   ],
   "gym|Jalón al pecho o dominadas asistidas": [
    "jalon-pecho",
@@ -622,7 +624,7 @@
    "extension-triceps-polea"
   ],
   "home|Fondos en silla": [
-   "fondos-silla"
+   "fondos-silla-rodillas-flexionadas"
   ],
   "gym|Plancha lateral": [
    "plancha-lateral"
