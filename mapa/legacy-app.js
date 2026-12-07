@@ -123,7 +123,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     $("#home-day").textContent = c.before ? "—" : Math.min(90,c.day);
     $("#h-pct").innerHTML = tp + "<span>%</span>";
     requestAnimationFrame(() => { $("#h-bar").style.width = tp + "%"; $("#ptop").style.width = tp + "%"; [1,2,3].forEach(p => { const v = phasePct(p); $("#p"+p).style.width = v + "%"; $("#p"+p+"t").textContent = v + "%"; }); $("#p4").style.width = weekPct(13) + "%"; $("#p4t").textContent = weekPct(13) + "%"; });
-    $("#go-week span").textContent = c.before ? "Ver mi semana 1" : "Abrir mi semana " + c.n;
+    $("#go-week .week-action").textContent = c.before ? "Ver mi semana 1" : "Iniciar entrenamiento";
     const M = medals();
     const MI={S1:"medalla-bronce",F1:"medalla-plata",F2:"medalla-oro","90":"trofeo"};
     $("#meds").innerHTML = M.map(m => `<div class="med ${m.on?"on":""}"><div class="m mimg"><img src="../assets/v/${MI[m.k]}.webp" alt=""><em>${m.k}</em>${m.on?"":"<i class=\"lk\"></i>"}</div>${m.t}</div>`).join("");
@@ -136,10 +136,14 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if($("#home-workouts"))$("#home-workouts").textContent=sessions;
     if($("#home-habits"))$("#home-habits").textContent=(habits?Math.round(habits/Math.max(1,Object.values(S.w).reduce((a,w)=>a+(w.h||[]).length,0))*100):0)+"%";
     if($("#home-steps"))$("#home-steps").textContent=steps>=1000?(steps/1000).toFixed(1).replace(".",",")+"k":steps;
-    renderV2(c);
+    renderV2(c); paintMe();
   }
   /* ---------- Inicio v2: días, pasos, kcal aproximadas, barras y racha ---------- */
   function lastWeight(){ for (let n=13;n>=1;n--){ const v = parseFloat((S.c[n]&&S.c[n].peso) || (S.w[n]&&S.w[n].pw)); if (v > 0) return v; } return 0; }
+  // posición de hoy dentro de los 91 días (-1 antes de arrancar)
+  const dayPos = c => c.before ? -1 : Math.min(90, c.day - 1);
+  function dayDone(j){ const k = Math.floor(j/7)+1, i = j%7, wk = S.w[k]; return !!(wk && wk.h && dayOk(wk,i,k)); }
+  function streakDays(c){ const pos = dayPos(c); let st = 0; for (let j = pos; j >= 0; j--) { if (dayDone(j)) st++; else if (j !== pos) break; } return st; }
   function renderV2(c){
     const box = $("#v2-home"); if (!box) return;
     const n = c.before ? 1 : Math.min(13, c.n), idx = c.before ? -1 : Math.min(6, (c.day-1)%7), w0 = S.w[n] || {}, w = {s:w0.s||[0,0,0,0], h:w0.h||[0,0,0,0,0,0,0], p:w0.p||[0,0,0,0,0,0,0]}, meta = PASOS[phaseOf(n)-1];
@@ -150,11 +154,19 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       return `<button class="v2-day ${i===idx?"today":""} ${ok?"ok":part?"part":""}" data-go="semana" aria-label="Día ${dt.getDate()}">${d}<b>${dt.getDate()}</b><i></i></button>`; }).join("");
     const C = 2*Math.PI*48, max = Math.max(meta*1.25, ...w.p.map(v => +v || 0)), goalR = (meta/max).toFixed(3);
     const bars = D.map((d,i) => { const v = +w.p[i] || 0; return `<div class="v2-col ${v>=meta?"ok":""} ${i===idx?"today":""}" title="${nf(v)} pasos"><span class="v2-bt"><i style="height:${Math.max(3, v/max*100)}%"></i></span><small>${d}</small></div>`; }).join("");
-    let streak = 0; const flat = []; for (let k=1;k<=13;k++) for (let i=0;i<7;i++) flat.push([k,i]);
-    const pos = c.before ? -1 : Math.min(flat.length-1, (n-1)*7 + idx);
-    for (let j = pos; j >= 0; j--) { const [k,i] = flat[j], wk = S.w[k]; if (wk && dayOk(wk,i,k)) streak++; else if (j !== pos) break; }
+    const streak = streakDays(c);
     const ses = (w.s||[]).slice(0,3).filter(Boolean).length, hab = (w.h||[]).filter(Boolean).length;
     const mini = (v,t,lab,val) => { const r = 12, L = 2*Math.PI*r; return `<div class="v2-mini"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="${r}" stroke="rgba(140,140,140,.22)"/><circle cx="15" cy="15" r="${r}" stroke="#E6454D" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-Math.min(1,v/t))}"/></svg><span><b>${val}</b>${lab}</span></div>`; };
+    const rs = routineSlots(n), dn = rs.filter(x => w.s[x.i]).length, nx = rs.find(x => !x.opt && !w.s[x.i]) || rs.find(x => !w.s[x.i]);
+    const lugar = S.lugar === "casa" ? "Casa" : "Gimnasio", tags = [];
+    if (nx) { const pos = rs.indexOf(nx) + 1, today0 = ["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"][Math.max(0,idx)];
+      $("#h-tr-chip").textContent = c.before ? "Próximamente" : nx.d.startsWith(today0) ? "Hoy" : "Te toca";
+      $("#h-tr-title").textContent = (nx.opt ? "Extra" : "Sesión " + pos) + " · " + nx.t.replace(" · mitad de las series", "");
+      tags.push((R[nx.r] || []).length + " ejercicios", lugar); }
+    else { $("#h-tr-chip").textContent = "Semana lista"; $("#h-tr-title").textContent = "¡" + dn + " de " + rs.filter(x=>!x.opt).length + " sesiones hechas!"; }
+    tags.push(dn + "/" + rs.filter(x=>!x.opt).length + " esta semana");
+    $("#h-tr-tags").innerHTML = tags.map(t => `<em>${esc(t)}</em>`).join("");
+    if (!nx && !c.before) $("#go-week .week-action").textContent = "Ver mi semana";
     box.innerHTML = `<div class="v2-card"><div class="v2-h"><b>Semana ${n}</b><small>${c.before ? "Arranca en " + c.before + (c.before===1?" día":" días") : "Fase " + phaseOf(n)}</small></div><div class="v2-days">${days}</div></div>
       <div class="v2-card"><div class="v2-h"><b>Pasos de hoy</b><small>Meta ${nf(meta)}</small></div><div class="v2-steps"><div class="v2-ring"><svg viewBox="0 0 118 118"><defs><linearGradient id="v2-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E6454D"/><stop offset="1" stop-color="#A13036"/></linearGradient></defs><circle class="tr" cx="59" cy="59" r="48"/><circle class="fl" cx="59" cy="59" r="48" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg><div><b>${pct}%</b><small>DE LA META</small></div></div>
       <div><div class="v2-num">${nf(steps)} <small>pasos</small></div><div class="v2-bar"><i data-w="${pct}"></i></div><div class="v2-stats"><span><b>≈ ${nf(kcal)}</b>kcal</span><span><b>≈ ${km}</b>km</span></div></div></div>
@@ -649,6 +661,41 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
    const lbl=st==="closed"?"cerrada":st==="fut"?"próxima":"abierta";
    return '<div class="cal-ses" data-week="'+n+'"><span class="cal-ses-lbl"><b>Semana '+n+'</b> · '+done+'/'+must+' sesiones · '+lbl+'</span><span class="cal-ses-boxes">'+boxes+'</span></div>';
   }
+  /* ---------- Evolución · resumen en una pantalla ---------- */
+  function progSummary(){
+    const c = currentWeek(), pos = dayPos(c);
+    // peso: controles + peso semanal
+    const pts = []; for (let n=1;n<=13;n++){ const v = parseFloat(String((S.c[n]&&S.c[n].peso) || (S.w[n]&&S.w[n].pw) || "").replace(",", ".")); if (v > 0) pts.push([n, v]); }
+    const kg = v => String(Math.round(v*10)/10).replace(".", ",");
+    let peso;
+    if (pts.length) {
+      const last = pts[pts.length-1][1], dif = last - pts[0][1], W0 = 320, H0 = 130, px = 14, vs = pts.map(p=>p[1]), mn = Math.min(...vs) - .6, mx = Math.max(...vs) + .6;
+      const X = n => px + (n-1)/12*(W0-px*2), Y = v => 10 + (1-(v-mn)/(mx-mn))*(H0-34);
+      const line = pts.map((p,i) => (i?"L":"M") + X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join(" ");
+      const area = pts.length > 1 ? line + ` L${X(pts[pts.length-1][0]).toFixed(1)},${H0-24} L${X(pts[0][0]).toFixed(1)},${H0-24} Z` : "";
+      peso = `<div class="ev-card ev-peso" data-go-tab="controles"><div class="ev-row"><span>Peso</span>${pts.length>1&&Math.abs(dif)>=.05?`<em class="ev-badge">${dif<0?"↓":"↑"} ${kg(Math.abs(dif))} kg</em>`:""}</div><div class="ev-big">${kg(last)}<small>kg ${pts.length>1?"actual":"inicial"}</small></div>
+        <svg viewBox="0 0 ${W0} ${H0}" class="ev-chart" aria-hidden="true"><defs><linearGradient id="ev-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6454D" stop-opacity=".45"/><stop offset="1" stop-color="#E6454D" stop-opacity="0"/></linearGradient></defs>
+        ${area?`<path d="${area}" fill="url(#ev-area)"/>`:""}<path d="${line}" fill="none" stroke="#E6454D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        ${pts.map((p,i) => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${i===pts.length-1?5.5:4}" fill="${i===pts.length-1?"#fff":"#E6454D"}"/>`).join("")}
+        ${[1,4,7,10,13].map(n => `<text x="${X(n)}" y="${H0-6}" font-size="10" text-anchor="middle" fill="#8C8C8C" font-family="Poppins">S${n}</text>`).join("")}</svg>${pts.length===1?`<p class="ev-empty">Cargá el peso de cada semana en «Controles» para ver tu curva.</p>`:""}</div>`;
+    } else peso = `<div class="ev-card ev-peso" data-go-tab="controles"><div class="ev-row"><span>Peso</span></div><p class="ev-empty">Cargá tu peso en el control del día 1 o el peso de la semana y acá vas a ver la curva.</p><span class="ev-link">Cargar peso ›</span></div>`;
+    // constancia 90 días en puntos, por fase
+    const okDays = Array.from({length:91},(_,j)=>j<=pos&&dayDone(j)).filter(Boolean).length;
+    const dot = j => { const k = Math.floor(j/7)+1, i = j%7, wk = S.w[k], has = wk && ((wk.p&&wk.p[i]>0)||(wk.h&&wk.h[i]));
+      const cl = j===pos ? "now" : j>pos ? "fut" : dayDone(j) ? "ok" : has ? "part" : "miss"; return `<i class="${cl}"></i>`; };
+    const block = (t,a,b) => `<div class="ev-ph"><small>${t}</small><div class="ev-dots">${Array.from({length:b-a},(_,x)=>dot(a+x)).join("")}</div></div>`;
+    const cons = `<div class="ev-card" data-go-tab="constancia"><div class="ev-row"><span>Constancia · 90 días</span><b>${okDays}/90</b></div><div class="ev-phs">${block("Fase 1",0,28)}${block("Fase 2",28,56)}${block("Fase 3",56,91)}</div></div>`;
+    // racha y fuerza
+    const st = streakDays(c), R0 = 30, L = 2*Math.PI*R0;
+    const racha = `<div class="ev-card ev-half"><span class="ev-lab">Racha</span><div class="ev-rk"><div class="ev-big">${st}<small>${st===1?"día":"días"}</small></div><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="${R0}" stroke="rgba(140,140,140,.22)"/><circle cx="36" cy="36" r="${R0}" stroke="#E6454D" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-Math.min(1,st/7))}"/></svg></div></div>`;
+    const gob = [1,5,9,13].map(k => S.c[k] && parseFloat(String(S.c[k].gob||"").replace(",", "."))).map((v,i)=>[[1,30,60,90][i],v]).filter(x=>x[1]>0);
+    let fz;
+    if (gob.length > 1) { const d = gob[gob.length-1][1] - gob[0][1]; fz = `<div class="ev-big">${d>0?"+":""}${kg(d)}<small>reps desde el día 1</small></div><div class="ev-bar"><i style="width:${Math.max(6,Math.min(100,gob[gob.length-1][1]/Math.max(1,gob[0][1]*1.5)*100))}%"></i></div>`; }
+    else if (gob.length) fz = `<div class="ev-big">${kg(gob[0][1])}<small>reps máx. día ${gob[0][0]}</small></div><div class="ev-bar"><i style="width:20%"></i></div>`;
+    else fz = `<p class="ev-empty">Se mide en cada control.</p>`;
+    const fuerza = `<div class="ev-card ev-half" data-go-tab="controles"><span class="ev-lab">Fuerza · goblet</span>${fz}</div>`;
+    return `<div class="ev-sum">${peso}${cons}<div class="ev-pair">${racha}${fuerza}</div></div>`;
+  }
   function activityCalendar(){
    let cells="";
    for(let n=1;n<=13;n++){const ws=weekStart(n);for(let i=0;i<7;i++){if(n===13&&i===6)continue;const w=S.w[n]||{p:[],h:[]},ok=dayOk(w,i,n),partial=!!((w.p||[])[i]||((w.h||[])[i])),st=dayState(n,i),future=st==="fut",d=new Date(ws.getTime()+i*864e5),cls=ok?"complete":partial?(st==="past"?"partial closed":"partial"):future?"future":st==="past"?"past":"empty",note=CAL_NOTE[cls],when=d.toLocaleDateString("es-AR",{day:"numeric",month:"short"});cells+='<button type="button" class="cal-day '+cls+'" aria-label="'+when+': '+note+'" data-cal-note="'+when+' · '+note+'">'+d.getDate()+'</button>';}cells+=sessionStrip(n);}
@@ -656,15 +703,16 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     +'<div class="cal-legend"><b>Días · pasos y alimentación</b><span><i class="complete" aria-hidden="true"></i>Completado</span><span><i class="partial" aria-hidden="true"></i>Parcial</span><span><i class="pending" aria-hidden="true"></i>Pendiente</span></div>'
     +'<div class="cal-legend"><b>Sesiones · 3 obligatorias por semana · extra en semanas 9 a 12</b><span><i class="cal-slot done" aria-hidden="true"></i>Completada</span><span><i class="cal-slot partial" aria-hidden="true"></i>Parcial</span><span><i class="cal-slot todo" aria-hidden="true"></i>Falta</span><span><i class="cal-slot missed" aria-hidden="true"></i>No hecha (semana cerrada)</span><span><i class="cal-slot extra" aria-hidden="true"></i>Extra</span></div></div>';
   }
-  let progTab = "constancia";
+  let progTab = "resumen";
   document.addEventListener("click",e=>{const c=e.target.closest(".calendar-card [data-cal-note]");if(!c)return;const card=c.closest(".calendar-card");card.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel"));c.classList.add("sel");card.querySelector(".cal-note").textContent=c.dataset.calNote;});
   async function renderProg(){
     const el = $("#prog"), ks = [1,5,9,13], lab = {1:"Día 1",5:"Día 30",9:"Día 60",13:"Día 90"};
-    const tabs = `<div class="seg prog-tabs" role="tablist" aria-label="Evolución"><button role="tab" data-tab="constancia" aria-selected="${progTab==="constancia"}" class="${progTab==="constancia"?"on":""}">Constancia</button><button role="tab" data-tab="controles" aria-selected="${progTab==="controles"}" class="${progTab==="controles"?"on":""}">Controles</button></div>`;
-    el.onclick = e => { const t = e.target.closest("[data-tab]"); if (t) { progTab = t.dataset.tab; renderProg(); return; } const b = e.target.closest("[data-ctl]"); if (b) openControl(+b.dataset.ctl); };
+    const tabs = `<div class="ev-head"><h1>Tu <em>progreso</em></h1><p>Pasos chicos, cambios grandes.</p></div><div class="seg prog-tabs" role="tablist" aria-label="Evolución">${[["resumen","Resumen"],["constancia","Calendario"],["controles","Controles"]].map(([k,l]) => `<button role="tab" data-tab="${k}" aria-selected="${progTab===k}" class="${progTab===k?"on":""}">${l}</button>`).join("")}</div>`;
+    el.onclick = e => { const t = e.target.closest("[data-tab],[data-go-tab]"); if (t) { progTab = t.dataset.tab || t.dataset.goTab; renderProg(); scrollTo(0,0); return; } const b = e.target.closest("[data-ctl]"); if (b) openControl(+b.dataset.ctl); };
     el.oninput = e => { const t = e.target; if (!t.dataset.pwWeek || READ_ONLY) return; W(+t.dataset.pwWeek).pw = t.value.replace(",", ".").trim(); save(); };
     if ($("#bk-card")) $("#bk-card").hidden = progTab !== "controles";
     if (progTab === "constancia") { el.innerHTML = tabs + activityCalendar(); return; }
+    if (progTab === "resumen") { el.innerHTML = tabs + progSummary(); return; }
     const cw = currentWeek().n;
     const has = ks.filter(k => S.c[k] && Object.keys(S.c[k]).length);
     // peso: controles + pesos semanales
@@ -713,7 +761,24 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   
   /* ---------- perfil ---------- */
   function fillGrupos(sel){ sel.innerHTML = CONFIG.grupos.map(g => `<option value="${g.id}">${g.label}</option>`).join(""); sel.value = authorization.groupId; sel.disabled = true; sel.setAttribute("aria-label", "Grupo asignado por ELESFIT"); }
+  /* ---------- foto de perfil (queda en este celular) ---------- */
+  let meUrl = null;
+  async function paintMe(){
+    const blob = await fget("perfil-foto"); if (meUrl) URL.revokeObjectURL(meUrl); meUrl = blob ? URL.createObjectURL(blob) : null;
+    const ini = (S.name || "?").trim().charAt(0).toUpperCase() || "?";
+    [["#me-img","#me-ini"],["#me-big-img","#me-big-ini"]].forEach(([i,t]) => { const img = $(i), tx = $(t); if (!img) return; img.hidden = !meUrl; if (meUrl) img.src = meUrl; tx.hidden = !!meUrl; tx.textContent = ini; });
+    if ($("#me-del")) $("#me-del").style.display = meUrl ? "" : "none";
+  }
+  if ($("#me-file")) {
+    const pickMe = () => { if (!READ_ONLY) $("#me-file").click(); };
+    $("#me-pick").onclick = pickMe; $("#me-change").onclick = pickMe;
+    $("#me-file").onchange = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f || READ_ONLY) return;
+      try { await fput("perfil-foto", await shrink(f, 480)); await paintMe(); toast("Foto de perfil actualizada."); } catch(err) { toast("No pudimos usar esa foto. Probá con otra (JPG, PNG o WebP)."); } };
+    $("#me-del").onclick = async () => { if (READ_ONLY) return; try { const d = await DB(); await new Promise(r => { const t = d.transaction("f","readwrite"); t.objectStore("f").delete("perfil-foto"); t.oncomplete = r; t.onerror = r; }); } catch(e){} await paintMe(); };
+  }
+  paintMe();
   function renderPerfil(){
+    paintMe();
     $("#pf-name").value = S.name; fillGrupos($("#pf-grupo"));
     $("#pf-goal").value = Object.hasOwn(PROFILE_GOALS,S.goal)?S.goal:"";
     $$('[data-seg="lugar"] button').forEach(b => b.classList.toggle("on", b.dataset.v === S.lugar));
@@ -836,6 +901,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   /* ---------- navegación ---------- */
   function go(v){
    if(v==="semana"){openTraining(currentWeek().n);return}
+   closeSheet();
    $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
    $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
    if(v==="inicio"||v==="mapa")renderHome();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();if(v==="ranking")renderRanking();if(v==="anatomia")openAnatomy();scrollTo(0,0);

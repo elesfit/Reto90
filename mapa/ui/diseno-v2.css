@@ -97,3 +97,78 @@ html .cal-day.complete::after,html .cal-legend i.complete::after,html .cal-slot.
 html .cal-day.partial,html .cal-legend i.partial,html .cal-slot.partial{background:rgba(140,140,140,.16);border-color:var(--ef-gray)}
 html .cal-day.partial{color:var(--fg)}
 html .cal-day.partial::after,html .cal-legend i.partial::after,html .cal-slot.partial::after{border-color:var(--ef-gray);background:linear-gradient(90deg,var(--ef-gray) 50%,transparent 50%)}
+
+/* Reto 90 con el mapa nuevo: solo el mapa, sin título ni camino viejo (siguen en el DOM para abrir semanas) */
+#v-mapa.con-mapa-nuevo{padding-top:12px}
+#v-mapa.con-mapa-nuevo>:not(#prueba-mapa){display:none}
+#prueba-mapa{display:block;width:100%;border:0;background:transparent}
+
+/* Entrenar: la hoja queda debajo de la barra flotante, así siempre se puede cambiar de sección */
+.nav{z-index:60}
+.sheet{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important;max-height:calc(100dvh - 70px)}
+
+/* Foto de perfil en la cabecera y en Más opciones */
+.me-btn{position:relative;overflow:hidden;padding:0;width:42px;height:42px;border:2px solid var(--ef-red)}
+.me-btn img,.me-big img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.me-btn span,.me-big span{font:600 20px/1 Teko;color:var(--fg)}
+.me-card{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center}
+.me-card p{margin:2px 0 8px;font-size:12px}
+.me-big{position:relative;width:84px;height:84px;border-radius:50%;border:2px solid var(--ef-red);background:var(--glass);display:grid;place-items:center;padding:0}
+.me-big i{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;background:var(--ef-red);color:#fff;font:600 18px/26px Poppins;font-style:normal;text-align:center}
+.me-acts{display:flex;gap:8px}.me-acts .btn{flex:1;min-height:38px;padding:8px 10px}
+.set-line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+html .tr-switch button.done,html .wk-r.done em{color:var(--ef-red)}
+html .wk-links button.ok{border-color:var(--ef-red);color:var(--ef-red)}
+
+/* Inicio: saludo más compacto y tarjeta «Hoy» de entrenamiento arriba de todo */
+#v-inicio{padding-top:10px}
+.athlete{padding:18px 20px 24px}
+.athlete #h-name{font-size:clamp(28px,7.6vw,44px)}
+.athlete p{font-size:14px;margin-top:6px}
+.v2-hoy{position:relative;display:block;width:100%;text-align:left;margin:-6px 0 0;padding:16px 18px 18px;border:0;border-radius:24px;overflow:hidden;color:#fff;
+  background:radial-gradient(circle at 105% -10%,rgba(255,255,255,.16) 0 34%,transparent 34.5%),linear-gradient(150deg,#E6454D 0%,#C23A41 45%,#A13036 100%);
+  box-shadow:0 18px 36px -18px rgba(230,69,77,.8),inset 0 1px 0 rgba(255,255,255,.25)}
+.v2-chip{display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);font:500 12px Poppins}
+.v2-hoy strong{display:block;margin:10px 0 2px;font:600 26px/1.05 Oswald;text-transform:uppercase;letter-spacing:.01em}
+.v2-hoy small{display:block;font-size:12.5px;color:rgba(255,255,255,.85)}
+.v2-tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.v2-tags em{font:500 12px Poppins;font-style:normal;color:#fff;text-transform:none;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.16)}
+.v2-hoy .week-action{display:block;text-transform:none;letter-spacing:0;padding:13px;border-radius:16px;background:#fff;color:#121212;text-align:center;font:600 15px Poppins;box-shadow:0 8px 18px -10px rgba(0,0,0,.6)}
+.v2-hoy:active{transform:scale(.985)}
+
+/* Evolución: resumen en una pantalla */
+#v-progreso>.feature-hero{display:none}
+.ev-head{margin:4px 0 12px}
+.ev-head h1{font:700 30px/1 Oswald;text-transform:uppercase;margin:0}
+.ev-head h1 em{font-style:normal;color:var(--ef-red)}
+.ev-head p{margin:4px 0 0;font-size:13px;color:var(--g)}
+.ev-sum{display:grid;gap:10px;margin-top:12px}
+.ev-card{border:1px solid var(--ln);border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0)),var(--card);padding:13px 15px;cursor:pointer;min-width:0}
+.ev-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--g)}
+.ev-row b{font:500 17px Teko;color:var(--fg)}
+.ev-badge{font:500 12px Poppins;font-style:normal;padding:3px 9px;border-radius:999px;background:rgba(230,69,77,.14);color:var(--ef-red)}
+.ev-big{font:600 36px/1 Teko;color:var(--fg);margin-top:2px;white-space:nowrap}
+.ev-big small{font:13px Poppins;color:var(--g);margin-left:5px}
+.ev-chart{display:block;width:100%;height:auto;margin-top:4px}
+.ev-empty{font-size:12.5px;color:var(--g);margin:6px 0 4px}
+.ev-link{font:600 12px Oswald;letter-spacing:.06em;color:var(--ef-red);text-transform:uppercase}
+.ev-phs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:8px}
+.ev-ph small{display:block;text-align:center;font-size:11px;color:var(--g);margin-bottom:6px}
+.ev-dots{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.ev-dots i{aspect-ratio:1;border-radius:50%;background:rgba(140,140,140,.16)}
+.ev-dots i.ok{background:var(--ef-red)}
+.ev-dots i.part{background:var(--ef-red-deep);opacity:.75}
+.ev-dots i.miss{background:rgba(140,140,140,.38)}
+.ev-dots i.now{background:#fff;box-shadow:0 0 0 2px rgba(230,69,77,.7)}
+html[data-theme="light"] .ev-dots i.now{background:var(--fg)}
+.ev-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ev-lab{font-size:13px;color:var(--g)}
+.ev-rk{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.ev-rk svg{width:64px;height:64px;transform:rotate(-90deg);flex:none}
+.ev-rk circle{fill:none;stroke-width:8}
+.ev-half .ev-big{font-size:32px}
+.ev-half .ev-big small{display:block;margin:2px 0 0;font-size:11.5px;white-space:normal}
+.ev-bar{height:7px;border-radius:9px;background:rgba(140,140,140,.18);overflow:hidden;margin-top:8px}
+.ev-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--ef-red-deep),var(--ef-red))}
+.seg.prog-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.seg.prog-tabs button{min-height:40px;padding:8px 4px}
