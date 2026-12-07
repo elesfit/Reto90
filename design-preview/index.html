@@ -1,0 +1,18 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>ELESFIT · Design Preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090909;color:white;font:16px system-ui;height:100dvh;display:flex;flex-direction:column}header{display:flex;align-items:center;gap:10px;padding:calc(9px + env(safe-area-inset-top)) 12px 9px;border-bottom:2px solid #a13036}img{width:36px;height:36px;object-fit:contain}small{display:block;color:#ccc;font-size:11px}b{font-size:13px;letter-spacing:1px}select,button{font:inherit;background:#212121;color:white;border:1px solid #555;padding:10px;border-radius:8px}select{min-width:0;flex:1}button{font-size:19px}iframe{border:0;width:100%;flex:1;min-height:0}header,iframe{max-width:980px;margin:auto;width:100%}@media(max-width:380px){header img{display:none}}
+header,iframe{max-width:480px}header{padding:calc(4px + env(safe-area-inset-top)) 10px 4px;border-bottom:1px solid #292929}header img{display:none}select,button{padding:7px;min-height:40px}header b{color:#ff6268;font-size:11px}
+</style></head><body><header><img src="/assets/logo-elesfit.png" alt="ELESFIT"><div><b>PREVIEW</b><small>Datos ficticios</small></div><select aria-label="Elegir pantalla"></select><button aria-label="Reiniciar muestra" title="Reiniciar muestra">↻</button></header>
+<iframe title="Aplicación ELESFIT de muestra" sandbox="allow-scripts allow-same-origin allow-modals" allow="camera 'none'; microphone 'none'; geolocation 'none'; accelerometer 'none'; web-share 'none'"></iframe>
+<script>
+const groups={
+"Aplicación":{"inicio":"Inicio","mapa":"Mapa de 90 días","semana":"Entrenamiento","progreso":"Evolución y controles","nutricion":"Nutrición","anatomia":"Anatomía","compras":"Lista de compras","perfil":"Perfil y herramientas","ranking":"Ranking","welcome":"Bienvenida"},
+"Cuenta":{"services":"Servicios y ediciones","login":"Ingreso","register":"Registro","recover":"Recuperación","pending":"Inscripción y pago","prelaunch":"Preparación","history":"Historial","recipe":"Recetario","e02":"Segunda edición","legal.html":"Información legal"},
+"EPS y premios":{"eps-dashboard.html":"Panel EPS","eps-preview.html":"Experiencia EPS","eps-achievements.html":"Logros","monolito-gallery.html":"15 insignias MONOLITO","eps-review-panel.html":"Evaluación EPS","eps-source-view.html":"Fuentes de progreso"},
+"Administración y diseño":{"admin":"Administración","index.html":"Laboratorio visual"}};
+const select=document.querySelector("select"),frame=document.querySelector("iframe");
+for(const [name,items] of Object.entries(groups)){const group=document.createElement("optgroup");group.label=name;for(const [key,label] of Object.entries(items))group.append(new Option(label,key));select.append(group)}
+function show(){const key=location.hash.slice(1);select.value=[...select.options].some(o=>o.value===key)?key:"inicio";const k=select.value;frame.src=k==="admin"?"/mapa/admin/index.html":k==="legal.html"?"/mapa/legal.html":k.endsWith(".html")?"/mapa/design-lab/"+k:"/mapa/index.html?screen="+k}
+select.onchange=()=>location.hash=select.value;onhashchange=show;show();
+document.querySelector("button").onclick=()=>{for(const k of Object.keys(localStorage))if(k.includes("preview-atleta"))localStorage.removeItem(k);show()};
+</script></body></html>

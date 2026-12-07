@@ -164,7 +164,7 @@ export async function handleApiRequest(request, env) {
     catch { return rateLimitUnavailable(origin); }
     if (!allowed) return rateLimited(origin);
     try {
-      const result = await getPlatformAccess(env, token);
+      const result = await getPlatformAccess(env, token,{includeSecondEdition:requestUrl.hostname==="api-staging.elesfit.com.ar"});
       return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
     } catch { return genericFailure(origin, 503); }
   }

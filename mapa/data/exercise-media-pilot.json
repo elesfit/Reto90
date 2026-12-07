@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "note": "Piloto de demostraciones 2D originales ELESFIT. Solo staging y Design Preview; producción lee exercise-media.json. Pendiente de validación.",
+  "assets": [
+    { "exerciseId": "ef-ex-1760", "variant": "male", "revision": 1, "status": "pilot", "owner": "ELESFIT" },
+    { "exerciseId": "ef-ex-0861", "variant": "male", "revision": 1, "status": "pilot", "owner": "ELESFIT" },
+    { "exerciseId": "ef-reto-hip-thrust-banco", "variant": "male", "revision": 1, "status": "pilot", "owner": "ELESFIT" }
+  ]
+}

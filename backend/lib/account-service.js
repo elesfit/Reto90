@@ -5,6 +5,7 @@
  */
 import { normalizeUsername, validateRegistrationInput } from "./account-policy.js";
 import { challengeAccess, CHALLENGE_ID } from "./platform-policy.js";
+import {editionScope,editionDocumentPaths,scopedEditionAccess} from "./edition-scope.js";
 import {
   createAuthUser, signInWithEmailAndPassword, sendPasswordReset, sendEmailVerification, deleteAuthUser, verifyFirebaseIdToken,
 } from "./firebase-auth-rest.js";
@@ -195,13 +196,51 @@ async function readPlatformContext(env, idToken, editionId, deps) {
   return { ok: true, uid, challenge, now };
 }
 
-export async function getPlatformAccess(env, idToken, { dependencies = defaultDependencies } = {}) {
+export async function getPlatformAccess(env, idToken, { dependencies = defaultDependencies,includeSecondEdition=false } = {}) {
   const result = await readPlatformContext(env, idToken, CHALLENGE_ID, dependencies);
   if (!result.ok) return result;
-  return { ok: true, serverNow: new Date(result.now).toISOString(), modules: {
+  const response={ ok: true, serverNow: new Date(result.now).toISOString(), modules: {
     reto90: { editionId: CHALLENGE_ID, ...result.challenge },
     coaching: { state: "development", allowed: false },
   }};
+  if(includeSecondEdition&&secondEditionEnabled(env)){
+    // Optional catalog status cannot block the existing E01 dashboard.
+    try{
+      const scope=editionScope("ELESFIT_90_2027_E02","jun27");
+      const access=await readSecondEdition(env,result.uid,scope,result.now,dependencies);
+      response.modules.reto90Editions=[{editionId:scope.editionId,groupId:scope.cohortId,state:access.state,startAt:scope.startAt,endAt:scope.endAt,mapAvailable:false}];
+    }catch{/* omit E02 rather than misrepresent its enrollment status */}
+  }
+  return response;
+}
+
+function secondEditionEnabled(env){return env?.ELESFIT_ENVIRONMENT==="staging"&&env?.FIREBASE_PROJECT_ID==="elesfit-90-staging"&&env?.ELESFIT_E02_ENABLED==="true";}
+async function readSecondEdition(env,uid,scope,now,dependencies){
+  const paths=editionDocumentPaths({...scope,uid});
+  const [account,enrollment,editionDocument]=await Promise.all([
+    dependencies.getPrivateDocument(env,`participants/${uid}`),
+    dependencies.getPrivateDocument(env,paths.enrollment),
+    dependencies.getPrivateDocument(env,paths.edition),
+  ]);
+  return scopedEditionAccess({...scope,uid,account:documentFields(account),enrollment:documentFields(enrollment),editionDocument:documentFields(editionDocument),now});
+}
+
+// Internal E02 gate. Explicit server-selected scope, no public route yet.
+// Legacy E01 authorization stays unchanged while its data is migrated.
+export async function authorizeSecondEdition(env,idToken,{editionId,cohortId,write=false,dependencies=defaultDependencies}={}){
+  if(!secondEditionEnabled(env))return {ok:false,status:503};
+  if(editionId!=="ELESFIT_90_2027_E02"||cohortId!=="jun27")return {ok:false,status:403};
+  try{
+    const scope=editionScope(editionId,cohortId);
+    const identity=await dependencies.verifyFirebaseIdToken(requiredApiKey(env),idToken);
+    if(!identity.ok)return {ok:false,status:401};
+    if(identity.emailVerified!==true||typeof identity.uid!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(identity.uid))return {ok:false,status:403};
+    const uid=identity.uid;
+    const now=dependencies.now?+dependencies.now():Date.now();
+    const access=await readSecondEdition(env,uid,scope,now,dependencies);
+    const allowed=write?access.state==="read-write":["read-write","read-only"].includes(access.state);
+    return allowed?{ok:true,...access,now}:{ok:false,status:403};
+  }catch{return {ok:false,status:503};}
 }
 
 export async function authorizeParticipantEdition(env, idToken, editionId, { write = false, dependencies = defaultDependencies } = {}) {
