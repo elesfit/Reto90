@@ -767,11 +767,13 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const plugin=nativeStepCounter();
     if(!plugin||homeStepBusy||READ_ONLY||!isCurrentSession()||!todaySlot()){paintHomeSteps();return;}
     homeStepBusy=true;
+    // getToday rechaza si el contador de esta sesión nunca se activó: eso equivale a «apagado».
+    const read=async()=>{try{return await plugin.getToday({uid,editionId});}catch{return{running:false};}};
     try{
-      let v=await plugin.getToday({uid,editionId});
+      let v=await read();
       if(v.running!==true&&start){
         paintHomeSteps("busy");await plugin.start({uid,editionId});
-        for(let k=0;k<16;k++){v=await plugin.getToday({uid,editionId});if(v.running===true)break;await new Promise(r=>setTimeout(r,150));}
+        for(let k=0;k<16;k++){v=await read();if(v.running===true)break;await new Promise(r=>setTimeout(r,150));}
         if(v.running!==true)throw new Error("Android no confirmó que el contador quedó activo. Revisá los permisos de actividad física.");
       }
       if(v.running===true&&!S.stepAuto){S.stepAuto=1;save();}
