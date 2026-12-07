@@ -1,0 +1,582 @@
+{
+ "version": 1,
+ "status": "pilot",
+ "note": "Fotogramas ELESFIT (4 por ejercicio). Piloto: staging, Design Preview y APK de prueba. Clave: contexto|etiqueta exacta de la rutina.",
+ "exercises": {
+  "gym|Abdominal en polea o crunch": [
+   {
+    "slug": "crunch-polea",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Curl de bíceps + extensión de tríceps (alternados)": [
+   {
+    "slug": "curl-triceps-alternado",
+    "frames": [
+     1,
+     2
+    ],
+    "title": "Curl de bíceps"
+   },
+   {
+    "slug": "curl-triceps-alternado",
+    "frames": [
+     3,
+     4
+    ],
+    "title": "Extensión de tríceps"
+   }
+  ],
+  "gym|Curl de bíceps con mancuernas": [
+   {
+    "slug": "curl-biceps-mancuernas",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Curl femoral en máquina": [
+   {
+    "slug": "curl-femoral-maquina",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Dead bug": [
+   {
+    "slug": "dead-bug",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Elevaciones laterales": [
+   {
+    "slug": "elevaciones-laterales",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Extensión de tríceps en polea": [
+   {
+    "slug": "extension-triceps-polea",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Hip thrust": [
+   {
+    "slug": "hip-thrust",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Hip thrust en máquina o banco": [
+   {
+    "slug": "hip-thrust-banco",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Jalón al pecho": [
+   {
+    "slug": "jalon-pecho",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Jalón al pecho o dominadas asistidas": [
+   {
+    "slug": "dominada-asistida",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Peso muerto rumano con barra": [
+   {
+    "slug": "peso-muerto-rumano-barra",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Peso muerto rumano con mancuernas": [
+   {
+    "slug": "peso-muerto-rumano-mancuernas",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Plancha": [
+   {
+    "slug": "plancha",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Plancha lateral": [
+   {
+    "slug": "plancha-lateral",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Prensa": [
+   {
+    "slug": "prensa",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Press de banca con mancuernas": [
+   {
+    "slug": "press-banca-mancuernas",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Press de hombro con mancuernas, sentado": [
+   {
+    "slug": "press-hombro-mancuernas",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Press de pecho en máquina": [
+   {
+    "slug": "press-pecho-maquina",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Press inclinado con mancuernas": [
+   {
+    "slug": "press-inclinado-mancuernas",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Remo con barra": [
+   {
+    "slug": "remo-barra",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Remo en polea sentado": [
+   {
+    "slug": "remo-polea-sentado",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Sentadilla con barra o en Smith": [
+   {
+    "slug": "sentadilla-barra",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Sentadilla goblet": [
+   {
+    "slug": "sentadilla-goblet",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "gym|Zancadas caminando": [
+   {
+    "slug": "zancadas-caminando",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Crunch inverso": [
+   {
+    "slug": "crunch-inverso",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Curl de bíceps con banda o mochila": [
+   {
+    "slug": "curl-biceps-banda",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Curl femoral deslizante con toalla": [
+   {
+    "slug": "curl-femoral-toalla",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Dead bug": [
+   {
+    "slug": "dead-bug",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Dominadas asistidas con banda o remo invertido": [
+   {
+    "slug": "dominada-banda",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Elevaciones laterales con banda": [
+   {
+    "slug": "elevaciones-laterales-banda",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Elevaciones laterales con banda o botellas": [
+   {
+    "slug": "elevaciones-laterales-botellas",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Flexiones (completas o de rodillas)": [
+   {
+    "slug": "flexiones",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Flexiones inclinadas en mesa o banco": [
+   {
+    "slug": "flexion-inclinada",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Flexiones lentas (3 segundos al bajar)": [
+   {
+    "slug": "flexiones-lentas",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Fondos en silla": [
+   {
+    "slug": "fondos-silla",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Igual, con banda": [
+   {
+    "slug": "curl-triceps-banda",
+    "frames": [
+     1,
+     2
+    ],
+    "title": "Curl de bíceps"
+   },
+   {
+    "slug": "curl-triceps-banda",
+    "frames": [
+     3,
+     4
+    ],
+    "title": "Extensión de tríceps"
+   }
+  ],
+  "home|Peso muerto rumano a una pierna": [
+   {
+    "slug": "peso-muerto-una-pierna",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Peso muerto rumano con mochila": [
+   {
+    "slug": "peso-muerto-rumano-mochila",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Plancha": [
+   {
+    "slug": "plancha",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Plancha lateral": [
+   {
+    "slug": "plancha-lateral",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Press de hombro con banda o mancuernas": [
+   {
+    "slug": "press-hombro-banda",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Puente de glúteos": [
+   {
+    "slug": "puente-gluteos",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Puente de glúteos a una pierna": [
+   {
+    "slug": "puente-una-pierna",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Remo con banda o remo invertido bajo una mesa firme": [
+   {
+    "slug": "remo-invertido-mesa",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Remo con mancuerna o banda": [
+   {
+    "slug": "remo-banda",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Remo unilateral con mancuerna o mochila": [
+   {
+    "slug": "remo-unilateral",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Sentadilla búlgara": [
+   {
+    "slug": "sentadilla-bulgara",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Sentadilla goblet con mochila o mancuerna": [
+   {
+    "slug": "sentadilla-goblet-mochila",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Zancada estática": [
+   {
+    "slug": "zancada-estatica",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "home|Zancadas hacia atrás": [
+   {
+    "slug": "zancada-atras",
+    "frames": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ]
+ }
+}

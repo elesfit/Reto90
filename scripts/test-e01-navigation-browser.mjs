@@ -171,7 +171,10 @@ try {
     await tech(0).locator("summary").tap();
     await tech(0).locator("video.tech-video").waitFor();
     assert.ok(await playable(tech(0).locator("video")), "goblet demo must load");
-    assert.match(await tech(0).locator("figcaption").textContent(), /Demostración piloto · Sentadilla goblet con mancuerna/);
+    assert.match(await tech(0).locator(".tech-fig:not(.tech-anim) figcaption").textContent(), /Demostración piloto · Sentadilla goblet con mancuerna/);
+    // Fotogramas ELESFIT del ejercicio exacto, además del video.
+    await tech(0).locator(".tech-anim img").first().waitFor();
+    assert.match(await tech(0).locator(".tech-anim img").first().getAttribute("src"), lugar === "gym" ? /ejercicios\/sentadilla-goblet\/f1\.webp$/ : /ejercicios\/sentadilla-goblet-mochila\/f1\.webp$/);
     assert.match(await tech(0).locator(".tech-steps").textContent(), /borrador del piloto[\s\S]*Empujá el piso/);
     if (lugar === "gym") {
       await tech(2).locator("summary").tap();
@@ -185,12 +188,15 @@ try {
       await page.locator('#s-body [data-set="f1a|3|1|0"][data-si="0"][data-field="reps"]').fill("12");
       assert.equal(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).sets["f1a|3|1|0"][0].reps, STORE), "12");
       await tech(1).locator("summary").tap();
-      await tech(1).getByText("Todavía no hay video ni animación aprobada por ELESFIT para esta variante exacta.").waitFor();
+      // Press de pecho: sin video, pero con sus propios fotogramas.
+      await tech(1).locator(".tech-anim img").first().waitFor();
+      assert.match(await tech(1).locator(".tech-anim img").first().getAttribute("src"), /ejercicios\/press-pecho-maquina\/f1\.webp$/);
+      assert.equal(await tech(1).locator("video").count(), 0);
     } else {
       // Home goblet lists both options: dumbbell demo shown, backpack named as missing.
       await tech(0).getByText("Sin video aprobado: Sentadilla goblet con mochila.").waitFor();
       // Glute bridge and dumbbell/band row never borrow the hip thrust or cable row demos.
-      for (const k of [2, 3]) { await tech(k).locator("summary").tap(); await tech(k).getByText("Todavía no hay video ni animación aprobada por ELESFIT para esta variante exacta.").waitFor(); assert.equal(await tech(k).locator("video").count(), 0); }
+      for (const [k, slug] of [[2, "remo-banda"], [3, "puente-gluteos"]]) { await tech(k).locator("summary").tap(); await tech(k).locator(".tech-anim img").first().waitFor(); assert.ok((await tech(k).locator(".tech-anim img").first().getAttribute("src")).endsWith(`ejercicios/${slug}/f1.webp`)); assert.equal(await tech(k).locator("video").count(), 0); }
     }
     assert.ok(mediaRequests.every((u) => !u.includes("ef-ex-3013") && !u.includes("ef-ex-0292")));
     await tech(0).scrollIntoViewIfNeeded();

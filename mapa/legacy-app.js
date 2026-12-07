@@ -127,7 +127,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     requestAnimationFrame(() => { $("#h-bar").style.width = tp + "%"; $("#ptop").style.width = tp + "%"; [1,2,3].forEach(p => { const v = phasePct(p); $("#p"+p).style.width = v + "%"; $("#p"+p+"t").textContent = v + "%"; }); $("#p4").style.width = weekPct(13) + "%"; $("#p4t").textContent = weekPct(13) + "%"; });
     $("#go-week .week-action").textContent = c.before ? "Ver mi semana 1" : "Iniciar entrenamiento";
     const M = medals();
-    const MI={S1:"medalla-bronce",F1:"medalla-plata",F2:"medalla-oro","90":"trofeo"};
+    const MI={S1:"insignias/insignia-fases-1",F1:"insignias/insignia-fases-2",F2:"insignias/insignia-fases-3","90":"insignias/insignia-fases-4"};
     $("#meds").innerHTML = M.map(m => `<div class="med ${m.on?"on":""}"><div class="m mimg"><img src="../assets/v/${MI[m.k]}.webp" alt=""><em>${m.k}</em>${m.on?"":"<i class=\"lk\"></i>"}</div>${m.t}</div>`).join("");
     $("#med-c").textContent = M.filter(m=>m.on).length + " de 4";
     $("#bk-alert").hidden = !(tp > 0 && Date.now() - (S.bk||0) > 7*864e5);
@@ -162,7 +162,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   const flame = (st = 1) => `<img class="ef-flame ef-flame-img" src="${RES}${st > 0 ? "racha-fuego" : "racha-fuego-apagado"}.webp" alt="" aria-hidden="true" decoding="async">`;
 
   /* ---------- Insignias: 6 categorías × 4 niveles, con texto y fecha ---------- */
-  const BADGE_ART = ["medalla-bronce","medalla-plata","medalla-oro","trofeo"];
+  const BADGE_CAT = {ent:"entrenos", rac:"rachas", pas:"pasos", hab:"habitos", ctl:"controles", fas:"fases"};
   function badgeData(c){
     const pos = dayPos(c), at = {ses:{}, st:{}, pas:{}, hab:{}};
     const TH = {ses:[1,10,20,36], st:[7,14,30,60], pas:[50000,250000,500000,1000000], hab:[7,30,60,90]};
@@ -187,14 +187,14 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       {id:"fas", t:"Fases", items:M.map(m => ({name:m.k === "90" ? "Día 90" : m.t, how:MH[m.k], on:m.on, date:null, prog:""}))}
     ];
   }
-  const badgeImg = (lvl, on) => `<img class="bd-img ${on?"":"off"}" src="../assets/v/${BADGE_ART[lvl]}.webp" alt="">`;
+  const badgeImg = (cat, lvl, on) => `<img class="bd-img ${on?"":"off"}" src="../assets/v/insignias/${cat ? `insignia-${BADGE_CAT[cat]}-${Math.min(3, lvl) + 1}` : "insignia-total"}.webp" alt="" decoding="async">`;
   function renderBadges(){
     const box = $("#bd-box"); if (!box) return;
     const cats = badgeData(currentWeek()), all = cats.flatMap(c => c.items), won = all.filter(x => x.on).length, pct = Math.round(won/all.length*100);
-    const row = (x,l) => `<li class="${x.on?"on":""}">${badgeImg(l,x.on)}<span><b>${esc(x.name)}</b><small>${esc(x.how)}</small><em>${x.on ? (x.date ? "Ganada el " + x.date : "Ganada") : esc(x.prog || "Bloqueada")}</em></span></li>`;
-    box.innerHTML = `<div class="bd-sum"><div class="bd-trophy">${badgeImg(3, won > 0)}<b>${pct}%</b></div><div><h2>${won} de ${all.length} insignias</h2><p>${won ? "Seguí sumando: cada insignia muestra cómo se gana." : "Todavía no ganaste ninguna. Tu primer entrenamiento ya suma una."}</p></div></div>
+    const row = (x,l,cat) => `<li class="${x.on?"on":""}">${badgeImg(cat,l,x.on)}<span><b>${esc(x.name)}</b><small>${esc(x.how)}</small><em>${x.on ? (x.date ? "Ganada el " + x.date : "Ganada") : esc(x.prog || "Bloqueada")}</em></span></li>`;
+    box.innerHTML = `<div class="bd-sum"><div class="bd-trophy">${badgeImg(null, 0, won > 0)}<b>${pct}%</b></div><div><h2>${won} de ${all.length} insignias</h2><p>${won ? "Seguí sumando: cada insignia muestra cómo se gana." : "Todavía no ganaste ninguna. Tu primer entrenamiento ya suma una."}</p></div></div>
       <div class="bd-grid">${cats.map(c => { const last = c.items.map((x,l)=>[x,l]).filter(([x])=>x.on).pop(), show = last || [c.items[0],0], [x,l] = show, n = c.items.filter(i=>i.on).length;
-        return `<div class="bd-cat" data-cat="${c.id}"><h3>${c.t}</h3>${badgeImg(l, x.on)}<b class="bd-name">${esc(x.name)}</b><small class="bd-txt">${x.on ? (x.date ? x.date : "Ganada") : esc(x.how)}</small><button type="button" class="bd-more" data-bd="${c.id}"><span>${n} de 4</span>Mostrar todo</button><ul class="bd-list">${c.items.map(row).join("")}</ul></div>`; }).join("")}</div>`;
+        return `<div class="bd-cat" data-cat="${c.id}"><h3>${c.t}</h3>${badgeImg(c.id, l, x.on)}<b class="bd-name">${esc(x.name)}</b><small class="bd-txt">${x.on ? (x.date ? x.date : "Ganada") : esc(x.how)}</small><button type="button" class="bd-more" data-bd="${c.id}"><span>${n} de 4</span>Mostrar todo</button><ul class="bd-list">${c.items.map((x,l) => row(x,l,c.id)).join("")}</ul></div>`; }).join("")}</div>`;
   }
   /* ---------- Pantalla de racha: número, premios y calendario del mes ---------- */
   let streakMonth = null;
@@ -213,7 +213,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       let cl = "out"; if (j >= 0 && j <= 90) cl = j > pos ? "fut" : dayHit(j) ? "hit" : j === pos ? "now" : planDay(j) ? "miss" : "rest"; if (j === pos) cl += " today";
       cells += `<span class="rk-d ${cl}">${cl.startsWith("hit") ? ICK : d}</span>`; }
     const label = first.toLocaleDateString("es-AR",{month:"long", year:"numeric"}), mi = months.indexOf(streakMonth);
-    const track = R4.map(t => `<div class="rk-r ${st>=t?"on":""}"><span>${st>=t?ICK:t}</span><small>${t} días</small></div>`).join("");
+    const chest = t => st >= t ? (t === 90 ? "premio-90-apertura" : `premio-${t}-abierto`) : `premio-${t}`;
+    const track = R4.map(t => `<div class="rk-r ${st>=t?"on":""}"><span class="rk-chest"><img src="../assets/v/premios/${chest(t)}.webp" alt="${st>=t?"Premio abierto":"Premio cerrado"}" decoding="async"></span><small>${t} días</small></div>`).join("");
     const fill = Math.min(100, st/90*100);
     box.innerHTML = `<div class="rk-hero"><div><b>${st}</b><span>${st===1?"día de racha":"días de racha"}</span><small>Mejor racha: ${best} ${best===1?"día":"días"}</small></div>${flame(st)}</div>
       <p class="rk-rule">Suma el día que <b>entrenás</b> o llegás a tu <b>meta de pasos</b>. Los días de descanso del plan no la cortan.</p>
@@ -238,7 +239,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       <div class="pf-h"><b>Mi recorrido</b></div>
       <div class="pf-tiles"><div><b>${sessions}</b><small>Entrenos</small></div><div><b>${big(steps)}</b><small>Pasos</small></div><div><b>${best}</b><small>Mejor racha</small></div></div>
       <button type="button" class="pf-row" data-go="racha"><span class="pf-ic">${flame(st)}</span><span><b>Racha actual: ${st} ${st===1?"día":"días"}</b><small>Calendario y premios de racha</small></span><i class="pf-chev"></i></button>
-      <button type="button" class="pf-row" data-go="insignias"><span class="pf-ic"><img src="../assets/v/medalla-oro.webp" alt=""></span><span><b>Insignias: ${won} de 24</b><small>Mirá cómo ganar cada una</small></span><i class="pf-chev"></i></button>
+      <button type="button" class="pf-row" data-go="insignias"><span class="pf-ic"><img class="ef-badge" src="../assets/v/insignias/insignia-total.webp" alt=""></span><span><b>Insignias: ${won} de 24</b><small>Mirá cómo ganar cada una</small></span><i class="pf-chev"></i></button>
       <button type="button" class="pf-row" data-go="mapa"><span class="pf-ic pf-90">90</span><span><b>Reto 90 · día ${day}/90</b><span class="pf-bar"><i style="width:${Math.round(day/90*100)}%"></i></span></span><i class="pf-chev"></i></button>`;
   }
   /* ---------- Compartir: imagen generada en el celular, sin enviar nada solo ---------- */
@@ -518,7 +519,39 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     showSheet("control", "Control " + CONTROL[k].toLowerCase(), "Evolución · Semana " + k, h);
     if(SESSION_RECORDS&&ctOpen(k)&&typeof rankingClient?.getAssessment==="function")mountAssessmentSync(k);
   }
-  let techniqueP = null;
+  let techniqueP = null, framesP = null, techAnimT = null;
+  /* Fotogramas ELESFIT (piloto): 4 cuadros por ejercicio, en bucle ida y vuelta.
+     La clave es contexto|etiqueta exacta de la rutina: un ejercicio renombrado no hereda fotos de otro. */
+  async function techFrames(context, label){
+    if (!TECHNIQUE_PILOT) return "";
+    try {
+      framesP = framesP || fetch("data/exercise-frames-pilot.json", {credentials:"same-origin"}).then(x => { if (!x.ok) throw new Error("frames"); return x.json(); });
+      const d = await framesP, clips = d && d.version === 1 && d.exercises && d.exercises[context + "|" + label];
+      if (!Array.isArray(clips)) return "";
+      const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      return clips.filter(c => SLUG.test(c.slug) && Array.isArray(c.frames) && c.frames.length && c.frames.every(f => [1,2,3,4].includes(f))).map(c => {
+        const ix = c.frames.map((_, i) => i), seq = ix.length > 2 ? ix.concat(ix.slice(1, -1).reverse()) : ix;
+        return `<figure class="tech-fig tech-anim${still ? " paused" : ""}" data-seq="${seq.join(",")}" data-k="0"><button type="button" class="ta-stage" aria-label="Pausar o seguir la animación${c.title ? ": " + esc(c.title) : ""}">${c.frames.map((f, i) => `<img src="../assets/v/ejercicios/${c.slug}/f${f}.webp" class="${i ? "" : "on"}" alt="" decoding="async">`).join("")}<i class="ta-st" aria-hidden="true"></i></button><figcaption class="small">${c.title ? `<b>${esc(c.title)}</b>` : "Fotogramas ELESFIT · piloto en revisión"}</figcaption></figure>`;
+      }).join("");
+    } catch (e) { framesP = null; return ""; }
+  }
+  function stepTechAnim(f){
+    const seq = f.dataset.seq.split(","), k = (+f.dataset.k + 1) % seq.length; f.dataset.k = k;
+    f.querySelectorAll("img").forEach((im, i) => im.classList.toggle("on", i === +seq[k]));
+  }
+  function startTechAnim(){
+    if (techAnimT) return;
+    techAnimT = setInterval(() => {
+      if (disposed || !document.querySelector(".tech-anim")) { clearInterval(techAnimT); techAnimT = null; return; }
+      if (document.visibilityState !== "visible") return;
+      document.querySelectorAll("details.tech[open] .tech-anim:not(.paused)").forEach(f => { if (f.offsetParent) stepTechAnim(f); });
+    }, 520);
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest(".ta-stage"); if (!b) return;
+    const f = b.closest(".tech-anim"); if (!f) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) stepTechAnim(f); else f.classList.toggle("paused");
+  });
   async function paintTechnique(det){
     if (det.dataset.done) return; det.dataset.done = "1";
     const box = det.querySelector(".tech-media"), text = det.querySelector(".tech-text");
@@ -530,13 +563,15 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       ({m: mod, index: tech} = await techniqueP);
     } catch (e) { techniqueP = null; if (det.isConnected) box.innerHTML = '<p class="small">No pudimos cargar la demostración. La indicación escrita y tus registros siguen disponibles.</p>'; return; }
     if (!det.isConnected) return;
+    const anim = await techFrames(context, label); if (!det.isConnected) return;
     const t = tech.techniqueFor({routine:r, slot:+j, context, label});
-    if (!t) { box.innerHTML = none; return; }
+    if (!t) { box.innerHTML = anim || none; startTechAnim(); return; }
     const written = t.demos.filter(d => d.text);
     text.insertAdjacentHTML("beforeend", `<ul class="tech-demos">${t.demos.map(d => `<li><b>${esc(d.name)}</b> · ${esc(d.equipment)}</li>`).join("")}</ul>` + (written.length ? written.map(d => `<div class="tech-steps"><small>Pasos · ${esc(d.name)}${d.text.status === "draft" ? " · borrador del piloto, pendiente de validación" : ""}</small><ol>${d.text.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`).join("") : `<p class="small">La explicación escrita de ELESFIT para este ejercicio todavía no está publicada.</p>`));
     const withMedia = t.demos.filter(d => d.media);
-    if (!withMedia.length) { box.innerHTML = none; return; }
-    box.innerHTML = withMedia.map(d => `<figure class="tech-fig"><video class="tech-video" aria-label="Demostración: ${esc(d.name)}"></video><figcaption class="small">${d.media.pilot ? "Demostración piloto · " : ""}${esc(d.name)} · ${esc(d.equipment)}</figcaption></figure>`).join("") + (withMedia.length < t.demos.length ? `<p class="small">Sin video aprobado: ${t.demos.filter(d => !d.media).map(d => esc(d.name)).join(", ")}.</p>` : "");
+    if (!withMedia.length) { box.innerHTML = anim || none; startTechAnim(); return; }
+    startTechAnim();
+    box.innerHTML = anim + withMedia.map(d => `<figure class="tech-fig"><video class="tech-video" aria-label="Demostración: ${esc(d.name)}"></video><figcaption class="small">${d.media.pilot ? "Demostración piloto · " : ""}${esc(d.name)} · ${esc(d.equipment)}</figcaption></figure>`).join("") + (withMedia.length < t.demos.length ? `<p class="small">Sin video aprobado: ${t.demos.filter(d => !d.media).map(d => esc(d.name)).join(", ")}.</p>` : "");
     box.querySelectorAll("video").forEach((v, k) => {
       v.addEventListener("error", () => { const f = v.closest("figure"); if (f) f.innerHTML = `<p class="small">El video de ${esc(withMedia[k].name)} no se pudo reproducir. Seguí con la indicación escrita.</p>`; }, {once:true});
       try { mod.mountTechniqueVideo(v, withMedia[k].media); } catch (e) { v.dispatchEvent(new Event("error")); }
