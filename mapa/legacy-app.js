@@ -136,6 +136,32 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if($("#home-workouts"))$("#home-workouts").textContent=sessions;
     if($("#home-habits"))$("#home-habits").textContent=(habits?Math.round(habits/Math.max(1,Object.values(S.w).reduce((a,w)=>a+(w.h||[]).length,0))*100):0)+"%";
     if($("#home-steps"))$("#home-steps").textContent=steps>=1000?(steps/1000).toFixed(1).replace(".",",")+"k":steps;
+    renderV2(c);
+  }
+  /* ---------- Inicio v2: días, pasos, kcal aproximadas, barras y racha ---------- */
+  function lastWeight(){ for (let n=13;n>=1;n--){ const v = parseFloat((S.c[n]&&S.c[n].peso) || (S.w[n]&&S.w[n].pw)); if (v > 0) return v; } return 0; }
+  function renderV2(c){
+    const box = $("#v2-home"); if (!box) return;
+    const n = c.before ? 1 : Math.min(13, c.n), idx = c.before ? -1 : Math.min(6, (c.day-1)%7), w = W(n), meta = PASOS[phaseOf(n)-1];
+    const steps = idx >= 0 ? (+w.p[idx] || 0) : 0, pct = Math.min(100, Math.round(steps/meta*100));
+    const kg = lastWeight(), kcal = Math.round(steps * (kg || 70) * 0.0005), km = (steps * 0.00075).toFixed(1).replace(".", ",");
+    const D = ["L","M","M","J","V","S","D"], ws = weekStart(n);
+    const days = D.map((d,i) => { const dt = new Date(ws.getTime() + i*864e5), ok = dayOk(w,i,n), part = !ok && (w.p[i] > 0 || w.h[i]);
+      return `<button class="v2-day ${i===idx?"today":""} ${ok?"ok":part?"part":""}" data-go="semana" aria-label="Día ${dt.getDate()}">${d}<b>${dt.getDate()}</b><i></i></button>`; }).join("");
+    const C = 2*Math.PI*48, max = Math.max(meta*1.25, ...w.p.map(v => +v || 0)), goalR = (meta/max).toFixed(3);
+    const bars = D.map((d,i) => { const v = +w.p[i] || 0; return `<div class="v2-col ${v>=meta?"ok":""} ${i===idx?"today":""}" title="${nf(v)} pasos"><span class="v2-bt"><i style="height:${Math.max(3, v/max*100)}%"></i></span><small>${d}</small></div>`; }).join("");
+    let streak = 0; const flat = []; for (let k=1;k<=13;k++) for (let i=0;i<7;i++) flat.push([k,i]);
+    const pos = c.before ? -1 : Math.min(flat.length-1, (n-1)*7 + idx);
+    for (let j = pos; j >= 0; j--) { const [k,i] = flat[j], wk = S.w[k]; if (wk && dayOk(wk,i,k)) streak++; else if (j !== pos) break; }
+    const ses = (w.s||[]).slice(0,3).filter(Boolean).length, hab = (w.h||[]).filter(Boolean).length;
+    const mini = (v,t,lab,val) => { const r = 12, L = 2*Math.PI*r; return `<div class="v2-mini"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="${r}" stroke="rgba(140,140,140,.22)"/><circle cx="15" cy="15" r="${r}" stroke="#E6454D" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-Math.min(1,v/t))}"/></svg><span><b>${val}</b>${lab}</span></div>`; };
+    box.innerHTML = `<div class="v2-card"><div class="v2-h"><b>Semana ${n}</b><small>${c.before ? "Arranca en " + c.before + (c.before===1?" día":" días") : "Fase " + phaseOf(n)}</small></div><div class="v2-days">${days}</div></div>
+      <div class="v2-card"><div class="v2-h"><b>Pasos de hoy</b><small>Meta ${nf(meta)}</small></div><div class="v2-steps"><div class="v2-ring"><svg viewBox="0 0 118 118"><defs><linearGradient id="v2-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E6454D"/><stop offset="1" stop-color="#A13036"/></linearGradient></defs><circle class="tr" cx="59" cy="59" r="48"/><circle class="fl" cx="59" cy="59" r="48" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg><div><b>${pct}%</b><small>DE LA META</small></div></div>
+      <div><div class="v2-num">${nf(steps)} <small>pasos</small></div><div class="v2-bar"><i data-w="${pct}"></i></div><div class="v2-stats"><span><b>≈ ${nf(kcal)}</b>kcal</span><span><b>≈ ${km}</b>km</span></div></div></div>
+      <p class="v2-note">Calorías y distancia son aproximadas${kg ? ", calculadas con tu último peso (" + String(kg).replace(".", ",") + " kg)" : ". Cargá tu peso en el control para afinarlas"}.</p></div>
+      <div class="v2-card"><div class="v2-h"><b>Pasos de la semana</b><small>${nf(w.p.reduce((a,v)=>a+(+v||0),0))} en total</small></div><div class="v2-week"><div class="v2-goal" style="bottom:calc(17px + (100% - 23px) * ${goalR})"><em>META</em></div>${bars}</div></div>
+      <div class="v2-card v2-streak"><div><small>Racha</small><div class="v2-big">${streak}<span>${streak===1?"día":"días"} cumpliendo</span></div><div class="v2-minis">${mini(ses,3,"sesiones",ses+"/3")}${mini(hab,7,"comidas",hab+"/7")}</div></div><img src="../assets/v/trofeo.webp" alt=""></div>`;
+    requestAnimationFrame(() => requestAnimationFrame(() => { const f = box.querySelector(".fl"); if (f) f.style.strokeDashoffset = C*(1-pct/100); const b = box.querySelector(".v2-bar i"); if (b) b.style.width = pct + "%"; }));
   }
   $("#ctl-card").addEventListener("click", e => { const b = e.target.closest("[data-ctl]"); if (b) openControl(+b.dataset.ctl); });
   function renderPath(c,M){
