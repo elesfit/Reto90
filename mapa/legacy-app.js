@@ -519,9 +519,18 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     showSheet("control", "Control " + CONTROL[k].toLowerCase(), "Evolución · Semana " + k, h);
     if(SESSION_RECORDS&&ctOpen(k)&&typeof rankingClient?.getAssessment==="function")mountAssessmentSync(k);
   }
-  let techniqueP = null, framesP = null, techAnimT = null;
-  /* Fotogramas ELESFIT (piloto): 4 cuadros por ejercicio, en bucle ida y vuelta.
-     La clave es contexto|etiqueta exacta de la rutina: un ejercicio renombrado no hereda fotos de otro. */
+  let techniqueP = null, framesP = null, techRaf = 0;
+  const techAnims = new Set();
+  /* Fotogramas ELESFIT (piloto). Cada clip muestra un ejercicio exacto del inventario.
+     Tiempos por cuadro: 4 cuadros = 01→02→03→04→03→02 a 320/180/180/340/180/180 ms (1,38 s);
+     2 cuadros = 320/340 ms; un clip puede traer su propia secuencia (dead bug: 7 cuadros, 2,76 s). */
+  const TECH_SEQ = {2: [[1,320],[2,340]], 4: [[1,320],[2,180],[3,180],[4,340],[3,180],[2,180]]};
+  function clipSeq(c){
+    const n = c.frames.length;
+    const raw = Array.isArray(c.seq) ? c.seq : (TECH_SEQ[n] || []).map(([k, ms]) => [c.frames[k - 1], ms]);
+    if (!raw.length || !raw.every(x => Array.isArray(x) && c.frames.includes(x[0]) && Number.isInteger(x[1]) && x[1] >= 40 && x[1] <= 3000)) return null;
+    return raw.map(([f, ms]) => [c.frames.indexOf(f), ms]);
+  }
   async function techFrames(context, label, demos){
     if (!TECHNIQUE_PILOT || !demos || !demos.length) return "";
     try {
@@ -531,30 +540,51 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       // Solo clips del ejercicio exacto que la rutina asigna a esta posición.
       const named = new Map(demos.map(x => [x.id, x.name]));
-      const clips = ids.map(id => d.clips && d.clips[id]).filter(c => c && named.has(c.exerciseId) && SLUG.test(c.slug) && Array.isArray(c.frames) && c.frames.length && c.frames.every(f => [1,2,3,4].includes(f)));
+      const clips = ids.map(id => d.clips && d.clips[id]).filter(c => c && named.has(c.exerciseId) && SLUG.test(c.slug) && Array.isArray(c.frames) && c.frames.length && c.frames.length <= 7 && new Set(c.frames).size === c.frames.length && c.frames.every(f => Number.isInteger(f) && f >= 1 && f <= 7) && clipSeq(c));
       return clips.map(c => {
-        const ix = c.frames.map((_, i) => i), seq = ix.length > 2 ? ix.concat(ix.slice(1, -1).reverse()) : ix, title = clips.length > 1 ? named.get(c.exerciseId) : "";
-        return `<figure class="tech-fig tech-anim${still ? " paused" : ""}" data-ex="${esc(c.exerciseId)}" data-seq="${seq.join(",")}" data-k="0"><button type="button" class="ta-stage" aria-label="Pausar o seguir la animación${title ? ": " + esc(title) : ""}">${c.frames.map((f, i) => `<img src="../assets/v/ejercicios/${c.slug}/f${f}.webp" class="${i ? "" : "on"}" alt="" decoding="async">`).join("")}<i class="ta-st" aria-hidden="true"></i></button><figcaption class="small">${title ? `<b>${esc(title)}</b>` : "Fotogramas ELESFIT · piloto en revisión"}</figcaption></figure>`;
+        const title = clips.length > 1 ? named.get(c.exerciseId) : "";
+        return `<figure class="tech-fig tech-anim${still ? " paused" : ""}" data-ex="${esc(c.exerciseId)}" data-seq="${clipSeq(c).map(x => x.join(":")).join(",")}"><button type="button" class="ta-stage" aria-label="Pausar o seguir la animación${title ? ": " + esc(title) : ""}">${c.frames.map(f => `<img src="../assets/v/ejercicios/${c.slug}/f${f}.webp" alt="" decoding="async">`).join("")}<i class="ta-st" aria-hidden="true"></i></button><figcaption class="small">${title ? `<b>${esc(title)}</b>` : "Fotogramas ELESFIT · piloto en revisión"}</figcaption></figure>`;
       }).join("");
     } catch (e) { framesP = null; return ""; }
   }
-  function stepTechAnim(f){
-    const seq = f.dataset.seq.split(","), k = (+f.dataset.k + 1) % seq.length; f.dataset.k = k;
-    f.querySelectorAll("img").forEach((im, i) => im.classList.toggle("on", i === +seq[k]));
+  function showTechFrame(f, k){
+    f._k = k; const i = f._seq[k][0];
+    f.querySelectorAll("img").forEach((im, j) => im.classList.toggle("on", j === i));
   }
-  function startTechAnim(){
-    if (techAnimT) return;
-    techAnimT = setInterval(() => {
-      if (disposed || !document.querySelector(".tech-anim")) { clearInterval(techAnimT); techAnimT = null; return; }
-      if (document.visibilityState !== "visible") return;
-      document.querySelectorAll("details.tech[open] .tech-anim:not(.paused)").forEach(f => { if (f.offsetParent) stepTechAnim(f); });
-    }, 520);
+  // Precarga y decodifica todos los cuadros antes de mostrar y arrancar: sin parpadeos.
+  function prepTechAnims(root){
+    root.querySelectorAll(".tech-anim:not([data-prep])").forEach(f => {
+      f.dataset.prep = "1";
+      f._seq = f.dataset.seq.split(",").map(x => x.split(":").map(Number));
+      Promise.all([...f.querySelectorAll("img")].map(im => im.decode().catch(() => {}))).then(() => {
+        if (!f.isConnected) return;
+        showTechFrame(f, 0); f._next = null; f.dataset.ready = "1"; techAnims.add(f); runTechAnims();
+      });
+    });
   }
+  function techLoop(now){
+    techRaf = 0;
+    for (const f of techAnims) {
+      if (!f.isConnected || disposed) { techAnims.delete(f); continue; }
+      const det = f.closest("details.tech");
+      if (f.classList.contains("paused") || !det || !det.open || !f.offsetParent || document.visibilityState !== "visible") { f._next = null; continue; }
+      if (f._next == null) { f._next = now + f._seq[f._k][1]; continue; }
+      if (now < f._next) continue;
+      const k = (f._k + 1) % f._seq.length; showTechFrame(f, k);
+      f._next += f._seq[k][1];
+      if (now - f._next > 500) f._next = now + f._seq[k][1]; // tras un corte largo no recupera cuadros de golpe
+    }
+    if (techAnims.size) techRaf = requestAnimationFrame(techLoop);
+  }
+  function runTechAnims(){ if (!techRaf && techAnims.size) techRaf = requestAnimationFrame(techLoop); }
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest(".ta-stage"); if (!b) return;
-    const f = b.closest(".tech-anim"); if (!f) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) stepTechAnim(f); else f.classList.toggle("paused");
+    const f = b.closest(".tech-anim"); if (!f || !f.dataset.ready) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) showTechFrame(f, (f._k + 1) % f._seq.length);
+    else { f.classList.toggle("paused"); f._next = null; runTechAnims(); }
   });
+  document.addEventListener("toggle", e => { if (e.target.matches && e.target.matches("details.tech") && e.target.open) runTechAnims(); }, true);
+  document.addEventListener("visibilitychange", runTechAnims);
   async function paintTechnique(det){
     if (det.dataset.done) return; det.dataset.done = "1";
     const box = det.querySelector(".tech-media"), text = det.querySelector(".tech-text");
@@ -572,13 +602,13 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const written = t.demos.filter(d => d.text);
     text.insertAdjacentHTML("beforeend", `<ul class="tech-demos">${t.demos.map(d => `<li><b>${esc(d.name)}</b> · ${esc(d.equipment)}</li>`).join("")}</ul>` + (written.length ? written.map(d => `<div class="tech-steps"><small>Pasos · ${esc(d.name)}${d.text.status === "draft" ? " · borrador del piloto, pendiente de validación" : ""}</small><ol>${d.text.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`).join("") : `<p class="small">La explicación escrita de ELESFIT para este ejercicio todavía no está publicada.</p>`));
     const withMedia = t.demos.filter(d => d.media);
-    if (!withMedia.length) { box.innerHTML = anim || none; startTechAnim(); return; }
-    startTechAnim();
+    if (!withMedia.length) { box.innerHTML = anim || none; prepTechAnims(box); return; }
     box.innerHTML = anim + withMedia.map(d => `<figure class="tech-fig"><video class="tech-video" aria-label="Demostración: ${esc(d.name)}"></video><figcaption class="small">${d.media.pilot ? "Demostración piloto · " : ""}${esc(d.name)} · ${esc(d.equipment)}</figcaption></figure>`).join("") + (withMedia.length < t.demos.length ? `<p class="small">Sin video aprobado: ${t.demos.filter(d => !d.media).map(d => esc(d.name)).join(", ")}.</p>` : "");
     box.querySelectorAll("video").forEach((v, k) => {
       v.addEventListener("error", () => { const f = v.closest("figure"); if (f) f.innerHTML = `<p class="small">El video de ${esc(withMedia[k].name)} no se pudo reproducir. Seguí con la indicación escrita.</p>`; }, {once:true});
       try { mod.mountTechniqueVideo(v, withMedia[k].media); } catch (e) { v.dispatchEvent(new Event("error")); }
     });
+    prepTechAnims(box);
   }
 
   function mountAssessmentSync(week){

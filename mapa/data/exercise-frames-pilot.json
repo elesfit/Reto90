@@ -1,10 +1,11 @@
 {
  "version": 2,
  "status": "pilot",
- "note": "Fotogramas ELESFIT (piloto: staging, Design Preview y APK de prueba). Cada clip muestra un ejercicio exacto del inventario; la app solo lo muestra si ese ID está en esa posición de la rutina.",
+ "note": "Fotogramas ELESFIT (piloto: staging, Design Preview y APK de prueba). Tiempos: 4 cuadros 01-02-03-04-03-02 a 320/180/180/340/180/180 ms; 2 cuadros 320/340 ms; seq propio cuando el clip lo trae. Cada clip muestra un ejercicio exacto del inventario; la app solo lo muestra si ese ID está en esa posición de la rutina.",
  "unlinked": {
   "curl-triceps-alternado f3-f4": "Extensión de tríceps con mancuerna sobre la cabeza: no figura en la rutina; queda sin vincular.",
   "peso-muerto-una-pierna": "Peso muerto a una pierna con mancuernas: la rutina pide sin carga; se usa peso-muerto-una-pierna-sin-carga.",
+  "dead-bug": "Versión anterior de 4 cuadros; se reemplazó por dead-bug-alternado (7 cuadros, ambos lados).",
   "fondos-silla": "Secuencia #44 original; el mismo dibujo se vincula con su nombre explícito fondos-silla-rodillas-flexionadas."
  },
  "clips": {
@@ -198,14 +199,67 @@
     4
    ]
   },
-  "dead-bug": {
+  "dead-bug-alternado": {
    "exerciseId": "ef-ex-0276",
-   "slug": "dead-bug",
+   "slug": "dead-bug-alternado",
    "frames": [
     1,
     2,
     3,
-    4
+    4,
+    5,
+    6,
+    7
+   ],
+   "seq": [
+    [
+     1,
+     320
+    ],
+    [
+     2,
+     180
+    ],
+    [
+     3,
+     180
+    ],
+    [
+     4,
+     340
+    ],
+    [
+     3,
+     180
+    ],
+    [
+     2,
+     180
+    ],
+    [
+     1,
+     320
+    ],
+    [
+     5,
+     180
+    ],
+    [
+     6,
+     180
+    ],
+    [
+     7,
+     340
+    ],
+    [
+     6,
+     180
+    ],
+    [
+     5,
+     180
+    ]
    ]
   },
   "sentadilla-barra": {
@@ -553,10 +607,10 @@
    "press-hombro-mancuernas"
   ],
   "gym|Dead bug": [
-   "dead-bug"
+   "dead-bug-alternado"
   ],
   "home|Dead bug": [
-   "dead-bug"
+   "dead-bug-alternado"
   ],
   "gym|Sentadilla con barra o en Smith": [
    "sentadilla-barra"

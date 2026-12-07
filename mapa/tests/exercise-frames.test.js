@@ -12,7 +12,7 @@ test("cada clip muestra un ejercicio del inventario y sus archivos existen", () 
   assert.equal(frames.version, 2);
   for (const [id, c] of Object.entries(frames.clips)) {
     assert.ok(ids.has(c.exerciseId), id);
-    assert.ok(c.frames.length && c.frames.every((f) => [1, 2, 3, 4].includes(f)), id);
+    assert.ok(c.frames.length && c.frames.every((f) => Number.isInteger(f) && f >= 1 && f <= 7), id);
     for (const f of c.frames) assert.ok(existsSync(new URL(`../../assets/v/ejercicios/${c.slug}/f${f}.webp`, import.meta.url)), `${id} f${f}`);
   }
 });
@@ -52,4 +52,19 @@ test("variantes de casa: peso muerto a una pierna sin carga y fondos con rodilla
   // La versión con mancuernas no se vincula a ninguna posición de la rutina.
   assert.ok(Object.values(frames.clips).every((c) => c.slug !== "peso-muerto-una-pierna"));
   assert.ok(Object.values(frames.clips).filter((c) => c.slug === "remo-invertido-mesa").every((c) => c.exerciseId === "ef-reto-remo-mesa"));
+});
+
+test("dead bug: 7 cuadros, vuelve al centro antes de cambiar de lado (2,76 s por ciclo)", () => {
+  for (const ctx of ["gym", "home"]) {
+    const [c] = frames.exercises[`${ctx}|Dead bug`].map((id) => frames.clips[id]);
+    assert.equal(c.slug, "dead-bug-alternado");
+    assert.deepEqual(c.seq.map((x) => x[0]), [1, 2, 3, 4, 3, 2, 1, 5, 6, 7, 6, 5]);
+    assert.equal(c.seq.reduce((a, x) => a + x[1], 0), 2760);
+  }
+});
+
+test("el reproductor usa 320/180/180/340/180/180 ms para 4 cuadros y precarga antes de arrancar", () => {
+  const app = readFileSync(new URL("../legacy-app.js", import.meta.url), "utf8");
+  assert.match(app, /4: \[\[1,320\],\[2,180\],\[3,180\],\[4,340\],\[3,180\],\[2,180\]\]/);
+  assert.match(app, /im\.decode\(\)/);
 });

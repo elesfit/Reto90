@@ -621,3 +621,6 @@ img.ef-flame{display:block;object-fit:contain;filter:drop-shadow(0 6px 14px rgba
 .lv-img{width:52px;height:52px;object-fit:contain}
 .lv-img.lv-row{width:22px;height:22px;vertical-align:middle;margin-right:6px}
 .lv-card>.small{margin:8px 0 0}
+.tech-anim img{transition:none!important;visibility:hidden}
+.tech-anim img.on{visibility:visible}
+.tech-anim:not([data-ready]) .ta-st{opacity:.35}
