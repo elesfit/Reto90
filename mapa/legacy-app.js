@@ -137,7 +137,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const sessions=Object.values(S.w).reduce((a,w)=>a+(w.s||[]).filter(Boolean).length,0), habits=Object.values(S.w).reduce((a,w)=>a+(w.h||[]).filter(Boolean).length,0), steps=Object.values(S.w).reduce((a,w)=>a+(w.p||[]).reduce((x,y)=>x+(+y||0),0),0);
     if($("#home-workouts"))$("#home-workouts").textContent=sessions;
     if($("#home-habits"))$("#home-habits").textContent=(habits?Math.round(habits/Math.max(1,Object.values(S.w).reduce((a,w)=>a+(w.h||[]).length,0))*100):0)+"%";
-    if($("#home-steps"))$("#home-steps").textContent=steps>=1000?(steps/1000).toFixed(1).replace(".",",")+"k":steps;
+    if($("#home-steps"))$("#home-steps").textContent=steps>=1000?(steps/1000).toFixed(1).replace(".",",")+"k":steps;paintHomeSteps();bootHomeSteps();
     renderV2(c); paintMe();
     const ch = $("#h-racha"); if (ch) { const st = streakDays(c); ch.innerHTML = `${flame()}<b>${st}</b><span>${st===1?"día":"días"} de racha</span>`; }
     const hd = $("#h-day"); if (hd) hd.textContent = c.before ? "Arrancás en " + c.before + (c.before===1?" día":" días") : c.day > 91 ? "Reto terminado" : "Día " + Math.min(90,c.day) + " de 90 · Fase " + phaseOf(c.n);
@@ -601,7 +601,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (a === "day") { dayEditor(+b.dataset.i); return; }
     if (a === "setdone" && b.dataset.setDone) { if(!sessionEditable(openW,Number(b.closest(".ses").dataset.i)))return;const k=b.dataset.setDone,i=+b.dataset.si; S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; const z=S.sets[k][i]; if(!z.kg||!z.reps){toast("Completá el peso y las repeticiones");return;} z.done=z.done?0:1; b.classList.toggle("on",!!z.done); save(); foldHead(b.closest(".exr-fold")); return; }
     if (a === "step-start") { startPedometer(+b.dataset.i); return; }
-    if (a === "step-stop") { stopPedometer(); return; }
+    if (a === "step-stop") { stopPedometer(); if (S.stepAuto) { S.stepAuto = 0; save(); } paintHomeSteps(); return; }
     if (a === "food") { const i = +b.dataset.i;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;if(SESSION_RECORDS){w.habitRecorded??=w.h.map(Boolean);w.habitRecorded[i]=true;}w.h[i] = w.h[i]?0:1; b.querySelector(".chk").classList.toggle("on", !!w.h[i]); paintDays(); }
     if (a === "ci") { if (!w.ci) { toast("Se marca al tocar «Mandar mi semana a Leandro»"); return; } w.ci = 0; b.classList.remove("on"); }
     save(); updSheet();
@@ -714,7 +714,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       try{
         await plugin.start({uid,editionId});
         await attachNativeReader(i,true);
-        toast("Contador nativo activo. Sigue contando con la pantalla apagada y la app minimizada.");
+        toast("Contador nativo activo. Sigue contando con la pantalla apagada y la app minimizada."); if (!S.stepAuto) { S.stepAuto = 1; save(); } homeStepLoop();
       }catch(error){toast(error?.message||"No se pudo iniciar el contador nativo.");}
       return;
     }
@@ -737,6 +737,62 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     }
   }
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&pedometer)keepStepScreenOn();});
+  /* ---------- Pasos de hoy en Inicio ----------
+     El contador nativo (Android) se activa una vez desde Inicio y después arranca
+     solo cada vez que se abre la app. El servicio sigue contando en segundo plano. */
+  // var (no let): renderHome puede llamar a bootHomeSteps antes de que se ejecute esta línea.
+  var homeStepPoll=null, homeStepBusy=false, homeStepBooted=false;
+  function bootHomeSteps(){if(homeStepBooted||!S.stepAuto||!nativeStepCounter()||READ_ONLY||!isCurrentSession()||!todaySlot())return;homeStepBooted=true;syncHomeSteps(true).then(homeStepLoop);}
+  function todaySlot(){const c=currentWeek();if(c.before||!(c.day>=1&&c.day<=90))return null;const n=c.n,i=todayIndexForWeek(n);if(i<0||i>6||(n===13&&i>5))return null;return{n,i};}
+  function paintHomeSteps(state){
+    const box=$("#h-steps");if(!box)return;const t=todaySlot();
+    if(!t){box.hidden=true;return;}box.hidden=false;
+    const v=+((S.w[t.n]&&S.w[t.n].p&&S.w[t.n].p[t.i])||0),meta=PASOS[phaseOf(t.n)-1];
+    $("#h-steps-n").textContent=nf(v);$("#h-steps-meta").textContent=" / "+nf(meta);
+    $("#h-steps-fill").style.width=Math.min(100,v/meta*100)+"%";box.classList.toggle("ok",v>=meta);
+    const plugin=nativeStepCounter(),st=$("#h-steps-st");
+    box.dataset.state=state||(plugin?(S.stepAuto?"on":"off"):"web");
+    st.textContent={on:"Contando ●",off:"Activar contador",web:"Cargar ›",busy:"Activando…",conflict:"Cargados a mano"}[box.dataset.state]||"";
+  }
+  function storeTodaySteps(count){
+    const t=todaySlot();if(!t||READ_ONLY||!isCurrentSession())return false;
+    if(!Number.isInteger(count)||count<0||count>99999)return false;
+    const w=W(t.n),prev=w.p[t.i],prevSrc=w.stepSources?.[t.i];
+    if(SESSION_RECORDS){if(!recordDailySteps(w,t.i,count,"android-sensor"))return null;if(count!==prev||prevSrc!=="android-sensor")save();return true;}
+    if(prevSrc&&prevSrc!=="android-sensor")return null;
+    // Sin registro por fuente: nunca bajar lo que ya estaba cargado (el sensor arranca de cero al activarse).
+    if(count>(+prev||0)){w.p[t.i]=count;save();}return true;
+  }
+  async function syncHomeSteps(start){
+    const plugin=nativeStepCounter();
+    if(!plugin||homeStepBusy||READ_ONLY||!isCurrentSession()||!todaySlot()){paintHomeSteps();return;}
+    homeStepBusy=true;
+    try{
+      let v=await plugin.getToday({uid,editionId});
+      if(v.running!==true&&start){
+        paintHomeSteps("busy");await plugin.start({uid,editionId});
+        for(let k=0;k<16;k++){v=await plugin.getToday({uid,editionId});if(v.running===true)break;await new Promise(r=>setTimeout(r,150));}
+        if(v.running!==true)throw new Error("Android no confirmó que el contador quedó activo. Revisá los permisos de actividad física.");
+      }
+      if(v.running===true&&!S.stepAuto){S.stepAuto=1;save();}
+      const stored=v.running===true&&v.day===stepDate()?storeTodaySteps(v.steps):false;
+      paintHomeSteps(stored===null?"conflict":undefined);
+    }catch(e){if(start){S.stepAuto=0;save();toast(e?.message||"No se pudo activar el contador de pasos.");}paintHomeSteps();}
+    finally{homeStepBusy=false;}
+  }
+  function homeStepLoop(){
+    if(homeStepPoll){clearInterval(homeStepPoll);homeStepPoll=null;}
+    if(document.visibilityState!=="visible"||!nativeStepCounter()||!S.stepAuto)return;
+    homeStepPoll=setInterval(()=>{if(!disposed)syncHomeSteps(false);},15000);
+  }
+  $("#h-steps")?.addEventListener("click",async()=>{
+    const plugin=nativeStepCounter(),t=todaySlot();if(!t)return;
+    if(!plugin){openWeek(t.n);setTimeout(()=>{const d=$$("#s-body .day")[t.i];if(d)d.click();},60);return;}
+    if(S.stepAuto){toast("El contador está activo: cuenta aunque cierres la app. Se detiene desde el día de hoy en tu semana.");await syncHomeSteps(false);return;}
+    await syncHomeSteps(true);if(S.stepAuto){toast("Contador activado. Sigue contando con la app cerrada.");homeStepLoop();}
+  });
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){if(S.stepAuto)syncHomeSteps(true);else paintHomeSteps();}homeStepLoop();});
+  bootHomeSteps();paintHomeSteps();
   async function renderRanking(){
     const root=$("#v-ranking");if(!root)return;
     const status=$("#rank-consent-status"),name=$("#rank-display-name"),list=$("#rank-list"),podium=$("#rank-podium");
