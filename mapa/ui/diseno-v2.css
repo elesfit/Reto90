@@ -575,3 +575,17 @@ html[data-theme="light"] .ev-dots i.now{background:var(--fg)}
 .h-steps-st{flex:none;font-size:11px;font-weight:600;color:var(--g)}
 .h-steps[data-state="off"] .h-steps-st{padding:7px 10px;border-radius:999px;background:var(--ef-red);color:#fff}
 .h-steps[data-state="on"] .h-steps-st{color:var(--ef-red)}
+
+/* ===== Recursos finales: llama animada y podio con laureles ===== */
+img.ef-flame{display:block;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(230,69,77,.35))}
+.h-racha img.ef-flame{width:20px!important;height:20px!important;filter:none}
+#v-inicio .athlete .h-racha img.ef-flame{width:20px!important;height:20px!important}
+.pf-ic img.ef-flame{width:28px!important;height:28px!important;filter:none}
+.rk-hero img.ef-flame{width:104px!important;height:104px!important;filter:drop-shadow(0 8px 18px rgba(0,0,0,.4))}
+.rk-crest{position:relative;display:grid;place-items:center;width:74px;height:74px}
+.rk-p1 .rk-crest{width:92px;height:92px;margin-top:20px}
+.rk-crest .rk-laurel{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.rk-crest .rk-crown{position:absolute;top:-24px;left:50%;width:38px;height:38px;transform:translateX(-50%);object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
+.rk-crest .rk-av{position:relative;width:44px;height:44px;font-size:18px}
+.rk-p1 .rk-crest .rk-av{width:54px;height:54px}
+.rk-preview .rk-crest .rk-laurel,.rk-preview .rk-crest .rk-crown{opacity:.55}

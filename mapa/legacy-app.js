@@ -139,7 +139,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if($("#home-habits"))$("#home-habits").textContent=(habits?Math.round(habits/Math.max(1,Object.values(S.w).reduce((a,w)=>a+(w.h||[]).length,0))*100):0)+"%";
     if($("#home-steps"))$("#home-steps").textContent=steps>=1000?(steps/1000).toFixed(1).replace(".",",")+"k":steps;paintHomeSteps();bootHomeSteps();
     renderV2(c); paintMe();
-    const ch = $("#h-racha"); if (ch) { const st = streakDays(c); ch.innerHTML = `${flame()}<b>${st}</b><span>${st===1?"día":"días"} de racha</span>`; }
+    const ch = $("#h-racha"); if (ch) { const st = streakDays(c); ch.innerHTML = `${flame(st)}<b>${st}</b><span>${st===1?"día":"días"} de racha</span>`; }
     const hd = $("#h-day"); if (hd) hd.textContent = c.before ? "Arrancás en " + c.before + (c.before===1?" día":" días") : c.day > 91 ? "Reto terminado" : "Día " + Math.min(90,c.day) + " de 90 · Fase " + phaseOf(c.n);
   }
   /* ---------- Inicio v2: días, pasos, kcal aproximadas, barras y racha ---------- */
@@ -157,9 +157,9 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function streakAt(pos){ let st = 0; for (let j = pos; j >= 0; j--) { if (dayHit(j)) st++; else if (j === pos || !planDay(j)) continue; else break; } return st; }
   function streakDays(c){ return streakAt(dayPos(c)); }
   function bestStreak(pos){ let best = 0, cur = 0; for (let j = 0; j <= pos; j++) { if (dayHit(j)) cur++; else if (planDay(j) && j !== pos) cur = 0; best = Math.max(best, cur); } return best; }
-  let flameN = 0;
-  const flame = () => { const id = "ef-fl" + (++flameN); return FLAME_SVG.replace('id="ef-fl"', `id="${id}"`).replace("url(#ef-fl)", `url(#${id})`); };
-  const FLAME_SVG = `<svg class="ef-flame" viewBox="0 0 64 80" aria-hidden="true"><defs><linearGradient id="ef-fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#A13036"/><stop offset=".55" stop-color="#E6454D"/><stop offset="1" stop-color="#ffb38a"/></linearGradient></defs><path fill="url(#ef-fl)" d="M33 2c4 14 22 22 22 44a23 23 0 0 1-46 0c0-12 7-19 12-25 1 7 4 11 8 13-1-12 0-22 4-32z"/><path fill="#fff" opacity=".85" d="M32 44c3 6 10 9 10 18a10 10 0 0 1-20 0c0-5 3-8 5-10 1 3 2 4 4 5 0-5 0-9 1-13z"/></svg>`;
+  const RES = "../assets/v/recursos/";
+  // Llama de racha: WebP animado de 8 cuadros; apagada si la racha es 0.
+  const flame = (st = 1) => `<img class="ef-flame ef-flame-img" src="${RES}${st > 0 ? "racha-fuego" : "racha-fuego-apagado"}.webp" alt="" aria-hidden="true" decoding="async">`;
 
   /* ---------- Insignias: 6 categorías × 4 niveles, con texto y fecha ---------- */
   const BADGE_ART = ["medalla-bronce","medalla-plata","medalla-oro","trofeo"];
@@ -215,7 +215,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const label = first.toLocaleDateString("es-AR",{month:"long", year:"numeric"}), mi = months.indexOf(streakMonth);
     const track = R4.map(t => `<div class="rk-r ${st>=t?"on":""}"><span>${st>=t?ICK:t}</span><small>${t} días</small></div>`).join("");
     const fill = Math.min(100, st/90*100);
-    box.innerHTML = `<div class="rk-hero"><div><b>${st}</b><span>${st===1?"día de racha":"días de racha"}</span><small>Mejor racha: ${best} ${best===1?"día":"días"}</small></div>${flame()}</div>
+    box.innerHTML = `<div class="rk-hero"><div><b>${st}</b><span>${st===1?"día de racha":"días de racha"}</span><small>Mejor racha: ${best} ${best===1?"día":"días"}</small></div>${flame(st)}</div>
       <p class="rk-rule">Suma el día que <b>entrenás</b> o llegás a tu <b>meta de pasos</b>. Los días de descanso del plan no la cortan.</p>
       <div class="rk-card"><div class="rk-h"><b>Premios de racha</b><small>${nx ? "Te faltan " + (nx - st) + (nx-st===1?" día":" días") : "¡Completaste todos!"}</small></div><div class="rk-track"><i style="width:${fill}%"></i>${track}</div></div>
       <div class="rk-card"><div class="rk-h"><button type="button" class="rk-nav" data-rk="-1" ${mi<=0?"disabled":""} aria-label="Mes anterior">‹</button><b class="rk-m">${label}</b><button type="button" class="rk-nav" data-rk="1" ${mi>=months.length-1?"disabled":""} aria-label="Mes siguiente">›</button></div>
@@ -237,7 +237,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       <button type="button" class="pf-statcard" data-go="progreso"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R0}" stroke="rgba(140,140,140,.22)"/><circle cx="32" cy="32" r="${R0}" stroke="#E6454D" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-tp/100)}"/><text x="32" y="37">${tp}%</text></svg><span><b>Estadísticas</b><small>Tu progreso, constancia y marcas</small></span><i class="pf-chev"></i></button>
       <div class="pf-h"><b>Mi recorrido</b></div>
       <div class="pf-tiles"><div><b>${sessions}</b><small>Entrenos</small></div><div><b>${big(steps)}</b><small>Pasos</small></div><div><b>${best}</b><small>Mejor racha</small></div></div>
-      <button type="button" class="pf-row" data-go="racha"><span class="pf-ic">${flame()}</span><span><b>Racha actual: ${st} ${st===1?"día":"días"}</b><small>Calendario y premios de racha</small></span><i class="pf-chev"></i></button>
+      <button type="button" class="pf-row" data-go="racha"><span class="pf-ic">${flame(st)}</span><span><b>Racha actual: ${st} ${st===1?"día":"días"}</b><small>Calendario y premios de racha</small></span><i class="pf-chev"></i></button>
       <button type="button" class="pf-row" data-go="insignias"><span class="pf-ic"><img src="../assets/v/medalla-oro.webp" alt=""></span><span><b>Insignias: ${won} de 24</b><small>Mirá cómo ganar cada una</small></span><i class="pf-chev"></i></button>
       <button type="button" class="pf-row" data-go="mapa"><span class="pf-ic pf-90">90</span><span><b>Reto 90 · día ${day}/90</b><span class="pf-bar"><i style="width:${Math.round(day/90*100)}%"></i></span></span><i class="pf-chev"></i></button>`;
   }
@@ -846,7 +846,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function rankBoard(rows,shown,preview){
     const n=preview?15:rows.length, at=i=>rows[i]||null;
     const nm=r=>r?esc(r.name||"—"):"—", pt=r=>r&&r.pts!=null?nf(r.pts):"—";
-    const pod=[1,0,2].map(i=>{const r=at(i);return `<div class="rk-p rk-p${i+1}${r&&r.me?" me":""}"><span class="rk-av">${r&&r.name?esc(r.name.trim()[0].toUpperCase()):""}</span><b>${nm(r)}</b><small>${pt(r)}</small><i>${i+1}</i></div>`;}).join("");
+    const pod=[1,0,2].map(i=>{const r=at(i);return `<div class="rk-p rk-p${i+1}${r&&r.me?" me":""}"><span class="rk-crest">${i===0?`<img class="rk-crown" src="${RES}podio-corona.webp" alt="">`:""}<img class="rk-laurel" src="${RES}podio-laurel-${["oro","plata","bronce"][i]}.webp" alt=""><span class="rk-av">${r&&r.name?esc(r.name.trim()[0].toUpperCase()):""}</span></span><b>${nm(r)}</b><small>${pt(r)}</small><i>${i+1}</i></div>`;}).join("");
     let li="";for(let i=3;i<Math.min(n,shown);i++){const r=at(i);li+=`<li class="${r&&r.me?"me":""}"><em>${i+1}</em><span>${nm(r)}</span><b>${pt(r)}</b></li>`;}
     const more=n>shown?`<button type="button" class="btn ghost rk-more" data-shown="${shown}">Ver más puestos</button>`:"";
     return `<div class="rk-board${preview?" rk-preview":""}">${preview?'<small class="rk-tag">Así se va a ver</small>':""}<div class="rk-pod">${pod}</div><ol class="rk-rows">${li}</ol>${more}</div>`;
