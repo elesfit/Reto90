@@ -137,6 +137,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if($("#home-habits"))$("#home-habits").textContent=(habits?Math.round(habits/Math.max(1,Object.values(S.w).reduce((a,w)=>a+(w.h||[]).length,0))*100):0)+"%";
     if($("#home-steps"))$("#home-steps").textContent=steps>=1000?(steps/1000).toFixed(1).replace(".",",")+"k":steps;
     renderV2(c); paintMe();
+    const ch = $("#h-racha"); if (ch) { const st = streakDays(c); ch.innerHTML = `${flame()}<b>${st}</b><span>${st===1?"día":"días"} de racha</span>`; }
+    const hd = $("#h-day"); if (hd) hd.textContent = c.before ? "Arrancás en " + c.before + (c.before===1?" día":" días") : c.day > 91 ? "Reto terminado" : "Día " + Math.min(90,c.day) + " de 90 · Fase " + phaseOf(c.n);
   }
   /* ---------- Inicio v2: días, pasos, kcal aproximadas, barras y racha ---------- */
   function lastWeight(){ for (let n=13;n>=1;n--){ const v = parseFloat((S.c[n]&&S.c[n].peso) || (S.w[n]&&S.w[n].pw)); if (v > 0) return v; } return 0; }
@@ -154,7 +156,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function streakDays(c){ return streakAt(dayPos(c)); }
   function bestStreak(pos){ let best = 0, cur = 0; for (let j = 0; j <= pos; j++) { if (dayHit(j)) cur++; else if (planDay(j) && j !== pos) cur = 0; best = Math.max(best, cur); } return best; }
   let flameN = 0;
-  const flame = () => { const id = "ef-fl" + (++flameN); return FLAME_SVG.replace(/ef-fl/g, id); };
+  const flame = () => { const id = "ef-fl" + (++flameN); return FLAME_SVG.replace('id="ef-fl"', `id="${id}"`).replace("url(#ef-fl)", `url(#${id})`); };
   const FLAME_SVG = `<svg class="ef-flame" viewBox="0 0 64 80" aria-hidden="true"><defs><linearGradient id="ef-fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#A13036"/><stop offset=".55" stop-color="#E6454D"/><stop offset="1" stop-color="#ffb38a"/></linearGradient></defs><path fill="url(#ef-fl)" d="M33 2c4 14 22 22 22 44a23 23 0 0 1-46 0c0-12 7-19 12-25 1 7 4 11 8 13-1-12 0-22 4-32z"/><path fill="#fff" opacity=".85" d="M32 44c3 6 10 9 10 18a10 10 0 0 1-20 0c0-5 3-8 5-10 1 3 2 4 4 5 0-5 0-9 1-13z"/></svg>`;
 
   /* ---------- Insignias: 6 categorías × 4 niveles, con texto y fecha ---------- */
@@ -328,8 +330,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       <div class="v2-card"><div class="v2-h"><b>Pasos de hoy</b><small>Meta ${nf(meta)}</small></div><div class="v2-steps"><div class="v2-ring"><svg viewBox="0 0 118 118"><defs><linearGradient id="v2-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E6454D"/><stop offset="1" stop-color="#A13036"/></linearGradient></defs><circle class="tr" cx="59" cy="59" r="48"/><circle class="fl" cx="59" cy="59" r="48" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg><div><b>${pct}%</b><small>DE LA META</small></div></div>
       <div><div class="v2-num">${nf(steps)} <small>pasos</small></div><div class="v2-bar"><i data-w="${pct}"></i></div><div class="v2-stats"><span><b>≈ ${nf(kcal)}</b>kcal</span><span><b>≈ ${km}</b>km</span></div></div></div>
       <p class="v2-note">Calorías y distancia son aproximadas${kg ? ", calculadas con tu último peso (" + String(kg).replace(".", ",") + " kg)" : ". Cargá tu peso en el control para afinarlas"}.</p></div>
-      <div class="v2-card"><div class="v2-h"><b>Pasos de la semana</b><small>${nf(w.p.reduce((a,v)=>a+(+v||0),0))} en total</small></div><div class="v2-week"><div class="v2-goal" style="bottom:calc(17px + (100% - 23px) * ${goalR})"><em>META</em></div>${bars}</div></div>
-      <div class="v2-card v2-streak" data-go="racha" role="button" tabindex="0"><div><small>Racha</small><div class="v2-big">${streak}<span>${streak===1?"día":"días"} de racha</span></div><div class="v2-minis">${mini(ses,3,"sesiones",ses+"/3")}${mini(hab,7,"comidas",hab+"/7")}</div></div>${flame()}</div>`;
+      <div class="v2-card"><div class="v2-h"><b>Pasos de la semana</b><small>${nf(w.p.reduce((a,v)=>a+(+v||0),0))} en total</small></div><div class="v2-week"><div class="v2-goal" style="bottom:calc(17px + (100% - 23px) * ${goalR})"><em>META</em></div>${bars}</div></div>`;
     requestAnimationFrame(() => requestAnimationFrame(() => { const f = box.querySelector(".fl"); if (f) f.style.strokeDashoffset = C*(1-pct/100); const b = box.querySelector(".v2-bar i"); if (b) b.style.width = pct + "%"; }));
   }
   $("#ctl-card").addEventListener("click", e => { const b = e.target.closest("[data-ctl]"); if (b) openControl(+b.dataset.ctl); });

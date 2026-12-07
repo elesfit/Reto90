@@ -418,3 +418,25 @@ html[data-theme="light"] .ev-dots i.now{background:var(--fg)}
 .rk-hero .ef-flame{width:92px!important;height:116px!important}
 .v2-streak .ef-flame{width:80px!important;height:100px!important}
 .pf-ic .ef-flame{width:24px!important;height:30px!important}
+
+/* Inicio = hoy; lo acumulado vive en Perfil */
+#v-inicio>.score-strip[hidden]{display:none!important}
+#v-inicio>.athlete{min-height:0;padding:16px 20px 18px;align-content:start}
+#v-inicio>.athlete:before{background-position:center 14%}
+#v-inicio>.athlete p{margin-top:4px}
+#v-inicio>.athlete p:after{display:none}
+.h-racha{justify-self:start;display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 12px 5px 8px;border-radius:999px;border:1px solid var(--glass-ln);background:rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff}
+.h-racha .ef-flame{width:16px!important;height:20px!important}
+.h-racha b{font:600 20px/1 Teko}
+.h-racha span{font-size:12px;opacity:.85}
+#v-inicio #ctl-card .ctlc .ctl-ic{display:grid}
+#v-inicio .athlete .h-racha{white-space:nowrap;max-width:max-content}
+#v-inicio .athlete .h-racha svg.ef-flame{width:16px!important;height:20px!important;min-width:0}
+#v-inicio .athlete .h-racha span{display:inline;font-size:12px}
+/* Sin repetir: Evolución y el progreso por fase ya están en la barra y en Reto 90 */
+#v-inicio #go-evolution,#v-inicio>.phase-summary{display:none!important}
+#v-inicio .photo-pair:has(#go-evolution){grid-template-columns:1fr}
+#v-inicio .photo.meals{min-height:118px}
+#v-inicio .photo-pair .shortcut{min-height:0;padding:14px 16px}
+.rk-hero .ef-flame path:nth-of-type(1){fill:#fff;opacity:.95}
+.rk-hero .ef-flame path:nth-of-type(2){fill:var(--ef-red);opacity:1}
