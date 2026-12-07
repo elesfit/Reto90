@@ -440,3 +440,79 @@ html[data-theme="light"] .ev-dots i.now{background:var(--fg)}
 #v-inicio .photo-pair .shortcut{min-height:0;padding:14px 16px}
 .rk-hero .ef-flame path:nth-of-type(1){fill:#fff;opacity:.95}
 .rk-hero .ef-flame path:nth-of-type(2){fill:var(--ef-red);opacity:1}
+
+/* ===== Compacto: Calendario, Controles y Nutrición en un vistazo ===== */
+/* Calendario: cada semana en una sola fila (S · 7 días · sesiones) */
+#prog .calendar-card{padding:12px 12px 10px}
+#prog .calendar-card .cal-head h3{font-size:16px}
+#prog .calendar-card .cal-weekdays,#prog .calendar-card .cal-grid{grid-template-columns:22px repeat(7,minmax(0,1fr)) 27px;gap:4px;align-items:center}
+#prog .calendar-card .cal-weekdays{margin-top:8px}
+#prog .calendar-card .cal-grid{margin-top:4px}
+#prog .calendar-card .cal-day{aspect-ratio:auto;height:28px;border-radius:6px;font-size:10.5px}
+#prog .calendar-card .cal-day::after{top:2px;right:2px;width:5px;height:5px}
+#prog .calendar-card .cal-day.complete::after{width:3px;height:6px;top:2px;right:4px}
+#prog .calendar-card .cal-wn{padding:0;height:28px;border:0;background:none;font:600 10px Oswald;color:var(--g);letter-spacing:.02em;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:6px}
+#prog .calendar-card .cal-wn.ok{color:var(--ef-red)}
+#prog .calendar-card .cal-wn.sel{outline:2px solid var(--fg);outline-offset:-1px}
+#prog .calendar-card .cal-pad{display:block}
+#prog .calendar-card .cal-ses{grid-column:auto;display:block;margin:0;padding:0;background:none}
+#prog .calendar-card .cal-ses-lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#prog .calendar-card .cal-ses-boxes{display:grid;grid-template-columns:repeat(2,11px);gap:3px;justify-content:end}
+#prog .calendar-card .cal-sep{display:none}
+#prog .calendar-card .cal-slot{width:11px;height:11px;border-radius:3px}
+#prog .calendar-card .cal-slot.done::after{width:3px;height:6px;border-width:0 1.5px 1.5px 0}
+#prog .calendar-card .cal-slot.partial::after{width:6px;height:6px;border-width:1px}
+#prog .calendar-card .cal-slot.missed::before,#prog .calendar-card .cal-slot.missed::after{width:7px;height:1.5px;margin:-.75px 0 0 -3.5px}
+#prog .calendar-card .cal-note{margin:8px 0 0;font-size:10.5px}
+#prog .calendar-card .cal-legend{gap:4px 10px;margin-top:8px;font-size:9.5px}
+#prog .calendar-card .cal-legend+.cal-legend{margin-top:6px}
+#prog .calendar-card .cal-legend i{width:11px;height:11px;margin-right:4px;border-radius:3px}
+#prog .calendar-card .cal-legend b{font-size:8.5px}
+/* Logros solo en el resumen (en Perfil están las insignias completas) */
+#v-progreso:not([data-ev-tab="resumen"]) .ev-logros{display:none}
+/* Controles: 4 en fila, peso en una línea, respaldo compacto */
+#prog .ctls{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+#prog .ctls button{padding:9px 6px;text-align:center;border-radius:12px}
+#prog .ctls button b{font-size:13px;line-height:1.1}
+#prog .ctls button span{display:block;margin-top:3px;font-size:9.5px;line-height:1.2}
+#prog .pw-row{padding:10px 12px}
+#prog .pw-row .fld{display:flex;align-items:center;gap:10px}
+#prog .pw-row label{flex:1;margin:0;font-size:12px;display:grid;gap:1px}
+#prog .pw-row label small{font-size:10px;color:var(--g)}
+#prog .pw-row input{width:92px;flex:none;margin:0;padding:9px 10px;text-align:center}
+#prog .ctl-empty{display:flex;align-items:center;gap:10px;padding:11px 12px}
+#prog .ctl-empty .empty{flex:1;margin:0;font-size:11.5px;line-height:1.4;text-align:left;padding:0}
+#prog .ctl-empty .btn{flex:none;width:auto;margin:0;padding:10px 12px;font-size:12px}
+#v-progreso #bk-card{padding:12px 14px}
+#v-progreso #bk-card h3{font-size:16px;margin:0}
+#v-progreso #bk-card p{font-size:11.5px;line-height:1.4;margin:4px 0 8px}
+#v-progreso #bk-card .stack{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#v-progreso #bk-card .stack .btn{margin:0;padding:10px 8px;font-size:12px;min-height:0}
+#v-progreso #bk-card .small{margin:8px 0 0;font-size:10px}
+/* Nutrición: un título, la guía en una línea y el plato con su referencia */
+#v-nutricion .module-nav{padding:2px 0 6px;margin-bottom:4px}
+#v-nutricion>.feature-hero{display:block;min-height:0;padding:0;margin:0 0 10px;background:none;border:0;box-shadow:none}
+#v-nutricion>.feature-hero img,#v-nutricion>.feature-hero p,#v-nutricion>.feature-hero small{display:none}
+#v-nutricion>.feature-hero>div{position:static;padding:0;background:none}
+#v-nutricion>.feature-hero h1{font:700 28px/1 Oswald;margin:0}
+#v-nutricion .download-card{padding:9px 10px;gap:10px;border-radius:14px}
+#v-nutricion .download-card img{width:44px;height:44px;border-radius:8px}
+#v-nutricion .download-card b{font-size:13px}
+#v-nutricion .download-card small{font-size:9.5px;margin-top:2px}
+#v-nutricion .sh{margin:14px 0 8px}
+#v-nutricion .plate-intro{display:none}
+#v-nutricion .plate-photo-card{border-radius:16px}
+#v-nutricion .plate-photo-card img{aspect-ratio:16/10;max-height:210px;object-position:center 45%}
+#v-nutricion .plate-photo-title{left:12px;bottom:10px}
+#v-nutricion .plate-photo-title b{font-size:16px}
+#v-nutricion .plate-guide{grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+#v-nutricion .plate-guide>div{padding:8px 9px;gap:7px;border-radius:11px}
+#v-nutricion .plate-guide i{width:8px;height:8px;margin-top:3px}
+#v-nutricion .plate-guide span{gap:2px}
+#v-nutricion .plate-guide b{font-size:11px}
+#v-nutricion .plate-guide small{font-size:9.5px;line-height:1.35}
+#v-nutricion .plate-footnote{font-size:9.5px;line-height:1.4;margin-top:8px}
+#prog .ptab td,#prog .ptab th{padding:6px 4px}
+#prog .ptab td:first-child br{display:none}
+#prog .ptab td:first-child small{margin-left:4px;font-size:9.5px}
+#prog svg.ch{height:118px}

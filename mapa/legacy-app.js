@@ -830,13 +830,15 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   // Sesión iniciada = hay cargas o series anotadas con esa sesión exacta. Las claves antiguas sin
   // número de sesión no se atribuyen a ninguna (no se adivina cuál era).
   const slotStarted=(n,i)=>[...Object.entries(S.L||{}),...Object.entries(S.sets||{})].some(([key,v])=>{const k=key.split("|");return k.length===4&&+k[2]===n&&+k[3]===i&&(Array.isArray(v)?v.some(x=>x&&(x.kg||x.reps)):!!v);});
+  const DAYS_MARK="\u0001";
   function sessionStrip(n){
    const sl=slots(n),w=S.w[n]||{s:[]},st=weekState(n),must=sl.filter(s=>!s.opt).length;let done=0,boxes="";
    sl.forEach((s,i)=>{const ok=!!(w.s||[])[i],started=!ok&&slotStarted(n,i),cls=ok?"done":started?"partial":s.opt?"extra":st==="closed"?"missed":"todo";if(ok&&!s.opt)done++;
     const name=s.opt?"Sesión extra (opcional)":"Sesión "+(i+1),note=ok?"Completada":started?"Parcial · iniciada, no cuenta como completada":s.opt?"Sin hacer · es opcional, no se marca en rojo":st==="closed"?"No hecha · semana cerrada":st==="fut"?"Falta · la semana todavía no empezó":"Falta · la semana sigue abierta";
     boxes+=(s.opt?'<i class="cal-sep" aria-hidden="true"></i>':'')+'<button type="button" class="cal-slot '+cls+'" aria-label="Semana '+n+', '+name+': '+note+'" data-cal-note="Semana '+n+' · '+name+' · '+note+'"></button>';});
    const lbl=st==="closed"?"cerrada":st==="fut"?"próxima":"abierta";
-   return '<div class="cal-ses" data-week="'+n+'"><span class="cal-ses-lbl"><b>Semana '+n+'</b> · '+done+'/'+must+' sesiones · '+lbl+'</span><span class="cal-ses-boxes">'+boxes+'</span></div>';
+   const info='Semana '+n+' · '+done+'/'+must+' sesiones · '+lbl;
+   return '<button type="button" class="cal-wn'+(done>=must&&must?' ok':'')+'" aria-label="'+info+'" data-cal-note="'+info+'">S'+n+'</button>'+DAYS_MARK+'<div class="cal-ses" data-week="'+n+'"><span class="cal-ses-lbl"><b>Semana '+n+'</b> · '+done+'/'+must+' sesiones · '+lbl+'</span><span class="cal-ses-boxes">'+boxes+'</span></div>';
   }
   /* ---------- Evolución · resumen en una pantalla ---------- */
   function progSummary(){
@@ -887,8 +889,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   function activityCalendar(){
    let cells="";
-   for(let n=1;n<=13;n++){const ws=weekStart(n);for(let i=0;i<7;i++){if(n===13&&i===6)continue;const w=S.w[n]||{p:[],h:[]},ok=dayOk(w,i,n),partial=!!((w.p||[])[i]||((w.h||[])[i])),st=dayState(n,i),future=st==="fut",d=new Date(ws.getTime()+i*864e5),cls=ok?"complete":partial?(st==="past"?"partial closed":"partial"):future?"future":st==="past"?"past":"empty",note=CAL_NOTE[cls],when=d.toLocaleDateString("es-AR",{day:"numeric",month:"short"});cells+='<button type="button" class="cal-day '+cls+'" aria-label="'+when+': '+note+'" data-cal-note="'+when+' · '+note+'">'+d.getDate()+'</button>';}cells+=sessionStrip(n);}
-   return '<div class="pcard calendar-card"><div class="cal-head"><div><small>VISTA GENERAL</small><h3>90 días de constancia</h3></div><b>13 semanas</b></div><div class="cal-weekdays"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="cal-grid">'+cells+'</div><p class="cal-note" role="status" aria-live="polite">Tocá un día o una sesión para ver su estado.</p>'
+   for(let n=1;n<=13;n++){const ws=weekStart(n),[wn,ses]=sessionStrip(n).split(DAYS_MARK);cells+=wn;for(let i=0;i<7;i++){if(n===13&&i===6){cells+='<i class="cal-pad" aria-hidden="true"></i>';continue;}const w=S.w[n]||{p:[],h:[]},ok=dayOk(w,i,n),partial=!!((w.p||[])[i]||((w.h||[])[i])),st=dayState(n,i),future=st==="fut",d=new Date(ws.getTime()+i*864e5),cls=ok?"complete":partial?(st==="past"?"partial closed":"partial"):future?"future":st==="past"?"past":"empty",note=CAL_NOTE[cls],when=d.toLocaleDateString("es-AR",{day:"numeric",month:"short"});cells+='<button type="button" class="cal-day '+cls+'" aria-label="'+when+': '+note+'" data-cal-note="'+when+' · '+note+'">'+d.getDate()+'</button>';}cells+=ses;}
+   return '<div class="pcard calendar-card"><div class="cal-head"><div><small>VISTA GENERAL</small><h3>90 días de constancia</h3></div><b>13 semanas</b></div><div class="cal-weekdays"><span></span><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span><span></span></div><div class="cal-grid">'+cells+'</div><p class="cal-note" role="status" aria-live="polite">Tocá un día, una semana o una sesión para ver su estado.</p>'
     +'<div class="cal-legend"><b>Días · pasos y alimentación</b><span><i class="complete" aria-hidden="true"></i>Completado</span><span><i class="partial" aria-hidden="true"></i>Parcial</span><span><i class="pending" aria-hidden="true"></i>Pendiente</span></div>'
     +'<div class="cal-legend"><b>Sesiones · 3 obligatorias por semana · extra en semanas 9 a 12</b><span><i class="cal-slot done" aria-hidden="true"></i>Completada</span><span><i class="cal-slot partial" aria-hidden="true"></i>Parcial</span><span><i class="cal-slot todo" aria-hidden="true"></i>Falta</span><span><i class="cal-slot missed" aria-hidden="true"></i>No hecha (semana cerrada)</span><span><i class="cal-slot extra" aria-hidden="true"></i>Extra</span></div></div>';
   }
@@ -900,14 +902,15 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     el.onclick = e => { const t = e.target.closest("[data-tab],[data-go-tab]"); if (t) { progTab = t.dataset.tab || t.dataset.goTab; renderProg(); scrollTo(0,0); return; } const b = e.target.closest("[data-ctl]"); if (b) openControl(+b.dataset.ctl); };
     el.oninput = e => { const t = e.target; if (!t.dataset.pwWeek || READ_ONLY) return; W(+t.dataset.pwWeek).pw = t.value.replace(",", ".").trim(); save(); };
     if ($("#bk-card")) $("#bk-card").hidden = progTab !== "controles";
+    if ($("#v-progreso")) $("#v-progreso").dataset.evTab = progTab;
     if (progTab === "constancia") { el.innerHTML = tabs + activityCalendar(); return; }
     if (progTab === "resumen") { el.innerHTML = tabs + progSummary(); return; }
     const cw = currentWeek().n;
     const has = ks.filter(k => S.c[k] && Object.keys(S.c[k]).length);
     // peso: controles + pesos semanales
     const pts = []; for (let n=1;n<=13;n++){ const v = parseFloat((S.c[n]&&S.c[n].peso) || (S.w[n]&&S.w[n].pw)); if (v > 0) pts.push([n, v]); }
-    let h = tabs + `<div class="ctls">${ks.map(k => `<button data-ctl="${k}" class="${ctDone(k)?"ok":""}"><b>${lab[k]}</b><span>${ctDone(k) ? "Completo ✓" : ctOpen(k) ? "Peso, medidas, fuerza y fotos" : "Desde el " + fmt(ctFrom(k))}</span></button>`).join("")}</div>`;
-    h += `<div class="pcard"><div class="fld" style="margin:0"><label for="pw-week">Peso de la semana ${cw} (opcional, en ayunas)</label><input id="pw-week" inputmode="decimal" data-pw-week="${cw}" value="${esc(W(cw).pw||"")}" placeholder="kg"></div></div>`;
+    let h = tabs + `<div class="ctls">${ks.map(k => `<button data-ctl="${k}" class="${ctDone(k)?"ok":""}"><b>${lab[k]}</b><span>${ctDone(k) ? "Completo ✓" : ctOpen(k) ? "Cargar ›" : fmt(ctFrom(k))}</span></button>`).join("")}</div>`;
+    h += `<div class="pcard pw-row"><div class="fld" style="margin:0"><label for="pw-week">Peso semana ${cw}<small>opcional · en ayunas</small></label><input id="pw-week" inputmode="decimal" data-pw-week="${cw}" value="${esc(W(cw).pw||"")}" placeholder="kg"></div></div>`;
     if (pts.length >= 2) {
       const W0 = 320, H0 = 150, pad = 26, vs = pts.map(p=>p[1]), mn = Math.min(...vs) - .5, mx = Math.max(...vs) + .5;
       const X = n => pad + (n-1) / 12 * (W0 - pad*2), Y = v => H0 - 22 - (v - mn) / (mx - mn) * (H0 - 44);
@@ -918,7 +921,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       ${pts.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" fill="var(--r)"/><text x="${X(p[0])}" y="${Y(p[1])-9}" font-size="10" text-anchor="middle" fill="var(--fg)" font-family="Poppins">${String(p[1]).replace(".",",")}</text>`).join("")}
       ${[1,5,9,13].map(n => `<text x="${X(n)}" y="${H0-6}" font-size="9" text-anchor="middle" fill="var(--g)" font-family="Poppins">S${n}</text>`).join("")}</svg></div>`;
     }
-    if (!has.length) h += `<div class="pcard"><p class="empty">Todavía no cargaste ningún control. El primero es el del día 1: completá peso, medidas, pruebas y fotos.</p><button class="btn" style="width:100%;margin-top:6px" data-ctl="1">Ir a mi control del día 1</button></div>`;
+    if (!has.length) h += `<div class="pcard ctl-empty"><p class="empty">Todavía no cargaste ningún control. Empezá por el del día 1: peso, medidas, pruebas y fotos.</p><button class="btn" data-ctl="1">Ir al día 1</button></div>`;
     else {
       h += `<div class="pcard" style="overflow-x:auto"><table class="ptab"><tr><th></th>${ks.map(k=>`<th>${lab[k].replace("Día ","D")}</th>`).join("")}<th>Cambio</th></tr>`;
       needT().forEach(t => {
