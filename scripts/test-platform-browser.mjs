@@ -93,14 +93,14 @@ try{
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   state='read-write';await page.locator('#platform-refresh').click();await page.getByRole('heading',{name:'Tu ELESFIT.'}).waitFor();await page.locator('#open-reto').click();
   await page.waitForFunction(()=>document.body.classList.contains('authorized'));
-  await page.locator('nav button[data-v="perfil"]').click();await page.locator('#weekly-sync-card').waitFor({state:'visible'});
+  await page.locator('nav button[data-v="perfil"]').click();await page.locator('#v-perfil button[data-pt="mas"]').click();await page.locator('#weekly-sync-card').waitFor({state:'visible'});
   page.once('dialog',dialog=>dialog.accept());await page.locator('#weekly-sync-button').click();await page.getByText('Semana recuperada. No modificamos tus datos privados.').waitFor();
   const restored=await page.evaluate(()=>JSON.parse(localStorage.getItem('elesfit-mapa-v1:elesfit-90-staging:test-user:ELESFIT_90')));
   assert.equal(restored.w[1].p[0],8000);assert.equal(restored.name,'Atleta de prueba');assert.equal(restored.c[1].peso,'75');
   assert.equal(restored.sets['f1a|0|1|0'][0].kg,'20');assert.equal(restored.sets['f1a|0|1|2'][0].kg,'22');assert.equal(await page.locator('#pf-goal').inputValue(),'muscle');
-  await page.locator('#pf-goal').selectOption('fitness');await page.locator('#goal-consent').check();await page.locator('#goal-save').click();await page.getByText('Objetivo privado guardado en tu cuenta.').waitFor();assert.equal(savedGoal,'fitness');assert.equal(savedBaseline.goal,'muscle');
+  await page.locator('#v-perfil button[data-pt="cuenta"]').click(); await page.locator('#pf-goal').selectOption('fitness');await page.locator('#goal-consent').check();await page.locator('#goal-save').click();await page.getByText('Objetivo privado guardado en tu cuenta.').waitFor();assert.equal(savedGoal,'fitness');assert.equal(savedBaseline.goal,'muscle');
   await page.locator('#pf-goal').selectOption('fat-loss');page.once('dialog',dialog=>dialog.accept());await page.locator('#goal-load').click();await page.getByText('Objetivo recuperado de tu cuenta.').waitFor();assert.equal(await page.locator('#pf-goal').inputValue(),'fitness');
-  await page.locator('#weekly-sync-button').click();await page.getByText('Las copias coinciden.').waitFor();assert.equal(weeklyCalls,2);
+  await page.locator('#v-perfil button[data-pt="mas"]').click(); await page.locator('#weekly-sync-button').click();await page.getByText('Las copias coinciden.').waitFor();assert.equal(weeklyCalls,2);
   await page.locator('#photo-withdraw-card').waitFor({state:'visible'});page.once('dialog',dialog=>dialog.accept());await page.locator('#photo-withdraw-button').click();await page.getByText('Copia remota retirada. Tu foto local se conserva.').waitFor();
   await page.locator('nav button[data-v="progreso"]').click();await page.locator('#prog [data-tab="controles"]').click();await page.locator('#v-progreso [data-ctl="1"]').first().click();
   await page.locator('#assessment-consent').check();await page.locator('#assessment-save').click();await page.getByText('Control privado guardado en tu cuenta.').waitFor();assert.equal(savedAssessment.metrics.peso,'75');

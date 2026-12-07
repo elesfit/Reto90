@@ -99,6 +99,31 @@ svg.over{position:absolute;inset:0;pointer-events:none;overflow:visible}
 @keyframes blink{50%{opacity:.4}}
 @media (prefers-reduced-motion:reduce){.lab.now{animation:none}}
 .rnote{font-size:12.5px;color:var(--soft);margin:4px 0 8px}.rin{display:flex;gap:8px;margin:8px 0 2px}.rin input{flex:1;min-width:0;background:#0b0b0d;border:1px solid #333;border-radius:10px;color:#fff;font:600 16px Poppins,sans-serif;padding:10px 12px}.rtg{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.rtg .btn.on{border-color:var(--r);color:var(--r2)}.note a{color:#fff}html.en-app,html.en-app body{background:transparent;overflow:hidden}html.en-app .wrap{padding:0 0 4px}
+/* Modo app: todo en una pantalla, sin deslizar */
+html.en-app .wrap{padding:0 0 6px}
+html.en-app .win{margin-top:0;padding:11px 14px;border-radius:20px}
+html.en-app .win:not(.det)>.wt{display:none}
+html.en-app .stat{gap:2px 14px}
+html.en-app .lvl b{font-size:42px}
+html.en-app .lvl span{font-size:11px}
+html.en-app .kv{gap:3px 10px}
+html.en-app .kv div{font-size:11px;line-height:1.25}
+html.en-app .kv b{font-size:15px}
+html.en-app .barl{font-size:11px;margin-top:4px}
+html.en-app .bar{margin-top:4px}
+html.en-app .strip{margin:8px 0}
+html.en-app .chip{height:34px;min-width:42px;border-radius:12px}
+html.en-app .mapbox{border-radius:20px}
+html.en-app .legend{display:none}
+html.en-app .det{margin-top:8px}
+html.en-app .det .wt{margin-bottom:2px}
+html.en-app .det h3{font-size:18px;margin-bottom:4px}
+html.en-app .det p{font-size:12.5px;margin-bottom:8px;line-height:1.35}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tile{border:1px solid var(--line);border-radius:14px;padding:7px 9px;font-size:11px;color:var(--soft);line-height:1.2}
+.tile b{display:block;font:600 17px/1.15 var(--hud);color:var(--ink);white-space:nowrap}.tile b small{font:500 11px var(--hud);color:var(--soft);margin-left:2px}
+.tile.ok{border-color:rgba(230,69,77,.6);background:rgba(230,69,77,.1)}.tile.ok b{color:var(--r2)}
+html.en-app .det .btn{min-height:38px;margin-top:8px!important}
 </style>
 </head>
 <body>
@@ -215,7 +240,7 @@ function loop(t){for(const s of ALL){if(s.done||s.n<2&&!s.end)continue;const fr=
 
 /* geometría: semanas con más aire al empezar una fase */
 let WW=440,G=74,H=400,TW=0;const X0=[],pts=[];const PAD=40,EX=230;
-function geo(){const vw=map.clientWidth||400;const DAY=Math.round(Math.max(150,Math.min(190,vw*.4)));WW=220+5*DAY;H=vw<560?380:420;G=vw<560?70:80;
+function geo(){const vw=map.clientWidth||400;const DAY=Math.round(Math.max(150,Math.min(190,vw*.4)));WW=220+5*DAY;H=APP?300:(vw<560?380:420);G=APP?58:(vw<560?70:80);
   X0.length=0;let x=PAD;for(let w=0;w<13;w++){if([4,8,12].includes(w))x+=EX;X0.push(x);x+=WW}TW=x+(vw<560?260:320);
   pts.length=0;const base=H-G+18;
   for(let w=0;w<13;w++)for(let d=0;d<7;d++){const ph=phaseOf(w+1),k=w*7+d;const y=base+Math.sin(k*.9)*(ph===4?3:6);
@@ -224,7 +249,7 @@ const curve=p=>{let s=`M${p[0][0]},${p[0][1]}`;for(let i=0;i<p.length-1;i++){con
 
 /* personaje */
 let hero=null,heroAnc=null,fx=null,heroFlip=1;
-const HS=()=>H<400?150:170;
+const HS=()=>H<330?124:H<400?150:170;
 const C=a=>gender==="f"?"mujer-"+a:"hombre-"+a;
 const nOf=a=>META.personajes[gender==="f"?"mujer":"hombre"][a].n;
 const FPS={idle:7,ready:9,walk:12,run:16,sleep:5,rest:4,workout:10,warm_up:8,saludo:9,senalar:8,comida:7,checkin:8,jump:13,achievement:9,champion:9,level_up:11,victory:10,levantarse:9};
@@ -324,6 +349,7 @@ function hud(){const w=Math.floor(today/7)+1,ph=phaseOf(w);let ok=0,b=0;for(let 
   $("#s-week").textContent=String(w).padStart(2,"0");$("#s-phase").textContent=ph===4?"Cierre":ph;$("#s-day").textContent=`Día ${today+1} · ${DN[today%7]}`;
   $("#s-steps").textContent=nf(PASOS[ph-1]);$("#s-boss").textContent=`${b}/13`;$("#s-pct").textContent=`${ok}/91`;$("#s-bar").style.width=(ok/91*100).toFixed(1)+"%";$("#simlbl").textContent=`Día ${today+1}`;$("#simday").value=today;$("#dprev").disabled=today===0;$("#dnext").disabled=today===90}
 function strip(){$("#strip").innerHTML=Array.from({length:13},(_,i)=>{const f=weekInfo(i+1);return `<button class="chip ${f.st==="ok"?"ok":f.st==="miss"?"miss":f.st==="now"?"now":""}" data-w="${i+1}" type="button" aria-label="Semana ${i+1}">S${i+1}</button>`}).join("")}
+const tile=(k,v,ok)=>`<div class="tile ${ok?"ok":""}">${k}<b>${v}</b></div>`;
 const row=(k,v,ok)=>`<div class="row"><span>${k}</span><b class="${ok?"ok":"no"}">${v}</b></div>`;
 function detail(o){const d=$("#det");
   if(o.boss){const f=weekInfo(o.boss),ph=phaseOf(o.boss),fin=o.boss===13,boss=isBoss(o.boss);
@@ -342,9 +368,10 @@ let sensor="off",poll=null;
 function detailReal(a){const d=$("#det"),w=Math.floor(a/7)+1,meta=PASOS[phaseOf(w)-1],t=a===today,fut=a>today,x=R.d[a]||{p:0,h:0,e:0},ok=!fut&&dayOk(a);
   let h=`<div class="wt">${t?"MISIÓN DE HOY":"REGISTRO"}</div><h3>Día ${a+1} · ${DN[a%7]} · Semana ${w}</h3>`;
   if(fut){d.innerHTML=h+`<p>Todavía no llegaste a este día.</p>`+row("Meta de pasos",nf(meta),false);return}
+  if(!t&&APP){d.innerHTML=h+`<p>${ok?"Día cumplido.":"Este día no llegó a la meta."}</p><div class="tiles">`+tile("Pasos",`${nf(x.p)}<small>/${nf(meta)}</small>`,x.p>=meta)+tile("Comida",x.h?"Hecha":"No",!!x.h)+tile("Entrenos sem.",`${R.ses[w]||0}/3`,(R.ses[w]||0)>=3)+`</div>`;return}
   if(!t){d.innerHTML=h+`<p>${ok?"Día cumplido.":"Este día no llegó a la meta."}</p>`+row("Pasos",`${nf(x.p)} / ${nf(meta)}`,x.p>=meta)+row("Hábito de comida",x.h?"Hecho":"No",!!x.h)+(APP?"":row("Entrenamiento",x.e?"Hecho":"No",!!x.e));return}
-  h+=`<p>${ok?"¡Día cumplido!":"Cuenta el día si llegás a la meta de pasos y cumplís el hábito de comida."}</p>`;
-  if(APP){d.innerHTML=h+row("Pasos",`${nf(x.p)} / ${nf(meta)}`,x.p>=meta)+row("Hábito de comida",x.h?"Hecho":"Pendiente",!!x.h)+row("Entrenamientos de la semana",`${R.ses[w]||0}/3`,(R.ses[w]||0)>=3)+`<button class="btn" data-r="semana" type="button" style="margin-top:10px;width:100%">Cargar pasos, hábito y entrenos</button>`;return}
+  h+=`<p>${ok?"¡Día cumplido!":(APP?"Suma el día con la meta de pasos y el hábito de comida.":"Cuenta el día si llegás a la meta de pasos y cumplís el hábito de comida.")}</p>`;
+  if(APP){d.innerHTML=h+`<div class="tiles">`+tile("Pasos",`${nf(x.p)}<small>/${nf(meta)}</small>`,x.p>=meta)+tile("Comida",x.h?"Hecha":"Pendiente",!!x.h)+tile("Entrenos sem.",`${R.ses[w]||0}/3`,(R.ses[w]||0)>=3)+`</div>`+`<button class="btn" data-r="semana" type="button" style="margin-top:10px;width:100%">Cargar pasos, hábito y entrenos</button>`;return}
   h+=row("Pasos",`<span id="rp">${nf(x.p)}</span> / ${nf(meta)}`,x.p>=meta);
   if(plugin){h+=sensor==="on"?`<p class="rnote">Contador del teléfono activo. Sigue contando con la app cerrada y se actualiza cada 15 segundos.</p>`:`<button class="btn" data-r="sensor" type="button" style="margin:6px 0">${sensor==="wait"?"Activando…":"Activar contador de pasos"}</button><p class="rnote">${sensor==="err"?"No se pudo activar. Revisá el permiso de actividad física en Ajustes y probá de nuevo.":"Android te va a pedir permiso de actividad física y de notificaciones."}</p>`}
   else h+=`<div class="rin"><input id="rpin" inputmode="numeric" maxlength="5" placeholder="Pasos de hoy" value="${x.p||""}" aria-label="Pasos de hoy"><button class="btn" data-r="pasos" type="button">Guardar</button></div><p class="rnote">Copiá los pasos que marca tu celular (Salud o Google Fit).</p>`;

@@ -27,6 +27,7 @@ const frame = document.createElement("iframe");
 frame.id = "prueba-mapa"; frame.title = "Mapa del recorrido"; frame.src = "prototipos/recorrido-sprites.html?modo=app";
 frame.setAttribute("scrolling", "no");
 vm.querySelector(".map-intro")?.after(frame);
+vm.classList.add("con-mapa-nuevo");
 globalThis.E90_APP = {
   load() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } },
   today() { return daysBetween(inicio, argDate()); },

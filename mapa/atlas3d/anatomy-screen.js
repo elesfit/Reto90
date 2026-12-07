@@ -95,13 +95,15 @@ async function mount(section) {
   // Alto del visor = alto visible − lo que está arriba − barra − navegación de la app.
   const layout = () => {
     if (!ui.stage.clientWidth || ui.root.dataset.state === "fallback") return;
-    const nav = document.querySelector("nav.nav")?.offsetHeight || 0;
+    // La navegación flota: se reserva desde su borde superior hasta el fondo de la pantalla.
+    const navEl = document.querySelector("nav.nav"), vh = window.innerHeight;
+    const nav = navEl && navEl.offsetHeight ? Math.max(0, Math.ceil(vh - navEl.getBoundingClientRect().top)) : 0;
     ui.root.style.setProperty("--atlas-nav-h", `${nav}px`);
     const visible = window.visualViewport?.height || window.innerHeight;
     const bar = ui.bar.offsetHeight || 58;
     if (ui.bar.offsetHeight) ui.root.style.setProperty("--atlas-bar-h", `${bar}px`);
     const top = ui.stage.getBoundingClientRect().top + window.scrollY;
-    ui.root.style.setProperty("--atlas-stage-h", `${Math.max(MIN_STAGE, Math.floor(visible - top - bar - nav - 8))}px`);
+    ui.root.style.setProperty("--atlas-stage-h", `${Math.max(MIN_STAGE, Math.floor(visible - top - bar - nav - 14))}px`);
   };
   window.addEventListener("resize", layout);
   window.visualViewport?.addEventListener("resize", layout);

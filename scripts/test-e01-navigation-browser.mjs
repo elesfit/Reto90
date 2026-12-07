@@ -83,7 +83,7 @@ try {
   assert.deepEqual(await page.locator("#s-body .tr-switch button").allTextContents(), ["✓ Sesión 1Rutina A", "✓ Sesión 2Rutina B", "Sesión 3Rutina A", "ExtraDía C · 30 minutos"]);
   await shot(page, "entrenar-semana-normal");
   // Cambiar de rutina sin perder lo registrado.
-  await page.locator('#s-body [data-set="f3a|1|11|2"][data-si="0"][data-field="kg"]').fill("12");
+  await page.evaluate(() => document.querySelectorAll("#s-body .exr-fold").forEach((d) => { d.open = true; })); await page.locator('#s-body [data-set="f3a|1|11|2"][data-si="0"][data-field="kg"]').fill("12");
   await page.locator('#s-body textarea[data-sn="11|2"]').fill("Buena energía");
   await page.locator('#s-body .tr-switch [data-i="0"]').tap();
   assert.match(await page.locator("#s-title").textContent(), /^Sesión 1/);
@@ -166,6 +166,7 @@ try {
     await page.locator('nav button[data-v="semana"]').tap();
     await firstExerciseVisible(page);
     assert.deepEqual(mediaRequests, [], "no media is requested before opening «Ver técnica»");
+    await page.evaluate(() => document.querySelectorAll("#s-body .exr-fold").forEach((d) => { d.open = true; })); 
     const tech = (k) => page.locator("#s-body details.tech").nth(k);
     await tech(0).locator("summary").tap();
     await tech(0).locator("video.tech-video").waitFor();
