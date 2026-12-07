@@ -29,5 +29,5 @@ for(const dir of ["mapa/ui","mapa/data","mapa/design-lab","backend/lib"]){
     await emit(dir+"/"+f);
   }
 }
-for(const f of ["assets/v","assets/logo-elesfit.png","assets/favicon-32.png","assets/reto90-hero.webp","assets/guia-comidas-elesfit.pdf","mapa/assets/awards/monolito","mapa/icon-192.png","mapa/icon-512.png"])await cp(path.join(root,f),path.join(out,f),{recursive:true});
+for(const f of ["assets/v","assets/logo-elesfit.png","assets/favicon-32.png","assets/reto90-hero.webp","assets/guia-comidas-elesfit.pdf","mapa/assets/awards/monolito","mapa/icon-192.png","mapa/icon-512.png","mapa/atlas3d"])await cp(path.join(root,f),path.join(out,f),{recursive:true});
 console.log("Built isolated ELESFIT preview");
