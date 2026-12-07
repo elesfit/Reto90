@@ -53,7 +53,8 @@ manifest.write_text(source)
 
 # Register the locally copied Java plugin explicitly. Capacitor does not
 # discover a source file copied into the app module unless it is registered.
-app_id = "com.elesfit.reto90.staging" if os.environ.get("ELESFIT_ANDROID_STAGING") == "1" else "com.elesfit.reto90"
+app_id = ("com.elesfit.reto90.prueba" if os.environ.get("ELESFIT_ANDROID_DEMO") == "1"
+          else "com.elesfit.reto90.staging" if os.environ.get("ELESFIT_ANDROID_STAGING") == "1" else "com.elesfit.reto90")
 main_activity = Path("android/app/src/main/java") / Path(*app_id.split(".")) / "MainActivity.java"
 if not main_activity.exists():
     raise SystemExit("MainActivity no coincide con el entorno solicitado; generá un proyecto Android limpio y separado")
@@ -105,7 +106,21 @@ if [ ! -f "$capacitor_config" ]; then
   echo "No se generó capacitor.config.json" >&2
   exit 1
 fi
-if [ "${ELESFIT_ANDROID_STAGING:-}" = "1" ]; then
+if [ "${ELESFIT_ANDROID_DEMO:-}" = "1" ]; then
+  # App de prueba: no debe apuntar a ninguna URL remota.
+  if grep -Fq '"url"' "$capacitor_config"; then
+    echo "La app de prueba no debe cargar una URL remota" >&2
+    exit 1
+  fi
+  grep -Eq '"appId"[[:space:]]*:[[:space:]]*"com\.elesfit\.reto90\.prueba"' "$capacitor_config" || {
+    echo "La app de prueba debe usar com.elesfit.reto90.prueba" >&2
+    exit 1
+  }
+  test -f android/app/src/main/assets/public/mapa/prototipos/mapa-sprites/sprites.json || {
+    echo "La app de prueba no incluye los sprites del mapa" >&2
+    exit 1
+  }
+elif [ "${ELESFIT_ANDROID_STAGING:-}" = "1" ]; then
   grep -Fq "https://elesfit.com.ar/Reto90-staging/mapa/" "$capacitor_config" || {
     echo "El APK de staging no apunta a la ruta web aislada" >&2
     exit 1

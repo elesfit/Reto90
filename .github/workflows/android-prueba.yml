@@ -1,0 +1,72 @@
+name: Android app de prueba (mapa + pasos)
+
+# APK de depuración "ELESFIT Prueba": la app completa va dentro del APK, con el mapa
+# nuevo en «Mi recorrido», sin login ni servidor; los pasos salen del sensor. Solo para probar.
+on:
+  push:
+    branches:
+      - claude/app-pasos-demo
+    paths:
+      - "native/**"
+      - "mapa/**"
+      - "assets/**"
+      - ".github/workflows/android-prueba.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-prueba-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Contrato del contador de pasos
+        working-directory: native
+        run: node --test tests/step-counter-contract.test.js
+      - name: Armar www con el mapa y preparar Android
+        env:
+          ELESFIT_ANDROID_DEMO: "1"
+        run: |
+          cd "$GITHUB_WORKSPACE/native"
+          bash scripts/build-demo-www.sh
+          rm -f package-lock.json
+          npm install --no-audit --no-fund
+          bash scripts/prepare-android.sh
+      - name: Compilar APK de depuración
+        working-directory: native/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/elesfit-prueba.apk"
+      - name: Verificar el contenido del APK
+        run: |
+          apk=elesfit-prueba.apk
+          unzip -l "$apk" | grep -q 'assets/public/index.html'
+          unzip -l "$apk" | grep -q 'assets/public/mapa/prototipos/mapa-sprites/sprites.json'
+          unzip -l "$apk" | grep -q 'assets/public/mapa/legacy-app.js'
+          unzip -p "$apk" assets/public/mapa/index.html | grep -q 'src="prueba-entry.js"'
+          ! unzip -p "$apk" assets/public/mapa/index.html | grep -q 'auth-entry.js'
+          unzip -p "$apk" assets/public/mapa/legacy-app.js | grep -q 'E90_PRUEBA_INICIO'
+          unzip -p "$apk" assets/capacitor.config.json | tee /dev/stderr | grep -q '"appId": *"com.elesfit.reto90.prueba"'
+          ! unzip -p "$apk" assets/capacitor.config.json | grep -q '"url"'
+          unzip -p "$apk" 'classes*.dex' | grep -a -q 'StepCounterPlugin'
+          unzip -p "$apk" AndroidManifest.xml | grep -a -q 'S.t.e.p.C.o.u.n.t.e.r.S.e.r.v.i.c.e\|StepCounterService' || unzip -p "$apk" AndroidManifest.xml | tr -d '\0' | grep -q StepCounterService
+          echo "APK verificado: $(du -h "$apk" | cut -f1)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elesfit-prueba-apk
+          path: elesfit-prueba.apk
+          retention-days: 30
