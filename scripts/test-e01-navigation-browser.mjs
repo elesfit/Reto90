@@ -174,8 +174,9 @@ try {
     assert.match(await tech(0).locator(".tech-fig:not(.tech-anim) figcaption").textContent(), /Demostración piloto · Sentadilla goblet con mancuerna/);
     // Fotogramas ELESFIT del ejercicio exacto, además del video.
     await tech(0).locator(".tech-anim img").first().waitFor();
-    assert.match(await tech(0).locator(".tech-anim img").first().getAttribute("src"), lugar === "gym" ? /ejercicios\/sentadilla-goblet\/f1\.webp$/ : /ejercicios\/sentadilla-goblet-mochila\/f1\.webp$/);
-    assert.match(await tech(0).locator(".tech-steps").textContent(), /borrador del piloto[\s\S]*Empujá el piso/);
+    assert.deepEqual(await tech(0).locator(".tech-anim").evaluateAll((fs) => fs.map((f) => f.dataset.ex)), lugar === "gym" ? ["ef-ex-1760"] : ["ef-ex-1760", "ef-reto-goblet-mochila"]);
+    assert.match(await tech(0).locator(".tech-anim img").last().getAttribute("src"), lugar === "gym" ? /ejercicios\/sentadilla-goblet\/f4\.webp$/ : /ejercicios\/sentadilla-goblet-mochila\/f4\.webp$/);
+    assert.match(await tech(0).locator(".tech-steps").filter({ hasText: "Sentadilla goblet con mancuerna" }).textContent(), /borrador del piloto[\s\S]*Empujá el piso/);
     if (lugar === "gym") {
       await tech(2).locator("summary").tap();
       assert.ok(await playable(tech(2).locator("video")), "row demo must load");
@@ -183,7 +184,7 @@ try {
       await tech(3).locator("summary").tap();
       await tech(3).getByText("no se pudo reproducir").waitFor();
       await tech(3).getByText("Sin video aprobado: Hip thrust en máquina.").waitFor();
-      assert.match(await tech(3).locator(".tech-steps").textContent(), /Apoyá la parte alta de la espalda/);
+      assert.match(await tech(3).locator(".tech-steps").filter({ hasText: "Hip thrust en banco" }).textContent(), /Apoyá la parte alta de la espalda/);
       await page.locator('#s-body [data-set="f1a|3|1|0"][data-si="0"][data-field="kg"]').fill("20");
       await page.locator('#s-body [data-set="f1a|3|1|0"][data-si="0"][data-field="reps"]').fill("12");
       assert.equal(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).sets["f1a|3|1|0"][0].reps, STORE), "12");
@@ -196,7 +197,7 @@ try {
       // Home goblet lists both options: dumbbell demo shown, backpack named as missing.
       await tech(0).getByText("Sin video aprobado: Sentadilla goblet con mochila.").waitFor();
       // Glute bridge and dumbbell/band row never borrow the hip thrust or cable row demos.
-      for (const [k, slug] of [[2, "remo-banda"], [3, "puente-gluteos"]]) { await tech(k).locator("summary").tap(); await tech(k).locator(".tech-anim img").first().waitFor(); assert.ok((await tech(k).locator(".tech-anim img").first().getAttribute("src")).endsWith(`ejercicios/${slug}/f1.webp`)); assert.equal(await tech(k).locator("video").count(), 0); }
+      for (const [k, ids] of [[2, ["ef-ex-0292", "ef-ex-3144"]], [3, ["ef-ex-3013"]]]) { await tech(k).locator("summary").tap(); await tech(k).locator(".tech-anim img").first().waitFor(); assert.deepEqual(await tech(k).locator(".tech-anim").evaluateAll((fs) => fs.map((f) => f.dataset.ex)), ids); assert.equal(await tech(k).locator("video").count(), 0); }
     }
     assert.ok(mediaRequests.every((u) => !u.includes("ef-ex-3013") && !u.includes("ef-ex-0292")));
     await tech(0).scrollIntoViewIfNeeded();

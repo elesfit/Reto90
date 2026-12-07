@@ -607,3 +607,17 @@ img.ef-flame{display:block;object-fit:contain;filter:drop-shadow(0 6px 14px rgba
 .tech-anim.paused .ta-st::before{left:11px;top:8px;width:0;height:0;background:none;box-shadow:none;border-left:9px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent}
 .tech-anim figcaption{margin-top:5px;text-align:center}
 .med .m.mimg img{object-fit:contain;border-radius:0;mix-blend-mode:normal}
+
+/* Niveles EPS */
+.lv-card{margin-top:12px}
+.lv-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.lv-h b{font:600 15px Oswald;text-transform:uppercase;letter-spacing:.02em}
+.lv-h small{font-size:11px;color:var(--g)}
+.lv-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center}
+.lv-list li{display:grid;justify-items:center;gap:2px}
+.lv-list span{display:grid;gap:1px}
+.lv-list b{font:600 11px Oswald;text-transform:uppercase;line-height:1.1}
+.lv-list small{font-size:9.5px;color:var(--g);line-height:1.15}
+.lv-img{width:52px;height:52px;object-fit:contain}
+.lv-img.lv-row{width:22px;height:22px;vertical-align:middle;margin-right:6px}
+.lv-card>.small{margin:8px 0 0}

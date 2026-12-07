@@ -1,24 +1,447 @@
 {
-  "version": 1,
-  "note": "Borradores para validar con Leandro antes de publicar. No reemplazan la prescripción de la rutina.",
-  "exercises": {
-    "ef-ex-1760": { "status": "draft", "steps": [
-      "Pies al ancho de los hombros y puntas apenas hacia afuera. Sostené la mancuerna vertical contra el pecho, con las dos manos debajo del disco de arriba.",
-      "Bajá llevando la cadera atrás y abajo, con las rodillas en la misma dirección que las puntas de los pies.",
-      "Mantené el pecho alto, la espalda neutra y los talones apoyados. Bajá hasta donde puedas sostener esa postura.",
-      "Empujá el piso con todo el pie y volvé a la posición inicial."
-    ] },
-    "ef-ex-0861": { "status": "draft", "steps": [
-      "Sentate con los pies en la plataforma y las rodillas apenas flexionadas. Tomá el agarre con los brazos extendidos y la espalda neutra.",
-      "Tirá llevando los codos hacia atrás, cerca del cuerpo, hasta que el agarre llegue al abdomen.",
-      "Juntá los omóplatos un instante sin echar el tronco hacia atrás.",
-      "Volvé estirando los brazos de forma controlada hasta la posición inicial, sin redondear la espalda."
-    ] },
-    "ef-reto-hip-thrust-banco": { "status": "draft", "steps": [
-      "Apoyá la parte alta de la espalda en el borde del banco, con los pies en el piso al ancho de la cadera.",
-      "Con el mentón levemente hacia el pecho, empujá con los talones y subí la cadera.",
-      "Arriba, el tronco queda en línea con los muslos y las rodillas cerca de 90°. Apretá los glúteos sin arquear la zona lumbar.",
-      "Bajá la cadera de forma controlada hasta la posición inicial."
-    ] }
+ "version": 1,
+ "note": "Borradores para validar con Leandro antes de publicar. No reemplazan la prescripción de la rutina.",
+ "exercises": {
+  "ef-ex-1760": {
+   "status": "draft",
+   "steps": [
+    "Pies al ancho de los hombros y puntas apenas hacia afuera. Sostené la mancuerna vertical contra el pecho, con las dos manos debajo del disco de arriba.",
+    "Bajá llevando la cadera atrás y abajo, con las rodillas en la misma dirección que las puntas de los pies.",
+    "Mantené el pecho alto, la espalda neutra y los talones apoyados. Bajá hasta donde puedas sostener esa postura.",
+    "Empujá el piso con todo el pie y volvé a la posición inicial."
+   ]
+  },
+  "ef-ex-0861": {
+   "status": "draft",
+   "steps": [
+    "Sentate con los pies en la plataforma y las rodillas apenas flexionadas. Tomá el agarre con los brazos extendidos y la espalda neutra.",
+    "Tirá llevando los codos hacia atrás, cerca del cuerpo, hasta que el agarre llegue al abdomen.",
+    "Juntá los omóplatos un instante sin echar el tronco hacia atrás.",
+    "Volvé estirando los brazos de forma controlada hasta la posición inicial, sin redondear la espalda."
+   ]
+  },
+  "ef-reto-hip-thrust-banco": {
+   "status": "draft",
+   "steps": [
+    "Apoyá la parte alta de la espalda en el borde del banco, con los pies en el piso al ancho de la cadera.",
+    "Con el mentón levemente hacia el pecho, empujá con los talones y subí la cadera.",
+    "Arriba, el tronco queda en línea con los muslos y las rodillas cerca de 90°. Apretá los glúteos sin arquear la zona lumbar.",
+    "Bajá la cadera de forma controlada hasta la posición inicial."
+   ]
+  },
+  "ef-reto-goblet-mochila": {
+   "status": "draft",
+   "steps": [
+    "Cargá la mochila adelante, abrazada contra el pecho, con los pies al ancho de los hombros y las puntas apenas hacia afuera.",
+    "Bajá llevando la cadera atrás y abajo, con las rodillas en la misma dirección que las puntas.",
+    "Mantené el pecho alto, la espalda neutra y los talones apoyados. Bajá hasta donde sostengas esa postura.",
+    "Empujá el piso con todo el pie y volvé a subir."
+   ]
+  },
+  "ef-ex-0576": {
+   "status": "draft",
+   "steps": [
+    "Ajustá el asiento para que los agarres queden a la altura del medio del pecho. Espalda apoyada y pies firmes en el piso.",
+    "Empujá hacia adelante hasta casi estirar los brazos, sin trabar los codos ni despegar la espalda.",
+    "Volvé despacio hasta sentir un estiramiento suave en el pecho, con los hombros abajo y atrás."
+   ]
+  },
+  "ef-ex-0493": {
+   "status": "draft",
+   "steps": [
+    "Apoyá las manos en el borde de una mesa o banco firme, un poco más abiertas que los hombros. Cuerpo en línea de cabeza a talones.",
+    "Bajá el pecho hacia el borde flexionando los codos a unos 45° del cuerpo.",
+    "Apretá abdomen y glúteos para no hundir la cadera. Empujá hasta estirar los brazos.",
+    "Cuanto más alta la superficie, más fácil el ejercicio."
+   ]
+  },
+  "ef-ex-0292": {
+   "status": "draft",
+   "steps": [
+    "Apoyá una mano y una rodilla en una silla o banco firme. Espalda recta, casi paralela al piso, y la mancuerna colgando debajo del hombro.",
+    "Tirá llevando el codo hacia atrás y arriba, cerca del cuerpo, hasta que la mancuerna llegue al costado de la cintura.",
+    "Bajá estirando el brazo de forma controlada, sin girar el tronco. Completá las repeticiones y cambiá de lado."
+   ]
+  },
+  "ef-reto-remo-mochila": {
+   "status": "draft",
+   "steps": [
+    "Apoyá una mano y una rodilla en una silla firme. Espalda recta y la mochila colgando de la otra mano, debajo del hombro.",
+    "Tirá llevando el codo hacia atrás, cerca del cuerpo, hasta que la mochila llegue a la cintura.",
+    "Bajá controlando, sin girar el tronco. Completá las repeticiones y cambiá de lado."
+   ]
+  },
+  "ef-ex-3144": {
+   "status": "draft",
+   "steps": [
+    "Sentate en el piso con las piernas estiradas y la banda pasada por la planta de los pies. Tomá un extremo con cada mano.",
+    "Con la espalda erguida, tirá llevando los codos hacia atrás, pegados al cuerpo.",
+    "Juntá los omóplatos un instante sin echar el tronco atrás.",
+    "Volvé estirando los brazos despacio, sin soltar la tensión de la banda."
+   ]
+  },
+  "ef-reto-hip-thrust-maquina": {
+   "status": "draft",
+   "steps": [
+    "Sentate en la máquina con la espalda alta apoyada en el respaldo y el rodillo o cinturón sobre la cadera. Pies al ancho de la cadera.",
+    "Empujá con los talones y subí la cadera hasta que el tronco quede en línea con los muslos.",
+    "Arriba apretá los glúteos sin arquear la zona lumbar. Bajá controlando."
+   ]
+  },
+  "ef-ex-3013": {
+   "status": "draft",
+   "steps": [
+    "Acostate boca arriba con las rodillas flexionadas, los pies apoyados al ancho de la cadera y los brazos al costado.",
+    "Empujá con los talones y subí la cadera hasta formar una línea de hombros a rodillas.",
+    "Apretá los glúteos arriba un segundo sin arquear la zona lumbar. Bajá despacio."
+   ]
+  },
+  "ef-reto-plancha-frontal": {
+   "status": "draft",
+   "steps": [
+    "Apoyá los antebrazos en el piso con los codos debajo de los hombros y las piernas estiradas, en punta de pies.",
+    "Formá una línea recta de cabeza a talones: abdomen y glúteos apretados, sin hundir ni levantar la cadera.",
+    "Respirá normal y sostené el tiempo indicado. Si perdés la postura, apoyá las rodillas o cortá la serie."
+   ]
+  },
+  "ef-ex-0739": {
+   "status": "draft",
+   "steps": [
+    "Sentate con la espalda y la cadera bien apoyadas. Pies al ancho de la cadera en el centro de la plataforma.",
+    "Destrabá la máquina y bajá flexionando las rodillas en la dirección de las puntas, sin despegar la cadera del asiento.",
+    "Empujá con todo el pie hasta casi estirar las piernas, sin trabar las rodillas."
+   ]
+  },
+  "ef-ex-2368": {
+   "status": "draft",
+   "steps": [
+    "Parate con un pie adelante y otro atrás, separados como en un paso largo. Torso erguido.",
+    "Bajá en vertical flexionando las dos rodillas, hasta que la de atrás quede cerca del piso.",
+    "La rodilla de adelante acompaña la punta del pie. Empujá con el pie de adelante para subir. Completá el lado y cambiá."
+   ]
+  },
+  "ef-ex-0198": {
+   "status": "draft",
+   "steps": [
+    "Sentate con los muslos trabados bajo los rodillos y tomá la barra un poco más abierta que los hombros.",
+    "Con el pecho alto, tirá la barra hacia la parte alta del pecho llevando los codos abajo y hacia el cuerpo.",
+    "Volvé estirando los brazos de forma controlada, sin balancear el tronco."
+   ]
+  },
+  "ef-reto-remo-mesa": {
+   "status": "draft",
+   "steps": [
+    "Acostate debajo de una mesa firme y estable, que no se mueva ni vuelque. Tomá el borde con las manos al ancho de los hombros.",
+    "Con el cuerpo recto y los talones apoyados, tirá llevando el pecho hacia el borde.",
+    "Bajá despacio hasta estirar los brazos. Si es muy difícil, flexioná las rodillas."
+   ]
+  },
+  "ef-ex-1459": {
+   "status": "draft",
+   "steps": [
+    "De pie, pies al ancho de la cadera, una mancuerna en cada mano delante de los muslos y rodillas apenas flexionadas.",
+    "Llevá la cadera hacia atrás y bajá las mancuernas cerca de las piernas, con la espalda neutra.",
+    "Bajá hasta sentir estiramiento atrás de los muslos sin redondear la espalda.",
+    "Volvé empujando la cadera hacia adelante y apretando los glúteos."
+   ]
+  },
+  "ef-reto-rumano-mochila": {
+   "status": "draft",
+   "steps": [
+    "De pie, pies al ancho de la cadera, la mochila tomada de las asas delante de los muslos y rodillas apenas flexionadas.",
+    "Llevá la cadera hacia atrás y bajá la mochila cerca de las piernas, con la espalda neutra.",
+    "Bajá hasta sentir estiramiento atrás de los muslos sin redondear la espalda. Volvé empujando la cadera adelante."
+   ]
+  },
+  "ef-ex-0405": {
+   "status": "draft",
+   "steps": [
+    "Sentate en un banco con respaldo, la espalda apoyada y una mancuerna en cada mano a la altura de los hombros.",
+    "Empujá hacia arriba hasta casi estirar los brazos, sin arquear la zona lumbar.",
+    "Bajá despacio hasta la altura de las orejas o los hombros."
+   ]
+  },
+  "ef-ex-0997": {
+   "status": "draft",
+   "steps": [
+    "Pisá la banda con los dos pies y tomá un extremo con cada mano a la altura de los hombros.",
+    "Con el abdomen firme, empujá hacia arriba hasta estirar los brazos sobre la cabeza.",
+    "Bajá controlando la banda hasta los hombros, sin arquear la espalda."
+   ]
+  },
+  "ef-ex-0276": {
+   "status": "draft",
+   "steps": [
+    "Acostate boca arriba con los brazos estirados hacia el techo y las rodillas a 90° sobre la cadera.",
+    "Apoyá la zona lumbar contra el piso y mantenela así todo el ejercicio.",
+    "Estirá a la vez un brazo hacia atrás y la pierna contraria hacia adelante, sin tocar el piso.",
+    "Volvé al centro y repetí del otro lado, despacio y respirando."
+   ]
+  },
+  "ef-ex-0043": {
+   "status": "draft",
+   "steps": [
+    "Apoyá la barra en la parte alta de la espalda, no en el cuello. Pies al ancho de los hombros y puntas apenas afuera.",
+    "Bajá llevando la cadera atrás y abajo, con las rodillas en la dirección de las puntas y el pecho alto.",
+    "Bajá hasta donde mantengas la espalda neutra y los talones apoyados.",
+    "Empujá con todo el pie para subir. Usá los soportes de seguridad del rack."
+   ]
+  },
+  "ef-ex-0770": {
+   "status": "draft",
+   "steps": [
+    "Ubicá la barra del Smith sobre la parte alta de la espalda y los pies un poco adelante de la barra, al ancho de los hombros.",
+    "Destrabá la barra y bajá llevando la cadera atrás, con las rodillas en la dirección de las puntas.",
+    "Bajá hasta donde mantengas la espalda neutra. Empujá con todo el pie para subir y trabá la barra al terminar."
+   ]
+  },
+  "ef-reto-bulgara-corporal": {
+   "status": "draft",
+   "steps": [
+    "Parate de espaldas a una silla firme y apoyá el empeine de un pie en el asiento. El pie de adelante, a un paso largo.",
+    "Bajá en vertical flexionando la rodilla de adelante, con el torso apenas inclinado.",
+    "La rodilla acompaña la punta del pie. Empujá con el talón de adelante para subir. Completá el lado y cambiá."
+   ]
+  },
+  "ef-ex-0289": {
+   "status": "draft",
+   "steps": [
+    "Acostate en el banco con una mancuerna en cada mano sobre el pecho y los pies firmes en el piso.",
+    "Bajá las mancuernas a los costados del pecho, con los codos a unos 45° del cuerpo.",
+    "Empujá hasta casi estirar los brazos sin chocar las mancuernas. Hombros abajo y atrás todo el tiempo."
+   ]
+  },
+  "ef-ex-0662": {
+   "status": "draft",
+   "steps": [
+    "Manos apoyadas un poco más abiertas que los hombros y cuerpo en línea de cabeza a talones.",
+    "Bajá el pecho cerca del piso con los codos a unos 45° del cuerpo.",
+    "Apretá abdomen y glúteos para no hundir la cadera. Empujá hasta estirar los brazos."
+   ]
+  },
+  "ef-ex-3211": {
+   "status": "draft",
+   "steps": [
+    "Apoyá las manos un poco más abiertas que los hombros y las rodillas en el piso, con el cuerpo en línea de cabeza a rodillas.",
+    "Bajá el pecho cerca del piso con los codos a unos 45° del cuerpo.",
+    "Mantené el abdomen firme y empujá hasta estirar los brazos."
+   ]
+  },
+  "ef-ex-0027": {
+   "status": "draft",
+   "steps": [
+    "De pie con la barra tomada al ancho de los hombros. Inclinate desde la cadera con la espalda neutra y las rodillas flexionadas.",
+    "Tirá la barra hacia el ombligo llevando los codos atrás, cerca del cuerpo.",
+    "Bajá estirando los brazos de forma controlada, sin levantar el tronco ni redondear la espalda."
+   ]
+  },
+  "ef-ex-0599": {
+   "status": "draft",
+   "steps": [
+    "Sentate con la parte de atrás de los tobillos sobre el rodillo y el rodillo superior trabando los muslos. Espalda apoyada.",
+    "Flexioná las rodillas llevando los talones hacia abajo y atrás.",
+    "Volvé despacio hasta casi estirar las piernas, sin que el peso golpee."
+   ]
+  },
+  "ef-ex-0586": {
+   "status": "draft",
+   "steps": [
+    "Acostate boca abajo con las rodillas apenas fuera del banco y el rodillo sobre la parte de atrás de los tobillos.",
+    "Flexioná las rodillas llevando los talones hacia los glúteos, sin levantar la cadera del banco.",
+    "Bajá despacio hasta casi estirar las piernas."
+   ]
+  },
+  "ef-reto-femoral-toalla": {
+   "status": "draft",
+   "steps": [
+    "Acostate boca arriba en un piso liso con los talones sobre una toalla y las rodillas flexionadas.",
+    "Subí la cadera como en un puente.",
+    "Deslizá los talones hacia adelante hasta casi estirar las piernas, sin bajar la cadera, y volvé a traerlos. Si es mucho, bajá la cadera al estirar."
+   ]
+  },
+  "ef-ex-0334": {
+   "status": "draft",
+   "steps": [
+    "De pie, una mancuerna en cada mano al costado del cuerpo y los codos apenas flexionados.",
+    "Elevá los brazos hacia los costados hasta la altura de los hombros, sin subir los hombros hacia las orejas.",
+    "Bajá despacio, sin balancear el cuerpo."
+   ]
+  },
+  "ef-reto-lateral-banda": {
+   "status": "draft",
+   "steps": [
+    "Pisá la banda con los dos pies y tomá un extremo con cada mano al costado del cuerpo.",
+    "Elevá los brazos hacia los costados hasta la altura de los hombros, con los codos apenas flexionados.",
+    "Bajá controlando la banda, sin balancear el tronco ni encoger los hombros."
+   ]
+  },
+  "ef-reto-lateral-botellas": {
+   "status": "draft",
+   "steps": [
+    "De pie, una botella llena en cada mano al costado del cuerpo y los codos apenas flexionados.",
+    "Elevá los brazos hacia los costados hasta la altura de los hombros, sin encoger los hombros.",
+    "Bajá despacio, sin balancear el cuerpo."
+   ]
+  },
+  "ef-ex-0294": {
+   "status": "draft",
+   "steps": [
+    "De pie, una mancuerna en cada mano con las palmas hacia adelante y los codos pegados al cuerpo.",
+    "Flexioná los codos y subí las mancuernas hacia los hombros sin mover los codos hacia adelante.",
+    "Bajá despacio hasta estirar los brazos, sin balancear el tronco."
+   ]
+  },
+  "ef-reto-biceps-banda": {
+   "status": "draft",
+   "steps": [
+    "Pisá la banda con los dos pies y tomá un extremo con cada mano, palmas hacia adelante y codos pegados al cuerpo.",
+    "Flexioná los codos y llevá las manos hacia los hombros sin mover los codos.",
+    "Bajá controlando la banda hasta estirar los brazos."
+   ]
+  },
+  "ef-reto-biceps-mochila": {
+   "status": "draft",
+   "steps": [
+    "De pie, tomá la mochila de las asas con las dos manos, palmas hacia adelante y codos pegados al cuerpo.",
+    "Flexioná los codos y llevá la mochila hacia el pecho sin balancear el tronco.",
+    "Bajá despacio hasta estirar los brazos."
+   ]
+  },
+  "ef-ex-0085": {
+   "status": "draft",
+   "steps": [
+    "De pie con la barra delante de los muslos, manos al ancho de los hombros y rodillas apenas flexionadas.",
+    "Llevá la cadera hacia atrás y bajá la barra pegada a las piernas, con la espalda neutra.",
+    "Bajá hasta sentir estiramiento atrás de los muslos sin redondear la espalda. Volvé empujando la cadera adelante."
+   ]
+  },
+  "ef-reto-rumano-unilateral": {
+   "status": "draft",
+   "steps": [
+    "De pie sobre una pierna, con la rodilla apenas flexionada. Si necesitás, apoyá una mano en la pared.",
+    "Inclinate desde la cadera mientras la otra pierna se estira hacia atrás, con el cuerpo en línea.",
+    "Bajá hasta sentir estiramiento atrás del muslo de apoyo, sin girar la cadera. Volvé despacio y cambiá de lado."
+   ]
+  },
+  "ef-ex-0017": {
+   "status": "draft",
+   "steps": [
+    "Ajustá el contrapeso: a más peso, más ayuda. Apoyá las rodillas o los pies en la plataforma y tomá los agarres.",
+    "Tirá llevando los codos hacia abajo y hacia el cuerpo, hasta que el mentón pase los agarres.",
+    "Bajá despacio hasta estirar los brazos."
+   ]
+  },
+  "ef-ex-0970": {
+   "status": "draft",
+   "steps": [
+    "Pasá la banda por la barra y apoyá un pie o una rodilla en ella. Tomá la barra un poco más abierta que los hombros.",
+    "Tirá llevando el pecho hacia la barra y los codos hacia abajo.",
+    "Bajá despacio hasta estirar los brazos. Una banda más gruesa da más ayuda."
+   ]
+  },
+  "ef-ex-0499": {
+   "status": "draft",
+   "steps": [
+    "Ubicate debajo de una barra firme a la altura de la cintura y tomala con las manos al ancho de los hombros.",
+    "Con el cuerpo recto y los talones apoyados, tirá llevando el pecho hacia la barra.",
+    "Bajá despacio hasta estirar los brazos. Flexioná las rodillas si necesitás que sea más fácil."
+   ]
+  },
+  "ef-ex-0314": {
+   "status": "draft",
+   "steps": [
+    "Recostate en un banco inclinado a unos 30°, con una mancuerna en cada mano a la altura del pecho.",
+    "Empujá hacia arriba hasta casi estirar los brazos.",
+    "Bajá despacio a los costados del pecho, con los codos a unos 45° del cuerpo."
+   ]
+  },
+  "ef-reto-flexion-tempo3": {
+   "status": "draft",
+   "steps": [
+    "Manos un poco más abiertas que los hombros y cuerpo en línea. Si hace falta, apoyá las rodillas.",
+    "Bajá contando tres segundos hasta acercar el pecho al piso.",
+    "Empujá con normalidad hasta estirar los brazos, sin hundir la cadera."
+   ]
+  },
+  "ef-ex-1460": {
+   "status": "draft",
+   "steps": [
+    "De pie, con una mancuerna en cada mano si usás carga. Da un paso largo hacia adelante.",
+    "Bajá hasta que las dos rodillas queden cerca de 90°, con el torso erguido.",
+    "Empujá con el pie de adelante y avanzá con la otra pierna al siguiente paso."
+   ]
+  },
+  "ef-reto-zancada-atras": {
+   "status": "draft",
+   "steps": [
+    "De pie, pies al ancho de la cadera.",
+    "Dá un paso largo hacia atrás y bajá hasta que las dos rodillas queden cerca de 90°.",
+    "Empujá con el pie de adelante para volver al inicio. Alterná las piernas o completá un lado primero."
+   ]
+  },
+  "ef-ex-0201": {
+   "status": "draft",
+   "steps": [
+    "Parate frente a la polea alta con la cuerda en las manos y los codos pegados al cuerpo, flexionados.",
+    "Empujá la cuerda hacia abajo hasta estirar los brazos, separando un poco las puntas al final.",
+    "Volvé despacio hasta que los antebrazos queden cerca de paralelos al piso, sin despegar los codos."
+   ]
+  },
+  "ef-ex-0129": {
+   "status": "draft",
+   "steps": [
+    "Sentate al borde de una silla firme, contra la pared. Apoyá las manos al lado de la cadera y salí hacia adelante.",
+    "Con las rodillas flexionadas, bajá el cuerpo flexionando los codos hacia atrás.",
+    "Bajá hasta donde lo tolere el hombro, sin pasar de 90° en los codos. Empujá para subir."
+   ]
+  },
+  "ef-reto-plancha-lateral": {
+   "status": "draft",
+   "steps": [
+    "Acostate de costado con el antebrazo apoyado, el codo debajo del hombro y las piernas estiradas una sobre otra.",
+    "Levantá la cadera hasta formar una línea de cabeza a pies.",
+    "Sostené el tiempo indicado sin dejar caer la cadera. Si es mucho, apoyá la rodilla de abajo. Cambiá de lado."
+   ]
+  },
+  "ef-ex-3645": {
+   "status": "draft",
+   "steps": [
+    "Acostate boca arriba con una rodilla flexionada y el pie apoyado. La otra pierna, estirada o con la rodilla al pecho.",
+    "Empujá con el talón apoyado y subí la cadera sin que se incline hacia un lado.",
+    "Bajá despacio. Completá las repeticiones y cambiá de pierna."
+   ]
+  },
+  "ef-reto-triceps-banda": {
+   "status": "draft",
+   "steps": [
+    "Pisá la banda con un pie atrás y tomá el otro extremo con las dos manos detrás de la cabeza, codos apuntando arriba.",
+    "Estirá los brazos hacia arriba sin mover los codos ni arquear la espalda.",
+    "Volvé despacio a la posición inicial."
+   ]
+  },
+  "ef-ex-0175": {
+   "status": "draft",
+   "steps": [
+    "Arrodillate frente a la polea alta y tomá la cuerda a los costados de la cabeza.",
+    "Enrollá el tronco hacia abajo llevando los codos hacia los muslos, sin mover la cadera.",
+    "Volvé despacio hasta estirar el tronco, sin soltar la tensión."
+   ]
+  },
+  "ef-ex-0274": {
+   "status": "draft",
+   "steps": [
+    "Acostate boca arriba con las rodillas flexionadas y los pies apoyados. Manos al costado de la cabeza, sin tirar del cuello.",
+    "Despegá los hombros del piso enrollando el tronco y apretando el abdomen.",
+    "Bajá despacio sin apoyar la cabeza del todo."
+   ]
+  },
+  "ef-ex-0872": {
+   "status": "draft",
+   "steps": [
+    "Acostate boca arriba con los brazos al costado y las rodillas flexionadas sobre la cadera.",
+    "Llevá las rodillas hacia el pecho despegando un poco la cadera del piso, sin impulso.",
+    "Bajá despacio sin arquear la zona lumbar."
+   ]
   }
+ }
 }

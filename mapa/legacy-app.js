@@ -522,16 +522,19 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   let techniqueP = null, framesP = null, techAnimT = null;
   /* Fotogramas ELESFIT (piloto): 4 cuadros por ejercicio, en bucle ida y vuelta.
      La clave es contexto|etiqueta exacta de la rutina: un ejercicio renombrado no hereda fotos de otro. */
-  async function techFrames(context, label){
-    if (!TECHNIQUE_PILOT) return "";
+  async function techFrames(context, label, demos){
+    if (!TECHNIQUE_PILOT || !demos || !demos.length) return "";
     try {
       framesP = framesP || fetch("data/exercise-frames-pilot.json", {credentials:"same-origin"}).then(x => { if (!x.ok) throw new Error("frames"); return x.json(); });
-      const d = await framesP, clips = d && d.version === 1 && d.exercises && d.exercises[context + "|" + label];
-      if (!Array.isArray(clips)) return "";
+      const d = await framesP, ids = d && d.version === 2 && d.exercises && d.exercises[context + "|" + label];
+      if (!Array.isArray(ids)) return "";
       const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      return clips.filter(c => SLUG.test(c.slug) && Array.isArray(c.frames) && c.frames.length && c.frames.every(f => [1,2,3,4].includes(f))).map(c => {
-        const ix = c.frames.map((_, i) => i), seq = ix.length > 2 ? ix.concat(ix.slice(1, -1).reverse()) : ix;
-        return `<figure class="tech-fig tech-anim${still ? " paused" : ""}" data-seq="${seq.join(",")}" data-k="0"><button type="button" class="ta-stage" aria-label="Pausar o seguir la animación${c.title ? ": " + esc(c.title) : ""}">${c.frames.map((f, i) => `<img src="../assets/v/ejercicios/${c.slug}/f${f}.webp" class="${i ? "" : "on"}" alt="" decoding="async">`).join("")}<i class="ta-st" aria-hidden="true"></i></button><figcaption class="small">${c.title ? `<b>${esc(c.title)}</b>` : "Fotogramas ELESFIT · piloto en revisión"}</figcaption></figure>`;
+      // Solo clips del ejercicio exacto que la rutina asigna a esta posición.
+      const named = new Map(demos.map(x => [x.id, x.name]));
+      const clips = ids.map(id => d.clips && d.clips[id]).filter(c => c && named.has(c.exerciseId) && SLUG.test(c.slug) && Array.isArray(c.frames) && c.frames.length && c.frames.every(f => [1,2,3,4].includes(f)));
+      return clips.map(c => {
+        const ix = c.frames.map((_, i) => i), seq = ix.length > 2 ? ix.concat(ix.slice(1, -1).reverse()) : ix, title = clips.length > 1 ? named.get(c.exerciseId) : "";
+        return `<figure class="tech-fig tech-anim${still ? " paused" : ""}" data-ex="${esc(c.exerciseId)}" data-seq="${seq.join(",")}" data-k="0"><button type="button" class="ta-stage" aria-label="Pausar o seguir la animación${title ? ": " + esc(title) : ""}">${c.frames.map((f, i) => `<img src="../assets/v/ejercicios/${c.slug}/f${f}.webp" class="${i ? "" : "on"}" alt="" decoding="async">`).join("")}<i class="ta-st" aria-hidden="true"></i></button><figcaption class="small">${title ? `<b>${esc(title)}</b>` : "Fotogramas ELESFIT · piloto en revisión"}</figcaption></figure>`;
       }).join("");
     } catch (e) { framesP = null; return ""; }
   }
@@ -563,9 +566,9 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       ({m: mod, index: tech} = await techniqueP);
     } catch (e) { techniqueP = null; if (det.isConnected) box.innerHTML = '<p class="small">No pudimos cargar la demostración. La indicación escrita y tus registros siguen disponibles.</p>'; return; }
     if (!det.isConnected) return;
-    const anim = await techFrames(context, label); if (!det.isConnected) return;
     const t = tech.techniqueFor({routine:r, slot:+j, context, label});
-    if (!t) { box.innerHTML = anim || none; startTechAnim(); return; }
+    if (!t) { box.innerHTML = none; return; }
+    const anim = await techFrames(context, label, t.demos); if (!det.isConnected) return;
     const written = t.demos.filter(d => d.text);
     text.insertAdjacentHTML("beforeend", `<ul class="tech-demos">${t.demos.map(d => `<li><b>${esc(d.name)}</b> · ${esc(d.equipment)}</li>`).join("")}</ul>` + (written.length ? written.map(d => `<div class="tech-steps"><small>Pasos · ${esc(d.name)}${d.text.status === "draft" ? " · borrador del piloto, pendiente de validación" : ""}</small><ol>${d.text.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`).join("") : `<p class="small">La explicación escrita de ELESFIT para este ejercicio todavía no está publicada.</p>`));
     const withMedia = t.demos.filter(d => d.media);
@@ -875,14 +878,22 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if(podium)podium.hidden=true;
     if($("#rank-updated"))$("#rank-updated").textContent="EPS · EN PREPARACIÓN";
     // Vista previa del diseño: lugares vacíos, sin nombres ni puntajes (no hay datos todavía).
-    if(list){list.innerHTML='<div class="pcard rank-empty"><b>RANKING EPS EN PREPARACIÓN</b><p>Tu progreso sigue guardándose. La clasificación se mostrará cuando el sistema EPS esté conectado y validado.</p></div>'+rankBoard([],15,true);bindRankMore(list);}
+    if(list){list.innerHTML='<div class="pcard rank-empty"><b>RANKING EPS EN PREPARACIÓN</b><p>Tu progreso sigue guardándose. La clasificación se mostrará cuando el sistema EPS esté conectado y validado.</p></div>'+rankBoard([],15,true)+levelsCard();bindRankMore(list);}
+  }
+  /* Niveles EPS: salen de los puntos EPS confirmados por el servidor (máximo 10.000).
+     El cliente nunca calcula puntos; solo traduce el puntaje recibido a una placa. */
+  const EPS_LEVELS=[{n:1,t:"Inicio",min:0},{n:2,t:"Constante",min:2000},{n:3,t:"Fuerte",min:4000},{n:4,t:"Élite",min:6000},{n:5,t:"Leyenda",min:8000}];
+  const epsLevel=pts=>Number.isFinite(pts)&&pts>=0?EPS_LEVELS.filter(l=>pts>=l.min).pop():null;
+  const lvlImg=(l,cls="")=>`<img class="lv-img ${cls}" src="../assets/v/niveles/nivel-${l.n}.webp" alt="Nivel ${l.n} · ${l.t}" decoding="async">`;
+  function levelsCard(){
+    return `<div class="pcard lv-card"><div class="lv-h"><b>Niveles EPS</b><small>Se activan con el EPS</small></div><ol class="lv-list">${EPS_LEVELS.map(l=>`<li>${lvlImg(l)}<span><b>${l.t}</b><small>${l.min?"Desde "+nf(l.min):"Al empezar"}</small></span></li>`).join("")}</ol><p class="small">Tu nivel sale de tus puntos EPS confirmados (máximo 10.000): entrenamientos, disciplina, progresión, función, actividad, recuperación y evaluaciones. Te comparás con tu propio plan, no con los demás.</p></div>`;
   }
   // Podio con los 3 primeros y debajo la lista compacta (de a 15 puestos, «Ver más» suma 15).
   function rankBoard(rows,shown,preview){
     const n=preview?15:rows.length, at=i=>rows[i]||null;
     const nm=r=>r?esc(r.name||"—"):"—", pt=r=>r&&r.pts!=null?nf(r.pts):"—";
     const pod=[1,0,2].map(i=>{const r=at(i);return `<div class="rk-p rk-p${i+1}${r&&r.me?" me":""}"><span class="rk-crest">${i===0?`<img class="rk-crown" src="${RES}podio-corona.webp" alt="">`:""}<img class="rk-laurel" src="${RES}podio-laurel-${["oro","plata","bronce"][i]}.webp" alt=""><span class="rk-av">${r&&r.name?esc(r.name.trim()[0].toUpperCase()):""}</span></span><b>${nm(r)}</b><small>${pt(r)}</small><i>${i+1}</i></div>`;}).join("");
-    let li="";for(let i=3;i<Math.min(n,shown);i++){const r=at(i);li+=`<li class="${r&&r.me?"me":""}"><em>${i+1}</em><span>${nm(r)}</span><b>${pt(r)}</b></li>`;}
+    let li="";for(let i=3;i<Math.min(n,shown);i++){const r=at(i);const lv=r&&epsLevel(r.pts);li+=`<li class="${r&&r.me?"me":""}"><em>${i+1}</em><span>${lv?lvlImg(lv,"lv-row"):""}${nm(r)}</span><b>${pt(r)}</b></li>`;}
     const more=n>shown?`<button type="button" class="btn ghost rk-more" data-shown="${shown}">Ver más puestos</button>`:"";
     return `<div class="rk-board${preview?" rk-preview":""}">${preview?'<small class="rk-tag">Así se va a ver</small>':""}<div class="rk-pod">${pod}</div><ol class="rk-rows">${li}</ol>${more}</div>`;
   }
