@@ -6,10 +6,12 @@ on:
   push:
     branches:
       - claude/app-pasos-demo
+      - claude/app-prueba-completa
     paths:
       - "native/**"
       - "mapa/**"
       - "assets/**"
+      - "scripts/**"
       - ".github/workflows/android-prueba.yml"
   workflow_dispatch:
 
