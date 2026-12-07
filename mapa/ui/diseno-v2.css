@@ -516,3 +516,12 @@ html[data-theme="light"] .ev-dots i.now{background:var(--fg)}
 #prog .ptab td:first-child br{display:none}
 #prog .ptab td:first-child small{margin-left:4px;font-size:9.5px}
 #prog svg.ch{height:118px}
+/* Nutrición: el plato completo (recorte cuadrado) del tamaño que permita la pantalla */
+#v-nutricion>.sh{display:none}
+#v-nutricion .plate-photo-card{--plate:min(100%,max(200px,calc(100svh - 545px)));width:var(--plate);margin:10px auto 0}
+#v-nutricion .plate-photo-card img{aspect-ratio:1/1;max-height:none;object-position:50% 49%}
+#v-nutricion .plate-photo-card{container-type:inline-size}
+#v-nutricion .plate-photo-title{left:10px;right:10px;bottom:9px;gap:2px}
+#v-nutricion .plate-photo-title small,#v-nutricion .plate-photo-title b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-nutricion .plate-photo-title small{font-size:8px;letter-spacing:.1em;font-size:clamp(7px,2.7cqw,10px)}
+#v-nutricion .plate-photo-title b{font-size:13px;font-size:clamp(12px,5.2cqw,17px)}
