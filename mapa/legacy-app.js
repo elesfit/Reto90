@@ -54,6 +54,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   S.c = S.c || {}; S.f = S.f || {}; S.nh = S.nh || {}; S.nplan = S.nplan || {}; S.sets = S.sets || {}; S.sn = S.sn || {}; S.q = S.q || []; S.up = S.up || {}; S.id = S.id || Math.random().toString(36).slice(2, 10);
   let disposed=false;
   const save = () => { if (READ_ONLY) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast("No se pudo guardar en este navegador"); } };
+  // Marca breve «Guardado ✓» junto al campo que se acaba de guardar (el guardado es automático).
+  const savedMark = host => { if (READ_ONLY || !host) return; let m = host.querySelector(".svd"); if (!m) { m = document.createElement("span"); m.className = "svd"; m.setAttribute("aria-live", "polite"); host.appendChild(m); } m.textContent = "Guardado ✓"; m.classList.add("on"); clearTimeout(m._t); m._t = setTimeout(() => m.classList.remove("on"), 1800); };
   const W = n => { const w = (S.w[n] = S.w[n] || {s:[0,0,0,0], h:[0,0,0,0,0,0,0], ci:0, ct:0, nt:""}); w.p = w.p || [0,0,0,0,0,0,0]; return w; };
   const C = n => (S.c[n] = S.c[n] || {});
   const today = () => Math.floor((serverNow() - startDate()) / 864e5);           // día del reto, 0 = primer lunes
@@ -501,7 +503,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const c = C(n), prev = [1,5,9].filter(k => k < n && S.c[k]).pop();
     const fld = t => { const pv = prev && S.c[prev][t[0]]; return `<div class="fld"><label>${t[1]} (${t[2]})</label><input inputmode="decimal" data-c="${t[0]}" value="${esc(c[t[0]]||"")}" placeholder="${pv?"Antes: "+esc(pv):""}"></div>`; };
     const miss = ctMissing(n);
-    return `<div class="blk" id="ctl-blk"><div class="cform"><h5>Control del ${CONTROL[n].toLowerCase()}</h5><p class="sub">Siempre la misma versión, el mismo peso y la misma técnica, así la comparación es real.</p>
+    return `<div class="blk" id="ctl-blk"><div class="cform"><h5>Control del ${CONTROL[n].toLowerCase()}</h5><p class="sub">Siempre la misma versión, el mismo peso y la misma técnica, así la comparación es real.</p>${ctOpen(n)?'<p class="autosave">Se guarda solo en este celular a medida que escribís. No hace falta tocar ningún botón.</p>':''}
         ${!ctOpen(n)?`<div class="lockmsg" style="margin:12px 0 0">${LOCK_SVG}<span>Se habilita el ${fmt(ctFrom(n))}. Acá vas a cargar tu peso, cintura, cadera, pruebas de fuerza y 3 fotos (frente, perfil y espalda).</span></div>`:`
         <h6>Cuerpo</h6><div class="cgrid">${needT().slice(0,3).map(fld).join("")}</div>
         <h6>Pruebas de fuerza</h6><div class="cgrid">${needT().slice(3).map(fld).join("")}</div>
@@ -615,7 +617,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (t.dataset.act === "nt") { W(openW).nt = t.value; save(); }
     if (t.dataset.sn) { if (READ_ONLY) return; const v = t.value; if (v.trim()) S.sn[t.dataset.sn] = v.slice(0, 2000); else delete S.sn[t.dataset.sn]; save(); }
     if (t.dataset.pw) { W(openW).pw = t.value.replace(",", ".").trim(); save(); }
-    if (t.dataset.c) { const v = t.value.replace(",", ".").trim(); const c = C(openW); if (v) c[t.dataset.c] = v; else delete c[t.dataset.c]; save(); ctStatus(); }
+    if (t.dataset.c) { const v = t.value.replace(",", ".").trim(); const c = C(openW); if (v) c[t.dataset.c] = v; else delete c[t.dataset.c]; save(); ctStatus(); savedMark(t.closest(".fld")); }
     if (t.dataset.steps !== undefined) { const i = +t.dataset.steps;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;const raw=t.value.trim();if(raw!==""&&!/^\d{1,5}$/.test(raw)){t.value=W(openW).p[i]||"";return;}const count=raw===""?0:Number(raw);if(SESSION_RECORDS){recordDailySteps(W(openW),i,count,raw===""?null:"manual");void stopPedometer(false);}else W(openW).p[i]=count;save();paintDays();updSheet(); }
   });
   $("#s-body").addEventListener("change", async e => {
@@ -900,7 +902,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const el = $("#prog"), ks = [1,5,9,13], lab = {1:"Día 1",5:"Día 30",9:"Día 60",13:"Día 90"};
     const tabs = `<div class="ev-head"><h1>Tu <em>progreso</em></h1><p>Pasos chicos, cambios grandes.</p></div><div class="seg prog-tabs" role="tablist" aria-label="Evolución">${[["resumen","Resumen"],["constancia","Calendario"],["controles","Controles"]].map(([k,l]) => `<button role="tab" data-tab="${k}" aria-selected="${progTab===k}" class="${progTab===k?"on":""}">${l}</button>`).join("")}</div>`;
     el.onclick = e => { const t = e.target.closest("[data-tab],[data-go-tab]"); if (t) { progTab = t.dataset.tab || t.dataset.goTab; renderProg(); scrollTo(0,0); return; } const b = e.target.closest("[data-ctl]"); if (b) openControl(+b.dataset.ctl); };
-    el.oninput = e => { const t = e.target; if (!t.dataset.pwWeek || READ_ONLY) return; W(+t.dataset.pwWeek).pw = t.value.replace(",", ".").trim(); save(); };
+    el.oninput = e => { const t = e.target; if (!t.dataset.pwWeek || READ_ONLY) return; W(+t.dataset.pwWeek).pw = t.value.replace(",", ".").trim(); save(); savedMark(t.closest(".fld") && t.closest(".fld").querySelector("label")); };
     if ($("#bk-card")) $("#bk-card").hidden = progTab !== "controles";
     if ($("#v-progreso")) $("#v-progreso").dataset.evTab = progTab;
     if (progTab === "constancia") { el.innerHTML = tabs + activityCalendar(); return; }
@@ -910,7 +912,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     // peso: controles + pesos semanales
     const pts = []; for (let n=1;n<=13;n++){ const v = parseFloat((S.c[n]&&S.c[n].peso) || (S.w[n]&&S.w[n].pw)); if (v > 0) pts.push([n, v]); }
     let h = tabs + `<div class="ctls">${ks.map(k => `<button data-ctl="${k}" class="${ctDone(k)?"ok":""}"><b>${lab[k]}</b><span>${ctDone(k) ? "Completo ✓" : ctOpen(k) ? "Cargar ›" : fmt(ctFrom(k))}</span></button>`).join("")}</div>`;
-    h += `<div class="pcard pw-row"><div class="fld" style="margin:0"><label for="pw-week">Peso semana ${cw}<small>opcional · en ayunas</small></label><input id="pw-week" inputmode="decimal" data-pw-week="${cw}" value="${esc(W(cw).pw||"")}" placeholder="kg"></div></div>`;
+    h += `<div class="pcard pw-row"><div class="fld" style="margin:0"><label for="pw-week">Peso semana ${cw}<small>opcional · en ayunas · se guarda solo</small></label><input id="pw-week" inputmode="decimal" data-pw-week="${cw}" value="${esc(W(cw).pw||"")}" placeholder="kg"></div></div>`;
     if (pts.length >= 2) {
       const W0 = 320, H0 = 150, pad = 26, vs = pts.map(p=>p[1]), mn = Math.min(...vs) - .5, mx = Math.max(...vs) + .5;
       const X = n => pad + (n-1) / 12 * (W0 - pad*2), Y = v => H0 - 22 - (v - mn) / (mx - mn) * (H0 - 44);

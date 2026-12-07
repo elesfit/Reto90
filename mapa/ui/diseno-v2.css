@@ -541,3 +541,22 @@ html[data-theme="light"] .ev-dots i.now{background:var(--fg)}
 .welcome .card .seg button{min-height:38px}
 .welcome .card .stack{margin-top:14px}
 .welcome .card .btn{min-height:48px}
+
+/* ===== Control (día 1/30/60/90): compacto y con guardado visible ===== */
+#ctl-blk .cform{padding:12px}
+#ctl-blk .cform .sub{font-size:11px;line-height:1.4}
+#ctl-blk .autosave{margin:6px 0 0;font-size:10.5px;color:var(--ef-red);font-weight:600}
+#ctl-blk .cform h6{margin:12px 0 6px}
+#ctl-blk .cgrid{gap:8px 10px}
+#ctl-blk .cgrid .fld{display:grid;gap:4px;margin:0}
+#ctl-blk .cgrid .fld label{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ctl-blk .cgrid .fld input{min-height:0;height:40px;padding:8px 10px;font-size:15px}
+#ctl-blk .pics{gap:6px}
+#ctl-blk .pic{aspect-ratio:1/1;border-radius:10px}
+#ctl-blk .rule{font-size:10.5px;line-height:1.4;margin-top:8px}
+#ctl-blk .cst{font-size:11px;line-height:1.4;margin-top:8px;padding:7px 10px}
+.svd{margin-left:6px;font-size:10px;font-weight:600;color:var(--ef-red);opacity:0;transition:opacity .2s;white-space:nowrap}
+.svd.on{opacity:1}
+#ctl-blk .cform>.cgrid:first-of-type{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#ctl-blk .cgrid .fld{position:relative}
+#ctl-blk .cgrid .fld>.svd{position:absolute;right:8px;bottom:13px;margin:0;font-size:9.5px;pointer-events:none}
