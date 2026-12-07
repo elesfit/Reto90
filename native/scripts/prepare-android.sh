@@ -116,7 +116,7 @@ if [ "${ELESFIT_ANDROID_DEMO:-}" = "1" ]; then
     echo "La app de prueba debe usar com.elesfit.reto90.prueba" >&2
     exit 1
   }
-  test -f android/app/src/main/assets/public/mapa-sprites/sprites.json || {
+  test -f android/app/src/main/assets/public/mapa/prototipos/mapa-sprites/sprites.json || {
     echo "La app de prueba no incluye los sprites del mapa" >&2
     exit 1
   }

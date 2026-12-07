@@ -1,15 +1,15 @@
 name: Android app de prueba (mapa + pasos)
 
-# APK de depuración "ELESFIT Prueba": el mapa del recorrido va dentro de la app,
-# sin login ni servidor; los pasos salen del sensor del teléfono. Solo para probar.
+# APK de depuración "ELESFIT Prueba": la app completa va dentro del APK, con el mapa
+# nuevo en «Mi recorrido», sin login ni servidor; los pasos salen del sensor. Solo para probar.
 on:
   push:
     branches:
       - claude/app-pasos-demo
     paths:
       - "native/**"
-      - "mapa/prototipos/recorrido-sprites.html"
-      - "mapa/prototipos/mapa-sprites/**"
+      - "mapa/**"
+      - "assets/**"
       - ".github/workflows/android-prueba.yml"
   workflow_dispatch:
 
@@ -55,8 +55,11 @@ jobs:
         run: |
           apk=elesfit-prueba.apk
           unzip -l "$apk" | grep -q 'assets/public/index.html'
-          unzip -l "$apk" | grep -q 'assets/public/mapa-sprites/sprites.json'
-          unzip -p "$apk" assets/public/index.html | grep -q 'window.E90_MODO="real";</script>'
+          unzip -l "$apk" | grep -q 'assets/public/mapa/prototipos/mapa-sprites/sprites.json'
+          unzip -l "$apk" | grep -q 'assets/public/mapa/legacy-app.js'
+          unzip -p "$apk" assets/public/mapa/index.html | grep -q 'src="prueba-entry.js"'
+          ! unzip -p "$apk" assets/public/mapa/index.html | grep -q 'auth-entry.js'
+          unzip -p "$apk" assets/public/mapa/legacy-app.js | grep -q 'E90_PRUEBA_INICIO'
           unzip -p "$apk" assets/capacitor.config.json | tee /dev/stderr | grep -q '"appId": *"com.elesfit.reto90.prueba"'
           ! unzip -p "$apk" assets/capacitor.config.json | grep -q '"url"'
           unzip -p "$apk" 'classes*.dex' | grep -a -q 'StepCounterPlugin'

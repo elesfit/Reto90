@@ -98,7 +98,7 @@ svg.over{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .opt img{display:block;width:100%;aspect-ratio:1;object-fit:contain;margin-bottom:6px}
 @keyframes blink{50%{opacity:.4}}
 @media (prefers-reduced-motion:reduce){.lab.now{animation:none}}
-.rnote{font-size:12.5px;color:var(--soft);margin:4px 0 8px}.rin{display:flex;gap:8px;margin:8px 0 2px}.rin input{flex:1;min-width:0;background:#0b0b0d;border:1px solid #333;border-radius:10px;color:#fff;font:600 16px Poppins,sans-serif;padding:10px 12px}.rtg{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.rtg .btn.on{border-color:var(--r);color:var(--r2)}.note a{color:#fff}
+.rnote{font-size:12.5px;color:var(--soft);margin:4px 0 8px}.rin{display:flex;gap:8px;margin:8px 0 2px}.rin input{flex:1;min-width:0;background:#0b0b0d;border:1px solid #333;border-radius:10px;color:#fff;font:600 16px Poppins,sans-serif;padding:10px 12px}.rtg{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.rtg .btn.on{border-color:var(--r);color:var(--r2)}.note a{color:#fff}html.en-app,html.en-app body{background:transparent;overflow:hidden}html.en-app .wrap{padding:0 0 4px}
 </style>
 </head>
 <body>
@@ -169,6 +169,9 @@ let today=37,doneToday=-1,META=null;
    Se activa con window.E90_MODO="real" o ?modo=real; ?ejemplo=1 vuelve a los datos de ejemplo. */
 const QS=new URLSearchParams(location.search);
 const REAL=(window.E90_MODO==="real"||QS.get("modo")==="real")&&!QS.has("ejemplo");
+/* Modo app: dentro de la app completa (iframe); lee lo que la app guarda y no edita nada. */
+const APP=QS.get("modo")==="app"?(()=>{try{return window.parent!==window&&window.parent.E90_APP||null}catch(e){return null}})():null;
+const LIVE=REAL||!!APP;
 const RK="e90-prueba-v1",ID={uid:"prueba",editionId:"prueba"};
 const argDate=(t=Date.now())=>new Date(t-3*36e5).toISOString().slice(0,10); /* fecha de Argentina, igual que el contador nativo */
 const daysBetween=(a,b)=>Math.round((Date.parse(b+"T00:00:00Z")-Date.parse(a+"T00:00:00Z"))/864e5);
@@ -179,6 +182,10 @@ const saveR=()=>{try{localStorage.setItem(RK,JSON.stringify(R))}catch(e){}};
 const realToday=()=>Math.max(0,Math.min(90,daysBetween(R.inicio,argDate())));
 const rd=a=>R.d[a]||(R.d[a]={p:0,h:0,e:0});
 if(REAL)today=realToday();
+function loadApp(){const S=APP.load()||{w:{}};R={d:{},ci:{},ses:{}};for(const k in S.w||{}){const n=+k,w=S.w[k]||{};if(!(n>=1&&n<=13))continue;
+  for(let i=0;i<7;i++)R.d[(n-1)*7+i]={p:+(w.p?.[i])||0,h:w.h?.[i]?1:0};R.ses[n]=[0,1,2].filter(i=>w.s?.[i]).length;R.ci[n]=w.ci?1:0}
+  today=Math.max(0,Math.min(90,APP.today()|0))}
+if(APP)loadApp();
 
 /* datos de ejemplo, deterministas */
 let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
@@ -186,10 +193,10 @@ const DATA=Array.from({length:91},(_,a)=>{const w=Math.floor(a/7)+1,meta=PASOS[p
 const SESS=Array.from({length:13},(_,i)=>i===2?1:SES[phaseOf(i+1)-1]);
 const CI=Array.from({length:13},(_,i)=>i!==2);
 const dayOk=a=>{if(a===doneToday)return true;const w=Math.floor(a/7)+1;const x=dd(a);return x.steps>=PASOS[phaseOf(w)-1]&&x.habit};
-const dd=a=>REAL?{steps:R.d[a]?.p||0,habit:!!R.d[a]?.h}:DATA[a];
+const dd=a=>LIVE?{steps:R.d[a]?.p||0,habit:!!R.d[a]?.h}:DATA[a];
 const weekInfo=w=>{const a0=(w-1)*7,cur=today>=a0&&today<=a0+6;let days=0;for(let a=a0;a<=a0+6;a++)if((a<today||a===doneToday)&&dayOk(a))days++;
-  const need=SES[phaseOf(w)-1];let done,ci;if(REAL){done=0;for(let a=a0;a<=Math.min(a0+6,today);a++)if(R.d[a]?.e)done++;ci=!!R.ci[w]}else{done=today<a0?0:cur?Math.min(SESS[w-1],Math.floor((today-a0)/3)+1):SESS[w-1];ci=today>a0+6&&CI[w-1]}
-  const st=w===13&&doneToday===90?"ok":today<a0?"fut":cur?(REAL&&done>=need&&days>=5&&ci?"ok":"now"):done>=need&&days>=5&&ci?"ok":"miss";return{w,days,need,done,ci,st,cur}};
+  const need=APP?3:SES[phaseOf(w)-1];let done,ci;if(APP){done=today<a0?0:R.ses[w]||0;ci=!!R.ci[w]}else if(REAL){done=0;for(let a=a0;a<=Math.min(a0+6,today);a++)if(R.d[a]?.e)done++;ci=!!R.ci[w]}else{done=today<a0?0:cur?Math.min(SESS[w-1],Math.floor((today-a0)/3)+1):SESS[w-1];ci=today>a0+6&&CI[w-1]}
+  const st=w===13&&doneToday===90?"ok":today<a0?"fut":cur?(LIVE&&done>=need&&days>=5&&ci?"ok":"now"):done>=need&&days>=5&&ci?"ok":"miss";return{w,days,need,done,ci,st,cur}};
 const isBoss=w=>[4,8,12,13].includes(w);
 
 /* motor de sprites: tiras horizontales, un reloj para todos */
@@ -323,8 +330,8 @@ function detail(o){const d=$("#det");
     const title=fin?"Jefe final":boss?`Jefe de fase ${ph}`:`Portal de la semana ${o.boss}`;
     const state={ok:boss?"Derrotado":"Abierto",miss:"No superado",now:"En curso",fut:"Bloqueado"}[f.st];
     d.innerHTML=`<div class="wt">${boss?"JEFE DE CIERRE":"PORTAL DE LA SEMANA"}</div><h3>${title} · ${state}</h3><p>${f.st==="fut"?"Se desbloquea cuando llegues a esta semana.":fin?(doneToday===90?"¡Reto completado! Mandá tu check-in final a Leandro.":"Cerrá el reto: completá la última semana y mandá tu check-in final. En el último día, marcalo como cumplido para ver el festejo."):f.st==="ok"?(boss?"Lo venciste. Tocalo para repetir el festejo.":"Lo abriste. Tocalo para verlo abrirse de nuevo."):boss?"Para vencerlo antes del domingo a la noche:":"Para abrirlo antes del domingo a la noche:"}</p>`+
-      row("Sesiones de entrenamiento",`${f.done}/${f.need}`,f.done>=f.need)+row("Días con pasos y hábito (meta 5)",`${f.days}/7`,f.days>=5)+row("Check-in del domingo",f.ci?"Hecho":"Pendiente",f.ci);return}
-  if(REAL){detailReal(o.day);return}
+      row("Sesiones de entrenamiento",`${f.done}/${f.need}`,f.done>=f.need)+row("Días con pasos y hábito (meta 5)",`${f.days}/7`,f.days>=5)+row("Check-in del domingo",f.ci?"Hecho":"Pendiente",f.ci)+(APP&&f.st!=="fut"?`<button class="btn" data-r="semana" data-w="${o.boss}" type="button" style="margin-top:10px;width:100%">Abrir semana ${o.boss}</button>`:"");return}
+  if(LIVE){detailReal(o.day);return}
   const a=o.day,w=Math.floor(a/7)+1,meta=PASOS[phaseOf(w)-1],t=a===today,fut=a>today,x=DATA[a],dn=doneToday===today;
   d.innerHTML=`<div class="wt">${t?"MISIÓN DE HOY":"REGISTRO"}</div><h3>Día ${a+1} · ${DN[a%7]} · Semana ${w}</h3><p>${fut?"Todavía no llegaste a este día.":t?(dn?"¡Día cumplido!":"Cuenta el día si cumplís los pasos y el hábito de comida."):dayOk(a)?"Día cumplido.":"Este día no llegó a la meta."}</p>`+
     (t&&!dn?`<button class="btn" id="mark" type="button" style="margin:2px 0 8px">Marcar hoy como cumplido (demo)</button>`:"")+(fut?row("Meta de pasos",nf(meta),false):row("Pasos",`${t&&!dn?nf(Math.round(meta*.42)):nf(Math.max(x.steps,meta))} / ${nf(meta)}`,(!t||dn)&&(x.steps>=meta||dn))+row("Hábito de comida",t&&!dn?"Pendiente":x.habit||dn?"Hecho":"No",(!t||dn)&&(x.habit||dn)))}
@@ -335,8 +342,9 @@ let sensor="off",poll=null;
 function detailReal(a){const d=$("#det"),w=Math.floor(a/7)+1,meta=PASOS[phaseOf(w)-1],t=a===today,fut=a>today,x=R.d[a]||{p:0,h:0,e:0},ok=!fut&&dayOk(a);
   let h=`<div class="wt">${t?"MISIÓN DE HOY":"REGISTRO"}</div><h3>Día ${a+1} · ${DN[a%7]} · Semana ${w}</h3>`;
   if(fut){d.innerHTML=h+`<p>Todavía no llegaste a este día.</p>`+row("Meta de pasos",nf(meta),false);return}
-  if(!t){d.innerHTML=h+`<p>${ok?"Día cumplido.":"Este día no llegó a la meta."}</p>`+row("Pasos",`${nf(x.p)} / ${nf(meta)}`,x.p>=meta)+row("Hábito de comida",x.h?"Hecho":"No",!!x.h)+row("Entrenamiento",x.e?"Hecho":"No",!!x.e);return}
+  if(!t){d.innerHTML=h+`<p>${ok?"Día cumplido.":"Este día no llegó a la meta."}</p>`+row("Pasos",`${nf(x.p)} / ${nf(meta)}`,x.p>=meta)+row("Hábito de comida",x.h?"Hecho":"No",!!x.h)+(APP?"":row("Entrenamiento",x.e?"Hecho":"No",!!x.e));return}
   h+=`<p>${ok?"¡Día cumplido!":"Cuenta el día si llegás a la meta de pasos y cumplís el hábito de comida."}</p>`;
+  if(APP){d.innerHTML=h+row("Pasos",`${nf(x.p)} / ${nf(meta)}`,x.p>=meta)+row("Hábito de comida",x.h?"Hecho":"Pendiente",!!x.h)+row("Entrenamientos de la semana",`${R.ses[w]||0}/3`,(R.ses[w]||0)>=3)+`<button class="btn" data-r="semana" type="button" style="margin-top:10px;width:100%">Cargar pasos, hábito y entrenos</button>`;return}
   h+=row("Pasos",`<span id="rp">${nf(x.p)}</span> / ${nf(meta)}`,x.p>=meta);
   if(plugin){h+=sensor==="on"?`<p class="rnote">Contador del teléfono activo. Sigue contando con la app cerrada y se actualiza cada 15 segundos.</p>`:`<button class="btn" data-r="sensor" type="button" style="margin:6px 0">${sensor==="wait"?"Activando…":"Activar contador de pasos"}</button><p class="rnote">${sensor==="err"?"No se pudo activar. Revisá el permiso de actividad física en Ajustes y probá de nuevo.":"Android te va a pedir permiso de actividad física y de notificaciones."}</p>`}
   else h+=`<div class="rin"><input id="rpin" inputmode="numeric" maxlength="5" placeholder="Pasos de hoy" value="${x.p||""}" aria-label="Pasos de hoy"><button class="btn" data-r="pasos" type="button">Guardar</button></div><p class="rnote">Copiá los pasos que marca tu celular (Salud o Google Fit).</p>`;
@@ -352,11 +360,18 @@ async function startSensor(){sensor="wait";detail({day:today});
   try{await plugin.start(ID);let ok=false;for(let i=0;i<16&&!ok;i++){ok=await readSensor();if(!ok)await new Promise(r=>setTimeout(r,150))}
     sensor=ok?"on":"err";if(ok){R.sensor=1;saveR();clearInterval(poll);poll=setInterval(readSensor,15000)}}catch(e){sensor="err"}
   detail({day:today})}
-$("#det").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!REAL||!b)return;const k=b.dataset.r,w=Math.floor(today/7)+1;
+$("#det").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;if(APP&&b.dataset.r==="semana"){APP.openWeek(+(b.dataset.w||Math.floor(today/7)+1));return}if(!REAL)return;const k=b.dataset.r,w=Math.floor(today/7)+1;
   if(k==="sensor")startSensor();
   else if(k==="pasos"){const v=$("#rpin").value.trim();if(!/^\d{1,5}$/.test(v))return;setReal(x=>{x.p=+v;x.src="manual"})}
   else if(k==="h"||k==="e")setReal(x=>{x[k]=x[k]?0:1});
   else if(k==="ci"){R.ci[w]=R.ci[w]?0:1;setReal(()=>{})}});
+function bootApp(){["top","sim","note"].forEach(c=>{const el=document.querySelector("."+c);if(el)el.style.display="none"});
+  document.documentElement.classList.add("en-app");
+  const fit=()=>APP.resize(document.querySelector(".wrap").getBoundingClientRect().height+24);new ResizeObserver(fit).observe(document.querySelector(".wrap"));fit();
+  doneToday=dayOk(today)?today:-1;
+  window.E90_REFRESH=()=>{const prev=today,was=JSON.stringify(R),wasOk=dayOk(today);loadApp();
+    if(today===prev&&!wasOk&&dayOk(today)){doneToday=-1;const nd=world.querySelector(`[data-day="${today}"]`);if(nd){nd.className="nd ok";nd.innerHTML=`<span>${DL[today%7]}</span>`;nd.style.backgroundImage=`url(${D}obj-dia-cumplido.webp${V})`}setTimeout(celebrate,350);return}
+    doneToday=dayOk(today)?today:-1;if(today!==prev||JSON.stringify(R)!==was)render(prev);else{hud();strip()}}}
 async function bootReal(){$(".sim").style.display="none";
   $(".note").innerHTML=`App de prueba: tus datos quedan solo en este teléfono. El reto de prueba arrancó el lunes ${R.inicio.split("-").reverse().join("/")}. <a href="#" id="rreset">Reiniciar prueba</a> · <a href="?ejemplo=1">Ver con datos de ejemplo</a>`;
   $("#rreset").onclick=e=>{e.preventDefault();if(!confirm("¿Borrar los datos de prueba de este teléfono?"))return;R={inicio:lunesISO(),d:{},ci:{},sensor:R.sensor};saveR();location.reload()};
@@ -375,7 +390,7 @@ world.addEventListener("click",e=>{
   const n=e.target.closest("[data-day]");if(n){const dd=+n.dataset.day;detail({day:dd});if(dd===today)walk(Math.max(0,today-1))}});
 map.addEventListener("keydown",e=>{if(e.key==="ArrowRight")$("#next").click();if(e.key==="ArrowLeft")$("#prev").click()});
 $("#det").addEventListener("click",e=>{if(e.target.id!=="mark")return;celebrate()});
-function celebrate(){const wk=Math.floor(today/7)+1,before=weekInfo(wk).days-(REAL?1:0),wasSleepy=REAL?false:sleepy();doneToday=today;
+function celebrate(){const wk=Math.floor(today/7)+1,before=weekInfo(wk).days-(LIVE?1:0),wasSleepy=LIVE?false:sleepy();doneToday=today;
   const nd=world.querySelector(`[data-day="${today}"]`);if(nd){nd.className="nd ok";nd.innerHTML=`<span>${DL[today%7]}</span>`;nd.style.backgroundImage=`url(${D}obj-dia-cumplido.webp${V})`}
   hud();strip();detail({day:today});const [x,y]=pts[today];
   const fin=()=>{if(today===90){const m=marks[13];act("champion");effect("golpe",m.x-m.size*.15,m.y-m.size*.45,170);m.s.set("jefe-final-derrotado",8,{fps:8,loop:false,hold:400,end:()=>{effect("confeti",m.x,m.y-m.size*.6,280);setTimeout(()=>render(today),1600)}})}else if(weekInfo(wk).days>=5&&before<5){act("achievement");effect("confeti",x,y-HS()*.5,220)}else rest()};
@@ -403,7 +418,7 @@ async function boot(){META=await (await fetch(D+"sprites.json"+V)).json();
   PH.forEach(p=>["lejana","media","cercana"].forEach(c=>list.push(`fondo-${p}-${c}`)));["1a2","2a3","3afinal"].forEach(t=>list.push("trans-"+t));
   let n=0;const pr=$("#ldp");
   await Promise.all(list.map(s=>new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>{n++;pr.textContent=Math.round(n/list.length*100)+"%";r()};i.src=D+s+".webp"+V})));
-  $("#ld").hidden=true;requestAnimationFrame(loop);setAvatar();if(REAL)await bootReal();render();if(!gender)pick.hidden=false}
+  $("#ld").hidden=true;requestAnimationFrame(loop);setAvatar();if(REAL)await bootReal();if(APP)bootApp();render();if(!gender)pick.hidden=false}
 boot().catch(e=>{$("#ld").textContent="No se pudo cargar el mapa."+(location.protocol==="file:"?" Abrilo desde un servidor local.":"");console.error(e)});
 }
 </script>
