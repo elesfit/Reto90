@@ -313,3 +313,5 @@ Estado técnico detallado: ver `docs/estado-por-modulo.md` y `docs/continuidad-l
 
 - 2026-12-07 · Claude · PR #65 80f3c60 · Etapa A: perfil con estadísticas, racha (entreno o meta de pasos; descanso del plan no corta), pantalla de racha con premios y calendario, insignias 6×4 con texto y fecha, compartir entrenamiento/racha como imagen (plugins Capacitor Share + Filesystem), invitar a un amigo (link a elesfit.com.ar/Reto90). Prompts en docs/prompts/ (recursos y 48 ejercicios en 4 fotogramas). Arte provisorio hasta que Leandro entregue sus recursos.
 - **TAREA IMPORTANTE (pendiente, requiere servidor) · Comunidad y amigos:** muro del grupo con entrenamientos compartidos, «fuerza»/comentarios, amigos, ranking Amigos/Mi grupo/Edición con posición propia fija. Antes: definir visibilidad (recomendado solo el grupo), consentimiento, reportar/bloquear, moderación (Leandro) y términos (PR #60). Leandro retoma el miércoles cuando se renuevan los tokens.
+
+- 2026-12-07 · Claude · PR #65 fusionado con OK de Leandro en `integration/reto90-launch-dec03` (merge 48f844c). No toca `main` ni producción. Falta prueba física del APK (compartir nativo incluido).
