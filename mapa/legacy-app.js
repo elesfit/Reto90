@@ -143,7 +143,164 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   // posición de hoy dentro de los 91 días (-1 antes de arrancar)
   const dayPos = c => c.before ? -1 : Math.min(90, c.day - 1);
   function dayDone(j){ const k = Math.floor(j/7)+1, i = j%7, wk = S.w[k]; return !!(wk && wk.h && dayOk(wk,i,k)); }
-  function streakDays(c){ const pos = dayPos(c); let st = 0; for (let j = pos; j >= 0; j--) { if (dayDone(j)) st++; else if (j !== pos) break; } return st; }
+  /* ---------- Racha: cuenta el día que entrenaste o llegaste a la meta de pasos.
+     Los días sin sesión en el plan no la cortan (si no se cumplen, no suman ni restan). ---------- */
+  const TRAIN_DAY = [0,2,4,5];
+  const dayTrained = j => { const k = Math.floor(j/7)+1, x = TRAIN_DAY.indexOf(j%7), wk = S.w[k]; return x >= 0 && !!(wk && wk.s && wk.s[x]); };
+  const dayStepsOk = j => { const k = Math.floor(j/7)+1, wk = S.w[k]; return k <= 13 && !!(wk && wk.p && +wk.p[j%7] >= PASOS[phaseOf(k)-1]); };
+  const dayHit = j => dayTrained(j) || dayStepsOk(j);
+  const planDay = j => { if (j < 0 || j > 90) return false; const k = Math.floor(j/7)+1; return slots(k).some((s,x) => !s.opt && TRAIN_DAY[x] === j%7); };
+  function streakAt(pos){ let st = 0; for (let j = pos; j >= 0; j--) { if (dayHit(j)) st++; else if (j === pos || !planDay(j)) continue; else break; } return st; }
+  function streakDays(c){ return streakAt(dayPos(c)); }
+  function bestStreak(pos){ let best = 0, cur = 0; for (let j = 0; j <= pos; j++) { if (dayHit(j)) cur++; else if (planDay(j) && j !== pos) cur = 0; best = Math.max(best, cur); } return best; }
+  let flameN = 0;
+  const flame = () => { const id = "ef-fl" + (++flameN); return FLAME_SVG.replace(/ef-fl/g, id); };
+  const FLAME_SVG = `<svg class="ef-flame" viewBox="0 0 64 80" aria-hidden="true"><defs><linearGradient id="ef-fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#A13036"/><stop offset=".55" stop-color="#E6454D"/><stop offset="1" stop-color="#ffb38a"/></linearGradient></defs><path fill="url(#ef-fl)" d="M33 2c4 14 22 22 22 44a23 23 0 0 1-46 0c0-12 7-19 12-25 1 7 4 11 8 13-1-12 0-22 4-32z"/><path fill="#fff" opacity=".85" d="M32 44c3 6 10 9 10 18a10 10 0 0 1-20 0c0-5 3-8 5-10 1 3 2 4 4 5 0-5 0-9 1-13z"/></svg>`;
+
+  /* ---------- Insignias: 6 categorías × 4 niveles, con texto y fecha ---------- */
+  const BADGE_ART = ["medalla-bronce","medalla-plata","medalla-oro","trofeo"];
+  function badgeData(c){
+    const pos = dayPos(c), at = {ses:{}, st:{}, pas:{}, hab:{}};
+    const TH = {ses:[1,10,20,36], st:[7,14,30,60], pas:[50000,250000,500000,1000000], hab:[7,30,60,90]};
+    let ses = 0, steps = 0, hab = 0, cur = 0, best = 0;
+    for (let j = 0; j <= pos; j++) {
+      const k = Math.floor(j/7)+1, i = j%7, wk = S.w[k] || {};
+      if (dayTrained(j)) ses++;
+      steps += +(wk.p && wk.p[i]) || 0; if (wk.h && wk.h[i]) hab++;
+      if (dayHit(j)) cur++; else if (planDay(j) && j !== pos) cur = 0; best = Math.max(best, cur);
+      const v = {ses, st:best, pas:steps, hab};
+      for (const id in TH) TH[id].forEach(t => { if (v[id] >= t && at[id][t] === undefined) at[id][t] = j; });
+    }
+    const when = j => j === undefined ? null : new Date(startDate().getTime() + j*864e5).toLocaleDateString("es-AR",{day:"numeric",month:"short",year:"numeric"}).replace(".","");
+    const counted = (id, v, name, how) => TH[id].map(t => ({name:name(t), how:how(t), on:v >= t, date:when(at[id][t]), prog:v >= t ? "" : `${id==="pas"?nf(v):v} / ${id==="pas"?nf(t):t}`}));
+    const M = medals(), MH = {S1:"Hacé las 3 sesiones de la semana 1.", F1:"Terminá la fase 1 con 80% o más en cada semana.", F2:"Terminá la fase 2 con 80% o más en cada semana.", "90":"Llegá al día 90 con la fase 3 completa y el control final."};
+    return [
+      {id:"ent", t:"Entrenamientos", items:counted("ses", ses, t => t===1 ? "Primer entrenamiento" : t + " entrenamientos", t => t===1 ? "Completá tu primera sesión del plan." : `Completá ${t} sesiones del plan.`)},
+      {id:"rac", t:"Rachas", items:counted("st", best, t => t + " días de racha", t => `Sumá ${t} días seguidos entrenando o llegando a tu meta de pasos.`)},
+      {id:"pas", t:"Pasos", items:counted("pas", steps, t => t >= 1e6 ? "1 millón de pasos" : nf(t) + " pasos", t => `Acumulá ${nf(t)} pasos durante el reto.`)},
+      {id:"hab", t:"Hábitos", items:counted("hab", hab, t => t + " días de hábito", t => `Cumplí el hábito de comida ${t} días.`)},
+      {id:"ctl", t:"Controles", items:[1,5,9,13].map(k => ({name:"Control " + CONTROL[k].toLowerCase(), how:"Cargá peso, medidas, pruebas de fuerza y las 3 fotos.", on:ctDone(k), date:null, prog:ctDone(k) ? "" : ctOpen(k) ? "Te falta: " + ctMissing(k).length : "Se habilita el " + fmt(ctFrom(k))}))},
+      {id:"fas", t:"Fases", items:M.map(m => ({name:m.k === "90" ? "Día 90" : m.t, how:MH[m.k], on:m.on, date:null, prog:""}))}
+    ];
+  }
+  const badgeImg = (lvl, on) => `<img class="bd-img ${on?"":"off"}" src="../assets/v/${BADGE_ART[lvl]}.webp" alt="">`;
+  function renderBadges(){
+    const box = $("#bd-box"); if (!box) return;
+    const cats = badgeData(currentWeek()), all = cats.flatMap(c => c.items), won = all.filter(x => x.on).length, pct = Math.round(won/all.length*100);
+    const row = (x,l) => `<li class="${x.on?"on":""}">${badgeImg(l,x.on)}<span><b>${esc(x.name)}</b><small>${esc(x.how)}</small><em>${x.on ? (x.date ? "Ganada el " + x.date : "Ganada") : esc(x.prog || "Bloqueada")}</em></span></li>`;
+    box.innerHTML = `<div class="bd-sum"><div class="bd-trophy">${badgeImg(3, won > 0)}<b>${pct}%</b></div><div><h2>${won} de ${all.length} insignias</h2><p>${won ? "Seguí sumando: cada insignia muestra cómo se gana." : "Todavía no ganaste ninguna. Tu primer entrenamiento ya suma una."}</p></div></div>
+      <div class="bd-grid">${cats.map(c => { const last = c.items.map((x,l)=>[x,l]).filter(([x])=>x.on).pop(), show = last || [c.items[0],0], [x,l] = show, n = c.items.filter(i=>i.on).length;
+        return `<div class="bd-cat" data-cat="${c.id}"><h3>${c.t}</h3>${badgeImg(l, x.on)}<b class="bd-name">${esc(x.name)}</b><small class="bd-txt">${x.on ? (x.date ? x.date : "Ganada") : esc(x.how)}</small><button type="button" class="bd-more" data-bd="${c.id}"><span>${n} de 4</span>Mostrar todo</button><ul class="bd-list">${c.items.map(row).join("")}</ul></div>`; }).join("")}</div>`;
+  }
+  /* ---------- Pantalla de racha: número, premios y calendario del mes ---------- */
+  let streakMonth = null;
+  function renderStreak(){
+    const box = $("#rk-box"); if (!box) return;
+    const c = currentWeek(), pos = dayPos(c), st = streakAt(pos), best = bestStreak(pos), R4 = [7,30,60,90], nx = R4.find(t => t > st);
+    const s0 = startDate(), dOf = j => new Date(s0.getTime() + j*864e5), months = [];
+    for (let j = 0; j <= 90; j += 1) { const d = dOf(j), key = d.getFullYear()*12 + d.getMonth(); if (!months.includes(key)) months.push(key); }
+    const curKey = (() => { const d = dOf(Math.max(0, pos)); return d.getFullYear()*12 + d.getMonth(); })();
+    if (streakMonth === null || !months.includes(streakMonth)) streakMonth = curKey;
+    const y = Math.floor(streakMonth/12), m = streakMonth%12, first = new Date(y, m, 1), lead = (first.getDay()+6)%7, dim = new Date(y, m+1, 0).getDate();
+    const s0d = new Date(s0.getFullYear(), s0.getMonth(), s0.getDate());
+    let cells = "";
+    for (let x = 0; x < lead; x++) cells += "<i></i>";
+    for (let d = 1; d <= dim; d++) { const j = Math.round((new Date(y, m, d) - s0d)/864e5);
+      let cl = "out"; if (j >= 0 && j <= 90) cl = j > pos ? "fut" : dayHit(j) ? "hit" : j === pos ? "now" : planDay(j) ? "miss" : "rest"; if (j === pos) cl += " today";
+      cells += `<span class="rk-d ${cl}">${cl.startsWith("hit") ? ICK : d}</span>`; }
+    const label = first.toLocaleDateString("es-AR",{month:"long", year:"numeric"}), mi = months.indexOf(streakMonth);
+    const track = R4.map(t => `<div class="rk-r ${st>=t?"on":""}"><span>${st>=t?ICK:t}</span><small>${t} días</small></div>`).join("");
+    const fill = Math.min(100, st/90*100);
+    box.innerHTML = `<div class="rk-hero"><div><b>${st}</b><span>${st===1?"día de racha":"días de racha"}</span><small>Mejor racha: ${best} ${best===1?"día":"días"}</small></div>${flame()}</div>
+      <p class="rk-rule">Suma el día que <b>entrenás</b> o llegás a tu <b>meta de pasos</b>. Los días de descanso del plan no la cortan.</p>
+      <div class="rk-card"><div class="rk-h"><b>Premios de racha</b><small>${nx ? "Te faltan " + (nx - st) + (nx-st===1?" día":" días") : "¡Completaste todos!"}</small></div><div class="rk-track"><i style="width:${fill}%"></i>${track}</div></div>
+      <div class="rk-card"><div class="rk-h"><button type="button" class="rk-nav" data-rk="-1" ${mi<=0?"disabled":""} aria-label="Mes anterior">‹</button><b class="rk-m">${label}</b><button type="button" class="rk-nav" data-rk="1" ${mi>=months.length-1?"disabled":""} aria-label="Mes siguiente">›</button></div>
+      <div class="rk-cal"><em>L</em><em>M</em><em>M</em><em>J</em><em>V</em><em>S</em><em>D</em>${cells}</div>
+      <div class="rk-leg"><span><i class="hit"></i>Cumplido</span><span><i class="miss"></i>Sin cumplir</span><span><i class="rest"></i>Descanso</span></div></div>
+      <button type="button" class="btn ghost rk-share" data-share="racha">Compartir mi racha</button>`;
+  }
+  /* ---------- Perfil: estadísticas arriba ---------- */
+  function renderPfStats(){
+    const box = $("#pf-stats"); if (!box) return;
+    const c = currentWeek(), pos = dayPos(c), st = streakAt(pos), best = bestStreak(pos);
+    const sessions = Object.values(S.w).reduce((a,w)=>a+(w.s||[]).filter(Boolean).length,0), steps = Object.values(S.w).reduce((a,w)=>a+(w.p||[]).reduce((x,y)=>x+(+y||0),0),0);
+    const won = badgeData(c).flatMap(x => x.items).filter(x => x.on).length, day = c.before ? 0 : Math.min(90, c.day), tp = totalPct();
+    const img = $("#me-img"), src = img && !img.hidden && img.src ? img.src : "", ini = (S.name || "?").trim().charAt(0).toUpperCase() || "?";
+    const big = v => v >= 1e6 ? (v/1e6).toFixed(1).replace(".",",") + "<i>M</i>" : v >= 1000 ? (v/1000).toFixed(v >= 1e5 ? 0 : 1).replace(".",",") + "<i>k</i>" : v;
+    const R0 = 26, L = 2*Math.PI*R0;
+    box.innerHTML = `<div class="pf-hero"><button type="button" class="pf-invite" id="pf-invite"><svg viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2-8z"/></svg>Invitar a un amigo</button>
+      <div class="pf-av">${src ? `<img src="${src}" alt="">` : `<span>${esc(ini)}</span>`}</div><h2>${esc(S.name || "Tu perfil")}</h2><small>${c.before ? "Arrancás en " + c.before + (c.before===1?" día":" días") : "Día " + day + " de 90 · Fase " + phaseOf(c.n)}</small></div>
+      <button type="button" class="pf-statcard" data-go="progreso"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R0}" stroke="rgba(140,140,140,.22)"/><circle cx="32" cy="32" r="${R0}" stroke="#E6454D" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-tp/100)}"/><text x="32" y="37">${tp}%</text></svg><span><b>Estadísticas</b><small>Tu progreso, constancia y marcas</small></span><i class="pf-chev"></i></button>
+      <div class="pf-h"><b>Mi recorrido</b></div>
+      <div class="pf-tiles"><div><b>${sessions}</b><small>Entrenos</small></div><div><b>${big(steps)}</b><small>Pasos</small></div><div><b>${best}</b><small>Mejor racha</small></div></div>
+      <button type="button" class="pf-row" data-go="racha"><span class="pf-ic">${flame()}</span><span><b>Racha actual: ${st} ${st===1?"día":"días"}</b><small>Calendario y premios de racha</small></span><i class="pf-chev"></i></button>
+      <button type="button" class="pf-row" data-go="insignias"><span class="pf-ic"><img src="../assets/v/medalla-oro.webp" alt=""></span><span><b>Insignias: ${won} de 24</b><small>Mirá cómo ganar cada una</small></span><i class="pf-chev"></i></button>
+      <button type="button" class="pf-row" data-go="mapa"><span class="pf-ic pf-90">90</span><span><b>Reto 90 · día ${day}/90</b><span class="pf-bar"><i style="width:${Math.round(day/90*100)}%"></i></span></span><i class="pf-chev"></i></button>`;
+  }
+  /* ---------- Compartir: imagen generada en el celular, sin enviar nada solo ---------- */
+  const loadImg = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
+  async function shareCard(o){
+    try { await document.fonts?.ready; } catch {}
+    const W0 = 1080, H0 = 1350, cv = document.createElement("canvas"); cv.width = W0; cv.height = H0; const g = cv.getContext("2d");
+    g.fillStyle = "#0b0b0c"; g.fillRect(0,0,W0,H0);
+    const gr = g.createRadialGradient(W0*.85, 120, 40, W0*.85, 120, 900); gr.addColorStop(0,"rgba(230,69,77,.55)"); gr.addColorStop(1,"rgba(230,69,77,0)"); g.fillStyle = gr; g.fillRect(0,0,W0,H0);
+    try { const logo = await loadImg("icon-512.png"); g.drawImage(logo, 72, 64, 150, 150); } catch {}
+    g.fillStyle = "#fff"; g.font = "italic 700 60px Oswald, sans-serif"; g.fillText("ELESFIT90", 246, 162);
+    g.fillStyle = "#E6454D"; g.font = "600 34px Oswald, sans-serif"; g.fillText(o.kicker.toUpperCase(), 72, 320);
+    g.fillStyle = "#fff"; g.font = "700 92px Oswald, sans-serif"; const words = o.title.toUpperCase().split(" "); let line = "", y = 420;
+    for (const w of words) { const t = line ? line + " " + w : w; if (g.measureText(t).width > W0 - 144 && line) { g.fillText(line, 72, y); y += 100; line = w; } else line = t; } g.fillText(line, 72, y);
+    g.fillStyle = "#8C8C8C"; g.font = "400 34px Poppins, sans-serif"; g.fillText(o.sub, 72, y + 62);
+    y += 130; const bw = (W0 - 144 - 2*24)/3;
+    o.stats.slice(0,3).forEach(([v,l], k) => { const x = 72 + k*(bw + 24); g.fillStyle = "rgba(255,255,255,.06)"; g.beginPath(); g.roundRect(x, y, bw, 180, 28); g.fill();
+      g.fillStyle = k === 0 ? "#E6454D" : "#fff"; g.font = "600 88px Teko, sans-serif"; g.fillText(String(v), x + 28, y + 108); g.fillStyle = "#8C8C8C"; g.font = "500 28px Poppins, sans-serif"; g.fillText(l, x + 28, y + 152); });
+    y += 250;
+    g.font = "500 36px Poppins, sans-serif";
+    for (const [a,b] of (o.lines || []).slice(0,6)) { g.fillStyle = "rgba(255,255,255,.1)"; g.fillRect(72, y - 52, W0 - 144, 2); g.fillStyle = "#fff"; let t = a; while (g.measureText(t).width > 640 && t.length > 4) t = t.slice(0,-2); if (t !== a) t = t.trim() + "…"; g.fillText(t, 72, y);
+      g.fillStyle = "#E6454D"; g.font = "600 44px Teko, sans-serif"; g.fillText(b, W0 - 72 - g.measureText(b).width, y); g.font = "500 36px Poppins, sans-serif"; y += 84; }
+    g.fillStyle = "#E6454D"; g.fillRect(0, H0 - 120, W0, 120); g.fillStyle = "#fff"; g.font = "700 40px Oswald, sans-serif"; g.fillText("RETO ELESFIT 90", 72, H0 - 46); g.font = "400 30px Poppins, sans-serif"; const u = "elesfit.com.ar"; g.fillText(u, W0 - 72 - g.measureText(u).width, H0 - 48);
+    const blob = await new Promise(r => cv.toBlob(r, "image/png"));
+    await shareFile(blob, "elesfit90-" + Date.now() + ".png", o.text);
+  }
+  const nativeShare = () => { const cap = window.Capacitor; return cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.Share ? cap.Plugins : null; };
+  async function shareFile(blob, name, text){
+    try {
+      const P = nativeShare();
+      if (P && P.Filesystem) { const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(blob); });
+        const f = await P.Filesystem.writeFile({path:name, data:b64, directory:"CACHE"}); await P.Share.share({title:"Reto ELESFIT 90", text, files:[f.uri], dialogTitle:"Compartir"}); return; }
+      const file = new File([blob], name, {type:"image/png"});
+      if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], text}); return; }
+    } catch (e) { if (e && (e.name === "AbortError" || /cancel/i.test(e.message || ""))) return; }
+    sharePreview(URL.createObjectURL(blob), name);
+  }
+  function sharePreview(url, name){
+    let d = $("#share-dlg"); if (!d) { d = document.createElement("div"); d.id = "share-dlg"; d.className = "share-dlg"; document.body.append(d); }
+    d.innerHTML = `<div class="share-box"><img src="${url}" alt="Imagen para compartir"><p>Mantené apretada la imagen para guardarla o compartirla.</p><div class="stack"><a class="btn" href="${url}" download="${name}">Descargar imagen</a><button type="button" class="btn ghost" data-share-close>Cerrar</button></div></div>`;
+    d.classList.add("on"); d.onclick = e => { if (e.target === d || e.target.closest("[data-share-close]")) { d.classList.remove("on"); URL.revokeObjectURL(url); } };
+  }
+  async function shareInvite(){
+    const url = "https://elesfit.com.ar/Reto90/", text = "Estoy haciendo el Reto ELESFIT 90: 90 días de entrenamiento, pasos y hábitos. ¿Te sumás?";
+    try {
+      const P = nativeShare(); if (P) { await P.Share.share({title:"Reto ELESFIT 90", text, url, dialogTitle:"Invitar a un amigo"}); return; }
+      if (navigator.share) { await navigator.share({title:"Reto ELESFIT 90", text, url}); return; }
+    } catch (e) { if (e && (e.name === "AbortError" || /cancel/i.test(e.message || ""))) return; }
+    try { await navigator.clipboard.writeText(text + " " + url); toast("Link copiado. Pegalo donde quieras."); } catch { toast(url); }
+  }
+  function shareWorkout(n, i){
+    const s = slots(n)[i]; if (!s || !s.r) return;
+    const rs = routineSlots(n), pos = rs.findIndex(x => x.i === i) + 1, casa = sessionMode(n,i).mode === "casa";
+    let series = 0, vol = 0; const lines = [];
+    R[s.r].forEach((e,j) => { const arr = (S.sets[trainingKey(s.r,j,n,i)] || []).filter(z => z && z.done); if (!arr.length) return;
+      series += arr.length; let top = 0; arr.forEach(z => { const k = parseFloat(String(z.kg).replace(",", ".")) || 0, r = parseInt(z.reps) || 0; vol += k*r; top = Math.max(top, k); });
+      lines.push([e[casa ? 1 : 0], arr.length + " × " + (arr[0].reps || "–") + (top ? " · " + String(Math.round(top*10)/10).replace(".", ",") + " kg" : "")]); });
+    if (!series) { toast("Marcá al menos una serie hecha para compartir"); return; }
+    const st = streakDays(currentWeek());
+    shareCard({kicker:"Semana " + n + " · " + (s.opt ? "Extra" : "Sesión " + pos), title:"Entrenamiento hecho", sub:s.t.replace(" · mitad de las series","") + " · " + (casa ? "Casa" : "Gimnasio"), stats:[[series,"series"],[vol >= 1000 ? (vol/1000).toFixed(1).replace(".",",") + "t" : Math.round(vol) + "kg","volumen"],[st,"días de racha"]], lines, text:"Terminé mi entrenamiento del Reto ELESFIT 90 💪"});
+  }
+  function shareStreak(){
+    const c = currentWeek(), pos = dayPos(c), st = streakAt(pos), best = bestStreak(pos);
+    const sessions = Object.values(S.w).reduce((a,w)=>a+(w.s||[]).filter(Boolean).length,0);
+    shareCard({kicker:c.before ? "Reto ELESFIT 90" : "Día " + Math.min(90,c.day) + " de 90", title:st + (st===1 ? " día de racha" : " días de racha"), sub:"Entrenando o llegando a mi meta de pasos", stats:[[st,"racha actual"],[best,"mejor racha"],[sessions,"entrenos"]], lines:[], text:"Llevo " + st + (st===1?" día":" días") + " de racha en el Reto ELESFIT 90 🔥"});
+  }
   function renderV2(c){
     const box = $("#v2-home"); if (!box) return;
     const n = c.before ? 1 : Math.min(13, c.n), idx = c.before ? -1 : Math.min(6, (c.day-1)%7), w0 = S.w[n] || {}, w = {s:w0.s||[0,0,0,0], h:w0.h||[0,0,0,0,0,0,0], p:w0.p||[0,0,0,0,0,0,0]}, meta = PASOS[phaseOf(n)-1];
@@ -172,7 +329,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       <div><div class="v2-num">${nf(steps)} <small>pasos</small></div><div class="v2-bar"><i data-w="${pct}"></i></div><div class="v2-stats"><span><b>≈ ${nf(kcal)}</b>kcal</span><span><b>≈ ${km}</b>km</span></div></div></div>
       <p class="v2-note">Calorías y distancia son aproximadas${kg ? ", calculadas con tu último peso (" + String(kg).replace(".", ",") + " kg)" : ". Cargá tu peso en el control para afinarlas"}.</p></div>
       <div class="v2-card"><div class="v2-h"><b>Pasos de la semana</b><small>${nf(w.p.reduce((a,v)=>a+(+v||0),0))} en total</small></div><div class="v2-week"><div class="v2-goal" style="bottom:calc(17px + (100% - 23px) * ${goalR})"><em>META</em></div>${bars}</div></div>
-      <div class="v2-card v2-streak"><div><small>Racha</small><div class="v2-big">${streak}<span>${streak===1?"día":"días"} cumpliendo</span></div><div class="v2-minis">${mini(ses,3,"sesiones",ses+"/3")}${mini(hab,7,"comidas",hab+"/7")}</div></div><img src="../assets/v/trofeo.webp" alt=""></div>`;
+      <div class="v2-card v2-streak" data-go="racha" role="button" tabindex="0"><div><small>Racha</small><div class="v2-big">${streak}<span>${streak===1?"día":"días"} de racha</span></div><div class="v2-minis">${mini(ses,3,"sesiones",ses+"/3")}${mini(hab,7,"comidas",hab+"/7")}</div></div>${flame()}</div>`;
     requestAnimationFrame(() => requestAnimationFrame(() => { const f = box.querySelector(".fl"); if (f) f.style.strokeDashoffset = C*(1-pct/100); const b = box.querySelector(".v2-bar i"); if (b) b.style.width = pct + "%"; }));
   }
   $("#ctl-card").addEventListener("click", e => { const b = e.target.closest("[data-ctl]"); if (b) openControl(+b.dataset.ctl); });
@@ -308,7 +465,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (SESSION_RECORDS && weekState(n) === "open" && today() < dayAbs(n,[0,2,4,5][i])) h += `<div class="lockmsg slim">${LOCK_SVG}<span>Esta sesión se puede registrar desde el ${new Date(weekStart(n).getTime()+[0,2,4,5][i]*864e5).toLocaleDateString("es-AR",{weekday:"long"})}.</span></div>`;
     h += `<div class="ses tr-ses open" data-i="${i}" data-mode="${mode}"><div class="tr-meta"><span>${esc(s.d)} · ${modeLabel}${s.half?" · mitad de las series":""}</span><span>Mín. ${needLoads(s.r)} cargas para marcarla</span></div><div class="exl">${exerciseRows(n,i)}</div></div>`;
     h += `<div class="blk tr-notes"><h4>Notas de la sesión</h4><textarea data-sn="${sessionNoteKey(n,i)}" placeholder="Cómo te sentiste, molestias, ajustes de técnica...">${esc(S.sn[sessionNoteKey(n,i)]||"")}</textarea><p class="small">Se guardan solo en este celular.</p></div>`;
-    h += `<div class="tr-done"><button class="tg" data-act="ses" data-i="${i}"><span class="chk ${w.s[i]?"on":""}">${ICK}</span><span>${w.s[i]?"Sesión marcada como hecha":"Marcar sesión como hecha"}</span></button></div>`;
+    h += `<div class="tr-done"><button class="tg" data-act="ses" data-i="${i}"><span class="chk ${w.s[i]?"on":""}">${ICK}</span><span>${w.s[i]?"Sesión marcada como hecha":"Marcar sesión como hecha"}</span></button><button type="button" class="btn ghost tr-share" data-act="share" data-i="${i}"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Compartir mi entrenamiento</button></div>`;
     showSheet("train", (s.opt ? "Extra" : "Sesión " + pos) + " · " + s.t.replace(" · mitad de las series",""), "Semana " + n + " · " + weekRange(n), h);
     $$(".nav button").forEach(b => b.classList.toggle("on", b.dataset.v === "semana"));
   }
@@ -425,6 +582,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (a === "send") { sendWeek(openW); return; }
     if (a === "play") { e.preventDefault(); e.stopPropagation(); const f = b.closest(".exr-fold"), t = f && f.querySelector("details.tech"); if (f) f.open = true; if (t) { t.open = true; setTimeout(() => t.scrollIntoView({behavior:"smooth", block:"center"}), 60); } return; }
         if (a === "atlas") { atlasFrom = { routine: b.dataset.r, slot: Number(b.dataset.slot), context: b.dataset.ctx, label: b.dataset.label }; closeSheet(); go("anatomia"); return; }
+    if (a === "share") { shareWorkout(openW, +b.dataset.i); return; }
     if (a === "ses") {
       const i = +b.dataset.i, sl = slots(openW)[i], st = weekState(openW);
       if (!w.s[i]) {
@@ -852,7 +1010,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   paintMe();
   function renderPerfil(){
-    paintMe();
+    renderPfStats(); Promise.resolve(paintMe()).then(renderPfStats, () => {});
     $("#pf-name").value = S.name; fillGrupos($("#pf-grupo"));
     $("#pf-goal").value = Object.hasOwn(PROFILE_GOALS,S.goal)?S.goal:"";
     $$('[data-seg="lugar"] button').forEach(b => b.classList.toggle("on", b.dataset.v === S.lugar));
@@ -978,13 +1136,19 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
    closeSheet();
    $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
    $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
-   if(v==="inicio"||v==="mapa")renderHome();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();if(v==="ranking")renderRanking();if(v==="anatomia")openAnatomy();scrollTo(0,0);
+   if(v==="inicio"||v==="mapa")renderHome();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();if(v==="ranking")renderRanking();if(v==="anatomia")openAnatomy();if(v==="insignias")renderBadges();if(v==="racha")renderStreak();if(v==="insignias"||v==="racha")$$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==="perfil"));scrollTo(0,0);
   }
   // Atlas muscular 3D: se importa solo al abrir Anatomía. Si falla, queda el WebP.
   let atlasModule=null,atlasFrom=null;
   function openAnatomy(){const from=atlasFrom;atlasFrom=null;(atlasModule||=import("./atlas3d/anatomy-screen.js")).then(m=>m.showAnatomy($("#v-anatomia"),{from})).catch(error=>{atlasModule=null;console.warn("Atlas 3D no disponible",error);});}
   $$(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
   $("#go-map").onclick=()=>go("mapa");$("#go-shop").onclick=()=>go("compras");$$("[data-open-shop]").forEach(b=>b.onclick=()=>go("compras"));
+  document.addEventListener("click",e=>{
+    const bd=e.target.closest("[data-bd]");if(bd){const c=bd.closest(".bd-cat");c.classList.toggle("open");bd.lastChild.textContent=c.classList.contains("open")?"Ocultar":"Mostrar todo";return;}
+    const rk=e.target.closest("[data-rk]");if(rk){streakMonth+=+rk.dataset.rk;renderStreak();return;}
+    if(e.target.closest("[data-share='racha']")){shareStreak();return;}
+    if(e.target.closest("#pf-invite")){shareInvite();return;}
+  });
   document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b){const v=b.dataset.go;if(v==="semana")go("semana");else go(v);}});
   /* ---------- bienvenida ---------- */
   function welcome(){

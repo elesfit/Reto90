@@ -3,7 +3,21 @@
   "private": true,
   "version": "1.0.0",
   "description": "Contenedor multiplataforma para ELESFIT 90",
-  "scripts": {"android": "cap open android", "sync": "cap sync android", "ios": "cap open ios", "sync:ios": "cap sync ios"},
-  "dependencies": {"@capacitor/android": "^7.4.3", "@capacitor/ios": "^7.4.3", "@capacitor/core": "^7.4.3"},
-  "devDependencies": {"@capacitor/cli": "^7.4.3", "typescript": "^5.8.3"}
+  "scripts": {
+    "android": "cap open android",
+    "sync": "cap sync android",
+    "ios": "cap open ios",
+    "sync:ios": "cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/ios": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/share": "^7.0.0",
+    "@capacitor/filesystem": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "typescript": "^5.8.3"
+  }
 }
