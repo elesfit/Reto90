@@ -525,3 +525,19 @@ html[data-theme="light"] .ev-dots i.now{background:var(--fg)}
 #v-nutricion .plate-photo-title small,#v-nutricion .plate-photo-title b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #v-nutricion .plate-photo-title small{font-size:8px;letter-spacing:.1em;font-size:clamp(7px,2.7cqw,10px)}
 #v-nutricion .plate-photo-title b{font-size:13px;font-size:clamp(12px,5.2cqw,17px)}
+
+/* ===== Bienvenida en una pantalla, sin deslizar ===== */
+.welcome{padding:0!important}
+.welcome>.wrap{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;min-height:100svh;padding-top:0!important;padding-bottom:max(14px,env(safe-area-inset-bottom))!important;align-content:flex-start}
+.welcome>.wrap::before{content:"";flex:0 0 calc(100% + 32px);margin:0 -16px;height:clamp(130px,calc(100svh - 470px),440px);background:linear-gradient(transparent 55%,var(--bg)),linear-gradient(180deg,rgba(0,0,0,.55),transparent 30%),url(../../assets/v/app/leandro-portrait-editorial.webp) center 18%/cover}
+.welcome>.wrap>.mk{position:absolute;left:0;top:max(14px,env(safe-area-inset-top));width:50px;height:38px;margin:0}
+.welcome>.wrap>h1{flex:none;margin:8px 0 0;font-size:30px;line-height:1}
+.welcome>.wrap>h1::before{display:none!important}
+.welcome>.wrap>.tk{flex:none;margin:0 0 0 10px;font-size:46px;line-height:.8}
+.welcome>.wrap>p.l{flex:0 0 100%;margin-top:8px!important;font-size:13px;line-height:1.45}
+.welcome>.wrap>.card{flex:0 0 100%;margin-top:12px!important;padding:14px}
+.welcome .card label.f{margin:10px 0 5px;font-size:11.5px}
+.welcome .card .inp{min-height:44px;padding:10px 13px}
+.welcome .card .seg button{min-height:38px}
+.welcome .card .stack{margin-top:14px}
+.welcome .card .btn{min-height:48px}
