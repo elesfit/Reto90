@@ -99,6 +99,10 @@ if "registerPlugin(StepCounterPlugin.class)" not in activity_source:
 main_activity.write_text(activity_source)
 PY
 
+# Ícono de la app: el 90 con el EF integrado (no el ícono por defecto)
+python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow
+python3 scripts/android-icons.py
+
 npx cap sync android
 
 capacitor_config="android/app/src/main/assets/capacitor.config.json"
