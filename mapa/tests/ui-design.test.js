@@ -8,7 +8,7 @@ const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
 test("brand tokens preserve the exact palette and typography",()=>{
   for(const [name,color] of Object.entries({black:"#000000",charcoal:"#121212",gray:"#8C8C8C",white:"#FFFFFF","red-deep":"#A13036",red:"#E6454D"}))assert.ok(tokens.includes(`--ef-${name}:${color}`));
   assert.match(tokens,/--ef-font-title:Oswald/);assert.match(tokens,/--ef-font-number:Teko/);assert.match(tokens,/--ef-font-body:Poppins/);
-  assert.match(html,/ui\/tokens\.css/);assert.match(html,/assets\/logo-elesfit\.png/);
+  assert.match(html,/ui\/tokens\.css/);assert.match(html,/<symbol id="m90"/);/* logo 90 del reto (aprobado por Leandro el 6/12) */
   assert.match(html,/body:not\(\.authorized\)\s*>\s*\*:not\(#access-root\)/);
   assert.doesNotMatch(html,/\.platform-module\s*\{/); // no legacy inline overrides
 });

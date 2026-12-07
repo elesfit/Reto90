@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "note": "Borradores para validar con Leandro antes de publicar. No reemplazan la prescripción de la rutina.",
+  "exercises": {
+    "ef-ex-1760": { "status": "draft", "steps": [
+      "Pies al ancho de los hombros y puntas apenas hacia afuera. Sostené la mancuerna vertical contra el pecho, con las dos manos debajo del disco de arriba.",
+      "Bajá llevando la cadera atrás y abajo, con las rodillas en la misma dirección que las puntas de los pies.",
+      "Mantené el pecho alto, la espalda neutra y los talones apoyados. Bajá hasta donde puedas sostener esa postura.",
+      "Empujá el piso con todo el pie y volvé a la posición inicial."
+    ] },
+    "ef-ex-0861": { "status": "draft", "steps": [
+      "Sentate con los pies en la plataforma y las rodillas apenas flexionadas. Tomá el agarre con los brazos extendidos y la espalda neutra.",
+      "Tirá llevando los codos hacia atrás, cerca del cuerpo, hasta que el agarre llegue al abdomen.",
+      "Juntá los omóplatos un instante sin echar el tronco hacia atrás.",
+      "Volvé estirando los brazos de forma controlada hasta la posición inicial, sin redondear la espalda."
+    ] },
+    "ef-reto-hip-thrust-banco": { "status": "draft", "steps": [
+      "Apoyá la parte alta de la espalda en el borde del banco, con los pies en el piso al ancho de la cadera.",
+      "Con el mentón levemente hacia el pecho, empujá con los talones y subí la cadera.",
+      "Arriba, el tronco queda en línea con los muslos y las rodillas cerca de 90°. Apretá los glúteos sin arquear la zona lumbar.",
+      "Bajá la cadera de forma controlada hasta la posición inicial."
+    ] }
+  }
+}

@@ -1,0 +1,24 @@
+name: ELESFIT Design Preview
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'design-preview/**'
+      - 'mapa/**'
+      - 'assets/**'
+      - 'backend/lib/eps-*.mjs'
+      - '.github/workflows/design-preview.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node design-preview/build.mjs "$RUNNER_TEMP/dist-preview"
+      - run: node design-preview/verify.mjs "$RUNNER_TEMP/dist-preview"
