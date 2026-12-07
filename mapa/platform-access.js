@@ -13,7 +13,24 @@ export function validatePlatformAccess(result) {
         (reto.state === "prelaunch" && now >= start) || (reto.state === "read-write" && (now < start || now >= end)) ||
         (reto.state === "read-only" && now < start)) throw new Error("Acceso no válido");
   }
-  return Object.freeze({ reto: Object.freeze({ ...reto }), serverNow: now, receivedAt: performance.now() });
+  const editions=result.modules.reto90Editions;
+  let secondEdition=null;
+  if(Array.isArray(editions)&&editions.length===1){
+    const e=editions[0];
+    if(e?.editionId==="ELESFIT_90_2027_E02"&&e.groupId==="jun27"&&e.mapAvailable===false&&e.startAt==="2027-06-07T03:00:00.000Z"&&e.endAt==="2027-09-05T03:00:00.000Z"&&["blocked","pending","prelaunch","read-write","read-only"].includes(e.state)&&
+      (e.state!=="prelaunch"||now<Date.parse(e.startAt))&&(e.state!=="read-write"||now>=Date.parse(e.startAt)&&now<Date.parse(e.endAt))&&(e.state!=="read-only"||now>=Date.parse(e.endAt))){
+      secondEdition=Object.freeze({editionId:e.editionId,state:e.state,startAt:e.startAt,endAt:e.endAt,mapAvailable:false});
+    }
+  }
+  return Object.freeze({ reto: Object.freeze({ ...reto }), secondEdition, serverNow: now, receivedAt: performance.now() });
+}
+
+export function secondEditionCardMarkup(edition){
+  if(!edition)return "";
+  const labels={blocked:"Acceso aún no habilitado",pending:"Inscripción pendiente",prelaunch:"Inscripción aprobada · Próximo inicio","read-write":"Edición en curso","read-only":"Edición finalizada"};
+  const label=Object.hasOwn(labels,edition.state)?labels[edition.state]:null;
+  if(!label||edition.editionId!=="ELESFIT_90_2027_E02"||edition.mapAvailable!==false)return "";
+  return `<section class="platform-card" aria-label="Segunda edición"><h2>RETO ELESFIT 90 · E02</h2><p>7 de junio al 4 de septiembre de 2027</p><p>${label}</p><button class="auth-primary" id="open-e02" type="button">Ver edición</button></section>`;
 }
 
 export function countdownParts(startAt, serverNow, elapsedMs = 0) {

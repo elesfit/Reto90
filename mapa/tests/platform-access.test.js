@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validatePlatformAccess, countdownParts } from "../platform-access.js";
+import { validatePlatformAccess, countdownParts, secondEditionCardMarkup } from "../platform-access.js";
 import { baselineKeys, mergeBaseline } from "../prelaunch.js";
 
 const response={ok:true,serverNow:"2027-02-01T02:59:59Z",modules:{reto90:{editionId:"ELESFIT_90",state:"prelaunch",groupId:"ene27",startAt:"2027-02-01T03:00:00Z",endAt:"2027-05-02T03:00:00Z"},coaching:{state:"development",allowed:false}}};
@@ -9,6 +9,18 @@ test("countdown reaches zero without granting access",()=>{
   assert.deepEqual(countdownParts(access.reto.startAt,access.serverNow),[0,0,0,1]);
   assert.deepEqual(countdownParts(access.reto.startAt,access.serverNow,1000),[0,0,0,0]);
   assert.equal(access.reto.state,"prelaunch");
+});
+test("second edition card preserves the first edition authorization and never mounts its map",()=>{
+  const second={editionId:"ELESFIT_90_2027_E02",groupId:"jun27",state:"prelaunch",startAt:"2027-06-07T03:00:00.000Z",endAt:"2027-09-05T03:00:00.000Z",mapAvailable:false};
+  const withSecond=e=>validatePlatformAccess({...response,modules:{...response.modules,reto90Editions:[e]}});
+  const access=withSecond(second);
+  assert.deepEqual(access.reto,response.modules.reto90);
+  assert.match(secondEditionCardMarkup(access.secondEdition),/Ver edición/);
+  assert.doesNotMatch(secondEditionCardMarkup(access.secondEdition),/open-reto/);
+  for(const patch of [{mapAvailable:true},{groupId:"ene27"},{state:"read-write"},{startAt:"2027-05-10T03:00:00.000Z"}]){
+    assert.equal(withSecond({...second,...patch}).secondEdition,null);
+  }
+  assert.equal(secondEditionCardMarkup(null),"");
 });
 test("malformed or premature module grants are rejected",()=>{
   assert.throws(()=>validatePlatformAccess({...response,modules:{...response.modules,reto90:{...response.modules.reto90,state:"read-write"}}}));

@@ -1,0 +1,142 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#222"><canvas id="c" width="960" height="540"></canvas>
+<script>
+// ELESFIT · personaje 2D original, dibujado con código. Vista lateral, cámara fija.
+const W=960,H=540,cv=document.getElementById("c"),g=cv.getContext("2d");
+const C={bg:"#EEEAE4",floor:"#D9D3CA",floorLine:"#C7BFB3",skin:"#C4875C",skinFar:"#A86F49",skinShade:"#9E6542",hair:"#1E1714",line:"#2A1C15",tank:"#17171A",tankFar:"#0E0E10",shorts:"#3A3B40",shortsFar:"#2C2D31",sock:"#F4F2EE",shoe:"#1F1F23",sole:"#E6454D",metal:"#5E6168",metalDark:"#3C3F45",red:"#E6454D",redDark:"#A13036",pad:"#2B2B30",cable:"#7C7F86",db:"#2E3035",dbHandle:"#9AA0A8"};
+const L={shin:96,thigh:104,torso:122,neck:16,upper:70,fore:64,foot:42,headR:27};
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2, lerp=(a,b,t)=>a+(b-a)*t, P=(x,y)=>({x,y});
+const add=(a,b)=>P(a.x+b.x,a.y+b.y), sub=(a,b)=>P(a.x-b.x,a.y-b.y), mul=(a,k)=>P(a.x*k,a.y*k), len=a=>Math.hypot(a.x,a.y), norm=a=>mul(a,1/len(a)), dir=deg=>P(Math.sin(deg*Math.PI/180),-Math.cos(deg*Math.PI/180));
+// Two-bone IK: joint between a and c with lengths l1,l2; bend=+1/-1 picks the side.
+function ik(a,c,l1,l2,bend){const d=sub(c,a),D=Math.min(len(d),l1+l2-.01),u=norm(d),x=(l1*l1-l2*l2+D*D)/(2*D),h=Math.sqrt(Math.max(0,l1*l1-x*x));return add(add(a,mul(u,x)),mul(P(-u.y,u.x),h*bend));}
+// Timeline: list of [duration, from, to] for a 0..1 phase parameter.
+function phase(tl,t){let s=0;for(const [d,a,b] of tl){if(t<=s+d)return lerp(a,b,ease((t-s)/d));s+=d;}return tl[tl.length-1][2];}
+const total=tl=>tl.reduce((s,x)=>s+x[0],0);
+
+function stroke(w=3){g.lineWidth=w;g.strokeStyle=C.line;g.lineJoin="round";g.lineCap="round";}
+function capsule(a,b,ra,rb,fill,lw=3){const d=sub(b,a),l=len(d);if(l<.01)return;const u=mul(d,1/l),n=P(-u.y,u.x),s=Math.asin(Math.max(-1,Math.min(1,(ra-rb)/l))),ang=Math.atan2(u.y,u.x);
+  g.beginPath();g.arc(a.x,a.y,ra,ang+Math.PI/2+s,ang+3*Math.PI/2-s);g.arc(b.x,b.y,rb,ang-Math.PI/2-s,ang+Math.PI/2+s);g.closePath();g.fillStyle=fill;g.fill();stroke(lw);g.stroke();}
+function ellipseAlong(a,b,t,rx,ry,off,fill){const d=sub(b,a),u=norm(d),n=P(-u.y,u.x),c=add(add(a,mul(d,t)),mul(n,off));g.save();g.translate(c.x,c.y);g.rotate(Math.atan2(u.y,u.x));g.beginPath();g.ellipse(0,0,rx,ry,0,0,Math.PI*2);g.fillStyle=fill;g.fill();stroke(2.5);g.stroke();g.restore();}
+
+function scene(){g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.fillStyle=C.floor;g.fillRect(0,492,W,H-492);g.fillStyle=C.floorLine;g.fillRect(0,490,W,3);
+  g.fillStyle=C.red;g.font="700 15px system-ui, sans-serif";g.fillText("ELESFIT",24,520);g.fillStyle="#8A8178";g.font="500 13px system-ui, sans-serif";}
+function shadow(x,w){g.fillStyle="rgba(60,45,35,.16)";g.beginPath();g.ellipse(x,494,w,7,0,0,Math.PI*2);g.fill();}
+
+// Leg: hip → knee → ankle, foot pointing along `fwd` (unit vector on the floor/plate).
+function leg(hip,knee,ankle,far,footDir=P(1,0)){
+  const sk=far?C.skinFar:C.skin,sh=far?C.shortsFar:C.shorts;
+  const toe=add(ankle,mul(footDir,L.foot)),heel=add(ankle,mul(footDir,-12));
+  capsule(knee,ankle,15,9,sk);ellipseAlong(knee,ankle,.3,24,11,5*(footDir.x>=0?1:-1),sk);// calf
+  capsule(hip,knee,22,15,sk);ellipseAlong(hip,knee,.55,30,15,-4*(footDir.x>=0?1:-1),sk);// quad
+  const kneeShort=add(hip,mul(sub(knee,hip),.44));capsule(hip,kneeShort,24,20,sh);
+  const sockTop=add(ankle,mul(sub(knee,ankle),.14));capsule(sockTop,ankle,10,10,C.sock,2.5);
+  // shoe
+  const n=P(footDir.y,-footDir.x),up=n.y<0?n:mul(n,-1);
+  g.beginPath();const a=add(heel,mul(up,4)),b=add(heel,mul(up,-8)),c=add(toe,mul(up,-8)),d=add(toe,mul(up,2)),e=add(add(ankle,mul(footDir,8)),mul(up,14));
+  g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.lineTo(c.x,c.y);g.quadraticCurveTo(d.x+footDir.x*6,d.y+footDir.y*6,d.x,d.y);g.quadraticCurveTo(e.x,e.y,a.x,a.y);g.closePath();g.fillStyle=C.shoe;g.fill();stroke(3);g.stroke();
+  g.beginPath();g.moveTo(b.x,b.y);g.lineTo(c.x,c.y);g.strokeStyle=C.sole;g.lineWidth=3;g.stroke();
+}
+// Arm: shoulder → elbow → hand; hand drawn as a fist.
+function armRoot(sh,hip){const u=norm(sub(sh,hip)),f=P(-u.y,u.x);return add(add(sh,mul(u,-10)),mul(f,2));}
+function arm(sh,el,hd,far){const sk=far?C.skinFar:C.skin;capsule(el,hd,12,9,sk);ellipseAlong(el,hd,.3,20,10,0,sk);capsule(sh,el,18,13,sk);ellipseAlong(sh,el,.55,27,14,-3,sk);
+  g.beginPath();g.arc(sh.x,sh.y,21,0,Math.PI*2);g.fillStyle=sk;g.fill();stroke(3);g.stroke();// deltoid
+  g.beginPath();g.arc(hd.x,hd.y,11,0,Math.PI*2);g.fillStyle=sk;g.fill();stroke(3);g.stroke();}
+// Torso in a local frame: origin at hip, +y along body "up", +x toward the front.
+function torso(hip,shoulder){const u=norm(sub(shoulder,hip)),f=P(-u.y,u.x)/*front*/;const F=f.x*1>=0||true?f:f;
+  const pt=(x,y)=>add(add(hip,mul(F,x)),mul(u,y)),T=L.torso;
+  g.beginPath();const q=[[-25,-6],[-30,T*.45],[-33,T*.95],[-14,T*1.1],[20,T*1.08],[38,T*.82],[29,T*.42],[23,-6]].map(([x,y])=>pt(x,y));
+  g.moveTo(q[0].x,q[0].y);g.bezierCurveTo(q[1].x,q[1].y,q[1].x,q[1].y,q[2].x,q[2].y);g.quadraticCurveTo(q[3].x,q[3].y,q[4].x,q[4].y);g.bezierCurveTo(q[5].x,q[5].y,q[6].x,q[6].y,q[7].x,q[7].y);g.closePath();
+  g.fillStyle=C.tank;g.fill();stroke(3);g.stroke();
+  // red side stripe + small brand mark
+  const s1=pt(-4,T*.15),s2=pt(-6,T*.85);g.beginPath();g.moveTo(s1.x,s1.y);g.lineTo(s2.x,s2.y);g.strokeStyle=C.red;g.lineWidth=4;g.stroke();
+  // shorts waistband
+  const w1=pt(-25,4),w2=pt(23,4);capsule(w1,w2,9,9,C.shorts);
+  return {u,f:F};}
+// Head drawn in a local frame (face toward +x), rotated to match the body.
+function head(neckBase,u,tilt=0){const ang=Math.atan2(u.y,u.x)+Math.PI/2+tilt*Math.PI/180,top=add(neckBase,mul(u,L.neck));
+  capsule(neckBase,top,13,12,C.skin);
+  const c=add(neckBase,mul(norm(P(u.x*Math.cos(tilt*Math.PI/180)-u.y*Math.sin(tilt*Math.PI/180),u.x*Math.sin(tilt*Math.PI/180)+u.y*Math.cos(tilt*Math.PI/180))),L.neck+L.headR-4));
+  g.save();g.translate(c.x,c.y);g.rotate(ang);const R=L.headR;
+  // face & jaw
+  g.beginPath();g.moveTo(-R+2,-6);g.quadraticCurveTo(-R,-R,0,-R);g.quadraticCurveTo(R-2,-R+2,R,-6);g.lineTo(R+5,4);g.lineTo(R+1,8);g.quadraticCurveTo(R+3,14,R-1,17);g.quadraticCurveTo(R-2,26,R-10,28);g.quadraticCurveTo(-2,30,-8,20);g.quadraticCurveTo(-R+2,14,-R+2,-6);g.closePath();
+  g.fillStyle=C.skin;g.fill();stroke(3);g.stroke();
+  // stubble
+  g.beginPath();g.moveTo(R-2,18);g.quadraticCurveTo(R-4,27,R-12,28);g.quadraticCurveTo(-2,29,-6,20);g.quadraticCurveTo(6,24,R-2,18);g.fillStyle="rgba(70,45,35,.28)";g.fill();
+  // ear
+  g.beginPath();g.ellipse(-4,2,6,9,0,0,Math.PI*2);g.fillStyle=C.skinShade;g.fill();stroke(2.5);g.stroke();
+  // hair: volume on top, wavy, short sides
+  g.beginPath();g.moveTo(-R+1,2);g.quadraticCurveTo(-R-6,-16,-R+2,-R+2);g.quadraticCurveTo(-14,-R-14,0,-R-9);g.quadraticCurveTo(8,-R-16,16,-R-7);g.quadraticCurveTo(26,-R-8,R+3,-R+8);g.quadraticCurveTo(R+5,-14,R-2,-12);g.quadraticCurveTo(14,-18,6,-14);g.quadraticCurveTo(0,-10,-2,-6);g.quadraticCurveTo(-8,-12,-14,-6);g.quadraticCurveTo(-18,-2,-R+1,2);g.closePath();
+  g.fillStyle=C.hair;g.fill();stroke(2.5);g.stroke();
+  g.strokeStyle="#3A2C25";g.lineWidth=2;for(const [x,y] of [[-12,-R-4],[2,-R-6],[14,-R-2]]){g.beginPath();g.arc(x,y,5,Math.PI*.9,Math.PI*1.9);g.stroke();}
+  // eyebrow, eye, mouth
+  g.fillStyle=C.hair;g.beginPath();g.moveTo(R-15,-8);g.quadraticCurveTo(R-6,-12,R+1,-8);g.lineTo(R,-5);g.quadraticCurveTo(R-7,-8,R-15,-5);g.fill();
+  g.beginPath();g.ellipse(R-6,-1,2.4,3,0,0,Math.PI*2);g.fillStyle="#1B120E";g.fill();
+  g.beginPath();g.moveTo(R-6,19);g.lineTo(R,18);g.strokeStyle=C.line;g.lineWidth=2;g.stroke();
+  g.restore();}
+
+function dumbbell(c,vertical,s=1){g.save();g.translate(c.x,c.y);if(vertical)g.rotate(Math.PI/2);
+  g.fillStyle=C.dbHandle;g.fillRect(-26*s,-4*s,52*s,8*s);g.lineWidth=2.5;g.strokeStyle=C.line;g.strokeRect(-26*s,-4*s,52*s,8*s);
+  for(const x of [-34,22]){g.fillStyle=C.db;g.beginPath();g.roundRect(x*s,-17*s,12*s,34*s,4*s);g.fill();g.stroke();}
+  g.restore();}
+
+/* ---------- 1 · Sentadilla goblet con mancuerna ---------- */
+const GOBLET=[[.6,0,0],[1.8,0,1],[.4,1,1],[1.5,1,0],[.6,0,0]];
+function goblet(t){const d=phase(GOBLET,t),ankle=P(470,474);shadow(490,95);
+  const knee=add(ankle,mul(dir(lerp(3,36,d)),L.shin));
+  const hip2=P(knee.x-Math.sin(lerp(3,96,d)*Math.PI/180)*L.thigh,knee.y-Math.cos(lerp(3,96,d)*Math.PI/180)*L.thigh);
+  const sh=add(hip2,mul(dir(lerp(3,36,d)),L.torso));
+  const far=P(-7,-3);
+  leg(add(hip2,far),add(knee,far),add(ankle,far),true);
+  // far arm (mostly hidden)
+  const u=norm(sub(sh,hip2)),f=P(-u.y,u.x);const hands=add(add(sh,mul(u,-30)),mul(f,40));
+  const ar=armRoot(sh,hip2);arm(add(ar,far),ik(add(ar,far),add(hands,far),L.upper,L.fore,1),add(hands,far),true);
+  leg(hip2,knee,ankle,false);
+  const o=torso(hip2,sh);head(add(sh,mul(o.f,2)),o.u,lerp(0,-14,d));
+  dumbbell(add(P(hands.x,hands.y),P(0,30)),true,1.25);
+  arm(ar,ik(ar,hands,L.upper,L.fore,1),hands,false);
+}
+/* ---------- 2 · Remo sentado en polea baja ---------- */
+const ROW=[[.5,0,0],[1.2,0,1],[.5,1,1],[1.8,1,0],[.5,0,0]];
+function row(t){const d=phase(ROW,t);
+  // machine: low pulley + footplate + tower with weight stack (original design: graphite + brand red)
+  const pul=P(566,404),tower=620;g.fillStyle=C.metalDark;g.fillRect(200,470,540,10);g.strokeStyle=C.line;g.lineWidth=2.5;g.strokeRect(200,470,540,10);
+  g.fillStyle=C.metalDark;g.fillRect(tower,80,18,395);g.strokeRect(tower,80,18,395);g.fillRect(tower+92,80,18,395);g.strokeRect(tower+92,80,18,395);g.fillStyle=C.red;g.fillRect(tower,72,110,14);g.strokeRect(tower,72,110,14);
+  const lift=d*58;for(let i=0;i<9;i++){const y=420-i*17-(i<5?lift:0);g.fillStyle=i<5?C.metal:"#7D8188";g.fillRect(tower+22,y,66,14);g.strokeRect(tower+22,y,66,14);}
+  g.fillStyle=C.red;g.fillRect(tower+52,420-4*17-lift-8,6,8);
+  // seat & footplate
+  g.fillStyle=C.pad;g.beginPath();g.roundRect(240,392,150,22,8);g.fill();g.stroke();g.fillStyle=C.metalDark;g.fillRect(310,414,14,58);g.strokeRect(310,414,14,58);
+  g.fillStyle=C.metalDark;g.fillRect(514,428,12,44);g.strokeRect(514,428,12,44);g.fillStyle=C.metal;g.save();g.translate(512,424);g.rotate(-.42);g.fillRect(-8,-40,16,80);g.strokeRect(-8,-40,16,80);g.restore();
+  g.beginPath();g.arc(pul.x,pul.y,13,0,Math.PI*2);g.fillStyle=C.metal;g.fill();g.stroke();
+  const hip=P(325,382),ankle=P(488,428),knee=ik(hip,ankle,L.thigh,L.shin,-1);
+  const sh=add(hip,mul(dir(lerp(14,-6,d)),L.torso)),u=norm(sub(sh,hip)),f=P(-u.y,u.x);
+  const handleFar=add(add(armRoot(sh,hip),mul(f,L.upper+L.fore-8)),mul(u,-22)),handleNear=add(add(hip,mul(f,46)),mul(u,52));const hand=P(lerp(handleFar.x,handleNear.x,d),lerp(handleFar.y,handleNear.y,d));
+  // cable from pulley to handle and up into tower
+  g.strokeStyle=C.cable;g.lineWidth=3;g.beginPath();g.moveTo(hand.x+16,hand.y+2);g.lineTo(pul.x,pul.y+13);g.lineTo(tower+55,pul.y+13);g.lineTo(tower+55,420-4*17-lift);g.stroke();
+  const far=P(-6,-4);
+  leg(add(hip,far),add(knee,far),add(ankle,far),true,norm(P(.35,-.94)).y<0?norm(P(.94,-.34)):P(1,0));
+  const ar=armRoot(sh,hip);arm(add(ar,far),ik(add(ar,far),add(hand,far),L.upper,L.fore,1),add(hand,far),true);
+  leg(hip,knee,ankle,false,norm(P(.94,-.34)));
+  const o=torso(hip,sh);head(add(sh,mul(o.f,2)),o.u,0);
+  // V-grip handle
+  g.fillStyle=C.metal;g.beginPath();g.moveTo(hand.x-4,hand.y-12);g.lineTo(hand.x+18,hand.y);g.lineTo(hand.x-4,hand.y+12);g.closePath();g.fill();g.strokeStyle=C.line;g.lineWidth=2.5;g.stroke();
+  arm(ar,ik(ar,hand,L.upper,L.fore,1),hand,false);
+}
+/* ---------- 3 · Hip thrust en banco (peso corporal) ---------- */
+const THRUST=[[.5,0,0],[1.3,0,1],[.7,1,1],[1.6,1,0],[.5,0,0]];
+function thrust(t){const d=phase(THRUST,t);
+  // bench seen end-on (short side), padded top
+  g.fillStyle=C.metalDark;g.fillRect(230,372,12,120);g.fillRect(312,372,12,120);g.strokeStyle=C.line;g.lineWidth=2.5;g.strokeRect(230,372,12,120);g.strokeRect(312,372,12,120);
+  g.fillStyle=C.pad;g.beginPath();g.roundRect(214,346,126,28,8);g.fill();g.stroke();g.fillStyle=C.red;g.fillRect(222,370,110,4);
+  const S=P(336,350),th=lerp(52,-2,d)*Math.PI/180,hip=add(S,mul(P(Math.cos(th),Math.sin(th)),L.torso)),ankle=P(560,474);
+  const knee=ik(hip,ankle,L.thigh,L.shin,-1);shadow(460,110);
+  // upper back on the bench; the arm "shoulder" sits just beyond the contact point
+  const u=norm(sub(S,hip)),sh=S;const far=P(4,-5),handB=P(222,352);
+  arm(add(sh,far),ik(add(sh,far),add(handB,far),L.upper,L.fore,1),add(handB,far),true);
+  leg(add(hip,far),add(knee,far),add(ankle,far),true);
+  arm(sh,ik(sh,handB,L.upper,L.fore,1),handB,false);
+  leg(hip,knee,ankle,false);
+  const o=torso(hip,sh);head(add(sh,mul(o.f,1)),o.u,lerp(8,34,d));
+}
+// Camera: fixed per exercise; scale around the floor line so feet stay grounded.
+function framed(fn,k,dx){return t=>{scene();g.save();g.translate(480,492);g.scale(k,k);g.translate(-480+dx,-492);fn(t);g.restore();};}
+window.DEMOS={goblet:{draw:framed(goblet,1.0,10),dur:total(GOBLET)},row:{draw:framed(row,1.1,-10),dur:total(ROW)},thrust:{draw:framed(thrust,1.22,75),dur:total(THRUST)}};
+</script></body>

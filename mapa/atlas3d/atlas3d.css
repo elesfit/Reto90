@@ -1,0 +1,58 @@
+/* Atlas muscular 3D dentro de #v-anatomia. Fondo oscuro fijo (también en tema claro). */
+.atlas3d{margin:4px 0 12px;display:grid;gap:8px;--atlas-nav-h:66px;--atlas-bar-h:58px}
+.atlas3d-from{display:grid;gap:2px;background:var(--card);border-left:3px solid var(--r);border-radius:0 12px 12px 0;padding:8px 12px}
+.atlas3d-from small{font:12px Teko;color:var(--r);letter-spacing:.14em}
+.atlas3d-from b{font:15px Oswald}
+.atlas3d-from p{font-size:11px;color:var(--soft);line-height:1.4}
+
+/* Visor: alto calculado para que entre entero en el alto visible del teléfono. */
+.atlas3d-stage{position:relative;width:100%;height:var(--atlas-stage-h,clamp(300px,58svh,620px));border:1px solid #2c2c31;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#26262b,#111113 72%);touch-action:none}
+.atlas3d-stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.atlas3d-status{position:absolute;inset:auto 0 50% 0;text-align:center;color:#cfcfd4;font-size:12px;pointer-events:none}
+.atlas3d[data-state="loading"] .atlas3d-status::before{content:"";display:block;width:26px;height:26px;margin:0 auto 10px;border:2px solid #444;border-top-color:#E6454D;border-radius:50%;animation:atlas3d-spin 1s linear infinite}
+@keyframes atlas3d-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.atlas3d[data-state="loading"] .atlas3d-status::before{animation:none}}
+
+/* Nombre del músculo elegido, siempre visible arriba del modelo. */
+.atlas3d-selected{position:absolute;left:10px;top:10px;right:60px;display:flex;align-items:center;gap:6px;pointer-events:none}
+.atlas3d-selected b{min-width:0;padding:6px 10px;border-radius:10px;background:rgba(10,10,12,.72);border-left:3px solid #E6454D;font:600 17px/1.15 Oswald;letter-spacing:.02em;color:#fff;text-transform:uppercase;overflow-wrap:anywhere}
+.atlas3d-selected button{pointer-events:auto;flex:none;width:34px;height:34px;min-height:34px!important;padding:0!important;border-radius:50%!important;font-size:18px!important;background:rgba(10,10,12,.72)!important}
+
+.atlas3d-zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}
+.atlas3d-zoom button{width:42px;height:42px;padding:0!important;font-size:20px!important;background:rgba(24,24,28,.86)!important}
+
+.atlas3d-foot{position:absolute;left:10px;right:10px;bottom:8px;display:grid;gap:4px;justify-items:center;pointer-events:none}
+.atlas3d-hint{font-size:10px;color:#a9a9b1;text-align:center;text-shadow:0 1px 4px #000}
+.atlas3d-credit-mini{font-size:9px;color:#8d8d95;text-align:center;pointer-events:auto}
+.atlas3d-credit-mini a{color:#c4c4ca}
+.atlas3d-legend{display:flex;gap:14px;font-size:11px;color:#ddd;background:rgba(10,10,12,.7);border-radius:999px;padding:4px 10px}
+.atlas3d-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.atlas3d-legend .p{background:#E6454D}.atlas3d-legend .s{background:#8f2f35}
+
+.atlas3d button{min-height:42px;border:1px solid #3a3a40;border-radius:10px;background:#18181c;color:#fff;font:13px Oswald;letter-spacing:.04em;padding:8px 10px;cursor:pointer;touch-action:manipulation}
+.atlas3d button[aria-pressed="true"],.atlas3d button[aria-expanded="true"]{background:#A13036;border-color:#E6454D}
+.atlas3d button:focus-visible{outline:2px solid #E6454D;outline-offset:2px}
+.atlas3d-chip{justify-self:start;margin-top:4px;min-height:34px!important;font-size:11px!important}
+
+/* Barra fija abajo, justo encima de la navegación de la app. */
+.atlas3d-bar{position:fixed;left:0;right:0;bottom:var(--atlas-nav-h);z-index:39;background:rgba(10,10,12,.94);border-top:1px solid #2c2c31;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.atlas3d-bar>div{max-width:560px;margin:0 auto;padding:7px 16px;display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:8px}
+.atlas3d-bar button{min-height:44px}
+
+/* Panel inferior compacto: solo él se desplaza. */
+.atlas3d-panel{position:fixed;left:0;right:0;bottom:calc(var(--atlas-nav-h) + var(--atlas-bar-h));z-index:39;max-height:min(46svh,320px);display:flex;flex-direction:column;background:#121215;border-top:1px solid #34343a;border-radius:16px 16px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.45)}
+.atlas3d-panel-head{flex:none;display:flex;align-items:center;gap:8px;max-width:560px;width:100%;margin:0 auto;padding:10px 16px 6px}
+.atlas3d-tabs{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#1c1c21;border-radius:12px;padding:3px}
+.atlas3d-tabs button{min-height:36px;border:0;background:transparent;color:#bdbdc4;font-size:13px}
+.atlas3d-tabs button[aria-selected="true"]{background:#2c2c33;color:#fff;box-shadow:inset 0 -2px 0 #E6454D}
+.atlas3d-close{flex:none;width:40px;min-height:40px!important;padding:0!important;font-size:20px!important;border-radius:50%!important}
+.atlas3d-panel-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;max-width:560px;width:100%;margin:0 auto;padding:4px 16px 12px}
+.atlas3d-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.atlas3d-groups button{min-height:40px;font-size:12.5px;padding:6px 4px;overflow-wrap:anywhere}
+
+#v-anatomia.atlas3d-on{padding-bottom:calc(var(--atlas-bar-h) + 30px)}
+.atlas3d-credits{font-size:9.5px;line-height:1.5;color:var(--g)}
+.atlas3d-credits a{color:var(--soft)}
+.atlas3d-fallback-note{font-size:11px;color:var(--soft);background:var(--card);border-radius:10px;padding:10px 12px}
+.atlas3d:not([data-state="ready"]) .atlas3d-bar,.atlas3d:not([data-state="ready"]) .atlas3d-panel,.atlas3d:not([data-state="ready"]) .atlas3d-zoom{display:none}
+.atlas3d [hidden],#v-anatomia .anatomy-atlas-wrap[hidden]{display:none!important}
