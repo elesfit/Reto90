@@ -142,7 +142,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function lastWeight(){ for (let n=13;n>=1;n--){ const v = parseFloat((S.c[n]&&S.c[n].peso) || (S.w[n]&&S.w[n].pw)); if (v > 0) return v; } return 0; }
   function renderV2(c){
     const box = $("#v2-home"); if (!box) return;
-    const n = c.before ? 1 : Math.min(13, c.n), idx = c.before ? -1 : Math.min(6, (c.day-1)%7), w = W(n), meta = PASOS[phaseOf(n)-1];
+    const n = c.before ? 1 : Math.min(13, c.n), idx = c.before ? -1 : Math.min(6, (c.day-1)%7), w0 = S.w[n] || {}, w = {s:w0.s||[0,0,0,0], h:w0.h||[0,0,0,0,0,0,0], p:w0.p||[0,0,0,0,0,0,0]}, meta = PASOS[phaseOf(n)-1];
     const steps = idx >= 0 ? (+w.p[idx] || 0) : 0, pct = Math.min(100, Math.round(steps/meta*100));
     const kg = lastWeight(), kcal = Math.round(steps * (kg || 70) * 0.0005), km = (steps * 0.00075).toFixed(1).replace(".", ",");
     const D = ["L","M","M","J","V","S","D"], ws = weekStart(n);
