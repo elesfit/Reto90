@@ -256,3 +256,54 @@ html[data-theme="light"] .ev-dots i.now{background:var(--fg)}
 .ev-marks b{font:600 22px/1 Teko;color:var(--ef-red);white-space:nowrap}
 .ev-marks b small{font:12px Poppins;color:var(--g);margin-left:3px}
 .exf-n{font-size:20px!important}
+
+/* Inicio v3: datos arriba, control del día compacto, sin tarjeta del reto (está en la barra) */
+#v-inicio>.score-strip{margin:12px 0 0}
+#v-inicio #ctl-card .ctlc{margin:12px 0 0;padding:12px 14px;border-radius:20px}
+.ctl-ic{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(160deg,var(--ef-red),var(--ef-red-deep));box-shadow:0 8px 20px -10px rgba(230,69,77,.8)}
+.ctl-ic svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round}
+#v-inicio #ctl-card .ctlc span{display:block;line-height:1.35}
+#v-inicio>#v2-home{margin-top:12px}
+#go-map[hidden],#go-shop[hidden]{display:none!important}
+
+/* Evolución: logros al final del resumen */
+.ev-logros{margin-top:6px}
+.ev-logros .sh{margin:16px 0 8px}
+
+/* Ranking compacto: podio arriba, lista de 15 debajo */
+#v-ranking>.feature-hero{display:none}
+.rank-consent-card{padding:0!important;margin:10px 0}
+.rank-consent-card>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;cursor:pointer}
+.rank-consent-card>summary::-webkit-details-marker{display:none}
+.rank-consent-card>summary b{display:block;font:600 14px Oswald;text-transform:uppercase}
+.rank-consent-card>summary small{display:block;font-size:11.5px;color:var(--g)}
+.rank-consent-card>summary em{font-style:normal;font-size:12px;color:var(--ef-red);white-space:nowrap}
+.rank-consent-card>:not(summary){margin-inline:14px}
+.rank-consent-card>p:last-child{margin-bottom:12px}
+.rank-meta{margin:6px 0}
+.rank-empty{padding:12px 14px!important}
+.rank-empty p{font-size:12px;margin:4px 0 0}
+.rk-board{position:relative;margin:12px 0;padding:14px 12px 10px;border:1px solid var(--ln);border-radius:22px;background:var(--card)}
+.rk-tag{position:absolute;top:10px;right:12px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--g)}
+.rk-pod{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:8px;margin-top:8px}
+.rk-p{display:grid;justify-items:center;gap:3px;min-width:0;text-align:center}
+.rk-av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--ln);background:rgba(255,255,255,.04);font:600 20px Oswald}
+.rk-p1 .rk-av{width:58px;height:58px;border-color:var(--ef-red)}
+.rk-p b{max-width:100%;font:600 13px Oswald;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-p small{font:500 15px/1 Teko;color:var(--g)}
+.rk-p i{display:grid;place-items:center;width:100%;border-radius:12px 12px 4px 4px;font:600 26px/1 Teko;font-style:normal;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03))}
+.rk-p1 i{height:70px;background:linear-gradient(180deg,var(--ef-red),var(--ef-red-deep))}
+.rk-p2 i{height:52px}.rk-p3 i{height:40px}
+.rk-p.me .rk-av{border-color:#fff}
+.rk-rows{list-style:none;margin:12px 0 0;padding:0}
+.rk-rows li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 4px;border-top:1px solid var(--ln);font-size:13px}
+.rk-rows em{font:500 17px/1 Teko;font-style:normal;color:var(--g);text-align:center}
+.rk-rows span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-rows b{font:500 17px/1 Teko}
+.rk-rows li.me{background:rgba(230,69,77,.12);border-radius:10px}
+.rk-preview .rk-rows span,.rk-preview .rk-p b,.rk-preview .rk-rows b,.rk-preview .rk-p small{color:var(--g)}
+.rk-more{width:100%;margin-top:8px}
+.atlas3d-bar{bottom:calc(var(--atlas-nav-h) + 6px)}
+.atlas3d-panel{bottom:calc(var(--atlas-nav-h) + var(--atlas-bar-h) + 12px)}
+.rank-meta{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rank-meta .btn{width:auto;min-height:34px;padding:6px 14px;font-size:11px}

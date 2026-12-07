@@ -130,7 +130,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     $("#med-c").textContent = M.filter(m=>m.on).length + " de 4";
     $("#bk-alert").hidden = !(tp > 0 && Date.now() - (S.bk||0) > 7*864e5);
     const nk = [1,5,9,13].find(k => !ctDone(k));
-    $("#ctl-card").innerHTML = nk ? `<div class="pcard ctlc"><img src="../assets/v/ic/camara.webp" alt=""><div><small>${ctOpen(nk) ? "Ya podés cargarlo" : "Se habilita el " + fmt(ctFrom(nk))}</small><b>Control del ${CONTROL[nk].toLowerCase()}</b><span>Peso, medidas, pruebas de fuerza y 3 fotos.${ctOpen(nk) && ctMissing(nk).length < needT().length + 3 ? " Te falta: " + ctMissing(nk).length + "." : ""}</span></div><button class="btn" data-ctl="${nk}">${ctOpen(nk) ? "Cargar" : "Ver"}</button></div>` : "";
+    $("#ctl-card").innerHTML = nk ? `<div class="pcard ctlc"><span class="ctl-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 4h6l1.5 2H20a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3.5z"/><circle cx="12" cy="12.5" r="3.6"/></svg></span><div><small>${ctOpen(nk) ? "Ya podés cargarlo" : "Se habilita el " + fmt(ctFrom(nk))}</small><b>Control del ${CONTROL[nk].toLowerCase()}</b><span>Peso, medidas, pruebas de fuerza y 3 fotos.${ctOpen(nk) && ctMissing(nk).length < needT().length + 3 ? " Te falta: " + ctMissing(nk).length + "." : ""}</span></div><button class="btn" data-ctl="${nk}">${ctOpen(nk) ? "Cargar" : "Ver"}</button></div>` : "";
     renderPath(c, M);
     const sessions=Object.values(S.w).reduce((a,w)=>a+(w.s||[]).filter(Boolean).length,0), habits=Object.values(S.w).reduce((a,w)=>a+(w.h||[]).filter(Boolean).length,0), steps=Object.values(S.w).reduce((a,w)=>a+(w.p||[]).reduce((x,y)=>x+(+y||0),0),0);
     if($("#home-workouts"))$("#home-workouts").textContent=sessions;
@@ -620,8 +620,19 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     // Never consume the old leaderboard, including when an older Worker is live.
     if(podium)podium.hidden=true;
     if($("#rank-updated"))$("#rank-updated").textContent="EPS · EN PREPARACIÓN";
-    if(list)list.innerHTML='<div class="pcard rank-empty"><b>RANKING EPS EN PREPARACIÓN</b><p>Tu progreso sigue guardándose. La clasificación se mostrará cuando el sistema EPS esté conectado y validado.</p></div>';
+    // Vista previa del diseño: lugares vacíos, sin nombres ni puntajes (no hay datos todavía).
+    if(list){list.innerHTML='<div class="pcard rank-empty"><b>RANKING EPS EN PREPARACIÓN</b><p>Tu progreso sigue guardándose. La clasificación se mostrará cuando el sistema EPS esté conectado y validado.</p></div>'+rankBoard([],15,true);bindRankMore(list);}
   }
+  // Podio con los 3 primeros y debajo la lista compacta (de a 15 puestos, «Ver más» suma 15).
+  function rankBoard(rows,shown,preview){
+    const n=preview?15:rows.length, at=i=>rows[i]||null;
+    const nm=r=>r?esc(r.name||"—"):"—", pt=r=>r&&r.pts!=null?nf(r.pts):"—";
+    const pod=[1,0,2].map(i=>{const r=at(i);return `<div class="rk-p rk-p${i+1}${r&&r.me?" me":""}"><span class="rk-av">${r&&r.name?esc(r.name.trim()[0].toUpperCase()):""}</span><b>${nm(r)}</b><small>${pt(r)}</small><i>${i+1}</i></div>`;}).join("");
+    let li="";for(let i=3;i<Math.min(n,shown);i++){const r=at(i);li+=`<li class="${r&&r.me?"me":""}"><em>${i+1}</em><span>${nm(r)}</span><b>${pt(r)}</b></li>`;}
+    const more=n>shown?`<button type="button" class="btn ghost rk-more" data-shown="${shown}">Ver más puestos</button>`:"";
+    return `<div class="rk-board${preview?" rk-preview":""}">${preview?'<small class="rk-tag">Así se va a ver</small>':""}<div class="rk-pod">${pod}</div><ol class="rk-rows">${li}</ol>${more}</div>`;
+  }
+  function bindRankMore(list){list.onclick=e=>{const b=e.target.closest(".rk-more");if(!b||!list._rows)return;const next=+b.dataset.shown+15;list.querySelector(".rk-board").outerHTML=rankBoard(list._rows,next,false);};}
   async function sendWeek(n){
     const w = W(n), sl = slots(n), done = sl.filter((s,i)=>!s.opt && w.s[i]).length, base = sl.filter(s=>!s.opt).length;
     const DL = ["L","M","X","J","V","S","D"];
