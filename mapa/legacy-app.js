@@ -279,15 +279,21 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     return {n, i:rs[rs.length-1].i};
   }
   const sessionNoteKey = (n,i) => n + "|" + i;
+  function foldHead(f){ if (!f) return; const n = +f.dataset.count, d = f.querySelectorAll(".set-done.on").length, ck = f.querySelector(".exf-ck"); if (!ck) return;
+    ck.classList.toggle("on", d >= n); ck.innerHTML = d >= n ? ICK : `<em>${d}/${n}</em>`; ck.setAttribute("aria-label", `${d} de ${n} series hechas`);
+    if (d >= n && f.open) { f.open = false; const nx = f.nextElementSibling; if (nx && nx.matches(".exr-fold") && !nx.querySelector(".exf-ck.on")) { nx.open = true; setTimeout(() => nx.scrollIntoView({behavior:"smooth", block:"start"}), 80); } } }
   function exerciseRows(n,i){
     const s = slots(n)[i], {saved, mode} = sessionMode(n,i), casa = mode === "casa";
     const historicalUnknown = SESSION_RECORDS && !saved && hasSessionRecord(S,n,i);
+    let opened = false;
     return R[s.r].map((e,j) => {
       let pres = e[2]; if (s.half) pres = pres.replace(/^4 ×/,"2 ×").replace(/^3 ×/,"2 ×").replace(/^2 ×/,"1–2 ×");
       const key = trainingKey(s.r,j,n,i), v = S.L[key] || "", pv = historicalUnknown?"":prevLoad(s.r,j,n,i,mode), count = Math.max(1, +(pres.match(/^(\d+)/)||[0,3])[1]);
       const savedSets = S.sets[key] || (v ? [{kg:(v.match(/([\d.,]+)/)||[])[1]||"",reps:(v.match(/×\s*(\d+)/)||[])[1]||"",done:0}] : []);
       const label = casa ? e[1] : e[0];
-      return `<div class="exr exr-sets"><div class="ex-title"><b>${String(j+1).padStart(2,"0")} · ${esc(label)}</b><span>${esc(pres)}</span>${pv?`<small>Última vez: ${esc(pv)}</small>`:""}<button type="button" class="ex-atlas" data-act="atlas" data-r="${esc(s.r)}" data-slot="${j+1}" data-ctx="${casa?"home":"gym"}" data-label="${esc(label)}">Ver músculos</button></div><div class="set-head"><span>SERIE</span><span>PESO (KG)</span><span>REPS</span><span>OK</span></div>${Array.from({length:count},(_,si)=>{const z=savedSets[si]||{};return `<div class="set-row"><b>${String(si+1).padStart(2,"0")}</b><input inputmode="decimal" type="number" min="0" step="0.5" data-set="${key}" data-si="${si}" data-field="kg" value="${esc(z.kg||"")}" placeholder="kg" aria-label="${esc(label)}, serie ${si+1}, peso"><input inputmode="numeric" type="number" min="0" step="1" data-set="${key}" data-si="${si}" data-field="reps" value="${esc(z.reps||"")}" placeholder="reps" aria-label="${esc(label)}, serie ${si+1}, repeticiones"><button class="set-done ${z.done?"on":""}" data-act="setdone" data-set-done="${key}" data-si="${si}" aria-label="Completar serie ${si+1}">${ICK}</button></div>`}).join("")}<details class="tech" data-tech="${s.r}|${j}|${casa?"home":"gym"}"><summary>Ver técnica</summary><div class="tech-body"><div class="tech-media"><p class="small">Buscando la demostración…</p></div><div class="tech-text"><b>${esc(label)}</b><p class="small">${esc(pres)}${s.half?" · mitad de las series":""}</p></div></div></details></div>`;
+      const doneN = Array.from({length:count},(_,si)=>!!(savedSets[si]&&savedSets[si].done)).filter(Boolean).length, all = doneN === count;
+      const open = !opened && !all; if (open) opened = true;
+      return `<details class="exr exr-sets exr-fold" data-count="${count}" ${open?"open":""}><summary><span class="exf-n">${String(j+1).padStart(2,"0")}</span><span class="exf-t"><b>${esc(label)}</b><small>${esc(pres)}${s.half?" · mitad":""}</small></span><button type="button" class="exf-play" data-act="play" aria-label="Ver técnica: ${esc(label)}"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button><span class="exf-ck ${all?"on":""}" role="img" aria-label="${doneN} de ${count} series hechas">${all?ICK:`<em>${doneN}/${count}</em>`}</span><i class="exf-chev" aria-hidden="true"></i></summary><div class="ex-title"><b>${String(j+1).padStart(2,"0")} · ${esc(label)}</b><span>${esc(pres)}</span>${pv?`<small>Última vez: ${esc(pv)}</small>`:""}<button type="button" class="ex-atlas" data-act="atlas" data-r="${esc(s.r)}" data-slot="${j+1}" data-ctx="${casa?"home":"gym"}" data-label="${esc(label)}">Ver músculos</button></div><div class="set-head"><span>SERIE</span><span>PESO (KG)</span><span>REPS</span><span>OK</span></div>${Array.from({length:count},(_,si)=>{const z=savedSets[si]||{};return `<div class="set-row"><b>${String(si+1).padStart(2,"0")}</b><input inputmode="decimal" type="number" min="0" step="0.5" data-set="${key}" data-si="${si}" data-field="kg" value="${esc(z.kg||"")}" placeholder="kg" aria-label="${esc(label)}, serie ${si+1}, peso"><input inputmode="numeric" type="number" min="0" step="1" data-set="${key}" data-si="${si}" data-field="reps" value="${esc(z.reps||"")}" placeholder="reps" aria-label="${esc(label)}, serie ${si+1}, repeticiones"><button class="set-done ${z.done?"on":""}" data-act="setdone" data-set-done="${key}" data-si="${si}" aria-label="Completar serie ${si+1}">${ICK}</button></div>`}).join("")}<details class="tech" data-tech="${s.r}|${j}|${casa?"home":"gym"}"><summary>Ver técnica</summary><div class="tech-body"><div class="tech-media"><p class="small">Buscando la demostración…</p></div><div class="tech-text"><b>${esc(label)}</b><p class="small">${esc(pres)}${s.half?" · mitad de las series":""}</p></div></div></details></details>`;
     }).join("");
   }
   /* ---------- Entrenar: solo la rutina ---------- */
@@ -417,7 +423,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (a === "control") { openControl(openW); return; }
     if (a === "jump") { const el = document.getElementById(b.dataset.to); if (el) el.scrollIntoView({behavior:"smooth", block:"start"}); return; }
     if (a === "send") { sendWeek(openW); return; }
-    if (a === "atlas") { atlasFrom = { routine: b.dataset.r, slot: Number(b.dataset.slot), context: b.dataset.ctx, label: b.dataset.label }; closeSheet(); go("anatomia"); return; }
+    if (a === "play") { e.preventDefault(); e.stopPropagation(); const f = b.closest(".exr-fold"), t = f && f.querySelector("details.tech"); if (f) f.open = true; if (t) { t.open = true; setTimeout(() => t.scrollIntoView({behavior:"smooth", block:"center"}), 60); } return; }
+        if (a === "atlas") { atlasFrom = { routine: b.dataset.r, slot: Number(b.dataset.slot), context: b.dataset.ctx, label: b.dataset.label }; closeSheet(); go("anatomia"); return; }
     if (a === "ses") {
       const i = +b.dataset.i, sl = slots(openW)[i], st = weekState(openW);
       if (!w.s[i]) {
@@ -431,7 +438,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       if (sheetMode() === "train") { b.lastElementChild.textContent = w.s[i] ? "Sesión marcada como hecha" : "Marcar sesión como hecha"; const tab = $(`#s-body .tr-switch [data-i="${i}"]`); if (tab) { tab.classList.toggle("done", !!w.s[i]); tab.firstChild.textContent = (w.s[i] ? "✓ " : "") + tab.firstChild.textContent.replace(/^✓ /, ""); } }
     }
     if (a === "day") { dayEditor(+b.dataset.i); return; }
-    if (a === "setdone" && b.dataset.setDone) { if(!sessionEditable(openW,Number(b.closest(".ses").dataset.i)))return;const k=b.dataset.setDone,i=+b.dataset.si; S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; const z=S.sets[k][i]; if(!z.kg||!z.reps){toast("Completá el peso y las repeticiones");return;} z.done=z.done?0:1; b.classList.toggle("on",!!z.done); save(); return; }
+    if (a === "setdone" && b.dataset.setDone) { if(!sessionEditable(openW,Number(b.closest(".ses").dataset.i)))return;const k=b.dataset.setDone,i=+b.dataset.si; S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; const z=S.sets[k][i]; if(!z.kg||!z.reps){toast("Completá el peso y las repeticiones");return;} z.done=z.done?0:1; b.classList.toggle("on",!!z.done); save(); foldHead(b.closest(".exr-fold")); return; }
     if (a === "step-start") { startPedometer(+b.dataset.i); return; }
     if (a === "step-stop") { stopPedometer(); return; }
     if (a === "food") { const i = +b.dataset.i;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;if(SESSION_RECORDS){w.habitRecorded??=w.h.map(Boolean);w.habitRecorded[i]=true;}w.h[i] = w.h[i]?0:1; b.querySelector(".chk").classList.toggle("on", !!w.h[i]); paintDays(); }
@@ -694,7 +701,19 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     else if (gob.length) fz = `<div class="ev-big">${kg(gob[0][1])}<small>reps máx. día ${gob[0][0]}</small></div><div class="ev-bar"><i style="width:20%"></i></div>`;
     else fz = `<p class="ev-empty">Se mide en cada control.</p>`;
     const fuerza = `<div class="ev-card ev-half" data-go-tab="controles"><span class="ev-lab">Fuerza · goblet</span>${fz}</div>`;
-    return `<div class="ev-sum">${peso}${cons}<div class="ev-pair">${racha}${fuerza}</div></div>`;
+    // adherencia a los entrenamientos (sesiones obligatorias hasta la semana actual)
+    const upTo = c.before ? 0 : Math.min(13, c.n);
+    let due = 0, done = 0; for (let k=1;k<=upTo;k++){ const req = routineSlots(k).filter(x=>!x.opt); due += req.length; done += req.filter(x => S.w[k] && S.w[k].s && S.w[k].s[x.i]).length; }
+    const adh = due ? Math.round(done/due*100) : 0;
+    const adher = `<div class="ev-card"><div class="ev-row"><span>Adherencia a entrenos</span><em class="ev-badge">${!due?"Arranca pronto":adh>=80?"Muy bien":adh>=50?"Vas bien":"Mejorable"}</em></div><div class="ev-adh"><div class="ev-bar"><i style="width:${adh}%"></i></div><b>${adh}%</b></div><small class="ev-sub">${done} de ${due} entrenamientos hasta hoy</small></div>`;
+    // marcas: el mayor peso cargado en cada ejercicio
+    const best = {};
+    for (const [key, arr] of Object.entries(S.sets || {})) { const [r, j] = key.split("|"); if (!R[r] || !R[r][+j] || !Array.isArray(arr)) continue;
+      for (const z of arr) { const kgv = parseFloat(String(z && z.kg || "").replace(",", ".")); if (!(kgv > 0)) continue; const name = R[r][+j][S.lugar === "casa" ? 1 : 0];
+        if (!best[name] || kgv > best[name].kg) best[name] = {kg: kgv, reps: z.reps || ""}; } }
+    const top = Object.entries(best).sort((a,b) => b[1].kg - a[1].kg).slice(0, 4);
+    const marcas = `<div class="ev-card"><div class="ev-row"><span>Tus marcas</span>${top.length?`<b>${Object.keys(best).length} ejercicios</b>`:""}</div>${top.length ? `<div class="ev-marks">${top.map(([n,v]) => `<div><span>${esc(n)}</span><b>${kg(v.kg)}<small>kg${v.reps?" × "+esc(v.reps):""}</small></b></div>`).join("")}</div>` : `<p class="ev-empty">Cuando cargues pesos en tus series, acá aparecen tus mejores marcas.</p>`}</div>`;
+    return `<div class="ev-sum">${peso}${cons}<div class="ev-pair">${racha}${fuerza}</div>${adher}${marcas}</div>`;
   }
   function activityCalendar(){
    let cells="";
@@ -763,6 +782,36 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function fillGrupos(sel){ sel.innerHTML = CONFIG.grupos.map(g => `<option value="${g.id}">${g.label}</option>`).join(""); sel.value = authorization.groupId; sel.disabled = true; sel.setAttribute("aria-label", "Grupo asignado por ELESFIT"); }
   /* ---------- foto de perfil (queda en este celular) ---------- */
   let meUrl = null;
+  // Recorte circular: arrastrar para mover, deslizar o pellizcar para acercar.
+  function cropMe(file){
+    const url = URL.createObjectURL(file), V = 260, OUT = 480;
+    const dlg = document.createElement("div"); dlg.className = "crop-dlg"; dlg.setAttribute("role", "dialog"); dlg.setAttribute("aria-label", "Recortar foto de perfil");
+    dlg.innerHTML = `<div class="crop-card"><b>Ajustá tu foto</b><p>Mové la imagen y acercala para que quede dentro del círculo.</p><div class="crop-view" style="width:${V}px;height:${V}px"><img alt="" draggable="false"><i class="crop-mask"></i></div><input type="range" class="crop-zoom" min="1" max="4" step="0.01" value="1" aria-label="Acercar"><div class="crop-acts"><button type="button" class="btn ghost" data-c="no">Cancelar</button><button type="button" class="btn" data-c="ok">Usar foto</button></div></div>`;
+    document.body.appendChild(dlg);
+    const img = dlg.querySelector("img"), view = dlg.querySelector(".crop-view"), zoom = dlg.querySelector(".crop-zoom");
+    let base = 1, z = 1, x = 0, y = 0, nw = 0, nh = 0; const pts = new Map(); let pinch = 0, pinchZ = 1;
+    const size = () => [nw*base*z, nh*base*z];
+    const clamp = () => { const [w,h] = size(); x = Math.max(-(w-V)/2, Math.min((w-V)/2, x)); y = Math.max(-(h-V)/2, Math.min((h-V)/2, y)); };
+    const draw = () => { clamp(); const [w,h] = size(); img.style.width = w + "px"; img.style.height = h + "px"; img.style.transform = `translate(${(V-w)/2 + x}px,${(V-h)/2 + y}px)`; };
+    const close = () => { URL.revokeObjectURL(url); dlg.remove(); };
+    img.onload = () => { nw = img.naturalWidth; nh = img.naturalHeight; base = Math.max(V/nw, V/nh); draw(); dlg.classList.add("on"); };
+    img.onerror = () => { close(); toast("No pudimos abrir esa foto. Probá con otra (JPG, PNG o WebP)."); };
+    img.src = url;
+    zoom.oninput = () => { z = +zoom.value; draw(); };
+    view.addEventListener("pointerdown", e => { view.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a,b] = [...pts.values()]; pinch = Math.hypot(a[0]-b[0], a[1]-b[1]); pinchZ = z; } });
+    view.addEventListener("pointermove", e => { const prev = pts.get(e.pointerId); if (!prev) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) { const [a,b] = [...pts.values()]; const d = Math.hypot(a[0]-b[0], a[1]-b[1]); z = Math.max(1, Math.min(4, pinchZ * d / (pinch || d))); zoom.value = z; }
+      else { x += e.clientX - prev[0]; y += e.clientY - prev[1]; }
+      draw(); });
+    const up = e => { pts.delete(e.pointerId); }; view.addEventListener("pointerup", up); view.addEventListener("pointercancel", up);
+    view.addEventListener("wheel", e => { e.preventDefault(); z = Math.max(1, Math.min(4, z * (e.deltaY < 0 ? 1.08 : 0.93))); zoom.value = z; draw(); }, { passive: false });
+    dlg.addEventListener("click", async e => { const b = e.target.closest("[data-c]"); if (!b) { if (e.target === dlg) close(); return; }
+      if (b.dataset.c === "no") { close(); return; }
+      const c = document.createElement("canvas"); c.width = c.height = OUT; const k = OUT / V, [w,h] = size(), ctx = c.getContext("2d");
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, OUT, OUT); ctx.drawImage(img, ((V-w)/2 + x) * k, ((V-h)/2 + y) * k, w * k, h * k);
+      c.toBlob(async blob => { try { if (!blob) throw new Error("vacía"); await fput("perfil-foto", blob); await paintMe(); toast("Foto de perfil actualizada."); } catch(err) { toast("No se pudo guardar la foto."); } close(); }, "image/jpeg", .88);
+    });
+  }
   async function paintMe(){
     const blob = await fget("perfil-foto"); if (meUrl) URL.revokeObjectURL(meUrl); meUrl = blob ? URL.createObjectURL(blob) : null;
     const ini = (S.name || "?").trim().charAt(0).toUpperCase() || "?";
@@ -773,8 +822,22 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const pickMe = () => { if (!READ_ONLY) $("#me-file").click(); };
     $("#me-pick").onclick = pickMe; $("#me-change").onclick = pickMe;
     $("#me-file").onchange = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f || READ_ONLY) return;
-      try { await fput("perfil-foto", await shrink(f, 480)); await paintMe(); toast("Foto de perfil actualizada."); } catch(err) { toast("No pudimos usar esa foto. Probá con otra (JPG, PNG o WebP)."); } };
+      if (!["image/jpeg","image/png","image/webp"].includes(f.type) || f.size > MAX_PHOTO_INPUT_BYTES) { toast("No pudimos usar esa foto. Probá con otra (JPG, PNG o WebP)."); return; }
+      cropMe(f); };
     $("#me-del").onclick = async () => { if (READ_ONLY) return; try { const d = await DB(); await new Promise(r => { const t = d.transaction("f","readwrite"); t.objectStore("f").delete("perfil-foto"); t.oncomplete = r; t.onerror = r; }); } catch(e){} await paintMe(); };
+  }
+  // Menú de la foto (como una ventanita) y pestañas del perfil
+  const setPt = t => { const v = $("#v-perfil"); if (!v) return; v.dataset.pt = t; $$("#v-perfil button[data-pt]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.pt === t))); };
+  const menu = $("#me-menu"), meBtn = $("#me-btn");
+  const menuOpen = on => { if (!menu) return; menu.hidden = !on; meBtn.setAttribute("aria-expanded", String(on)); if (on) { $("#me-menu-name").textContent = S.name || "Tu perfil"; const m = $("#me-mini"); m.innerHTML = meUrl ? `<img src="${meUrl}" alt="">` : esc((S.name||"?").charAt(0).toUpperCase()); } };
+  if (meBtn && menu) {
+    meBtn.onclick = e => { e.stopPropagation(); menuOpen(menu.hidden); };
+    document.addEventListener("click", e => { if (!menu.hidden && !e.target.closest("#me-menu")) menuOpen(false); });
+    menu.onclick = e => { const b = e.target.closest("[data-menu]"); if (!b) return; menuOpen(false); const k = b.dataset.menu;
+      if (k === "tema") { $("#thm").click(); return; }
+      if (k === "wa") { window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent("Hola Leandro, tengo una duda del Reto ELESFIT 90")}`, "_blank", "noopener"); return; }
+      setPt(k); go("perfil"); };
+    $("#v-perfil").addEventListener("click", e => { const b = e.target.closest("button[data-pt]"); if (b) { setPt(b.dataset.pt); scrollTo(0,0); } });
   }
   paintMe();
   function renderPerfil(){

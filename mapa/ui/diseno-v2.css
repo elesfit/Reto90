@@ -172,3 +172,87 @@ html[data-theme="light"] .ev-dots i.now{background:var(--fg)}
 .ev-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--ef-red-deep),var(--ef-red))}
 .seg.prog-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .seg.prog-tabs button{min-height:40px;padding:8px 4px}
+
+/* Inicio: las tarjetas de resumen ya no se montan sobre la racha */
+.score-strip{margin:12px 0 14px}
+
+/* Atlas 3D: la barra Frente/Espalda/Grupos flota por encima de la nav */
+.atlas3d{--atlas-nav-h:calc(88px + env(safe-area-inset-bottom))}
+.atlas3d-bar{left:12px;right:12px;max-width:600px;margin-inline:auto;border:1px solid var(--glass-ln);border-radius:22px;background:var(--glass);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);box-shadow:0 12px 30px -16px rgba(0,0,0,.8)}
+.atlas3d-bar>div{padding:6px 8px}
+.atlas3d-bar button{border-radius:16px}
+.atlas3d-panel{left:12px;right:12px;max-width:600px;margin-inline:auto;bottom:calc(var(--atlas-nav-h) + var(--atlas-bar-h) + 6px);border:1px solid var(--glass-ln);border-radius:22px}
+#v-anatomia.atlas3d-on{padding-bottom:calc(var(--atlas-bar-h) + 40px)}
+/* con el 3D funcionando, sobra la portada vieja y la lista de texto (los grupos se eligen en «Grupos») */
+#v-anatomia.atlas3d-on>.feature-hero,#v-anatomia.atlas3d-on>.anatomy-note,#v-anatomia.atlas3d-on>.anatomy-list{display:none}
+
+/* Recorte de foto */
+.me-big img,.me-btn img{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none;object-fit:cover;border-radius:50%}
+.crop-dlg{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .2s}
+.crop-dlg.on{opacity:1}
+.crop-card{width:min(340px,100%);border:1px solid var(--ln);border-radius:24px;background:var(--card);padding:18px;display:grid;justify-items:center;gap:10px;text-align:center}
+.crop-card b{font:600 20px Oswald;text-transform:uppercase}
+.crop-card p{margin:0;font-size:12.5px;color:var(--g)}
+.crop-view{position:relative;overflow:hidden;border-radius:16px;background:#000;touch-action:none;cursor:grab}
+.crop-view img{position:absolute;left:0;top:0;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.crop-mask{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 400px rgba(0,0,0,.6);outline:2px solid var(--ef-red);outline-offset:-2px;pointer-events:none}
+.crop-zoom{width:100%;accent-color:var(--ef-red)}
+.crop-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+
+/* Menú de la foto de perfil */
+.me-menu{position:fixed;z-index:70;top:calc(env(safe-area-inset-top) + 62px);right:max(12px,calc((100vw - 620px)/2));width:min(280px,calc(100vw - 24px));border:1px solid var(--glass-ln);border-radius:20px;background:var(--glass);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);box-shadow:0 24px 50px -20px rgba(0,0,0,.85);padding:6px;transform-origin:top right;animation:me-in .22s cubic-bezier(.3,1.35,.4,1)}
+@keyframes me-in{from{opacity:0;transform:scale(.92) translateY(-6px)}to{opacity:1;transform:none}}
+.me-menu-head{display:flex;align-items:center;gap:10px;padding:10px 10px 12px;border-bottom:1px solid var(--ln);margin-bottom:4px}
+.me-menu-head b{font:600 16px Poppins;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me-mini{position:relative;flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;border:2px solid var(--ef-red);display:grid;place-items:center;font:600 18px Teko;background:var(--card)}
+.me-mini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.me-menu button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 10px;border-radius:12px;font:500 14px Poppins;color:var(--fg);text-align:left;background:none}
+.me-menu button:active,.me-menu button:hover{background:rgba(230,69,77,.12)}
+.me-menu svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--ef-red);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* Perfil en pestañas: Mi cuenta / Herramientas */
+#v-perfil>.feature-hero{display:none}
+.pf-head{margin:4px 0 12px}
+.pf-head h1{font:700 30px/1 Oswald;text-transform:uppercase;margin:0 0 12px}
+.pf-head h1 em{font-style:normal;color:var(--ef-red)}
+.pf-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--glass-ln);border-radius:999px;background:var(--glass)}
+.pf-tabs button{min-height:40px;border-radius:999px;font:500 14px Poppins;color:var(--g);background:none;border:0}
+.pf-tabs button[aria-selected="true"]{background:linear-gradient(160deg,var(--ef-red),var(--ef-red-deep));color:#fff}
+#v-perfil[data-pt="cuenta"]>:not(.pt-cuenta):not(.pt-all){display:none!important}
+#v-perfil[data-pt="mas"]>.pt-cuenta{display:none!important}
+
+/* Entrenar: cada ejercicio es una fila que se despliega (play = técnica, check = series hechas) */
+.exr-fold{padding:0!important;margin:0 0 8px;border:1px solid var(--ln)!important;border-radius:18px;background:var(--card);overflow:hidden}
+.exr-fold[open]{border-color:rgba(230,69,77,.45)!important;box-shadow:inset 3px 0 0 var(--ef-red)}
+.exr-fold>summary{list-style:none;display:grid;grid-template-columns:28px minmax(0,1fr) 40px 40px 18px;align-items:center;gap:8px;padding:12px 12px 12px 10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.exr-fold>summary::-webkit-details-marker{display:none}
+.exf-n{font:600 20px/1 Teko;color:var(--ef-red);text-align:center}
+.exf-t b{display:block;font:600 14px/1.2 Oswald;text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere}
+.exf-t small{display:block;font-size:11.5px;color:var(--g);margin-top:2px}
+.exf-play{width:40px;height:40px;border-radius:50%;border:1px solid var(--ln);background:rgba(0,0,0,.25);display:grid;place-items:center;padding:0}
+.exf-play svg{width:16px;height:16px;fill:var(--ef-red);margin-left:2px}
+.exf-ck{width:40px;height:40px;border-radius:50%;border:2px solid var(--ln);display:grid;place-items:center;color:var(--g)}
+.exf-ck em{font:500 14px Teko;font-style:normal}
+.exf-ck svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.exf-ck.on{border-color:transparent;background:linear-gradient(160deg,var(--ef-red),var(--ef-red-deep))}
+.exf-chev{width:10px;height:10px;border-right:2px solid var(--g);border-bottom:2px solid var(--g);transform:rotate(45deg) translate(-2px,-2px);transition:transform .25s}
+.exr-fold[open] .exf-chev{transform:rotate(-135deg) translate(-2px,-2px)}
+.exr-fold>:not(summary){margin-inline:12px}
+.exr-fold>details.tech{margin-bottom:12px}
+.exr-fold .ex-title{padding-top:2px;border-top:1px solid var(--ln)}
+.exr-fold .ex-title>b,.exr-fold .ex-title>span{display:none}
+.exr-fold .ex-title small{margin-top:10px}
+.exr-fold .set-row:last-of-type{margin-bottom:10px}
+
+/* Evolución: adherencia y marcas */
+.ev-adh{display:flex;align-items:center;gap:12px;margin-top:8px}
+.ev-adh .ev-bar{flex:1;margin:0}
+.ev-adh b{font:600 30px/1 Teko}
+.ev-sub{display:block;font-size:12px;color:var(--g);margin-top:4px}
+.ev-marks{display:grid;gap:2px;margin-top:6px}
+.ev-marks div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;border-top:1px solid var(--ln)}
+.ev-marks div:first-child{border-top:0}
+.ev-marks span{font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev-marks b{font:600 22px/1 Teko;color:var(--ef-red);white-space:nowrap}
+.ev-marks b small{font:12px Poppins;color:var(--g);margin-left:3px}
+.exf-n{font-size:20px!important}
