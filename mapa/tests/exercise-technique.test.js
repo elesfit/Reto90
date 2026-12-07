@@ -62,7 +62,9 @@ test("technique pilot: exact variants only, staging/preview only, files present 
   const media = read("exercise-media-pilot.json"), steps = read("exercise-steps-pilot.json");
   const index = indexTechnique(inventory, read("exercise-media.json"), { pilot: { media, steps } });
   const connected = inventory.occurrences.flatMap(o => index.techniqueFor({ routine: o.routine, slot: o.slot - 1, context: o.context, label: o.label }).demos.filter(d => d.media).map(d => `${o.routine}|${o.slot}|${o.context}|${d.id}`));
-  assert.deepEqual(connected, ["f1a|1|gym|ef-ex-1760", "f1a|1|home|ef-ex-1760", "f1a|3|gym|ef-ex-0861", "f1a|4|gym|ef-reto-hip-thrust-banco", "fc|1|gym|ef-reto-hip-thrust-banco"]);
+  // Sin videos: «Ver técnica» muestra solo las animaciones de fotogramas de ELESFIT.
+  assert.deepEqual(media.assets, []);
+  assert.deepEqual(connected, []);
   // Similar movements stay without video: machine hip thrust, single-leg glute bridge, dumbbell row.
   for (const [routine, slot, context] of [["f1a", 3, "home"], ["f2a", 2, "gym"], ["fc", 0, "home"]]) {
     const o = inventory.occurrences.find(x => x.routine === routine && x.slot === slot + 1 && x.context === context);
@@ -76,7 +78,7 @@ test("technique pilot: exact variants only, staging/preview only, files present 
   assert.ok(requested.every(u => !u.includes("pilot")));
   assert.ok(prod.techniqueFor({ routine: "f1a", slot: 0, context: "gym", label: "Sentadilla goblet" }).demos.every(d => !d.media && !d.text));
   // Pilot entries must say "pilot" and steps must be drafts.
-  assert.throws(() => indexTechnique(inventory, { version: 1, assets: [] }, { pilot: { media: { version: 1, assets: [{ ...media.assets[0], status: "approved" }] }, steps } }));
+  assert.throws(() => indexTechnique(inventory, { version: 1, assets: [] }, { pilot: { media: { version: 1, assets: [{ exerciseId: "ef-ex-1760", variant: "male", revision: 1, owner: "ELESFIT", status: "approved" }] }, steps } }));
   assert.throws(() => indexTechnique(inventory, { version: 1, assets: [] }, { pilot: { media, steps: { version: 1, exercises: { "ef-ex-1760": { status: "approved", steps: ["x"] } } } } }));
   for (const a of media.assets) for (const file of ["video.mp4", "poster.webp"]) {
     const bytes = readFileSync(new URL(`../../assets/exercises/${a.exerciseId}/${a.variant}/v${a.revision}/${file}`, import.meta.url));
