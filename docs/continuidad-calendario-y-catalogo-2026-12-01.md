@@ -1,6 +1,17 @@
 # Continuidad del Reto ELESFIT 90 — 1/12/2026
 
-## Calendario comercial confirmado en `main`
+## Calendario vigente (corrección del 8/12/2026)
+
+> La tabla de más abajo es el registro del 1/12 y quedó **supersedida**: ya no hay preventa desde el 14/12 ni venta general desde el 4/1. Calendario vigente según Leandro, en hora argentina, igual que `index.html` de `main` (`CONFIG.apertura`, `CONFIG.general`, `CONFIG.cierre`) y `ESTADO.md` de `coordinacion/estado`:
+
+| Etapa | Fechas (Argentina) |
+|---|---|
+| Lista de espera gratuita por WhatsApp, sin cobrar ni reservar cupo | diciembre de 2026, hasta que abra la preventa |
+| Preventa fundador, $30.000, solo para la lista de espera | 5/1/2027 00:00 al 18/1/2027 23:59, **siempre que la revisión del 29/12 confirme que el circuito está listo** |
+| Inscripción general, $39.000 | 19/1/2027 00:00 al 31/1/2027 23:59 |
+| Inicio del reto | lunes 1/2/2027 |
+
+## Calendario comercial del 1/12 (supersedido)
 
 La página comercial de `4845c2c8b84c307382540d3f8685dc86109643e7` fue integrada en la rama de acceso. Las fechas anteriores de enero y abril quedan supersedidas; no se renumeran los IDs de inscripción.
 
