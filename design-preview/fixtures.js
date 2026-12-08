@@ -13,7 +13,7 @@ const baseline={name:"Alex Demo",lugar:"gym",peso:"74",cin:"81",goal:"muscle"};
 const ok=async()=>({ok:true,enabled:false}),unavailable=async()=>{throw Error("Acción simulada. No se realizan operaciones reales.")};
 export function createAuthClient(){return new Proxy({
  login:async()=>{auth.currentUser=person;observe(person)},register:ok,recover:ok,
- getPlatformAccess:async()=>({ok:true,serverNow,modules:{reto90:{editionId:"ELESFIT_90",groupId:"ene27",state,startAt,endAt},coaching:{state:"development",allowed:false},reto90Editions:[{editionId:"ELESFIT_90_2027_E02",groupId:"jun27",state:"pending",startAt:"2027-06-07T03:00:00.000Z",endAt:"2027-09-05T03:00:00.000Z",mapAvailable:false}]}}),
+ getPlatformAccess:async()=>screen==="carga"?new Promise(()=>{}):screen==="carga-error"?Promise.reject(Error("Sin conexión simulada.")):({ok:true,serverNow,modules:{reto90:{editionId:"ELESFIT_90",groupId:"ene27",state,startAt,endAt},coaching:{state:"development",allowed:false},reto90Editions:[{editionId:"ELESFIT_90_2027_E02",groupId:"jun27",state:"pending",startAt:"2027-06-07T03:00:00.000Z",endAt:"2027-09-05T03:00:00.000Z",mapAvailable:false}]}}),
  getInitialControl:async()=>screen==="welcome"?{enabled:false}:{enabled:true,baseline},getCurrentGoal:async()=>({enabled:true,goal:"muscle"}),getWeeklyProgress:ok,getAssessment:ok,
  getRankingConsent:async()=>({consent:true,displayName:"Alex Demo"}),
  createSandboxOrder:async()=>({state:"pending"}),reconcileSandboxOrder:async()=>({state:"pending"})

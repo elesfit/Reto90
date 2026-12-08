@@ -1,0 +1,157 @@
+/* ELESFIT90 · sistema visual premium (capa final, solo presentación).
+   Base negra, superficies #121212, texto blanco, rojo solo para la acción
+   principal y lo seleccionado. Sin brillos, contornos punteados ni sombras
+   de color. No cambia reglas de cumplimiento, datos ni navegación. */
+
+:root{
+  --pm-bg:#000;--pm-surface:#121212;--pm-surface-2:#1a1a1a;--pm-line:rgba(255,255,255,.08);
+  --pm-text:#fff;--pm-muted:#8C8C8C;--pm-red:#E6454D;--pm-red-deep:#A13036;
+  --pm-r-card:16px;--pm-r-ctl:12px;--pm-gap:12px;--pm-touch:48px;
+  --pm-done:var(--fg,#fff)
+}
+html[data-theme="light"]{--pm-bg:#fff;--pm-surface:#f4f4f4;--pm-surface-2:#ebebeb;--pm-line:rgba(0,0,0,.09);--pm-text:#000;--pm-done:#000}
+
+/* ---------- Carga inicial (web). El splash nativo de Android es aparte. ---------- */
+#access-root:has(.ef-boot),#access-root:has(.auth-status){background:#000!important;padding:0}
+#access-root .auth-card:has(.auth-status){border:0;background:none;box-shadow:none;padding:0;width:auto;overflow:visible}
+#access-root .auth-card:has(.auth-status)::before,#access-root .auth-card:has(#auth-retry)::before{display:none}
+#access-root .auth-card:has(.auth-status)>:not(.auth-status){display:none!important}
+#access-root .auth-status{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;text-align:center}
+/* Isotipo EF original (assets/logo-elesfit.png) llevado a blanco, sin redibujar ni deformar. */
+#access-root .auth-status::before{content:"";display:block;width:112px;aspect-ratio:240/117;background:url("../../assets/logo-elesfit.png") center/contain no-repeat;filter:brightness(0) invert(1)}
+#access-root .auth-status::after{content:"";display:block;width:72px;height:3px;margin-top:28px;border-radius:3px;background:linear-gradient(90deg,var(--pm-red),var(--pm-red)) 0 0/40% 100% no-repeat,rgba(230,69,77,.28);animation:pm-boot 1.1s linear infinite}
+@keyframes pm-boot{from{background-position:-70% 0,0 0}to{background-position:170% 0,0 0}}
+/* El texto solo aparece si la conexión tarda: no es una demora artificial. */
+#access-root .auth-status strong,#access-root .auth-status span{order:3;margin-top:14px;font:500 12px/1.4 Poppins,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--pm-muted);opacity:0;animation:pm-slow .3s ease 4s forwards}
+#access-root .auth-status strong{color:#fff;font-weight:600;margin-top:22px}
+#access-root .auth-status span{margin-top:4px}
+@keyframes pm-slow{to{opacity:1}}
+/* Error de conexión: mismo fondo, mensaje y «Reintentar». */
+#access-root:has(#auth-retry){background:#000}
+#access-root .auth-card:has(#auth-retry){border:0;background:none;box-shadow:none;padding-top:28px}
+#access-root #auth-retry{background:var(--pm-red);color:#fff;border:0;border-radius:var(--pm-r-ctl);min-height:var(--pm-touch);box-shadow:none}
+@media (prefers-reduced-motion:reduce){
+  #access-root .auth-status::after{animation:none;background:var(--pm-red);opacity:.8}
+  #access-root .auth-status strong,#access-root .auth-status span{animation:none;opacity:1}
+}
+
+/* ---------- Superficies comunes ---------- */
+body{background:var(--pm-bg)}
+body .orb{display:none!important}
+:is(main,.sheet) :is(.card,.pcard,.v2-card,.ev-card,.h-steps,.ctlc,.exr-fold,.tr-done,.blk,.feature-hero,.rank-consent-card,.me-card){
+  background:var(--pm-surface)!important;border:1px solid var(--pm-line)!important;border-radius:var(--pm-r-card)!important;box-shadow:none!important}
+:is(main,.sheet,.nav,.top) *{text-shadow:none!important}
+:is(main,.sheet) :is(.card,.pcard,.v2-card,.ev-card,.ctlc,.btn,.exf-ck,.exf-play,.ctl-ic,.v2-day,.med .m,.node,.route-stop,.route-finish,.route-phase-label>div,.tr-switch button,.seg button){box-shadow:none!important}
+.alert,#v-ranking .pcard,.rank-empty{border-style:solid!important;border-color:var(--pm-line)!important}
+.alert button{color:var(--fg)!important;text-decoration:underline;text-underline-offset:3px}
+.sh h2{font-size:18px}.sh{margin:22px 0 10px}
+
+/* Títulos Oswald, cifras Teko, texto Poppins (ya cargadas). */
+.v2-num,.ev-big,.h-racha b,.exf-n,.tk{font-family:Teko,sans-serif}
+
+/* ---------- Botones: uno principal rojo, el resto neutro ---------- */
+:is(main,.sheet,#access-root) .btn{min-height:var(--pm-touch);border-radius:var(--pm-r-ctl);background:var(--pm-red);color:#fff;border:0;font:600 14px/1.2 Poppins,sans-serif;letter-spacing:.02em;text-transform:none}
+:is(main,.sheet) .btn.ghost{background:var(--pm-surface-2);color:var(--fg);border:0}
+:is(main,.sheet) .btn:active{transform:scale(.98)}
+:is(main,.sheet) button:focus-visible,:is(main,.sheet) a:focus-visible{outline:2px solid var(--pm-red);outline-offset:2px}
+
+/* ---------- Barra superior y navegación (siempre visible) ---------- */
+.top{background:rgba(0,0,0,.9);border-bottom:1px solid var(--pm-line)}
+html[data-theme="light"] .top{background:rgba(255,255,255,.92)}
+.prog-top{display:none}
+.nav{background:rgba(18,18,18,.94)!important;border:1px solid var(--pm-line)!important;box-shadow:none!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+html[data-theme="light"] .nav{background:rgba(244,244,244,.96)!important}
+.nav button{min-height:52px;font-size:11px}
+.nav-pill{background:var(--pm-red)!important;box-shadow:none!important}
+
+/* ---------- Inicio ---------- */
+#v-inicio>.athlete{padding:14px 18px 16px}
+#v-inicio>.athlete #h-name{font-size:clamp(26px,7vw,36px)}
+.h-racha{background:rgba(0,0,0,.55);border-color:var(--pm-line)}
+/* La tarjeta de hoy deja de ser un bloque rojo: superficie oscura y un solo botón rojo. */
+.v2-hoy{margin:12px 0 0;padding:16px;border-radius:var(--pm-r-card);background:var(--pm-surface)!important;border:1px solid var(--pm-line);box-shadow:none!important;color:var(--fg)}
+.v2-hoy .v2-chip{padding:0;border:0;background:none;color:var(--pm-muted);font:600 11px Poppins;letter-spacing:.12em;text-transform:uppercase}
+.v2-hoy strong{margin:6px 0 2px;font-size:24px}
+.v2-hoy small{color:var(--pm-muted)}
+.v2-tags{margin:10px 0 14px}
+.v2-tags em{background:var(--pm-surface-2);color:var(--fg)}
+.v2-hoy .week-action{min-height:var(--pm-touch);display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;padding:0 16px;border-radius:var(--pm-r-ctl);background:var(--pm-red);color:#fff;box-shadow:none;font:600 15px Poppins}
+.h-steps{padding:12px 14px}
+.h-steps-ic{background:var(--pm-surface-2)}
+.h-steps-ic svg{fill:var(--fg)}
+.h-steps[data-state="off"] .h-steps-st{background:none;color:var(--pm-red);padding:0}
+.ctl-ic{background:var(--pm-surface-2)!important}
+.ctl-ic svg{stroke:var(--fg)}
+#v-inicio #ctl-card .ctlc .btn{min-height:40px;padding:0 14px;background:var(--pm-surface-2);color:var(--fg)}
+/* Semana de Inicio: completado = blanco con punto; hoy = seleccionado en rojo (borde). */
+.v2-day{border-radius:12px;background:var(--pm-surface);border-color:var(--pm-line)}
+.v2-day.ok i{background:var(--pm-done)}
+.v2-day.part i{background:none;border:1px solid var(--pm-muted)}
+.v2-day.today{background:var(--pm-surface)!important;border:1.5px solid var(--pm-red)!important;color:var(--fg)}
+.v2-day.today b{color:var(--fg)}.v2-day.today i{background:var(--pm-done)}
+.v2-day.today:not(.ok) i{background:none}
+.v2-col.ok i{background:var(--pm-done)!important}
+.v2-col.today i{box-shadow:none!important;outline:1.5px solid var(--pm-red);outline-offset:2px}
+
+/* ---------- Entrenar: sesión, ejercicios y «Ver técnica» primero ---------- */
+.sheet .hd .tk{color:#fff}
+.tr-switch button{min-height:48px;border-radius:var(--pm-r-ctl);background:var(--pm-surface);border:1px solid var(--pm-line)}
+.tr-switch button.on{border-color:var(--pm-red);background:var(--pm-surface)}
+html .tr-switch button.done{color:var(--fg)}
+.exr-fold{border-radius:var(--pm-r-card)!important}
+.exr-fold[open]{border-color:var(--pm-line)!important;box-shadow:none!important}
+.exr-fold>summary{min-height:64px}
+.exf-n{color:var(--pm-muted)}
+.exr-fold[open] .exf-n{color:var(--pm-red)}
+.exf-play{width:44px;height:44px;background:var(--pm-surface-2);border:0}
+.exf-ck{width:44px;height:44px;border-width:1.5px}
+.exf-ck.on{background:var(--pm-done)!important;border-color:transparent}
+.exf-ck.on svg{stroke:var(--pm-bg)}
+.ex-atlas{border:1px solid var(--pm-line)!important;border-radius:999px!important;color:var(--fg)!important;background:var(--pm-surface-2)!important;min-height:36px;padding:0 12px!important}
+.tech summary{min-height:44px;padding:0 14px;border-radius:var(--pm-r-ctl);background:var(--pm-surface-2);color:var(--fg);letter-spacing:.04em;gap:8px}
+.tech summary::before{content:"";width:0;height:0;border-left:8px solid var(--pm-red);border-top:5px solid transparent;border-bottom:5px solid transparent}
+.tech[open] summary{background:none;padding-left:0}
+.set-done.on{background:var(--pm-done)!important;border-color:transparent!important;color:var(--pm-bg)!important}
+.set-row input{border-radius:10px}
+.set-head,.set-row{grid-template-columns:34px 1fr 1fr 44px!important}
+.set-done{width:44px;height:44px}
+
+/* ---------- Reto 90 (recorrido): sin halos dorados ---------- */
+#v-mapa .route-map:before{background:none!important}
+#v-mapa .route-stop,#v-mapa .route-stop.complete,#v-mapa .route-finish,#v-mapa .route-finish.unlocked{box-shadow:none!important;animation:none!important}
+#v-mapa .route-stop.complete{border-color:rgba(255,255,255,.55)!important}
+#v-mapa .route-phase-label>div{box-shadow:none!important;border-color:var(--pm-line)!important}
+#v-mapa .route-phase-label small{color:var(--pm-muted)!important}
+#v-mapa .route-stars{filter:none}
+
+/* ---------- Evolución: calendario sin rojo para lo completado ---------- */
+.ev-dots i.ok{background:var(--pm-done)}
+.ev-dots i.part{background:linear-gradient(90deg,var(--pm-muted) 50%,transparent 50%);box-shadow:inset 0 0 0 1px var(--pm-muted);opacity:1}
+.ev-dots i.miss{background:none;box-shadow:inset 0 0 0 1px rgba(140,140,140,.45)}
+.ev-dots i.now{background:var(--pm-bg);box-shadow:inset 0 0 0 2px var(--pm-red)}
+.ev-dots i.fut{background:rgba(140,140,140,.12)}
+.ev-key{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px;font-size:10.5px;color:var(--pm-muted)}
+.ev-key span{display:inline-flex;align-items:center;gap:5px}
+.ev-key i{width:9px;height:9px;border-radius:50%;display:inline-block}
+html .cal-day.complete,html .cal-legend i.complete,html .cal-slot.done{background:rgba(255,255,255,.1);border-color:var(--pm-done)}
+html[data-theme="light"] .cal-day.complete,html[data-theme="light"] .cal-legend i.complete,html[data-theme="light"] .cal-slot.done{background:rgba(0,0,0,.08)}
+html .cal-day.complete::after,html .cal-legend i.complete::after,html .cal-slot.done::after{border-color:var(--pm-done)}
+.ev-rk circle:last-child,.v2-ring .fl{stroke:var(--pm-red)}
+.seg.prog-tabs button[aria-selected="true"],.seg button[aria-selected="true"]{background:var(--pm-red)!important;color:#fff!important;box-shadow:none!important}
+
+/* ---------- Ranking y Perfil ---------- */
+#v-ranking #rank-refresh{flex:none;width:auto;min-height:40px;padding:0 16px;background:var(--pm-surface-2)!important;color:var(--fg)!important}
+.module-nav button{border-radius:999px}
+#v-ranking .feature-hero,#v-perfil .feature-hero{display:none}
+.pf-tabs button[aria-selected="true"]{background:var(--pm-red)!important;color:#fff!important}
+
+/* ---------- 360 px ---------- */
+@media (max-width:370px){
+  .v2-hoy strong{font-size:21px}
+  .exr-fold>summary{grid-template-columns:24px minmax(0,1fr) 44px 44px 14px;gap:6px}
+  .nav button{font-size:10px}
+}
+.ev-key i.ok{background:var(--pm-done)}
+.ev-key i.part{background:linear-gradient(90deg,var(--pm-muted) 50%,transparent 50%);box-shadow:inset 0 0 0 1px var(--pm-muted)}
+.ev-key i.miss{box-shadow:inset 0 0 0 1px rgba(140,140,140,.6)}
+.ev-key i.now{box-shadow:inset 0 0 0 2px var(--pm-red)}

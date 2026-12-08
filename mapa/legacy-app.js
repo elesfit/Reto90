@@ -999,7 +999,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const dot = j => { const k = Math.floor(j/7)+1, i = j%7, wk = S.w[k], has = wk && ((wk.p&&wk.p[i]>0)||(wk.h&&wk.h[i]));
       const cl = j===pos ? "now" : j>pos ? "fut" : dayDone(j) ? "ok" : has ? "part" : "miss"; return `<i class="${cl}"></i>`; };
     const block = (t,a,b) => `<div class="ev-ph"><small>${t}</small><div class="ev-dots">${Array.from({length:b-a},(_,x)=>dot(a+x)).join("")}</div></div>`;
-    const cons = `<div class="ev-card" data-go-tab="constancia"><div class="ev-row"><span>Constancia · 90 días</span><b>${okDays}/90</b></div><div class="ev-phs">${block("Fase 1",0,28)}${block("Fase 2",28,56)}${block("Fase 3",56,91)}</div></div>`;
+    const cons = `<div class="ev-card" data-go-tab="constancia"><div class="ev-row"><span>Constancia · 90 días</span><b>${okDays}/90</b></div><div class="ev-phs">${block("Fase 1",0,28)}${block("Fase 2",28,56)}${block("Fase 3",56,91)}</div><div class="ev-key" aria-hidden="true"><span><i class="ok"></i>Completo</span><span><i class="part"></i>Parcial</span><span><i class="miss"></i>Sin registro</span><span><i class="now"></i>Hoy</span></div></div>`;
     // racha y fuerza
     const st = streakDays(c), R0 = 30, L = 2*Math.PI*R0;
     const racha = `<div class="ev-card ev-half"><span class="ev-lab">Racha</span><div class="ev-rk"><div class="ev-big">${st}<small>${st===1?"día":"días"}</small></div><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="${R0}" stroke="rgba(140,140,140,.22)"/><circle cx="36" cy="36" r="${R0}" stroke="#E6454D" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-Math.min(1,st/7))}"/></svg></div></div>`;
