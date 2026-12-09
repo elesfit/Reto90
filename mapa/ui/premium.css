@@ -155,3 +155,48 @@ html .cal-day.complete::after,html .cal-legend i.complete::after,html .cal-slot.
 .ev-key i.part{background:linear-gradient(90deg,var(--pm-muted) 50%,transparent 50%);box-shadow:inset 0 0 0 1px var(--pm-muted)}
 .ev-key i.miss{box-shadow:inset 0 0 0 1px rgba(140,140,140,.6)}
 .ev-key i.now{box-shadow:inset 0 0 0 2px var(--pm-red)}
+
+/* ===== Detalles de referencia (dic 2026): progreso, series y descanso ===== */
+/* Anillo de progreso en la cabecera de la hoja (Entrenar / semana). */
+.sheet .hd .tk{--p:0;position:relative;flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;font-size:19px!important;line-height:1;letter-spacing:0}
+.sheet .hd .tk::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--pm-red) calc(var(--p) * 1%),rgba(140,140,140,.3) 0);
+  -webkit-mask:radial-gradient(closest-side,transparent 82%,#000 84%);mask:radial-gradient(closest-side,transparent 82%,#000 84%)}
+.sheet[data-mode="train"] .hd .tk{width:50px;height:50px;font-size:17px!important}
+/* Barras segmentadas: pasos de hoy y sesiones de la semana. */
+.h-steps-bar{height:8px;border-radius:2px;-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 2px),transparent calc(5% - 2px) 5%);mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 2px),transparent calc(5% - 2px) 5%)}
+.h-steps-bar>i{border-radius:0}
+.hoy-seg{flex-basis:100%;display:flex;gap:5px;margin-top:4px}
+.hoy-seg i{flex:1;height:8px;border-radius:3px;background:rgba(140,140,140,.24)}
+.hoy-seg i.on{background:var(--fg)}
+/* Miniatura del ejercicio con el número encima. */
+.exr-fold>summary:has(.exf-n.has-th){grid-template-columns:52px minmax(0,1fr) 44px 44px 14px}
+.exf-n.has-th{position:relative;width:52px;height:52px;border-radius:12px;overflow:hidden;background:#1d1d1d;display:block;font-size:0!important}
+.exf-th{width:100%;height:100%;object-fit:cover;display:block}
+.exf-n.has-th::before{content:attr(data-n);position:absolute;left:4px;bottom:3px;z-index:1;padding:1px 5px 0;border-radius:6px;background:rgba(0,0,0,.72);color:#fff;font:600 14px/1.1 Teko}
+.exr-fold[open] .exf-n.has-th::before{background:var(--pm-red)}
+/* Series: kg × reps, serie actual resaltada, hechas atenuadas. */
+.set-head,.set-row{grid-template-columns:30px 1fr 12px 1fr 44px!important}
+.set-x{font:500 16px/1 Poppins;font-style:normal;color:var(--pm-muted);text-align:center}
+.set-row{transition:border-color .2s,background-color .2s}
+.set-row.cur{border-color:var(--pm-red);background:rgba(230,69,77,.07)}
+.set-row.cur>b{color:var(--pm-red)}
+.set-row:has(.set-done.on) input,.set-row:has(.set-done.on)>b{color:var(--pm-muted)}
+/* Temporizador de descanso: píldora flotante sobre la barra de navegación. */
+.rest{position:fixed;z-index:60;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;
+  display:grid;grid-template-columns:auto 44px 1fr 44px 44px;align-items:center;gap:6px;padding:6px 6px 10px 14px;border-radius:22px;
+  background:#1b1b1b;border:1px solid var(--pm-line);color:#fff;box-shadow:0 14px 30px -12px rgba(0,0,0,.8);overflow:hidden}
+.rest[hidden]{display:none}
+.rest-l{font:600 11px Poppins;letter-spacing:.12em;text-transform:uppercase;color:var(--pm-red)}
+.rest-t{text-align:center;font:600 30px/1 Teko;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.rest-b,.rest-x{height:44px;border-radius:14px;border:0;background:#2a2a2a;color:#fff;font:600 13px Poppins;cursor:pointer}
+.rest-x{display:grid;place-items:center;background:none}
+.rest-x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.rest-b:active,.rest-x:active{transform:scale(.94)}
+.rest-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(140,140,140,.22)}
+.rest-bar>i{display:block;height:100%;background:var(--pm-red);transform-origin:left;transition:transform .25s linear}
+.rest.done .rest-t{color:var(--pm-red)}
+.rest-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+html[data-theme="light"] .rest{background:#121212;color:#fff}
+@media (prefers-reduced-motion:reduce){.rest-bar>i,.set-row{transition:none}}
+@media (max-width:370px){.exr-fold>summary:has(.exf-n.has-th){grid-template-columns:44px minmax(0,1fr) 44px 44px 12px}.exf-n.has-th{width:44px;height:44px}.rest{grid-template-columns:auto 40px 1fr 40px 40px;padding-left:10px}.rest-b,.rest-x{height:42px}}
+.set-head span{text-align:center}

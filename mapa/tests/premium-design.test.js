@@ -34,3 +34,19 @@ test("calendario: lo completado no usa rojo y tiene leyenda con texto", () => {
 test("sin verde en el sistema premium", () => {
   assert.doesNotMatch(css, /#5BC98A|green|#0f0|#00ff/i);
 });
+
+test("detalles de referencia: anillo, series kg × reps, miniaturas y descanso", () => {
+  const app = readFileSync(new URL("../legacy-app.js", import.meta.url), "utf8");
+  const rest = readFileSync(new URL("../ui/descanso.js", import.meta.url), "utf8");
+  assert.match(css, /\.sheet \.hd \.tk::before\{[^}]*conic-gradient\(var\(--pm-red\) calc\(var\(--p\)/);
+  assert.match(app, /e\.style\.setProperty\("--p", v\)/);
+  assert.match(app, /<i class="set-x" aria-hidden="true">×<\/i>/);
+  assert.match(app, /function markCurSet\(f\)/);
+  assert.match(app, /async function paintThumbs\(root\)/);
+  assert.match(app, /if\(z\.done&&window\.ElesfitRest\)window\.ElesfitRest\.start\(\)/);
+  assert.ok(html.indexOf('src="ui/descanso.js"') > 0, "descanso.js cargado");
+  // El descanso no toca el estado del reto: solo guarda su duración en este dispositivo.
+  assert.doesNotMatch(rest, /elesfit-reto|S\.w|S\.sets|save\(/);
+  assert.match(rest, /navigator\.vibrate/);
+  assert.match(css, /prefers-reduced-motion:reduce\)\{\.rest-bar>i/);
+});
