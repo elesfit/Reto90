@@ -32,3 +32,13 @@ test("admin-client expone las dos llamadas de moderación", () => {
   assert.match(client, /\/admin\/community\/reports/);
   assert.match(client, /\/admin\/community\/resolve/);
 });
+
+test("el panel aprueba fotos con motivo y sin innerHTML", () => {
+  const html = read("admin/index.html"), js = read("admin/admin.js"), client = read("admin-client.js");
+  assert.match(html, /<section id="community-photos" class="panel" hidden>/);
+  const block = js.slice(js.indexOf("function renderCommunityPhoto"), js.indexOf("async function loadCommunityPhotos"));
+  assert.ok(block.length > 100);
+  assert.doesNotMatch(block, /innerHTML/);
+  assert.match(block, /aprobar/); assert.match(block, /rechazar/); assert.match(block, /text\.length < 3/);
+  for (const path of ["/admin/community/photos", "/admin/community/photo?", "/admin/community/photo-decision"]) assert.ok(client.includes(path), path);
+});

@@ -32,20 +32,20 @@ function world() {
     now: () => new Date(clock), auditId: () => "audit-" + (++audits) } });
   return { db, as, admin };
 }
-const join = (as, uid) => setCommunityProfile({}, "ok", { consent: true, displayName: uid.toUpperCase(), audience: "edicion" }, as(uid));
+const join = (as, uid) => setCommunityProfile({}, "ok", { consent: true, displayName: uid.toUpperCase(), audience: "comunidad" }, as(uid));
 const audits = (db) => [...db.docs.entries()].filter(([p]) => p.startsWith("adminAudit/")).map(([, d]) => Object.fromEntries(Object.entries(d.fields).map(([k, v]) => [k, Object.values(v)[0]])));
 
 test("la clave de la cola no acepta rutas ni grupos inventados", () => {
-  assert.ok(parseReviewKey("ene27.abcdefgh"));
-  assert.ok(parseReviewKey("abr27.abcdefgh.ijklmnop").comment);
-  for (const bad of ["otro.abcdefgh", "ene27.../x", "ene27.abcdefgh.ijklmnop.q", "ene27", "ene27.a/b/cdefgh"]) assert.equal(parseReviewKey(bad), null, bad);
+  assert.ok(parseReviewKey("comunidad.abcdefgh"));
+  assert.ok(parseReviewKey("comunidad.abcdefgh.ijklmnop").comment);
+  for (const bad of ["ene27.abcdefgh", "otro.abcdefgh", "comunidad.../x", "comunidad.abcdefgh.ijklmnop.q", "comunidad", "comunidad.a/b/cdefgh"]) assert.equal(parseReviewKey(bad), null, bad);
 });
 
 test("sin permiso de admin no se lista ni se resuelve nada", async () => {
   const { admin } = world();
   assert.deepEqual(await listCommunityReports({}, "t", admin(false)), { ok: false, status: 403 });
-  assert.deepEqual(await resolveCommunityReport({}, "t", { key: "ene27.abcdefgh", decision: "ocultar", reason: "Revisado" }, admin(false)), { ok: false, status: 403 });
-  await assert.rejects(() => resolveCommunityReport({}, "t", { key: "ene27.abcdefgh", decision: "ocultar", reason: "" }, admin()));
+  assert.deepEqual(await resolveCommunityReport({}, "t", { key: "comunidad.abcdefgh", decision: "ocultar", reason: "Revisado" }, admin(false)), { ok: false, status: 403 });
+  await assert.rejects(() => resolveCommunityReport({}, "t", { key: "comunidad.abcdefgh", decision: "ocultar", reason: "" }, admin()));
 });
 
 test("los reportes llegan a la cola con autor, motivos y estado; restaurar la vuelve visible", async () => {
@@ -58,7 +58,7 @@ test("los reportes llegan a la cola con autor, motivos y estado; restaurar la vu
   const { items } = await listCommunityReports({}, "t", admin());
   assert.equal(items.length, 1);
   const it = items[0];
-  assert.equal(it.key, `ene27.${post.id}`); assert.equal(it.type, "publicacion");
+  assert.equal(it.key, `comunidad.${post.id}`); assert.equal(it.type, "publicacion");
   assert.deepEqual(it.author, { username: "ana.user", name: "ANA" });
   assert.equal(it.text, "Hola equipo"); assert.equal(it.reports, 3); assert.equal(it.hidden, true);
   assert.deepEqual(it.reasons, { ofensivo: 1, spam: 2, privacidad: 0, otro: 0 });
@@ -79,7 +79,7 @@ test("ocultar es definitivo: nuevos reportes no lo reabren; borrar un comentario
   const { post } = await createCommunityPost({}, "ok", { kind: "semana", week: 2 }, as("ana"));
   await reportCommunityContent({}, "ok", { post: post.id, reason: "privacidad" }, as("beto"));
   assert.equal((await listCommunityReports({}, "t", admin())).items[0].hidden, false, "1 reporte: visible pero en la cola");
-  await resolveCommunityReport({}, "t", { key: `ene27.${post.id}`, decision: "ocultar", reason: "Datos personales" }, admin());
+  await resolveCommunityReport({}, "t", { key: `comunidad.${post.id}`, decision: "ocultar", reason: "Datos personales" }, admin());
   assert.equal((await readCommunityFeed({}, "ok", as("caro"))).posts.length, 0);
   assert.equal((await readCommunityFeed({}, "ok", as("ana"))).posts[0].hidden, true, "la autora la ve marcada");
   await reportCommunityContent({}, "ok", { post: post.id }, as("caro"));

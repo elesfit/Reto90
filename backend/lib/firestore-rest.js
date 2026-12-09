@@ -75,7 +75,11 @@ export function firestoreFields(values) {
       if (Number.isInteger(value) && !Number.isSafeInteger(value)) throw new Error("Unsafe Firestore integer");
       fields[key] = Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value };
     } else if (value instanceof Date && Number.isFinite(value.getTime())) fields[key] = { timestampValue: value.toISOString() };
-    else throw new Error("Unsupported Firestore field value");
+    else if (value instanceof Uint8Array && value.length <= 900 * 1024) {
+      let binary = "";
+      for (let i = 0; i < value.length; i += 0x8000) binary += String.fromCharCode(...value.subarray(i, i + 0x8000));
+      fields[key] = { bytesValue: btoa(binary) };
+    } else throw new Error("Unsupported Firestore field value");
   }
   return fields;
 }

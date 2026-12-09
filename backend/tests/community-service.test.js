@@ -3,10 +3,13 @@ import assert from "node:assert/strict";
 import { firestoreFields } from "../lib/firestore-rest.js";
 import {
   getCommunityProfile, setCommunityProfile, readCommunityFeed, createCommunityPost, deleteCommunityPost,
-  readCommunityComments, addCommunityComment, deleteCommunityComment, setCommunityFuerza,
+  readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, readCommunityPhoto,
   reportCommunityContent, readCommunityFriends, changeCommunityRelation,
 } from "../lib/community-service.js";
-import { cleanText, cleanPost, canSee, postId, commentId } from "../lib/community-policy.js";
+import { cleanText, cleanPost, canSee, postId, commentId, encodeBase64 } from "../lib/community-policy.js";
+import { listCommunityPhotos, decideCommunityPhoto, readCommunityPhotoForReview } from "../lib/community-admin-service.js";
+
+const JPEG = new Uint8Array(Buffer.from("/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAQABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABQf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCCAGqA/9k=", "base64"));
 
 // Firestore en memoria con las mismas condiciones que el commit real (create/updateTime).
 function fakeStore() {
@@ -40,7 +43,7 @@ function fakeStore() {
 
 function world() {
   const db = fakeStore();
-  for (const uid of ["ana", "beto", "caro", "dani"]) {
+  for (const uid of ["ana", "beto", "caro", "dani", "eva"]) {
     db.put(`participants/${uid}`, firestoreFields({ accountStatus: "active" }));
   }
   let n = 0, clock = Date.parse("2027-02-03T12:00:00Z");
@@ -50,9 +53,11 @@ function world() {
     now: () => (clock += 1000),
     random: (len) => (uid + "_" + String(++n)).padEnd(len, "x").slice(0, len),
   } });
-  return { db, as };
+  const admin = (actor = "admin1") => ({ dependencies: { ...db, firestoreFields, authorizeAdmin: async () => actor,
+    now: () => new Date(clock), auditId: () => "audit" + (++n) } });
+  return { db, as, admin, advance: (msec) => { clock += msec; } };
 }
-const join = async (as, uid, name, audience = "edicion") => {
+const join = async (as, uid, name, audience = "comunidad") => {
   const r = await setCommunityProfile({}, "ok", { consent: true, displayName: name, audience }, as(uid));
   assert.equal(r.ok, true); return r.handle;
 };
@@ -71,7 +76,9 @@ test("política: textos sin enlaces, teléfonos ni correos; publicaciones acotad
   assert.ok(commentId(1000, "a") < commentId(2000, "a"), "comentarios en orden");
   assert.equal(canSee({ post: { uid: "a", audience: "amigos" }, viewerUid: "b", link: undefined, authorActive: true }), false);
   assert.equal(canSee({ post: { uid: "a", audience: "amigos" }, viewerUid: "b", link: "amigo", authorActive: true }), true);
-  assert.equal(canSee({ post: { uid: "a", audience: "edicion", hidden: true }, viewerUid: "b", authorActive: true }), false);
+  assert.equal(canSee({ post: { uid: "a", audience: "comunidad", hidden: true }, viewerUid: "b", authorActive: true }), false);
+  assert.equal(canSee({ post: { uid: "a", audience: "comunidad", photo: true, photoStatus: "pendiente" }, viewerUid: "b", authorActive: true }), false);
+  assert.equal(canSee({ post: { uid: "a", audience: "comunidad", photo: true, photoStatus: "aprobada" }, viewerUid: "b", authorActive: true }), true);
 });
 
 test("sin activar la comunidad no se ve ni se publica nada", async () => {
@@ -82,7 +89,7 @@ test("sin activar la comunidad no se ve ni se publica nada", async () => {
   assert.deepEqual(await readCommunityFeed({}, "mal", as("ana")), { ok: false, status: 401 });
 });
 
-test("el muro muestra la edición, respeta «solo amigos» y nunca expone uids", async () => {
+test("el muro es de toda la comunidad, respeta «solo amigos» y nunca expone uids", async () => {
   const { as } = world();
   const ana = await join(as, "ana", "Ana");
   const beto = await join(as, "beto", "Beto", "amigos");
@@ -101,12 +108,12 @@ test("el muro muestra la edición, respeta «solo amigos» y nunca expone uids",
   assert.deepEqual((await readCommunityFriends({}, "ok", as("beto"))).people, [{ who: ana, name: "Ana", state: "recibida" }]);
   assert.equal((await changeCommunityRelation({}, "ok", { who: ana, action: "aceptar" }, as("beto"))).state, "amigo");
   assert.deepEqual((await readCommunityFeed({}, "ok", as("ana"))).posts.map((p) => p.name), ["Beto", "Ana"]);
-  // Otro grupo (abr27) no ve nada de ene27.
+  // Quien llega en una edición posterior ve lo de antes (no lo «solo amigos») y puede hacerse amigo.
   const abr = (uid) => as(uid, "abr27");
-  assert.equal((await setCommunityProfile({}, "ok", { consent: true, displayName: "Dani", audience: "edicion" }, abr("dani"))).ok, true);
-  assert.equal((await readCommunityFeed({}, "ok", abr("dani"))).posts.length, 0);
-  // Y no puede hacerse amigo de alguien de otro grupo.
-  assert.equal((await changeCommunityRelation({}, "ok", { who: ana, action: "pedir" }, abr("dani"))).status, 404);
+  assert.equal((await setCommunityProfile({}, "ok", { consent: true, displayName: "Dani", audience: "comunidad" }, abr("dani"))).ok, true);
+  feed = await readCommunityFeed({}, "ok", abr("dani"));
+  assert.deepEqual(feed.posts.map((p) => [p.name, p.edition]), [["Ana", "ene27"]]);
+  assert.equal((await changeCommunityRelation({}, "ok", { who: ana, action: "pedir" }, abr("dani"))).state, "enviada");
 });
 
 test("comentarios y fuerza actualizan los contadores; el autor puede borrar", async () => {
@@ -167,7 +174,91 @@ test("si alguien apaga la comunidad, sus publicaciones dejan de verse", async ()
   assert.deepEqual(await setCommunityProfile({}, "ok", { consent: false }, as("ana")), { ok: true, consent: false });
   assert.equal((await readCommunityFeed({}, "ok", as("beto"))).posts.length, 0);
   // Al volver conserva el mismo identificador.
-  const again = await setCommunityProfile({}, "ok", { consent: true, displayName: "Ana", audience: "edicion" }, as("ana"));
+  const again = await setCommunityProfile({}, "ok", { consent: true, displayName: "Ana", audience: "comunidad" }, as("ana"));
   assert.equal(again.ok, true);
   assert.equal((await readCommunityFeed({}, "ok", as("beto"))).posts.length, 1);
+});
+
+test("fotos: solo se ven cuando ELESFIT las aprueba; la rechazada se borra", async () => {
+  const { db, as, admin } = world();
+  await join(as, "ana", "Ana"); await join(as, "beto", "Beto");
+  // Una foto con metadatos (EXIF falso) se guarda limpia.
+  const withExif = Uint8Array.from([...JPEG.slice(0, 2), 255, 225, 0, 8, 69, 120, 105, 102, 0, 0, ...JPEG.slice(2)]);
+  await assert.rejects(() => createCommunityPost({}, "ok", { kind: "mensaje", photo: "no-es-jpeg" }, as("ana")));
+  const { post } = await createCommunityPost({}, "ok", { kind: "mensaje", text: "Barra cargada", photo: encodeBase64(withExif) }, as("ana"));
+  assert.equal(post.photo, true); assert.equal(post.photoStatus, "pendiente");
+  assert.deepEqual(Buffer.from((await readCommunityPhoto({}, "ok", post.id, as("ana"))).image, "base64"), Buffer.from(JPEG), "sin EXIF");
+  assert.equal((await readCommunityFeed({}, "ok", as("beto"))).posts.length, 0, "pendiente: no se ve");
+  assert.equal((await readCommunityPhoto({}, "ok", post.id, as("beto"))).status, 404);
+  const queue = await listCommunityPhotos({}, "tok", admin());
+  assert.deepEqual(queue.items.map((i) => [i.post, i.author.name, i.groupId]), [[post.id, "Ana", "ene27"]]);
+  assert.ok((await readCommunityPhotoForReview({}, "tok", post.id, admin())).image);
+  await assert.rejects(() => decideCommunityPhoto({}, "tok", { post: post.id, decision: "aprobar", reason: "" }, admin()));
+  assert.equal((await decideCommunityPhoto({}, "tok", { post: post.id, decision: "aprobar", reason: "Foto de entreno" }, admin())).status, "aprobada");
+  const seen = (await readCommunityFeed({}, "ok", as("beto"))).posts;
+  assert.equal(seen.length, 1); assert.equal(seen[0].photo, true); assert.equal(seen[0].photoStatus, undefined);
+  assert.ok((await readCommunityPhoto({}, "ok", post.id, as("beto"))).image);
+  const audits = [...db.docs.entries()].filter(([k]) => k.startsWith("adminAudit/")).map(([, d]) => d.fields.action.stringValue);
+  assert.deepEqual(audits, ["community.photo.aprobar"]);
+  // Rechazo: la foto se borra y quien publicó ve el motivo.
+  const second = (await createCommunityPost({}, "ok", { kind: "mensaje", text: "Otra", photo: encodeBase64(JPEG) }, as("ana"))).post;
+  await decideCommunityPhoto({}, "tok", { post: second.id, decision: "rechazar", reason: "Se ve un documento" }, admin());
+  assert.equal(db.docs.has(`editions/ELESFIT_90/communityGroups/comunidad/photos/${second.id}`), false);
+  const mine = (await readCommunityFeed({}, "ok", as("ana"))).posts.find((p) => p.id === second.id);
+  assert.equal(mine.photoStatus, "rechazada"); assert.equal(mine.photoNote, "Se ve un documento");
+  assert.equal((await readCommunityFeed({}, "ok", as("beto"))).posts.length, 1);
+});
+
+test("comentarios: se editan, reciben fuerza y el más fuerte queda destacado", async () => {
+  const { as } = world();
+  await join(as, "ana", "Ana"); await join(as, "beto", "Beto"); await join(as, "caro", "Caro"); await join(as, "dani", "Dani");
+  const { post } = await createCommunityPost({}, "ok", { kind: "semana", week: 3 }, as("ana"));
+  const b = (await addCommunityComment({}, "ok", post.id, { text: "¡Vamos!" }, as("beto"))).comment;
+  const c = (await addCommunityComment({}, "ok", post.id, { text: "Qué semana" }, as("caro"))).comment;
+  assert.equal((await editCommunityComment({}, "ok", post.id, b.id, { text: "¡Vamos Ana!" }, as("caro"))).status, 404, "solo quien lo escribió");
+  assert.deepEqual(await editCommunityComment({}, "ok", post.id, b.id, { text: "¡Vamos Ana!" }, as("beto")), { ok: true, comment: { id: b.id, text: "¡Vamos Ana!", edited: true } });
+  await assert.rejects(() => editCommunityComment({}, "ok", post.id, b.id, { text: "www.spam.com" }, as("beto")));
+  assert.equal((await setCommunityFuerza({}, "ok", post.id, { on: true, comment: b.id }, as("beto"))).status, 400, "no a uno mismo");
+  for (const u of ["ana", "beto"]) assert.equal((await setCommunityFuerza({}, "ok", post.id, { on: true, comment: c.id }, as(u))).ok, true);
+  let list = (await readCommunityComments({}, "ok", post.id, as("dani"))).comments;
+  assert.deepEqual(list.map((k) => [k.text, k.fuerza, Boolean(k.featured), k.edited]), [["Qué semana", 2, true, false], ["¡Vamos Ana!", 0, false, true]]);
+  let feed = await readCommunityFeed({}, "ok", as("dani"));
+  assert.deepEqual(feed.posts[0].top, { id: c.id, who: feed.posts[0].top.who, name: "Caro", text: "Qué semana", fuerza: 2 });
+  // Con 3 de fuerza Caro gana la insignia de comentario destacado (una sola vez).
+  await setCommunityFuerza({}, "ok", post.id, { on: true, comment: c.id }, as("dani"));
+  await setCommunityFuerza({}, "ok", post.id, { on: false, comment: c.id }, as("dani"));
+  await setCommunityFuerza({}, "ok", post.id, { on: true, comment: c.id }, as("dani"));
+  const caro = (await getCommunityProfile({}, "ok", as("caro"))).badges;
+  assert.deepEqual(caro.find((x) => x.id === "comentario"), { id: "comentario", name: "Comentario destacado", detail: caro[3].detail, goal: 1, progress: 1, earned: true });
+  // Borrarlo saca el destacado de la publicación.
+  assert.deepEqual(await deleteCommunityComment({}, "ok", post.id, c.id, as("caro")), { ok: true });
+  feed = await readCommunityFeed({}, "ok", as("dani"));
+  assert.equal(feed.posts[0].top, null); assert.equal(feed.posts[0].comments, 1);
+});
+
+test("publicación destacada de la semana e insignias de participación (sin puntos EPS)", async () => {
+  const { db, as, advance } = world();
+  for (const [u, n] of [["ana", "Ana"], ["beto", "Beto"], ["caro", "Caro"], ["dani", "Dani"]]) await join(as, u, n);
+  const a = (await createCommunityPost({}, "ok", { kind: "racha", days: 7 }, as("ana"))).post;
+  await createCommunityPost({}, "ok", { kind: "semana", week: 1 }, as("beto"));
+  for (const u of ["beto", "caro", "dani"]) await setCommunityFuerza({}, "ok", a.id, { on: true }, as(u));
+  let feed = await readCommunityFeed({}, "ok", as("caro"));
+  assert.equal(feed.featured, a.id);
+  let ana = (await getCommunityProfile({}, "ok", as("ana"))).badges;
+  assert.deepEqual(ana.map((x) => [x.id, x.earned]), [["primera", true], ["voz", false], ["alentador", false], ["comentario", false], ["semana", false]]);
+  // Pasa la semana: el primer muro que se abre cierra la anterior y da la insignia una sola vez.
+  advance(7 * 86_400_000);
+  feed = await readCommunityFeed({}, "ok", as("beto"));
+  assert.equal(feed.featured, null, "la nueva semana arranca sin destacada");
+  await readCommunityFeed({}, "ok", as("caro"));
+  ana = (await getCommunityProfile({}, "ok", as("ana"))).badges;
+  assert.deepEqual(ana.find((x) => x.id === "semana").earned, true);
+  const week = db.docs.get("editions/ELESFIT_90/communityGroups/comunidad/weeks/2027-02-01");
+  assert.equal(week.fields.post.stringValue, a.id);
+  assert.equal(db.docs.get(`editions/ELESFIT_90/communityMembers/ana`).fields.weeklyWins.integerValue, "1");
+  // Nada de esto toca participantes ni puntos.
+  assert.ok(![...db.docs.keys()].some((k) => /eps|ranking|score/i.test(k)));
+  // Voz del grupo: 10 comentarios en publicaciones ajenas.
+  for (let i = 0; i < 10; i++) await addCommunityComment({}, "ok", a.id, { text: `Bien ${i}` }, as("caro"));
+  assert.equal((await getCommunityProfile({}, "ok", as("caro"))).badges.find((x) => x.id === "voz").earned, true);
 });

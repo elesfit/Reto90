@@ -34,6 +34,7 @@ test("las reglas de Firestore niegan el acceso directo a la comunidad", () => {
   assert.match(rules, /match \/communityGroups\/\{document=\*\*\} \{\s*allow read, write: if false;/);
   assert.match(rules, /match \/communityMembers\/\{uid\} \{\s*allow read, write: if false;/);
   assert.match(rules, /match \/communityReview\/\{key\} \{\s*allow read, write: if false;/);
+  assert.match(rules, /match \/communityPhotoReview\/\{post\} \{\s*allow read, write: if false;/);
   // El perfil de comunidad no va en participants: su lectura propia tiene una lista cerrada de campos.
   assert.doesNotMatch(rules, /'community[A-Za-z]*'/);
 });
@@ -45,4 +46,25 @@ test("revisión de reportes: solo staging, con sesión, limitador de admin y sin
   assert.equal((await handleApiRequest(req("/admin/community/reports"), { ELESFIT_ENVIRONMENT: "staging" })).status, 503);
   assert.equal((await handleApiRequest(req("/admin/community/reports?x=1"), admin)).status, 400);
   assert.equal((await handleApiRequest(req("/admin/community/resolve", { method: "POST", body: { key: "ene27.abcdefgh", decision: "volar", reason: "x" } }), admin)).status, 400);
+});
+
+test("fotos y edición: tamaños y parámetros acotados", async () => {
+  assert.equal((await handleApiRequest(req("/v1/reto90/community/photo"), staging)).status, 400, "falta post");
+  assert.equal((await handleApiRequest(req("/v1/reto90/community/photo", { host: "api.elesfit.com.ar" }), staging)).status, 404);
+  assert.equal((await handleApiRequest(req("/v1/reto90/community/comments/edit?post=abcdefgh", { method: "POST", body: { text: "hola" } }), staging)).status, 400, "falta comment");
+  const huge = await handleApiRequest(req("/v1/reto90/community/post", { method: "POST", body: { kind: "mensaje", photo: "A".repeat(500 * 1024) } }), staging);
+  assert.equal(huge.status, 400, "más de 480 KB se corta antes de procesar");
+  const bad = await handleApiRequest(req("/v1/reto90/community/post", { method: "POST", body: { kind: "mensaje", photo: "AAAA" } }), staging);
+  assert.equal(bad.status, 400, "una foto que no es JPEG se rechaza antes de autorizar");
+});
+
+test("aprobación de fotos: solo staging, con sesión, limitador de admin y parámetros fijos", async () => {
+  const admin = { ELESFIT_ENVIRONMENT: "staging", ADMIN_LIMITER: { limit: async () => ({ success: true }) } };
+  assert.equal((await handleApiRequest(req("/admin/community/photos", { host: "api.elesfit.com.ar" }), admin)).status, 404);
+  assert.equal((await handleApiRequest(req("/admin/community/photos", { headers: {} }), admin)).status, 401);
+  assert.equal((await handleApiRequest(req("/admin/community/photos"), { ELESFIT_ENVIRONMENT: "staging" })).status, 503);
+  assert.equal((await handleApiRequest(req("/admin/community/photos?x=1"), admin)).status, 400);
+  assert.equal((await handleApiRequest(req("/admin/community/photo"), admin)).status, 400);
+  assert.equal((await handleApiRequest(req("/admin/community/photo?post=../x"), admin)).status, 400);
+  assert.equal((await handleApiRequest(req("/admin/community/photo-decision", { method: "POST", body: { post: "abcdefgh", decision: "volar", reason: "xx" } }), admin)).status, 400);
 });

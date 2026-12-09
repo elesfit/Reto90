@@ -12,15 +12,17 @@ import { createSandboxRetoOrder,getSandboxRetoOrder,refreshSandboxRetoOrder,hand
 import { getAdminSandboxPaymentReadiness } from "./lib/admin-service.js";
 import { readPrivateEps } from "./lib/eps-private-service.js";
 import {readAdminEpsQueue} from "./lib/eps-admin-queue-service.js";
-import { listCommunityReports, resolveCommunityReport } from "./lib/community-admin-service.js";
-import { getCommunityProfile, setCommunityProfile, readCommunityFeed, createCommunityPost, deleteCommunityPost, readCommunityComments, addCommunityComment, deleteCommunityComment, setCommunityFuerza, reportCommunityContent, readCommunityFriends, changeCommunityRelation } from "./lib/community-service.js";
+import { listCommunityReports, resolveCommunityReport, listCommunityPhotos, readCommunityPhotoForReview, decideCommunityPhoto } from "./lib/community-admin-service.js";
+import { getCommunityProfile, setCommunityProfile, readCommunityFeed, createCommunityPost, deleteCommunityPost, readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, readCommunityPhoto, reportCommunityContent, readCommunityFriends, changeCommunityRelation } from "./lib/community-service.js";
 
 // Comunidad: ruta → [método, parámetros de la URL permitidos, tamaño máximo del cuerpo].
 const COMMUNITY_ROUTES = {
   "profile:GET": [[], 0], "profile:POST": [[], 1024], "feed:GET": [[], 0],
-  "post:POST": [[], 2048], "post/delete:POST": [["post"], 64],
+  // Una publicación puede traer una foto JPEG en base64 (máximo 350 KB de imagen).
+  "post:POST": [[], 480 * 1024], "post/delete:POST": [["post"], 64], "photo:GET": [["post"], 0],
   "comments:GET": [["post"], 0], "comments:POST": [["post"], 2048], "comments/delete:POST": [["post", "comment"], 64],
-  "fuerza:POST": [["post"], 64], "report:POST": [[], 256], "friends:GET": [[], 0], "relation:POST": [[], 256],
+  "comments/edit:POST": [["post", "comment"], 2048],
+  "fuerza:POST": [["post"], 128], "report:POST": [[], 256], "friends:GET": [[], 0], "relation:POST": [[], 256],
 };
 async function communityAction(env, token, action, q, body) {
   switch (action) {
@@ -29,8 +31,10 @@ async function communityAction(env, token, action, q, body) {
     case "feed:GET": return readCommunityFeed(env, token);
     case "post:POST": return createCommunityPost(env, token, body);
     case "post/delete:POST": return deleteCommunityPost(env, token, q.post);
+    case "photo:GET": return readCommunityPhoto(env, token, q.post);
     case "comments:GET": return readCommunityComments(env, token, q.post);
     case "comments:POST": return addCommunityComment(env, token, q.post, body);
+    case "comments/edit:POST": return editCommunityComment(env, token, q.post, q.comment, body);
     case "comments/delete:POST": return deleteCommunityComment(env, token, q.post, q.comment);
     case "fuerza:POST": return setCommunityFuerza(env, token, q.post, body);
     case "report:POST": return reportCommunityContent(env, token, body);
@@ -93,6 +97,17 @@ export async function handleApiRequest(request, env) {
     let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","eps-source-queue",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     const params=[...requestUrl.searchParams.entries()];if(params.length!==1||params[0][0]!=="username"||!USERNAME_RE.test(params[0][1].toLowerCase()))return genericFailure(origin,400);
     const result=await readAdminEpsQueue(env,token,params[0][1]);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);
+  }
+
+  if((path==="/admin/community/photos"&&request.method==="GET")||(path==="/admin/community/photo"&&request.method==="GET")||(path==="/admin/community/photo-decision"&&request.method==="POST")){
+    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging")return response({ok:false},404,origin);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","admin-community",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    const params=[...requestUrl.searchParams.entries()];
+    if(path==="/admin/community/photo"?(params.length!==1||params[0][0]!=="post"||!/^[A-Za-z0-9_-]{8,40}$/.test(params[0][1])):requestUrl.search)return genericFailure(origin,400);
+    let body;if(request.method==="POST"){try{body=await readJsonBody(request,512);}catch{return genericFailure(origin,400);}}
+    try{const result=path==="/admin/community/photos"?await listCommunityPhotos(env,token):path==="/admin/community/photo"?await readCommunityPhotoForReview(env,token,params[0][1]):await decideCommunityPhoto(env,token,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}
+    catch(error){return genericFailure(origin,/inválid/i.test(String(error?.message))?400:503);}
   }
 
   if((path==="/admin/community/reports"&&request.method==="GET")||(path==="/admin/community/resolve"&&request.method==="POST")){

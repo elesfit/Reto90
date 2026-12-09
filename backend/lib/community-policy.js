@@ -4,7 +4,26 @@
  */
 export const COMMUNITY_TEXT_MAX = 280;
 export const COMMUNITY_REPORTS_TO_HIDE = 3;
-export const COMMUNITY_AUDIENCES = Object.freeze(["edicion", "amigos"]);
+// «comunidad»: la ve toda la comunidad ELESFIT, también las ediciones siguientes.
+export const COMMUNITY_AUDIENCES = Object.freeze(["comunidad", "amigos"]);
+/** Fotos: JPEG ya achicado en el teléfono; se guarda sin metadatos y se publica con aprobación. */
+export const COMMUNITY_PHOTO_MAX = 350 * 1024;
+/** Likes mínimos para que un comentario quede destacado y para la insignia de comentario destacado. */
+export const FEATURED_COMMENT_MIN = 2;
+export const FEATURED_COMMENT_BADGE = 3;
+/** Fuerza + comentarios mínimos para la publicación destacada de la semana. */
+export const FEATURED_WEEK_MIN = 3;
+/**
+ * Insignias de comunidad. No suman puntos EPS ni tocan el ranking.
+ * `counter` es el campo del perfil que las mueve; al llegar a `goal` quedan ganadas para siempre.
+ */
+export const COMMUNITY_BADGES = Object.freeze([
+  { id: "primera", name: "Primer paso", detail: "Tu primera publicación en la comunidad", counter: "postsCount", goal: 1 },
+  { id: "voz", name: "Voz del grupo", detail: "10 comentarios en publicaciones de otras personas", counter: "commentsCount", goal: 10 },
+  { id: "alentador", name: "Alentador", detail: "25 «fuerza» dados a otras personas", counter: "fuerzaGiven", goal: 25 },
+  { id: "comentario", name: "Comentario destacado", detail: `Un comentario tuyo llegó a ${FEATURED_COMMENT_BADGE} «fuerza»`, counter: "featuredComments", goal: 1 },
+  { id: "semana", name: "Publicación de la semana", detail: "La publicación con más fuerza y comentarios de la semana", counter: "weeklyWins", goal: 1 },
+].map(Object.freeze));
 export const COMMUNITY_KINDS = Object.freeze(["entreno", "racha", "insignia", "semana", "mensaje"]);
 
 const CONTROL = /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/;
@@ -42,7 +61,7 @@ export function cleanAudience(value) {
 /** Valida lo que se comparte. `ref` es un dato chico y acotado, nunca texto libre. */
 export function cleanPost(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Publicación inválida");
-  const allowed = new Set(["kind", "week", "session", "days", "badge", "text"]);
+  const allowed = new Set(["kind", "week", "session", "days", "badge", "text", "audience", "photo"]);
   if (Object.keys(input).some((key) => !allowed.has(key))) throw new Error("Campo no permitido");
   const kind = input.kind;
   if (!COMMUNITY_KINDS.includes(kind)) throw new Error("Tipo inválido");
@@ -61,8 +80,10 @@ export function cleanPost(input) {
     if (typeof input.badge !== "string" || !/^[a-z0-9][a-z0-9-]{1,39}$/.test(input.badge)) throw new Error("Insignia inválida");
     ref = input.badge;
   }
-  const text = cleanText(input.text, { required: kind === "mensaje" });
-  return { kind, ref, text };
+  if (input.photo !== undefined && (typeof input.photo !== "string" || !input.photo)) throw new Error("Foto inválida");
+  const text = cleanText(input.text, { required: kind === "mensaje" && input.photo === undefined });
+  const audience = input.audience === undefined ? undefined : cleanAudience(input.audience);
+  return { kind, ref, text, ...(audience ? { audience } : {}), ...(input.photo !== undefined ? { photo: input.photo } : {}) };
 }
 
 /** Identificador público opaco: no deriva del uid y no permite reconstruirlo. */
@@ -92,7 +113,39 @@ export const LINK_STATES = Object.freeze(["amigo", "enviada", "recibida", "bloqu
 export function canSee({ post, viewerUid, link, authorActive }) {
   if (post.uid === viewerUid) return true;
   if (!authorActive || post.hidden === true) return false;
+  // Una publicación con foto no se ve hasta que ELESFIT aprueba la foto.
+  if (post.photo === true && post.photoStatus !== "aprobada") return false;
   if (link === "bloqueaste" || link === "te-bloqueo") return false;
   if (post.audience === "amigos") return link === "amigo";
-  return post.audience === "edicion";
+  return post.audience === "comunidad";
 }
+
+/** Base64 estricto a bytes, con tope de tamaño antes de decodificar. */
+export function decodePhoto(base64) {
+  if (typeof base64 !== "string" || base64.length > Math.ceil(COMMUNITY_PHOTO_MAX / 3) * 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64) || base64.length % 4) {
+    throw new Error("Foto inválida");
+  }
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  if (bytes.length > COMMUNITY_PHOTO_MAX) throw new Error("Foto inválida");
+  return bytes;
+}
+export function encodeBase64(bytes) {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+/** Semana de la comunidad: de lunes 00:00 a domingo 23:59, hora de Argentina (UTC-3). */
+const AR_OFFSET = 3 * 3600_000, WEEK = 7 * 86_400_000;
+export function weekStart(ms) {
+  const local = ms - AR_OFFSET;
+  const day = new Date(local).getUTCDay();
+  const midnight = local - (local % 86_400_000);
+  return midnight - ((day + 6) % 7) * 86_400_000 + AR_OFFSET;
+}
+export function weekKey(startMs) {
+  return new Date(startMs - AR_OFFSET).toISOString().slice(0, 10);
+}
+export { WEEK as WEEK_MS };

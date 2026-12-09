@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { kindLine, ago } from "../ui/comunidad.js";
+import { kindLine, ago, editionLabel } from "../ui/comunidad.js";
 
 test("comunidad: textos de lo compartido", () => {
   assert.equal(kindLine("entreno", "S3-E2"), "Completó el entreno 2 de la semana 3");
@@ -28,4 +28,25 @@ test("comunidad: conectada en la app, escapa todo y no guarda nada local", () =>
   // El ejemplo está marcado y no se envía.
   assert.match(ui, /EJEMPLO · Así se va a ver/);
   assert.match(ui, /if \(st\.example\) \{ toast\("Es un ejemplo/);
+});
+
+test("comunidad v2: toda la comunidad, fotos privadas, destacados, edición e insignias", () => {
+  const ui = readFileSync(new URL("../ui/comunidad.js", import.meta.url), "utf8");
+  assert.equal(editionLabel("ene27"), "Edición febrero 2027");
+  assert.equal(editionLabel("otra"), "");
+  // La audiencia ya no es «Mi edición»: lo publicado lo ven también las ediciones siguientes.
+  assert.doesNotMatch(ui, /data-aud="edicion"|Mi edición/);
+  assert.match(ui, /también quienes se sumen en próximas ediciones/);
+  // Las fotos se piden con la sesión y se muestran como blob local: nunca una URL pública.
+  assert.match(ui, /api\("photo", \{ query: \{ post: id \} \}\)/);
+  assert.match(ui, /URL\.createObjectURL\(new Blob/);
+  assert.match(ui, /se ven recién cuando ELESFIT las aprueba/);
+  // Se achica y se vuelve a codificar en el teléfono (sin datos de ubicación).
+  assert.match(ui, /canvas\.toBlob\(r, "image\/jpeg"/);
+  // Comentarios: editar, fuerza, destacado; insignias sin puntos.
+  assert.match(ui, /api\("comments\/edit"/);
+  assert.match(ui, /comment: k\.id/);
+  assert.match(ui, /Comentario destacado/);
+  assert.match(ui, /Destacada de la semana/);
+  assert.match(ui, /no suman puntos al ranking/);
 });
