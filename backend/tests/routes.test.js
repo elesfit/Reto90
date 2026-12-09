@@ -254,10 +254,11 @@ test("admin ranking review rejects out-of-range values at the HTTP boundary", as
 const ADMIN_ROUTE_CASES = [
   ["GET", "/admin/enrollments", null],
   ["GET", "/admin/audit", null],
+  ["GET", "/admin/capacity", null],
   ["GET", "/admin/initial-control?username=test.user", null],
   ["GET", "/admin/initial-photo?username=test.user&pose=fr", null],
   ["GET", "/admin/ranking/review?username=test.user", null],
-  ["POST", "/admin/enrollments/approve", { enrollmentId: "ELESFIT_90_uid-1", groupId: "ene27" }],
+  ["POST", "/admin/enrollments/approve", { enrollmentId: "ELESFIT_90_uid-1", groupId: "ene27", tier: "founder" }],
   ["POST", "/admin/enrollments/reject", { enrollmentId: "ELESFIT_90_uid-1", reason: "Solicitud incompleta" }],
   ["POST", "/admin/accounts/suspend", { username: "athlete", reason: "Solicitud de revisión" }],
   ["POST", "/admin/accounts/activate", { username: "athlete", reason: "Solicitud de revisión" }],
@@ -290,4 +291,19 @@ test("every administrative route is blocked by a rejecting shared ADMIN_LIMITER"
     assert.deepEqual(await result.json(), { ok: false, error: "Too many requests" }, method + " " + path);
   }
   assert.equal(calls, ADMIN_ROUTE_CASES.length);
+});
+
+test("manual approval without a valid price tier is refused before identity or Firestore calls", async () => {
+  const env = { ADMIN_LIMITER: { limit: async () => ({ success: true }) } };
+  const realFetch = globalThis.fetch; let outbound = 0;
+  globalThis.fetch = async () => { outbound++; throw new Error("no network in this test"); };
+  try {
+    for (const tier of [undefined, "", "vip", null]) {
+      const response = await handleApiRequest(post("/admin/enrollments/approve", {
+        enrollmentId: "ELESFIT_90_uid-1", groupId: "ene27", ...(tier === undefined ? {} : { tier }),
+      }, { Authorization: "Bearer " + "a".repeat(120) }), env);
+      assert.equal(response.status, 400, String(tier));
+    }
+  } finally { globalThis.fetch = realFetch; }
+  assert.equal(outbound, 0);
 });

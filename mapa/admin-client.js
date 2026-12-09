@@ -4,7 +4,12 @@ async function parse(response) {
   if (!response.ok || !data || data.ok !== true) {
     const error = new Error(response.status === 403
       ? "Esta cuenta no tiene permisos administrativos."
-      : "No se pudo completar la operación. Intentá nuevamente.");
+      : data?.reason === "capacity-full"
+        ? "No quedan cupos en ese precio. No se aprobó la inscripción."
+        : data?.reason === "payment-order-exists"
+        ? "Esta persona tiene una orden de pago de prueba con cupo reservado. Resolvela por ese camino; no se aprobó."
+        : "No se pudo completar la operación. Intentá nuevamente.");
+    if (["capacity-full", "payment-order-exists"].includes(data?.reason)) error.reason = data.reason;
     error.status = response.status;
     throw error;
   }
@@ -41,13 +46,17 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, 
       if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
       return request("/admin/payments/sandbox/readiness");
     },
+    getCapacity() {
+      return request("/admin/capacity");
+    },
     listPending({ pageToken = "" } = {}) {
       const query = new URLSearchParams({ pageSize: "50" });
       if (pageToken) query.set("pageToken", pageToken);
       return request(`/admin/enrollments?${query}`);
     },
-    approve(enrollmentId, groupId) {
-      return request("/admin/enrollments/approve", "POST", { enrollmentId, groupId });
+    approve(enrollmentId, groupId, tier) {
+      if (!["founder", "normal"].includes(tier)) return Promise.reject(new Error("Elegí el precio pagado antes de aprobar."));
+      return request("/admin/enrollments/approve", "POST", { enrollmentId, groupId, tier });
     },
     reject(enrollmentId, reason) {
       return request("/admin/enrollments/reject", "POST", { enrollmentId, reason });
