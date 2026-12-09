@@ -49,4 +49,7 @@ test("detalles de referencia: anillo, series kg × reps, miniaturas y descanso",
   assert.doesNotMatch(rest, /elesfit-reto|S\.w|S\.sets|save\(/);
   assert.match(rest, /navigator\.vibrate/);
   assert.match(css, /prefers-reduced-motion:reduce\)\{\.rest-bar>i/);
+  // «.rest» es el día de descanso del calendario de racha: el temporizador usa su propia clase.
+  assert.match(rest, /el\.className = "rest-timer"/);
+  assert.doesNotMatch(css, /(^|[}\s,])\.rest[{\[,:\s]/m);
 });
