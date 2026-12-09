@@ -670,7 +670,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     load.onclick=()=>void run("load");persist.onclick=()=>void run("save");
   }
   function updSheet(){ const v = weekPct(openW), e = $("#s-pct"); e.textContent = v + "%"; e.style.setProperty("--p", v); }
-  function closeSheet(fromPop){ if (!$("#sheet").classList.contains("on")) return; stopPedometer(false); $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); renderHome(); if (!fromPop && history.state && history.state.sheet) history.back(); }
+  function closeSheet(fromPop){ if (!$("#sheet").classList.contains("on")) return; stopPedometer(false); $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); renderHome(); refreshHeroMap(); if (!fromPop && history.state && history.state.sheet) history.back(); }
   $("#s-body").addEventListener("click", e => {
     const b = e.target.closest("[data-act]"); if (!b) return;
     const w = W(openW), a = b.dataset.act, before = medals().filter(m=>m.on).length, wpBefore = weekPct(openW);
@@ -1303,7 +1303,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
    closeSheet();
    $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
    $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
-   if(v==="inicio"||v==="mapa")renderHome();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();if(v==="ranking")renderRanking();if(v==="anatomia")openAnatomy();if(v==="insignias")renderBadges();if(v==="racha")renderStreak();if(v==="insignias"||v==="racha")$$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==="perfil"));scrollTo(0,0);
+   if(v==="inicio"||v==="mapa")renderHome();if(v==="mapa")refreshHeroMap();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();if(v==="ranking")renderRanking();if(v==="anatomia")openAnatomy();if(v==="insignias")renderBadges();if(v==="racha")renderStreak();if(v==="insignias"||v==="racha")$$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==="perfil"));scrollTo(0,0);
   }
   // Atlas muscular 3D: se importa solo al abrir Anatomía. Si falla, queda el WebP.
   let atlasModule=null,atlasFrom=null;
@@ -1340,6 +1340,31 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   addEventListener("resize", () => { if ($("#v-mapa").classList.contains("on")) drawLine($("#path")); });
   if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
   
+  /* ---------- Mapa con personajes en «Reto 90» ----------
+     El recorrido con personaje, portales y jefes va arriba; el camino de las 13 semanas queda
+     debajo como resumen. Solo lee el progreso: no guarda ni modifica nada del reto. */
+  function mountHeroMap(){
+    const vm = $("#v-mapa"); if (!vm || $("#prueba-mapa") || $("#mapa-personajes")) return null; // la app de prueba monta el suyo
+    const f = document.createElement("iframe");
+    f.id = "mapa-personajes"; f.title = "Mapa del recorrido con tu personaje"; f.setAttribute("scrolling", "no");
+    globalThis.E90_APP = {
+      load(){ return JSON.parse(JSON.stringify({w: S.w || {}})); },
+      // Misma regla que la app: sesiones obligatorias de la semana y semana completa al 100 %.
+      need(n){ return routineSlots(+n).filter(x => !x.opt).length; },
+      sessions(n){ const w = S.w[+n] || {}; return routineSlots(+n).filter(x => !x.opt && w.s && w.s[x.i]).length; },
+      weekDone(n){ return weekPct(+n) === 100; },
+      today(){ const c = currentWeek(); return c.before ? 0 : Math.max(0, Math.min(90, c.day - 1)); },
+      openWeek(n){ const b = $(`#path [data-w="${+n}"]`); if (b) b.click(); },
+      resize(h){ if (h > 0) f.style.height = Math.ceil(h) + "px"; }
+    };
+    f.src = "prototipos/recorrido-sprites.html?modo=app";
+    const intro = vm.querySelector(".map-intro"); if (intro) intro.after(f); else vm.prepend(f);
+    return f;
+  }
+  function refreshHeroMap(){ try { const w = heroMap && heroMap.contentWindow; if (w && w.E90_REFRESH) w.E90_REFRESH(); } catch (e) {} }
+  var heroMap = mountHeroMap();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && $("#v-mapa").classList.contains("on")) refreshHeroMap(); });
+
   /* ---------- inicio ---------- */
   (async () => {
     await checkRestore();

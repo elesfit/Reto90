@@ -200,3 +200,6 @@ html[data-theme="light"] .rest{background:#121212;color:#fff}
 @media (prefers-reduced-motion:reduce){.rest-bar>i,.set-row{transition:none}}
 @media (max-width:370px){.exr-fold>summary:has(.exf-n.has-th){grid-template-columns:44px minmax(0,1fr) 44px 44px 12px}.exf-n.has-th{width:44px;height:44px}.rest{grid-template-columns:auto 40px 1fr 40px 40px;padding-left:10px}.rest-b,.rest-x{height:42px}}
 .set-head span{text-align:center}
+
+/* ===== Mapa con personajes arriba en «Reto 90»; el camino de 13 semanas queda como resumen ===== */
+#mapa-personajes{display:block;width:100%;min-height:560px;margin:10px 0 14px;border:0;background:transparent;color-scheme:dark}
