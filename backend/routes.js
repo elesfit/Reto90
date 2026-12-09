@@ -12,6 +12,7 @@ import { createSandboxRetoOrder,getSandboxRetoOrder,refreshSandboxRetoOrder,hand
 import { getAdminSandboxPaymentReadiness } from "./lib/admin-service.js";
 import { readPrivateEps } from "./lib/eps-private-service.js";
 import {readAdminEpsQueue} from "./lib/eps-admin-queue-service.js";
+import { listCommunityReports, resolveCommunityReport } from "./lib/community-admin-service.js";
 import { getCommunityProfile, setCommunityProfile, readCommunityFeed, createCommunityPost, deleteCommunityPost, readCommunityComments, addCommunityComment, deleteCommunityComment, setCommunityFuerza, reportCommunityContent, readCommunityFriends, changeCommunityRelation } from "./lib/community-service.js";
 
 // Comunidad: ruta → [método, parámetros de la URL permitidos, tamaño máximo del cuerpo].
@@ -92,6 +93,16 @@ export async function handleApiRequest(request, env) {
     let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","eps-source-queue",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     const params=[...requestUrl.searchParams.entries()];if(params.length!==1||params[0][0]!=="username"||!USERNAME_RE.test(params[0][1].toLowerCase()))return genericFailure(origin,400);
     const result=await readAdminEpsQueue(env,token,params[0][1]);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);
+  }
+
+  if((path==="/admin/community/reports"&&request.method==="GET")||(path==="/admin/community/resolve"&&request.method==="POST")){
+    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging")return response({ok:false},404,origin);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","admin-community",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    if(requestUrl.search)return genericFailure(origin,400);
+    let body;if(request.method==="POST"){try{body=await readJsonBody(request,512);}catch{return genericFailure(origin,400);}}
+    try{const result=request.method==="GET"?await listCommunityReports(env,token):await resolveCommunityReport(env,token,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}
+    catch(error){return genericFailure(origin,/inválid/i.test(String(error?.message))?400:503);}
   }
 
   if(path.startsWith("/v1/reto90/community/")){

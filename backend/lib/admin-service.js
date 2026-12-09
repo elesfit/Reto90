@@ -47,6 +47,10 @@ async function requireAdmin(env, idToken, deps) {
   if (adminAccess.enabled !== true) return null;
   return identity.uid;
 }
+/** Para servicios que reutilizan la misma verificación de administrador (comunidad). */
+export async function authorizeAdministrator(env, idToken, { dependencies = defaults } = {}) {
+  return requireAdmin(env, idToken, dependencies);
+}
 // Internal scoped authorization for EPS review. The public endpoint must
 // never return this context or accept its fields from the requesting client.
 export async function authorizeEpsAdminTarget(env,idToken,usernameInput,{dependencies=defaults}={}){

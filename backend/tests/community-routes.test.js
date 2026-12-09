@@ -33,6 +33,16 @@ test("las reglas de Firestore niegan el acceso directo a la comunidad", () => {
   const rules = readFileSync(new URL("../../firestore.rules", import.meta.url), "utf8");
   assert.match(rules, /match \/communityGroups\/\{document=\*\*\} \{\s*allow read, write: if false;/);
   assert.match(rules, /match \/communityMembers\/\{uid\} \{\s*allow read, write: if false;/);
+  assert.match(rules, /match \/communityReview\/\{key\} \{\s*allow read, write: if false;/);
   // El perfil de comunidad no va en participants: su lectura propia tiene una lista cerrada de campos.
   assert.doesNotMatch(rules, /'community[A-Za-z]*'/);
+});
+
+test("revisión de reportes: solo staging, con sesión, limitador de admin y sin parámetros", async () => {
+  const admin = { ELESFIT_ENVIRONMENT: "staging", ADMIN_LIMITER: { limit: async () => ({ success: true }) } };
+  assert.equal((await handleApiRequest(req("/admin/community/reports", { host: "api.elesfit.com.ar" }), admin)).status, 404);
+  assert.equal((await handleApiRequest(req("/admin/community/reports", { headers: {} }), admin)).status, 401);
+  assert.equal((await handleApiRequest(req("/admin/community/reports"), { ELESFIT_ENVIRONMENT: "staging" })).status, 503);
+  assert.equal((await handleApiRequest(req("/admin/community/reports?x=1"), admin)).status, 400);
+  assert.equal((await handleApiRequest(req("/admin/community/resolve", { method: "POST", body: { key: "ene27.abcdefgh", decision: "volar", reason: "x" } }), admin)).status, 400);
 });

@@ -15,6 +15,11 @@ import {
 } from "./community-policy.js";
 
 const EDITION_ID = "ELESFIT_90";
+export const REVIEW_PATH = `editions/${EDITION_ID}/communityReview`;
+/** Clave de la cola: grupo.publicación[.comentario]; los ids ya están validados. */
+export function reviewKey(groupId, post, comment) {
+  return comment ? `${groupId}.${post}.${comment}` : `${groupId}.${post}`;
+}
 const FEED_SIZE = 40, COMMENTS_SIZE = 100, LINKS_SIZE = 100;
 
 function randomId(length) {
@@ -312,13 +317,24 @@ export async function reportCommunityContent(env, idToken, input, { dependencies
     target = fieldsOf(targetDocument);
   }
   if (target.uid === c.uid) return fail(400);
+  // Ya revisado y ocultado por el admin: no vuelve a la cola.
+  if (target.moderation === "oculta") return { ok: true, hidden: true };
   const reports = Math.max(0, target.reports || 0) + 1;
   const hide = reports >= COMMUNITY_REPORTS_TO_HIDE;
   const now = new Date(deps.now());
+  // Cola de revisión del panel: un documento por contenido reportado.
+  const key = reviewKey(c.groupId, seen.path.split("/").pop(), input.comment);
+  const queuePath = `${REVIEW_PATH}/${key}`;
+  const queueDocument = await deps.getPrivateDocument(env, queuePath);
+  const queueFields = deps.firestoreFields({ groupId: c.groupId, post: seen.path.split("/").pop(),
+    comment: input.comment || "", type: input.comment ? "comentario" : "publicacion",
+    reports, hidden: hide || target.hidden === true, lastReason: reason, updatedAt: now });
   const committed = await deps.commitPrivateWrites(env, [
     { mode: "create", path: `${targetPath}/reports/${c.uid}`, fields: deps.firestoreFields({ reason, createdAt: now }) },
     { mode: "update", path: targetPath, updateTime: targetDocument.updateTime,
       fields: deps.firestoreFields(hide ? { reports, hidden: true, hiddenAt: now, needsReview: true } : { reports, needsReview: true }) },
+    queueDocument?.updateTime ? { mode: "update", path: queuePath, updateTime: queueDocument.updateTime, fields: queueFields }
+      : { mode: "create", path: queuePath, fields: queueFields },
   ]);
   // Si ya lo había reportado, la creación falla: se responde igual, sin contar dos veces.
   return { ok: true, hidden: committed.committed ? hide : target.hidden === true };

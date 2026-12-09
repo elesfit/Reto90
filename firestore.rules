@@ -88,6 +88,9 @@ service cloud.firestore {
       match /communityMembers/{uid} {
         allow read, write: if false;
       }
+      match /communityReview/{key} {
+        allow read, write: if false;
+      }
 
       match /participants/{uid}/progress/{progressId} {
         // Sensitive control and revisioned weekly backups are Worker-only.
