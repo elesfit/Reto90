@@ -10,9 +10,8 @@ test("Reto 90 monta el mapa con personajes arriba y deja el camino de 13 semanas
   assert.match(app, /f\.src = "prototipos\/recorrido-sprites\.html\?modo=app"/);
   assert.match(app, /intro\.after\(f\)/);
   assert.doesNotMatch(app, /con-mapa-nuevo/, "la app oficial no oculta el camino");
-  // La app de prueba sigue montando su propio mapa y no se duplica.
-  assert.match(app, /\$\("#prueba-mapa"\)/);
-  assert.match(prueba, /frame\.id = "prueba-mapa"/);
+  // La app de prueba muestra lo mismo que la oficial: no monta un mapa propio.
+  assert.doesNotMatch(prueba, /createElement\("iframe"\)|con-mapa-nuevo/);
 });
 
 test("el mapa solo lee el progreso y usa las reglas de la app", () => {
