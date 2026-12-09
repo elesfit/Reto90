@@ -1,7 +1,7 @@
 import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess } from "./lib/account-service.js";
 import { setRankingConsent, getRankingConsent } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
-import { listAdminEnrollments, approveAdminEnrollment, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "./lib/admin-service.js";
+import { listAdminEnrollments, approveAdminEnrollmentWithCapacity, holdAdminEnrollmentLink, releaseAdminEnrollmentLink, getAdminCapacity, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "./lib/admin-service.js";
 import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOrigin } from "./lib/http-boundary.js";
 import { getInitialControl, saveInitialControl } from "./lib/initial-control-service.js";
 import { participantPhoto, initialPhotosEnabled } from "./lib/initial-photo-service.js";
@@ -11,6 +11,8 @@ import { readAssessment,saveAssessment } from "./lib/assessment-service.js";
 import { createSandboxRetoOrder,getSandboxRetoOrder,refreshSandboxRetoOrder,handleSandboxOrderWebhook } from "./lib/mercadopago-orders-service.js";
 import { getAdminSandboxPaymentReadiness } from "./lib/admin-service.js";
 import { readPrivateEps } from "./lib/eps-private-service.js";
+// Capacity outcomes the admin panel can explain; anything else stays generic.
+const PUBLIC_CAPACITY_REASONS = Object.freeze(["capacity-full", "payment-order-exists", "link-hold-exists", "link-hold-tier-mismatch", "no-link-hold", "not-pending", "founder-closed"]);
 import {readAdminEpsQueue} from "./lib/eps-admin-queue-service.js";
 
 const EDITION_ID = "ELESFIT_90";
@@ -185,6 +187,19 @@ export async function handleApiRequest(request, env) {
     } catch { return genericFailure(origin, 503); }
   }
 
+  if (request.method === "GET" && path === "/admin/capacity") {
+    let allowed;
+    try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-read", request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    const token = readBearerToken(request);
+    if (!token) return response({ ok: false }, 401, origin);
+    try {
+      const result = await getAdminCapacity(env, token);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    } catch { return genericFailure(origin, 503); }
+  }
+
   if (request.method === "GET" && path === "/admin/audit") {
     let allowed;
     try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-audit", request); }
@@ -232,6 +247,7 @@ export async function handleApiRequest(request, env) {
     "/auth/register", "/auth/login", "/auth/recovery", "/edition/authorize",
     "/v1/ranking/consent", "/v1/ranking/progress",
     "/admin/enrollments/approve", "/admin/enrollments/reject",
+    "/admin/enrollments/hold-link", "/admin/enrollments/release-link",
     "/admin/accounts/suspend", "/admin/accounts/activate", "/admin/ranking/review", "/admin/edition/status",
   ].includes(path)) return response({ ok: false, error: "Not found" }, 404, origin);
 
@@ -291,10 +307,26 @@ export async function handleApiRequest(request, env) {
       catch { return rateLimitUnavailable(origin); }
       if (!allowed) return rateLimited(origin);
       if (!validString(body.enrollmentId, 1, 180)) return genericFailure(origin, 400);
+      // E01 plan B: every administrator approval must name the verified price
+      // tier and consume one seat; there is no tierless approval route.
+      if (path.endsWith("/approve") && !["founder", "normal"].includes(body.tier)) return genericFailure(origin, 400);
       const result = path.endsWith("/approve")
-        ? await approveAdminEnrollment(env, token, body.enrollmentId, body.groupId)
+        ? await approveAdminEnrollmentWithCapacity(env, token, body.enrollmentId, body.groupId, body.tier)
         : await rejectAdminEnrollment(env, token, body.enrollmentId, body.reason);
-      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+      return result.ok ? response(result, 200, origin) : response({ ok: false, ...(PUBLIC_CAPACITY_REASONS.includes(result.reason) ? { reason: result.reason } : {}) }, result.status, origin);
+    }
+
+    if (path === "/admin/enrollments/hold-link" || path === "/admin/enrollments/release-link") {
+      let allowed;
+      try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-write", request); }
+      catch { return rateLimitUnavailable(origin); }
+      if (!allowed) return rateLimited(origin);
+      if (!validString(body.enrollmentId, 1, 180)) return genericFailure(origin, 400);
+      if (path.endsWith("/hold-link") && !["founder", "normal"].includes(body.tier)) return genericFailure(origin, 400);
+      const result = path.endsWith("/hold-link")
+        ? await holdAdminEnrollmentLink(env, token, body.enrollmentId, body.tier)
+        : await releaseAdminEnrollmentLink(env, token, body.enrollmentId);
+      return result.ok ? response(result, 200, origin) : response({ ok: false, ...(PUBLIC_CAPACITY_REASONS.includes(result.reason) ? { reason: result.reason } : {}) }, result.status, origin);
     }
 
     if (path === "/admin/ranking/review") {
