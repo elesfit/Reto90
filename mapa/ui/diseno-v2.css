@@ -418,3 +418,209 @@ html[data-theme="light"] .ev-dots i.now{background:var(--fg)}
 .rk-hero .ef-flame{width:92px!important;height:116px!important}
 .v2-streak .ef-flame{width:80px!important;height:100px!important}
 .pf-ic .ef-flame{width:24px!important;height:30px!important}
+
+/* Inicio = hoy; lo acumulado vive en Perfil */
+#v-inicio>.score-strip[hidden]{display:none!important}
+#v-inicio>.athlete{min-height:0;padding:16px 20px 18px;align-content:start}
+#v-inicio>.athlete:before{background-position:center 14%}
+#v-inicio>.athlete p{margin-top:4px}
+#v-inicio>.athlete p:after{display:none}
+.h-racha{justify-self:start;display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 12px 5px 8px;border-radius:999px;border:1px solid var(--glass-ln);background:rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff}
+.h-racha .ef-flame{width:16px!important;height:20px!important}
+.h-racha b{font:600 20px/1 Teko}
+.h-racha span{font-size:12px;opacity:.85}
+#v-inicio #ctl-card .ctlc .ctl-ic{display:grid}
+#v-inicio .athlete .h-racha{white-space:nowrap;max-width:max-content}
+#v-inicio .athlete .h-racha svg.ef-flame{width:16px!important;height:20px!important;min-width:0}
+#v-inicio .athlete .h-racha span{display:inline;font-size:12px}
+/* Sin repetir: Evolución y el progreso por fase ya están en la barra y en Reto 90 */
+#v-inicio #go-evolution,#v-inicio>.phase-summary{display:none!important}
+#v-inicio .photo-pair:has(#go-evolution){grid-template-columns:1fr}
+#v-inicio .photo.meals{min-height:118px}
+#v-inicio .photo-pair .shortcut{min-height:0;padding:14px 16px}
+.rk-hero .ef-flame path:nth-of-type(1){fill:#fff;opacity:.95}
+.rk-hero .ef-flame path:nth-of-type(2){fill:var(--ef-red);opacity:1}
+
+/* ===== Compacto: Calendario, Controles y Nutrición en un vistazo ===== */
+/* Calendario: cada semana en una sola fila (S · 7 días · sesiones) */
+#prog .calendar-card{padding:12px 12px 10px}
+#prog .calendar-card .cal-head h3{font-size:16px}
+#prog .calendar-card .cal-weekdays,#prog .calendar-card .cal-grid{grid-template-columns:22px repeat(7,minmax(0,1fr)) 27px;gap:4px;align-items:center}
+#prog .calendar-card .cal-weekdays{margin-top:8px}
+#prog .calendar-card .cal-grid{margin-top:4px}
+#prog .calendar-card .cal-day{aspect-ratio:auto;height:28px;border-radius:6px;font-size:10.5px}
+#prog .calendar-card .cal-day::after{top:2px;right:2px;width:5px;height:5px}
+#prog .calendar-card .cal-day.complete::after{width:3px;height:6px;top:2px;right:4px}
+#prog .calendar-card .cal-wn{padding:0;height:28px;border:0;background:none;font:600 10px Oswald;color:var(--g);letter-spacing:.02em;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:6px}
+#prog .calendar-card .cal-wn.ok{color:var(--ef-red)}
+#prog .calendar-card .cal-wn.sel{outline:2px solid var(--fg);outline-offset:-1px}
+#prog .calendar-card .cal-pad{display:block}
+#prog .calendar-card .cal-ses{grid-column:auto;display:block;margin:0;padding:0;background:none}
+#prog .calendar-card .cal-ses-lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#prog .calendar-card .cal-ses-boxes{display:grid;grid-template-columns:repeat(2,11px);gap:3px;justify-content:end}
+#prog .calendar-card .cal-sep{display:none}
+#prog .calendar-card .cal-slot{width:11px;height:11px;border-radius:3px}
+#prog .calendar-card .cal-slot.done::after{width:3px;height:6px;border-width:0 1.5px 1.5px 0}
+#prog .calendar-card .cal-slot.partial::after{width:6px;height:6px;border-width:1px}
+#prog .calendar-card .cal-slot.missed::before,#prog .calendar-card .cal-slot.missed::after{width:7px;height:1.5px;margin:-.75px 0 0 -3.5px}
+#prog .calendar-card .cal-note{margin:8px 0 0;font-size:10.5px}
+#prog .calendar-card .cal-legend{gap:4px 10px;margin-top:8px;font-size:9.5px}
+#prog .calendar-card .cal-legend+.cal-legend{margin-top:6px}
+#prog .calendar-card .cal-legend i{width:11px;height:11px;margin-right:4px;border-radius:3px}
+#prog .calendar-card .cal-legend b{font-size:8.5px}
+/* Logros solo en el resumen (en Perfil están las insignias completas) */
+#v-progreso:not([data-ev-tab="resumen"]) .ev-logros{display:none}
+/* Controles: 4 en fila, peso en una línea, respaldo compacto */
+#prog .ctls{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+#prog .ctls button{padding:9px 6px;text-align:center;border-radius:12px}
+#prog .ctls button b{font-size:13px;line-height:1.1}
+#prog .ctls button span{display:block;margin-top:3px;font-size:9.5px;line-height:1.2}
+#prog .pw-row{padding:10px 12px}
+#prog .pw-row .fld{display:flex;align-items:center;gap:10px}
+#prog .pw-row label{flex:1;margin:0;font-size:12px;display:grid;gap:1px}
+#prog .pw-row label small{font-size:10px;color:var(--g)}
+#prog .pw-row input{width:92px;flex:none;margin:0;padding:9px 10px;text-align:center}
+#prog .ctl-empty{display:flex;align-items:center;gap:10px;padding:11px 12px}
+#prog .ctl-empty .empty{flex:1;margin:0;font-size:11.5px;line-height:1.4;text-align:left;padding:0}
+#prog .ctl-empty .btn{flex:none;width:auto;margin:0;padding:10px 12px;font-size:12px}
+#v-progreso #bk-card{padding:12px 14px}
+#v-progreso #bk-card h3{font-size:16px;margin:0}
+#v-progreso #bk-card p{font-size:11.5px;line-height:1.4;margin:4px 0 8px}
+#v-progreso #bk-card .stack{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#v-progreso #bk-card .stack .btn{margin:0;padding:10px 8px;font-size:12px;min-height:0}
+#v-progreso #bk-card .small{margin:8px 0 0;font-size:10px}
+/* Nutrición: un título, la guía en una línea y el plato con su referencia */
+#v-nutricion .module-nav{padding:2px 0 6px;margin-bottom:4px}
+#v-nutricion>.feature-hero{display:block;min-height:0;padding:0;margin:0 0 10px;background:none;border:0;box-shadow:none}
+#v-nutricion>.feature-hero img,#v-nutricion>.feature-hero p,#v-nutricion>.feature-hero small{display:none}
+#v-nutricion>.feature-hero>div{position:static;padding:0;background:none}
+#v-nutricion>.feature-hero h1{font:700 28px/1 Oswald;margin:0}
+#v-nutricion .download-card{padding:9px 10px;gap:10px;border-radius:14px}
+#v-nutricion .download-card img{width:44px;height:44px;border-radius:8px}
+#v-nutricion .download-card b{font-size:13px}
+#v-nutricion .download-card small{font-size:9.5px;margin-top:2px}
+#v-nutricion .sh{margin:14px 0 8px}
+#v-nutricion .plate-intro{display:none}
+#v-nutricion .plate-photo-card{border-radius:16px}
+#v-nutricion .plate-photo-card img{aspect-ratio:16/10;max-height:210px;object-position:center 45%}
+#v-nutricion .plate-photo-title{left:12px;bottom:10px}
+#v-nutricion .plate-photo-title b{font-size:16px}
+#v-nutricion .plate-guide{grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+#v-nutricion .plate-guide>div{padding:8px 9px;gap:7px;border-radius:11px}
+#v-nutricion .plate-guide i{width:8px;height:8px;margin-top:3px}
+#v-nutricion .plate-guide span{gap:2px}
+#v-nutricion .plate-guide b{font-size:11px}
+#v-nutricion .plate-guide small{font-size:9.5px;line-height:1.35}
+#v-nutricion .plate-footnote{font-size:9.5px;line-height:1.4;margin-top:8px}
+#prog .ptab td,#prog .ptab th{padding:6px 4px}
+#prog .ptab td:first-child br{display:none}
+#prog .ptab td:first-child small{margin-left:4px;font-size:9.5px}
+#prog svg.ch{height:118px}
+/* Nutrición: el plato completo (recorte cuadrado) del tamaño que permita la pantalla */
+#v-nutricion>.sh{display:none}
+#v-nutricion .plate-photo-card{--plate:min(100%,max(200px,calc(100svh - 545px)));width:var(--plate);margin:10px auto 0}
+#v-nutricion .plate-photo-card img{aspect-ratio:1/1;max-height:none;object-position:50% 49%}
+#v-nutricion .plate-photo-card{container-type:inline-size}
+#v-nutricion .plate-photo-title{left:10px;right:10px;bottom:9px;gap:2px}
+#v-nutricion .plate-photo-title small,#v-nutricion .plate-photo-title b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-nutricion .plate-photo-title small{font-size:8px;letter-spacing:.1em;font-size:clamp(7px,2.7cqw,10px)}
+#v-nutricion .plate-photo-title b{font-size:13px;font-size:clamp(12px,5.2cqw,17px)}
+
+/* ===== Bienvenida en una pantalla, sin deslizar ===== */
+.welcome{padding:0!important}
+.welcome>.wrap{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;min-height:100svh;padding-top:0!important;padding-bottom:max(14px,env(safe-area-inset-bottom))!important;align-content:flex-start}
+.welcome>.wrap::before{content:"";flex:0 0 calc(100% + 32px);margin:0 -16px;height:clamp(130px,calc(100svh - 470px),440px);background:linear-gradient(transparent 55%,var(--bg)),linear-gradient(180deg,rgba(0,0,0,.55),transparent 30%),url(../../assets/v/app/leandro-portrait-editorial.webp) center 18%/cover}
+.welcome>.wrap>.mk{position:absolute;left:0;top:max(14px,env(safe-area-inset-top));width:50px;height:38px;margin:0}
+.welcome>.wrap>h1{flex:none;margin:8px 0 0;font-size:30px;line-height:1}
+.welcome>.wrap>h1::before{display:none!important}
+.welcome>.wrap>.tk{flex:none;margin:0 0 0 10px;font-size:46px;line-height:.8}
+.welcome>.wrap>p.l{flex:0 0 100%;margin-top:8px!important;font-size:13px;line-height:1.45}
+.welcome>.wrap>.card{flex:0 0 100%;margin-top:12px!important;padding:14px}
+.welcome .card label.f{margin:10px 0 5px;font-size:11.5px}
+.welcome .card .inp{min-height:44px;padding:10px 13px}
+.welcome .card .seg button{min-height:38px}
+.welcome .card .stack{margin-top:14px}
+.welcome .card .btn{min-height:48px}
+
+/* ===== Control (día 1/30/60/90): compacto y con guardado visible ===== */
+#ctl-blk .cform{padding:12px}
+#ctl-blk .cform .sub{font-size:11px;line-height:1.4}
+#ctl-blk .autosave{margin:6px 0 0;font-size:10.5px;color:var(--ef-red);font-weight:600}
+#ctl-blk .cform h6{margin:12px 0 6px}
+#ctl-blk .cgrid{gap:8px 10px}
+#ctl-blk .cgrid .fld{display:grid;gap:4px;margin:0}
+#ctl-blk .cgrid .fld label{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ctl-blk .cgrid .fld input{min-height:0;height:40px;padding:8px 10px;font-size:15px}
+#ctl-blk .pics{gap:6px}
+#ctl-blk .pic{aspect-ratio:1/1;border-radius:10px}
+#ctl-blk .rule{font-size:10.5px;line-height:1.4;margin-top:8px}
+#ctl-blk .cst{font-size:11px;line-height:1.4;margin-top:8px;padding:7px 10px}
+.svd{margin-left:6px;font-size:10px;font-weight:600;color:var(--ef-red);opacity:0;transition:opacity .2s;white-space:nowrap}
+.svd.on{opacity:1}
+#ctl-blk .cform>.cgrid:first-of-type{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#ctl-blk .cgrid .fld{position:relative}
+#ctl-blk .cgrid .fld>.svd{position:absolute;right:8px;bottom:13px;margin:0;font-size:9.5px;pointer-events:none}
+
+/* ===== Inicio: pasos de hoy (contador automático) ===== */
+.h-steps{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 0;padding:11px 14px;border-radius:16px;border:1px solid var(--ln);background:var(--card);color:var(--fg);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.h-steps[hidden]{display:none}
+.h-steps-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(230,69,77,.14)}
+.h-steps-ic svg{width:22px;height:22px;fill:var(--ef-red)}
+.h-steps-tx{flex:1;min-width:0;display:grid;gap:3px}
+.h-steps-tx small{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--g);font-weight:600}
+.h-steps-tx b{font:700 22px/1 Oswald}
+.h-steps-tx b em{font:500 12px Poppins;color:var(--g);font-style:normal}
+.h-steps-bar{display:block;height:5px;border-radius:9px;background:rgba(140,140,140,.22);overflow:hidden}
+.h-steps-bar>i{display:block;height:100%;width:0;border-radius:9px;background:var(--ef-red);transition:width .4s}
+.h-steps-st{flex:none;font-size:11px;font-weight:600;color:var(--g)}
+.h-steps[data-state="off"] .h-steps-st{padding:7px 10px;border-radius:999px;background:var(--ef-red);color:#fff}
+.h-steps[data-state="on"] .h-steps-st{color:var(--ef-red)}
+
+/* ===== Recursos finales: llama animada y podio con laureles ===== */
+img.ef-flame{display:block;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(230,69,77,.35))}
+.h-racha img.ef-flame{width:20px!important;height:20px!important;filter:none}
+#v-inicio .athlete .h-racha img.ef-flame{width:20px!important;height:20px!important}
+.pf-ic img.ef-flame{width:28px!important;height:28px!important;filter:none}
+.rk-hero img.ef-flame{width:104px!important;height:104px!important;filter:drop-shadow(0 8px 18px rgba(0,0,0,.4))}
+.rk-crest{position:relative;display:grid;place-items:center;width:74px;height:74px}
+.rk-p1 .rk-crest{width:92px;height:92px;margin-top:20px}
+.rk-crest .rk-laurel{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.rk-crest .rk-crown{position:absolute;top:-24px;left:50%;width:38px;height:38px;transform:translateX(-50%);object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
+.rk-crest .rk-av{position:relative;width:44px;height:44px;font-size:18px}
+.rk-p1 .rk-crest .rk-av{width:54px;height:54px}
+.rk-preview .rk-crest .rk-laurel,.rk-preview .rk-crest .rk-crown{opacity:.55}
+
+/* ---------- Recursos ELESFIT: insignias, cofres de racha y fotogramas de técnica ---------- */
+.bd-img,.pf-ic img.ef-badge{mix-blend-mode:normal!important}
+.rk-r span.rk-chest{width:52px;height:52px;border:0;border-radius:0;background:none;margin-top:-6px}
+.rk-r.on span.rk-chest{background:none}
+.rk-chest img{width:52px;height:52px;object-fit:contain}
+.rk-r:not(.on) .rk-chest img{filter:grayscale(.85) brightness(.6)}
+.rk-track::before,.rk-track>i{top:22px}
+.tech-media:has(.tech-anim + .tech-anim){display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tech-anim{margin:0 0 8px}
+.tech-anim .ta-stage{position:relative;display:block;width:100%;max-width:260px;margin:0 auto;aspect-ratio:1/1;border:0;padding:0;border-radius:14px;overflow:hidden;background:#0b0b0b;cursor:pointer}
+.tech-anim img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.tech-anim img.on{opacity:1}
+.tech-anim .ta-st{position:absolute;right:8px;bottom:8px;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.6)}
+.tech-anim .ta-st::before{content:"";position:absolute;left:10px;top:9px;width:3px;height:10px;background:#fff;box-shadow:5px 0 0 #fff}
+.tech-anim.paused .ta-st::before{left:11px;top:8px;width:0;height:0;background:none;box-shadow:none;border-left:9px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent}
+.tech-anim figcaption{margin-top:5px;text-align:center}
+.med .m.mimg img{object-fit:contain;border-radius:0;mix-blend-mode:normal}
+
+/* Niveles EPS */
+.lv-card{margin-top:12px}
+.lv-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.lv-h b{font:600 15px Oswald;text-transform:uppercase;letter-spacing:.02em}
+.lv-h small{font-size:11px;color:var(--g)}
+.lv-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center}
+.lv-list li{display:grid;justify-items:center;gap:2px}
+.lv-list span{display:grid;gap:1px}
+.lv-list b{font:600 11px Oswald;text-transform:uppercase;line-height:1.1}
+.lv-list small{font-size:9.5px;color:var(--g);line-height:1.15}
+.lv-img{width:52px;height:52px;object-fit:contain}
+.lv-img.lv-row{width:22px;height:22px;vertical-align:middle;margin-right:6px}
+.lv-card>.small{margin:8px 0 0}
+.tech-anim img{transition:none!important;visibility:hidden}
+.tech-anim img.on{visibility:visible}
+.tech-anim:not([data-ready]) .ta-st{opacity:.35}

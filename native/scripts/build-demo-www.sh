@@ -26,7 +26,11 @@ idx.write_text(s, encoding="utf-8")
 app = Path("www/mapa/legacy-app.js"); a = app.read_text(encoding="utf-8")
 old = 'inicio:"2027-02-01"}'
 assert a.count(old) == 1, "no se encontró la fecha de inicio de ene27"
-app.write_text(a.replace(old, 'inicio:(globalThis.E90_PRUEBA_INICIO||"2027-02-01")}'), encoding="utf-8")
+a = a.replace(old, 'inicio:(globalThis.E90_PRUEBA_INICIO||"2027-02-01")}')
+# La app de prueba muestra el piloto de técnica (fotogramas y demostraciones en revisión).
+pil = 'const TECHNIQUE_PILOT = ["elesfit-90-staging", "elesfit-preview"].includes(firebaseProjectId);'
+assert a.count(pil) == 1, "no se encontró TECHNIQUE_PILOT"
+app.write_text(a.replace(pil, "const TECHNIQUE_PILOT = true;"), encoding="utf-8")
 Path("www/index.html").write_text('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
   '<title>ELESFIT</title><body style="background:#000"><script>location.replace("mapa/index.html")</script></body>', encoding="utf-8")
 PY

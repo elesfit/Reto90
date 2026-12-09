@@ -35,7 +35,7 @@ if(location.pathname==="/mapa/index.html"){
   const timer=setInterval(()=>{
     if(++tries>150){clearInterval(timer);return}
     const click=s=>{const b=document.querySelector(s);if(!b||b.disabled)return false;b.click();return true};
-    if(["login","pending","services"].includes(screenId)){clearInterval(timer);return}
+    if(["login","pending","services","carga","carga-error"].includes(screenId)){clearInterval(timer);return}
     const direct={register:'[data-mode=register]',recover:'[data-mode=recover]',recipe:'#open-recetario',e02:'#open-e02'};
     if(direct[screenId]){if(click(direct[screenId]))clearInterval(timer);return}
     if(!opened){opened=click("#open-reto");return}

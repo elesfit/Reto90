@@ -1,9 +1,5 @@
 {
   "version": 1,
-  "note": "Piloto de demostraciones 2D originales ELESFIT. Solo staging y Design Preview; producción lee exercise-media.json. Pendiente de validación.",
-  "assets": [
-    { "exerciseId": "ef-ex-1760", "variant": "male", "revision": 1, "status": "pilot", "owner": "ELESFIT" },
-    { "exerciseId": "ef-ex-0861", "variant": "male", "revision": 1, "status": "pilot", "owner": "ELESFIT" },
-    { "exerciseId": "ef-reto-hip-thrust-banco", "variant": "male", "revision": 1, "status": "pilot", "owner": "ELESFIT" }
-  ]
+  "note": "Sin videos en el piloto: «Ver técnica» muestra solo las animaciones de fotogramas de ELESFIT (exercise-frames-pilot.json). Leandro pidió quitar los videos el 7/12/2026.",
+  "assets": []
 }
