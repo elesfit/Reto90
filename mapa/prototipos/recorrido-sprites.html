@@ -91,7 +91,11 @@ svg.over{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .pick{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(0,0,0,.82);padding:16px}
 .pick[hidden]{display:none}
 /* Dentro de la app: de la cabecera queda solo el botón de personaje y la elección se abre arriba (el iframe es tan alto como el mapa). */
-.en-app .top{justify-content:flex-end;padding:0;margin:0 0 8px;min-height:0}.en-app .top>:not(.av){display:none}
+.en-app .top{display:none}
+/* El retrato va como primera ficha de la fila de semanas: tocarlo cambia el personaje. */
+.striprow{display:flex;align-items:center;gap:8px}.striprow>.strip{flex:1;min-width:0}
+.hero-chip{flex:none;width:42px;height:42px;padding:0;border-radius:50%;border:1px solid #3a3a3a;background:#1a1a1a center/cover no-repeat;cursor:pointer}
+.hero-chip:active{transform:scale(.94)}
 .en-app .pick{position:absolute;bottom:auto;min-height:100%;align-items:start;padding-top:24px}
 .pick .win{max-width:420px}
 .pick p{color:var(--soft);font-size:15px;text-align:center;margin:0 0 12px}
@@ -400,6 +404,10 @@ $("#det").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!
   else if(k==="h"||k==="e")setReal(x=>{x[k]=x[k]?0:1});
   else if(k==="ci"){R.ci[w]=R.ci[w]?0:1;setReal(()=>{})}});
 function bootApp(){["sim","note"].forEach(c=>{const el=document.querySelector("."+c);if(el)el.style.display="none"});
+  {const st=$("#strip"),row=document.createElement("div"),chip=document.createElement("button");row.className="striprow";chip.type="button";chip.className="hero-chip";chip.setAttribute("aria-label","Cambiar personaje");
+   const paint=()=>{chip.style.backgroundImage=gender?`url(${D}retrato-${gender==="f"?"mujer":"hombre"}.webp${V})`:"none"};paint();
+   chip.onclick=()=>{pick.hidden=false;pick.querySelector(".opt").focus()};st.before(row);row.append(chip,st);
+   document.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",paint))}
   document.documentElement.classList.add("en-app");
   const fit=()=>APP.resize(document.querySelector(".wrap").getBoundingClientRect().height+24);new ResizeObserver(fit).observe(document.querySelector(".wrap"));fit();
   doneToday=dayOk(today)?today:-1;

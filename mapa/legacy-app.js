@@ -540,13 +540,13 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       framesP = framesP || fetch("data/exercise-frames-pilot.json", {credentials:"same-origin"}).then(x => { if (!x.ok) throw new Error("frames"); return x.json(); });
       const d = await framesP, ids = d && d.version === 2 && d.exercises && d.exercises[context + "|" + label];
       if (!Array.isArray(ids)) return "";
-      const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
       // Solo clips del ejercicio exacto que la rutina asigna a esta posición.
       const named = new Map(demos.map(x => [x.id, x.name]));
       const clips = ids.map(id => d.clips && d.clips[id]).filter(c => c && named.has(c.exerciseId) && SLUG.test(c.slug) && Array.isArray(c.frames) && c.frames.length && c.frames.length <= 7 && new Set(c.frames).size === c.frames.length && c.frames.every(f => Number.isInteger(f) && f >= 1 && f <= 7) && clipSeq(c));
       return clips.map(c => {
         const title = clips.length > 1 ? named.get(c.exerciseId) : "";
-        return `<figure class="tech-fig tech-anim${still ? " paused" : ""}" data-ex="${esc(c.exerciseId)}" data-seq="${clipSeq(c).map(x => x.join(":")).join(",")}"><button type="button" class="ta-stage" aria-label="Pausar o seguir la animación${title ? ": " + esc(title) : ""}">${c.frames.map(f => `<img src="../assets/v/ejercicios/${c.slug}/f${f}.webp" alt="" decoding="async">`).join("")}<i class="ta-st" aria-hidden="true"></i></button><figcaption class="small">${title ? `<b>${esc(title)}</b>` : "Fotogramas ELESFIT · piloto en revisión"}</figcaption></figure>`;
+        return `<figure class="tech-fig tech-anim" data-ex="${esc(c.exerciseId)}" data-seq="${clipSeq(c).map(x => x.join(":")).join(",")}"><button type="button" class="ta-stage" aria-label="Pausar o seguir la animación${title ? ": " + esc(title) : ""}">${c.frames.map(f => `<img src="../assets/v/ejercicios/${c.slug}/f${f}.webp" alt="" decoding="async">`).join("")}<i class="ta-st" aria-hidden="true"></i></button><figcaption class="small">${title ? `<b>${esc(title)}</b>` : "Fotogramas ELESFIT · piloto en revisión"}</figcaption></figure>`;
       }).join("");
     } catch (e) { framesP = null; return ""; }
   }
@@ -607,8 +607,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest(".ta-stage"); if (!b) return;
     const f = b.closest(".tech-anim"); if (!f || !f.dataset.ready) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) showTechFrame(f, (f._k + 1) % f._seq.length);
-    else { f.classList.toggle("paused"); f._next = null; runTechAnims(); }
+    // Abrir «Ver técnica» es un pedido explícito: se reproduce sola, y un toque pausa o sigue.
+    f.classList.toggle("paused"); f._next = null; runTechAnims();
   });
   document.addEventListener("toggle", e => { if (e.target.matches && e.target.matches("details.tech") && e.target.open) runTechAnims(); }, true);
   document.addEventListener("visibilitychange", runTechAnims);
