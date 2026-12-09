@@ -4,6 +4,8 @@
  */
 export const COMMUNITY_TEXT_MAX = 280;
 export const COMMUNITY_REPORTS_TO_HIDE = 3;
+/** Días entre salir de la comunidad y el borrado definitivo de todo lo publicado. */
+export const COMMUNITY_RETENTION_DAYS = 30;
 // «comunidad»: la ve toda la comunidad ELESFIT, también las ediciones siguientes.
 export const COMMUNITY_AUDIENCES = Object.freeze(["comunidad", "amigos"]);
 /** Fotos: JPEG ya achicado en el teléfono; se guarda sin metadatos y se publica con aprobación. */

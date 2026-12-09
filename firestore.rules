@@ -88,10 +88,16 @@ service cloud.firestore {
       match /communityMembers/{uid} {
         allow read, write: if false;
       }
+      match /communityMembers/{uid}/trail/{entry} {
+        allow read, write: if false;
+      }
       match /communityReview/{key} {
         allow read, write: if false;
       }
       match /communityPhotoReview/{post} {
+        allow read, write: if false;
+      }
+      match /communityLeaving/{uid} {
         allow read, write: if false;
       }
 

@@ -68,3 +68,13 @@ test("aprobación de fotos: solo staging, con sesión, limitador de admin y par�
   assert.equal((await handleApiRequest(req("/admin/community/photo?post=../x"), admin)).status, 400);
   assert.equal((await handleApiRequest(req("/admin/community/photo-decision", { method: "POST", body: { post: "abcdefgh", decision: "volar", reason: "xx" } }), admin)).status, 400);
 });
+
+test("la tarea diaria de borrado solo corre en staging", async () => {
+  const worker = (await import("../cloudflare-worker.js")).default;
+  const calls = [];
+  await worker.scheduled({}, { ELESFIT_ENVIRONMENT: "production" }, { waitUntil: (p) => calls.push(p) });
+  assert.equal(calls.length, 0);
+  const rules = readFileSync(new URL("../../firestore.rules", import.meta.url), "utf8");
+  assert.match(rules, /match \/communityLeaving\/\{uid\} \{\s*allow read, write: if false;/);
+  assert.match(rules, /match \/communityMembers\/\{uid\}\/trail\/\{entry\} \{\s*allow read, write: if false;/);
+});

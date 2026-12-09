@@ -7,7 +7,7 @@ import { authorizeAdministrator } from "./admin-service.js";
 import { getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
 import { isDocId } from "./community-policy.js";
-import { REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, SPACE_PATH, photoPath, reviewKey, fieldsOf } from "./community-service.js";
+import { REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, SPACE_PATH, photoPath, reviewKey, fieldsOf, trailPath } from "./community-service.js";
 
 const EDITION_ID = "ELESFIT_90";
 const DECISIONS = { restaurar: "visible", ocultar: "oculta", borrar: "borrada" };
@@ -118,6 +118,7 @@ export async function resolveCommunityReport(env, idToken, input, { dependencies
         fields: deps.firestoreFields({ hidden: true, needsReview: false, moderation: "oculta", reviewedAt: now }) });
     } else {
       writes.push({ mode: "delete", path: ref.targetPath });
+      if (author) writes.push({ mode: "delete", path: trailPath(author, ref.targetPath) });
       if (ref.comment) {
         const postDocument = await deps.getPrivateDocument(env, ref.postPath), post = fieldsOf(postDocument);
         const clearTop = post.topComment === ref.comment ? { topComment: "", topUid: "", topWho: "", topName: "", topText: "", topFuerza: 0 } : {};

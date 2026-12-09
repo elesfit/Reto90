@@ -1,0 +1,123 @@
+/**
+ * Borrado definitivo de la comunidad: a los 30 días de salir se elimina todo
+ * lo que la persona publicó (publicaciones con sus fotos, comentarios y lo que
+ * colgaba de ellos), sus «fuerza», sus reportes, sus amistades y bloqueos, su
+ * identificador público y su perfil de comunidad. Volver antes lo cancela.
+ *
+ * Lo corre la tarea programada del Worker. Es idempotente: si se corta a la
+ * mitad, la próxima corrida sigue desde lo que quedó en el índice.
+ */
+import { getPrivateDocument, commitPrivateWrites, listPrivateDocuments, firestoreFields } from "./firestore-rest.js";
+import { COMMUNITY_RETENTION_DAYS, FEATURED_COMMENT_MIN, isHandle } from "./community-policy.js";
+import { SPACE_PATH, LEAVING_PATH, REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, photoPath, reviewKey, memberPath, fieldsOf } from "./community-service.js";
+
+const DAY = 86_400_000;
+const defaults = { getPrivateDocument, commitPrivateWrites, listPrivateDocuments, firestoreFields, now: () => Date.now() };
+const CLEAR_TOP = { topComment: "", topUid: "", topWho: "", topName: "", topText: "", topFuerza: 0 };
+const idOf = (document) => String(document?.name || "").split("/").pop();
+const inSpace = (path) => typeof path === "string" && path.startsWith(SPACE_PATH + "/") && !path.includes("..");
+
+async function listAll(env, deps, path, pages = 20) {
+  const docs = [];
+  let token = "";
+  for (let i = 0; i < pages; i++) {
+    const page = await deps.listPrivateDocuments(env, path, 100, token);
+    docs.push(...(page.documents || []));
+    token = typeof page.nextPageToken === "string" ? page.nextPageToken : "";
+    if (!token) break;
+  }
+  return docs;
+}
+async function deleteAll(env, deps, paths) {
+  for (let i = 0; i < paths.length; i += 10) {
+    const { committed } = await deps.commitPrivateWrites(env, paths.slice(i, i + 10).map((path) => ({ mode: "delete", path })));
+    if (!committed) throw new Error("Borrado incompleto");
+  }
+}
+/** Suma o resta en un contador con precondición; si otro lo cambió entre medio, reintenta. */
+async function adjust(env, deps, path, change) {
+  for (let i = 0; i < 3; i++) {
+    const document = await deps.getPrivateDocument(env, path);
+    if (!document?.updateTime) return;
+    const fields = change(fieldsOf(document));
+    if (!fields) return;
+    const { committed } = await deps.commitPrivateWrites(env, [{ mode: "update", path, updateTime: document.updateTime, fields: deps.firestoreFields(fields) }]);
+    if (committed) return;
+  }
+  throw new Error("Contador ocupado");
+}
+
+/** Una publicación con todo lo que cuelga de ella. */
+async function deletePostTree(env, deps, postPath) {
+  const post = postPath.split("/").pop();
+  const paths = [];
+  for (const comment of await listAll(env, deps, `${postPath}/comments`)) {
+    const cpath = `${postPath}/comments/${idOf(comment)}`;
+    for (const sub of ["fuerza", "reports"]) for (const d of await listAll(env, deps, `${cpath}/${sub}`)) paths.push(`${cpath}/${sub}/${idOf(d)}`);
+    paths.push(cpath, `${REVIEW_PATH}/${reviewKey(COMMUNITY_SPACE, post, idOf(comment))}`);
+  }
+  for (const sub of ["fuerza", "reports"]) for (const d of await listAll(env, deps, `${postPath}/${sub}`)) paths.push(`${postPath}/${sub}/${idOf(d)}`);
+  paths.push(photoPath(post), `${PHOTO_REVIEW_PATH}/${post}`, `${REVIEW_PATH}/${reviewKey(COMMUNITY_SPACE, post)}`, postPath);
+  await deleteAll(env, deps, paths);
+}
+
+async function purgeEntry(env, deps, { path, type }) {
+  if (!inSpace(path)) return;
+  const parts = path.slice(SPACE_PATH.length + 1).split("/");
+  if (type === "post" && parts.length === 2 && parts[0] === "posts") return deletePostTree(env, deps, path);
+  if (type === "comment" && parts.length === 4 && parts[2] === "comments") {
+    if (!await deps.getPrivateDocument(env, path)) return;
+    const postPath = `${SPACE_PATH}/posts/${parts[1]}`, cid = parts[3];
+    const subs = [];
+    for (const sub of ["fuerza", "reports"]) for (const d of await listAll(env, deps, `${path}/${sub}`)) subs.push(`${path}/${sub}/${idOf(d)}`);
+    await deleteAll(env, deps, [...subs, `${REVIEW_PATH}/${reviewKey(COMMUNITY_SPACE, parts[1], cid)}`, path]);
+    return adjust(env, deps, postPath, (p) => ({ comments: Math.max(0, (p.comments || 0) - 1), ...(p.topComment === cid ? CLEAR_TOP : {}) }));
+  }
+  if (type === "fuerza" && (parts.length === 4 || parts.length === 6) && parts.at(-2) === "fuerza") {
+    if (!await deps.getPrivateDocument(env, path)) return;
+    await deleteAll(env, deps, [path]);
+    const target = path.split("/").slice(0, -2).join("/");
+    await adjust(env, deps, target, (t) => ({ fuerza: Math.max(0, (t.fuerza || 0) - 1) }));
+    if (parts.length === 6) {
+      const cid = parts[3], postPath = `${SPACE_PATH}/posts/${parts[1]}`;
+      const left = fieldsOf(await deps.getPrivateDocument(env, target)).fuerza || 0;
+      await adjust(env, deps, postPath, (p) => p.topComment !== cid ? null : left < FEATURED_COMMENT_MIN ? CLEAR_TOP : { topFuerza: left });
+    }
+    return;
+  }
+  if (type === "report" && parts.at(-2) === "reports") return deleteAll(env, deps, [path]);
+}
+
+/** Borra todo lo de una persona. Devuelve false si todavía quedan cosas para la próxima corrida. */
+export async function purgeCommunityMember(env, uid, { dependencies = defaults } = {}) {
+  const deps = { ...defaults, ...dependencies };
+  if (typeof uid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new Error("uid inválido");
+  const profilePath = memberPath(uid), profile = fieldsOf(await deps.getPrivateDocument(env, profilePath));
+  if (profile.communityConsent === true) { await deleteAll(env, deps, [`${LEAVING_PATH}/${uid}`]); return true; }
+  const entries = await listAll(env, deps, `${profilePath}/trail`);
+  for (const entry of entries) {
+    await purgeEntry(env, deps, fieldsOf(entry));
+    await deleteAll(env, deps, [`${profilePath}/trail/${idOf(entry)}`]);
+  }
+  const links = await listAll(env, deps, `${SPACE_PATH}/links/${uid}/with`);
+  const linkPaths = links.flatMap((d) => [`${SPACE_PATH}/links/${uid}/with/${idOf(d)}`, `${SPACE_PATH}/links/${idOf(d)}/with/${uid}`]);
+  await deleteAll(env, deps, linkPaths);
+  if ((await deps.listPrivateDocuments(env, `${profilePath}/trail`, 1, "")).documents?.length) return false;
+  await deleteAll(env, deps, [...(isHandle(profile.communityHandle) ? [`${SPACE_PATH}/handles/${profile.communityHandle}`] : []), profilePath, `${LEAVING_PATH}/${uid}`]);
+  return true;
+}
+
+/** Tarea programada: borra a quienes salieron hace 30 días o más (unas pocas personas por corrida). */
+export async function purgeExpiredCommunityMembers(env, { dependencies = defaults, max = 5 } = {}) {
+  const deps = { ...defaults, ...dependencies };
+  const limit = deps.now() - COMMUNITY_RETENTION_DAYS * DAY;
+  const queue = await listAll(env, deps, LEAVING_PATH, 3);
+  const done = [];
+  for (const entry of queue) {
+    if (done.length >= max) break;
+    const uid = idOf(entry), leftAt = Date.parse(fieldsOf(entry).leftAt || "");
+    if (!Number.isFinite(leftAt) || leftAt > limit || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) continue;
+    if (await purgeCommunityMember(env, uid, { dependencies: deps })) done.push(uid);
+  }
+  return { purged: done.length };
+}

@@ -25,6 +25,15 @@ export const SPACE_PATH = `editions/${EDITION_ID}/communityGroups/${COMMUNITY_SP
 export const REVIEW_PATH = `editions/${EDITION_ID}/communityReview`;
 export const PHOTO_REVIEW_PATH = `editions/${EDITION_ID}/communityPhotoReview`;
 export const photoPath = (post) => `${SPACE_PATH}/photos/${post}`;
+/** Quien sale de la comunidad queda acá; a los 30 días se borra todo lo suyo. */
+export const LEAVING_PATH = `editions/${EDITION_ID}/communityLeaving`;
+/**
+ * Índice de lo que cada persona escribió (publicaciones, comentarios, fuerza y
+ * reportes), para poder borrarlo entero sin recorrer todo el muro.
+ */
+export const trailPath = (uid, path) => `editions/${EDITION_ID}/communityMembers/${uid}/trail/${path.slice(SPACE_PATH.length + 1).replaceAll("/", "~")}`;
+const trail = (deps, uid, path, type) => ({ mode: "create", path: trailPath(uid, path), fields: deps.firestoreFields({ path, type }) });
+const untrail = (uid, path) => ({ mode: "delete", path: trailPath(uid, path) });
 /** Clave de la cola: espacio.publicación[.comentario]; los ids ya están validados. */
 export function reviewKey(space, post, comment) {
   return comment ? `${space}.${post}.${comment}` : `${space}.${post}`;
@@ -81,7 +90,7 @@ export function badgesOf(profile) {
  * El perfil va en su propio documento: las reglas solo dejan leer
  * participants/{uid} con una lista cerrada de campos y no hay que tocarla.
  */
-const memberPath = (uid) => `editions/${EDITION_ID}/communityMembers/${uid}`;
+export const memberPath = (uid) => `editions/${EDITION_ID}/communityMembers/${uid}`;
 async function context(env, idToken, deps, { write = false, member = true } = {}) {
   const access = await deps.authorize(env, idToken, { write });
   if (!access.ok) return access;
@@ -199,7 +208,11 @@ export async function setCommunityProfile(env, idToken, input, { dependencies = 
     : { mode: "create", path: c.profilePath, fields: deps.firestoreFields(fields) };
   if (!input.consent) {
     if (!c.profileDocument) return { ok: true, consent: false };
-    const committed = await deps.commitPrivateWrites(env, [save({ communityConsent: false, communityUpdatedAt: new Date(deps.now()) })]);
+    const now = new Date(deps.now()), leavingPath = `${LEAVING_PATH}/${c.uid}`;
+    const writes = [save({ communityConsent: false, communityUpdatedAt: now })];
+    // Cuenta desde la primera salida; volver antes de los 30 días lo cancela.
+    if (!await deps.getPrivateDocument(env, leavingPath)) writes.push({ mode: "create", path: leavingPath, fields: deps.firestoreFields({ leftAt: now }) });
+    const committed = await deps.commitPrivateWrites(env, writes);
     return committed.committed ? { ok: true, consent: false } : fail(409);
   }
   const displayName = cleanDisplayName(input.displayName);
@@ -210,6 +223,7 @@ export async function setCommunityProfile(env, idToken, input, { dependencies = 
   if (handle !== c.profile.communityHandle) {
     writes.push({ mode: "create", path: `${G}/handles/${handle}`, fields: deps.firestoreFields({ uid: c.uid }) });
   }
+  writes.push({ mode: "delete", path: `${LEAVING_PATH}/${c.uid}` });
   const committed = await deps.commitPrivateWrites(env, writes);
   return committed.committed ? { ok: true, consent: true, handle, displayName, audience, badges: badgesOf(c.profile) } : fail(409);
 }
@@ -287,7 +301,7 @@ export async function createCommunityPost(env, idToken, input, { dependencies = 
     fuerza: 0, comments: 0, reports: 0, hidden: false, createdAt: new Date(now),
     ...(image ? { photo: true, photoStatus: "pendiente" } : {}),
   };
-  const writes = [{ mode: "create", path: `${G}/posts/${id}`, fields: deps.firestoreFields(fields) }];
+  const writes = [{ mode: "create", path: `${G}/posts/${id}`, fields: deps.firestoreFields(fields) }, trail(deps, c.uid, `${G}/posts/${id}`, "post")];
   if (image) {
     writes.push({ mode: "create", path: photoPath(id), fields: deps.firestoreFields({ uid: c.uid, image, createdAt: new Date(now) }) });
     writes.push({ mode: "create", path: `${PHOTO_REVIEW_PATH}/${id}`, fields: deps.firestoreFields({ post: id, createdAt: new Date(now) }) });
@@ -306,7 +320,7 @@ export async function deleteCommunityPost(env, idToken, id, { dependencies = def
   const path = `${G}/posts/${id}`;
   const post = fieldsOf(await deps.getPrivateDocument(env, path));
   if (post.uid !== c.uid) return fail(404);
-  const committed = await deps.commitPrivateWrites(env, [{ mode: "delete", path }, { mode: "delete", path: photoPath(id) },
+  const committed = await deps.commitPrivateWrites(env, [{ mode: "delete", path }, untrail(c.uid, path), { mode: "delete", path: photoPath(id) },
     { mode: "delete", path: `${PHOTO_REVIEW_PATH}/${id}` }, { mode: "delete", path: `${REVIEW_PATH}/${reviewKey(COMMUNITY_SPACE, id)}` }]);
   return committed.committed ? { ok: true } : fail(409);
 }
@@ -365,6 +379,7 @@ export async function addCommunityComment(env, idToken, id, input, { dependencie
     text, fuerza: 0, reports: 0, hidden: false, createdAt: new Date(now) };
   const writes = [
     { mode: "create", path: `${seen.path}/comments/${cid}`, fields: deps.firestoreFields(fields) },
+    trail(deps, c.uid, `${seen.path}/comments/${cid}`, "comment"),
     { mode: "update", path: seen.path, updateTime: seen.document.updateTime,
       fields: deps.firestoreFields({ comments: Math.max(0, seen.post.comments || 0) + 1 }) },
   ];
@@ -413,6 +428,7 @@ export async function deleteCommunityComment(env, idToken, id, commentId, { depe
   // Lo borra quien lo escribió o quien es dueño de la publicación.
   if (own.comment.uid !== c.uid && own.post.uid !== c.uid) return fail(404);
   const writes = [{ mode: "delete", path: own.path }, { mode: "delete", path: `${REVIEW_PATH}/${reviewKey(COMMUNITY_SPACE, id, commentId)}` }];
+  if (typeof own.comment.uid === "string") writes.push(untrail(own.comment.uid, own.path));
   if (own.postDocument?.updateTime) writes.push({ mode: "update", path: own.postPath, updateTime: own.postDocument.updateTime,
     fields: deps.firestoreFields({ comments: Math.max(0, (own.post.comments || 0) - 1), ...(own.post.topComment === commentId ? CLEAR_TOP : {}) }) });
   const committed = await deps.commitPrivateWrites(env, writes);
@@ -445,7 +461,8 @@ export async function setCommunityFuerza(env, idToken, id, input, { dependencies
   const count = Math.max(0, target.fuerza || 0);
   if (had === input.on) return { ok: true, on: had, fuerza: count };
   const next = Math.max(0, count + (input.on ? 1 : -1));
-  const writes = [input.on ? { mode: "create", path, fields: deps.firestoreFields({ createdAt: new Date(deps.now()) }) } : { mode: "delete", path }];
+  const writes = input.on ? [{ mode: "create", path, fields: deps.firestoreFields({ createdAt: new Date(deps.now()) }) }, trail(deps, c.uid, path, "fuerza")]
+    : [{ mode: "delete", path }, untrail(c.uid, path)];
   if (input.comment === undefined) {
     writes.push({ mode: "update", path: seen.path, updateTime: seen.document.updateTime, fields: deps.firestoreFields({ fuerza: next }) });
   } else {
@@ -501,6 +518,7 @@ export async function reportCommunityContent(env, idToken, input, { dependencies
     reports, hidden: hide || target.hidden === true, lastReason: reason, updatedAt: now });
   const writes = [
     { mode: "create", path: `${targetPath}/reports/${c.uid}`, fields: deps.firestoreFields({ reason, createdAt: now }) },
+    trail(deps, c.uid, `${targetPath}/reports/${c.uid}`, "report"),
     { mode: "update", path: targetPath, updateTime: targetDocument.updateTime,
       fields: deps.firestoreFields(hide ? { reports, hidden: true, hiddenAt: now, needsReview: true } : { reports, needsReview: true }) },
     queueDocument?.updateTime ? { mode: "update", path: queuePath, updateTime: queueDocument.updateTime, fields: queueFields }

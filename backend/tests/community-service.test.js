@@ -8,6 +8,7 @@ import {
 } from "../lib/community-service.js";
 import { cleanText, cleanPost, canSee, postId, commentId, encodeBase64 } from "../lib/community-policy.js";
 import { listCommunityPhotos, decideCommunityPhoto, readCommunityPhotoForReview } from "../lib/community-admin-service.js";
+import { purgeExpiredCommunityMembers } from "../lib/community-purge.js";
 
 const JPEG = new Uint8Array(Buffer.from("/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAQABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABQf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCCAGqA/9k=", "base64"));
 
@@ -261,4 +262,51 @@ test("publicación destacada de la semana e insignias de participación (sin pun
   // Voz del grupo: 10 comentarios en publicaciones ajenas.
   for (let i = 0; i < 10; i++) await addCommunityComment({}, "ok", a.id, { text: `Bien ${i}` }, as("caro"));
   assert.equal((await getCommunityProfile({}, "ok", as("caro"))).badges.find((x) => x.id === "voz").earned, true);
+});
+
+test("a los 30 días de salir se borra todo lo suyo; volver antes lo cancela", async () => {
+  const { db, as, advance } = world();
+  const purge = () => purgeExpiredCommunityMembers({}, { dependencies: { ...db, firestoreFields, now: () => Date.parse("2027-02-03T12:00:00Z") + elapsed } });
+  let elapsed = 0;
+  const step = (ms) => { advance(ms); elapsed += ms; };
+  const ana = await join(as, "ana", "Ana"); const beto = await join(as, "beto", "Beto"); await join(as, "caro", "Caro");
+  // Ana publica con foto, comenta lo de Beto, le da fuerza a Beto y a un comentario, reporta y se hace amiga de Caro.
+  const a = (await createCommunityPost({}, "ok", { kind: "mensaje", text: "Mi barra", photo: encodeBase64(JPEG) }, as("ana"))).post;
+  const b = (await createCommunityPost({}, "ok", { kind: "racha", days: 4 }, as("beto"))).post;
+  await addCommunityComment({}, "ok", a.id, { text: "Gracias por pasar" }, as("beto"));
+  const ac = (await addCommunityComment({}, "ok", b.id, { text: "¡Vamos Beto!" }, as("ana"))).comment;
+  const bc = (await addCommunityComment({}, "ok", b.id, { text: "Gracias" }, as("caro"))).comment;
+  await setCommunityFuerza({}, "ok", b.id, { on: true }, as("ana"));
+  await setCommunityFuerza({}, "ok", b.id, { on: true, comment: bc.id }, as("ana"));
+  await setCommunityFuerza({}, "ok", b.id, { on: true, comment: bc.id }, as("beto"));
+  await setCommunityFuerza({}, "ok", b.id, { on: true }, as("caro"));
+  await setCommunityFuerza({}, "ok", b.id, { on: true, comment: ac.id }, as("caro"));
+  await reportCommunityContent({}, "ok", { post: b.id, comment: bc.id, reason: "spam" }, as("ana"));
+  const caroWho = (await getCommunityProfile({}, "ok", as("caro"))).handle;
+  await changeCommunityRelation({}, "ok", { who: caroWho, action: "pedir" }, as("ana"));
+  // Beto se va y vuelve a los 10 días: no se borra nada.
+  await setCommunityProfile({}, "ok", { consent: false }, as("beto"));
+  step(10 * 86_400_000);
+  await setCommunityProfile({}, "ok", { consent: true, displayName: "Beto", audience: "comunidad" }, as("beto"));
+  // Ana se va. A los 29 días todavía no se borra.
+  await setCommunityProfile({}, "ok", { consent: false }, as("ana"));
+  step(29 * 86_400_000);
+  assert.deepEqual(await purge(), { purged: 0 });
+  assert.ok(db.docs.has(`editions/ELESFIT_90/communityGroups/comunidad/posts/${a.id}`));
+  step(2 * 86_400_000);
+  assert.deepEqual(await purge(), { purged: 1 });
+  const left = [...db.docs.keys()].filter((k) => k.startsWith("editions/ELESFIT_90/community"));
+  assert.deepEqual(left.filter((k) => k.includes("/ana") || k.includes(a.id) || k.includes(ana)), [], "no queda nada de Ana");
+  assert.ok(!left.some((k) => k.includes("communityLeaving")), "Beto volvió: su salida se canceló");
+  // Los contadores de lo ajeno quedan bien.
+  const post = (await readCommunityFeed({}, "ok", as("caro"))).posts.find((p) => p.id === b.id);
+  assert.equal(post.comments, 1); assert.equal(post.fuerza, 1);
+  const list = (await readCommunityComments({}, "ok", b.id, as("caro"))).comments;
+  assert.deepEqual(list.map((k) => [k.text, k.fuerza]), [["Gracias", 1]]);
+  assert.equal((await readCommunityFriends({}, "ok", as("caro"))).people.length, 0);
+  // Beto sigue intacto.
+  assert.equal((await getCommunityProfile({}, "ok", as("beto"))).consent, true);
+  assert.equal(beto.length, 12);
+  // Otra corrida no hace nada.
+  assert.deepEqual(await purge(), { purged: 0 });
 });

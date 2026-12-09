@@ -285,7 +285,10 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       if (displayName.length < 2) { toast("Escribí el nombre que querés mostrar."); return; }
       return guard(async () => { st.profile = await api("profile", { body: { consent: true, displayName, audience } }); st.tab = "muro"; await load(); }, "Listo, ya sos parte de la comunidad.");
     }
-    if (t.id === "cm-leave") return guard(async () => { await api("profile", { body: { consent: false } }); st.tab = "muro"; await load(); }, "Saliste de la comunidad. Tus publicaciones dejaron de verse.");
+    if (t.id === "cm-leave") {
+      if (!confirm("¿Salir de la comunidad? Lo que publicaste deja de verse ya. Si no volvés en 30 días, se borra para siempre (publicaciones, fotos, comentarios y amigos).")) return;
+      return guard(async () => { await api("profile", { body: { consent: false } }); st.tab = "muro"; await load(); }, "Saliste. Si volvés antes de 30 días, recuperás todo; después se borra para siempre.");
+    }
     if (t.dataset.act === "unphoto") { URL.revokeObjectURL(st.draft.photo.url); st.draft.photo = null; paint(); return; }
     if (t.id === "cm-pub") {
       const d = st.draft, text = d.text.trim();
