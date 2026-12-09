@@ -1,6 +1,7 @@
 import { projectTrainingWeek, planWeeklyReconciliation, restoreTrainingWeek, normalizeTrainingWeek,recordDailySteps,challengeDayIndex,captureSessionModality,hasSessionRecord } from "./data/weekly-progress-sync.js";
 import { PROFILE_GOALS } from "./prelaunch.js";
 import { createDevicePlatform } from "./device-platform.js";
+import { mountCommunity } from "./ui/comunidad.js";
 
 /**
  * Aplicación heredada encapsulada: solo se evalúa mediante import dinámico
@@ -240,6 +241,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       <div class="pf-tiles"><div><b>${sessions}</b><small>Entrenos</small></div><div><b>${big(steps)}</b><small>Pasos</small></div><div><b>${best}</b><small>Mejor racha</small></div></div>
       <button type="button" class="pf-row" data-go="racha"><span class="pf-ic">${flame(st)}</span><span><b>Racha actual: ${st} ${st===1?"día":"días"}</b><small>Calendario y premios de racha</small></span><i class="pf-chev"></i></button>
       <button type="button" class="pf-row" data-go="insignias"><span class="pf-ic"><img class="ef-badge" src="../assets/v/insignias/insignia-total.webp" alt=""></span><span><b>Insignias: ${won} de 24</b><small>Mirá cómo ganar cada una</small></span><i class="pf-chev"></i></button>
+      <button type="button" class="pf-row" data-go="comunidad"><span class="pf-ic pf-cm"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg></span><span><b>Comunidad</b><small>Compartí tus logros y alentá a tu edición</small></span><i class="pf-chev"></i></button>
       <button type="button" class="pf-row" data-go="mapa"><span class="pf-ic pf-90">90</span><span><b>Reto 90 · día ${day}/90</b><span class="pf-bar"><i style="width:${Math.round(day/90*100)}%"></i></span></span><i class="pf-chev"></i></button>`;
   }
   /* ---------- Compartir: imagen generada en el celular, sin enviar nada solo ---------- */
@@ -1297,13 +1299,25 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     }
   }
   
+  /* ---------- Comunidad: muro, comentarios, fuerza y amigos ---------- */
+  // Lo que se puede compartir sale del progreso real; el servidor solo acepta estos datos acotados.
+  function communityShareables(){
+    const out=[],c=currentWeek();
+    for(let n=13;n>=1&&!out.length;n--){const w=S.w[n];if(!w||!w.s)continue;const slots=routineSlots(n);
+      for(let k=slots.length-1;k>=0;k--){if(w.s[slots[k].i]){if(k<7)out.push({label:`Entreno ${k+1} · semana ${n}`,body:{kind:"entreno",week:n,session:k+1}});break;}}}
+    for(let n=13;n>=1;n--){if(S.w[n]&&weekPct(n)===100){out.push({label:`Semana ${n} completa`,body:{kind:"semana",week:n}});break;}}
+    const st=c.before?0:streakDays(c);if(st>0)out.push({label:`Racha de ${Math.min(st,91)} ${st===1?"día":"días"}`,body:{kind:"racha",days:Math.min(st,91)}});
+    return out;
+  }
+  const community=mountCommunity({root:$("#v-comunidad"),client:rankingClient,shareables:communityShareables,readOnly:READ_ONLY,suggestedName:S.rankingDisplayName||S.name||""});
+
   /* ---------- navegación ---------- */
   function go(v){
    if(v==="semana"){openTraining(currentWeek().n);return}
    closeSheet();
    $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
    $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
-   if(v==="inicio"||v==="mapa")renderHome();if(v==="mapa")refreshHeroMap();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();if(v==="ranking")renderRanking();if(v==="anatomia")openAnatomy();if(v==="insignias")renderBadges();if(v==="racha")renderStreak();if(v==="insignias"||v==="racha")$$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==="perfil"));scrollTo(0,0);
+   if(v==="inicio"||v==="mapa")renderHome();if(v==="mapa")refreshHeroMap();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();if(v==="ranking")renderRanking();if(v==="anatomia")openAnatomy();if(v==="insignias")renderBadges();if(v==="racha")renderStreak();if(v==="comunidad")community.refresh();if(v==="insignias"||v==="racha"||v==="comunidad")$$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==="perfil"));scrollTo(0,0);
   }
   // Atlas muscular 3D: se importa solo al abrir Anatomía. Si falla, queda el WebP.
   let atlasModule=null,atlasFrom=null;

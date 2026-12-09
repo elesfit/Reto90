@@ -80,6 +80,15 @@ service cloud.firestore {
       // Edition state transitions must go through the audited Worker.
       allow create, update, delete: if false;
 
+      // Comunidad: muro, comentarios, amigos, bloqueos y reportes van solo por el
+      // Worker, que valida visibilidad, bloqueos y moderación. Nada directo.
+      match /communityGroups/{document=**} {
+        allow read, write: if false;
+      }
+      match /communityMembers/{uid} {
+        allow read, write: if false;
+      }
+
       match /participants/{uid}/progress/{progressId} {
         // Sensitive control and revisioned weekly backups are Worker-only.
         allow read: if progressId != 'initial-control-v1' && !progressId.matches('week-(0[1-9]|1[0-3])') && (isAdmin() || hasEditionAccess(uid, editionId));

@@ -12,6 +12,32 @@ import { createSandboxRetoOrder,getSandboxRetoOrder,refreshSandboxRetoOrder,hand
 import { getAdminSandboxPaymentReadiness } from "./lib/admin-service.js";
 import { readPrivateEps } from "./lib/eps-private-service.js";
 import {readAdminEpsQueue} from "./lib/eps-admin-queue-service.js";
+import { getCommunityProfile, setCommunityProfile, readCommunityFeed, createCommunityPost, deleteCommunityPost, readCommunityComments, addCommunityComment, deleteCommunityComment, setCommunityFuerza, reportCommunityContent, readCommunityFriends, changeCommunityRelation } from "./lib/community-service.js";
+
+// Comunidad: ruta → [método, parámetros de la URL permitidos, tamaño máximo del cuerpo].
+const COMMUNITY_ROUTES = {
+  "profile:GET": [[], 0], "profile:POST": [[], 1024], "feed:GET": [[], 0],
+  "post:POST": [[], 2048], "post/delete:POST": [["post"], 64],
+  "comments:GET": [["post"], 0], "comments:POST": [["post"], 2048], "comments/delete:POST": [["post", "comment"], 64],
+  "fuerza:POST": [["post"], 64], "report:POST": [[], 256], "friends:GET": [[], 0], "relation:POST": [[], 256],
+};
+async function communityAction(env, token, action, q, body) {
+  switch (action) {
+    case "profile:GET": return getCommunityProfile(env, token);
+    case "profile:POST": return setCommunityProfile(env, token, body);
+    case "feed:GET": return readCommunityFeed(env, token);
+    case "post:POST": return createCommunityPost(env, token, body);
+    case "post/delete:POST": return deleteCommunityPost(env, token, q.post);
+    case "comments:GET": return readCommunityComments(env, token, q.post);
+    case "comments:POST": return addCommunityComment(env, token, q.post, body);
+    case "comments/delete:POST": return deleteCommunityComment(env, token, q.post, q.comment);
+    case "fuerza:POST": return setCommunityFuerza(env, token, q.post, body);
+    case "report:POST": return reportCommunityContent(env, token, body);
+    case "friends:GET": return readCommunityFriends(env, token);
+    case "relation:POST": return changeCommunityRelation(env, token, body);
+  }
+  return { ok: false, status: 404 };
+}
 
 const EDITION_ID = "ELESFIT_90";
 const USERNAME_RE = /^[a-z0-9._-]{3,24}$/;
@@ -66,6 +92,20 @@ export async function handleApiRequest(request, env) {
     let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","eps-source-queue",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     const params=[...requestUrl.searchParams.entries()];if(params.length!==1||params[0][0]!=="username"||!USERNAME_RE.test(params[0][1].toLowerCase()))return genericFailure(origin,400);
     const result=await readAdminEpsQueue(env,token,params[0][1]);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);
+  }
+
+  if(path.startsWith("/v1/reto90/community/")){
+    const action=path.slice("/v1/reto90/community/".length)+":"+request.method,spec=COMMUNITY_ROUTES[action];
+    if(!spec)return response({ok:false},404,origin);
+    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging")return response({ok:false},404,origin);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","community-"+(request.method==="GET"?"read":"write"),request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    const [names,max]=spec,params=[...requestUrl.searchParams.entries()],q={};
+    for(const [k,v] of params){if(!names.includes(k)||Object.hasOwn(q,k)||!/^[A-Za-z0-9_-]{8,40}$/.test(v))return genericFailure(origin,400);q[k]=v;}
+    if(names.some(k=>!Object.hasOwn(q,k)))return genericFailure(origin,400);
+    let body;if(request.method==="POST"){try{body=await readJsonBody(request,Math.max(max,2));}catch{return genericFailure(origin,400);}}
+    try{const result=await communityAction(env,token,action,q,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}
+    catch(error){return genericFailure(origin,/inválid|requerido|permitido|contacto/i.test(String(error?.message))?400:503);}
   }
 
   if(path==="/v1/reto90/eps/self"&&request.method==="GET"){
