@@ -168,6 +168,17 @@ export function createAuthClient({
     async removeInitialPhoto(pose,expectedUid){if(!["fr","pe","es"].includes(pose))throw Error("Foto no válida.");if(expectedUid!==undefined&&firebaseAuth?.currentUser?.uid!==expectedUid)throw Error("La sesión cambió.");const token=await currentIdToken();if(expectedUid!==undefined&&firebaseAuth?.currentUser?.uid!==expectedUid)throw Error("La sesión cambió.");const result=await post(`/v1/reto90/initial-photo/remove?${new URLSearchParams({pose})}`,{},token);if(expectedUid!==undefined&&firebaseAuth?.currentUser?.uid!==expectedUid)throw Error("La sesión cambió.");return result;},
     async getInitialPhoto(pose){const res=await fetchImpl(`${base}/v1/reto90/initial-photo?${new URLSearchParams({pose})}`,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:`Bearer ${await currentIdToken()}`}});if(!res.ok||res.headers.get("Content-Type")!=="image/jpeg")throw Error("No se encontró una foto compartida.");return res.blob();},
 
+    // Comunidad del reto (muro, comentarios, fuerza, amigos). Todo pasa por el Worker.
+    async community(action, { query = {}, body } = {}) {
+      const routes = { profile: 1, feed: 1, post: 1, "post/delete": 1, comments: 1, "comments/delete": 1, fuerza: 1, report: 1, friends: 1, relation: 1 };
+      if (!Object.hasOwn(routes, action)) throw new Error("Acción inválida.");
+      for (const value of Object.values(query)) if (!/^[A-Za-z0-9_-]{8,40}$/.test(String(value))) throw new Error("Dato inválido.");
+      const qs = Object.keys(query).length ? `?${new URLSearchParams(query)}` : "";
+      const token = await currentIdToken();
+      if (body !== undefined) return post(`/v1/reto90/community/${action}${qs}`, body, token);
+      return parseResponse(await fetchImpl(`${base}/v1/reto90/community/${action}${qs}`, { method: "GET", mode: "cors", credentials: "omit", cache: "no-store", redirect: "error", headers: { Authorization: `Bearer ${token}` } }));
+    },
+
     async setRankingConsent({ consent, displayName } = {}) {
       if (typeof consent !== "boolean") throw new Error("Consentimiento inválido.");
       const token = await currentIdToken();

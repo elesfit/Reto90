@@ -6,6 +6,7 @@ import { firebaseConfig, apiBase } from "../firebase-config.js";
 import { createAuthClient } from "../auth-client.js";
 import { createAdminClient } from "../admin-client.js";
 import { PROFILE_GOALS } from "../prelaunch.js";
+import { kindLine, ago } from "../ui/comunidad.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -125,7 +126,7 @@ async function loadAudit(reset = true) {
   } catch (error) {
     auditStatus(error.message, "error");
     if (error.status === 401 || error.status === 403) {
-      $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true;
+      $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true;$("#community-reports").hidden=$("#community-photos").hidden=true;
       $("#login").hidden = false;
       loginStatus(error.message, "error");
       try { await signOut(auth); } catch {}
@@ -150,7 +151,7 @@ async function load(reset = true) {
   } catch (error) {
     status(error.message, "error");
     if (error.status === 401 || error.status === 403) {
-      $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false;
+      $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true;$("#community-reports").hidden=$("#community-photos").hidden=true; $("#login").hidden = false;
       loginStatus(error.message, "error");
       try { await signOut(auth); } catch {}
     }
@@ -170,11 +171,130 @@ $("#login-form").addEventListener("submit", async (event) => {
 });
 async function showDashboard() {
   $("#login").hidden = true; $("#dashboard").hidden = false;
-  $("#account-tools").hidden = false; $("#audit-panel").hidden = false; $("#ranking-review").hidden = true;
+  $("#account-tools").hidden = false; $("#audit-panel").hidden = false; $("#ranking-review").hidden = true;$("#community-reports").hidden=$("#community-photos").hidden=true;
   await Promise.all([load(true), loadAudit(true)]);
   $("#payment-readiness").hidden = !auth.currentUser || $("#dashboard").hidden || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar";
   $("#eps-source-panel").hidden = !auth.currentUser || $("#dashboard").hidden || firebaseConfig.projectId!=="elesfit-90-staging" || apiBase!=="https://api-staging.elesfit.com.ar";
+  $("#community-reports").hidden = !auth.currentUser || $("#dashboard").hidden || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar";
+  $("#community-photos").hidden = $("#community-reports").hidden;
+  if (!$("#community-reports").hidden) { loadCommunityReports(); loadCommunityPhotos(); }
 }
+
+/* ---------- Comunidad: revisión de reportes (todo con textContent) ---------- */
+const CM_REASONS = { ofensivo: "ofensivo", spam: "spam", privacidad: "datos personales", otro: "otro" };
+let cmLoading = false, cpLoading = false;
+const editionName = (g) => ({ ene27: "Edición febrero 2027", abr27: "Edición mayo 2027" })[g] || "";
+function cmStatus(message, kind = "") { const n = $("#cm-reports-status"); n.textContent = message; n.className = "status" + (kind ? " " + kind : ""); }
+function renderCommunityReport(item) {
+  const card = make("article", "item");
+  const head = make("div", "item-head"), info = document.createElement("div");
+  const chips = document.createElement("div");
+  chips.append(make("span", "chip", item.type === "comentario" ? "Comentario" : "Publicación"),
+    make("span", "chip" + (item.hidden ? " on" : ""), item.exists ? (item.hidden ? "Oculta" : "Visible") : "Ya no existe"),
+    ...(editionName(item.groupId) ? [make("span", "chip", editionName(item.groupId))] : []));
+  info.append(chips, make("h3", "", item.author?.name || "Participante"));
+  info.append(make("small", "", (item.author?.username ? "@" + item.author.username + " · " : "") + (item.createdAt ? ago(item.createdAt) : "")));
+  head.append(info); card.append(head);
+  const line = item.type === "publicacion" ? kindLine(item.kind, item.ref) : "";
+  if (line) card.append(make("p", "cm-context", line));
+  if (item.text) card.append(make("p", "cm-quote", item.text));
+  if (item.type === "comentario" && (item.postText || item.kind)) card.append(make("p", "cm-context", "En la publicación: " + (item.postText || kindLine(item.kind, item.ref) || "")));
+  const reasons = Object.entries(item.reasons || {}).filter(([, n]) => n > 0).map(([r, n]) => `${CM_REASONS[r] || r} ${n}`).join(" · ");
+  card.append(make("p", "cm-context", `${item.reports} ${item.reports === 1 ? "reporte" : "reportes"}${reasons ? " · " + reasons : ""}`));
+  const label = make("label", "", "Motivo de la decisión"), reason = document.createElement("input");
+  reason.minLength = 3; reason.maxLength = 120; reason.placeholder = "Ej.: no infringe las reglas"; label.append(reason); card.append(label);
+  const actions = make("div", "actions"), note = make("div", "status");
+  const decide = async (decision, button) => {
+    const text = reason.value.trim();
+    if (text.length < 3) { note.textContent = "Escribí un motivo (mínimo 3 caracteres)."; note.className = "status error"; reason.focus(); return; }
+    if (decision === "borrar" && !confirm("¿Borrar este contenido? No se puede deshacer.")) return;
+    actions.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+    try {
+      await admin.resolveCommunityReport(item.key, decision, text);
+      card.remove(); cmStatus({ restaurar: "Restaurado. Vuelve a verse en el muro.", ocultar: "Ocultado en forma definitiva.", borrar: "Borrado." }[decision], "success");
+      if (!$("#cm-reports-items").children.length) $("#cm-reports-items").append(make("div", "empty", "No hay reportes pendientes."));
+      loadAudit(true);
+    } catch { note.textContent = "No se pudo guardar. Puede que otra persona ya lo haya resuelto: actualizá la lista."; note.className = "status error"; actions.querySelectorAll("button").forEach((b) => { b.disabled = false; }); }
+  };
+  if (item.exists) {
+    const restore = make("button", "secondary", "Restaurar"), hide = make("button", "", "Ocultar"), del = make("button", "secondary", "Borrar");
+    for (const [b, d] of [[restore, "restaurar"], [hide, "ocultar"], [del, "borrar"]]) { b.type = "button"; b.addEventListener("click", () => decide(d, b)); }
+    actions.append(restore, hide, del);
+  } else {
+    const drop = make("button", "secondary", "Quitar de la lista"); drop.type = "button"; drop.addEventListener("click", () => decide("borrar", drop)); actions.append(drop);
+  }
+  card.append(actions, note);
+  return card;
+}
+async function loadCommunityReports() {
+  if (cmLoading || $("#community-reports").hidden) return;
+  cmLoading = true; $("#cm-reports-refresh").disabled = true; cmStatus("Cargando reportes…");
+  try {
+    const { items = [] } = await admin.listCommunityReports();
+    const box = $("#cm-reports-items"); box.replaceChildren();
+    if (!items.length) box.append(make("div", "empty", "No hay reportes pendientes."));
+    else box.append(...items.map(renderCommunityReport));
+    cmStatus(items.length ? `${items.length} ${items.length === 1 ? "caso" : "casos"} para revisar. Primero los ocultos.` : "");
+  } catch { cmStatus("No se pudieron cargar los reportes.", "error"); }
+  finally { cmLoading = false; $("#cm-reports-refresh").disabled = false; }
+}
+$("#cm-reports-refresh").addEventListener("click", loadCommunityReports);
+
+function cpStatus(message, kind = "") { const n = $("#cm-photos-status"); n.textContent = message; n.className = "status" + (kind ? " " + kind : ""); }
+const photoUrls = new Set();
+function renderCommunityPhoto(item) {
+  const card = make("article", "item");
+  const head = make("div", "item-head"), info = document.createElement("div"), chips = document.createElement("div");
+  chips.append(make("span", "chip on", "Pendiente"), make("span", "chip", item.audience === "amigos" ? "Solo amigos" : "Toda la comunidad"),
+    ...(editionName(item.groupId) ? [make("span", "chip", editionName(item.groupId))] : []));
+  info.append(chips, make("h3", "", item.author?.name || "Participante"));
+  info.append(make("small", "", (item.author?.username ? "@" + item.author.username + " · " : "") + (item.createdAt ? ago(item.createdAt) : "")));
+  head.append(info); card.append(head);
+  const img = document.createElement("img"); img.className = "cm-photo"; img.alt = "Foto pendiente de aprobación"; card.append(img);
+  const loading = make("p", "cm-context", "Cargando la foto…"); card.append(loading);
+  if (item.exists) admin.getCommunityPhoto(item.post).then(({ image }) => {
+    const bytes = Uint8Array.from(atob(image), (ch) => ch.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" })); photoUrls.add(url); img.src = url; loading.remove();
+  }).catch(() => { loading.textContent = "No se pudo cargar la foto."; });
+  else { img.remove(); loading.textContent = "La publicación ya no existe."; }
+  const line = kindLine(item.kind, item.ref);
+  if (line) card.append(make("p", "cm-context", line));
+  if (item.text) card.append(make("p", "cm-quote", item.text));
+  const label = make("label", "", "Motivo de la decisión (si rechazás, lo ve quien publicó)"), reason = document.createElement("input");
+  reason.minLength = 3; reason.maxLength = 120; reason.placeholder = "Ej.: foto de entreno, sin datos personales"; label.append(reason); card.append(label);
+  const actions = make("div", "actions"), note = make("div", "status");
+  const decide = async (decision) => {
+    const text = reason.value.trim();
+    if (text.length < 3) { note.textContent = "Escribí un motivo (mínimo 3 caracteres)."; note.className = "status error"; reason.focus(); return; }
+    actions.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+    try {
+      await admin.decideCommunityPhoto(item.post, decision, text);
+      if (img.src) URL.revokeObjectURL(img.src);
+      card.remove(); cpStatus(decision === "aprobar" ? "Aprobada. Ya se ve en el muro." : "Rechazada. La foto se borró.", "success");
+      if (!$("#cm-photos-items").children.length) $("#cm-photos-items").append(make("div", "empty", "No hay fotos pendientes."));
+      loadAudit(true);
+    } catch { note.textContent = "No se pudo guardar. Puede que otra persona ya la haya revisado: actualizá la lista."; note.className = "status error"; actions.querySelectorAll("button").forEach((b) => { b.disabled = false; }); }
+  };
+  const approve = make("button", "", "Aprobar"), reject = make("button", "secondary", "Rechazar");
+  approve.type = reject.type = "button";
+  approve.addEventListener("click", () => decide("aprobar")); reject.addEventListener("click", () => decide("rechazar"));
+  actions.append(approve, reject); card.append(actions, note);
+  return card;
+}
+async function loadCommunityPhotos() {
+  if (cpLoading || $("#community-photos").hidden) return;
+  cpLoading = true; $("#cm-photos-refresh").disabled = true; cpStatus("Cargando fotos…");
+  try {
+    const { items = [] } = await admin.listCommunityPhotos();
+    for (const url of photoUrls) URL.revokeObjectURL(url); photoUrls.clear();
+    const box = $("#cm-photos-items"); box.replaceChildren();
+    if (!items.length) box.append(make("div", "empty", "No hay fotos pendientes."));
+    else box.append(...items.map(renderCommunityPhoto));
+    cpStatus(items.length ? `${items.length} ${items.length === 1 ? "foto" : "fotos"} para revisar. Primero las más viejas.` : "");
+  } catch { cpStatus("No se pudieron cargar las fotos.", "error"); }
+  finally { cpLoading = false; $("#cm-photos-refresh").disabled = false; }
+}
+$("#cm-photos-refresh").addEventListener("click", loadCommunityPhotos);
 $("#eps-source-username").addEventListener("input",()=>{++epsQueueGeneration;$("#eps-source-results").replaceChildren();$("#eps-source-status").textContent="";$("#eps-source-load").disabled=false;});
 $("#eps-source-form").addEventListener("submit",async event=>{
   event.preventDefault();const uid=auth.currentUser?.uid,ticket=++epsQueueGeneration,button=$("#eps-source-load"),status=$("#eps-source-status"),list=$("#eps-source-results");
@@ -308,11 +428,11 @@ $("#initial-photo-view").onclick=async()=>{
   catch(error){if(ticket===privateControlGeneration)node.textContent=error.message;}finally{button.disabled=false;}
 };
 $("#initial-username").addEventListener("input",()=>{++privateControlGeneration;clearPrivatePhoto();$("#initial-control-result").textContent="";});
-$("#logout").addEventListener("click", async () => { clearPrivateControl();clearRankingReviewForm();$("#payment-readiness-result").textContent="";$("#payment-readiness").hidden=true;await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
+$("#logout").addEventListener("click", async () => { clearPrivateControl();clearRankingReviewForm();$("#payment-readiness-result").textContent="";$("#payment-readiness").hidden=true;await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true;$("#community-reports").hidden=$("#community-photos").hidden=true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
 try {
   await setPersistence(auth, browserLocalPersistence);
   let observedUid=auth.currentUser?.uid||null;
-  onIdTokenChanged(auth,user=>{clearPrivateControl();const next=user?.uid||null;if(observedUid!==next){clearRankingReviewForm();$("#dashboard").hidden=$("#account-tools").hidden=$("#audit-panel").hidden=$("#ranking-review").hidden=true;location.reload();}observedUid=next;});
+  onIdTokenChanged(auth,user=>{clearPrivateControl();const next=user?.uid||null;if(observedUid!==next){clearRankingReviewForm();$("#dashboard").hidden=$("#account-tools").hidden=$("#audit-panel").hidden=$("#ranking-review").hidden=true;$("#community-reports").hidden=$("#community-photos").hidden=true;location.reload();}observedUid=next;});
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){clearPrivateControl();clearRankingReviewForm();}});
   if (auth.currentUser) await showDashboard();
 } catch { loginStatus("No se pudo inicializar la sesión segura.", "error"); }

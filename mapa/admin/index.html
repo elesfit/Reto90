@@ -40,6 +40,9 @@ button:disabled{opacity:.45;cursor:wait}
 .item-grid .full{grid-column:1/-1}
 .empty{border:1px dashed var(--line);border-radius:14px;padding:24px;text-align:center;color:var(--muted)}
 footer{color:var(--ef-text-muted);text-align:center;font-size:10px;margin-top:28px;letter-spacing:.1em}
+.chip{display:inline-block;padding:3px 9px;border-radius:999px;border:1px solid var(--line);font:600 10px var(--ef-font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 6px 6px 0}.chip.on{border-color:var(--ef-red);color:var(--ef-red)}
+.cm-photo{display:block;width:100%;max-height:420px;object-fit:contain;background:#000;border-radius:12px;margin:10px 0}.cm-quote{margin:10px 0 0;padding:10px 12px;border-left:3px solid var(--ef-red);background:var(--panel2);border-radius:8px;color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere}
+.cm-context{margin:8px 0 0;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 [hidden]{display:none!important}
 @media(max-width:520px){.wrap{width:calc(100% - 24px);padding-top:18px}.panel,.login{padding:16px}.item-grid{grid-template-columns:1fr}.item-grid .full{grid-column:auto}}
 </style>
@@ -110,6 +113,18 @@ footer{color:var(--ef-text-muted);text-align:center;font-size:10px;margin-top:28
     <div class="actions"><button id="review-submit" type="submit">Guardar revisión</button></div>
   </form>
   <div id="review-status" class="status" role="status"></div>
+</section>
+<section id="community-reports" class="panel" hidden>
+  <div class="topline"><div><div class="kicker">Comunidad · Moderación</div><strong>Reportes para revisar</strong></div><button id="cm-reports-refresh" class="secondary" type="button">Actualizar</button></div>
+  <p>Con 3 reportes una publicación o comentario se oculta solo. Revisá cada caso: <b>Restaurar</b> lo vuelve visible y reinicia los reportes, <b>Ocultar</b> lo deja oculto para siempre (el autor lo sigue viendo marcado) y <b>Borrar</b> lo elimina. Cada decisión pide motivo y queda en la auditoría.</p>
+  <div id="cm-reports-status" class="status" role="status"></div>
+  <div id="cm-reports-items"></div>
+</section>
+<section id="community-photos" class="panel" hidden>
+  <div class="topline"><div><div class="kicker">Comunidad · Fotos</div><strong>Fotos para aprobar</strong></div><button id="cm-photos-refresh" class="secondary" type="button">Actualizar</button></div>
+  <p>Las fotos del muro se ven recién cuando las aprobás. Antes de aprobar, fijate que no aparezcan otras personas sin permiso, menores, documentos, direcciones ni nada que identifique dónde vive alguien. <b>Rechazar</b> borra la foto y quien la publicó ve el motivo que escribas. Cada decisión queda en la auditoría.</p>
+  <div id="cm-photos-status" class="status" role="status"></div>
+  <div id="cm-photos-items"></div>
 </section>
 <section id="audit-panel" class="panel" hidden>
   <div class="topline"><div><div class="kicker">Registro append-only</div><strong>Auditoría administrativa</strong></div><button id="audit-refresh" class="secondary" type="button">Actualizar</button></div>

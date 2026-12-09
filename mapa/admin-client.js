@@ -37,6 +37,26 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, 
       if(api.hostname!=="api-staging.elesfit.com.ar")throw new Error("Solo disponible en el ambiente de prueba.");
       return request(`/admin/eps/source-queue?${new URLSearchParams({username})}`);
     },
+    listCommunityReports() {
+      if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
+      return request("/admin/community/reports");
+    },
+    resolveCommunityReport(key, decision, reason) {
+      if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
+      return request("/admin/community/resolve", "POST", { key, decision, reason });
+    },
+    listCommunityPhotos() {
+      if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
+      return request("/admin/community/photos");
+    },
+    getCommunityPhoto(post) {
+      if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
+      return request(`/admin/community/photo?${new URLSearchParams({ post })}`);
+    },
+    decideCommunityPhoto(post, decision, reason) {
+      if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
+      return request("/admin/community/photo-decision", "POST", { post, decision, reason });
+    },
     getSandboxPaymentReadiness() {
       if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
       return request("/admin/payments/sandbox/readiness");
