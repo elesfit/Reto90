@@ -182,10 +182,10 @@ html .cal-day.complete::after,html .cal-legend i.complete::after,html .cal-slot.
 .set-row.cur>b{color:var(--pm-red)}
 .set-row:has(.set-done.on) input,.set-row:has(.set-done.on)>b{color:var(--pm-muted)}
 /* Temporizador de descanso: píldora flotante sobre la barra de navegación. */
-.rest{position:fixed;z-index:60;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;
+.rest-timer{position:fixed;z-index:60;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;
   display:grid;grid-template-columns:auto 44px 1fr 44px 44px;align-items:center;gap:6px;padding:6px 6px 10px 14px;border-radius:22px;
   background:#1b1b1b;border:1px solid var(--pm-line);color:#fff;box-shadow:0 14px 30px -12px rgba(0,0,0,.8);overflow:hidden}
-.rest[hidden]{display:none}
+.rest-timer[hidden]{display:none}
 .rest-l{font:600 11px Poppins;letter-spacing:.12em;text-transform:uppercase;color:var(--pm-red)}
 .rest-t{text-align:center;font:600 30px/1 Teko;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 .rest-b,.rest-x{height:44px;border-radius:14px;border:0;background:#2a2a2a;color:#fff;font:600 13px Poppins;cursor:pointer}
@@ -196,7 +196,23 @@ html .cal-day.complete::after,html .cal-legend i.complete::after,html .cal-slot.
 .rest-bar>i{display:block;height:100%;background:var(--pm-red);transform-origin:left;transition:transform .25s linear}
 .rest.done .rest-t{color:var(--pm-red)}
 .rest-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-html[data-theme="light"] .rest{background:#121212;color:#fff}
+html[data-theme="light"] .rest-timer{background:#121212;color:#fff}
 @media (prefers-reduced-motion:reduce){.rest-bar>i,.set-row{transition:none}}
-@media (max-width:370px){.exr-fold>summary:has(.exf-n.has-th){grid-template-columns:44px minmax(0,1fr) 44px 44px 12px}.exf-n.has-th{width:44px;height:44px}.rest{grid-template-columns:auto 40px 1fr 40px 40px;padding-left:10px}.rest-b,.rest-x{height:42px}}
+@media (max-width:370px){.exr-fold>summary:has(.exf-n.has-th){grid-template-columns:44px minmax(0,1fr) 44px 44px 12px}.exf-n.has-th{width:44px;height:44px}.rest-timer{grid-template-columns:auto 40px 1fr 40px 40px;padding-left:10px}.rest-b,.rest-x{height:42px}}
 .set-head span{text-align:center}
+
+/* ===== Mapa con personajes arriba en «Reto 90»; el camino de 13 semanas queda como resumen ===== */
+#mapa-personajes{display:block;width:100%;min-height:560px;margin:10px 0 14px;border:0;background:transparent;color-scheme:dark}
+
+/* ===== Ajustes de la prueba en Android (9/12) ===== */
+/* Nutrición: el título va limpio, como en el resto de las pantallas (sin la tarjeta que lo recortaba). */
+#v-nutricion>.feature-hero{background:none!important;border:0!important;border-radius:0!important;padding:0 0 0 2px!important;overflow:visible!important}
+#v-nutricion>.feature-hero h1{font-size:27px;line-height:1.05;padding-right:4px}
+/* Reto 90: el mapa arranca arriba, sin el título «Mi recorrido», para verlo en un solo pantallazo. */
+#v-mapa:has(#mapa-personajes) .map-intro{display:none}
+#mapa-personajes{margin-top:4px}
+/* Candado de logros: el mismo candado de línea que usa la app, no el ícono 3D dorado. */
+.med .m.mimg .lk,.lk{width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.62)!important;filter:none!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.lk::before{content:"";position:absolute;inset:7px;background:#fff;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center/contain no-repeat}

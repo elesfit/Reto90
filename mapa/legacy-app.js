@@ -540,13 +540,13 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       framesP = framesP || fetch("data/exercise-frames-pilot.json", {credentials:"same-origin"}).then(x => { if (!x.ok) throw new Error("frames"); return x.json(); });
       const d = await framesP, ids = d && d.version === 2 && d.exercises && d.exercises[context + "|" + label];
       if (!Array.isArray(ids)) return "";
-      const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
       // Solo clips del ejercicio exacto que la rutina asigna a esta posición.
       const named = new Map(demos.map(x => [x.id, x.name]));
       const clips = ids.map(id => d.clips && d.clips[id]).filter(c => c && named.has(c.exerciseId) && SLUG.test(c.slug) && Array.isArray(c.frames) && c.frames.length && c.frames.length <= 7 && new Set(c.frames).size === c.frames.length && c.frames.every(f => Number.isInteger(f) && f >= 1 && f <= 7) && clipSeq(c));
       return clips.map(c => {
         const title = clips.length > 1 ? named.get(c.exerciseId) : "";
-        return `<figure class="tech-fig tech-anim${still ? " paused" : ""}" data-ex="${esc(c.exerciseId)}" data-seq="${clipSeq(c).map(x => x.join(":")).join(",")}"><button type="button" class="ta-stage" aria-label="Pausar o seguir la animación${title ? ": " + esc(title) : ""}">${c.frames.map(f => `<img src="../assets/v/ejercicios/${c.slug}/f${f}.webp" alt="" decoding="async">`).join("")}<i class="ta-st" aria-hidden="true"></i></button><figcaption class="small">${title ? `<b>${esc(title)}</b>` : "Fotogramas ELESFIT · piloto en revisión"}</figcaption></figure>`;
+        return `<figure class="tech-fig tech-anim" data-ex="${esc(c.exerciseId)}" data-seq="${clipSeq(c).map(x => x.join(":")).join(",")}"><button type="button" class="ta-stage" aria-label="Pausar o seguir la animación${title ? ": " + esc(title) : ""}">${c.frames.map(f => `<img src="../assets/v/ejercicios/${c.slug}/f${f}.webp" alt="" decoding="async">`).join("")}<i class="ta-st" aria-hidden="true"></i></button><figcaption class="small">${title ? `<b>${esc(title)}</b>` : "Fotogramas ELESFIT · piloto en revisión"}</figcaption></figure>`;
       }).join("");
     } catch (e) { framesP = null; return ""; }
   }
@@ -607,8 +607,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest(".ta-stage"); if (!b) return;
     const f = b.closest(".tech-anim"); if (!f || !f.dataset.ready) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) showTechFrame(f, (f._k + 1) % f._seq.length);
-    else { f.classList.toggle("paused"); f._next = null; runTechAnims(); }
+    // Abrir «Ver técnica» es un pedido explícito: se reproduce sola, y un toque pausa o sigue.
+    f.classList.toggle("paused"); f._next = null; runTechAnims();
   });
   document.addEventListener("toggle", e => { if (e.target.matches && e.target.matches("details.tech") && e.target.open) runTechAnims(); }, true);
   document.addEventListener("visibilitychange", runTechAnims);
@@ -670,7 +670,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     load.onclick=()=>void run("load");persist.onclick=()=>void run("save");
   }
   function updSheet(){ const v = weekPct(openW), e = $("#s-pct"); e.textContent = v + "%"; e.style.setProperty("--p", v); }
-  function closeSheet(fromPop){ if (!$("#sheet").classList.contains("on")) return; stopPedometer(false); $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); renderHome(); if (!fromPop && history.state && history.state.sheet) history.back(); }
+  function closeSheet(fromPop){ if (!$("#sheet").classList.contains("on")) return; stopPedometer(false); $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); renderHome(); refreshHeroMap(); if (!fromPop && history.state && history.state.sheet) history.back(); }
   $("#s-body").addEventListener("click", e => {
     const b = e.target.closest("[data-act]"); if (!b) return;
     const w = W(openW), a = b.dataset.act, before = medals().filter(m=>m.on).length, wpBefore = weekPct(openW);
@@ -1303,7 +1303,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
    closeSheet();
    $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
    $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
-   if(v==="inicio"||v==="mapa")renderHome();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();if(v==="ranking")renderRanking();if(v==="anatomia")openAnatomy();if(v==="insignias")renderBadges();if(v==="racha")renderStreak();if(v==="insignias"||v==="racha")$$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==="perfil"));scrollTo(0,0);
+   if(v==="inicio"||v==="mapa")renderHome();if(v==="mapa")refreshHeroMap();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();if(v==="ranking")renderRanking();if(v==="anatomia")openAnatomy();if(v==="insignias")renderBadges();if(v==="racha")renderStreak();if(v==="insignias"||v==="racha")$$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==="perfil"));scrollTo(0,0);
   }
   // Atlas muscular 3D: se importa solo al abrir Anatomía. Si falla, queda el WebP.
   let atlasModule=null,atlasFrom=null;
@@ -1340,6 +1340,31 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   addEventListener("resize", () => { if ($("#v-mapa").classList.contains("on")) drawLine($("#path")); });
   if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
   
+  /* ---------- Mapa con personajes en «Reto 90» ----------
+     El recorrido con personaje, portales y jefes va arriba; el camino de las 13 semanas queda
+     debajo como resumen. Solo lee el progreso: no guarda ni modifica nada del reto. */
+  function mountHeroMap(){
+    const vm = $("#v-mapa"); if (!vm || $("#prueba-mapa") || $("#mapa-personajes")) return null; // la app de prueba monta el suyo
+    const f = document.createElement("iframe");
+    f.id = "mapa-personajes"; f.title = "Mapa del recorrido con tu personaje"; f.setAttribute("scrolling", "no");
+    globalThis.E90_APP = {
+      load(){ return JSON.parse(JSON.stringify({w: S.w || {}})); },
+      // Misma regla que la app: sesiones obligatorias de la semana y semana completa al 100 %.
+      need(n){ return routineSlots(+n).filter(x => !x.opt).length; },
+      sessions(n){ const w = S.w[+n] || {}; return routineSlots(+n).filter(x => !x.opt && w.s && w.s[x.i]).length; },
+      weekDone(n){ return weekPct(+n) === 100; },
+      today(){ const c = currentWeek(); return c.before ? 0 : Math.max(0, Math.min(90, c.day - 1)); },
+      openWeek(n){ const b = $(`#path [data-w="${+n}"]`); if (b) b.click(); },
+      resize(h){ if (h > 0) f.style.height = Math.ceil(h) + "px"; }
+    };
+    f.src = "prototipos/recorrido-sprites.html?modo=app";
+    const intro = vm.querySelector(".map-intro"); if (intro) intro.after(f); else vm.prepend(f);
+    return f;
+  }
+  function refreshHeroMap(){ try { const w = heroMap && heroMap.contentWindow; if (w && w.E90_REFRESH) w.E90_REFRESH(); } catch (e) {} }
+  var heroMap = mountHeroMap();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && $("#v-mapa").classList.contains("on")) refreshHeroMap(); });
+
   /* ---------- inicio ---------- */
   (async () => {
     await checkRestore();
