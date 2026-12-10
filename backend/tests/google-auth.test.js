@@ -57,6 +57,7 @@ test("Firebase project selection fails closed for staging without an isolated pr
   assert.throws(() => getServiceAccount({ ELESFIT_ENVIRONMENT: "staging" }), /not configured/);
   assert.throws(() => getServiceAccount({ ELESFIT_ENVIRONMENT: "production", FIREBASE_PROJECT_ID: "elesfit-90-staging" }), /not configured/);
   assert.throws(() => getServiceAccount({ ELESFIT_ENVIRONMENT: "staging", FIREBASE_PROJECT_ID: "elesfit-90" }), /not configured/);
+  assert.throws(() => getServiceAccount({ ELESFIT_ENVIRONMENT: "staging", FIREBASE_PROJECT_ID: "unrelated-staging" }), /not configured/);
 });
 
 test("staging Worker accepts only a service account from its selected Firebase project", async () => {

@@ -19,6 +19,7 @@ test("staging config accepts only a separate Firebase project and dedicated HTTP
   const config = resolveStagingConfig(validEnv);
   assert.equal(config.firebaseConfig.projectId, "elesfit-90-staging");
   assert.equal(config.apiBase, "https://api-staging.elesfit.com.ar");
+  assert.throws(() => resolveStagingConfig({ ...validEnv, ELESFIT_STAGING_FIREBASE_PROJECT_ID: "unrelated-staging", ELESFIT_STAGING_FIREBASE_AUTH_DOMAIN: "unrelated-staging.firebaseapp.com" }), /non-production/);
   assert.throws(() => resolveStagingConfig({ ...validEnv, ELESFIT_STAGING_FIREBASE_PROJECT_ID: "elesfit-90", ELESFIT_STAGING_FIREBASE_AUTH_DOMAIN: "elesfit-90.firebaseapp.com" }), /non-production/);
   assert.throws(() => resolveStagingConfig({ ...validEnv, ELESFIT_STAGING_API_BASE_URL: "https://api.elesfit.com.ar" }), /api-staging/);
   assert.throws(() => resolveStagingConfig({ ...validEnv, ELESFIT_STAGING_API_BASE_URL: "http://api-staging.elesfit.com.ar" }), /api-staging/);
@@ -58,6 +59,9 @@ test("staging build writes generated config only into isolated output", async ()
     await assert.rejects(lstat(path.join(outDir, "mapa", "design-lab")), { code: "ENOENT" });
     assert.match(await readFile(path.join(outDir,".elesfit-staging-build"),"utf8"),/ELESFIT_STAGING_BUILD/);
     assert.equal(await readFile(path.join(rebuilt.previousOutput,"mapa","index.html"),"utf8"),"<main>staging</main>");
+    await writeFile(path.join(rootDir,"assets",".env"),"SYNTHETIC_TEST=fixture");
+    await assert.rejects(buildStaging({env:validEnv,rootDir,outDir}),/Credential file in frontend build input/);
+    assert.equal(await readFile(path.join(outDir,"mapa","index.html"),"utf8"),"<main>staging</main>");
   } finally {
     await rm(rootDir, { recursive: true, force: true });
   }
