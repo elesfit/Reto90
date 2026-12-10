@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createTrackingPlan} from '../lib/eps-tracking.mjs';
 import {interpretGoals,evaluationSummary,evidenceReviewQueue,personalReport} from '../lib/eps-evaluation.mjs';
-import {adminReviewProjection,prepareFinalClassification,finisherCertificateCandidate} from '../lib/eps-final-review.mjs';
+import {adminReviewProjection,prepareFinalClassification,prepareAwardRecipientPlan,finisherCertificateCandidate} from '../lib/eps-final-review.mjs';
 const days=Array.from({length:90},(_,i)=>i+1),key=x=>`${x.category}:${x.day}`;
 function fixture(frequency=3,kind='maintenance'){
   const goals=['sport','functional'].flatMap(category=>[30,60,90].map(day=>({category,day,goalRef:`${category}-${day}`,kind,approvedThroughDay:day-1,approvalRef:'coach-plan',fullCriterionRef:'full',partialCriterionRef:'partial'})));
@@ -39,4 +39,17 @@ test('final classification refuses incomplete roster and flags unresolved awards
   assert.ok(prepareFinalClassification({...args,records:[args.records[0]]}).blockers.includes('ROSTER_INCOMPLETE'));
   const ready=prepareFinalClassification({...args,roster:['a'],records:[args.records[0]]});assert.equal(ready.reviewReady,true);assert.equal(ready.publication,'blocked');
   assert.deepEqual(ready.special.map(s=>s.recognition),['TRANSFORMATION','DISCIPLINE']);
+});
+test('private recipient plan preserves identity with duplicate aliases, shared ties and opt-out finisher',()=>{
+  const scope={editionId:'ELESFIT_90',cohortId:'ene27',rosterRevision:'r1'};
+  const rec=(uid,consent)=>({...fixture(),...scope,uid,alias:'Same alias',active:true,approved:true,consent,reviewClosed:true,reviewRef:`review-${uid}`,snapshotRef:`snapshot-${uid}`,openClaims:0});
+  const records=[rec('a',true),rec('b',true),rec('c',false)];
+  const manifest={...scope,approvalRef:'owner-approval',tieApprovalRef:'tie-budget',tieResolution:'shared-merit',snapshots:records.map(({uid,snapshotRef,reviewRef})=>({uid,snapshotRef,reviewRef}))};
+  const args={...scope,roster:['a','b','c'],records,manifest,now:new Date('2027-05-16T03:00:00Z')};
+  const r=prepareAwardRecipientPlan(args);assert.equal(r.reviewReady,true);assert.equal(r.official,false);assert.equal(r.publication,'blocked');
+  assert.deepEqual(r.recipients.map(x=>x.uid),['a','b','c']);assert.ok(r.recipients[0].recognitions.includes('CHAMPION'));assert.ok(r.recipients[1].recognitions.includes('CHAMPION'));assert.deepEqual(r.recipients[2].recognitions,['FINISHER']);
+  const publicResult=prepareFinalClassification(args);assert.doesNotMatch(JSON.stringify(publicResult),/"uid"|snapshot-a|review-a/);
+  for(const [patch,blocker] of [[{manifest:{...manifest,tieApprovalRef:null}},'TIE_BUDGET_REVIEW'],[{manifest:{...manifest,snapshots:manifest.snapshots.slice(1)}},'MANIFEST_MISMATCH'],[{records:[...records.slice(0,2),{...records[2],openClaims:1}]},'REVIEW_INCOMPLETE'],[{now:new Date('2027-05-16T02:59:59Z')},'CLAIMS_WINDOW_OPEN'],[{records:[...records.slice(0,2),{...records[2],rosterRevision:'old'}]},'ROSTER_REVISION_MISMATCH']]){
+    const blocked=prepareAwardRecipientPlan({...args,...patch});assert.ok(blocked.blockers.includes(blocker));assert.deepEqual(blocked.recipients,[]);
+  }
 });
