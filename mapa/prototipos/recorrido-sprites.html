@@ -42,7 +42,7 @@ body{margin:0;font:15px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip}
 
 /* mapa */
 .mapbox{position:relative;margin-top:4px;border:1px solid #303030;border-radius:16px;overflow:hidden;background:#080808}
-.map{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;-webkit-overflow-scrolling:touch}
+.map{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
 .map::-webkit-scrollbar{display:none}
 .world{position:relative;height:var(--H);--sx:0}
 .zone{position:absolute;top:0;bottom:0;overflow:hidden}
@@ -66,6 +66,7 @@ svg.over{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .lab small{display:block;font:500 12px var(--hud);color:#c9ced4;text-transform:none}
 .lab.now{color:#fff;animation:blink 1.1s steps(2,jump-none) infinite}
 .lab.ok{color:var(--r2)}.lab.off{color:#8a9099}
+.lab.cut{visibility:hidden;animation:none}
 .gate{position:absolute;top:12px;font:700 17px/1.1 var(--hud);color:#fff;text-shadow:0 1px 4px #000,0 0 10px #000;pointer-events:none}
 .gate small{display:block;font:500 13px var(--hud);color:#d6dade}
 .wk{position:absolute;bottom:3px;font:600 11px var(--hud);color:#5d646d;translate:-50% 0;pointer-events:none}
@@ -153,7 +154,7 @@ html.en-app .det .btn{min-height:38px;margin-top:8px!important}
         <div>Meta de pasos<b id="s-steps">8.000</b></div>
         <div>Semanas superadas<b id="s-boss">4/13</b></div>
       </div>
-      <div class="barl"><span>Días cumplidos</span><span id="s-pct">0/91</span></div>
+      <div class="barl"><span>Días cumplidos</span><span id="s-pct">0/90</span></div>
       <div class="bar"><i id="s-bar" style="width:0"></i></div>
     </div>
   </section>
@@ -355,10 +356,13 @@ function arrive(from){placeHero(pts[today][0],pts[today][1]-2,1);const [x,y]=pts
   const up=today>from&&phaseOf(Math.floor(from/7)+1)!==phaseOf(Math.floor(today/7)+1);
   if(up){act("level_up");effect("subir-nivel",x,y,190)}
   else rest()}
-function center(a,smooth=true){const x=pts[a][0]-map.clientWidth/2;map.scrollTo({left:x,behavior:smooth&&!RM?"smooth":"auto"});world.style.setProperty("--sx",Math.max(0,x))}
-function hud(){const w=Math.floor(today/7)+1,ph=phaseOf(w);let ok=0,b=0;for(let a=0;a<=today;a++)if((a<today||a===doneToday)&&dayOk(a))ok++;for(let i=1;i<=13;i++)if(weekInfo(i).st==="ok")b++;
-  $("#s-week").textContent=String(w).padStart(2,"0");$("#s-phase").textContent=ph===4?"Cierre":ph;$("#s-day").textContent=`Día ${today+1} · ${DN[today%7]}`;
-  $("#s-steps").textContent=nf(PASOS[ph-1]);$("#s-boss").textContent=`${b}/13`;$("#s-pct").textContent=`${ok}/91`;$("#s-bar").style.width=(ok/91*100).toFixed(1)+"%";$("#simlbl").textContent=`Día ${today+1}`;$("#simday").value=today;$("#dprev").disabled=today===0;$("#dnext").disabled=today===90}
+/* Etiquetas a medio salir del marco: se ocultan en vez de verse cortadas («To…»). */
+function clipLabs(){const m=map.getBoundingClientRect();world.querySelectorAll(".lab").forEach(l=>{const r=l.getBoundingClientRect();l.classList.toggle("cut",r.left<m.left+6||r.right>m.right-6)})}
+let clipRaf=0;map.addEventListener("scroll",()=>{cancelAnimationFrame(clipRaf);clipRaf=requestAnimationFrame(clipLabs)},{passive:true});addEventListener("resize",()=>requestAnimationFrame(clipLabs));
+function center(a,smooth=true){const x=pts[a][0]-map.clientWidth/2;map.scrollTo({left:x,behavior:smooth&&!RM?"smooth":"auto"});world.style.setProperty("--sx",Math.max(0,x));requestAnimationFrame(clipLabs)}
+function hud(){const w=Math.floor(today/7)+1,ph=phaseOf(w);let ok=0,b=0;for(let a=0;a<=Math.min(today,89);a++)if((a<today||a===doneToday)&&dayOk(a))ok++;for(let i=1;i<=13;i++)if(weekInfo(i).st==="ok")b++;
+  $("#s-week").textContent=String(w).padStart(2,"0");$("#s-phase").textContent=ph===4?"Cierre":ph;$("#s-day").textContent=today>89?"Cierre del reto":`Día ${today+1} · ${DN[today%7]}`;
+  $("#s-steps").textContent=nf(PASOS[ph-1]);$("#s-boss").textContent=`${b}/13`;$("#s-pct").textContent=`${ok}/90`;$("#s-bar").style.width=(ok/90*100).toFixed(1)+"%";$("#simlbl").textContent=`Día ${today+1}`;$("#simday").value=today;$("#dprev").disabled=today===0;$("#dnext").disabled=today===90}
 function strip(){$("#strip").innerHTML=Array.from({length:13},(_,i)=>{const f=weekInfo(i+1);return `<button class="chip ${f.st==="ok"?"ok":f.st==="miss"?"miss":f.st==="now"?"now":""}" data-w="${i+1}" type="button" aria-label="Semana ${i+1}">S${i+1}</button>`}).join("")}
 const tile=(k,v,ok)=>`<div class="tile ${ok?"ok":""}">${k}<b>${v}</b></div>`;
 const row=(k,v,ok)=>`<div class="row"><span>${k}</span><b class="${ok?"ok":"no"}">${v}</b></div>`;

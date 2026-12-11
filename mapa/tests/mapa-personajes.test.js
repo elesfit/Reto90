@@ -31,3 +31,13 @@ test("en la app no aparecen controles de demostración", () => {
   assert.doesNotMatch(real, /\(demo\)/);
   assert.match(proto, /html\.en-app \.pick \.win>\.wt\{display:block\}/);
 });
+
+test("el mapa cuenta 90 días, como el resto de la app, y no corta textos en el borde", () => {
+  assert.doesNotMatch(proto, /\/91/, "el reto dura 90 días (1/2 al 1/5)");
+  assert.match(proto, /\$\{ok\}\/90/);
+  assert.match(proto, /a<=Math\.min\(today,89\)/);
+  assert.match(proto, /today>89\?"Cierre del reto"/);
+  assert.match(proto, /\.map\{[^}]*mask-image:linear-gradient\(90deg,transparent/);
+  assert.match(proto, /function clipLabs\(\)/);
+  assert.match(proto, /\.lab\.cut\{visibility:hidden;animation:none\}/, "la etiqueta que titila no reaparece cortada");
+});
