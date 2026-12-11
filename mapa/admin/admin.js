@@ -12,6 +12,20 @@ const auth = getAuth(app);
 const authClient = createAuthClient({ firebaseAuth: auth, signInWithCustomToken, apiBase });
 const admin = createAdminClient({ firebaseAuth: auth, apiBase });
 const $ = (selector) => document.querySelector(selector);
+let withdrawalPage="", withdrawalGeneration=0;
+function clearWithdrawals(){++withdrawalGeneration;withdrawalPage="";$("#withdrawal-items").replaceChildren();$("#withdrawal-status").textContent="";$("#withdrawal-more").hidden=true;}
+async function loadWithdrawals(reset){
+  if(reset)clearWithdrawals(); const generation=++withdrawalGeneration, uid=auth.currentUser?.uid;
+  if(!uid||$("#dashboard").hidden)return;
+  $("#withdrawal-status").textContent="Consultando…";
+  try{const r=await admin.listWithdrawals({pageToken:withdrawalPage});if(generation!==withdrawalGeneration||auth.currentUser?.uid!==uid||$("#dashboard").hidden)return;
+    for(const item of r.items||[]){const row=document.createElement("article");row.className="item";for(const value of [item.number,item.name,item.contact,item.paymentDate,item.reason,item.status,item.receivedAt]){const p=document.createElement("p");p.textContent=value||"—";row.append(p);}$("#withdrawal-items").append(row);}
+    withdrawalPage=r.nextPageToken||"";$("#withdrawal-more").hidden=!withdrawalPage;$("#withdrawal-status").textContent=`${$("#withdrawal-items").children.length} solicitudes de prueba consultadas${withdrawalPage?" (hay más)":""}. Revisá los trámites recibidos.`;
+  }catch{if(generation===withdrawalGeneration)$("#withdrawal-status").textContent="Bandeja no disponible.";}
+}
+$("#withdrawal-inbox").hidden=!(firebaseConfig.projectId==="elesfit-90-staging"&&apiBase==="https://api-staging.elesfit.com.ar");
+$("#withdrawal-refresh").addEventListener("click",()=>loadWithdrawals(true));$("#withdrawal-more").addEventListener("click",()=>loadWithdrawals(false));
+$("#logout").addEventListener("click",clearWithdrawals);
 let nextPageToken = "";
 let loading = false;
 let auditPageToken = "";
@@ -63,6 +77,48 @@ function renderItem(item) {
   groupLabel.append(group);
   grid.append(groupLabel);
 
+  const tierLabel = make("label", "");
+  tierLabel.append(document.createTextNode("Precio pagado (descuenta un cupo)"));
+  const tier = document.createElement("select");
+  for (const [value, label] of [["", "Elegí el precio verificado"], ["founder", "Fundador · $30.000"], ["normal", "General · $39.000"]]) {
+    const option = document.createElement("option");
+    option.value = value; option.textContent = label; tier.append(option);
+  }
+  tierLabel.append(tier);
+  grid.append(tierLabel);
+
+  // Link hold: the seat is reserved on the server when the payment link is sent.
+  const hold = item.linkHold && ["founder", "normal"].includes(item.linkHold.tier) ? item.linkHold : null;
+  const holdBox = make("div", "full");
+  const holdLine = make("p", "status", "");
+  const holdButton = make("button", "secondary", hold ? "Liberar cupo (link vencido o sin pago)" : "Link enviado: reservar cupo");
+  holdButton.type = "button";
+  if (hold) {
+    tier.value = hold.tier;
+    const expires = hold.expiresAt ? new Date(hold.expiresAt) : null;
+    const expired = expires ? expires.getTime() <= Date.now() : false;
+    const label = hold.tier === "founder" ? "Fundador" : "General";
+    holdLine.className = "status" + (expired ? " error" : "");
+    holdLine.textContent = `Cupo ${label} reservado por link` +
+      (hold.heldAt ? ` el ${new Date(hold.heldAt).toLocaleString("es-AR")}` : "") +
+      (expires ? (expired ? ` · VENCIÓ el ${expires.toLocaleString("es-AR")}: si no pagó, liberá el cupo.` : ` · vence ${expires.toLocaleString("es-AR")}`) : "");
+  } else {
+    holdLine.textContent = "Sin link enviado. Antes de mandar el link de pago, elegí el precio y reservá el cupo.";
+  }
+  holdButton.addEventListener("click", async () => {
+    if (!hold && !tier.value) { status("Elegí el precio del link antes de reservar el cupo.", "error"); tier.focus(); return; }
+    holdButton.disabled = true;
+    status(hold ? "Liberando cupo…" : "Reservando cupo…");
+    try {
+      if (hold) await admin.releaseLink(item.enrollmentId);
+      else await admin.holdLink(item.enrollmentId, tier.value);
+      await load(true);
+      status(hold ? "Cupo liberado. Auditoría registrada." : "Cupo reservado por 48 h. Ya podés enviar el link. Auditoría registrada.", "success");
+    } catch (error) { status(error.message, "error"); holdButton.disabled = false; }
+  });
+  holdBox.append(holdLine, holdButton);
+  grid.append(holdBox);
+
   const reasonLabel = make("label", "");
   reasonLabel.append(document.createTextNode("Motivo de rechazo (si corresponde)"));
   const reason = document.createElement("input");
@@ -75,12 +131,14 @@ function renderItem(item) {
   const reject = make("button", "secondary", "Rechazar");
   approve.type = reject.type = "button";
   approve.addEventListener("click", async () => {
+    if (!tier.value) { status("Elegí el precio pagado antes de aprobar.", "error"); tier.focus(); return; }
     approve.disabled = reject.disabled = true;
     status("Guardando aprobación…");
     try {
-      await admin.approve(item.enrollmentId, group.value);
+      await admin.approve(item.enrollmentId, group.value, tier.value);
       card.remove();
-      status("Inscripción aprobada y cohorte asignada. Auditoría registrada.", "success");
+      status("Inscripción aprobada, cupo descontado y cohorte asignada. Auditoría registrada.", "success");
+      void loadCapacity();
       if (!$("#items").children.length) $("#items").append(make("div", "empty", "No quedan solicitudes en esta página."));
     } catch (error) { status(error.message, "error"); approve.disabled = reject.disabled = false; }
   });
@@ -134,12 +192,24 @@ async function loadAudit(reset = true) {
     auditLoading = false; $("#audit-refresh").disabled = $("#audit-more").disabled = false;
   }
 }
+// Seat counts come only from the server counter; the panel never computes them.
+async function loadCapacity() {
+  const node = $("#capacity");
+  try {
+    const c = await admin.getCapacity();
+    if (!c.initialized) { node.className = "status error"; node.textContent = "Cupos: contador sin inicializar. No envíes links de pago hasta que esté creado."; return; }
+    const line = (label, t) => `${label}: ${t.sold} aprobados${t.held ? `, ${t.held} reservados` : ""} de ${t.limit} · quedan ${t.remaining}`;
+    node.className = "status" + (c.founder.remaining === 0 ? " error" : "");
+    node.textContent = `${line("Fundador", c.founder)} | ${line("General", c.normal)}`;
+  } catch { node.className = "status error"; node.textContent = "No se pudo consultar el cupo. No envíes links de pago hasta verlo."; }
+}
 async function load(reset = true) {
   if (loading) return;
   loading = true;
   $("#refresh").disabled = $("#more").disabled = true;
   if (reset) { $("#items").replaceChildren(); nextPageToken = ""; }
   status("Consultando solicitudes…");
+  void loadCapacity();
   try {
     const result = await admin.listPending({ pageToken: reset ? "" : nextPageToken });
     for (const item of result.items) $("#items").append(renderItem(item));
@@ -172,6 +242,7 @@ async function showDashboard() {
   $("#login").hidden = true; $("#dashboard").hidden = false;
   $("#account-tools").hidden = false; $("#audit-panel").hidden = false; $("#ranking-review").hidden = true;
   await Promise.all([load(true), loadAudit(true)]);
+  if(!$("#withdrawal-inbox").hidden)await loadWithdrawals(true);
   $("#payment-readiness").hidden = !auth.currentUser || $("#dashboard").hidden || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar";
   $("#eps-source-panel").hidden = !auth.currentUser || $("#dashboard").hidden || firebaseConfig.projectId!=="elesfit-90-staging" || apiBase!=="https://api-staging.elesfit.com.ar";
 }
@@ -206,6 +277,60 @@ $("#refresh").addEventListener("click", () => load(true));
 $("#more").addEventListener("click", () => load(false));
 $("#audit-refresh").addEventListener("click", () => loadAudit(true));
 $("#audit-more").addEventListener("click", () => loadAudit(false));
+const ENROLLMENT_LABELS = Object.freeze({ pending: "Pendiente", approved: "Aprobada", rejected: "Rechazada", withdrawn: "Retirada de E01" });
+const TIER_LABELS = Object.freeze({ founder: "Fundador", normal: "General" });
+const GROUP_LABELS = Object.freeze({ ene27: "Febrero 2027", abr27: "Mayo 2027" });
+let withdrawTarget = null;
+function clearWithdraw({ keepUsername = false } = {}) {
+  withdrawTarget = null;
+  $("#withdraw-form").hidden = true; $("#withdraw-form").reset();
+  $("#withdraw-result").textContent = ""; $("#withdraw-status").textContent = "";
+  if (!keepUsername) $("#withdraw-username").value = "";
+}
+function describeEnrollment(found) {
+  return [
+    `@${found.username}`,
+    `Inscripción: ${ENROLLMENT_LABELS[found.status] || "Estado desconocido"}`,
+    found.capacityTier ? `Precio: ${TIER_LABELS[found.capacityTier]}` : "",
+    found.groupId ? `Grupo: ${GROUP_LABELS[found.groupId] || found.groupId}` : "",
+    `Cuenta: ${found.accountStatus === "active" ? "activa" : found.accountStatus === "suspended" ? "suspendida" : "sin dato"}`,
+    found.withdrawnAt ? `Retirada el ${new Date(found.withdrawnAt).toLocaleString("es-AR")} · ${found.withdrawalReason || ""}` : "",
+  ].filter(Boolean).join(" · ");
+}
+$("#withdraw-username").addEventListener("input", () => clearWithdraw({ keepUsername: true }));
+$("#withdraw-lookup-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const username = $("#withdraw-username").value.trim();
+  clearWithdraw({ keepUsername: true });
+  $("#withdraw-lookup").disabled = true;
+  $("#withdraw-result").textContent = "Buscando inscripción…";
+  try {
+    const found = await admin.findEnrollment(username);
+    $("#withdraw-result").textContent = describeEnrollment(found);
+    if (found.status === "approved") { withdrawTarget = { enrollmentId: found.enrollmentId, username: found.username }; $("#withdraw-form").hidden = false; }
+    else $("#withdraw-status").textContent = "Solo se puede retirar una inscripción aprobada.";
+  } catch (error) {
+    $("#withdraw-result").textContent = error.status === 404 ? "No hay una inscripción E01 para ese usuario." : error.message;
+  } finally { $("#withdraw-lookup").disabled = false; }
+});
+$("#withdraw-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!withdrawTarget) return;
+  const reason = $("#withdraw-reason").value.trim();
+  if (reason.length < 3) { $("#withdraw-status").textContent = "Ingresá el motivo del retiro (al menos 3 caracteres)."; return; }
+  if (!$("#withdraw-confirm").checked) { $("#withdraw-status").textContent = "Marcá la confirmación antes de retirar."; return; }
+  const target = withdrawTarget;
+  $("#withdraw-submit").disabled = true;
+  $("#withdraw-status").textContent = "Retirando de E01…";
+  try {
+    await admin.withdraw(target.enrollmentId, reason);
+    $("#withdraw-form").hidden = true; $("#withdraw-form").reset(); withdrawTarget = null;
+    $("#withdraw-result").textContent = describeEnrollment(await admin.findEnrollment(target.username));
+    $("#withdraw-status").textContent = `@${target.username} quedó retirada de E01. La cuenta sigue activa y el cupo sigue ocupado.`;
+    await loadAudit(true);
+  } catch (error) { $("#withdraw-status").textContent = error.message; }
+  finally { $("#withdraw-submit").disabled = false; }
+});
 $("#account-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const submitter = event.submitter;
@@ -308,7 +433,7 @@ $("#initial-photo-view").onclick=async()=>{
   catch(error){if(ticket===privateControlGeneration)node.textContent=error.message;}finally{button.disabled=false;}
 };
 $("#initial-username").addEventListener("input",()=>{++privateControlGeneration;clearPrivatePhoto();$("#initial-control-result").textContent="";});
-$("#logout").addEventListener("click", async () => { clearPrivateControl();clearRankingReviewForm();$("#payment-readiness-result").textContent="";$("#payment-readiness").hidden=true;await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
+$("#logout").addEventListener("click", async () => { $("#capacity").textContent = ""; clearWithdraw(); clearPrivateControl();clearRankingReviewForm();$("#payment-readiness-result").textContent="";$("#payment-readiness").hidden=true;await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
 try {
   await setPersistence(auth, browserLocalPersistence);
   let observedUid=auth.currentUser?.uid||null;

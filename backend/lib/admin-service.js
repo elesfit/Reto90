@@ -6,13 +6,19 @@ import { initialControlPath, publicBaseline, initialControlEnabled } from "./ini
 import { initialPhotosEnabled, photoKeyFor, POSES } from "./initial-photo-service.js";
 import { validateSandboxSeller } from "./mercadopago-orders.js";
 import {challengeAccess} from "./platform-policy.js";
+import { planCapacity, capacitySummary, COMMERCIAL_TERMS } from "./commercial-capacity.js";
+import { withdrawalEnabled, WITHDRAWAL_COLLECTION } from "./withdrawal-service.js";
 import {
   ALLOWED_GROUP_IDS, isAllowlistedAdministratorUid, isAuthorizedAdministrator,
-  planEnrollmentApproval, planEnrollmentRejection, planAccountStatusChange,
+  planEnrollmentApproval, planEnrollmentRejection, planEnrollmentWithdrawal, planAccountStatusChange,
 } from "./admin-policy.js";
 
 const EDITION_ID = "ELESFIT_90";
 const REVIEW_PATH = `editions/${EDITION_ID}/rankingReviews`;
+// Server-only counter for manual (plan B) approvals; Firestore Rules' catch-all
+// keeps it closed to clients. It must be seeded with zeros before use.
+export const MANUAL_CAPACITY_PATH = `commercialCapacity/${EDITION_ID}`;
+const CAPACITY_TIERS = Object.freeze(["founder", "normal"]);
 const defaults = { verifyFirebaseIdToken, getFirebaseAdminClaim, getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields, now: () => new Date() };
 function fieldsOf(document) {
   const out = {};
@@ -60,6 +66,12 @@ export async function authorizeEpsAdminTarget(env,idToken,usernameInput,{depende
   if(!["read-write","read-only"].includes(challenge.state))return {ok:false,status:404};
   return {ok:true,actorUid,uid:index.uid,username,groupId:challenge.groupId,now,startAt:challenge.startAt,endAt:challenge.endAt};
 }
+export async function listAdminWithdrawals(env, idToken, {pageToken="", dependencies=defaults}={}) {
+  if (!withdrawalEnabled(env)) return {ok:false,status:503};
+  if (!await requireAdmin(env,idToken,dependencies)) return {ok:false,status:403};
+  const page = await dependencies.listPrivateDocuments(env,WITHDRAWAL_COLLECTION,50,pageToken);
+  return {ok:true, items:(page.documents||[]).map(fieldsOf).filter(f=>f.editionId==="ELESFIT_90").map(({number,name,contact,paymentDate,reason,status,receivedAt})=>({number,name,contact,paymentDate,reason,status,receivedAt})), nextPageToken:page.nextPageToken||null};
+}
 // Read-only provider readiness check; no order, credential or profile returned.
 export async function getAdminSandboxPaymentReadiness(env, idToken, { dependencies = defaults, validateSeller = validateSandboxSeller } = {}) {
   if (env.ELESFIT_ENVIRONMENT !== "staging" || env.FIREBASE_PROJECT_ID !== "elesfit-90-staging" || env.MP_SANDBOX_ENABLED !== "false") return { ok: false, status: 503 };
@@ -83,11 +95,14 @@ export async function listAdminEnrollments(env, idToken, { pageSize = 50, pageTo
       enrollmentId: document.name?.split("/").pop() || `${EDITION_ID}_${fields.uid}`,
       username: typeof profile.usernameLower === "string" ? profile.usernameLower : "Participante",
       status: "pending", createdAt: fields.createdAt || null,
+      ...(fields.linkHoldStatus === "active" && CAPACITY_TIERS.includes(fields.linkHoldTier)
+        ? { linkHold: { tier: fields.linkHoldTier, heldAt: fields.linkHoldAt || null, expiresAt: fields.linkHoldExpiresAt || null } }
+        : {}),
     });
   }
   return { ok: true, items, nextPageToken: page.nextPageToken || null };
 }
-async function decideEnrollment(env, idToken, enrollmentId, decision, value, { dependencies = defaults } = {}) {
+async function decideEnrollment(env, idToken, enrollmentId, decision, value, { dependencies = defaults, capacityTier } = {}) {
   const deps = dependencies;
   const actorUid = await requireAdmin(env, idToken, deps);
   if (!actorUid) return { ok: false, status: 403 };
@@ -101,26 +116,201 @@ async function decideEnrollment(env, idToken, enrollmentId, decision, value, { d
   const plan = decision === "approve"
     ? planEnrollmentApproval(enrollment, value)
     : planEnrollmentRejection(enrollment, value);
+  // Manual approval after a verified payment sells one seat directly: the same
+  // pure reserve+confirm plan used by checkout, committed with the decision.
+  let capacityWrite = null;
+  const activeHold = enrollment.linkHoldStatus === "active" && CAPACITY_TIERS.includes(enrollment.linkHoldTier);
+  let holdFields = {};
+  if (capacityTier !== undefined) {
+    if (decision !== "approve" || !CAPACITY_TIERS.includes(capacityTier)) throw new Error("Invalid capacity tier");
+    if (enrollment.capacityTier !== undefined) return { ok: false, status: 409 };
+    // A sandbox checkout attempt already holds (or sold) a seat in its own
+    // counter; approving manually too would count the same person twice.
+    const attempt = await deps.getPrivateDocument(env, `sandboxPaymentAttempts/${target.uid}`);
+    if (attempt) return { ok: false, status: 409, reason: "payment-order-exists" };
+    // A link hold already reserved this person's seat at one price: approving
+    // at another price would leave that hold orphaned in the counter.
+    if (activeHold && enrollment.linkHoldTier !== capacityTier) return { ok: false, status: 409, reason: "link-hold-tier-mismatch" };
+    const counter = await deps.getPrivateDocument(env, MANUAL_CAPACITY_PATH);
+    if (!counter || typeof counter.updateTime !== "string") return { ok: false, status: 503 };
+    // With an active hold the seat is converted (held -> sold) and never
+    // counted twice; without one it is reserved and sold in the same commit.
+    const reserved = activeHold ? fieldsOf(counter) : planCapacity(fieldsOf(counter), capacityTier, "reserve");
+    if (!reserved) return { ok: false, status: 409, reason: "capacity-full" };
+    const sold = planCapacity(reserved, capacityTier, "confirm");
+    capacityWrite = { mode: "update", path: MANUAL_CAPACITY_PATH, updateTime: counter.updateTime, fields: deps.firestoreFields(sold) };
+    if (activeHold) holdFields = { linkHoldStatus: "converted" };
+  } else if (decision === "reject" && activeHold) {
+    // Rejecting someone who still holds a link seat gives that seat back.
+    const counter = await deps.getPrivateDocument(env, MANUAL_CAPACITY_PATH);
+    if (!counter || typeof counter.updateTime !== "string") return { ok: false, status: 503 };
+    const released = planCapacity(fieldsOf(counter), enrollment.linkHoldTier, "release-confirmed-unpaid");
+    capacityWrite = { mode: "update", path: MANUAL_CAPACITY_PATH, updateTime: counter.updateTime, fields: deps.firestoreFields(released) };
+    holdFields = { linkHoldStatus: "released" };
+  }
   const now = new Date();
   const nextFields = decision === "approve"
-    ? deps.firestoreFields({ status: "approved", groupId: plan.groupId, reviewedAt: now, reviewedBy: actorUid })
-    : deps.firestoreFields({ status: "rejected", rejectionReason: plan.reason, reviewedAt: now, reviewedBy: actorUid });
+    ? deps.firestoreFields({ status: "approved", groupId: plan.groupId, reviewedAt: now, reviewedBy: actorUid, ...(capacityTier !== undefined ? { capacityTier } : {}), ...holdFields })
+    : deps.firestoreFields({ status: "rejected", rejectionReason: plan.reason, reviewedAt: now, reviewedBy: actorUid, ...holdFields });
   const auditId = crypto.randomUUID();
   const auditFields = deps.firestoreFields({
     actorUid, action: decision === "approve" ? "enrollment.approved" : "enrollment.rejected",
     targetUid: target.uid, editionId: EDITION_ID, fromStatus: plan.from, toStatus: plan.to,
     ...(typeof participant.usernameLower === "string" ? { targetUsername: participant.usernameLower } : {}),
     ...(decision === "approve" ? { groupId: plan.groupId } : { reason: plan.reason }),
+    ...(capacityTier !== undefined ? { capacityTier } : {}),
+    ...(holdFields.linkHoldStatus ? { linkHoldStatus: holdFields.linkHoldStatus, linkHoldTier: enrollment.linkHoldTier } : {}),
     createdAt: now,
   });
   const result = await deps.commitPrivateWrites(env, [
     { mode: "update", path: target.path, updateTime: document.updateTime, fields: nextFields },
     { mode: "create", path: "adminAudit/" + auditId, fields: auditFields },
+    ...(capacityWrite ? [capacityWrite] : []),
   ]);
-  return result.committed ? { ok: true, status: plan.to, ...(plan.groupId ? { groupId: plan.groupId } : {}) } : { ok: false, status: 409 };
+  return result.committed ? { ok: true, status: plan.to, ...(plan.groupId ? { groupId: plan.groupId } : {}), ...(capacityTier !== undefined ? { capacityTier } : {}) } : { ok: false, status: 409 };
 }
+// Internal policy primitive without capacity accounting. Not routed: the admin
+// API only exposes approveAdminEnrollmentWithCapacity (see routes.js).
 export function approveAdminEnrollment(env, idToken, enrollmentId, groupId, options) {
   return decideEnrollment(env, idToken, enrollmentId, "approve", groupId, options);
+}
+/** Read-only seat counts for the operator before sending a manual payment link. */
+export async function getAdminCapacity(env, idToken, { dependencies = defaults } = {}) {
+  if (!await requireAdmin(env, idToken, dependencies)) return { ok: false, status: 403 };
+  const counter = await dependencies.getPrivateDocument(env, MANUAL_CAPACITY_PATH);
+  if (!counter) return { ok: true, initialized: false };
+  return { ok: true, initialized: true, ...capacitySummary(fieldsOf(counter)) };
+}
+/** Plan B: approve a manually verified payment and consume one founder/normal seat atomically. */
+export async function approveAdminEnrollmentWithCapacity(env, idToken, enrollmentId, groupId, capacityTier, options = {}) {
+  if (!CAPACITY_TIERS.includes(capacityTier)) throw new Error("Invalid capacity tier");
+  return decideEnrollment(env, idToken, enrollmentId, "approve", groupId, { ...options, capacityTier });
+}
+export const LINK_HOLD_HOURS = 48;
+async function loadPendingTarget(env, idToken, enrollmentId, deps) {
+  const actorUid = await requireAdmin(env, idToken, deps);
+  if (!actorUid) return { error: { ok: false, status: 403 } };
+  const target = safeEnrollmentId(enrollmentId);
+  const document = await deps.getPrivateDocument(env, target.path);
+  if (!document || typeof document.updateTime !== "string") return { error: { ok: false, status: 404 } };
+  const enrollment = fieldsOf(document);
+  if (enrollment.uid !== target.uid || enrollment.editionId !== EDITION_ID) return { error: { ok: false, status: 404 } };
+  if (enrollment.status !== "pending") return { error: { ok: false, status: 409, reason: "not-pending" } };
+  const participant = fieldsOf(await deps.getPrivateDocument(env, "participants/" + target.uid));
+  if (participant.accountStatus !== "active") return { error: { ok: false, status: 403 } };
+  const counter = await deps.getPrivateDocument(env, MANUAL_CAPACITY_PATH);
+  if (!counter || typeof counter.updateTime !== "string") return { error: { ok: false, status: 503 } };
+  return { actorUid, target, document, enrollment, participant, counter };
+}
+function linkHoldAudit(deps, ctx, action, tier, now, extra = {}) {
+  return { mode: "create", path: "adminAudit/" + crypto.randomUUID(), fields: deps.firestoreFields({
+    actorUid: ctx.actorUid, action, targetUid: ctx.target.uid, editionId: EDITION_ID, capacityTier: tier,
+    ...(typeof ctx.participant.usernameLower === "string" ? { targetUsername: ctx.participant.usernameLower } : {}),
+    ...extra, createdAt: now,
+  }) };
+}
+/**
+ * Plan B: reserve one seat when the operator sends a manual payment link, so
+ * links in flight count against the limit. Approval later converts the hold;
+ * an unpaid link is released by the operator (there is no automatic expiry).
+ */
+export async function holdAdminEnrollmentLink(env, idToken, enrollmentId, capacityTier, { dependencies = defaults } = {}) {
+  if (!CAPACITY_TIERS.includes(capacityTier)) throw new Error("Invalid capacity tier");
+  const deps = dependencies;
+  const ctx = await loadPendingTarget(env, idToken, enrollmentId, deps);
+  if (ctx.error) return ctx.error;
+  if (ctx.enrollment.capacityTier !== undefined || ctx.enrollment.linkHoldStatus === "active") return { ok: false, status: 409, reason: "link-hold-exists" };
+  const attempt = await deps.getPrivateDocument(env, `sandboxPaymentAttempts/${ctx.target.uid}`);
+  if (attempt) return { ok: false, status: 409, reason: "payment-order-exists" };
+  const now = new Date(deps.now());
+  // No new founder links after the presale closes (18/1 23:59 AR). Approving a
+  // payment made before the close is still allowed. The opening date is not
+  // enforced so staging can be verified before 5/1.
+  if (capacityTier === "founder" && now.getTime() >= Date.parse(COMMERCIAL_TERMS.founder.closesAt)) return { ok: false, status: 409, reason: "founder-closed" };
+  const reserved = planCapacity(fieldsOf(ctx.counter), capacityTier, "reserve");
+  if (!reserved) return { ok: false, status: 409, reason: "capacity-full" };
+  const expiresAt = new Date(now.getTime() + LINK_HOLD_HOURS * 3600 * 1000);
+  const result = await deps.commitPrivateWrites(env, [
+    { mode: "update", path: ctx.target.path, updateTime: ctx.document.updateTime, fields: deps.firestoreFields({ linkHoldStatus: "active", linkHoldTier: capacityTier, linkHoldAt: now, linkHoldExpiresAt: expiresAt, linkHoldBy: ctx.actorUid }) },
+    { mode: "update", path: MANUAL_CAPACITY_PATH, updateTime: ctx.counter.updateTime, fields: deps.firestoreFields(reserved) },
+    linkHoldAudit(deps, ctx, "enrollment.link-hold.created", capacityTier, now, { expiresAt }),
+  ]);
+  return result.committed ? { ok: true, tier: capacityTier, expiresAt: expiresAt.toISOString() } : { ok: false, status: 409 };
+}
+/** Give back the seat of an unpaid or expired link. Pending enrollments only. */
+export async function releaseAdminEnrollmentLink(env, idToken, enrollmentId, { dependencies = defaults } = {}) {
+  const deps = dependencies;
+  const ctx = await loadPendingTarget(env, idToken, enrollmentId, deps);
+  if (ctx.error) return ctx.error;
+  const tier = ctx.enrollment.linkHoldTier;
+  if (ctx.enrollment.linkHoldStatus !== "active" || !CAPACITY_TIERS.includes(tier)) return { ok: false, status: 409, reason: "no-link-hold" };
+  const released = planCapacity(fieldsOf(ctx.counter), tier, "release-confirmed-unpaid");
+  const now = new Date(deps.now());
+  const result = await deps.commitPrivateWrites(env, [
+    { mode: "update", path: ctx.target.path, updateTime: ctx.document.updateTime, fields: deps.firestoreFields({ linkHoldStatus: "released", linkHoldReleasedAt: now, linkHoldReleasedBy: ctx.actorUid }) },
+    { mode: "update", path: MANUAL_CAPACITY_PATH, updateTime: ctx.counter.updateTime, fields: deps.firestoreFields(released) },
+    linkHoldAudit(deps, ctx, "enrollment.link-hold.released", tier, now),
+  ]);
+  return result.committed ? { ok: true, tier } : { ok: false, status: 409 };
+}
+/**
+ * Find one participant's E01 enrollment by username, whatever its state, so
+ * the operator can act on an approved person (refund, withdrawal). Read-only.
+ */
+export async function findAdminEnrollmentByUsername(env, idToken, usernameInput, { dependencies = defaults } = {}) {
+  const deps = dependencies;
+  const actorUid = await requireAdmin(env, idToken, deps);
+  if (!actorUid) return { ok: false, status: 403 };
+  const username = normalizeUsername(usernameInput);
+  const index = fieldsOf(await deps.getPrivateDocument(env, "usernames/" + username));
+  if (typeof index.uid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(index.uid)) return { ok: false, status: 404 };
+  const enrollmentId = `${EDITION_ID}_${index.uid}`;
+  const [enrollmentDocument, participantDocument] = await Promise.all([
+    deps.getPrivateDocument(env, "enrollments/" + enrollmentId),
+    deps.getPrivateDocument(env, "participants/" + index.uid),
+  ]);
+  const enrollment = fieldsOf(enrollmentDocument);
+  if (enrollment.uid !== index.uid || enrollment.editionId !== EDITION_ID) return { ok: false, status: 404 };
+  const participant = fieldsOf(participantDocument);
+  const text = (value) => (typeof value === "string" ? value : null);
+  return {
+    ok: true, enrollmentId, username,
+    status: text(enrollment.status), accountStatus: text(participant.accountStatus),
+    groupId: text(enrollment.groupId), capacityTier: CAPACITY_TIERS.includes(enrollment.capacityTier) ? enrollment.capacityTier : null,
+    reviewedAt: text(enrollment.reviewedAt), withdrawnAt: text(enrollment.withdrawnAt), withdrawalReason: text(enrollment.withdrawalReason),
+  };
+}
+/**
+ * Withdraw an approved person from E01 after a refund. One commit: the
+ * enrollment (approved -> withdrawn) and its audit record. It never writes the
+ * account, the seat counter or any progress document.
+ */
+export async function withdrawAdminEnrollment(env, idToken, enrollmentId, reason, { dependencies = defaults } = {}) {
+  const deps = dependencies;
+  const actorUid = await requireAdmin(env, idToken, deps);
+  if (!actorUid) return { ok: false, status: 403 };
+  const target = safeEnrollmentId(enrollmentId);
+  if (target.uid === actorUid) return { ok: false, status: 409 };
+  const document = await deps.getPrivateDocument(env, target.path);
+  if (!document || typeof document.updateTime !== "string") return { ok: false, status: 404 };
+  const enrollment = fieldsOf(document);
+  if (enrollment.uid !== target.uid || enrollment.editionId !== EDITION_ID) return { ok: false, status: 404 };
+  if (enrollment.status !== "approved") return { ok: false, status: 409, reason: "not-approved" };
+  const plan = planEnrollmentWithdrawal(enrollment, reason);
+  const participant = fieldsOf(await deps.getPrivateDocument(env, "participants/" + target.uid));
+  const now = new Date(deps.now());
+  const result = await deps.commitPrivateWrites(env, [
+    { mode: "update", path: target.path, updateTime: document.updateTime, fields: deps.firestoreFields({ status: plan.to, withdrawnAt: now, withdrawnBy: actorUid, withdrawalReason: plan.reason }) },
+    { mode: "create", path: "adminAudit/" + crypto.randomUUID(), fields: deps.firestoreFields({
+      actorUid, action: "enrollment.withdrawn", targetUid: target.uid, editionId: EDITION_ID,
+      ...(typeof participant.usernameLower === "string" ? { targetUsername: participant.usernameLower } : {}),
+      fromStatus: plan.from, toStatus: plan.to, reason: plan.reason,
+      ...(typeof enrollment.groupId === "string" ? { groupId: enrollment.groupId } : {}),
+      ...(CAPACITY_TIERS.includes(enrollment.capacityTier) ? { capacityTier: enrollment.capacityTier } : {}),
+      createdAt: now,
+    }) },
+  ]);
+  return result.committed ? { ok: true, status: plan.to } : { ok: false, status: 409 };
 }
 export function rejectAdminEnrollment(env, idToken, enrollmentId, reason, options) {
   return decideEnrollment(env, idToken, enrollmentId, "reject", reason, options);

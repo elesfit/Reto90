@@ -66,6 +66,23 @@ function participantDb(uid = "user-1") {
   return testEnv.authenticatedContext(uid, { email: `${uid}@example.test`, email_verified: true }).firestore();
 }
 
+test("withdrawal receipts with contact data are Worker-only, including for admin clients", async () => {
+  const path = "withdrawalRequests/qa-fixture";
+  await seed();
+  await testEnv.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, path), { editionId: EDITION, status: "received", contact: "qa@example.invalid" });
+    await setDoc(doc(db, "adminAccess/user-1"), { enabled: true });
+  });
+  const admin = testEnv.authenticatedContext("user-1", { email: "user-1@example.test", email_verified: true, admin: true }).firestore();
+  for (const db of [testEnv.unauthenticatedContext().firestore(), participantDb(), admin]) {
+    const ref = doc(db, path);
+    await assertFails(getDoc(ref));
+    await assertFails(setDoc(ref, { status: "approved" }));
+    await assertFails(deleteDoc(ref));
+  }
+});
+
 test("canonical EPS round-trip uses actual emulator commit revisions",async()=>{
   const deps=activeCalendarEmulator(),scope={uid:"qa-store",editionId:EDITION,cohortId:"ene27"},now=new Date("2027-02-02T03:00:00Z");
   const env={ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:"elesfit-90-staging",EPS_CANONICAL_WRITE_ENABLED:"true",EPS_CANONICAL_READ_ENABLED:"true"};
@@ -325,4 +342,19 @@ test("isolated staging calendar verifies actual active and prelaunch cohort acce
     await assertFails(setDoc(doc(db("second"),`editions/${EDITION}/participants/second/progress/day-1`),{completed:true}));
     await assertFails(setDoc(doc(db("first"),`editions/${EDITION}/participants/first/progress/week-01`),{payload:"{}"}));
   }finally{await staging.cleanup();}
+});
+
+test("E01 manual seat counter is server-only: no client, admin claim included, can read or write it", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "commercialCapacity/ELESFIT_90"), { founderHeld: 0, founderSold: 29, normalHeld: 0, normalSold: 0 });
+  });
+  const clients = [
+    testEnv.unauthenticatedContext().firestore(),
+    participantDb("user-1"),
+    testEnv.authenticatedContext("admin-uid", { email: "admin@example.test", email_verified: true, admin: true }).firestore(),
+  ];
+  for (const db of clients) {
+    await assertFails(getDoc(doc(db, "commercialCapacity/ELESFIT_90")));
+    await assertFails(setDoc(doc(db, "commercialCapacity/ELESFIT_90"), { founderHeld: 0, founderSold: 0, normalHeld: 0, normalSold: 0 }));
+  }
 });

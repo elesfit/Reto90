@@ -13,7 +13,7 @@ export function makeWorkerStagingConfig(env){
   const names=Object.keys(limits),ids=names.map(n=>namespaces?.[n]);
   if(!namespaces||Object.keys(namespaces).length!==names.length||ids.some(id=>typeof id!=="string"||! /^[1-9]\d{0,9}$/.test(id))||new Set(ids).size!==names.length)throw Error("Invalid staging namespaces");
   // Independent, named Worker. No routes or account-level changes are made.
-  const vars={ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:firebaseConfig.projectId,FIREBASE_WEB_API_KEY:firebaseConfig.apiKey,BASELINE_SYNC_ENABLED:"false",BASELINE_PHOTOS_ENABLED:"false",WEEKLY_SYNC_ENABLED:"false",MP_SANDBOX_ENABLED:"false"};
+  const vars={ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:firebaseConfig.projectId,FIREBASE_WEB_API_KEY:firebaseConfig.apiKey,BASELINE_SYNC_ENABLED:"false",BASELINE_PHOTOS_ENABLED:"false",WEEKLY_SYNC_ENABLED:"false",MP_SANDBOX_ENABLED:"false",WITHDRAWAL_FORM_ENABLED:"false"};
   return {name:"elesfit-90-api-staging",main:"backend/cloudflare-worker.js",compatibility_date:"2026-12-01",workers_dev:false,preview_urls:false,vars,ratelimits:names.map(name=>({name,namespace_id:namespaces[name],simple:{limit:limits[name],period:60}}))};
 }
 export async function buildWorkerStaging({env=process.env,rootDir=defaultRoot}={}){

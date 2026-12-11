@@ -1,7 +1,7 @@
 import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess } from "./lib/account-service.js";
 import { setRankingConsent, getRankingConsent } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
-import { listAdminEnrollments, approveAdminEnrollment, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "./lib/admin-service.js";
+import { listAdminEnrollments, approveAdminEnrollmentWithCapacity, holdAdminEnrollmentLink, releaseAdminEnrollmentLink, findAdminEnrollmentByUsername, withdrawAdminEnrollment, getAdminCapacity, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "./lib/admin-service.js";
 import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOrigin } from "./lib/http-boundary.js";
 import { getInitialControl, saveInitialControl } from "./lib/initial-control-service.js";
 import { participantPhoto, initialPhotosEnabled } from "./lib/initial-photo-service.js";
@@ -11,7 +11,11 @@ import { readAssessment,saveAssessment } from "./lib/assessment-service.js";
 import { createSandboxRetoOrder,getSandboxRetoOrder,refreshSandboxRetoOrder,handleSandboxOrderWebhook } from "./lib/mercadopago-orders-service.js";
 import { getAdminSandboxPaymentReadiness } from "./lib/admin-service.js";
 import { readPrivateEps } from "./lib/eps-private-service.js";
+// Capacity outcomes the admin panel can explain; anything else stays generic.
+const PUBLIC_CAPACITY_REASONS = Object.freeze(["capacity-full", "payment-order-exists", "link-hold-exists", "link-hold-tier-mismatch", "no-link-hold", "not-pending", "founder-closed", "not-approved"]);
 import {readAdminEpsQueue} from "./lib/eps-admin-queue-service.js";
+import { submitWithdrawal, withdrawalEnabled } from "./lib/withdrawal-service.js";
+import { listAdminWithdrawals } from "./lib/admin-service.js";
 
 const EDITION_ID = "ELESFIT_90";
 const USERNAME_RE = /^[a-z0-9._-]{3,24}$/;
@@ -66,6 +70,22 @@ export async function handleApiRequest(request, env) {
     let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","eps-source-queue",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     const params=[...requestUrl.searchParams.entries()];if(params.length!==1||params[0][0]!=="username"||!USERNAME_RE.test(params[0][1].toLowerCase()))return genericFailure(origin,400);
     const result=await readAdminEpsQueue(env,token,params[0][1]);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);
+  }
+  if (path === "/v1/reto90/withdrawal" && request.method === "POST") {
+    if (requestUrl.hostname !== "api-staging.elesfit.com.ar" || !withdrawalEnabled(env)) return response({ok:false},503,origin);
+    let allowed; try { allowed = await limitRequest(env,"REGISTER_LIMITER","withdrawal",request); } catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    let body; try { body = await readJsonBody(request,4096); } catch { return genericFailure(origin,400); }
+    try { const result = await submitWithdrawal(env,body); return result.ok ? response(result,201,origin) : response({ok:false},result.status,origin); } catch { return genericFailure(origin,503); }
+  }
+
+  if (path === "/admin/withdrawals" && request.method === "GET") {
+    if (requestUrl.hostname !== "api-staging.elesfit.com.ar" || !withdrawalEnabled(env)) return response({ok:false},503,origin);
+    const token = readBearerToken(request); if (!token) return response({ok:false},401,origin);
+    let allowed; try { allowed = await limitRequest(env,"ADMIN_LIMITER","withdrawal-inbox",request); } catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    const pageToken = requestUrl.searchParams.get("pageToken") || ""; if (pageToken.length > 2048) return genericFailure(origin,400);
+    try { const result = await listAdminWithdrawals(env,token,{pageToken}); return result.ok ? response(result,200,origin) : response({ok:false},result.status,origin); } catch { return genericFailure(origin,503); }
   }
 
   if(path==="/v1/reto90/eps/self"&&request.method==="GET"){
@@ -185,6 +205,34 @@ export async function handleApiRequest(request, env) {
     } catch { return genericFailure(origin, 503); }
   }
 
+  if (request.method === "GET" && path === "/admin/enrollments/lookup") {
+    let allowed;
+    try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-read", request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    const token = readBearerToken(request);
+    if (!token) return response({ ok: false }, 401, origin);
+    const username = requestUrl.searchParams.get("username") || "";
+    if (!USERNAME_RE.test(username.toLowerCase())) return genericFailure(origin, 400);
+    try {
+      const result = await findAdminEnrollmentByUsername(env, token, username);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    } catch { return genericFailure(origin, 503); }
+  }
+
+  if (request.method === "GET" && path === "/admin/capacity") {
+    let allowed;
+    try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-read", request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    const token = readBearerToken(request);
+    if (!token) return response({ ok: false }, 401, origin);
+    try {
+      const result = await getAdminCapacity(env, token);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    } catch { return genericFailure(origin, 503); }
+  }
+
   if (request.method === "GET" && path === "/admin/audit") {
     let allowed;
     try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-audit", request); }
@@ -232,6 +280,7 @@ export async function handleApiRequest(request, env) {
     "/auth/register", "/auth/login", "/auth/recovery", "/edition/authorize",
     "/v1/ranking/consent", "/v1/ranking/progress",
     "/admin/enrollments/approve", "/admin/enrollments/reject",
+    "/admin/enrollments/hold-link", "/admin/enrollments/release-link", "/admin/enrollments/withdraw",
     "/admin/accounts/suspend", "/admin/accounts/activate", "/admin/ranking/review", "/admin/edition/status",
   ].includes(path)) return response({ ok: false, error: "Not found" }, 404, origin);
 
@@ -291,10 +340,36 @@ export async function handleApiRequest(request, env) {
       catch { return rateLimitUnavailable(origin); }
       if (!allowed) return rateLimited(origin);
       if (!validString(body.enrollmentId, 1, 180)) return genericFailure(origin, 400);
+      // E01 plan B: every administrator approval must name the verified price
+      // tier and consume one seat; there is no tierless approval route.
+      if (path.endsWith("/approve") && !["founder", "normal"].includes(body.tier)) return genericFailure(origin, 400);
       const result = path.endsWith("/approve")
-        ? await approveAdminEnrollment(env, token, body.enrollmentId, body.groupId)
+        ? await approveAdminEnrollmentWithCapacity(env, token, body.enrollmentId, body.groupId, body.tier)
         : await rejectAdminEnrollment(env, token, body.enrollmentId, body.reason);
-      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+      return result.ok ? response(result, 200, origin) : response({ ok: false, ...(PUBLIC_CAPACITY_REASONS.includes(result.reason) ? { reason: result.reason } : {}) }, result.status, origin);
+    }
+
+    if (path === "/admin/enrollments/hold-link" || path === "/admin/enrollments/release-link") {
+      let allowed;
+      try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-write", request); }
+      catch { return rateLimitUnavailable(origin); }
+      if (!allowed) return rateLimited(origin);
+      if (!validString(body.enrollmentId, 1, 180)) return genericFailure(origin, 400);
+      if (path.endsWith("/hold-link") && !["founder", "normal"].includes(body.tier)) return genericFailure(origin, 400);
+      const result = path.endsWith("/hold-link")
+        ? await holdAdminEnrollmentLink(env, token, body.enrollmentId, body.tier)
+        : await releaseAdminEnrollmentLink(env, token, body.enrollmentId);
+      return result.ok ? response(result, 200, origin) : response({ ok: false, ...(PUBLIC_CAPACITY_REASONS.includes(result.reason) ? { reason: result.reason } : {}) }, result.status, origin);
+    }
+
+    if (path === "/admin/enrollments/withdraw") {
+      let allowed;
+      try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-write", request); }
+      catch { return rateLimitUnavailable(origin); }
+      if (!allowed) return rateLimited(origin);
+      if (!validString(body.enrollmentId, 1, 180) || !validString(body.reason, 3, 120)) return genericFailure(origin, 400);
+      const result = await withdrawAdminEnrollment(env, token, body.enrollmentId, body.reason);
+      return result.ok ? response(result, 200, origin) : response({ ok: false, ...(PUBLIC_CAPACITY_REASONS.includes(result.reason) ? { reason: result.reason } : {}) }, result.status, origin);
     }
 
     if (path === "/admin/ranking/review") {
