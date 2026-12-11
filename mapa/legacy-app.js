@@ -943,9 +943,21 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     }
     // Never consume the old leaderboard, including when an older Worker is live.
     if(podium)podium.hidden=true;
-    if($("#rank-updated"))$("#rank-updated").textContent="EPS · EN PREPARACIÓN";
-    // Vista previa del diseño: lugares vacíos, sin nombres ni puntajes (no hay datos todavía).
-    if(list){list.innerHTML='<div class="pcard rank-empty"><b>RANKING EPS EN PREPARACIÓN</b><p>Tu progreso sigue guardándose. La clasificación se mostrará cuando el sistema EPS esté conectado y validado.</p></div>'+rankBoard([],15,true)+levelsCard();bindRankMore(list);}
+    const stage=rankStage();
+    if($("#rank-updated"))$("#rank-updated").textContent=stage.tag;
+    // Vista previa del diseño: lugares vacíos, sin nombres ni puntajes (la tabla se publica con resultados revisados).
+    if(list){list.innerHTML=`<div class="pcard rank-empty"><b>${stage.title}</b><p>${stage.text}</p></div>`+rankBoard([],15,true)+levelsCard();bindRankMore(list);}
+  }
+  /* Qué ve el participante según el momento del reto (decisión de Leandro, 11/12/2026, opción B):
+     la tabla del grupo se publica recién con resultados revisados. Días contados desde el arranque:
+     carga hasta el día 90, revisión 91–97, provisional desde el 98, reclamos hasta el 103, final desde el 112. */
+  function rankStage(){
+    const d=today(), on=n=>new Date(startDate().getTime()+n*864e5+12*36e5).toLocaleDateString("es-AR",{day:"numeric",month:"long",timeZone:"America/Argentina/Buenos_Aires"});
+    if(d<0)return{tag:"ARRANCA EL "+on(0).toUpperCase(),title:"EL RANKING ARRANCA EL "+on(0).toUpperCase(),text:"Vas a sumar puntos por cumplir tu plan: entrenamientos, check-ins, pasos, hábitos y controles. El peso, las fotos y el aspecto no puntúan."};
+    if(d<=90)return{tag:"PROVISIONAL",title:"TU PUNTAJE VA SUMANDO",text:`Cada entrenamiento, check-in y meta cumplida cuenta. Al terminar el reto se revisan los registros y el ${on(98)} se publica la tabla con todo el grupo.`};
+    if(d<=97)return{tag:"EN REVISIÓN",title:"ESTAMOS REVISANDO LOS REGISTROS",text:`La carga ya cerró. El ${on(98)} ves la tabla provisional y tenés hasta el ${on(103)} para reclamar.`};
+    if(d<112)return{tag:"PROVISIONAL",title:"TABLA PROVISIONAL",text:`Si ves un error, podés reclamar hasta el ${on(103)}. El resultado final se publica el ${on(112)}.`};
+    return{tag:"FINAL",title:"RESULTADO FINAL",text:"Gracias por completar el reto. Los reconocimientos se entregan según las bases."};
   }
   /* Niveles EPS: salen de los puntos EPS confirmados por el servidor (máximo 10.000).
      El cliente nunca calcula puntos; solo traduce el puntaje recibido a una placa. */
@@ -953,7 +965,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   const epsLevel=pts=>Number.isFinite(pts)&&pts>=0?EPS_LEVELS.filter(l=>pts>=l.min).pop():null;
   const lvlImg=(l,cls="")=>`<img class="lv-img ${cls}" src="../assets/v/niveles/nivel-${l.n}.webp" alt="Nivel ${l.n} · ${l.t}" decoding="async">`;
   function levelsCard(){
-    return `<div class="pcard lv-card"><div class="lv-h"><b>Niveles EPS</b><small>Se activan con el EPS</small></div><ol class="lv-list">${EPS_LEVELS.map(l=>`<li>${lvlImg(l)}<span><b>${l.t}</b><small>${l.min?"Desde "+nf(l.min):"Al empezar"}</small></span></li>`).join("")}</ol><p class="small">Tu nivel sale de tus puntos EPS confirmados (máximo 10.000): entrenamientos, disciplina, progresión, función, actividad, recuperación y evaluaciones. Te comparás con tu propio plan, no con los demás.</p></div>`;
+    return `<div class="pcard lv-card"><div class="lv-h"><b>Niveles</b><small>Salen de tu puntaje</small></div><ol class="lv-list">${EPS_LEVELS.map(l=>`<li>${lvlImg(l)}<span><b>${l.t}</b><small>${l.min?"Desde "+nf(l.min):"Al empezar"}</small></span></li>`).join("")}</ol><p class="small">Tu nivel sale de tus puntos confirmados (máximo 10.000): entrenamientos, disciplina, progresión, función, actividad, recuperación y evaluaciones. Te comparás con tu propio plan, no con los demás.</p></div>`;
   }
   // Podio con los 3 primeros y debajo la lista compacta (de a 15 puestos, «Ver más» suma 15).
   function rankBoard(rows,shown,preview){
