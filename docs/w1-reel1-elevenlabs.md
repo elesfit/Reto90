@@ -1,4 +1,4 @@
-# Reel 1 · Voz en ElevenLabs (versión 7, gancho de retención, una sola fuente)
+# Reel 1 · Voz en ElevenLabs (versión 8, apertura absurda y una sola fuente)
 
 Explica qué le pasa al cuerpo y a la cabeza en 90 días. Hay un solo estudio como evidencia, y lo demás se explica a partir de él. Suena a alguien que sabe y lo cuenta claro, no a anuncio ni a locutor.
 
@@ -13,9 +13,11 @@ Explica qué le pasa al cuerpo y a la cabeza en 90 días. Hay un solo estudio co
 ## Texto para pegar en v4 (con indicaciones)
 
 ```
-[curious] Faltar un día no arruina tu hábito.
+[playful] Tu cerebro va al gimnasio. Vos solo te llevás el crédito.
 
-[calm] Lo dice un estudio de la University College London que siguió a noventa y seis personas armando un hábito nuevo. En promedio, tardaron sesenta y seis días en automatizarlo. Y varió mucho: de dieciocho a más de doscientos cincuenta días.
+[curious] ¿Qué? [calm] Faltar un día no arruina tu hábito.
+
+[calm] Lo dice un estudio de la Universidad de Londres que siguió a noventa y seis personas armando un hábito nuevo. En promedio, tardaron sesenta y seis días en automatizarlo. Y varió mucho: de dieciocho a más de doscientos cincuenta días.
 
 [matter-of-fact] Mientras tanto, el cuerpo va por su lado. Semana uno: te duele todo al día siguiente. Es normal, y no significa que entrenaste mejor.
 
@@ -35,9 +37,11 @@ Explica qué le pasa al cuerpo y a la cabeza en 90 días. Hay un solo estudio co
 Usalo solo si v4 lee las indicaciones en voz alta en todas las tomas.
 
 ```
-Faltar un día no arruina tu hábito.
+Tu cerebro va al gimnasio. Vos solo te llevás el crédito.
 
-Lo dice un estudio de la University College London que siguió a noventa y seis personas armando un hábito nuevo. En promedio, tardaron sesenta y seis días en automatizarlo. Y varió mucho: de dieciocho a más de doscientos cincuenta días.
+¿Qué? Faltar un día no arruina tu hábito.
+
+Lo dice un estudio de la Universidad de Londres que siguió a noventa y seis personas armando un hábito nuevo. En promedio, tardaron sesenta y seis días en automatizarlo. Y varió mucho: de dieciocho a más de doscientos cincuenta días.
 
 Mientras tanto, el cuerpo va por su lado. Semana uno: te duele todo al día siguiente. Es normal, y no significa que entrenaste mejor.
 
@@ -56,8 +60,10 @@ Guardalo. Y si faltaste un día, tranqui: no arruina tu hábito.
 
 | Frase | Cómo tiene que sonar |
 |---|---|
-| Faltar un día no arruina tu hábito. | Directo y con sorpresa: es lo contrario de lo que cree la mayoría. Sin pausa antes, para engancharlo en el primer segundo. |
-| Un estudio de la University College London… | Claro y con autoridad. El número de personas se dice despacio. |
+| Tu cerebro va al gimnasio… | Divertido, con cara de estar contando un secreto. |
+| ¿Qué? | Pausa de un segundo. Es la reacción del que mira. |
+| Faltar un día no arruina tu hábito. | Directo, como respuesta al «¿qué?». Es lo contrario de lo que cree la mayoría. |
+| Lo dice un estudio de la Universidad de Londres… | Claro y con autoridad. El número de personas se dice despacio. |
 | Mientras tanto, el cuerpo va por su lado. | Cambio de tono, como quien pasa de un tema a otro. |
 | Semana uno… | Natural, tranquilizador. «No significa que entrenaste mejor» con un poco de énfasis. |
 | Semana cuatro… | Honesto, como contando algo que pocos dicen. |

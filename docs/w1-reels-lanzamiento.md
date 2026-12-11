@@ -28,6 +28,7 @@ La misma en los tres Reels, en mayúsculas.
 El botón lleva al WhatsApp de la lista de espera o a la página del reto. Si Manychat no está listo, cambiar el cierre por «link en la bio».
 
 ### Reglas que respetan los guiones
+- **Apertura absurda (regla para todos los Reels, desde el 11/12):** cada video arranca con una frase absurda relacionada con el tema, en el primer segundo. Después, un «¿QUÉ?» en pantalla y una pausa de un segundo. Recién después va el gancho. Ejemplo del Reel 1: «Tu cerebro va al gimnasio. Vos solo te llevás el crédito.»
 
 Están alineados con la landing y los términos:
 - No se prometen resultados físicos: se dice «suelen», «en general» y «se puede medir».
@@ -56,13 +57,14 @@ Ahora el video es una línea de tiempo: el gancho promete explicar qué cambia, 
 
 Elegido: «Faltar un día no arruina tu hábito». Es lo contrario de lo que cree la mayoría, así que el que mira se queda a ver el porqué. Y lo sostiene el mismo estudio que después se explica, así que no hay una segunda fuente. Aclaración: el estudio dice que perder una oportunidad no afectó de forma importante la formación del hábito. No dice que faltar nunca afecte: por eso el cierre habla de «un día», no de cualquier cantidad de días.
 
-### Voz en off (~58 s, versión 7)
+### Voz en off (~58 s, versión 8)
 
 Una sola fuente principal: University College London, 2010, con 96 personas. Lo demás se explica a partir de ahí. Texto con indicaciones para ElevenLabs v4 en `docs/w1-reel1-elevenlabs.md`.
 
 ```
-[curious] Faltar un día no arruina tu hábito.
-[calm] Lo dice un estudio de la University College London que siguió a noventa y seis personas armando un hábito nuevo. En promedio, tardaron sesenta y seis días en automatizarlo. Y varió mucho: de dieciocho a más de doscientos cincuenta días.
+[playful] Tu cerebro va al gimnasio. Vos solo te llevás el crédito.
+[curious] ¿Qué? [calm] Faltar un día no arruina tu hábito.
+[calm] Lo dice un estudio de la Universidad de Londres que siguió a noventa y seis personas armando un hábito nuevo. En promedio, tardaron sesenta y seis días en automatizarlo. Y varió mucho: de dieciocho a más de doscientos cincuenta días.
 [matter-of-fact] Mientras tanto, el cuerpo va por su lado. Semana uno: te duele todo al día siguiente. Es normal, y no significa que entrenaste mejor.
 [calm] Semanas dos a cuatro: levantás más, pero te ves igual. Lo que cambia es el sistema nervioso, que aprende a usar los músculos que ya tenés.
 [confidential] Semana cuatro: empieza el crecimiento real. Antes de eso, parte de lo que ves es hinchazón.
@@ -84,7 +86,9 @@ Una sola fuente principal: University College London, 2010, con 96 personas. Lo 
 
 | Inicio | Dura | Bloque | Pantalla | Cartel de evidencia | Imagen (sin cara) |
 |---|---|---|---|---|---|
-| 0,0 s | 2,6 s | Gancho | FALTAR **NO ARRUINA** NADA | — | Manos que toman la barra (F2), con un movimiento rápido en el primer cuadro |
+| 0,0 s | 2,0 s | Absurdo | TU CEREBRO VA AL GIMNASIO |
+| 2,0 s | 1,4 s | ¿Qué? | **¿QUÉ?** (aparece sola, pausa) |
+| 3,4 s | 2,6 s | Gancho | FALTAR **NO ARRUINA** NADA | — | Manos que toman la barra (F2), con un movimiento rápido en el primer cuadro |
 | 3,1 s | 6,9 s | Revelación | ES TU **SISTEMA NERVIOSO** | — | Señal nerviosa que recorre un brazo en rojo y, a los 7 s, aparece la línea de 12 semanas |
 | 10,0 s | 7,3 s | Semana 1 | SEMANA 1 · **DOLOR** | «McHugh, 1999» | Alguien que baja una escalera con las piernas cargadas (F6) y, después, un tilde rojo de «2.ª vez» |
 | 17,3 s | 7,7 s | Semanas 2-4 | 2–4 · **MÁS FUERZA, MISMO CUERPO** | «Moritani y deVries, 1979» | Barra que sube (F3) y, después, cambia el disco por uno más pesado (F2) |
