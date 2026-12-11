@@ -6,6 +6,7 @@ import { firebaseConfig, apiBase } from "../firebase-config.js";
 import { createAuthClient } from "../auth-client.js";
 import { createAdminClient } from "../admin-client.js";
 import { PROFILE_GOALS } from "../prelaunch.js";
+import { kindLine, ago } from "../ui/comunidad.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -63,6 +64,48 @@ function renderItem(item) {
   groupLabel.append(group);
   grid.append(groupLabel);
 
+  const tierLabel = make("label", "");
+  tierLabel.append(document.createTextNode("Precio pagado (descuenta un cupo)"));
+  const tier = document.createElement("select");
+  for (const [value, label] of [["", "Elegí el precio verificado"], ["founder", "Fundador · $30.000"], ["normal", "General · $39.000"]]) {
+    const option = document.createElement("option");
+    option.value = value; option.textContent = label; tier.append(option);
+  }
+  tierLabel.append(tier);
+  grid.append(tierLabel);
+
+  // Link hold: the seat is reserved on the server when the payment link is sent.
+  const hold = item.linkHold && ["founder", "normal"].includes(item.linkHold.tier) ? item.linkHold : null;
+  const holdBox = make("div", "full");
+  const holdLine = make("p", "status", "");
+  const holdButton = make("button", "secondary", hold ? "Liberar cupo (link vencido o sin pago)" : "Link enviado: reservar cupo");
+  holdButton.type = "button";
+  if (hold) {
+    tier.value = hold.tier;
+    const expires = hold.expiresAt ? new Date(hold.expiresAt) : null;
+    const expired = expires ? expires.getTime() <= Date.now() : false;
+    const label = hold.tier === "founder" ? "Fundador" : "General";
+    holdLine.className = "status" + (expired ? " error" : "");
+    holdLine.textContent = `Cupo ${label} reservado por link` +
+      (hold.heldAt ? ` el ${new Date(hold.heldAt).toLocaleString("es-AR")}` : "") +
+      (expires ? (expired ? ` · VENCIÓ el ${expires.toLocaleString("es-AR")}: si no pagó, liberá el cupo.` : ` · vence ${expires.toLocaleString("es-AR")}`) : "");
+  } else {
+    holdLine.textContent = "Sin link enviado. Antes de mandar el link de pago, elegí el precio y reservá el cupo.";
+  }
+  holdButton.addEventListener("click", async () => {
+    if (!hold && !tier.value) { status("Elegí el precio del link antes de reservar el cupo.", "error"); tier.focus(); return; }
+    holdButton.disabled = true;
+    status(hold ? "Liberando cupo…" : "Reservando cupo…");
+    try {
+      if (hold) await admin.releaseLink(item.enrollmentId);
+      else await admin.holdLink(item.enrollmentId, tier.value);
+      await load(true);
+      status(hold ? "Cupo liberado. Auditoría registrada." : "Cupo reservado por 48 h. Ya podés enviar el link. Auditoría registrada.", "success");
+    } catch (error) { status(error.message, "error"); holdButton.disabled = false; }
+  });
+  holdBox.append(holdLine, holdButton);
+  grid.append(holdBox);
+
   const reasonLabel = make("label", "");
   reasonLabel.append(document.createTextNode("Motivo de rechazo (si corresponde)"));
   const reason = document.createElement("input");
@@ -75,12 +118,14 @@ function renderItem(item) {
   const reject = make("button", "secondary", "Rechazar");
   approve.type = reject.type = "button";
   approve.addEventListener("click", async () => {
+    if (!tier.value) { status("Elegí el precio pagado antes de aprobar.", "error"); tier.focus(); return; }
     approve.disabled = reject.disabled = true;
     status("Guardando aprobación…");
     try {
-      await admin.approve(item.enrollmentId, group.value);
+      await admin.approve(item.enrollmentId, group.value, tier.value);
       card.remove();
-      status("Inscripción aprobada y cohorte asignada. Auditoría registrada.", "success");
+      status("Inscripción aprobada, cupo descontado y cohorte asignada. Auditoría registrada.", "success");
+      void loadCapacity();
       if (!$("#items").children.length) $("#items").append(make("div", "empty", "No quedan solicitudes en esta página."));
     } catch (error) { status(error.message, "error"); approve.disabled = reject.disabled = false; }
   });
@@ -125,7 +170,7 @@ async function loadAudit(reset = true) {
   } catch (error) {
     auditStatus(error.message, "error");
     if (error.status === 401 || error.status === 403) {
-      $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true;
+      $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true;$("#community-reports").hidden=$("#community-photos").hidden=true;
       $("#login").hidden = false;
       loginStatus(error.message, "error");
       try { await signOut(auth); } catch {}
@@ -134,12 +179,24 @@ async function loadAudit(reset = true) {
     auditLoading = false; $("#audit-refresh").disabled = $("#audit-more").disabled = false;
   }
 }
+// Seat counts come only from the server counter; the panel never computes them.
+async function loadCapacity() {
+  const node = $("#capacity");
+  try {
+    const c = await admin.getCapacity();
+    if (!c.initialized) { node.className = "status error"; node.textContent = "Cupos: contador sin inicializar. No envíes links de pago hasta que esté creado."; return; }
+    const line = (label, t) => `${label}: ${t.sold} aprobados${t.held ? `, ${t.held} reservados` : ""} de ${t.limit} · quedan ${t.remaining}`;
+    node.className = "status" + (c.founder.remaining === 0 ? " error" : "");
+    node.textContent = `${line("Fundador", c.founder)} | ${line("General", c.normal)}`;
+  } catch { node.className = "status error"; node.textContent = "No se pudo consultar el cupo. No envíes links de pago hasta verlo."; }
+}
 async function load(reset = true) {
   if (loading) return;
   loading = true;
   $("#refresh").disabled = $("#more").disabled = true;
   if (reset) { $("#items").replaceChildren(); nextPageToken = ""; }
   status("Consultando solicitudes…");
+  void loadCapacity();
   try {
     const result = await admin.listPending({ pageToken: reset ? "" : nextPageToken });
     for (const item of result.items) $("#items").append(renderItem(item));
@@ -150,7 +207,7 @@ async function load(reset = true) {
   } catch (error) {
     status(error.message, "error");
     if (error.status === 401 || error.status === 403) {
-      $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false;
+      $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true;$("#community-reports").hidden=$("#community-photos").hidden=true; $("#login").hidden = false;
       loginStatus(error.message, "error");
       try { await signOut(auth); } catch {}
     }
@@ -170,11 +227,130 @@ $("#login-form").addEventListener("submit", async (event) => {
 });
 async function showDashboard() {
   $("#login").hidden = true; $("#dashboard").hidden = false;
-  $("#account-tools").hidden = false; $("#audit-panel").hidden = false; $("#ranking-review").hidden = true;
+  $("#account-tools").hidden = false; $("#audit-panel").hidden = false; $("#ranking-review").hidden = true;$("#community-reports").hidden=$("#community-photos").hidden=true;
   await Promise.all([load(true), loadAudit(true)]);
   $("#payment-readiness").hidden = !auth.currentUser || $("#dashboard").hidden || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar";
   $("#eps-source-panel").hidden = !auth.currentUser || $("#dashboard").hidden || firebaseConfig.projectId!=="elesfit-90-staging" || apiBase!=="https://api-staging.elesfit.com.ar";
+  $("#community-reports").hidden = !auth.currentUser || $("#dashboard").hidden || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar";
+  $("#community-photos").hidden = $("#community-reports").hidden;
+  if (!$("#community-reports").hidden) { loadCommunityReports(); loadCommunityPhotos(); }
 }
+
+/* ---------- Comunidad: revisión de reportes (todo con textContent) ---------- */
+const CM_REASONS = { ofensivo: "ofensivo", spam: "spam", privacidad: "datos personales", otro: "otro" };
+let cmLoading = false, cpLoading = false;
+const editionName = (g) => ({ ene27: "Edición febrero 2027", abr27: "Edición mayo 2027" })[g] || "";
+function cmStatus(message, kind = "") { const n = $("#cm-reports-status"); n.textContent = message; n.className = "status" + (kind ? " " + kind : ""); }
+function renderCommunityReport(item) {
+  const card = make("article", "item");
+  const head = make("div", "item-head"), info = document.createElement("div");
+  const chips = document.createElement("div");
+  chips.append(make("span", "chip", item.type === "comentario" ? "Comentario" : "Publicación"),
+    make("span", "chip" + (item.hidden ? " on" : ""), item.exists ? (item.hidden ? "Oculta" : "Visible") : "Ya no existe"),
+    ...(editionName(item.groupId) ? [make("span", "chip", editionName(item.groupId))] : []));
+  info.append(chips, make("h3", "", item.author?.name || "Participante"));
+  info.append(make("small", "", (item.author?.username ? "@" + item.author.username + " · " : "") + (item.createdAt ? ago(item.createdAt) : "")));
+  head.append(info); card.append(head);
+  const line = item.type === "publicacion" ? kindLine(item.kind, item.ref) : "";
+  if (line) card.append(make("p", "cm-context", line));
+  if (item.text) card.append(make("p", "cm-quote", item.text));
+  if (item.type === "comentario" && (item.postText || item.kind)) card.append(make("p", "cm-context", "En la publicación: " + (item.postText || kindLine(item.kind, item.ref) || "")));
+  const reasons = Object.entries(item.reasons || {}).filter(([, n]) => n > 0).map(([r, n]) => `${CM_REASONS[r] || r} ${n}`).join(" · ");
+  card.append(make("p", "cm-context", `${item.reports} ${item.reports === 1 ? "reporte" : "reportes"}${reasons ? " · " + reasons : ""}`));
+  const label = make("label", "", "Motivo de la decisión"), reason = document.createElement("input");
+  reason.minLength = 3; reason.maxLength = 120; reason.placeholder = "Ej.: no infringe las reglas"; label.append(reason); card.append(label);
+  const actions = make("div", "actions"), note = make("div", "status");
+  const decide = async (decision, button) => {
+    const text = reason.value.trim();
+    if (text.length < 3) { note.textContent = "Escribí un motivo (mínimo 3 caracteres)."; note.className = "status error"; reason.focus(); return; }
+    if (decision === "borrar" && !confirm("¿Borrar este contenido? No se puede deshacer.")) return;
+    actions.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+    try {
+      await admin.resolveCommunityReport(item.key, decision, text);
+      card.remove(); cmStatus({ restaurar: "Restaurado. Vuelve a verse en el muro.", ocultar: "Ocultado en forma definitiva.", borrar: "Borrado." }[decision], "success");
+      if (!$("#cm-reports-items").children.length) $("#cm-reports-items").append(make("div", "empty", "No hay reportes pendientes."));
+      loadAudit(true);
+    } catch { note.textContent = "No se pudo guardar. Puede que otra persona ya lo haya resuelto: actualizá la lista."; note.className = "status error"; actions.querySelectorAll("button").forEach((b) => { b.disabled = false; }); }
+  };
+  if (item.exists) {
+    const restore = make("button", "secondary", "Restaurar"), hide = make("button", "", "Ocultar"), del = make("button", "secondary", "Borrar");
+    for (const [b, d] of [[restore, "restaurar"], [hide, "ocultar"], [del, "borrar"]]) { b.type = "button"; b.addEventListener("click", () => decide(d, b)); }
+    actions.append(restore, hide, del);
+  } else {
+    const drop = make("button", "secondary", "Quitar de la lista"); drop.type = "button"; drop.addEventListener("click", () => decide("borrar", drop)); actions.append(drop);
+  }
+  card.append(actions, note);
+  return card;
+}
+async function loadCommunityReports() {
+  if (cmLoading || $("#community-reports").hidden) return;
+  cmLoading = true; $("#cm-reports-refresh").disabled = true; cmStatus("Cargando reportes…");
+  try {
+    const { items = [] } = await admin.listCommunityReports();
+    const box = $("#cm-reports-items"); box.replaceChildren();
+    if (!items.length) box.append(make("div", "empty", "No hay reportes pendientes."));
+    else box.append(...items.map(renderCommunityReport));
+    cmStatus(items.length ? `${items.length} ${items.length === 1 ? "caso" : "casos"} para revisar. Primero los ocultos.` : "");
+  } catch { cmStatus("No se pudieron cargar los reportes.", "error"); }
+  finally { cmLoading = false; $("#cm-reports-refresh").disabled = false; }
+}
+$("#cm-reports-refresh").addEventListener("click", loadCommunityReports);
+
+function cpStatus(message, kind = "") { const n = $("#cm-photos-status"); n.textContent = message; n.className = "status" + (kind ? " " + kind : ""); }
+const photoUrls = new Set();
+function renderCommunityPhoto(item) {
+  const card = make("article", "item");
+  const head = make("div", "item-head"), info = document.createElement("div"), chips = document.createElement("div");
+  chips.append(make("span", "chip on", "Pendiente"), make("span", "chip", item.audience === "amigos" ? "Solo amigos" : "Toda la comunidad"),
+    ...(editionName(item.groupId) ? [make("span", "chip", editionName(item.groupId))] : []));
+  info.append(chips, make("h3", "", item.author?.name || "Participante"));
+  info.append(make("small", "", (item.author?.username ? "@" + item.author.username + " · " : "") + (item.createdAt ? ago(item.createdAt) : "")));
+  head.append(info); card.append(head);
+  const img = document.createElement("img"); img.className = "cm-photo"; img.alt = "Foto pendiente de aprobación"; card.append(img);
+  const loading = make("p", "cm-context", "Cargando la foto…"); card.append(loading);
+  if (item.exists) admin.getCommunityPhoto(item.post).then(({ image }) => {
+    const bytes = Uint8Array.from(atob(image), (ch) => ch.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" })); photoUrls.add(url); img.src = url; loading.remove();
+  }).catch(() => { loading.textContent = "No se pudo cargar la foto."; });
+  else { img.remove(); loading.textContent = "La publicación ya no existe."; }
+  const line = kindLine(item.kind, item.ref);
+  if (line) card.append(make("p", "cm-context", line));
+  if (item.text) card.append(make("p", "cm-quote", item.text));
+  const label = make("label", "", "Motivo de la decisión (si rechazás, lo ve quien publicó)"), reason = document.createElement("input");
+  reason.minLength = 3; reason.maxLength = 120; reason.placeholder = "Ej.: foto de entreno, sin datos personales"; label.append(reason); card.append(label);
+  const actions = make("div", "actions"), note = make("div", "status");
+  const decide = async (decision) => {
+    const text = reason.value.trim();
+    if (text.length < 3) { note.textContent = "Escribí un motivo (mínimo 3 caracteres)."; note.className = "status error"; reason.focus(); return; }
+    actions.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+    try {
+      await admin.decideCommunityPhoto(item.post, decision, text);
+      if (img.src) URL.revokeObjectURL(img.src);
+      card.remove(); cpStatus(decision === "aprobar" ? "Aprobada. Ya se ve en el muro." : "Rechazada. La foto se borró.", "success");
+      if (!$("#cm-photos-items").children.length) $("#cm-photos-items").append(make("div", "empty", "No hay fotos pendientes."));
+      loadAudit(true);
+    } catch { note.textContent = "No se pudo guardar. Puede que otra persona ya la haya revisado: actualizá la lista."; note.className = "status error"; actions.querySelectorAll("button").forEach((b) => { b.disabled = false; }); }
+  };
+  const approve = make("button", "", "Aprobar"), reject = make("button", "secondary", "Rechazar");
+  approve.type = reject.type = "button";
+  approve.addEventListener("click", () => decide("aprobar")); reject.addEventListener("click", () => decide("rechazar"));
+  actions.append(approve, reject); card.append(actions, note);
+  return card;
+}
+async function loadCommunityPhotos() {
+  if (cpLoading || $("#community-photos").hidden) return;
+  cpLoading = true; $("#cm-photos-refresh").disabled = true; cpStatus("Cargando fotos…");
+  try {
+    const { items = [] } = await admin.listCommunityPhotos();
+    for (const url of photoUrls) URL.revokeObjectURL(url); photoUrls.clear();
+    const box = $("#cm-photos-items"); box.replaceChildren();
+    if (!items.length) box.append(make("div", "empty", "No hay fotos pendientes."));
+    else box.append(...items.map(renderCommunityPhoto));
+    cpStatus(items.length ? `${items.length} ${items.length === 1 ? "foto" : "fotos"} para revisar. Primero las más viejas.` : "");
+  } catch { cpStatus("No se pudieron cargar las fotos.", "error"); }
+  finally { cpLoading = false; $("#cm-photos-refresh").disabled = false; }
+}
+$("#cm-photos-refresh").addEventListener("click", loadCommunityPhotos);
 $("#eps-source-username").addEventListener("input",()=>{++epsQueueGeneration;$("#eps-source-results").replaceChildren();$("#eps-source-status").textContent="";$("#eps-source-load").disabled=false;});
 $("#eps-source-form").addEventListener("submit",async event=>{
   event.preventDefault();const uid=auth.currentUser?.uid,ticket=++epsQueueGeneration,button=$("#eps-source-load"),status=$("#eps-source-status"),list=$("#eps-source-results");
@@ -206,6 +382,60 @@ $("#refresh").addEventListener("click", () => load(true));
 $("#more").addEventListener("click", () => load(false));
 $("#audit-refresh").addEventListener("click", () => loadAudit(true));
 $("#audit-more").addEventListener("click", () => loadAudit(false));
+const ENROLLMENT_LABELS = Object.freeze({ pending: "Pendiente", approved: "Aprobada", rejected: "Rechazada", withdrawn: "Retirada de E01" });
+const TIER_LABELS = Object.freeze({ founder: "Fundador", normal: "General" });
+const GROUP_LABELS = Object.freeze({ ene27: "Febrero 2027", abr27: "Mayo 2027" });
+let withdrawTarget = null;
+function clearWithdraw({ keepUsername = false } = {}) {
+  withdrawTarget = null;
+  $("#withdraw-form").hidden = true; $("#withdraw-form").reset();
+  $("#withdraw-result").textContent = ""; $("#withdraw-status").textContent = "";
+  if (!keepUsername) $("#withdraw-username").value = "";
+}
+function describeEnrollment(found) {
+  return [
+    `@${found.username}`,
+    `Inscripción: ${ENROLLMENT_LABELS[found.status] || "Estado desconocido"}`,
+    found.capacityTier ? `Precio: ${TIER_LABELS[found.capacityTier]}` : "",
+    found.groupId ? `Grupo: ${GROUP_LABELS[found.groupId] || found.groupId}` : "",
+    `Cuenta: ${found.accountStatus === "active" ? "activa" : found.accountStatus === "suspended" ? "suspendida" : "sin dato"}`,
+    found.withdrawnAt ? `Retirada el ${new Date(found.withdrawnAt).toLocaleString("es-AR")} · ${found.withdrawalReason || ""}` : "",
+  ].filter(Boolean).join(" · ");
+}
+$("#withdraw-username").addEventListener("input", () => clearWithdraw({ keepUsername: true }));
+$("#withdraw-lookup-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const username = $("#withdraw-username").value.trim();
+  clearWithdraw({ keepUsername: true });
+  $("#withdraw-lookup").disabled = true;
+  $("#withdraw-result").textContent = "Buscando inscripción…";
+  try {
+    const found = await admin.findEnrollment(username);
+    $("#withdraw-result").textContent = describeEnrollment(found);
+    if (found.status === "approved") { withdrawTarget = { enrollmentId: found.enrollmentId, username: found.username }; $("#withdraw-form").hidden = false; }
+    else $("#withdraw-status").textContent = "Solo se puede retirar una inscripción aprobada.";
+  } catch (error) {
+    $("#withdraw-result").textContent = error.status === 404 ? "No hay una inscripción E01 para ese usuario." : error.message;
+  } finally { $("#withdraw-lookup").disabled = false; }
+});
+$("#withdraw-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!withdrawTarget) return;
+  const reason = $("#withdraw-reason").value.trim();
+  if (reason.length < 3) { $("#withdraw-status").textContent = "Ingresá el motivo del retiro (al menos 3 caracteres)."; return; }
+  if (!$("#withdraw-confirm").checked) { $("#withdraw-status").textContent = "Marcá la confirmación antes de retirar."; return; }
+  const target = withdrawTarget;
+  $("#withdraw-submit").disabled = true;
+  $("#withdraw-status").textContent = "Retirando de E01…";
+  try {
+    await admin.withdraw(target.enrollmentId, reason);
+    $("#withdraw-form").hidden = true; $("#withdraw-form").reset(); withdrawTarget = null;
+    $("#withdraw-result").textContent = describeEnrollment(await admin.findEnrollment(target.username));
+    $("#withdraw-status").textContent = `@${target.username} quedó retirada de E01. La cuenta sigue activa y el cupo sigue ocupado.`;
+    await loadAudit(true);
+  } catch (error) { $("#withdraw-status").textContent = error.message; }
+  finally { $("#withdraw-submit").disabled = false; }
+});
 $("#account-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const submitter = event.submitter;
@@ -308,11 +538,11 @@ $("#initial-photo-view").onclick=async()=>{
   catch(error){if(ticket===privateControlGeneration)node.textContent=error.message;}finally{button.disabled=false;}
 };
 $("#initial-username").addEventListener("input",()=>{++privateControlGeneration;clearPrivatePhoto();$("#initial-control-result").textContent="";});
-$("#logout").addEventListener("click", async () => { clearPrivateControl();clearRankingReviewForm();$("#payment-readiness-result").textContent="";$("#payment-readiness").hidden=true;await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
+$("#logout").addEventListener("click", async () => { $("#capacity").textContent = ""; clearWithdraw(); clearPrivateControl();clearRankingReviewForm();$("#payment-readiness-result").textContent="";$("#payment-readiness").hidden=true;await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true;$("#community-reports").hidden=$("#community-photos").hidden=true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
 try {
   await setPersistence(auth, browserLocalPersistence);
   let observedUid=auth.currentUser?.uid||null;
-  onIdTokenChanged(auth,user=>{clearPrivateControl();const next=user?.uid||null;if(observedUid!==next){clearRankingReviewForm();$("#dashboard").hidden=$("#account-tools").hidden=$("#audit-panel").hidden=$("#ranking-review").hidden=true;location.reload();}observedUid=next;});
+  onIdTokenChanged(auth,user=>{clearPrivateControl();const next=user?.uid||null;if(observedUid!==next){clearRankingReviewForm();$("#dashboard").hidden=$("#account-tools").hidden=$("#audit-panel").hidden=$("#ranking-review").hidden=true;$("#community-reports").hidden=$("#community-photos").hidden=true;location.reload();}observedUid=next;});
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){clearPrivateControl();clearRankingReviewForm();}});
   if (auth.currentUser) await showDashboard();
 } catch { loginStatus("No se pudo inicializar la sesión segura.", "error"); }

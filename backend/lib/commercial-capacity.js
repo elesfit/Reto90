@@ -18,3 +18,9 @@ export function planCapacity(counter,tier,transition){
   else throw Error('Unsupported capacity transition');
   return next;
 }
+// Read-only summary for operators; validates like planCapacity and fails closed.
+export function capacitySummary(counter){
+  const out={};
+  for(const t of ['founder','normal']){const held=counter?.[`${t}Held`],sold=counter?.[`${t}Sold`],limit=COMMERCIAL_TERMS[t].limit;if(!Number.isSafeInteger(held)||!Number.isSafeInteger(sold)||held<0||sold<0||held+sold>limit)throw Error('Invalid capacity counter');out[t]={limit,held,sold,remaining:limit-held-sold};}
+  return out;
+}

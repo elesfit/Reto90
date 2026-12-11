@@ -6,6 +6,7 @@ on:
       - feature/ranking-background-steps
       - auth-access-control
       - fix/app-continuity-dec01
+      - qa/w2-community-dec11
     paths:
       - "native/**"
       - ".github/workflows/android-build.yml"
@@ -13,6 +14,7 @@ on:
   pull_request:
     branches:
       - main
+      - integration/reto90-launch-dec03
     paths:
       - "native/**"
       - ".github/workflows/android-build.yml"
@@ -28,6 +30,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'pull_request' || github.base_ref == 'main' || github.head_ref == 'qa/w2-community-dec11'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -59,6 +62,11 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
           ./gradlew bundleRelease
+      - name: Verify authenticated staging APK identity
+        working-directory: native/android
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          unzip -p "$APK" assets/capacitor.config.json | node -e 'let s="";process.stdin.on("data",v=>s+=v).on("end",()=>{const c=JSON.parse(s);if(c.appId!=="com.elesfit.reto90.staging"||c.server?.url!=="https://elesfit.com.ar/Reto90-staging/mapa/"||c.server?.cleartext!==false)throw Error("Wrong APK environment");console.log("Authenticated staging APK verified")})'
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

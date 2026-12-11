@@ -1,7 +1,7 @@
 import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess } from "./lib/account-service.js";
 import { setRankingConsent, getRankingConsent } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
-import { listAdminEnrollments, approveAdminEnrollment, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "./lib/admin-service.js";
+import { listAdminEnrollments, approveAdminEnrollmentWithCapacity, holdAdminEnrollmentLink, releaseAdminEnrollmentLink, findAdminEnrollmentByUsername, withdrawAdminEnrollment, getAdminCapacity, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "./lib/admin-service.js";
 import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOrigin } from "./lib/http-boundary.js";
 import { getInitialControl, saveInitialControl } from "./lib/initial-control-service.js";
 import { participantPhoto, initialPhotosEnabled } from "./lib/initial-photo-service.js";
@@ -11,7 +11,40 @@ import { readAssessment,saveAssessment } from "./lib/assessment-service.js";
 import { createSandboxRetoOrder,getSandboxRetoOrder,refreshSandboxRetoOrder,handleSandboxOrderWebhook } from "./lib/mercadopago-orders-service.js";
 import { getAdminSandboxPaymentReadiness } from "./lib/admin-service.js";
 import { readPrivateEps } from "./lib/eps-private-service.js";
+// Capacity outcomes the admin panel can explain; anything else stays generic.
+const PUBLIC_CAPACITY_REASONS = Object.freeze(["capacity-full", "payment-order-exists", "link-hold-exists", "link-hold-tier-mismatch", "no-link-hold", "not-pending", "founder-closed", "not-approved"]);
 import {readAdminEpsQueue} from "./lib/eps-admin-queue-service.js";
+import { listCommunityReports, resolveCommunityReport, listCommunityPhotos, readCommunityPhotoForReview, decideCommunityPhoto } from "./lib/community-admin-service.js";
+import { getCommunityProfile, setCommunityProfile, readCommunityFeed, createCommunityPost, deleteCommunityPost, readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, readCommunityPhoto, reportCommunityContent, readCommunityFriends, changeCommunityRelation } from "./lib/community-service.js";
+
+// Comunidad: ruta → [método, parámetros de la URL permitidos, tamaño máximo del cuerpo].
+const COMMUNITY_ROUTES = {
+  "profile:GET": [[], 0], "profile:POST": [[], 1024], "feed:GET": [[], 0],
+  // Una publicación puede traer una foto JPEG en base64 (máximo 350 KB de imagen).
+  "post:POST": [[], 480 * 1024], "post/delete:POST": [["post"], 64], "photo:GET": [["post"], 0],
+  "comments:GET": [["post"], 0], "comments:POST": [["post"], 2048], "comments/delete:POST": [["post", "comment"], 64],
+  "comments/edit:POST": [["post", "comment"], 2048],
+  "fuerza:POST": [["post"], 128], "report:POST": [[], 256], "friends:GET": [[], 0], "relation:POST": [[], 256],
+};
+async function communityAction(env, token, action, q, body) {
+  switch (action) {
+    case "profile:GET": return getCommunityProfile(env, token);
+    case "profile:POST": return setCommunityProfile(env, token, body);
+    case "feed:GET": return readCommunityFeed(env, token);
+    case "post:POST": return createCommunityPost(env, token, body);
+    case "post/delete:POST": return deleteCommunityPost(env, token, q.post);
+    case "photo:GET": return readCommunityPhoto(env, token, q.post);
+    case "comments:GET": return readCommunityComments(env, token, q.post);
+    case "comments:POST": return addCommunityComment(env, token, q.post, body);
+    case "comments/edit:POST": return editCommunityComment(env, token, q.post, q.comment, body);
+    case "comments/delete:POST": return deleteCommunityComment(env, token, q.post, q.comment);
+    case "fuerza:POST": return setCommunityFuerza(env, token, q.post, body);
+    case "report:POST": return reportCommunityContent(env, token, body);
+    case "friends:GET": return readCommunityFriends(env, token);
+    case "relation:POST": return changeCommunityRelation(env, token, body);
+  }
+  return { ok: false, status: 404 };
+}
 
 const EDITION_ID = "ELESFIT_90";
 const USERNAME_RE = /^[a-z0-9._-]{3,24}$/;
@@ -66,6 +99,41 @@ export async function handleApiRequest(request, env) {
     let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","eps-source-queue",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     const params=[...requestUrl.searchParams.entries()];if(params.length!==1||params[0][0]!=="username"||!USERNAME_RE.test(params[0][1].toLowerCase()))return genericFailure(origin,400);
     const result=await readAdminEpsQueue(env,token,params[0][1]);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);
+  }
+
+  if((path==="/admin/community/photos"&&request.method==="GET")||(path==="/admin/community/photo"&&request.method==="GET")||(path==="/admin/community/photo-decision"&&request.method==="POST")){
+    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging"||env?.FIREBASE_PROJECT_ID!=="elesfit-90-staging")return response({ok:false},404,origin);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","admin-community",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    const params=[...requestUrl.searchParams.entries()];
+    if(path==="/admin/community/photo"?(params.length!==1||params[0][0]!=="post"||!/^[A-Za-z0-9_-]{8,40}$/.test(params[0][1])):requestUrl.search)return genericFailure(origin,400);
+    let body;if(request.method==="POST"){try{body=await readJsonBody(request,512);}catch{return genericFailure(origin,400);}}
+    try{const result=path==="/admin/community/photos"?await listCommunityPhotos(env,token):path==="/admin/community/photo"?await readCommunityPhotoForReview(env,token,params[0][1]):await decideCommunityPhoto(env,token,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}
+    catch(error){return genericFailure(origin,/inválid/i.test(String(error?.message))?400:503);}
+  }
+
+  if((path==="/admin/community/reports"&&request.method==="GET")||(path==="/admin/community/resolve"&&request.method==="POST")){
+    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging"||env?.FIREBASE_PROJECT_ID!=="elesfit-90-staging")return response({ok:false},404,origin);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","admin-community",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    if(requestUrl.search)return genericFailure(origin,400);
+    let body;if(request.method==="POST"){try{body=await readJsonBody(request,512);}catch{return genericFailure(origin,400);}}
+    try{const result=request.method==="GET"?await listCommunityReports(env,token):await resolveCommunityReport(env,token,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}
+    catch(error){return genericFailure(origin,/inválid/i.test(String(error?.message))?400:503);}
+  }
+
+  if(path.startsWith("/v1/reto90/community/")){
+    const action=path.slice("/v1/reto90/community/".length)+":"+request.method,spec=COMMUNITY_ROUTES[action];
+    if(!spec)return response({ok:false},404,origin);
+    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging"||env?.FIREBASE_PROJECT_ID!=="elesfit-90-staging")return response({ok:false},404,origin);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","community-"+(request.method==="GET"?"read":"write"),request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    const [names,max]=spec,params=[...requestUrl.searchParams.entries()],q={};
+    for(const [k,v] of params){if(!names.includes(k)||Object.hasOwn(q,k)||!/^[A-Za-z0-9_-]{8,40}$/.test(v))return genericFailure(origin,400);q[k]=v;}
+    if(names.some(k=>!Object.hasOwn(q,k)))return genericFailure(origin,400);
+    let body;if(request.method==="POST"){try{body=await readJsonBody(request,Math.max(max,2));}catch{return genericFailure(origin,400);}}
+    try{const result=await communityAction(env,token,action,q,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}
+    catch(error){return genericFailure(origin,/inválid|requerido|permitido|contacto/i.test(String(error?.message))?400:503);}
   }
 
   if(path==="/v1/reto90/eps/self"&&request.method==="GET"){
@@ -185,6 +253,34 @@ export async function handleApiRequest(request, env) {
     } catch { return genericFailure(origin, 503); }
   }
 
+  if (request.method === "GET" && path === "/admin/enrollments/lookup") {
+    let allowed;
+    try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-read", request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    const token = readBearerToken(request);
+    if (!token) return response({ ok: false }, 401, origin);
+    const username = requestUrl.searchParams.get("username") || "";
+    if (!USERNAME_RE.test(username.toLowerCase())) return genericFailure(origin, 400);
+    try {
+      const result = await findAdminEnrollmentByUsername(env, token, username);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    } catch { return genericFailure(origin, 503); }
+  }
+
+  if (request.method === "GET" && path === "/admin/capacity") {
+    let allowed;
+    try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-read", request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    const token = readBearerToken(request);
+    if (!token) return response({ ok: false }, 401, origin);
+    try {
+      const result = await getAdminCapacity(env, token);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    } catch { return genericFailure(origin, 503); }
+  }
+
   if (request.method === "GET" && path === "/admin/audit") {
     let allowed;
     try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-audit", request); }
@@ -232,6 +328,7 @@ export async function handleApiRequest(request, env) {
     "/auth/register", "/auth/login", "/auth/recovery", "/edition/authorize",
     "/v1/ranking/consent", "/v1/ranking/progress",
     "/admin/enrollments/approve", "/admin/enrollments/reject",
+    "/admin/enrollments/hold-link", "/admin/enrollments/release-link", "/admin/enrollments/withdraw",
     "/admin/accounts/suspend", "/admin/accounts/activate", "/admin/ranking/review", "/admin/edition/status",
   ].includes(path)) return response({ ok: false, error: "Not found" }, 404, origin);
 
@@ -291,10 +388,36 @@ export async function handleApiRequest(request, env) {
       catch { return rateLimitUnavailable(origin); }
       if (!allowed) return rateLimited(origin);
       if (!validString(body.enrollmentId, 1, 180)) return genericFailure(origin, 400);
+      // E01 plan B: every administrator approval must name the verified price
+      // tier and consume one seat; there is no tierless approval route.
+      if (path.endsWith("/approve") && !["founder", "normal"].includes(body.tier)) return genericFailure(origin, 400);
       const result = path.endsWith("/approve")
-        ? await approveAdminEnrollment(env, token, body.enrollmentId, body.groupId)
+        ? await approveAdminEnrollmentWithCapacity(env, token, body.enrollmentId, body.groupId, body.tier)
         : await rejectAdminEnrollment(env, token, body.enrollmentId, body.reason);
-      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+      return result.ok ? response(result, 200, origin) : response({ ok: false, ...(PUBLIC_CAPACITY_REASONS.includes(result.reason) ? { reason: result.reason } : {}) }, result.status, origin);
+    }
+
+    if (path === "/admin/enrollments/hold-link" || path === "/admin/enrollments/release-link") {
+      let allowed;
+      try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-write", request); }
+      catch { return rateLimitUnavailable(origin); }
+      if (!allowed) return rateLimited(origin);
+      if (!validString(body.enrollmentId, 1, 180)) return genericFailure(origin, 400);
+      if (path.endsWith("/hold-link") && !["founder", "normal"].includes(body.tier)) return genericFailure(origin, 400);
+      const result = path.endsWith("/hold-link")
+        ? await holdAdminEnrollmentLink(env, token, body.enrollmentId, body.tier)
+        : await releaseAdminEnrollmentLink(env, token, body.enrollmentId);
+      return result.ok ? response(result, 200, origin) : response({ ok: false, ...(PUBLIC_CAPACITY_REASONS.includes(result.reason) ? { reason: result.reason } : {}) }, result.status, origin);
+    }
+
+    if (path === "/admin/enrollments/withdraw") {
+      let allowed;
+      try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-write", request); }
+      catch { return rateLimitUnavailable(origin); }
+      if (!allowed) return rateLimited(origin);
+      if (!validString(body.enrollmentId, 1, 180) || !validString(body.reason, 3, 120)) return genericFailure(origin, 400);
+      const result = await withdrawAdminEnrollment(env, token, body.enrollmentId, body.reason);
+      return result.ok ? response(result, 200, origin) : response({ ok: false, ...(PUBLIC_CAPACITY_REASONS.includes(result.reason) ? { reason: result.reason } : {}) }, result.status, origin);
     }
 
     if (path === "/admin/ranking/review") {
