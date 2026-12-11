@@ -11,7 +11,7 @@ Los dos primeros son solo de valor, con evidencia, y no nombran el reto. El terc
 | # | Reel | Publicar | Rol |
 |---|---|---|---|
 | 1 | Lo que le pasa al cuerpo en 90 días | sáb 13/12 | Educativo con evidencia, sin mencionar el reto |
-| 2 | Por qué abandonás en enero | mié 17/12 | Año nuevo, sin mencionar el reto |
+| 2 | Por qué se abandona en enero: 3 errores medidos | mié 17/12 | Año nuevo, informativo, sin mencionar el reto |
 | 3 | Esto es lo que estuve armando | sáb 20/12 | Anuncio del reto (el 21/12 sale el primer aviso a la lista) |
 | 4 a 6 | Próximas ideas (abajo) | 27/12 → 4/1 | Mantener la lista caliente hasta la preventa del 5/1 |
 
@@ -119,69 +119,72 @@ clips:       Flow F2 a F6 + señal nerviosa + pulso de latido. F15 (brazos) ya n
 ---
 
 
-## Reel 2 · Por qué abandonás en enero (versión 2: gancho sorpresa, canchero, sin el reto)
+## Reel 2 · Por qué se abandona en enero (versión 3: informativo, tres errores medidos, sin el reto)
+
+Lo que pidió Leandro el 11/12: el mismo formato informativo que el Reel 1. Cada bloque explica un error, lo que mide la evidencia y qué hacer. El tono sigue siendo cercano, pero el peso está en la información.
 
 ### Ganchos
 
 | Fórmula | Hablado | Pantalla | Arranque | Concreción | En juego | A quién | Brevedad | Total |
 |---|---|---|---|---|---|---|---|---|
-| **#13 Permiso** (dato que sorprende) | Faltar un día no arruina tu hábito. | FALTAR **NO ARRUINA** NADA | 20 | 17 | 17 | 15 | 19 | **88** |
-| #15 El dato + aludido | Casi la mitad larga antes de febrero. ¿Vos? | LA MITAD **LARGA** EN ENERO | 19 | 17 | 16 | 15 | 16 | 83 |
-| #3 Nadie te dice | Lo que te hace volver no es la motivación. | NO ES LA **MOTIVACIÓN** | 18 | 13 | 15 | 14 | 17 | 77 |
+| **#15 El dato** | Casi la mitad no llega a febrero. | LA MITAD **NO LLEGA A FEBRERO** | 19 | 18 | 17 | 15 | 18 | **87** |
+| #6 Numerada | Tres errores que te hacen largar en enero. | 3 ERRORES **DE ENERO** | 19 | 17 | 17 | 15 | 16 | 84 |
+| #13 Permiso | Faltar un día no arruina tu hábito. | FALTAR **NO ARRUINA** NADA | 20 | 16 | 15 | 13 | 18 | 82 |
 
-El gancho elegido va contra lo que todos creen, el «si fallo un día ya fue», y tiene un estudio detrás. Además lleva directo al error que hace largar en enero.
+Elegí el dato porque tiene fuente, es de temporada y plantea la pregunta del video: ¿por qué pasa? Además, el cierre vuelve a «febrero». El gancho del permiso, que era el de la versión 2, pasa a ser el tercer error.
 
-### Voz en off (~53 s)
+### Voz en off (~57 s)
 
 ```
-Faltar un día no arruina tu hábito.
-Está medido. En Londres siguieron a noventa y seis personas armando un hábito nuevo. Saltearse un día no cambió nada.
-Lo que lo arruina es lo que hacés vos. Faltás el martes y decís: «Ya fue, arranco el lunes». Te suena, ¿no?
-Por eso casi la mitad de los propósitos no llega a febrero.
-Y en el estudio más grande sobre ir al gimnasio, con más de sesenta mil personas, lo que mejor funcionó no fue la motivación. Fue premiar volver después de faltar.
-Así que este enero: un objetivo con fecha, un ritmo que puedas sostener, y una sola regla. Nunca faltes dos veces seguidas.
-El que llega a febrero no es el que nunca faltó. Es el que volvió.
-Mandáselo al que ya está pensando en el lunes.
+Casi la mitad no llega a febrero.
+Hablo de los propósitos de año nuevo. Y casi nunca es falta de ganas: son tres errores, y ya están medidos.
+Uno: un objetivo vago. «Ponerme en forma» no se puede medir. Las metas concretas rinden más que «hacer lo mejor posible». Poné un número y una fecha.
+Dos: depender de las ganas. Decidir de antemano qué días, a qué hora y dónde vas, sube mucho las chances de cumplir. Está en más de noventa estudios.
+Tres: creer que faltar un día arruina todo. En Londres siguieron a noventa y seis personas armando un hábito: saltearse un día no cambió nada.
+Y en un estudio con más de sesenta mil socios de gimnasio, lo que mejor funcionó fue premiar volver después de faltar.
+La regla práctica: nunca faltes dos veces seguidas.
+Guardalo para el uno de enero. Con eso, llegás a febrero.
 ```
 
 **Por qué funciona:**
-- **Gancho:** da permiso y sorprende al mismo tiempo.
-- **Tono:** a los 10 segundos, «Ya fue, arranco el lunes… Te suena, ¿no?» nombra lo que hace el que mira.
-- **Evidencia:** dos estudios fuertes (Lally y el megaestudio de *Nature*) y un dato (Norcross), cada uno con su cartel.
-- **Consejo:** una regla fácil de recordar, «nunca faltes dos veces seguidas».
-- **Cierre:** el loop une «el que volvió» con el gancho de faltar. No nombra el reto.
+- **Gancho:** un dato con fuente que inquieta justo antes de enero.
+- **Estructura:** tres errores numerados, cada uno con su evidencia y qué hacer, así se sigue fácil y da ganas de guardarlo.
+- **Evidencia:** cinco carteles con la fuente en pantalla.
+- **Cierre:** «Guardalo para el uno de enero» es útil y tiene fecha. «Llegás a febrero» cierra el loop con el gancho. No nombra el reto.
 
 ### Tiempos, pantalla e imagen
 
 | Inicio | Dura | Bloque | Pantalla | Cartel de evidencia | Imagen (sin cara) |
 |---|---|---|---|---|---|
-| 0,0 s | 2,7 s | Gancho | FALTAR **NO ARRUINA** NADA | — | Calendario con un día tachado en rojo; el resto sigue marcándose |
-| 2,7 s | 7,7 s | Estudio | **96 PERSONAS** · 1 DÍA SIN IR = NADA | «Lally y col., 2010 · UCL» | Corte 1: cuadrícula de 96 puntos que se van llenando. Corte 2: uno queda vacío y la línea sigue |
-| 10,4 s | 8,5 s | Aludido | «YA FUE, ARRANCO **EL LUNES**» | — | Corte 1: mochila tirada junto a la puerta (F10). Corte 2: «lunes» que se corre en el calendario |
-| 18,8 s | 4,6 s | Dato | LA MITAD **NO LLEGA A FEBRERO** | «Norcross y Vangarelli, 1989» | Hoja de enero que se arranca (F8) |
-| 23,5 s | 11,5 s | Megaestudio | **+60.000 PERSONAS** · LO QUE FUNCIONÓ: **VOLVER** | «Milkman y col., 2021 · *Nature*» | Corte 1: contador que sube hasta 60.000. Corte 2: gimnasio vacío (F9). Corte 3: alguien de espaldas que entra al gimnasio (F11) |
-| 35,0 s | 8,5 s | Qué hacer | NUNCA FALTES **DOS VECES SEGUIDAS** | — | Semana con un día faltado y el siguiente marcado en rojo; manos en la barra (F12) |
-| 43,5 s | 5,8 s | Cierre | EL QUE **VOLVIÓ** | — | Calendario de enero que pasa a febrero sin cortarse |
-| 49,2 s | 3,5 s | CTA | **MANDÁSELO** | — | Ícono de enviar; vuelve el calendario con el día tachado (loop) |
+| 0,0 s | 2,7 s | Gancho | LA MITAD **NO LLEGA A FEBRERO** | «Norcross y Vangarelli, 1989» | Hoja de enero que se arranca (F8) |
+| 2,7 s | 8,1 s | Planteo | NO SON GANAS: **3 ERRORES** | — | Corte 1: calendario de enero con días que se tachan y se cortan. Corte 2: tres casilleros numerados en rojo |
+| 10,8 s | 10,4 s | Error 1 | 1 · **OBJETIVO VAGO** → NÚMERO + FECHA | «Locke y Latham, 2002» | Corte 1: «ponerme en forma» escrito y tachado. Corte 2: se reemplaza por «3 veces por semana · hasta el 31/3». Corte 3: lápiz que marca el calendario |
+| 21,2 s | 10,8 s | Error 2 | 2 · **DEPENDER DE LAS GANAS** → DÍA, HORA, LUGAR | «Gollwitzer y Sheeran, 2006» | Corte 1: mochila tirada junto a la puerta (F10). Corte 2: alarma del celular «MAR · 19:00 · GIMNASIO». Corte 3: mochila que se levanta |
+| 32,0 s | 9,6 s | Error 3 | 3 · **«YA FUE»** → 1 DÍA NO CAMBIA NADA | «Lally y col., 2010 · UCL» | Corte 1: gimnasio vacío (F9). Corte 2: cuadrícula de 96 puntos; uno queda vacío y la línea sigue |
+| 41,6 s | 8,5 s | Megaestudio | **+60.000 PERSONAS** · LO QUE FUNCIONÓ: **VOLVER** | «Milkman y col., 2021 · *Nature*» | Corte 1: contador que sube hasta 60.000. Corte 2: alguien de espaldas que entra al gimnasio (F11) |
+| 50,1 s | 3,1 s | Regla | NUNCA FALTES **DOS VECES SEGUIDAS** | — | Semana con un día faltado y el siguiente marcado en rojo |
+| 53,2 s | 4,2 s | Cierre | **GUARDALO** → LLEGÁS A **FEBRERO** | — | Calendario de enero que pasa a febrero sin cortarse; vuelve la hoja de enero (loop) |
 
 ### Respaldo de los datos
 
-- **Saltearse un día no afecta la formación del hábito.** Lally, van Jaarsveld, Potts y Wardle, 2010, *European Journal of Social Psychology* (University College London, 96 participantes): perder una oportunidad no afectó en forma importante el proceso.
-- **Casi la mitad no llega al mes.** Norcross y Vangarelli, 1989: el 77 % mantenía su propósito a la semana y el 55 % al mes.
-- **Megaestudio sobre ir al gimnasio.** Milkman y colaboradores, 2021, *Nature*: más de 60.000 socios de una cadena de gimnasios en Estados Unidos y 54 estrategias distintas. La que más aumentó las visitas fue dar puntos extra por volver después de faltar a un entrenamiento. El guion no da porcentajes.
-- **Objetivo con fecha.** Locke y Latham, 2002 (fijación de metas).
-- **«Nunca faltes dos veces seguidas»** es un consejo práctico que sale de los dos estudios, no un resultado medido. Por eso se dice como regla, no como dato.
+- **Casi la mitad no llega al mes.** Norcross y Vangarelli, 1989: el 77 % mantenía su propósito a la semana y el 55 % al mes. Son propósitos de año nuevo en general, no solo de gimnasio, y por eso el guion aclara «propósitos de año nuevo».
+- **Metas concretas y exigentes rinden más que «hacer lo mejor posible».** Locke y Latham, 2002, *American Psychologist* (síntesis de 35 años de investigación sobre fijación de metas).
+- **Decidir cuándo y dónde («intenciones de implementación»).** Gollwitzer y Sheeran, 2006, *Advances in Experimental Social Psychology*: metaanálisis de 94 pruebas independientes, con un efecto de medio a grande sobre el cumplimiento. El guion dice «sube mucho» y no da porcentajes.
+- **Saltearse un día no afecta la formación del hábito.** Lally, van Jaarsveld, Potts y Wardle, 2010, *European Journal of Social Psychology* (University College London, 96 participantes).
+- **Megaestudio sobre ir al gimnasio.** Milkman y colaboradores, 2021, *Nature*: más de 60.000 socios de una cadena de gimnasios en Estados Unidos y 54 estrategias. La que más aumentó las visitas fue dar puntos extra por volver después de faltar. El guion no da porcentajes.
+- **«Nunca faltes dos veces seguidas»** es un consejo práctico que sale de esos estudios, no un resultado medido. Por eso se dice como «regla práctica».
 
 ```
 REEL LISTO PARA STORYBOARD
-gancho:      #13 Permiso (dato que sorprende), 88/100
-duración:    ~53 s en 8 bloques
-pantalla:    8 tarjetas + 3 carteles de evidencia
-cierre:      mandáselo (sin palabra clave, sin el reto)
-clips:       Flow F8 a F12 + animaciones de calendario y contador
+gancho:      #15 El dato, 87/100
+duración:    ~57 s en 8 bloques
+pantalla:    8 tarjetas + 5 carteles de evidencia
+cierre:      guardalo para el 1 de enero (sin palabra clave, sin el reto); loop con «febrero»
+clips:       Flow F8 a F11 + animaciones de calendario, alarma y contador
 ```
 
 ---
+
 
 ## Reel 3 · Esto es lo que estuve armando (anuncio)
 

@@ -59,7 +59,7 @@ Style: cinematic vertical 9:16 shot, dark moody gym, deep blacks, single red acc
 | F9 | En juego | Dumbbells lying abandoned on the floor of an empty dark gym at night, slow push-in. |
 | F10 | Error 2 | A gym bag dropped on the floor next to a door, untouched, slow dolly out, melancholic. |
 | F11 | Error 3 | One person seen from behind walking alone into a large empty dark gym, head out of focus in the distance. |
-| F12 | Reto (b) | Overhead shot of several hands (different people) gripping the same long barbell together, team spirit, red rim light. |
+| F12 | Opcional, no se usa en los Reels 1 y 2 | Overhead shot of several hands (different people) gripping the same long barbell together, team spirit, red rim light. |
 
 ### Reel 3 · El anuncio
 
