@@ -116,6 +116,26 @@ cierre:      guardalo (sin palabra clave, sin el reto); loop con el gancho
 clips:       Flow F2 a F6 + señal nerviosa + pulso de latido. F15 (brazos) ya no se usa.
 ```
 
+### Audio recibido (11/12, ElevenLabs v4, voz «Leiro»)
+
+- **Duración:** 59,4 s, de los cuales 1,7 s eran silencio al principio. La versión limpia dura 57,9 s:
+  - sin ese silencio inicial;
+  - normalizada a −16 LUFS, con picos a −1,5 dBTP, para dejar lugar a la música y los efectos.
+- **Lo que no pude verificar:** no hay transcripción automática en este entorno, así que no escuché el audio. La duración coincide con el texto sin las indicaciones leídas: si se hubieran leído, el audio duraría unos 5 s más. Leandro confirma de oído.
+- **Bloques según las pausas del audio** (estimados; se ajustan en el montaje):
+
+| Bloque | Empieza | Dura |
+|---|---|---|
+| 1 · Gancho | 0,1 s | 3,3 s |
+| 2 · Sistema nervioso | 3,4 s | 6,1 s |
+| 3 · Semana 1 | 9,5 s | 6,9 s |
+| 4 · Semanas 2-4 | 16,4 s | 7,9 s |
+| 5 · Semana 4 | 24,3 s | 6,4 s |
+| 6 · Semanas 6-8 | 30,7 s | 7,6 s |
+| 7 · Semanas 8-12 | 38,3 s | 4,9 s |
+| 8 · Hábito | 43,2 s | 8,4 s |
+| 9 · Cierre | 51,6 s | 6,2 s |
+
 ---
 
 
