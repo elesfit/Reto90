@@ -1,4 +1,4 @@
-# Reel 1 · Voz en ElevenLabs (versión 6, con una sola fuente principal)
+# Reel 1 · Voz en ElevenLabs (versión 7, gancho de retención, una sola fuente)
 
 Explica qué le pasa al cuerpo y a la cabeza en 90 días. Hay un solo estudio como evidencia, y lo demás se explica a partir de él. Suena a alguien que sabe y lo cuenta claro, no a anuncio ni a locutor.
 
@@ -13,9 +13,9 @@ Explica qué le pasa al cuerpo y a la cabeza en 90 días. Hay un solo estudio co
 ## Texto para pegar en v4 (con indicaciones)
 
 ```
-[curious] Lo que más cambia en noventa días no se ve en el espejo. Es el hábito.
+[curious] Faltar un día no arruina tu hábito.
 
-[calm] Un estudio de la University College London siguió a noventa y seis personas que estaban armando un hábito nuevo. En promedio, tardaron sesenta y seis días en automatizarlo. Y varió mucho: de dieciocho a más de doscientos cincuenta días.
+[calm] Lo dice un estudio de la University College London que siguió a noventa y seis personas armando un hábito nuevo. En promedio, tardaron sesenta y seis días en automatizarlo. Y varió mucho: de dieciocho a más de doscientos cincuenta días.
 
 [matter-of-fact] Mientras tanto, el cuerpo va por su lado. Semana uno: te duele todo al día siguiente. Es normal, y no significa que entrenaste mejor.
 
@@ -27,7 +27,7 @@ Explica qué le pasa al cuerpo y a la cabeza en 90 días. Hay un solo estudio co
 
 [confident] Por eso, al día noventa, ir ya no se negocia. Ya es parte de lo que hacés.
 
-[warm] Guardalo. Y si estás en la semana tres sin ver nada, tranqui: lo que más cambia no se ve.
+[warm] Guardalo. Y si faltaste un día, tranqui: no arruina tu hábito.
 ```
 
 ## Respaldo: texto sin indicaciones
@@ -35,9 +35,9 @@ Explica qué le pasa al cuerpo y a la cabeza en 90 días. Hay un solo estudio co
 Usalo solo si v4 lee las indicaciones en voz alta en todas las tomas.
 
 ```
-Lo que más cambia en noventa días no se ve en el espejo. Es el hábito.
+Faltar un día no arruina tu hábito.
 
-Un estudio de la University College London siguió a noventa y seis personas que estaban armando un hábito nuevo. En promedio, tardaron sesenta y seis días en automatizarlo. Y varió mucho: de dieciocho a más de doscientos cincuenta días.
+Lo dice un estudio de la University College London que siguió a noventa y seis personas armando un hábito nuevo. En promedio, tardaron sesenta y seis días en automatizarlo. Y varió mucho: de dieciocho a más de doscientos cincuenta días.
 
 Mientras tanto, el cuerpo va por su lado. Semana uno: te duele todo al día siguiente. Es normal, y no significa que entrenaste mejor.
 
@@ -49,20 +49,20 @@ Semanas ocho a doce: la ropa te queda distinta, y subís la escalera sin cansart
 
 Por eso, al día noventa, ir ya no se negocia. Ya es parte de lo que hacés.
 
-Guardalo. Y si estás en la semana tres sin ver nada, tranqui: lo que más cambia no se ve.
+Guardalo. Y si faltaste un día, tranqui: no arruina tu hábito.
 ```
 
 ## Intención, frase por frase
 
 | Frase | Cómo tiene que sonar |
 |---|---|
-| Lo que más cambia… Es el hábito. | Intrigante. La pausa antes de «Es el hábito» genera la pregunta. |
+| Faltar un día no arruina tu hábito. | Directo y con sorpresa: es lo contrario de lo que cree la mayoría. Sin pausa antes, para engancharlo en el primer segundo. |
 | Un estudio de la University College London… | Claro y con autoridad. El número de personas se dice despacio. |
 | Mientras tanto, el cuerpo va por su lado. | Cambio de tono, como quien pasa de un tema a otro. |
 | Semana uno… | Natural, tranquilizador. «No significa que entrenaste mejor» con un poco de énfasis. |
 | Semana cuatro… | Honesto, como contando algo que pocos dicen. |
 | Por eso, al día noventa… | Convencido, bajando el ritmo. |
-| Guardalo… | Cercano y calmo. Cierra el video y hace loop con el gancho. |
+| Guardalo… | Cercano y calmo. Repite el gancho, así el loop cierra el video. |
 
 **Lo que hay que evitar:**
 - la voz de locutor o de anuncio;

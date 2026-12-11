@@ -50,25 +50,25 @@ Ahora el video es una línea de tiempo: el gancho promete explicar qué cambia, 
 
 | Fórmula | Hablado | Pantalla | Arranque | Concreción | En juego | A quién | Brevedad | Total |
 |---|---|---|---|---|---|---|---|---|
-| **#3 Nadie te dice** | Lo primero que cambia no es el músculo. | LO PRIMERO **NO ES EL MÚSCULO** | 20 | 16 | 17 | 16 | 19 | **88** |
-| #6 Numerada | Noventa días de gimnasio, semana por semana. | 90 DÍAS, **SEMANA X SEMANA** | 19 | 18 | 14 | 15 | 16 | 82 |
-| #15 El dato | Tu primer «músculo» es en parte hinchazón. | TU PRIMER MÚSCULO: **HINCHAZÓN** | 19 | 17 | 15 | 14 | 15 | 80 |
+| **#13 Permiso** (lo contrario de lo que se cree) | Faltar un día no arruina tu hábito. | FALTAR **NO ARRUINA** NADA | 20 | 18 | 18 | 16 | 19 | **91** |
+| #3 Nadie te dice | Lo que más cambia en noventa días no se ve en el espejo. | LO QUE MÁS CAMBIA **NO SE VE** | 18 | 14 | 17 | 15 | 14 | 78 |
+| #9 A quién le hablo | Si entrenás y no ves nada, esto es para vos. | ¿NO VES NADA? | 17 | 13 | 15 | 17 | 17 | 79 |
 
-Elegí «Lo primero que cambia no es el músculo» porque abre una pregunta que se responde en el segundo 3 y da pie a todo el recorrido. Además, el cierre puede volver a esa misma frase.
+Elegido: «Faltar un día no arruina tu hábito». Es lo contrario de lo que cree la mayoría, así que el que mira se queda a ver el porqué. Y lo sostiene el mismo estudio que después se explica, así que no hay una segunda fuente. Aclaración: el estudio dice que perder una oportunidad no afectó de forma importante la formación del hábito. No dice que faltar nunca afecte: por eso el cierre habla de «un día», no de cualquier cantidad de días.
 
-### Voz en off (~58 s, versión 6)
+### Voz en off (~58 s, versión 7)
 
 Una sola fuente principal: University College London, 2010, con 96 personas. Lo demás se explica a partir de ahí. Texto con indicaciones para ElevenLabs v4 en `docs/w1-reel1-elevenlabs.md`.
 
 ```
-[curious] Lo que más cambia en noventa días no se ve en el espejo. Es el hábito.
-[calm] Un estudio de la University College London siguió a noventa y seis personas que estaban armando un hábito nuevo. En promedio, tardaron sesenta y seis días en automatizarlo. Y varió mucho: de dieciocho a más de doscientos cincuenta días.
+[curious] Faltar un día no arruina tu hábito.
+[calm] Lo dice un estudio de la University College London que siguió a noventa y seis personas armando un hábito nuevo. En promedio, tardaron sesenta y seis días en automatizarlo. Y varió mucho: de dieciocho a más de doscientos cincuenta días.
 [matter-of-fact] Mientras tanto, el cuerpo va por su lado. Semana uno: te duele todo al día siguiente. Es normal, y no significa que entrenaste mejor.
 [calm] Semanas dos a cuatro: levantás más, pero te ves igual. Lo que cambia es el sistema nervioso, que aprende a usar los músculos que ya tenés.
 [confidential] Semana cuatro: empieza el crecimiento real. Antes de eso, parte de lo que ves es hinchazón.
 [upbeat] Semanas ocho a doce: la ropa te queda distinta, y subís la escalera sin cansarte tanto.
 [confident] Por eso, al día noventa, ir ya no se negocia. Ya es parte de lo que hacés.
-[warm] Guardalo. Y si estás en la semana tres sin ver nada, tranqui: lo que más cambia no se ve.
+[warm] Guardalo. Y si faltaste un día, tranqui: no arruina tu hábito.
 ```
 
 **Importante:** este texto reemplaza al de la versión anterior. El audio que recibiste antes (59,4 s) ya no sirve: hay que regrabar y después recalcular los bloques de la tabla de tiempos.
@@ -84,7 +84,7 @@ Una sola fuente principal: University College London, 2010, con 96 personas. Lo 
 
 | Inicio | Dura | Bloque | Pantalla | Cartel de evidencia | Imagen (sin cara) |
 |---|---|---|---|---|---|
-| 0,0 s | 3,1 s | Gancho | LO PRIMERO **NO ES EL MÚSCULO** | — | Manos que toman la barra (F2), con un movimiento rápido en el primer cuadro |
+| 0,0 s | 2,6 s | Gancho | FALTAR **NO ARRUINA** NADA | — | Manos que toman la barra (F2), con un movimiento rápido en el primer cuadro |
 | 3,1 s | 6,9 s | Revelación | ES TU **SISTEMA NERVIOSO** | — | Señal nerviosa que recorre un brazo en rojo y, a los 7 s, aparece la línea de 12 semanas |
 | 10,0 s | 7,3 s | Semana 1 | SEMANA 1 · **DOLOR** | «McHugh, 1999» | Alguien que baja una escalera con las piernas cargadas (F6) y, después, un tilde rojo de «2.ª vez» |
 | 17,3 s | 7,7 s | Semanas 2-4 | 2–4 · **MÁS FUERZA, MISMO CUERPO** | «Moritani y deVries, 1979» | Barra que sube (F3) y, después, cambia el disco por uno más pesado (F2) |
