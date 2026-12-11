@@ -28,7 +28,7 @@ La misma en los tres Reels, en mayúsculas.
 El botón lleva al WhatsApp de la lista de espera o a la página del reto. Si Manychat no está listo, cambiar el cierre por «link en la bio».
 
 ### Reglas que respetan los guiones
-- **Apertura absurda (regla para todos los Reels, desde el 11/12):** cada video arranca con una frase absurda relacionada con el tema, en el primer segundo. Después, un «¿QUÉ?» en pantalla y una pausa de un segundo. Recién después va el gancho. Ejemplo del Reel 1: «Tu cerebro va al gimnasio. Vos solo te llevás el crédito.»
+- **Apertura absurda (regla para todos los Reels, desde el 11/12):** cada video arranca con una frase o una imagen absurda relacionada con el tema. La reacción «¿qué?» tiene que estar en la cara del que mira, no en la voz ni en la pantalla: no se dice ni se escribe «¿QUÉ?». Después va el gancho.
 
 Están alineados con la landing y los términos:
 - No se prometen resultados físicos: se dice «suelen», «en general» y «se puede medir».
@@ -62,8 +62,8 @@ Elegido: «Faltar un día no arruina tu hábito». Es lo contrario de lo que cre
 Una sola fuente principal: Universidad de Londres, 2010, con 96 personas. Lo demás se explica a partir de ahí. Texto con indicaciones para ElevenLabs v4 en `docs/w1-reel1-elevenlabs.md`.
 
 ```
-[playful] Tu cerebro va al gimnasio. Vos solo te llevás el crédito.
-[curious] ¿Qué? [calm] Faltar un día no arruina tu hábito.
+[playful] Tu cerebro va al gimnasio. Vos solo te llevás el crédito...
+[calm] Faltar un día no arruina tu hábito.
 [calm] Lo dice un estudio de la Universidad de Londres que siguió a noventa y seis personas armando un hábito nuevo. En promedio, tardaron sesenta y seis días en automatizarlo. Y varió mucho: de dieciocho a más de doscientos cincuenta días.
 [matter-of-fact] Mientras tanto, el cuerpo va por su lado. Semana uno: te duele todo al día siguiente. Es normal, y no significa que entrenaste mejor.
 [calm] Semanas dos a cuatro: levantás más, pero te ves igual. Lo que cambia es el sistema nervioso, que aprende a usar los músculos que ya tenés.
@@ -86,8 +86,7 @@ Una sola fuente principal: Universidad de Londres, 2010, con 96 personas. Lo dem
 
 | Inicio | Dura | Bloque | Pantalla | Cartel de evidencia | Imagen (sin cara) |
 |---|---|---|---|---|---|
-| 0,0 s | 2,0 s | Absurdo | TU CEREBRO VA AL GIMNASIO |
-| 2,0 s | 1,4 s | ¿Qué? | **¿QUÉ?** (aparece sola, pausa) |
+| 0,0 s | 3,4 s | Absurdo | Sin texto. Primer cuadro: imagen que no tiene sentido a primera vista (ver nota abajo) |
 | 3,4 s | 2,6 s | Gancho | FALTAR **NO ARRUINA** NADA | — | Manos que toman la barra (F2), con un movimiento rápido en el primer cuadro |
 | 3,1 s | 6,9 s | Revelación | ES TU **SISTEMA NERVIOSO** | — | Señal nerviosa que recorre un brazo en rojo y, a los 7 s, aparece la línea de 12 semanas |
 | 10,0 s | 7,3 s | Semana 1 | SEMANA 1 · **DOLOR** | «McHugh, 1999» | Alguien que baja una escalera con las piernas cargadas (F6) y, después, un tilde rojo de «2.ª vez» |

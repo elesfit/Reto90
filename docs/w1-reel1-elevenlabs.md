@@ -13,9 +13,9 @@ Explica qué le pasa al cuerpo y a la cabeza en 90 días. Hay un solo estudio co
 ## Texto para pegar en v4 (con indicaciones)
 
 ```
-[playful] Tu cerebro va al gimnasio. Vos solo te llevás el crédito.
+[playful] Tu cerebro va al gimnasio. Vos solo te llevás el crédito...
 
-[curious] ¿Qué? [calm] Faltar un día no arruina tu hábito.
+[calm] Faltar un día no arruina tu hábito.
 
 [calm] Lo dice un estudio de la Universidad de Londres que siguió a noventa y seis personas armando un hábito nuevo. En promedio, tardaron sesenta y seis días en automatizarlo. Y varió mucho: de dieciocho a más de doscientos cincuenta días.
 
@@ -37,9 +37,9 @@ Explica qué le pasa al cuerpo y a la cabeza en 90 días. Hay un solo estudio co
 Usalo solo si v4 lee las indicaciones en voz alta en todas las tomas.
 
 ```
-Tu cerebro va al gimnasio. Vos solo te llevás el crédito.
+Tu cerebro va al gimnasio. Vos solo te llevás el crédito...
 
-¿Qué? Faltar un día no arruina tu hábito.
+Faltar un día no arruina tu hábito.
 
 Lo dice un estudio de la Universidad de Londres que siguió a noventa y seis personas armando un hábito nuevo. En promedio, tardaron sesenta y seis días en automatizarlo. Y varió mucho: de dieciocho a más de doscientos cincuenta días.
 
@@ -60,9 +60,8 @@ Guardalo. Y si faltaste un día, tranqui: no arruina tu hábito.
 
 | Frase | Cómo tiene que sonar |
 |---|---|
-| Tu cerebro va al gimnasio… | Divertido, con cara de estar contando un secreto. |
-| ¿Qué? | Pausa de un segundo. Es la reacción del que mira. |
-| Faltar un día no arruina tu hábito. | Directo, como respuesta al «¿qué?». Es lo contrario de lo que cree la mayoría. |
+| Tu cerebro va al gimnasio… | Divertido, con cara de estar contando un secreto. Los puntos suspensivos dan una pausa que deja al que mira esperando. |
+| Faltar un día no arruina tu hábito. | Directo, con cambio de tono. Es lo contrario de lo que cree la mayoría. |
 | Lo dice un estudio de la Universidad de Londres… | Claro y con autoridad. El número de personas se dice despacio. |
 | Mientras tanto, el cuerpo va por su lado. | Cambio de tono, como quien pasa de un tema a otro. |
 | Semana uno… | Natural, tranquilizador. «No significa que entrenaste mejor» con un poco de énfasis. |
