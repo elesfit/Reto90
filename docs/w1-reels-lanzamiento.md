@@ -56,19 +56,23 @@ Ahora el video es una línea de tiempo: el gancho promete explicar qué cambia, 
 
 Elegí «Lo primero que cambia no es el músculo» porque abre una pregunta que se responde en el segundo 3 y da pie a todo el recorrido. Además, el cierre puede volver a esa misma frase.
 
-### Voz en off (~59 s)
+### Voz en off (~60 s, versión 5)
+
+Texto con indicaciones de tono para ElevenLabs v4. Está en `docs/w1-reel1-elevenlabs.md`, con el respaldo sin indicaciones.
 
 ```
-Lo primero que cambia no es el músculo.
-Es tu sistema nervioso. Y eso explica lo que vas a sentir en noventa días. Semana por semana.
-Semana uno: dolor, al día siguiente. Es normal. La segunda vez duele mucho menos, y no significa que entrenaste mejor.
-Semanas dos a cuatro: levantás más, pero te ves igual. Es tu cerebro aprendiendo a usar el músculo que ya tenés.
-Semana cuatro: arranca el crecimiento real. Si antes te viste más inflado, era en parte hinchazón.
-Semanas seis a ocho: si sumás cardio, tu corazón bombea más sangre en cada latido. Subís la escalera sin pedir aire.
-De la ocho a la doce: llega lo que se ve. La ropa te queda distinta.
-Y el cambio más grande: un hábito tarda en promedio sesenta y seis días. Al día noventa, ir ya no se negocia.
-Guardalo. Y si estás en la semana tres sin ver nada, tranqui: lo primero que cambia no se ve.
+[curious] Lo primero que cambia, cuando empezás a entrenar, no es el músculo.
+[calm] Es tu sistema nervioso. Aprende a activar mejor los músculos que ya tenés.
+[matter-of-fact] Semana uno: te duele todo al día siguiente. Es normal, y no significa que entrenaste mejor.
+[calm] Semanas dos a cuatro: levantás más, pero te ves igual. Según Moritani y deVries, de 1979, esa fuerza es sobre todo nerviosa.
+[confidential] Semana cuatro: empieza el crecimiento real. Antes, parte de lo que ves es hinchazón, según un estudio de 2016 en el Journal of Physiology.
+[upbeat] Semanas ocho a doce: la ropa te queda distinta, y subís la escalera sin cansarte tanto.
+[serious] Y lo que más cambia, aunque no se vea, es el hábito. Según un estudio de University College London, de 2010, tarda en promedio unos sesenta y seis días en formarse. Varía mucho de persona a persona.
+[confident] Por eso, al día noventa, ir ya no se negocia.
+[warm] Guardalo. Y si estás en la semana tres sin ver nada, tranqui: lo primero que cambia no se ve.
 ```
+
+**Importante:** este texto reemplaza al de la versión anterior. El audio que recibiste antes (59,4 s) ya no sirve: hay que regrabar y después recalcular los bloques de la tabla de tiempos.
 
 **Por qué funciona:**
 - **Gancho:** plantea una pregunta (¿entonces qué cambia?) y la contesta enseguida.

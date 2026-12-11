@@ -1,82 +1,78 @@
-# Reel 1 · Voz en ElevenLabs (versión 4, informativa, sin mencionar el reto)
+# Reel 1 · Voz en ElevenLabs (versión 5, explicativa, con evidencia, sin mencionar el reto)
 
-Es un video que explica, semana por semana, qué le pasa al cuerpo en 90 días de entrenamiento. Suena como alguien que sabe y te lo cuenta claro y tranquilo, no como un anuncio ni como un locutor.
+Explica qué le pasa al cuerpo en 90 días de entrenamiento, con los estudios mencionados en voz alta. Suena a alguien que sabe y lo cuenta claro, no a anuncio ni a locutor.
 
 ## Configuración (modelo v4)
 
-- **Modelo:** v4. El texto principal lleva indicaciones de tono entre corchetes; abajo queda un texto de respaldo sin ellas.
-- **Voz:** tu voz clonada o, si no, una voz argentina, masculina y cálida.
-- **Tomas:** generá 3 o 4. Si una frase sale rara, regenerá solo esa frase y yo la empalmo.
-- **Velocidad:** normal. Las etiquetas de cada semana («Semana uno:») llevan una mini pausa después de los dos puntos, que ordena al que escucha.
+- **Modelo:** v4, que acepta indicaciones de tono entre corchetes.
+- **Voz:** tu voz clonada o, si no, una voz argentina masculina y cálida.
+- **Tomas:** generá 3 o 4. Si una frase sale rara, regenerá solo esa frase.
+- **Duración esperada:** unos 60 s. Si pasa de 62 s, avisame y recorto.
+- **Números:** ya están escritos en letras.
 
-Los números ya están escritos en letras.
-
-## Texto para pegar en v4 (con indicaciones) · versión 4
+## Texto para pegar en v4 (con indicaciones)
 
 ```
-[curious] Lo primero que cambia... no es el músculo.
+[curious] Lo primero que cambia, cuando empezás a entrenar, no es el músculo.
 
-[calm] Es tu sistema nervioso. Y eso explica lo que vas a sentir en noventa días. Semana por semana.
+[calm] Es tu sistema nervioso. Aprende a activar mejor los músculos que ya tenés.
 
-[matter-of-fact] Semana uno: dolor, al día siguiente. Es normal. La segunda vez duele mucho menos... [emphatic] y no significa que entrenaste mejor.
+[matter-of-fact] Semana uno: te duele todo al día siguiente. Es normal, y no significa que entrenaste mejor.
 
-[calm] Semanas dos a cuatro: levantás más, [slightly amused] pero te ves igual. [calm] Es tu cerebro aprendiendo a usar el músculo que ya tenés.
+[calm] Semanas dos a cuatro: levantás más, pero te ves igual. Según Moritani y deVries, de 1979, esa fuerza es sobre todo nerviosa.
 
-[confidential] Semana cuatro: arranca el crecimiento real. Si antes te viste más inflado, era en parte hinchazón.
+[confidential] Semana cuatro: empieza el crecimiento real. Antes, parte de lo que ves es hinchazón, según un estudio de 2016 en el Journal of Physiology.
 
-[upbeat] Semanas seis a ocho: si sumás cardio, tu corazón bombea más sangre en cada latido. Subís la escalera sin pedir aire.
+[upbeat] Semanas ocho a doce: la ropa te queda distinta, y subís la escalera sin cansarte tanto.
 
-[warm] De la ocho a la doce: llega lo que se ve. La ropa te queda distinta.
+[serious] Y lo que más cambia, aunque no se vea, es el hábito. Según un estudio de University College London, de 2010, tarda en promedio unos sesenta y seis días en formarse. Varía mucho de persona a persona.
 
-[serious] Y el cambio más grande: un hábito tarda, en promedio, sesenta y seis días. [confident] Al día noventa, ir ya no se negocia.
+[confident] Por eso, al día noventa, ir ya no se negocia.
 
-[warm] Guardalo. Y si estás en la semana tres sin ver nada, tranqui... [soft] lo primero que cambia no se ve.
+[warm] Guardalo. Y si estás en la semana tres sin ver nada, tranqui: lo primero que cambia no se ve.
 ```
-
-**Cómo usar las indicaciones:**
-- Las palabras entre corchetes no se leen: marcan el tono de lo que sigue, hasta la próxima indicación.
-- Si en alguna toma se escucha una indicación leída en voz alta, o el tono sale exagerado, sacá esa indicación y regenerá solo esa frase.
-- Si pasa en todas las tomas, usá el texto de respaldo sin indicaciones, más abajo.
 
 ## Respaldo: texto sin indicaciones
 
+Usalo solo si v4 lee las indicaciones en voz alta en todas las tomas.
+
 ```
-Lo primero que cambia... no es el músculo.
+Lo primero que cambia, cuando empezás a entrenar, no es el músculo.
 
-Es tu sistema nervioso. Y eso explica lo que vas a sentir en noventa días. Semana por semana.
+Es tu sistema nervioso. Aprende a activar mejor los músculos que ya tenés.
 
-Semana uno: dolor, al día siguiente. Es normal. La segunda vez duele mucho menos... y no significa que entrenaste mejor.
+Semana uno: te duele todo al día siguiente. Es normal, y no significa que entrenaste mejor.
 
-Semanas dos a cuatro: levantás más, pero te ves igual. Es tu cerebro aprendiendo a usar el músculo que ya tenés.
+Semanas dos a cuatro: levantás más, pero te ves igual. Según Moritani y deVries, de 1979, esa fuerza es sobre todo nerviosa.
 
-Semana cuatro: arranca el crecimiento real. Si antes te viste más inflado, era en parte hinchazón.
+Semana cuatro: empieza el crecimiento real. Antes, parte de lo que ves es hinchazón, según un estudio de 2016 en el Journal of Physiology.
 
-Semanas seis a ocho: si sumás cardio, tu corazón bombea más sangre en cada latido. Subís la escalera sin pedir aire.
+Semanas ocho a doce: la ropa te queda distinta, y subís la escalera sin cansarte tanto.
 
-De la ocho a la doce: llega lo que se ve. La ropa te queda distinta.
+Y lo que más cambia, aunque no se vea, es el hábito. Según un estudio de University College London, de 2010, tarda en promedio unos sesenta y seis días en formarse. Varía mucho de persona a persona.
 
-Y el cambio más grande: un hábito tarda, en promedio, sesenta y seis días. Al día noventa, ir ya no se negocia.
+Por eso, al día noventa, ir ya no se negocia.
 
-Guardalo. Y si estás en la semana tres sin ver nada, tranqui... lo primero que cambia no se ve.
+Guardalo. Y si estás en la semana tres sin ver nada, tranqui: lo primero que cambia no se ve.
 ```
 
 ## Intención, frase por frase
 
 | Frase | Cómo tiene que sonar |
 |---|---|
-| Lo primero que cambia… no es el músculo. | Intrigante, sin dramatizar. La pausa genera la pregunta. |
-| Es tu sistema nervioso… Semana por semana. | Claro, ordenando: «te lo explico». |
-| Semana uno: dolor… | Natural, casi tranquilizador. «No significa que entrenaste mejor» lleva un poco de énfasis, porque desarma un mito. |
-| Semanas dos a cuatro… | Explicativo. «Pero te ves igual» con complicidad. |
-| Semana cuatro… hinchazón. | Honesto, como contando algo que pocos dicen. |
-| Semanas seis a ocho… sin pedir aire. | Un poco más de energía. |
-| De la ocho a la doce… | Es la parte linda: con una sonrisa. |
-| Y el cambio más grande… no se negocia. | Bajando el ritmo. «Ya no se negocia» con convicción. |
-| Guardalo… no se ve. | Cercano y calmo. La última frase cierra el video, despacio. |
+| Lo primero que cambia… no es el músculo. | Intrigante. La pausa después de «cambia» genera la pregunta. |
+| Es tu sistema nervioso… | Claro, como respuesta a la pregunta. |
+| Semana uno: te duele todo… | Natural, tranquilizador. «No significa que entrenaste mejor» con un poco de énfasis. |
+| Semanas dos a cuatro… | Explicativo. Los años de los estudios se dicen despacio. |
+| Semana cuatro… | Honesto, como contando algo que pocos dicen. |
+| Semanas ocho a doce… | Un poco más de energía: es la parte que se ve. |
+| Y lo que más cambia… | Pausa antes de «el hábito». Se dice con seriedad, sin apurarse. |
+| Por eso, al día noventa… | Convencido, bajando el ritmo. |
+| Guardalo… | Cercano y calmo. La última frase cierra el video, en loop con el gancho. |
 
 **Lo que hay que evitar:**
 - la voz de locutor o de anuncio;
 - terminar las frases subiendo el tono;
-- apurar las etiquetas de cada semana.
+- leer los años de los estudios como una lista.
 
 **Exportá** en MP3 de 44,1 kHz o en WAV, con el nombre `voz-reel1`.
