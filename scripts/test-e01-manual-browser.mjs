@@ -18,7 +18,9 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const shotsDir = process.env.E01_SHOTS_DIR || "";
-const PROJECT = "demo-elesfit-90", SITE = "https://elesfit.com.ar", API = "https://api-staging.elesfit.com.ar";
+// Exact staging identifier is required by the credential boundary. All Google
+// requests below are intercepted, use a generated key and an in-memory store.
+const PROJECT = "elesfit-90-staging", SITE = "https://elesfit.com.ar", API = "https://api-staging.elesfit.com.ar";
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
 const allow = { limit: async () => ({ success: true }) };
 const env = {
