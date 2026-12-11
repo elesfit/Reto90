@@ -30,4 +30,9 @@ for(const dir of ["mapa/ui","mapa/data","mapa/design-lab","backend/lib"]){
   }
 }
 for(const f of ["assets/v","assets/logo-elesfit.png","assets/favicon-32.png","assets/reto90-hero.webp","assets/guia-comidas-elesfit.pdf","mapa/assets/awards/monolito","mapa/icon-192.png","mapa/icon-512.png","mapa/atlas3d"])await cp(path.join(root,f),path.join(out,f),{recursive:true});
+// Mapa con personajes de «Reto 90»: la página y sus sprites, sin las fuentes de preparación.
+{const f="mapa/prototipos/recorrido-sprites.html";await mkdir(path.dirname(path.join(out,f)),{recursive:true});
+ // Va dentro de un iframe de la app: solo la política aislada, sin el menú de la Preview.
+ await writeFile(path.join(out,f),(await readFile(path.join(root,f),"utf8")).replace(/<head[^>]*>/i,h=>h+'<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="'+policy+'">'));}
+await cp(path.join(root,"mapa/prototipos/mapa-sprites"),path.join(out,"mapa/prototipos/mapa-sprites"),{recursive:true,filter:src=>!src.includes(path.sep+"fuente")&&!src.endsWith(".md")});
 console.log("Built isolated ELESFIT preview");

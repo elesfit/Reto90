@@ -90,6 +90,13 @@ svg.over{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .note{font-size:13px;color:var(--soft);margin-top:8px}
 .pick{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(0,0,0,.82);padding:16px}
 .pick[hidden]{display:none}
+/* Dentro de la app: de la cabecera queda solo el botón de personaje y la elección se abre arriba (el iframe es tan alto como el mapa). */
+.en-app .top{display:none}
+/* El retrato va como primera ficha de la fila de semanas: tocarlo cambia el personaje. */
+.striprow{display:flex;align-items:center;gap:8px}.striprow>.strip{flex:1;min-width:0}
+.hero-chip{flex:none;width:42px;height:42px;padding:0;border-radius:50%;border:1px solid #3a3a3a;background:#1a1a1a center/cover no-repeat;cursor:pointer}
+.hero-chip:active{transform:scale(.94)}
+.en-app .pick{position:absolute;bottom:auto;min-height:100%;align-items:start;padding-top:24px}
 .pick .win{max-width:420px}
 .pick p{color:var(--soft);font-size:15px;text-align:center;margin:0 0 12px}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -103,6 +110,7 @@ svg.over{position:absolute;inset:0;pointer-events:none;overflow:visible}
 html.en-app .wrap{padding:0 0 6px}
 html.en-app .win{margin-top:0;padding:11px 14px;border-radius:20px}
 html.en-app .win:not(.det)>.wt{display:none}
+html.en-app .pick .win>.wt{display:block}
 html.en-app .stat{gap:2px 14px}
 html.en-app .lvl b{font-size:42px}
 html.en-app .lvl span{font-size:11px}
@@ -208,7 +216,7 @@ const realToday=()=>Math.max(0,Math.min(90,daysBetween(R.inicio,argDate())));
 const rd=a=>R.d[a]||(R.d[a]={p:0,h:0,e:0});
 if(REAL)today=realToday();
 function loadApp(){const S=APP.load()||{w:{}};R={d:{},ci:{},ses:{}};for(const k in S.w||{}){const n=+k,w=S.w[k]||{};if(!(n>=1&&n<=13))continue;
-  for(let i=0;i<7;i++)R.d[(n-1)*7+i]={p:+(w.p?.[i])||0,h:w.h?.[i]?1:0};R.ses[n]=[0,1,2].filter(i=>w.s?.[i]).length;R.ci[n]=w.ci?1:0}
+  for(let i=0;i<7;i++)R.d[(n-1)*7+i]={p:+(w.p?.[i])||0,h:w.h?.[i]?1:0};R.ses[n]=typeof APP.sessions==="function"?APP.sessions(n):[0,1,2].filter(i=>w.s?.[i]).length;R.ci[n]=w.ci?1:0}
   today=Math.max(0,Math.min(90,APP.today()|0))}
 if(APP)loadApp();
 
@@ -219,9 +227,12 @@ const SESS=Array.from({length:13},(_,i)=>i===2?1:SES[phaseOf(i+1)-1]);
 const CI=Array.from({length:13},(_,i)=>i!==2);
 const dayOk=a=>{if(a===doneToday)return true;const w=Math.floor(a/7)+1;const x=dd(a);return x.steps>=PASOS[phaseOf(w)-1]&&x.habit};
 const dd=a=>LIVE?{steps:R.d[a]?.p||0,habit:!!R.d[a]?.h}:DATA[a];
+const needOf=w=>APP&&typeof APP.need==="function"?APP.need(w):3;
 const weekInfo=w=>{const a0=(w-1)*7,cur=today>=a0&&today<=a0+6;let days=0;for(let a=a0;a<=a0+6;a++)if((a<today||a===doneToday)&&dayOk(a))days++;
-  const need=APP?3:SES[phaseOf(w)-1];let done,ci;if(APP){done=today<a0?0:R.ses[w]||0;ci=!!R.ci[w]}else if(REAL){done=0;for(let a=a0;a<=Math.min(a0+6,today);a++)if(R.d[a]?.e)done++;ci=!!R.ci[w]}else{done=today<a0?0:cur?Math.min(SESS[w-1],Math.floor((today-a0)/3)+1):SESS[w-1];ci=today>a0+6&&CI[w-1]}
-  const st=w===13&&doneToday===90?"ok":today<a0?"fut":cur?(LIVE&&done>=need&&days>=5&&ci?"ok":"now"):done>=need&&days>=5&&ci?"ok":"miss";return{w,days,need,done,ci,st,cur}};
+  const need=APP?needOf(w):SES[phaseOf(w)-1];let done,ci;if(APP){done=today<a0?0:R.ses[w]||0;ci=!!R.ci[w]}else if(REAL){done=0;for(let a=a0;a<=Math.min(a0+6,today);a++)if(R.d[a]?.e)done++;ci=!!R.ci[w]}else{done=today<a0?0:cur?Math.min(SESS[w-1],Math.floor((today-a0)/3)+1):SESS[w-1];ci=today>a0+6&&CI[w-1]}
+  /* En la app, «superada» usa la misma regla que «semana completa» de la app (100 %). */
+  const okW=APP&&typeof APP.weekDone==="function"?today>=a0&&!!APP.weekDone(w):done>=need&&days>=5&&ci;
+  const st=w===13&&doneToday===90?"ok":today<a0?"fut":cur?(LIVE&&okW?"ok":"now"):okW?"ok":"miss";return{w,days,need,done,ci,st,cur}};
 const isBoss=w=>[4,8,12,13].includes(w);
 
 /* motor de sprites: tiras horizontales, un reloj para todos */
@@ -368,10 +379,10 @@ let sensor="off",poll=null;
 function detailReal(a){const d=$("#det"),w=Math.floor(a/7)+1,meta=PASOS[phaseOf(w)-1],t=a===today,fut=a>today,x=R.d[a]||{p:0,h:0,e:0},ok=!fut&&dayOk(a);
   let h=`<div class="wt">${t?"MISIÓN DE HOY":"REGISTRO"}</div><h3>Día ${a+1} · ${DN[a%7]} · Semana ${w}</h3>`;
   if(fut){d.innerHTML=h+`<p>Todavía no llegaste a este día.</p>`+row("Meta de pasos",nf(meta),false);return}
-  if(!t&&APP){d.innerHTML=h+`<p>${ok?"Día cumplido.":"Este día no llegó a la meta."}</p><div class="tiles">`+tile("Pasos",`${nf(x.p)}<small>/${nf(meta)}</small>`,x.p>=meta)+tile("Comida",x.h?"Hecha":"No",!!x.h)+tile("Entrenos sem.",`${R.ses[w]||0}/3`,(R.ses[w]||0)>=3)+`</div>`;return}
+  if(!t&&APP){d.innerHTML=h+`<p>${ok?"Día cumplido.":"Este día no llegó a la meta."}</p><div class="tiles">`+tile("Pasos",`${nf(x.p)}<small>/${nf(meta)}</small>`,x.p>=meta)+tile("Comida",x.h?"Hecha":"No",!!x.h)+tile("Entrenos sem.",`${R.ses[w]||0}/${needOf(w)}`,(R.ses[w]||0)>=needOf(w))+`</div>`;return}
   if(!t){d.innerHTML=h+`<p>${ok?"Día cumplido.":"Este día no llegó a la meta."}</p>`+row("Pasos",`${nf(x.p)} / ${nf(meta)}`,x.p>=meta)+row("Hábito de comida",x.h?"Hecho":"No",!!x.h)+(APP?"":row("Entrenamiento",x.e?"Hecho":"No",!!x.e));return}
   h+=`<p>${ok?"¡Día cumplido!":(APP?"Suma el día con la meta de pasos y el hábito de comida.":"Cuenta el día si llegás a la meta de pasos y cumplís el hábito de comida.")}</p>`;
-  if(APP){d.innerHTML=h+`<div class="tiles">`+tile("Pasos",`${nf(x.p)}<small>/${nf(meta)}</small>`,x.p>=meta)+tile("Comida",x.h?"Hecha":"Pendiente",!!x.h)+tile("Entrenos sem.",`${R.ses[w]||0}/3`,(R.ses[w]||0)>=3)+`</div>`+`<button class="btn" data-r="semana" type="button" style="margin-top:10px;width:100%">Cargar pasos, hábito y entrenos</button>`;return}
+  if(APP){d.innerHTML=h+`<div class="tiles">`+tile("Pasos",`${nf(x.p)}<small>/${nf(meta)}</small>`,x.p>=meta)+tile("Comida",x.h?"Hecha":"Pendiente",!!x.h)+tile("Entrenos sem.",`${R.ses[w]||0}/${needOf(w)}`,(R.ses[w]||0)>=needOf(w))+`</div>`+`<button class="btn" data-r="semana" type="button" style="margin-top:10px;width:100%">Cargar pasos, hábito y entrenos</button>`;return}
   h+=row("Pasos",`<span id="rp">${nf(x.p)}</span> / ${nf(meta)}`,x.p>=meta);
   if(plugin){h+=sensor==="on"?`<p class="rnote">Contador del teléfono activo. Sigue contando con la app cerrada y se actualiza cada 15 segundos.</p>`:`<button class="btn" data-r="sensor" type="button" style="margin:6px 0">${sensor==="wait"?"Activando…":"Activar contador de pasos"}</button><p class="rnote">${sensor==="err"?"No se pudo activar. Revisá el permiso de actividad física en Ajustes y probá de nuevo.":"Android te va a pedir permiso de actividad física y de notificaciones."}</p>`}
   else h+=`<div class="rin"><input id="rpin" inputmode="numeric" maxlength="5" placeholder="Pasos de hoy" value="${x.p||""}" aria-label="Pasos de hoy"><button class="btn" data-r="pasos" type="button">Guardar</button></div><p class="rnote">Copiá los pasos que marca tu celular (Salud o Google Fit).</p>`;
@@ -392,7 +403,11 @@ $("#det").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!
   else if(k==="pasos"){const v=$("#rpin").value.trim();if(!/^\d{1,5}$/.test(v))return;setReal(x=>{x.p=+v;x.src="manual"})}
   else if(k==="h"||k==="e")setReal(x=>{x[k]=x[k]?0:1});
   else if(k==="ci"){R.ci[w]=R.ci[w]?0:1;setReal(()=>{})}});
-function bootApp(){["top","sim","note"].forEach(c=>{const el=document.querySelector("."+c);if(el)el.style.display="none"});
+function bootApp(){["sim","note"].forEach(c=>{const el=document.querySelector("."+c);if(el)el.style.display="none"});
+  {const st=$("#strip"),row=document.createElement("div"),chip=document.createElement("button");row.className="striprow";chip.type="button";chip.className="hero-chip";chip.setAttribute("aria-label","Cambiar personaje");
+   const paint=()=>{chip.style.backgroundImage=gender?`url(${D}retrato-${gender==="f"?"mujer":"hombre"}.webp${V})`:"none"};paint();
+   chip.onclick=()=>{pick.hidden=false;pick.querySelector(".opt").focus()};st.before(row);row.append(chip,st);
+   document.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",paint))}
   document.documentElement.classList.add("en-app");
   const fit=()=>APP.resize(document.querySelector(".wrap").getBoundingClientRect().height+24);new ResizeObserver(fit).observe(document.querySelector(".wrap"));fit();
   doneToday=dayOk(today)?today:-1;
