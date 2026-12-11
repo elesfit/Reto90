@@ -17,7 +17,8 @@ test("Reto 90 monta el mapa con personajes arriba y deja el camino de 13 semanas
 test("el mapa solo lee el progreso y usa las reglas de la app", () => {
   const bridge = app.slice(app.indexOf("function mountHeroMap"), app.indexOf("function refreshHeroMap"));
   assert.doesNotMatch(bridge, /save\(|S\.w\[[^\]]+\]\s*=|localStorage\.setItem/);
-  assert.match(bridge, /weekDone\(n\)\{ return weekPct\(\+n\) === 100; \}/);
+  assert.match(bridge, /weekDone\(n\)\{ return !disposed&&isCurrentSession\(\)&&weekPct\(\+n\) === 100; \}/);
+  assert.match(bridge, /load\(\)\{ return disposed\|\|!isCurrentSession\(\)\?\{w:\{\}\}/);
   assert.match(bridge, /need\(n\)\{ return routineSlots\(\+n\)\.filter\(x => !x\.opt\)\.length; \}/);
   assert.match(proto, /APP&&typeof APP\.weekDone==="function"/);
   assert.match(proto, /`\$\{R\.ses\[w\]\|\|0\}\/\$\{needOf\(w\)\}`/);

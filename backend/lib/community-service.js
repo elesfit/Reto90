@@ -27,6 +27,13 @@ export const PHOTO_REVIEW_PATH = `editions/${EDITION_ID}/communityPhotoReview`;
 export const photoPath = (post) => `${SPACE_PATH}/photos/${post}`;
 /** Quien sale de la comunidad queda acá; a los 30 días se borra todo lo suyo. */
 export const LEAVING_PATH = `editions/${EDITION_ID}/communityLeaving`;
+export const CLEANUP_PATH = `editions/${EDITION_ID}/communityCleanup`;
+// Enqueue in the same commit as removal of a visible parent. Firestore
+// does not cascade deletes; a scheduled worker must drain descendants.
+export function cleanupWrite(deps, post, comment = "") {
+  return {mode:"create",path:`${CLEANUP_PATH}/${reviewKey(COMMUNITY_SPACE,post,comment)}`,
+    fields:deps.firestoreFields({post,comment})};
+}
 /**
  * Índice de lo que cada persona escribió (publicaciones, comentarios, fuerza y
  * reportes), para poder borrarlo entero sin recorrer todo el muro.
@@ -203,6 +210,7 @@ export async function setCommunityProfile(env, idToken, input, { dependencies = 
   if (!input || typeof input !== "object" || typeof input.consent !== "boolean") throw new Error("Consentimiento inválido");
   const c = await context(env, idToken, deps, { write: true, member: false });
   if (!c.ok) return c;
+  if(c.profile.communityPurging===true)return fail(409);
   const save = (fields) => c.profileDocument?.updateTime
     ? { mode: "update", path: c.profilePath, updateTime: c.profileDocument.updateTime, fields: deps.firestoreFields(fields) }
     : { mode: "create", path: c.profilePath, fields: deps.firestoreFields(fields) };
@@ -320,7 +328,7 @@ export async function deleteCommunityPost(env, idToken, id, { dependencies = def
   const path = `${G}/posts/${id}`;
   const post = fieldsOf(await deps.getPrivateDocument(env, path));
   if (post.uid !== c.uid) return fail(404);
-  const committed = await deps.commitPrivateWrites(env, [{ mode: "delete", path }, untrail(c.uid, path), { mode: "delete", path: photoPath(id) },
+  const committed = await deps.commitPrivateWrites(env, [{ mode: "delete", path }, cleanupWrite(deps,id), untrail(c.uid, path), { mode: "delete", path: photoPath(id) },
     { mode: "delete", path: `${PHOTO_REVIEW_PATH}/${id}` }, { mode: "delete", path: `${REVIEW_PATH}/${reviewKey(COMMUNITY_SPACE, id)}` }]);
   return committed.committed ? { ok: true } : fail(409);
 }
@@ -427,7 +435,7 @@ export async function deleteCommunityComment(env, idToken, id, commentId, { depe
   if (own.error) return own.error;
   // Lo borra quien lo escribió o quien es dueño de la publicación.
   if (own.comment.uid !== c.uid && own.post.uid !== c.uid) return fail(404);
-  const writes = [{ mode: "delete", path: own.path }, { mode: "delete", path: `${REVIEW_PATH}/${reviewKey(COMMUNITY_SPACE, id, commentId)}` }];
+  const writes = [{ mode: "delete", path: own.path }, cleanupWrite(deps,id,commentId), { mode: "delete", path: `${REVIEW_PATH}/${reviewKey(COMMUNITY_SPACE, id, commentId)}` }];
   if (typeof own.comment.uid === "string") writes.push(untrail(own.comment.uid, own.path));
   if (own.postDocument?.updateTime) writes.push({ mode: "update", path: own.postPath, updateTime: own.postDocument.updateTime,
     fields: deps.firestoreFields({ comments: Math.max(0, (own.post.comments || 0) - 1), ...(own.post.topComment === commentId ? CLEAR_TOP : {}) }) });

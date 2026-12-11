@@ -18,6 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Poppins:wght@400;500;600;700&family=Teko:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="ui/tokens.css">
+<link rel="stylesheet" href="ui/eps-monolito.css">
 <link rel="stylesheet" href="ui/components.css">
 <link rel="stylesheet" href="ui/access.css">
 <script>try{var t=localStorage.getItem("elesfit-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
@@ -497,7 +498,7 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
 <div class="rank-meta"><span id="rank-updated">CLASIFICACIÓN PROVISIONAL</span><button class="btn ghost" id="rank-refresh" type="button">Actualizar</button></div>
 <div class="rank-podium" id="rank-podium" hidden style="display:none"></div>
 <div class="rank-list" id="rank-list"><div class="pcard rank-empty"><b>RANKING EN PREPARACIÓN</b><p>La clasificación se activará cuando el servicio compartido esté disponible.</p></div></div>
-<p class="small">Estamos preparando el sistema EPS de 10.000 puntos. Peso, fotos y aspecto no suman puntos. Todavía no hay clasificación ni premios oficiales disponibles.</p></section>
+<p class="small">Estamos preparando el sistema EPS de 10.000 puntos. Peso, fotos y aspecto no suman puntos. Todavía no hay clasificación ni premios oficiales disponibles.</p><div id="eps-monolito-host" class="pcard" hidden aria-live="polite"></div></section>
 <section class="view" id="v-comunidad"><div class="module-nav"><button data-go="perfil">← MÁS</button><button data-go="nutricion">NUTRICIÓN</button><button data-go="anatomia">ANATOMÍA</button><button data-go="ranking">RANKING</button><button data-go="comunidad">COMUNIDAD</button></div><h1 class="pf-title">Comuni<em>dad</em></h1><div id="cm-box"></div></section>
 <section class="view" id="v-insignias"><button class="pf-back" data-go="perfil">← Perfil</button><h1 class="pf-title">Mis <em>insignias</em></h1><div id="bd-box"></div></section>
 <section class="view" id="v-racha"><button class="pf-back" data-go="perfil">← Perfil</button><h1 class="pf-title">Mi <em>racha</em></h1><div id="rk-box"></div></section>

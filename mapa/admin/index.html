@@ -45,11 +45,32 @@ footer{color:var(--ef-text-muted);text-align:center;font-size:10px;margin-top:28
 .cm-context{margin:8px 0 0;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 [hidden]{display:none!important}
 @media(max-width:520px){.wrap{width:calc(100% - 24px);padding-top:18px}.panel,.login{padding:16px}.item-grid{grid-template-columns:1fr}.item-grid .full{grid-column:auto}}
+#admin-bar{position:sticky;top:0;z-index:5;margin:-6px 0 14px;padding:8px 0;background:var(--bg)}
+#admin-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#admin-tabs::-webkit-scrollbar{display:none}
+#admin-tabs button{min-width:0;justify-content:center;min-height:38px;padding:0 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);font:600 12px var(--ef-font-body);text-transform:none;letter-spacing:0;display:inline-flex;align-items:center;gap:6px}
+#admin-tabs button[aria-selected="true"]{background:var(--red);border-color:var(--red);color:#fff}
+#admin-tabs button[hidden]{display:none}
+.tab-n{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#fff;color:#A13036;font:700 11px/20px var(--ef-font-body);text-align:center}
+.tab-n[hidden]{display:none}
+header{padding-bottom:12px;margin-bottom:12px}
+header .brand{font-size:16px;flex-wrap:nowrap;white-space:nowrap}
+header .brand img{width:40px}
+header #logout{min-height:36px;padding:0 14px;border-radius:999px}
+main[data-auth="1"] .auth-out{display:none}
+.sec-off{display:none!important}
+main:not([data-auth="1"]) .admin-only{display:none!important}
+.panel{margin-top:0}
+.panel h1{font-size:clamp(22px,6vw,30px)}
+.panel h1.sep{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
+.note{font-size:13px}
+
+.dashboard-off{display:none!important}
 </style>
 </head>
 <body class="ef-ui">
 <main class="wrap">
-<header><div class="brand"><img src="../../assets/logo-elesfit.png" alt="ELESFIT"> ELESFIT <span>90</span> / ADMIN</div><div class="kicker">Acceso restringido</div></header>
+<header><div class="brand"><img src="../../assets/logo-elesfit.png" alt="ELESFIT"> ELESFIT <span>90</span> / ADMIN</div><div class="kicker">Acceso restringido</div><button id="logout" class="secondary admin-only" type="button">Cerrar sesión</button></header>
 <section id="login" class="login">
   <div class="kicker">Panel de administración</div>
   <h1>Gestión de inscripciones</h1>
@@ -61,26 +82,52 @@ footer{color:var(--ef-text-muted);text-align:center;font-size:10px;margin-top:28
   </form>
   <div id="login-status" class="status" role="status"></div>
 </section>
-<section id="dashboard" class="panel" hidden>
-  <div class="topline"><div><div class="kicker">ELESFIT 90 · 2027</div><strong>Solicitudes pendientes</strong></div><button id="logout" class="secondary" type="button">Cerrar sesión</button></div>
+<div id="admin-bar" class="admin-only">
+  <nav id="admin-tabs" role="tablist" aria-label="Secciones del panel">
+    <button type="button" role="tab" data-tab="inscripciones">Inscripciones<span class="tab-n" id="tab-n-insc" hidden></span></button>
+    <button type="button" role="tab" data-tab="participantes">Participantes</button>
+    <button type="button" role="tab" data-tab="ranking">Ranking</button>
+    <button type="button" role="tab" data-tab="edicion">Edición</button>
+    <button type="button" role="tab" data-tab="comunidad" id="tab-comunidad" hidden>Comunidad</button>
+    <button type="button" role="tab" data-tab="registro">Registro</button>
+    <button type="button" role="tab" data-tab="pruebas" id="tab-pruebas" hidden>Pruebas</button>
+  </nav>
+</div>
+<section id="dashboard" class="panel" hidden><div data-sec="inscripciones">
+  <div class="topline"><div><div class="kicker">ELESFIT 90 · 2027</div><strong>Solicitudes pendientes</strong></div></div>
   <p>Revisá cada solicitud y asigná la cohorte correcta antes de aprobar. La decisión queda registrada en el servidor.</p>
+  <div id="capacity" class="status" role="status" aria-live="polite"></div>
   <div id="panel-status" class="status" role="status"></div>
   <div id="items"></div>
   <div class="actions"><button id="more" class="secondary" type="button" hidden>Cargar más</button><button id="refresh" class="secondary" type="button">Actualizar lista</button></div>
-  <div id="payment-readiness" hidden>
+</div>
+  <div id="payment-readiness" data-sec="pruebas" hidden>
     <h2>Mercado Pago · Prueba</h2><p>Consulta de solo lectura. No crea órdenes ni activa cobros.</p>
     <button id="payment-readiness-check" class="secondary" type="button">Validar credenciales de prueba</button>
     <div id="payment-readiness-result" class="status" role="status"></div>
   </div>
-  <section id="eps-source-panel" hidden>
+  <section id="eps-source-panel" data-sec="ranking" hidden>
     <h2>EPS · Evidencias pendientes</h2><p>Consulta privada de registros declarados. No confirma puntos ni premios.</p>
     <form id="eps-source-form"><label for="eps-source-username">Usuario participante</label><input id="eps-source-username" minlength="3" maxlength="24" required><div class="actions"><button id="eps-source-load" type="submit">Consultar evidencias</button></div></form>
     <p id="eps-source-status" class="status" role="status"></p><div id="eps-source-results"></div>
   </section>
 </section>
-<section id="account-tools" class="panel" hidden>
+<section id="account-tools" class="panel" hidden><div data-sec="participantes">
   <div class="kicker">Control de acceso</div><h1>Estado de cuenta</h1>
-  <p>Usá el nombre de usuario para suspender o reactivar una cuenta. Se requiere motivo y la acción queda auditada.</p>
+  <section id="withdraw-panel" aria-labelledby="withdraw-title">
+    <h2 id="withdraw-title">Retirar de E01 (devolución aprobada)</h2>
+    <p>Para una devolución usá esto, no la suspensión. La persona pierde solo el acceso a ELESFIT 90 E01: la cuenta sigue activa, se conserva su historial y el cupo no vuelve a la venta. No se puede deshacer desde el panel.</p>
+    <form id="withdraw-lookup-form"><label for="withdraw-username">Usuario</label><input id="withdraw-username" minlength="3" maxlength="24" autocomplete="off" required><div class="actions"><button id="withdraw-lookup" type="submit" class="secondary">Buscar inscripción</button></div></form>
+    <div id="withdraw-result" class="status" role="status" aria-live="polite"></div>
+    <form id="withdraw-form" hidden>
+      <label for="withdraw-reason">Motivo del retiro</label><input id="withdraw-reason" minlength="3" maxlength="120" required placeholder="Ej.: Devolución por arrepentimiento, reintegro hecho por el mismo medio">
+      <label style="display:flex;gap:10px;align-items:flex-start;color:var(--fg);font-size:14px"><input id="withdraw-confirm" type="checkbox" required style="width:20px;min-height:20px;height:20px;flex:0 0 20px;margin:0"> Confirmo que la devolución ya se hizo por el mismo medio del pago y que quiero retirar a esta persona de E01.</label>
+      <div class="actions"><button id="withdraw-submit" type="submit">Retirar de E01</button></div>
+    </form>
+    <div id="withdraw-status" class="status" role="status"></div>
+  </section>
+  <h2>Suspender o reactivar cuenta</h2>
+  <p>Usá el nombre de usuario para suspender o reactivar una cuenta. Se requiere motivo y la acción queda auditada. Suspender bloquea toda la cuenta, no solo E01.</p>
   <form id="account-form">
     <label for="account-username">Usuario</label><input id="account-username" name="username" minlength="3" maxlength="24" required>
     <label for="account-reason">Motivo</label><input id="account-reason" name="reason" minlength="3" maxlength="120" required>
@@ -91,10 +138,11 @@ footer{color:var(--ef-text-muted);text-align:center;font-size:10px;margin-top:28
   </form>
   <div id="account-status" class="status" role="status"></div>
   <h1>Control inicial privado</h1><p>Consultá los datos y las fotografías que el participante autorizó compartir. No se incluyen puntajes.</p><form id="initial-control-form"><label for="initial-username">Usuario</label><input id="initial-username" minlength="3" maxlength="24" required><div class="actions"><button type="submit">Consultar control</button></div></form><div id="initial-control-result" class="status" role="status"></div><label for="initial-photo-pose">Foto</label><select id="initial-photo-pose"><option value="fr">Frente</option><option value="pe">Perfil</option><option value="es">Espalda</option></select><div class="actions"><button id="initial-photo-view" type="button">Consultar foto privada</button></div><img id="private-photo-preview" alt="Foto inicial autorizada" hidden style="max-width:100%;max-height:420px;object-fit:contain"><div id="private-photo-status" class="status" role="status"></div>
+</div><div data-sec="edicion">
   <h1>Estado de la edición</h1><p>La fecha de inicio de cada cohorte se conserva. Pausar bloquea el acceso; finalizar habilita solo el historial de los grupos que comenzaron.</p>
   <form id="edition-status-form"><label for="edition-status-select">Estado</label><select id="edition-status-select"><option value="upcoming">Programada (inicio automático)</option><option value="active">Activa (respeta fecha)</option><option value="paused">Pausada</option><option value="finished">Finalizada</option></select><label for="edition-reason">Motivo</label><input id="edition-reason" minlength="3" maxlength="120" required><div class="actions"><button type="submit">Guardar estado de la edición</button></div></form><div id="edition-status-message" class="status" role="status"></div>
-</section>
-<section id="ranking-review" class="panel" hidden>
+</div></section>
+<section id="ranking-review" class="panel" data-sec="ranking" hidden>
   <div class="kicker">Revisión del entrenador</div><h1>Evaluación para ranking</h1>
   <p>Solo para participantes activos, con consentimiento de ranking vigente e inscripción aprobada. Registrá medidas/fotos, fuerza y controles después de revisar la evidencia; cada cambio queda auditado.</p>
   <form id="ranking-review-form">
@@ -114,19 +162,19 @@ footer{color:var(--ef-text-muted);text-align:center;font-size:10px;margin-top:28
   </form>
   <div id="review-status" class="status" role="status"></div>
 </section>
-<section id="community-reports" class="panel" hidden>
+<section id="community-reports" class="panel" data-sec="comunidad" hidden>
   <div class="topline"><div><div class="kicker">Comunidad · Moderación</div><strong>Reportes para revisar</strong></div><button id="cm-reports-refresh" class="secondary" type="button">Actualizar</button></div>
   <p>Con 3 reportes una publicación o comentario se oculta solo. Revisá cada caso: <b>Restaurar</b> lo vuelve visible y reinicia los reportes, <b>Ocultar</b> lo deja oculto para siempre (el autor lo sigue viendo marcado) y <b>Borrar</b> lo elimina. Cada decisión pide motivo y queda en la auditoría.</p>
   <div id="cm-reports-status" class="status" role="status"></div>
   <div id="cm-reports-items"></div>
 </section>
-<section id="community-photos" class="panel" hidden>
+<section id="community-photos" class="panel" data-sec="comunidad" hidden>
   <div class="topline"><div><div class="kicker">Comunidad · Fotos</div><strong>Fotos para aprobar</strong></div><button id="cm-photos-refresh" class="secondary" type="button">Actualizar</button></div>
   <p>Las fotos del muro se ven recién cuando las aprobás. Antes de aprobar, fijate que no aparezcan otras personas sin permiso, menores, documentos, direcciones ni nada que identifique dónde vive alguien. <b>Rechazar</b> borra la foto y quien la publicó ve el motivo que escribas. Cada decisión queda en la auditoría.</p>
   <div id="cm-photos-status" class="status" role="status"></div>
   <div id="cm-photos-items"></div>
 </section>
-<section id="audit-panel" class="panel" hidden>
+<section id="audit-panel" class="panel" data-sec="registro" hidden>
   <div class="topline"><div><div class="kicker">Registro append-only</div><strong>Auditoría administrativa</strong></div><button id="audit-refresh" class="secondary" type="button">Actualizar</button></div>
   <div id="audit-status" class="status" role="status"></div>
   <div id="audit-items"></div>
@@ -134,6 +182,7 @@ footer{color:var(--ef-text-muted);text-align:center;font-size:10px;margin-top:28
 </section>
 <footer>PRIVADO · LAS ACCIONES QUEDAN REGISTRADAS · ELESFIT</footer>
 </main>
+<script src="./admin-tabs.js" defer></script>
 <script type="module" src="./admin.js"></script>
 </body>
 </html>

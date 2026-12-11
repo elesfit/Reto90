@@ -6,7 +6,7 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("el panel tiene la sección de reportes de la comunidad, oculta por defecto", () => {
   const html = read("admin/index.html");
-  assert.match(html, /<section id="community-reports" class="panel" hidden>/);
+  assert.match(html, /<section id="community-reports" class="panel" data-sec="comunidad" hidden>/);
   assert.match(html, /id="cm-reports-items"/);
   assert.match(html, /id="cm-reports-refresh"/);
 });
@@ -35,7 +35,7 @@ test("admin-client expone las dos llamadas de moderación", () => {
 
 test("el panel aprueba fotos con motivo y sin innerHTML", () => {
   const html = read("admin/index.html"), js = read("admin/admin.js"), client = read("admin-client.js");
-  assert.match(html, /<section id="community-photos" class="panel" hidden>/);
+  assert.match(html, /<section id="community-photos" class="panel" data-sec="comunidad" hidden>/);
   const block = js.slice(js.indexOf("function renderCommunityPhoto"), js.indexOf("async function loadCommunityPhotos"));
   assert.ok(block.length > 100);
   assert.doesNotMatch(block, /innerHTML/);

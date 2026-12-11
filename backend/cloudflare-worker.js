@@ -5,7 +5,7 @@
  */
 import { handleApiRequest } from "./routes.js";
 import { corsPreflight, jsonResponse } from "./lib/http-boundary.js";
-import { purgeExpiredCommunityMembers } from "./lib/community-purge.js";
+import { purgeExpiredCommunityMembers, drainCommunityCleanup } from "./lib/community-purge.js";
 
 export default {
   async fetch(request, env) {
@@ -24,7 +24,7 @@ export default {
   // Tarea diaria: borrado definitivo de la comunidad a los 30 días de salir.
   // Como el resto de la comunidad, por ahora solo corre en staging.
   async scheduled(_event, env, ctx) {
-    if (env?.ELESFIT_ENVIRONMENT !== "staging") return;
-    ctx.waitUntil(purgeExpiredCommunityMembers(env).catch(() => {}));
+    if (env?.ELESFIT_ENVIRONMENT !== "staging" || env?.FIREBASE_PROJECT_ID !== "elesfit-90-staging") return;
+    ctx.waitUntil(drainCommunityCleanup(env).then(()=>purgeExpiredCommunityMembers(env)));
   },
 };

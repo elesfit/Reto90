@@ -95,13 +95,15 @@ const EXAMPLE = (() => {
   };
 })();
 
-export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "" }) {
+export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", isCurrent = ()=>true }) {
   if (!root || root.dataset.cm) return { refresh() {} };
   root.dataset.cm = "1";
   const box = root.querySelector("#cm-box");
   const st = { profile: null, posts: [], featured: null, people: [], tab: "muro", example: false, open: new Set(), comments: new Map(),
     busy: false, photos: new Map(), editing: null, draft: { text: "", share: -1, audience: null, photo: null } };
-  const api = (action, opts) => client && typeof client.community === "function" ? client.community(action, opts) : Promise.reject(new Error("sin servicio"));
+  let disposed=false;
+  const live=()=>!disposed&&isCurrent();
+  const api = (action, opts) => live()&&client && typeof client.community === "function" ? client.community(action, opts) : Promise.reject(new Error("sin servicio"));
 
   function toast(msg) {
     const n = root.querySelector("#cm-status"); if (!n) return;
@@ -215,6 +217,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   }
 
   function paint() {
+    if(!live())return;
     const p = st.profile;
     const member = p && p.consent;
     const pend = st.people.filter((x) => x.state === "recibida").length;
@@ -237,6 +240,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       if (have === "cargando" || st.example) continue;
       st.photos.set(id, "cargando");
       api("photo", { query: { post: id } }).then(({ image }) => {
+        if(!live())return;
         const url = URL.createObjectURL(new Blob([fromBase64(image)], { type: "image/jpeg" }));
         st.photos.set(id, url);
         const target = root.querySelector(`[data-photo="${CSS.escape(id)}"] img`); if (target) target.src = url;
@@ -245,6 +249,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   }
 
   async function load() {
+    if(!live())return;
     try {
       st.profile = await api("profile");
       st.example = false;
@@ -261,6 +266,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   }
 
   const guard = async (fn, ok, bad = "Revisá el texto: no se permiten enlaces, teléfonos ni correos.") => {
+    if(!live())return;
     if (st.example) { toast("Es un ejemplo: la comunidad todavía no está conectada."); return; }
     if (readOnly) { toast("Esta edición está cerrada y no admite cambios."); return; }
     if (st.busy) return; st.busy = true;
@@ -362,5 +368,5 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     guard(async () => { const r = await api("comments", { query: { post: p.id }, body: { text } }); st.comments.set(p.id, [...(st.comments.get(p.id) || []), r.comment]); p.comments = (p.comments || 0) + 1; paint(); });
   });
 
-  return { refresh: load };
+  return { refresh: load, dispose(){disposed=true;clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();box.replaceChildren();} };
 }

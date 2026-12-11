@@ -8,7 +8,7 @@ import {
 } from "../lib/community-service.js";
 import { cleanText, cleanPost, canSee, postId, commentId, encodeBase64 } from "../lib/community-policy.js";
 import { listCommunityPhotos, decideCommunityPhoto, readCommunityPhotoForReview } from "../lib/community-admin-service.js";
-import { purgeExpiredCommunityMembers } from "../lib/community-purge.js";
+import { purgeExpiredCommunityMembers, drainCommunityCleanup } from "../lib/community-purge.js";
 
 const JPEG = new Uint8Array(Buffer.from("/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAQABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABQf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCCAGqA/9k=", "base64"));
 
@@ -262,6 +262,19 @@ test("publicación destacada de la semana e insignias de participación (sin pun
   // Voz del grupo: 10 comentarios en publicaciones ajenas.
   for (let i = 0; i < 10; i++) await addCommunityComment({}, "ok", a.id, { text: `Bien ${i}` }, as("caro"));
   assert.equal((await getCommunityProfile({}, "ok", as("caro"))).badges.find((x) => x.id === "voz").earned, true);
+});
+
+test("manual deletion drains orphan descendants and reverse trail indexes",async()=>{
+  const {db,as}=world();
+  await join(as,"ana","Ana");await join(as,"beto","Beto");await join(as,"caro","Caro");
+  const p=(await createCommunityPost({},"ok",{kind:"mensaje",text:"Entreno"},as("ana"))).post;
+  const c=(await addCommunityComment({},"ok",p.id,{text:"Vamos"},as("beto"))).comment;
+  await setCommunityFuerza({},"ok",p.id,{on:true,comment:c.id},as("caro"));
+  assert.equal((await deleteCommunityPost({},"ok",p.id,as("ana"))).ok,true);
+  assert.ok([...db.docs.keys()].some(k=>k.includes("communityCleanup")));
+  assert.deepEqual(await drainCommunityCleanup({}, {dependencies:{...db,firestoreFields}}),{cleaned:1});
+  assert.deepEqual([...db.docs.keys()].filter(k=>k.includes(p.id)),[]);
+  assert.deepEqual(await drainCommunityCleanup({}, {dependencies:{...db,firestoreFields}}),{cleaned:0});
 });
 
 test("a los 30 días de salir se borra todo lo suyo; volver antes lo cancela", async () => {

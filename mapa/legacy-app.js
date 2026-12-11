@@ -2,6 +2,7 @@ import { projectTrainingWeek, planWeeklyReconciliation, restoreTrainingWeek, nor
 import { PROFILE_GOALS } from "./prelaunch.js";
 import { createDevicePlatform } from "./device-platform.js";
 import { mountCommunity } from "./ui/comunidad.js";
+import {createMonolitoController} from "./ui/eps-monolito-controller.js";
 
 /**
  * Aplicación heredada encapsulada: solo se evalúa mediante import dinámico
@@ -54,6 +55,12 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   S.grupo = authorization.groupId; // The server-approved cohort is authoritative, never localStorage.
   S.c = S.c || {}; S.f = S.f || {}; S.nh = S.nh || {}; S.nplan = S.nplan || {}; S.sets = S.sets || {}; S.sn = S.sn || {}; S.q = S.q || []; S.up = S.up || {}; S.id = S.id || Math.random().toString(36).slice(2, 10);
   let disposed=false;
+  const monolitoHost=$("#eps-monolito-host");
+  const monolito=SESSION_RECORDS&&authorization.groupId==="ene27"&&monolitoHost&&typeof rankingClient?.getPrivateEps==="function"?createMonolitoController({host:monolitoHost,load:()=>rankingClient.getPrivateEps(uid),isCurrent:()=>!disposed&&isCurrentSession()&&document.visibilityState==="visible"&&$("#v-ranking").classList.contains("on")}):null;
+  function clearMonolito(){monolito?.clear();if(monolitoHost)monolitoHost.hidden=true;}
+  function refreshMonolito(){if(monolito&&$("#v-ranking").classList.contains("on")){monolitoHost.hidden=false;void monolito.refresh();}}
+  function monolitoVisibility(){if(document.visibilityState==="visible")refreshMonolito();else clearMonolito();}
+  document.addEventListener("visibilitychange",monolitoVisibility);
   const save = () => { if (READ_ONLY) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast("No se pudo guardar en este navegador"); } };
   // Marca breve «Guardado ✓» junto al campo que se acaba de guardar (el guardado es automático).
   const savedMark = host => { if (READ_ONLY || !host) return; let m = host.querySelector(".svd"); if (!m) { m = document.createElement("span"); m.className = "svd"; m.setAttribute("aria-live", "polite"); host.appendChild(m); } m.textContent = "Guardado ✓"; m.classList.add("on"); clearTimeout(m._t); m._t = setTimeout(() => m.classList.remove("on"), 1800); };
@@ -893,6 +900,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){if(S.stepAuto)syncHomeSteps(true);else paintHomeSteps();}homeStepLoop();});
   bootHomeSteps();paintHomeSteps();
   async function renderRanking(){
+    refreshMonolito();
     const root=$("#v-ranking");if(!root)return;
     const status=$("#rank-consent-status"),name=$("#rank-display-name"),list=$("#rank-list"),podium=$("#rank-podium");
     try{
@@ -1309,10 +1317,11 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const st=c.before?0:streakDays(c);if(st>0)out.push({label:`Racha de ${Math.min(st,91)} ${st===1?"día":"días"}`,body:{kind:"racha",days:Math.min(st,91)}});
     return out;
   }
-  const community=mountCommunity({root:$("#v-comunidad"),client:rankingClient,shareables:communityShareables,readOnly:READ_ONLY,suggestedName:S.rankingDisplayName||S.name||""});
+  const community=mountCommunity({root:$("#v-comunidad"),client:rankingClient,shareables:communityShareables,readOnly:READ_ONLY,suggestedName:S.rankingDisplayName||S.name||"",isCurrent:()=>!disposed&&isCurrentSession()});
 
   /* ---------- navegación ---------- */
   function go(v){
+   if(v!=="ranking")clearMonolito();
    if(v==="semana"){openTraining(currentWeek().n);return}
    closeSheet();
    $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
@@ -1362,13 +1371,13 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const f = document.createElement("iframe");
     f.id = "mapa-personajes"; f.title = "Mapa del recorrido con tu personaje"; f.setAttribute("scrolling", "no");
     globalThis.E90_APP = {
-      load(){ return JSON.parse(JSON.stringify({w: S.w || {}})); },
+      load(){ return disposed||!isCurrentSession()?{w:{}}:{w:Object.fromEntries(Object.entries(S.w||{}).map(([n,w])=>[n,{p:[...(w.p||[])],h:[...(w.h||[])],s:[...(w.s||[])],ci:!!w.ci}]))}; },
       // Misma regla que la app: sesiones obligatorias de la semana y semana completa al 100 %.
       need(n){ return routineSlots(+n).filter(x => !x.opt).length; },
-      sessions(n){ const w = S.w[+n] || {}; return routineSlots(+n).filter(x => !x.opt && w.s && w.s[x.i]).length; },
-      weekDone(n){ return weekPct(+n) === 100; },
-      today(){ const c = currentWeek(); return c.before ? 0 : Math.max(0, Math.min(90, c.day - 1)); },
-      openWeek(n){ const b = $(`#path [data-w="${+n}"]`); if (b) b.click(); },
+      sessions(n){ if(disposed||!isCurrentSession())return 0;const w = S.w[+n] || {}; return routineSlots(+n).filter(x => !x.opt && w.s && w.s[x.i]).length; },
+      weekDone(n){ return !disposed&&isCurrentSession()&&weekPct(+n) === 100; },
+      today(){ if(disposed||!isCurrentSession())return 0;const c = currentWeek(); return c.before ? 0 : Math.max(0, Math.min(90, c.day - 1)); },
+      openWeek(n){ if(disposed||!isCurrentSession())return;const b = $(`#path [data-w="${+n}"]`); if (b) b.click(); },
       resize(h){ if (h > 0) f.style.height = Math.ceil(h) + "px"; }
     };
     f.src = "prototipos/recorrido-sprites.html?modo=app";
@@ -1389,6 +1398,10 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   
   return async () => {
     disposed=true;if(syncButton)syncButton.onclick=null;if(photoWithdrawButton)photoWithdrawButton.onclick=null;
+    community.dispose?.();
+    if(heroMap){heroMap.remove();delete globalThis.E90_APP;}
+    if(homeStepPoll){clearInterval(homeStepPoll);homeStepPoll=null;}
+    clearMonolito();document.removeEventListener("visibilitychange",monolitoVisibility);
     try { if (typeof stopPedometer === "function") await stopPedometer(); } catch {}
     for (const url of Object.values(urls)) {
       try { URL.revokeObjectURL(url); } catch {}

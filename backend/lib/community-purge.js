@@ -8,8 +8,8 @@
  * mitad, la próxima corrida sigue desde lo que quedó en el índice.
  */
 import { getPrivateDocument, commitPrivateWrites, listPrivateDocuments, firestoreFields } from "./firestore-rest.js";
-import { COMMUNITY_RETENTION_DAYS, FEATURED_COMMENT_MIN, isHandle } from "./community-policy.js";
-import { SPACE_PATH, LEAVING_PATH, REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, photoPath, reviewKey, memberPath, fieldsOf } from "./community-service.js";
+import { COMMUNITY_RETENTION_DAYS, FEATURED_COMMENT_MIN, isHandle, isDocId } from "./community-policy.js";
+import { SPACE_PATH, LEAVING_PATH, REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, CLEANUP_PATH, photoPath, reviewKey, memberPath, fieldsOf, trailPath } from "./community-service.js";
 
 const DAY = 86_400_000;
 const defaults = { getPrivateDocument, commitPrivateWrites, listPrivateDocuments, firestoreFields, now: () => Date.now() };
@@ -17,15 +17,16 @@ const CLEAR_TOP = { topComment: "", topUid: "", topWho: "", topName: "", topText
 const idOf = (document) => String(document?.name || "").split("/").pop();
 const inSpace = (path) => typeof path === "string" && path.startsWith(SPACE_PATH + "/") && !path.includes("..");
 
-async function listAll(env, deps, path, pages = 20) {
+async function listAll(env, deps, path, pages = 20, showMissing = false) {
   const docs = [];
   let token = "";
   for (let i = 0; i < pages; i++) {
-    const page = await deps.listPrivateDocuments(env, path, 100, token);
+    const page = await deps.listPrivateDocuments(env, path, 100, token, showMissing);
     docs.push(...(page.documents || []));
     token = typeof page.nextPageToken === "string" ? page.nextPageToken : "";
     if (!token) break;
   }
+  if(token)throw new Error("Límite de paginación de limpieza");
   return docs;
 }
 async function deleteAll(env, deps, paths) {
@@ -51,14 +52,39 @@ async function adjust(env, deps, path, change) {
 async function deletePostTree(env, deps, postPath) {
   const post = postPath.split("/").pop();
   const paths = [];
-  for (const comment of await listAll(env, deps, `${postPath}/comments`)) {
+  for (const comment of await listAll(env, deps, `${postPath}/comments`,20,true)) {
     const cpath = `${postPath}/comments/${idOf(comment)}`;
-    for (const sub of ["fuerza", "reports"]) for (const d of await listAll(env, deps, `${cpath}/${sub}`)) paths.push(`${cpath}/${sub}/${idOf(d)}`);
+    for (const sub of ["fuerza", "reports"]) for (const d of await listAll(env, deps, `${cpath}/${sub}`)) {const child=`${cpath}/${sub}/${idOf(d)}`;paths.push(child,trailPath(idOf(d),child));}
+    const author=fieldsOf(comment).uid;if(author)paths.push(trailPath(author,cpath));
     paths.push(cpath, `${REVIEW_PATH}/${reviewKey(COMMUNITY_SPACE, post, idOf(comment))}`);
   }
-  for (const sub of ["fuerza", "reports"]) for (const d of await listAll(env, deps, `${postPath}/${sub}`)) paths.push(`${postPath}/${sub}/${idOf(d)}`);
+  for (const sub of ["fuerza", "reports"]) for (const d of await listAll(env, deps, `${postPath}/${sub}`)) {const child=`${postPath}/${sub}/${idOf(d)}`;paths.push(child,trailPath(idOf(d),child));}
   paths.push(photoPath(post), `${PHOTO_REVIEW_PATH}/${post}`, `${REVIEW_PATH}/${reviewKey(COMMUNITY_SPACE, post)}`, postPath);
   await deleteAll(env, deps, paths);
+}
+
+export async function drainCommunityCleanup(env,{dependencies=defaults,max=5}={}){
+  const deps={...defaults,...dependencies};
+  const queue=await deps.listPrivateDocuments(env,CLEANUP_PATH,Math.min(100,max),"");
+  let cleaned=0;
+  for(const entry of queue.documents||[]){
+    const {post,comment}=fieldsOf(entry);
+    if(!isDocId(post)||(comment&&!isDocId(comment))||idOf(entry)!==reviewKey(COMMUNITY_SPACE,post,comment))continue;
+    const parent=`${SPACE_PATH}/posts/${post}`;
+    if(comment){
+      const path=`${parent}/comments/${comment}`;
+      if(await deps.getPrivateDocument(env,path))continue;
+      const paths=[];
+      for(const sub of ["fuerza","reports"])for(const d of await listAll(env,deps,`${path}/${sub}`)){const child=`${path}/${sub}/${idOf(d)}`;paths.push(child,trailPath(idOf(d),child));}
+      await deleteAll(env,deps,paths);
+    }else{
+      if(await deps.getPrivateDocument(env,parent))continue;
+      await deletePostTree(env,deps,parent);
+    }
+    await deleteAll(env,deps,[`${CLEANUP_PATH}/${idOf(entry)}`]);
+    cleaned++;
+  }
+  return {cleaned};
 }
 
 async function purgeEntry(env, deps, { path, type }) {
@@ -92,8 +118,14 @@ async function purgeEntry(env, deps, { path, type }) {
 export async function purgeCommunityMember(env, uid, { dependencies = defaults } = {}) {
   const deps = { ...defaults, ...dependencies };
   if (typeof uid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new Error("uid inválido");
-  const profilePath = memberPath(uid), profile = fieldsOf(await deps.getPrivateDocument(env, profilePath));
+  const profilePath = memberPath(uid), profileDoc=await deps.getPrivateDocument(env,profilePath), profile = fieldsOf(profileDoc);
   if (profile.communityConsent === true) { await deleteAll(env, deps, [`${LEAVING_PATH}/${uid}`]); return true; }
+  // Claim the expired profile before touching its data. Rejoining and claiming
+  // use the same revision; only one can win.
+  if(profileDoc?.updateTime && profile.communityPurging!==true){
+    const claim=await deps.commitPrivateWrites(env,[{mode:"update",path:profilePath,updateTime:profileDoc.updateTime,fields:deps.firestoreFields({communityPurging:true})}]);
+    if(!claim.committed)return false;
+  }
   const entries = await listAll(env, deps, `${profilePath}/trail`);
   for (const entry of entries) {
     await purgeEntry(env, deps, fieldsOf(entry));

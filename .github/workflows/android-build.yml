@@ -6,6 +6,7 @@ on:
       - feature/ranking-background-steps
       - auth-access-control
       - fix/app-continuity-dec01
+      - qa/w2-community-dec11
     paths:
       - "native/**"
       - ".github/workflows/android-build.yml"
