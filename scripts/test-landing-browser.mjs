@@ -45,14 +45,13 @@ const state = page => page.evaluate(() => ({
 }));
 
 const WA = "https://wa.me/5491169128457?text=";
-const MP = "https://mpago.la/19NUPBo";
 const cases = [
   ["2026-12-10T12:00:00-03:00", "lista", "Anotarme en la lista de espera", WA, "Anotarme en la lista de espera", "Precio fundador", true],
   ["2027-01-04T23:59:59-03:00", "lista", "Anotarme en la lista de espera", WA, "Anotarme en la lista de espera", "Precio fundador", true],
   ["2027-01-05T00:00:00-03:00", "preventa", "Consultar preventa exclusiva", WA, "Ya estoy en la lista de espera", "Precio fundador", false],
   ["2027-01-18T23:59:59-03:00", "preventa", "Consultar preventa exclusiva", WA, "Ya estoy en la lista de espera", "Precio fundador", false],
-  ["2027-01-19T00:00:00-03:00", "abierto", "Quiero entrar al reto", MP, "Quiero entrar al reto", "Inscripción general", false],
-  ["2027-01-31T23:59:59-03:00", "abierto", "Quiero entrar al reto", MP, "Quiero entrar al reto", "Inscripción general", false],
+  ["2027-01-19T00:00:00-03:00", "abierto", "Quiero entrar al reto", WA, "Quiero entrar al reto", "Inscripción general", false],
+  ["2027-01-31T23:59:59-03:00", "abierto", "Quiero entrar al reto", WA, "Quiero entrar al reto", "Inscripción general", false],
   ["2027-02-01T00:00:00-03:00", "cerrado", "Anotarme para el próximo grupo", WA, "Anotarme para el próximo grupo", "Próximo grupo", false]
 ];
 for (const [now, fase, heroLbl, heroHref, nowLbl, title, free] of cases) {
@@ -66,7 +65,7 @@ for (const [now, fase, heroLbl, heroHref, nowLbl, title, free] of cases) {
     assert.deepEqual(s.free, [free, free], "«Anotarte es gratis» solo en lista");
     assert.equal(s.date, "lunes 1 de febrero de 2027");
     if (fase === "lista" || fase === "preventa") assert.match(s.amtNow, /\$30\.000/);
-    if (fase === "abierto") { assert.match(s.amtNow, /\$39\.000/); assert.equal(s.ctx, "Precio fundador"); }
+    if (fase === "abierto") { assert.match(s.amtNow, /\$39\.000/); assert.equal(s.ctx, "Precio fundador"); assert.ok(!/mpago\.la|mercadopago/.test(await page.content()), "E01 plan B: sin link de Mercado Pago en la página"); }
     if (fase === "cerrado") assert.equal(s.amtNow, "");
     assert.ok(!requests.some(r => /wa\.me|mpago\.la|mercadopago/.test(r)), "no se abre WhatsApp ni Mercado Pago al cargar");
     await ctx.close();
