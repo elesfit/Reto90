@@ -2,6 +2,7 @@
 // Server-authorized canonical records only. No award issuance or persistence.
 import {participantProjection} from './eps-integration.mjs';
 import {closureWindow} from './eps-release.mjs';
+import {progressMilestoneCandidates,PROGRESS_RULE_REF,COMPANION_RULE_REF} from './eps-monolito-rules.mjs';
 const check=(ok,message)=>{if(!ok)throw Error(message);};
 const text=x=>typeof x==='string'&&x.trim().length>0&&x.length<=160;
 const MILESTONES=Object.freeze({'week-01':7,'phase-01':28,'phase-02':56,'day-01':1,'day-30':30,'day-60':60,'day-90':90});
@@ -18,8 +19,9 @@ export function monolitoProjection({context,record,now,grants=[]}){
   const projection=participantProjection({context,record,now});
   const {dashboard,report}=projection;
   const eligible=new Map();
+  for(const candidate of progressMilestoneCandidates(dashboard))eligible.set(candidate.id,candidate.qualifies);
   for(const [id,day] of Object.entries(MILESTONES)){
-    if(!id.startsWith('day-'))continue; // phase/week criteria need explicit approval
+    if(!id.startsWith('day-'))continue;
     const evaluation=report.evaluations.rows.find(r=>r.day===day);
     const mission=dashboard.calendar[day-1]?.missions.find(m=>m.category==='evaluation');
     eligible.set(id,day<=record.throughDay&&evaluation?.completed===true&&mission?.state==='verified'&&mission.credit===1);
@@ -33,15 +35,14 @@ export function monolitoProjection({context,record,now,grants=[]}){
     const day=MILESTONES[grant.assetId];
     if(day){
       if(grant.kind!=='milestone'||record.throughDay<day)continue;
-      if(grant.assetId.startsWith('day-')&&eligible.get(grant.assetId)!==true)continue;
-      // No invented week/phase threshold: a W2-approved rule and match are
-      // required, in addition to the elapsed milestone.
+      if(eligible.get(grant.assetId)!==true)continue;
+      if(!grant.assetId.startsWith('day-')&&grant.ruleRef!==PROGRESS_RULE_REF)continue;
       if(grant.criteriaConfirmed!==true)continue;
     }else{
       if(grant.kind!=='recognition'||grant.releaseCurrent!==true||grant.releaseStatus!=='published'||!text(grant.releaseRef)||!window.finalReviewWindowOpen)continue;
       if(grant.assetId==='finisher'&&eligible.get('finisher')!==true)continue;
       if(grant.assetId!=='finisher'&&grant.assetId!=='companion'&&record.rankingConsent!==true)continue;
-      if(grant.assetId==='companion'&&grant.communityConsent!==true)continue;
+      if(grant.assetId==='companion'&&(grant.communityConsent!==true||grant.ruleRef!==COMPANION_RULE_REF))continue;
       if(grant.criteriaConfirmed!==true)continue;
     }
     earned.add(grant.assetId);

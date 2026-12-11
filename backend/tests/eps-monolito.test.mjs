@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {monolitoProjection,MONOLITO_IDS} from '../lib/eps-monolito.mjs';
 import {createTrackingPlan} from '../lib/eps-tracking.mjs';
+import {PROGRESS_RULE_REF,COMPANION_RULE_REF} from '../lib/eps-monolito-rules.mjs';
 const scope={editionId:'ELESFIT_90',cohortId:'ene27',uid:'qa'};
 const context={...scope,subjectUid:'qa',actorUid:'qa',permission:'eps:self'};
 const plan=createTrackingPlan({trainingDays:[1,8]});
@@ -26,10 +27,13 @@ test('validated checkpoint is pending until current approved grant; no private f
   assert.throws(()=>monolitoProjection({...a,grants:[grant,grant]}),/duplicate/);
 });
 test('week or phase milestone needs explicit reviewed criteria as well as elapsed time',()=>{
-  const date=new Date('2027-02-08T03:00:00Z');const record={...empty,throughDay:7};const g={...grant,assetId:'week-01'};
+  const date=new Date('2027-02-08T03:00:00Z');const record={...empty,throughDay:7};const g={...grant,assetId:'week-01',ruleRef:PROGRESS_RULE_REF};
   assert.equal(row(monolitoProjection({context,record,now:date}),'week-01').state,'locked');
   assert.equal(row(monolitoProjection({context,record,now:date,grants:[{...g,criteriaConfirmed:false}]}),'week-01').state,'locked');
-  assert.equal(row(monolitoProjection({context,record,now:date,grants:[g]}),'week-01').state,'earned');
+  assert.equal(row(monolitoProjection({context,record,now:date,grants:[g]}),'week-01').state,'locked');
+  const eligible={...record,events:[...events('training',1),...[1,2,3,4,5,6].flatMap(d=>events('discipline',d))]};
+  assert.equal(row(monolitoProjection({context,record:eligible,now:date}),'week-01').state,'pending');
+  assert.equal(row(monolitoProjection({context,record:eligible,now:date,grants:[g]}),'week-01').state,'earned');
 });
 test('finisher candidate never equals issued award; competitive consent and release separately required',()=>{
   const record={...empty,throughDay:90,events:[...events('training',1),...events('training',8),...[1,30,60,90].flatMap(d=>events('evaluation',d))],evaluations:[1,30,60,90].map(evaluation),rankingConsent:false};
@@ -37,6 +41,6 @@ test('finisher candidate never equals issued award; competitive consent and rele
   const grants=[{...g,assetId:'finisher'},{...g,assetId:'champion'},{...g,assetId:'companion'}];
   const p=monolitoProjection({context,record,now:closure,grants});assert.equal(row(p,'finisher').state,'earned');assert.equal(row(p,'champion').state,'locked');assert.equal(row(p,'companion').state,'locked');
   const pending=monolitoProjection({context,record,now:closure});assert.equal(row(pending,'finisher').state,'pending');
-  const consent=monolitoProjection({context,record:{...record,rankingConsent:true},now:closure,grants:[{...g,assetId:'champion',releaseStatus:'draft'},{...g,assetId:'companion',communityConsent:true}]});assert.equal(row(consent,'champion').state,'locked');assert.equal(row(consent,'companion').state,'earned');
+  const consent=monolitoProjection({context,record:{...record,rankingConsent:true},now:closure,grants:[{...g,assetId:'champion',releaseStatus:'draft'},{...g,assetId:'companion',communityConsent:true,ruleRef:COMPANION_RULE_REF}]});assert.equal(row(consent,'champion').state,'locked');assert.equal(row(consent,'companion').state,'earned');
   assert.equal(p.official,false);
 });
