@@ -59,7 +59,7 @@ Elegido: «Faltar un día no arruina tu hábito». Es lo contrario de lo que cre
 
 ### Voz en off (~58 s, versión 8)
 
-Una sola fuente principal: University College London, 2010, con 96 personas. Lo demás se explica a partir de ahí. Texto con indicaciones para ElevenLabs v4 en `docs/w1-reel1-elevenlabs.md`.
+Una sola fuente principal: Universidad de Londres, 2010, con 96 personas. Lo demás se explica a partir de ahí. Texto con indicaciones para ElevenLabs v4 en `docs/w1-reel1-elevenlabs.md`.
 
 ```
 [playful] Tu cerebro va al gimnasio. Vos solo te llevás el crédito.
