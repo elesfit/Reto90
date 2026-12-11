@@ -1,76 +1,64 @@
-# Reel 1 · Voz en ElevenLabs (versión 3, sin mencionar el reto)
+# Reel 1 · Voz en ElevenLabs (versión 4, informativa, sin mencionar el reto)
 
-Es un video educativo y canchero: alguien que sabe te cuenta algo que no esperabas, te habla a vos y te deja un dato útil. No es un anuncio.
+Es un video que explica, semana por semana, qué le pasa al cuerpo en 90 días de entrenamiento. Suena como alguien que sabe y te lo cuenta claro y tranquilo, no como un anuncio ni como un locutor.
 
 ## Configuración (modelo v4)
 
-- **Modelo:** el v4, que Leandro probó y es el más fiel a la voz.
-  - No sé si el v4 acepta las indicaciones entre corchetes del v3. Por eso el texto principal va sin indicaciones: el tono sale de la puntuación.
-  - Si v4 las acepta, más abajo hay una versión con dos o tres, como mucho.
-- **Voz:**
-  - lo ideal es clonar la tuya;
-  - si no, elegí una voz argentina, masculina y cálida, que no sea de locutor.
-- **Tomas:** generá 3 o 4 y quedate con la que suene más a charla. Si una frase sale rara, regenerá solo esa frase y yo la empalmo en el montaje.
+- **Modelo:** v4. El texto principal va sin indicaciones entre corchetes, y el tono sale de la puntuación.
+- **Voz:** tu voz clonada o, si no, una voz argentina, masculina y cálida.
+- **Tomas:** generá 3 o 4. Si una frase sale rara, regenerá solo esa frase y yo la empalmo.
+- **Velocidad:** normal. Las etiquetas de cada semana («Semana uno:») llevan una mini pausa después de los dos puntos, que ordena al que escucha.
 
-**Pronunciación:** los números ya están escritos en letras («sesenta y seis», «noventa»).
+Los números ya están escritos en letras.
 
-## Texto para pegar (sin indicaciones) · versión 3
+## Texto para pegar (sin indicaciones) · versión 4
 
 ```
-Entrená un brazo. Se ponen fuertes los dos.
+Lo primero que cambia... no es el músculo.
 
-Está estudiado. Lo primero que se adapta no es el músculo... es tu sistema nervioso.
+Es tu sistema nervioso. Y eso explica lo que vas a sentir en noventa días. Semana por semana.
 
-Sí, a vos. Que vas hace tres semanas y te mirás al espejo después de cada entreno.
+Semana uno: dolor, al día siguiente. Es normal. La segunda vez duele mucho menos... y no significa que entrenaste mejor.
 
-Tranqui, está pasando. Tu cerebro aprende a usar el músculo que ya tenés. Por eso levantás más.
+Semanas dos a cuatro: levantás más, pero te ves igual. Es tu cerebro aprendiendo a usar el músculo que ya tenés.
 
-Ese «me veo más grande» del primer mes... es en parte hinchazón. El músculo de verdad arranca cerca de la semana cuatro.
+Semana cuatro: arranca el crecimiento real. Si antes te viste más inflado, era en parte hinchazón.
 
-Entre la ocho y la doce llega lo que se ve. La ropa te queda distinta, y subís la escalera sin pedir aire.
+Semanas seis a ocho: si sumás cardio, tu corazón bombea más sangre en cada latido. Subís la escalera sin pedir aire.
 
-Y lo que nadie te cuenta: un hábito tarda sesenta y seis días, en promedio. A los noventa, ya no negociás si vas.
+De la ocho a la doce: llega lo que se ve. La ropa te queda distinta.
 
-No largues en la semana tres. Lo que no ves... es lo que más está cambiando.
+Y el cambio más grande: un hábito tarda, en promedio, sesenta y seis días. Al día noventa, ir ya no se negocia.
 
-Mandáselo al que se mira al espejo entre serie y serie.
+Guardalo. Y si estás en la semana tres sin ver nada, tranqui... lo primero que cambia no se ve.
 ```
-
-**Tono:** canchero y cómplice, como un amigo que sabe y te lo cuenta con media sonrisa.
-- El gancho va seguro, con una mini pausa en el punto.
-- «Sí, a vos» lleva un tono de «te vi».
-- «Tranqui, está pasando» suena casi a consuelo.
-- El cierre y el «Mandáselo» van relajados, sin pedir.
 
 ## Versión con indicaciones (solo si v4 las acepta)
 
-Agregá al texto de arriba solo estas tres:
-
 ```
-[confident] Entrená un brazo. Se ponen fuertes los dos.
-[playful] Sí, a vos. Que vas hace tres semanas y te mirás al espejo después de cada entreno.
-[warm] No largues en la semana tres. Lo que no ves... es lo que más está cambiando.
+[curious] Lo primero que cambia... no es el músculo.
+[warm] Guardalo. Y si estás en la semana tres sin ver nada, tranqui... lo primero que cambia no se ve.
 ```
 
-Si en una toma se escucha leída en voz alta la palabra entre corchetes, usá el texto sin indicaciones.
+El resto queda igual que en el texto sin indicaciones. Si en una toma se escucha leída en voz alta la palabra entre corchetes, usá el texto sin indicaciones.
 
 ## Intención, frase por frase
 
 | Frase | Cómo tiene que sonar |
 |---|---|
-| Entrená un brazo. Se ponen fuertes los dos. | Seguro, como quien tira un dato que sabe que va a sorprender. Mini pausa en el punto. |
-| Está estudiado… sistema nervioso. | Firme, sin apurarse. La pausa antes de «es tu sistema nervioso» es la revelación. |
-| Sí, a vos… después de cada entreno. | Cómplice, con media sonrisa: «te vi». |
-| Tranqui, está pasando… | Tranquilizador, cercano. |
-| Ese «me veo más grande»… hinchazón. | Pícaro en «me veo más grande», honesto en «hinchazón». |
-| Entre la ocho y la doce… | Más energía: es la parte linda. |
-| Y lo que nadie te cuenta… si vas. | Bajando un poco, como un secreto. «Ya no negociás si vas» con convicción. |
-| No largues en la semana tres… | La frase más sentida del video, hablándole a una sola persona. |
-| Mandáselo… | Relajado, casi riéndose. |
+| Lo primero que cambia… no es el músculo. | Intrigante, sin dramatizar. La pausa genera la pregunta. |
+| Es tu sistema nervioso… Semana por semana. | Claro, ordenando: «te lo explico». |
+| Semana uno: dolor… | Natural, casi tranquilizador. «No significa que entrenaste mejor» lleva un poco de énfasis, porque desarma un mito. |
+| Semanas dos a cuatro… | Explicativo. «Pero te ves igual» con complicidad. |
+| Semana cuatro… hinchazón. | Honesto, como contando algo que pocos dicen. |
+| Semanas seis a ocho… sin pedir aire. | Un poco más de energía. |
+| De la ocho a la doce… | Es la parte linda: con una sonrisa. |
+| Y el cambio más grande… no se negocia. | Bajando el ritmo. «Ya no se negocia» con convicción. |
+| Guardalo… no se ve. | Cercano y calmo. La última frase cierra el video, despacio. |
 
 **Lo que hay que evitar:**
-- la voz de locutor;
+- la voz de locutor o de anuncio;
 - terminar las frases subiendo el tono;
-- exagerar lo canchero (que no suene a stand-up).
+- apurar las etiquetas de cada semana.
 
 **Exportá** en MP3 de 44,1 kHz o en WAV, con el nombre `voz-reel1`.
