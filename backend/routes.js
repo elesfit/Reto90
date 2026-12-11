@@ -14,6 +14,8 @@ import { readPrivateEps } from "./lib/eps-private-service.js";
 // Capacity outcomes the admin panel can explain; anything else stays generic.
 const PUBLIC_CAPACITY_REASONS = Object.freeze(["capacity-full", "payment-order-exists", "link-hold-exists", "link-hold-tier-mismatch", "no-link-hold", "not-pending", "founder-closed", "not-approved"]);
 import {readAdminEpsQueue} from "./lib/eps-admin-queue-service.js";
+import { submitWithdrawal, withdrawalEnabled } from "./lib/withdrawal-service.js";
+import { listAdminWithdrawals } from "./lib/admin-service.js";
 
 const EDITION_ID = "ELESFIT_90";
 const USERNAME_RE = /^[a-z0-9._-]{3,24}$/;
@@ -68,6 +70,22 @@ export async function handleApiRequest(request, env) {
     let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","eps-source-queue",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     const params=[...requestUrl.searchParams.entries()];if(params.length!==1||params[0][0]!=="username"||!USERNAME_RE.test(params[0][1].toLowerCase()))return genericFailure(origin,400);
     const result=await readAdminEpsQueue(env,token,params[0][1]);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);
+  }
+  if (path === "/v1/reto90/withdrawal" && request.method === "POST") {
+    if (requestUrl.hostname !== "api-staging.elesfit.com.ar" || !withdrawalEnabled(env)) return response({ok:false},503,origin);
+    let allowed; try { allowed = await limitRequest(env,"REGISTER_LIMITER","withdrawal",request); } catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    let body; try { body = await readJsonBody(request,4096); } catch { return genericFailure(origin,400); }
+    try { const result = await submitWithdrawal(env,body); return result.ok ? response(result,201,origin) : response({ok:false},result.status,origin); } catch { return genericFailure(origin,503); }
+  }
+
+  if (path === "/admin/withdrawals" && request.method === "GET") {
+    if (requestUrl.hostname !== "api-staging.elesfit.com.ar" || !withdrawalEnabled(env)) return response({ok:false},503,origin);
+    const token = readBearerToken(request); if (!token) return response({ok:false},401,origin);
+    let allowed; try { allowed = await limitRequest(env,"ADMIN_LIMITER","withdrawal-inbox",request); } catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    const pageToken = requestUrl.searchParams.get("pageToken") || ""; if (pageToken.length > 2048) return genericFailure(origin,400);
+    try { const result = await listAdminWithdrawals(env,token,{pageToken}); return result.ok ? response(result,200,origin) : response({ok:false},result.status,origin); } catch { return genericFailure(origin,503); }
   }
 
   if(path==="/v1/reto90/eps/self"&&request.method==="GET"){

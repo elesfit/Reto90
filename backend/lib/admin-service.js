@@ -7,6 +7,7 @@ import { initialPhotosEnabled, photoKeyFor, POSES } from "./initial-photo-servic
 import { validateSandboxSeller } from "./mercadopago-orders.js";
 import {challengeAccess} from "./platform-policy.js";
 import { planCapacity, capacitySummary, COMMERCIAL_TERMS } from "./commercial-capacity.js";
+import { withdrawalEnabled, WITHDRAWAL_COLLECTION } from "./withdrawal-service.js";
 import {
   ALLOWED_GROUP_IDS, isAllowlistedAdministratorUid, isAuthorizedAdministrator,
   planEnrollmentApproval, planEnrollmentRejection, planEnrollmentWithdrawal, planAccountStatusChange,
@@ -64,6 +65,12 @@ export async function authorizeEpsAdminTarget(env,idToken,usernameInput,{depende
   const challenge=challengeAccess({account,enrollment,edition,now});
   if(!["read-write","read-only"].includes(challenge.state))return {ok:false,status:404};
   return {ok:true,actorUid,uid:index.uid,username,groupId:challenge.groupId,now,startAt:challenge.startAt,endAt:challenge.endAt};
+}
+export async function listAdminWithdrawals(env, idToken, {pageToken="", dependencies=defaults}={}) {
+  if (!withdrawalEnabled(env)) return {ok:false,status:503};
+  if (!await requireAdmin(env,idToken,dependencies)) return {ok:false,status:403};
+  const page = await dependencies.listPrivateDocuments(env,WITHDRAWAL_COLLECTION,50,pageToken);
+  return {ok:true, items:(page.documents||[]).map(fieldsOf).filter(f=>f.editionId==="ELESFIT_90").map(({number,name,contact,paymentDate,reason,status,receivedAt})=>({number,name,contact,paymentDate,reason,status,receivedAt})), nextPageToken:page.nextPageToken||null};
 }
 // Read-only provider readiness check; no order, credential or profile returned.
 export async function getAdminSandboxPaymentReadiness(env, idToken, { dependencies = defaults, validateSeller = validateSandboxSeller } = {}) {
