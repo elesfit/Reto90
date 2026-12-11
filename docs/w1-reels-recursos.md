@@ -48,6 +48,7 @@ Style: cinematic vertical 9:16 shot, dark moody gym, deep blacks, single red acc
 | F4 | Semanas 4-8 | Close-up of a flexible tape measure wrapped around a muscular upper arm, the tape tightens slightly, only the arm visible. |
 | F5 | Semanas 4-8 | Person seen from behind standing in front of a gym mirror, shoulders and back only, head out of frame, subtle breathing. |
 | F6 | Semanas 8-12 | Feet in black training shoes climbing concrete stairs two steps at a time, low camera angle, energetic. |
+| F15 | Gancho (versión 3) | Split-screen close-up of two arms: the left arm performs a slow dumbbell curl, the right arm rests still holding a dumbbell; both arms are lit by the same red side light. Only arms visible. |
 | F7 | Hábito | Close-up of hands tying black training shoe laces on a gym floor, quick confident movement. |
 
 ### Reel 2 · Por qué abandonás en enero

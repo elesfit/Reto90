@@ -37,68 +37,82 @@ Están alineados con la landing y los términos:
 
 ---
 
-## Reel 1 · Lo que le pasa al cuerpo en 90 días (educativo, sin mencionar el reto)
+## Reel 1 · Lo que le pasa al cuerpo en 90 días (versión 3: gancho sorpresa, canchero, sin el reto)
 
-Versión 2, del 11/12. Leandro pidió que sea un video de valor con evidencia, sin publicidad del reto.
+Lo que pidió Leandro el 11/12:
+- un gancho que nadie espera escuchar;
+- información útil;
+- evidencia mencionada;
+- tono canchero que le hable directo al que mira y lo haga sentirse aludido.
 
 ### Ganchos
 
 | Fórmula | Hablado | Pantalla | Arranque | Concreción | En juego | A quién | Brevedad | Total |
 |---|---|---|---|---|---|---|---|---|
-| **#3 Nadie te dice** (versión directa) | El primer mes entrenando casi no se ve. | EL PRIMER MES **NO SE VE** | 20 | 17 | 17 | 14 | 19 | **87** |
-| #16 Revelación | Esto le pasa a tu cuerpo en 90 días. | TU CUERPO EN 90 DÍAS | 18 | 16 | 12 | 12 | 18 | 76 |
-| #5 Si te pasa esto | Si entrenás hace un mes y no ves nada, mirá esto. | ¿UN MES Y NADA? | 16 | 16 | 16 | 18 | 12 | 78 |
+| **#15 El dato** (que sorprende) | Entrená un brazo. Se ponen fuertes los dos. | ENTRENÁS UNO, **MEJORAN LOS DOS** | 20 | 19 | 15 | 14 | 19 | **87** |
+| #3 Nadie te dice | Ese músculo del primer mes… en parte es hinchazón. | TU PRIMER MES: **HINCHAZÓN** | 19 | 17 | 16 | 16 | 15 | 83 |
+| #9 A quién le hablo | Te miraste al espejo después de entrenar, ¿no? | ¿TE MIRASTE AL ESPEJO? | 18 | 12 | 13 | 19 | 16 | 78 |
 
-### Voz en off (~55 s, más las pausas)
+El gancho elegido es el del brazo. Es un dato real que suena imposible, así que el que mira se queda a ver la explicación. Además lleva directo al tema: lo primero que cambia es el sistema nervioso.
+
+### Voz en off (~57 s)
 
 ```
-El primer mes entrenando casi no se ve.
-Y tiene una explicación.
-Semana uno. Te duele todo, y es normal. Con cada sesión, duele menos.
-Semanas dos a cuatro. Levantás más, pero no es músculo nuevo. Es tu sistema nervioso aprendiendo a usarlo mejor.
-Cerca de la semana cuatro, el músculo empieza a crecer. Ya se puede medir, aunque al principio una parte es hinchazón.
-Entre la semana ocho y la doce llegan los cambios que sí notás: la ropa, el cansancio, el sueño.
-Y cambia la cabeza. Un hábito tarda, en promedio, sesenta y seis días en armarse.
-Para el día noventa, entrenar ya no se decide. Es parte de tu semana.
-Si estás en el primer mes y no ves nada, no estás fallando. Estás en la parte que no se ve.
-Guardalo y fijate en qué semana estás.
+Entrená un brazo. Se ponen fuertes los dos.
+Está estudiado. Lo primero que se adapta no es el músculo: es tu sistema nervioso.
+Sí, a vos. Que vas hace tres semanas y te mirás al espejo después de cada entreno.
+Tranqui, está pasando: tu cerebro aprende a usar el músculo que ya tenés. Por eso levantás más.
+Ese «me veo más grande» del primer mes... es en parte hinchazón. El músculo de verdad arranca cerca de la semana cuatro.
+Entre la ocho y la doce llega lo que se ve: la ropa te queda distinta y subís la escalera sin pedir aire.
+Y lo que nadie te cuenta: un hábito tarda sesenta y seis días en promedio. A los noventa, ya no negociás si vas.
+No largues en la semana tres. Lo que no ves es lo que más está cambiando.
+Mandáselo al que se mira al espejo entre serie y serie.
 ```
 
-**Sin palabra clave ni Manychat:** el cierre pide guardar el video, que es lo que más empuja a un video educativo. El loop une «la parte que no se ve» con el gancho.
+**Por qué funciona:**
+- **Gancho:** suena imposible y es verdad.
+- **Tono:** a los 11 segundos («Sí, a vos…») el que mira se siente nombrado.
+- **Evidencia:** cada dato tiene su cartel con el estudio en pantalla.
+- **Cierre:** pide compartirlo, que en este tono funciona mejor que guardarlo, y no nombra el reto.
 
 ### Tiempos, pantalla e imagen
 
-| Inicio | Dura | Bloque | Pantalla | Imagen (sin cara) |
-|---|---|---|---|---|
-| 0,0 s | 3,1 s | Gancho | EL PRIMER MES **NO SE VE** | Espejo fuera de foco que se enfoca de golpe (Flow F1) |
-| 3,1 s | 1,5 s | En juego | TIENE **EXPLICACIÓN** | Corte rápido a negro con el texto |
-| 4,6 s | 5,0 s | Semana 1 | SEMANA 1 · **DOLOR** (24–72 H) | Manos cargando el disco (F2) y contador «24–72 h» |
-| 9,6 s | 7,3 s | Semanas 2-4 | NO ES MÚSCULO: **SISTEMA NERVIOSO** | Corte 1: barra que sube (F3). Corte 2: imagen fija de la fibra con impulsos (Flow) |
-| 16,9 s | 8,1 s | Semana 4 | SEMANA 4 · **YA SE MIDE** | Corte 1: cinta métrica (F4). Corte 2: etiqueta «parte es hinchazón» |
-| 25,0 s | 7,3 s | Semanas 8-12 | 8–12 · **SE NOTA** | Corte 1: espalda frente al espejo (F5). Corte 2: escaleras (F6). Tres palabras: ROPA · CANSANCIO · SUEÑO |
-| 32,3 s | 5,8 s | Hábito | **66 DÍAS** | Contador que gira hasta 66 (efecto contador flip) y calendario que se tacha |
-| 38,1 s | 5,4 s | Hábito (b) | **PARTE DE TU SEMANA** | Zapatillas que se atan (F7) |
-| 43,5 s | 8,1 s | Cierre | **NO ESTÁS FALLANDO** | Corte 1: línea de 12 semanas con «estás acá» en la semana 3. Corte 2: vuelve el espejo del inicio, desenfocado (loop) |
-| 51,6 s | 2,7 s | CTA | **GUARDALO** | Ícono de guardar animado |
+| Inicio | Dura | Bloque | Pantalla | Cartel de evidencia | Imagen (sin cara) |
+|---|---|---|---|---|---|
+| 0,0 s | 3,1 s | Gancho | ENTRENÁS UNO, **MEJORAN LOS DOS** | — | Plano partido: un brazo hace curl con mancuerna, el otro quieto; los dos se iluminan en rojo |
+| 3,1 s | 5,8 s | Sorpresa | NO ES EL MÚSCULO: **ES EL CEREBRO** | «Carroll y col., 2006» | Animación de una señal nerviosa que cruza al otro brazo (imagen fija de Flow, animada) |
+| 8,9 s | 6,5 s | Aludido | **SÍ, A VOS** | — | Espejo de gimnasio, plano de espalda (F5), con zoom lento |
+| 15,4 s | 6,5 s | Semanas 1-4 | SEMANAS 1-4 · **APRENDE** | «Moritani y deVries, 1979» | Barra que sube (F3) y manos cargando el disco (F2) |
+| 21,9 s | 8,1 s | Semana 4 | «ME VEO MÁS GRANDE» = **PARTE HINCHAZÓN** | «Damas y col., 2016» | Cinta métrica en el brazo (F4); el número baja un poco y después sube |
+| 30,0 s | 8,5 s | Semanas 8-12 | 8–12 · **SE VE** | — | Escaleras (F6), ropa (F5) |
+| 38,5 s | 8,5 s | Hábito | **66 DÍAS** | «Lally y col., 2010» | Contador que gira hasta 66 y calendario que se tacha |
+| 47,0 s | 5,8 s | Cierre | NO LARGUES EN LA **SEMANA 3** | — | Línea de 12 semanas con «estás acá» en la 3 |
+| 52,8 s | 4,2 s | CTA | **MANDÁSELO** | — | Ícono de enviar; vuelve el plano partido de los brazos (loop) |
 
-En este video no aparecen ni capturas de la app ni el logo 90.
+El cartel de evidencia es una etiqueta chica gris abajo a la izquierda, como «📄 Carroll y col., 2006». Sirve para dar credibilidad sin cortar el ritmo.
 
 ### Respaldo de los datos
 
-- **Dolor muscular de aparición tardía:** aparece entre 24 y 72 horas después del ejercicio y baja con las sesiones repetidas («efecto de la sesión repetida»). Cheung y colaboradores, 2003, *Sports Medicine*; McHugh, 2003, *Scandinavian Journal of Medicine & Science in Sports*.
-- **La fuerza del primer mes es sobre todo nerviosa:** más fibras activadas y mejor coordinación. Moritani y deVries, 1979; Sale, 1988.
-- **Crecimiento medible cerca de la semana 3 o 4, con parte de hinchazón:** Seynnes y colaboradores, 2007; DeFreitas y colaboradores, 2011; Damas y colaboradores, 2016, *Journal of Physiology*. En este último, el aumento temprano estaba explicado en parte por el edema.
-- **Sueño:** el ejercicio regular mejora la calidad del sueño. Kredlow y colaboradores, 2015, *Journal of Behavioral Medicine* (metaanálisis). Por eso el guion dice que «cambia», sin prometer.
+- **Efecto cruzado:** entrenar un solo miembro también aumenta la fuerza del otro, que no se entrenó, por adaptación del sistema nervioso. Carroll, Herbert, Munn, Lee y Gandevia, 2006, *Journal of Applied Physiology*; Manca y colaboradores, 2017 (metaanálisis). El guion no da porcentajes porque varían según el estudio.
+- **La fuerza del primer mes es sobre todo nerviosa.** Moritani y deVries, 1979; Sale, 1988.
+- **El aumento temprano del músculo es en parte edema; el crecimiento real se mide desde la semana 3 o 4.** Damas y colaboradores, 2016, *Journal of Physiology*; DeFreitas y colaboradores, 2011; Seynnes y colaboradores, 2007.
 - **Hábito en 66 días** (mediana, con un rango de 18 a 254). Lally y colaboradores, 2010.
+- **Cambios entre la semana 8 y la 12** (la ropa, cansarse menos): se dicen como experiencia común, sin cifras.
 
 ```
 REEL LISTO PARA STORYBOARD
-gancho:      #3 Nadie te dice (directa), 87/100
-duración:    ~55 s en 10 bloques
-pantalla:    10 tarjetas
-cierre:      guardá el video (sin palabra clave)
-clips:       Flow F1 a F7 e imagen de la fibra
+gancho:      #15 El dato (efecto cruzado), 87/100
+duración:    ~57 s en 9 bloques
+pantalla:    9 tarjetas + 4 carteles de evidencia
+cierre:      mandáselo (sin palabra clave, sin el reto)
+clips:       Flow F2 a F6 + plano partido de brazos (nuevo prompt) + señal nerviosa
 ```
+
+**Nuevo prompt para Flow (F15, plano partido):**
+
+> Split-screen close-up of two arms: the left arm performs a slow dumbbell curl, the right arm rests still holding a dumbbell; both arms are lit by the same red side light. Only arms visible.
+
+Al final, pegale el bloque de estilo de siempre.
 
 ---
 

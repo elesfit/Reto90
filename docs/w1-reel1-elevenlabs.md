@@ -1,6 +1,6 @@
-# Reel 1 · Voz en ElevenLabs (versión 2, sin mencionar el reto)
+# Reel 1 · Voz en ElevenLabs (versión 3, sin mencionar el reto)
 
-Es un video educativo: alguien que sabe del tema te explica qué pasa en tu cuerpo, como en una charla. No es un anuncio. Tono tranquilo y seguro; la única calidez fuerte va al final («no estás fallando»).
+Es un video educativo y canchero: alguien que sabe te cuenta algo que no esperabas, te habla a vos y te deja un dato útil. No es un anuncio.
 
 ## Configuración (modelo v4)
 
@@ -14,64 +14,63 @@ Es un video educativo: alguien que sabe del tema te explica qué pasa en tu cuer
 
 **Pronunciación:** los números ya están escritos en letras («sesenta y seis», «noventa»).
 
-## Texto para pegar (sin indicaciones)
+## Texto para pegar (sin indicaciones) · versión 3
 
 ```
-El primer mes entrenando... casi no se ve.
-Y tiene una explicación.
+Entrená un brazo. Se ponen fuertes los dos.
 
-Semana uno. Te duele todo, y es normal. Con cada sesión, duele menos.
+Está estudiado. Lo primero que se adapta no es el músculo... es tu sistema nervioso.
 
-Semanas dos a cuatro. Levantás más, pero no es músculo nuevo. Es tu sistema nervioso, aprendiendo a usarlo mejor.
+Sí, a vos. Que vas hace tres semanas y te mirás al espejo después de cada entreno.
 
-Cerca de la semana cuatro, el músculo empieza a crecer. Ya se puede medir... aunque al principio, una parte es hinchazón.
+Tranqui, está pasando. Tu cerebro aprende a usar el músculo que ya tenés. Por eso levantás más.
 
-Entre la semana ocho y la doce llegan los cambios que sí notás. La ropa. El cansancio. El sueño.
+Ese «me veo más grande» del primer mes... es en parte hinchazón. El músculo de verdad arranca cerca de la semana cuatro.
 
-Y cambia la cabeza. Un hábito tarda, en promedio, sesenta y seis días en armarse.
-Para el día noventa, entrenar ya no se decide. Es parte de tu semana.
+Entre la ocho y la doce llega lo que se ve. La ropa te queda distinta, y subís la escalera sin pedir aire.
 
-Si estás en el primer mes y no ves nada... no estás fallando.
-Estás en la parte que no se ve.
+Y lo que nadie te cuenta: un hábito tarda sesenta y seis días, en promedio. A los noventa, ya no negociás si vas.
 
-Guardalo, y fijate en qué semana estás.
+No largues en la semana tres. Lo que no ves... es lo que más está cambiando.
+
+Mandáselo al que se mira al espejo entre serie y serie.
 ```
 
-**Cómo leen las pausas:**
-- los «...» son una pausa con intención;
-- cada punto y aparte es un respiro;
-- los puntos en «La ropa. El cansancio. El sueño.» hacen que cada palabra caiga sola.
+**Tono:** canchero y cómplice, como un amigo que sabe y te lo cuenta con media sonrisa.
+- El gancho va seguro, con una mini pausa en el punto.
+- «Sí, a vos» lleva un tono de «te vi».
+- «Tranqui, está pasando» suena casi a consuelo.
+- El cierre y el «Mandáselo» van relajados, sin pedir.
 
 ## Versión con indicaciones (solo si v4 las acepta)
 
+Agregá al texto de arriba solo estas tres:
+
 ```
-[calm] El primer mes entrenando... casi no se ve.
-Y tiene una explicación.
-...
-[warm] Si estás en el primer mes y no ves nada... no estás fallando.
-Estás en la parte que no se ve.
+[confident] Entrená un brazo. Se ponen fuertes los dos.
+[playful] Sí, a vos. Que vas hace tres semanas y te mirás al espejo después de cada entreno.
+[warm] No largues en la semana tres. Lo que no ves... es lo que más está cambiando.
 ```
 
-El resto del texto queda igual que en la versión sin indicaciones. Si en una toma se escucha leída en voz alta la palabra entre corchetes, usá el texto sin indicaciones.
+Si en una toma se escucha leída en voz alta la palabra entre corchetes, usá el texto sin indicaciones.
 
 ## Intención, frase por frase
 
 | Frase | Cómo tiene que sonar |
 |---|---|
-| El primer mes… casi no se ve. | Bajo, como quien te va a contar algo que no sabías. |
-| Y tiene una explicación. | Corta y segura; abre la explicación. |
-| Semana uno… duele menos. | Cercano, casi con una sonrisa en «y es normal». |
-| Semanas dos a cuatro… | Didáctico; el «pero» marca el dato que sorprende. |
-| Cerca de la semana cuatro… hinchazón. | Honesto, como quien aclara un detalle. |
-| Entre la semana ocho y la doce… | Más energía: es la parte linda. Tres palabras con pausas cortas. |
-| Y cambia la cabeza… sesenta y seis días. | Cambio de tema; el número se dice despacio. |
-| Para el día noventa… | Convencido, sin exagerar. |
-| Si estás en el primer mes… no estás fallando. | La frase más cálida del video, como hablándole a una persona sola. |
-| Guardalo… | Natural, casual. Sin tono de pedido. |
+| Entrená un brazo. Se ponen fuertes los dos. | Seguro, como quien tira un dato que sabe que va a sorprender. Mini pausa en el punto. |
+| Está estudiado… sistema nervioso. | Firme, sin apurarse. La pausa antes de «es tu sistema nervioso» es la revelación. |
+| Sí, a vos… después de cada entreno. | Cómplice, con media sonrisa: «te vi». |
+| Tranqui, está pasando… | Tranquilizador, cercano. |
+| Ese «me veo más grande»… hinchazón. | Pícaro en «me veo más grande», honesto en «hinchazón». |
+| Entre la ocho y la doce… | Más energía: es la parte linda. |
+| Y lo que nadie te cuenta… si vas. | Bajando un poco, como un secreto. «Ya no negociás si vas» con convicción. |
+| No largues en la semana tres… | La frase más sentida del video, hablándole a una sola persona. |
+| Mandáselo… | Relajado, casi riéndose. |
 
 **Lo que hay que evitar:**
 - la voz de locutor;
 - terminar las frases subiendo el tono;
-- un ritmo parejo, como de lista.
+- exagerar lo canchero (que no suene a stand-up).
 
 **Exportá** en MP3 de 44,1 kHz o en WAV, con el nombre `voz-reel1`.
