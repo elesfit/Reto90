@@ -68,6 +68,11 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, 
       if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
       return request("/admin/community/photo-decision", "POST", { post, decision, reason });
     },
+    listWithdrawals({pageToken=""}={}) {
+      if(api.hostname!=="api-staging.elesfit.com.ar")throw new Error("Solo disponible en el ambiente de prueba.");
+      const query=new URLSearchParams();if(pageToken)query.set("pageToken",pageToken);
+      return request(`/admin/withdrawals?${query}`);
+    },
     getSandboxPaymentReadiness() {
       if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
       return request("/admin/payments/sandbox/readiness");

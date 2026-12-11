@@ -13,6 +13,20 @@ const auth = getAuth(app);
 const authClient = createAuthClient({ firebaseAuth: auth, signInWithCustomToken, apiBase });
 const admin = createAdminClient({ firebaseAuth: auth, apiBase });
 const $ = (selector) => document.querySelector(selector);
+let withdrawalPage="", withdrawalGeneration=0;
+function clearWithdrawals(){++withdrawalGeneration;withdrawalPage="";$("#withdrawal-items").replaceChildren();$("#withdrawal-status").textContent="";$("#withdrawal-more").hidden=true;}
+async function loadWithdrawals(reset){
+  if(reset)clearWithdrawals(); const generation=++withdrawalGeneration, uid=auth.currentUser?.uid;
+  if(!uid||$("#dashboard").hidden||document.visibilityState!=="visible")return;
+  $("#withdrawal-status").textContent="Consultando…";
+  try{const r=await admin.listWithdrawals({pageToken:withdrawalPage});if(generation!==withdrawalGeneration||auth.currentUser?.uid!==uid||$("#dashboard").hidden||document.visibilityState!=="visible")return;
+    for(const item of r.items||[]){const row=document.createElement("article");row.className="item";for(const value of [item.number,item.name,item.contact,item.paymentDate,item.reason,item.status,item.receivedAt]){const p=document.createElement("p");p.textContent=value||"—";row.append(p);}$("#withdrawal-items").append(row);}
+    withdrawalPage=r.nextPageToken||"";$("#withdrawal-more").hidden=!withdrawalPage;$("#withdrawal-status").textContent=`${$("#withdrawal-items").children.length} solicitudes de prueba consultadas${withdrawalPage?" (hay más)":""}. Revisá los trámites recibidos.`;
+  }catch{if(generation===withdrawalGeneration&&auth.currentUser?.uid===uid&&document.visibilityState==="visible")$("#withdrawal-status").textContent="Bandeja no disponible.";}
+}
+$("#withdrawal-inbox").hidden=!(firebaseConfig.projectId==="elesfit-90-staging"&&apiBase==="https://api-staging.elesfit.com.ar");
+$("#withdrawal-refresh").addEventListener("click",()=>loadWithdrawals(true));$("#withdrawal-more").addEventListener("click",()=>loadWithdrawals(false));
+$("#logout").addEventListener("click",clearWithdrawals);
 let nextPageToken = "";
 let loading = false;
 let auditPageToken = "";
@@ -229,6 +243,7 @@ async function showDashboard() {
   $("#login").hidden = true; $("#dashboard").hidden = false;
   $("#account-tools").hidden = false; $("#audit-panel").hidden = false; $("#ranking-review").hidden = true;$("#community-reports").hidden=$("#community-photos").hidden=true;
   await Promise.all([load(true), loadAudit(true)]);
+  if(!$("#withdrawal-inbox").hidden)await loadWithdrawals(true);
   $("#payment-readiness").hidden = !auth.currentUser || $("#dashboard").hidden || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar";
   $("#eps-source-panel").hidden = !auth.currentUser || $("#dashboard").hidden || firebaseConfig.projectId!=="elesfit-90-staging" || apiBase!=="https://api-staging.elesfit.com.ar";
   $("#community-reports").hidden = !auth.currentUser || $("#dashboard").hidden || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar";
@@ -542,7 +557,7 @@ $("#logout").addEventListener("click", async () => { $("#capacity").textContent 
 try {
   await setPersistence(auth, browserLocalPersistence);
   let observedUid=auth.currentUser?.uid||null;
-  onIdTokenChanged(auth,user=>{clearPrivateControl();const next=user?.uid||null;if(observedUid!==next){clearRankingReviewForm();$("#dashboard").hidden=$("#account-tools").hidden=$("#audit-panel").hidden=$("#ranking-review").hidden=true;$("#community-reports").hidden=$("#community-photos").hidden=true;location.reload();}observedUid=next;});
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){clearPrivateControl();clearRankingReviewForm();}});
+  onIdTokenChanged(auth,user=>{clearPrivateControl();const next=user?.uid||null;if(observedUid!==next){clearWithdrawals();clearRankingReviewForm();$("#dashboard").hidden=$("#account-tools").hidden=$("#audit-panel").hidden=$("#ranking-review").hidden=true;$("#community-reports").hidden=$("#community-photos").hidden=true;location.reload();}observedUid=next;});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){clearWithdrawals();clearPrivateControl();clearRankingReviewForm();}});
   if (auth.currentUser) await showDashboard();
 } catch { loginStatus("No se pudo inicializar la sesión segura.", "error"); }

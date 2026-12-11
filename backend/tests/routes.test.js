@@ -3,6 +3,23 @@ import assert from "node:assert/strict";
 import { handleApiRequest } from "../routes.js";
 
 const origin = "https://elesfit.com.ar";
+test("withdrawal form and inbox stay disabled outside exact staging and fail closed", async () => {
+  const env = { ELESFIT_ENVIRONMENT: "staging", FIREBASE_PROJECT_ID: "elesfit-90-staging", WITHDRAWAL_FORM_ENABLED: "true" };
+  const form = (host) => new Request(`https://${host}/v1/reto90/withdrawal`, { method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: "{}" });
+  const inbox = (host, auth = false) => new Request(`https://${host}/admin/withdrawals`, { headers: { Origin: origin, ...(auth ? { Authorization: `Bearer ${"a".repeat(120)}` } : {}) } });
+  const staging = "api-staging.elesfit.com.ar";
+  assert.equal((await handleApiRequest(form("api.elesfit.com.ar"), env)).status, 503);
+  assert.equal((await handleApiRequest(inbox("api.elesfit.com.ar", true), env)).status, 503);
+  for (const bad of [{ ...env, WITHDRAWAL_FORM_ENABLED: "false" }, { ...env, FIREBASE_PROJECT_ID: "elesfit-90" }, { ...env, ELESFIT_ENVIRONMENT: "production" }]) {
+    assert.equal((await handleApiRequest(form(staging), bad)).status, 503);
+    assert.equal((await handleApiRequest(inbox(staging, true), bad)).status, 503);
+  }
+  assert.equal((await handleApiRequest(inbox(staging), env)).status, 401);
+  assert.equal((await handleApiRequest(inbox(staging, true), env)).status, 503);
+  assert.equal((await handleApiRequest(form(staging), env)).status, 503);
+  assert.equal((await handleApiRequest(form(staging), { ...env, REGISTER_LIMITER: { limit: async () => ({ success: false }) } })).status, 429);
+  assert.equal((await handleApiRequest(inbox(staging, true), { ...env, ADMIN_LIMITER: { limit: async () => ({ success: false }) } })).status, 429);
+});
 test("commercial readiness rejects production, unauthenticated calls and missing limiter",async()=>{
   const path="/admin/payments/sandbox/readiness",env={ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:"elesfit-90-staging",MP_SANDBOX_ENABLED:"false"};
   const get=(host,token)=>new Request(`https://${host}${path}`,{headers:{Origin:origin,...(token?{Authorization:`Bearer ${token}`}:{})}});

@@ -27,6 +27,7 @@ const env = {
   ELESFIT_ENVIRONMENT: "staging", FIREBASE_PROJECT_ID: PROJECT, FIREBASE_WEB_API_KEY: "synthetic-web-key",
   FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: PROJECT, client_email: "ficticio@demo-elesfit-90.iam.example", private_key: privateKey }),
   ADMIN_UID_ALLOWLIST: "admin-ficticio",
+  WITHDRAWAL_FORM_ENABLED: "true", // in-memory QA only; staging build stays disabled
   REGISTER_LIMITER: allow, LOGIN_LIMITER: allow, RECOVERY_LIMITER: allow, EDITION_LIMITER: allow, ADMIN_LIMITER: allow,
 };
 
@@ -310,6 +311,37 @@ try {
   const b3 = await refresh(B.page);
   assert.match(b3.text, /Reto activo/, "others are unaffected"); assert.equal(b3.enabled, true);
   console.log("E01 withdrawal card text:", a3.text);
+
+  // 8. Public withdrawal request is distinct from the operator's refund withdrawal.
+  const ctxForm = await browser.newContext(vp);
+  await wire(ctxForm);
+  const form = await ctxForm.newPage(), formErrors = [];
+  form.on("pageerror", e => formErrors.push(e.message));
+  await form.goto(`${SITE}/mapa/arrepentimiento.html`);
+  await form.fill("#name", "Persona Ficticia QA");
+  await form.fill("#contact", "arrepentimiento@example.invalid");
+  await form.fill("#paymentDate", "2026-12-01");
+  await form.fill("#reason", "Solicitud sintética");
+  const capacityBeforeForm = docs.get(MANUAL_CAPACITY_PATH).updateTime;
+  await form.click("#submit");
+  await form.getByText(/Solicitud de prueba recibida. Número de trámite: EF-/).waitFor();
+  const requests = [...docs.entries()].filter(([k]) => k.startsWith("withdrawalRequests/"));
+  assert.equal(requests.length, 1);
+  const receiptNumber = requests[0][1].fields.number.stringValue;
+  assert.ok((await form.locator("#result").innerText()).includes(receiptNumber));
+  assert.equal(docs.get(MANUAL_CAPACITY_PATH).updateTime, capacityBeforeForm);
+  await ctxForm.close();
+  assert.deepEqual(formErrors, []);
+  await admin.bringToFront();
+  await admin.locator('[data-tab="inscripciones"]').click();
+  await admin.click("#withdrawal-refresh");
+  await admin.locator("#withdrawal-items", {hasText: receiptNumber}).waitFor();
+  assert.match(await admin.locator("#withdrawal-items").innerText(), /Persona Ficticia QA/);
+  // An ordinary participant cannot read the private inbox.
+  const denied = await B.page.evaluate(async ([api, token]) => (await fetch(api + "/admin/withdrawals", {headers:{Authorization:"Bearer "+token}})).status, [API, idTokenFor(byEmail.get("sincupo@example.invalid"))]);
+  assert.equal(denied, 403);
+  await admin.click("#logout");
+  assert.equal(await admin.locator("#withdrawal-items").innerText(), "");
 
   assert.equal(outsideCalls, 0);
   assert.deepEqual([...A.errors, ...B.errors, ...C.errors, ...adminErrors], []);
