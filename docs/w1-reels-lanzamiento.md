@@ -6,16 +6,18 @@ Borrador de Claude (W1 comunicación), 11/12/2026. Leandro graba la voz, monta y
 
 Leandro no aparece en cámara: todo va con voz en off, animación, texto en pantalla, planos sin cara (manos, barra, mancuernas, pies, espalda) y pantallas de la app.
 
-Cada Reel aporta algo útil por sí mismo y cierra con un guiño al reto. El tercero es el anuncio.
+Los dos primeros son solo de valor, con evidencia, y no nombran el reto. El tercero es el anuncio.
 
 | # | Reel | Publicar | Rol |
 |---|---|---|---|
-| 1 | Lo que le pasa al cuerpo en 90 días | sáb 13/12 | Valor + por qué el reto dura 90 días |
-| 2 | Por qué abandonás en enero | mié 17/12 | Año nuevo + por qué el reto arranca el 1/2 |
+| 1 | Lo que le pasa al cuerpo en 90 días | sáb 13/12 | Educativo con evidencia, sin mencionar el reto |
+| 2 | Por qué abandonás en enero | mié 17/12 | Año nuevo, sin mencionar el reto |
 | 3 | Esto es lo que estuve armando | sáb 20/12 | Anuncio del reto (el 21/12 sale el primer aviso a la lista) |
 | 4 a 6 | Próximas ideas (abajo) | 27/12 → 4/1 | Mantener la lista caliente hasta la preventa del 5/1 |
 
-### Palabra clave de cierre: **RETO**
+### Palabra clave de cierre: **RETO** (solo desde el Reel 3)
+
+Decisión de Leandro del 11/12: los Reels 1 y 2 son de valor y no mencionan el reto. El reto aparece recién en el 3.
 
 La misma en los tres Reels, en mayúsculas.
 
@@ -35,60 +37,67 @@ Están alineados con la landing y los términos:
 
 ---
 
-## Reel 1 · Lo que le pasa al cuerpo en 90 días
+## Reel 1 · Lo que le pasa al cuerpo en 90 días (educativo, sin mencionar el reto)
+
+Versión 2, del 11/12. Leandro pidió que sea un video de valor con evidencia, sin publicidad del reto.
 
 ### Ganchos
 
 | Fórmula | Hablado | Pantalla | Arranque | Concreción | En juego | A quién | Brevedad | Total |
 |---|---|---|---|---|---|---|---|---|
-| **#3 Nadie te dice** (versión directa) | El primer mes de entrenamiento no se ve. | EL PRIMER MES NO SE VE | 20 | 17 | 17 | 14 | 19 | **87** |
+| **#3 Nadie te dice** (versión directa) | El primer mes entrenando casi no se ve. | EL PRIMER MES **NO SE VE** | 20 | 17 | 17 | 14 | 19 | **87** |
 | #16 Revelación | Esto le pasa a tu cuerpo en 90 días. | TU CUERPO EN 90 DÍAS | 18 | 16 | 12 | 12 | 18 | 76 |
-| #5 Si te pasa esto | Si siempre largás en la semana tres, mirá esto. | ¿LARGÁS EN LA SEMANA 3? | 17 | 16 | 15 | 17 | 14 | 79 |
+| #5 Si te pasa esto | Si entrenás hace un mes y no ves nada, mirá esto. | ¿UN MES Y NADA? | 16 | 16 | 16 | 18 | 12 | 78 |
 
-### Voz en off (~55 s)
+### Voz en off (~55 s, más las pausas)
 
 ```
-El primer mes de entrenamiento no se ve.
-Y por eso la mayoría abandona justo antes de que empiece lo bueno.
-Semanas uno a cuatro. Levantás más peso, pero el músculo casi no cambió.
-Lo que mejora es tu sistema nervioso: aprende a usar mejor el músculo que ya tenés.
-Semanas cuatro a ocho. El músculo empieza a crecer. Se puede medir, aunque en el espejo todavía cueste verlo.
-Semanas ocho a doce. Acá suelen aparecer los cambios que se notan: la ropa, la postura, la energía.
-Y algo más. Armar un hábito lleva, en promedio, sesenta y seis días.
-A los noventa, entrenar ya no es un esfuerzo. Es lo que hacés.
-Por eso el Reto ELESFIT 90 dura noventa días. Arranca el 1 de febrero, en grupo.
-Comentá RETO y te aviso primero. El primer mes no se ve. El tercero, sí.
+El primer mes entrenando casi no se ve.
+Y tiene una explicación.
+Semana uno. Te duele todo, y es normal. Con cada sesión, duele menos.
+Semanas dos a cuatro. Levantás más, pero no es músculo nuevo. Es tu sistema nervioso aprendiendo a usarlo mejor.
+Cerca de la semana cuatro, el músculo empieza a crecer. Ya se puede medir, aunque al principio una parte es hinchazón.
+Entre la semana ocho y la doce llegan los cambios que sí notás: la ropa, el cansancio, el sueño.
+Y cambia la cabeza. Un hábito tarda, en promedio, sesenta y seis días en armarse.
+Para el día noventa, entrenar ya no se decide. Es parte de tu semana.
+Si estás en el primer mes y no ves nada, no estás fallando. Estás en la parte que no se ve.
+Guardalo y fijate en qué semana estás.
 ```
+
+**Sin palabra clave ni Manychat:** el cierre pide guardar el video, que es lo que más empuja a un video educativo. El loop une «la parte que no se ve» con el gancho.
 
 ### Tiempos, pantalla e imagen
 
 | Inicio | Dura | Bloque | Pantalla | Imagen (sin cara) |
 |---|---|---|---|---|
-| 0,0 s | 3,1 s | Gancho | EL PRIMER MES **NO SE VE** | Espejo de gimnasio fuera de foco que se enfoca de golpe |
-| 3,1 s | 5,0 s | En juego | LA MAYORÍA **ABANDONA** ACÁ | Línea de tiempo de 12 semanas; una flecha cae en la semana 3 |
-| 8,1 s | 5,0 s | Semanas 1-4 | SEMANAS 1-4: **FUERZA** | Manos cargando un disco en la barra |
-| 13,1 s | 6,2 s | Semanas 1-4 (b) | TU **SISTEMA NERVIOSO** APRENDE | Corte 1: barra que sube con más fluidez. Corte 2: animación de una señal nerviosa hacia el músculo |
-| 19,2 s | 7,3 s | Semanas 4-8 | SEMANAS 4-8: EL MÚSCULO **CRECE** | Corte 1: cinta métrica en el brazo. Corte 2: espejo, plano de espalda |
-| 26,5 s | 6,9 s | Semanas 8-12 | SEMANAS 8-12: **SE NOTA** | Corte 1: remera que queda distinta, plano del torso sin cara. Corte 2: subir una escalera sin esfuerzo |
-| 33,5 s | 5,0 s | Hábito | **66 DÍAS** PARA UN HÁBITO | Calendario que se va tachando rápido |
-| 38,5 s | 5,0 s | Hábito (b) | ENTRENAR **ES LO QUE HACÉS** | Zapatillas que se atan solas, en loop |
-| 43,5 s | 6,2 s | Reto | RETO ELESFIT 90 · **1 DE FEBRERO** | Corte 1: logo 90. Corte 2: mapa de 13 semanas de la app |
-| 49,6 s | 5,8 s | Cierre | COMENTÁ **RETO** | Logo y palabra RETO en rojo; vuelve el espejo del inicio (loop) |
+| 0,0 s | 3,1 s | Gancho | EL PRIMER MES **NO SE VE** | Espejo fuera de foco que se enfoca de golpe (Flow F1) |
+| 3,1 s | 1,5 s | En juego | TIENE **EXPLICACIÓN** | Corte rápido a negro con el texto |
+| 4,6 s | 5,0 s | Semana 1 | SEMANA 1 · **DOLOR** (24–72 H) | Manos cargando el disco (F2) y contador «24–72 h» |
+| 9,6 s | 7,3 s | Semanas 2-4 | NO ES MÚSCULO: **SISTEMA NERVIOSO** | Corte 1: barra que sube (F3). Corte 2: imagen fija de la fibra con impulsos (Flow) |
+| 16,9 s | 8,1 s | Semana 4 | SEMANA 4 · **YA SE MIDE** | Corte 1: cinta métrica (F4). Corte 2: etiqueta «parte es hinchazón» |
+| 25,0 s | 7,3 s | Semanas 8-12 | 8–12 · **SE NOTA** | Corte 1: espalda frente al espejo (F5). Corte 2: escaleras (F6). Tres palabras: ROPA · CANSANCIO · SUEÑO |
+| 32,3 s | 5,8 s | Hábito | **66 DÍAS** | Contador que gira hasta 66 (efecto contador flip) y calendario que se tacha |
+| 38,1 s | 5,4 s | Hábito (b) | **PARTE DE TU SEMANA** | Zapatillas que se atan (F7) |
+| 43,5 s | 8,1 s | Cierre | **NO ESTÁS FALLANDO** | Corte 1: línea de 12 semanas con «estás acá» en la semana 3. Corte 2: vuelve el espejo del inicio, desenfocado (loop) |
+| 51,6 s | 2,7 s | CTA | **GUARDALO** | Ícono de guardar animado |
+
+En este video no aparecen ni capturas de la app ni el logo 90.
 
 ### Respaldo de los datos
 
-- **Las primeras semanas la fuerza sube sobre todo por adaptación nerviosa.** Moritani y deVries, 1979; Sale, 1988.
-- **El aumento del músculo se puede medir desde las 3 a 4 semanas.** Seynnes y colaboradores, 2007; DeFreitas y colaboradores, 2011. Lo visible varía según la persona, por eso el guion dice «suelen».
-- **Un hábito lleva en promedio 66 días** (mediana, con un rango de 18 a 254). Lally y colaboradores, 2010, *European Journal of Social Psychology*.
-- **Las fases del reto coinciden:** Base (semanas 1 a 4), Construcción (5 a 8) e Intensidad (9 a 12).
+- **Dolor muscular de aparición tardía:** aparece entre 24 y 72 horas después del ejercicio y baja con las sesiones repetidas («efecto de la sesión repetida»). Cheung y colaboradores, 2003, *Sports Medicine*; McHugh, 2003, *Scandinavian Journal of Medicine & Science in Sports*.
+- **La fuerza del primer mes es sobre todo nerviosa:** más fibras activadas y mejor coordinación. Moritani y deVries, 1979; Sale, 1988.
+- **Crecimiento medible cerca de la semana 3 o 4, con parte de hinchazón:** Seynnes y colaboradores, 2007; DeFreitas y colaboradores, 2011; Damas y colaboradores, 2016, *Journal of Physiology*. En este último, el aumento temprano estaba explicado en parte por el edema.
+- **Sueño:** el ejercicio regular mejora la calidad del sueño. Kredlow y colaboradores, 2015, *Journal of Behavioral Medicine* (metaanálisis). Por eso el guion dice que «cambia», sin prometer.
+- **Hábito en 66 días** (mediana, con un rango de 18 a 254). Lally y colaboradores, 2010.
 
 ```
 REEL LISTO PARA STORYBOARD
 gancho:      #3 Nadie te dice (directa), 87/100
 duración:    ~55 s en 10 bloques
 pantalla:    10 tarjetas
-cierre:      comentá RETO
-clips:       carga de discos, barra, cinta métrica, espejo de espalda, zapatillas; pantalla del mapa de 13 semanas
+cierre:      guardá el video (sin palabra clave)
+clips:       Flow F1 a F7 e imagen de la fibra
 ```
 
 ---
@@ -103,7 +112,7 @@ clips:       carga de discos, barra, cinta métrica, espejo de espalda, zapatill
 | #3 Nadie te dice | Nadie te dice por qué largás en enero. | POR QUÉ LARGÁS EN ENERO | 18 | 13 | 15 | 15 | 18 | 79 |
 | #2 Orden negativa | No arranques el 1 de enero. Arrancá preparado. | NO ARRANQUES EL 1/1 | 19 | 16 | 13 | 12 | 15 | 75 |
 
-### Voz en off (~49 s)
+### Voz en off (~51 s, sin mencionar el reto)
 
 ```
 Casi la mitad abandona antes de febrero.
@@ -111,9 +120,9 @@ Y no es por falta de ganas. Es por cómo arrancan.
 Uno. El objetivo es vago. «Ponerme en forma» no se puede cumplir. «Entrenar tres veces por semana hasta mayo», sí.
 Dos. Arrancás con todo. Seis días de gimnasio y dieta perfecta. A la segunda semana, el cuerpo y la cabeza te pasan factura.
 Tres. Arrancás solo. Nadie te espera, nadie nota si faltás. Y el lunes siguiente siempre parece mejor.
-Por eso el Reto ELESFIT 90 no arranca en enero. Arranca el 1 de febrero, cuando la mayoría ya largó.
-Enero lo usás para prepararte. Febrero lo empezás en grupo, con un plan de noventa días.
-Comentá RETO y te mando cómo anotarte. Que este año sí llegues a febrero.
+Así que no arranques el primero de enero con todo. Elegí un objetivo con fecha, empezá con lo que podés sostener y buscá con quién hacerlo.
+Porque el que llega a febrero no es el que arrancó más fuerte. Es el que no paró.
+Guardalo y mandáselo a quien arranca cada enero. Que este año llegue a febrero.
 ```
 
 ### Tiempos, pantalla e imagen
@@ -125,9 +134,9 @@ Comentá RETO y te mando cómo anotarte. Que este año sí llegues a febrero.
 | 6,9 s | 7,7 s | Error 1 | 1 · OBJETIVO **VAGO** | Corte 1: «PONERME EN FORMA» tachado. Corte 2: «3 VECES POR SEMANA HASTA MAYO» con tilde |
 | 14,6 s | 8,8 s | Error 2 | 2 · ARRANCÁS **CON TODO** | Corte 1: semana con 6 días marcados. Corte 2: los días se apagan uno por uno. Corte 3: mochila de gimnasio tirada |
 | 23,5 s | 6,5 s | Error 3 | 3 · ARRANCÁS **SOLO** | Corte 1: una sola persona en un gimnasio vacío, de espaldas. Corte 2: «el lunes» que se corre en el calendario |
-| 30,0 s | 7,7 s | Reto | ARRANCA EL **1 DE FEBRERO** | Corte 1: calendario que pasa de enero a febrero. Corte 2: logo 90 |
-| 37,7 s | 6,2 s | Reto (b) | ENERO PREPARÁS, FEBRERO **EN GRUPO** | Mapa de 13 semanas de la app y muchas manos en la barra |
-| 43,8 s | 5,4 s | Cierre | COMENTÁ **RETO** | Logo y RETO en rojo; vuelve la hoja de enero, que ahora queda (loop) |
+| 30,0 s | 9,6 s | Qué hacer | OBJETIVO · RITMO · **COMPAÑÍA** | Corte 1: «3 VECES POR SEMANA HASTA MAYO». Corte 2: semana con 3 días marcados. Corte 3: muchas manos en la barra (F12) |
+| 39,6 s | 6,5 s | La idea | EL QUE **NO PARÓ** | Calendario que pasa de enero a febrero sin cortarse |
+| 46,1 s | 5,0 s | Cierre | **MANDÁSELO** | Ícono de enviar; vuelve la hoja de enero, que ahora queda (loop) |
 
 ### Respaldo de los datos
 
@@ -138,10 +147,10 @@ Comentá RETO y te mando cómo anotarte. Que este año sí llegues a febrero.
 ```
 REEL LISTO PARA STORYBOARD
 gancho:      #15 El dato, 86/100
-duración:    ~49 s en 8 bloques
+duración:    ~51 s en 8 bloques
 pantalla:    8 tarjetas
-cierre:      comentá RETO
-clips:       calendario de enero, gimnasio vacío, mochila, pantalla del mapa de la app
+cierre:      guardalo / mandáselo (sin palabra clave)
+clips:       calendario de enero, gimnasio vacío, mochila, manos en la barra
 ```
 
 ---

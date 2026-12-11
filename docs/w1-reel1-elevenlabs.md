@@ -1,92 +1,77 @@
-# Reel 1 · Voz en ElevenLabs
+# Reel 1 · Voz en ElevenLabs (versión 2, sin mencionar el reto)
 
-La idea es que suene a alguien que te cuenta algo que sabe, no a un locutor vendiendo. Tono cercano, ritmo de conversación y una sola subida de energía, al final.
+Es un video educativo: alguien que sabe del tema te explica qué pasa en tu cuerpo, como en una charla. No es un anuncio. Tono tranquilo y seguro; la única calidez fuerte va al final («no estás fallando»).
 
-## Configuración
+## Configuración (modelo v4)
 
-- **Voz:** lo ideal es clonar la tuya con *Instant Voice Clone*: 1 a 2 minutos de audio tuyo hablando tranquilo, sin música. Si no, buscá en la Voice Library «Spanish» y «Argentina» (o «Rioplatense») y elegí una voz masculina, joven y cálida, que no sea de locutor.
-- **Modelo:** **Eleven v3**, que entiende las indicaciones entre corchetes.
-  - Stability: **Natural**, ni Creative ni Robust.
-  - Si la voz pierde el acento argentino, probá **Multilingual v2** con el texto B.
-- **Multilingual v2:**
-  - Stability 40–45 %;
-  - Similarity 80 %;
-  - Style 15–20 %;
-  - Speaker boost activado;
-  - Speed 0,95.
-- Generá 3 o 4 tomas y quedate con la más natural. Si una frase sale rara, regenerá solo esa frase y yo la empalmo.
+- **Modelo:** el v4, que Leandro probó y es el más fiel a la voz.
+  - No sé si el v4 acepta las indicaciones entre corchetes del v3. Por eso el texto principal va sin indicaciones: el tono sale de la puntuación.
+  - Si v4 las acepta, más abajo hay una versión con dos o tres, como mucho.
+- **Voz:**
+  - lo ideal es clonar la tuya;
+  - si no, elegí una voz argentina, masculina y cálida, que no sea de locutor.
+- **Tomas:** generá 3 o 4 y quedate con la que suene más a charla. Si una frase sale rara, regenerá solo esa frase y yo la empalmo en el montaje.
 
-**Pronunciación.** El texto ya viene escrito así:
-- «Elesfit», no «ELESFIT», para que no lo deletree;
-- «reto» en minúscula, para que no lo lea como sigla;
-- «primero de febrero», como se dice acá;
-- los números en letras.
+**Pronunciación:** los números ya están escritos en letras («sesenta y seis», «noventa»).
 
----
-
-## Texto A · Eleven v3 (pegar tal cual)
+## Texto para pegar (sin indicaciones)
 
 ```
-[thoughtful] El primer mes de entrenamiento... no se ve.
+El primer mes entrenando... casi no se ve.
+Y tiene una explicación.
 
-Y por eso la mayoría abandona justo antes de que empiece lo bueno.
+Semana uno. Te duele todo, y es normal. Con cada sesión, duele menos.
 
-[curious] Semanas uno a cuatro. Levantás más peso, pero el músculo casi no cambió.
-Lo que mejora es tu sistema nervioso: aprende a usar mejor el músculo que ya tenés.
+Semanas dos a cuatro. Levantás más, pero no es músculo nuevo. Es tu sistema nervioso, aprendiendo a usarlo mejor.
 
-Semanas cuatro a ocho. El músculo empieza a crecer. Se puede medir... aunque en el espejo todavía cueste verlo.
+Cerca de la semana cuatro, el músculo empieza a crecer. Ya se puede medir... aunque al principio, una parte es hinchazón.
 
-Semanas ocho a doce. Acá suelen aparecer los cambios que se notan. La ropa. La postura. La energía.
+Entre la semana ocho y la doce llegan los cambios que sí notás. La ropa. El cansancio. El sueño.
 
-[exhales] Y algo más. Armar un hábito lleva, en promedio, sesenta y seis días.
-A los noventa, entrenar ya no es un esfuerzo. [warmly] Es lo que hacés.
+Y cambia la cabeza. Un hábito tarda, en promedio, sesenta y seis días en armarse.
+Para el día noventa, entrenar ya no se decide. Es parte de tu semana.
 
-Por eso el reto Elesfit noventa dura noventa días. Arranca el primero de febrero, en grupo.
+Si estás en el primer mes y no ves nada... no estás fallando.
+Estás en la parte que no se ve.
 
-[excited] Comentá «reto» y te aviso primero. [thoughtful] El primer mes no se ve... El tercero, sí.
+Guardalo, y fijate en qué semana estás.
 ```
 
-Si alguna indicación entre corchetes se escucha leída en voz alta, borrala y volvé a generar. Los «...» y los saltos de línea marcan las pausas.
+**Cómo leen las pausas:**
+- los «...» son una pausa con intención;
+- cada punto y aparte es un respiro;
+- los puntos en «La ropa. El cansancio. El sueño.» hacen que cada palabra caiga sola.
 
----
-
-## Texto B · Multilingual v2 (sin indicaciones, con pausas)
+## Versión con indicaciones (solo si v4 las acepta)
 
 ```
-El primer mes de entrenamiento... no se ve. <break time="0.5s" />
-Y por eso la mayoría abandona justo antes de que empiece lo bueno. <break time="0.6s" />
-Semanas uno a cuatro. Levantás más peso, pero el músculo casi no cambió. <break time="0.3s" />
-Lo que mejora es tu sistema nervioso: aprende a usar mejor el músculo que ya tenés. <break time="0.6s" />
-Semanas cuatro a ocho. El músculo empieza a crecer. Se puede medir, aunque en el espejo todavía cueste verlo. <break time="0.6s" />
-Semanas ocho a doce. Acá suelen aparecer los cambios que se notan: la ropa, la postura, la energía. <break time="0.7s" />
-Y algo más. Armar un hábito lleva, en promedio, sesenta y seis días. <break time="0.4s" />
-A los noventa, entrenar ya no es un esfuerzo. Es lo que hacés. <break time="0.7s" />
-Por eso el reto Elesfit noventa dura noventa días. Arranca el primero de febrero, en grupo. <break time="0.5s" />
-Comentá «reto» y te aviso primero. <break time="0.4s" /> El primer mes no se ve. El tercero, sí.
+[calm] El primer mes entrenando... casi no se ve.
+Y tiene una explicación.
+...
+[warm] Si estás en el primer mes y no ves nada... no estás fallando.
+Estás en la parte que no se ve.
 ```
 
----
+El resto del texto queda igual que en la versión sin indicaciones. Si en una toma se escucha leída en voz alta la palabra entre corchetes, usá el texto sin indicaciones.
 
 ## Intención, frase por frase
 
-Sirve para elegir la mejor toma.
-
 | Frase | Cómo tiene que sonar |
 |---|---|
-| El primer mes… no se ve. | Bajo y seguro, como quien cuenta un secreto. La pausa antes de «no se ve» es el gancho. |
-| Y por eso la mayoría abandona… | Con algo de empatía, sin dramatizar. «Lo bueno» se dice con una sonrisa. |
-| Semanas uno a cuatro… | Explicando, curioso. El «pero» marca el contraste. |
-| Lo que mejora es tu sistema nervioso… | Didáctico y tranquilo; acá el oyente aprende algo. |
-| Semanas cuatro a ocho… | Un poco más de energía: ya hay avance. |
-| Semanas ocho a doce… | Satisfacción. «La ropa. La postura. La energía.» con una pequeña pausa entre cada una. |
-| Y algo más… sesenta y seis días. | Cambio de tema, como un dato extra que sorprende. |
-| A los noventa… Es lo que hacés. | Cálido. Es la frase emocional del video. |
-| Por eso el reto Elesfit noventa… | Natural, como contando un plan, no como anuncio. Sin subir el volumen. |
-| Comentá «reto»… El tercero, sí. | Invitación amable; el cierre, bajo y con intención, como el arranque (loop). |
+| El primer mes… casi no se ve. | Bajo, como quien te va a contar algo que no sabías. |
+| Y tiene una explicación. | Corta y segura; abre la explicación. |
+| Semana uno… duele menos. | Cercano, casi con una sonrisa en «y es normal». |
+| Semanas dos a cuatro… | Didáctico; el «pero» marca el dato que sorprende. |
+| Cerca de la semana cuatro… hinchazón. | Honesto, como quien aclara un detalle. |
+| Entre la semana ocho y la doce… | Más energía: es la parte linda. Tres palabras con pausas cortas. |
+| Y cambia la cabeza… sesenta y seis días. | Cambio de tema; el número se dice despacio. |
+| Para el día noventa… | Convencido, sin exagerar. |
+| Si estás en el primer mes… no estás fallando. | La frase más cálida del video, como hablándole a una persona sola. |
+| Guardalo… | Natural, casual. Sin tono de pedido. |
 
 **Lo que hay que evitar:**
-- la voz de locutor de radio, con todo acentuado;
-- el entusiasmo forzado en «Reto Elesfit noventa»;
-- terminar las frases subiendo el tono, como si fueran preguntas.
+- la voz de locutor;
+- terminar las frases subiendo el tono;
+- un ritmo parejo, como de lista.
 
-**Exportá** en MP3 de 44,1 kHz o en WAV, y llamalo `voz-reel1`.
+**Exportá** en MP3 de 44,1 kHz o en WAV, con el nombre `voz-reel1`.
