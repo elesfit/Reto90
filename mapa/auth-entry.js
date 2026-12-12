@@ -1,0 +1,161 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import {
+  getAuth, setPersistence, browserLocalPersistence, onIdTokenChanged,
+  signInWithCustomToken, signOut
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { firebaseConfig, apiBase } from "./firebase-config.js";
+import { createAuthClient } from "./auth-client.js";
+import { validatePlatformAccess } from "./platform-access.js";
+import { mountPrelaunch, baselineKeys, mergeBaseline } from "./prelaunch.js";
+import { dashboardCardsMarkup } from "./ui/platform-components.js";
+
+const root = document.getElementById("access-root");
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const client = createAuthClient({ firebaseAuth: auth, signInWithCustomToken, apiBase });
+let mountedUid = null;
+let legacyCleanup = null;
+let formMode = "login";
+let notice = "";
+let platformAccess = null, platformUid = null, prelaunchCleanup = null, screen = "login", generation = 0;
+let refreshing = false;
+
+function shell(content) {
+  root.hidden = false;
+  root.innerHTML = `<section class="auth-card"><div class="auth-brand"><img src="../assets/logo-elesfit.png" alt="ELESFIT"> ELESFIT · ACCESO</div>${content}<div class="auth-legal"><a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> · <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Privacidad</a></div><div class="auth-note">TU CUENTA · TUS SERVICIOS</div></section>`;
+}
+function renderForm(mode = "login", message = "") {
+  formMode = mode;
+  const login = mode === "login", register = mode === "register";
+  const title = login ? "Bienvenido a ELESFIT." : register ? "Creá tu cuenta." : "Recuperá tu cuenta.";
+  const intro = login ? "Ingresá con tu usuario y contraseña para acceder a tus servicios."
+    : register ? "Creá tu solicitud. El acceso se habilita cuando tu inscripción sea aprobada."
+    : "Ingresá tu usuario. Si la cuenta existe, recibirás instrucciones para recuperar el acceso.";
+  shell(`<h1>${title}</h1><p>${intro}</p><form id="auth-form" novalidate>
+    <div class="auth-field"><label for="auth-username">Usuario</label><input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="24" required></div>
+    ${register ? '<div class="auth-field"><label for="auth-email">Correo electrónico</label><input id="auth-email" name="email" type="email" autocomplete="email" required></div>' : ""}
+    ${login || register ? `<div class="auth-field"><label for="auth-password">Contraseña</label><input id="auth-password" name="password" type="password" autocomplete="${register ? "new-password" : "current-password"}" minlength="8" maxlength="128" required></div>` : ""}
+    ${register ? '<div class="auth-field"><label for="auth-confirm">Repetí la contraseña</label><input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></div>' : ""}
+    <button class="auth-primary" type="submit">${login ? "Ingresar" : register ? "Enviar solicitud" : "Solicitar recuperación"}</button>
+    <p class="auth-error" id="auth-message" role="status"></p></form>
+    <nav class="auth-links" aria-label="Opciones de acceso">${login ? '<button type="button" data-mode="register">Crear cuenta</button><button type="button" data-mode="recover">Olvidé mi contraseña</button>' : '<button type="button" data-mode="login">Volver a ingresar</button>'}</nav>`);
+  root.querySelector("#auth-message").textContent = message;
+  root.querySelector("#auth-message").dataset.state = "notice";
+  root.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => renderForm(button.dataset.mode)));
+  root.querySelector("#auth-form").addEventListener("submit", submitForm);
+}
+async function submitForm(event) {
+  event.preventDefault();
+  const form = event.currentTarget, data = new FormData(form);
+  const username = String(data.get("username") || "").trim().toLowerCase();
+  const password = String(data.get("password") || "");
+  const button = form.querySelector("button[type=submit]"), message = form.querySelector("#auth-message");
+  button.disabled = true; form.setAttribute("aria-busy","true");message.dataset.state="loading";message.textContent = "Procesando…";
+  try {
+    if (formMode === "login") {
+      await client.login({ username, password });
+      if(form.isConnected)message.textContent = "Validando tu inscripción…";
+    } else if (formMode === "register") {
+      const email = String(data.get("email") || "").trim(), confirm = String(data.get("confirm") || "");
+      if (password !== confirm) throw new Error("Las contraseñas no coinciden.");
+      await client.register({ username, email, password });
+      if(form.isConnected)renderForm("login", "Cuenta creada. Verificá tu correo para ingresar a ELESFIT. El reto se habilita cuando Leandro apruebe tu inscripción.");
+    } else {
+      await client.recover(username);
+      if(form.isConnected)renderForm("login", "Si la cuenta existe, recibirás instrucciones para recuperar el acceso.");
+    }
+  } catch (error) {
+    if(form.isConnected){message.dataset.state="error";message.textContent = error?.message || "No se pudo completar la operación. Intentá nuevamente.";button.disabled=false;form.removeAttribute("aria-busy");}
+  }
+}
+async function cleanupMountedApp() {
+  const cleanup = legacyCleanup;
+  legacyCleanup = null;
+  mountedUid = null;
+  if (cleanup) { try { await cleanup(); } catch {} }
+}
+document.addEventListener("click", async event => {
+  if (event.target.closest("#platform-home")) { document.body.classList.remove("authorized"); await cleanupMountedApp(); location.reload(); return; }
+  if (!event.target.closest("#auth-signout, #auth-logout")) return;
+  ++generation;platformAccess=null;document.body.classList.remove("authorized"); stopPrelaunch();
+  try { await cleanupMountedApp(); await signOut(auth); } finally { location.reload(); }
+});
+
+function renderGate({ state, detail }) {
+  document.body.classList.remove("authorized");
+  if (state === "checking") shell('<div class="auth-status" role="status" aria-busy="true"><strong>Verificando acceso</strong><span>Comprobamos tu sesión y tu inscripción.</span></div>');
+  else if (state === "signed-out") { renderForm("login", notice); notice = ""; }
+  else {
+    shell('<h1>Acceso no habilitado.</h1><p id="auth-gate-detail"></p><button class="auth-primary" id="auth-retry" type="button">Volver a intentar</button><div class="auth-links"><button id="auth-logout" type="button">Cerrar sesión</button></div>');
+    root.querySelector("#auth-gate-detail").textContent = detail || "No pudimos validar tu acceso. Revisá tu conexión o volvé a iniciar sesión.";
+    root.querySelector("#auth-retry").addEventListener("click", () => location.reload());
+  }
+}
+function stopPrelaunch(){prelaunchCleanup?.();prelaunchCleanup=null;}
+function renderDashboard(){
+  stopPrelaunch(); screen="dashboard";document.body.classList.remove("authorized");
+  const state=platformAccess.reto.state;
+  shell(`<h1>Tu ELESFIT.</h1><p>Elegí tu servicio y seguí avanzando.</p><div class="platform-grid">${dashboardCardsMarkup(state)}</div><div class="auth-links"><button id="platform-refresh">Actualizar acceso</button><button id="auth-logout">Cerrar sesión</button></div>`);
+  root.querySelector("#open-reto").onclick=()=>void openReto();
+  root.querySelector("#open-recetario").onclick=()=>{screen="recetario";shell('<h1>Recetario ELESFIT.</h1><img class="product-cover" src="../assets/v/libro-recetas.webp" alt="Recetario ELESFIT"><p>80 recetas para comer rico y organizar tu semana. El producto digital y su entrega se mantienen en Hotmart.</p><p>En esta versión de la app no se realizan compras ni se entrega contenido adquirido.</p><div class="auth-links"><button id="platform-back">Volver a servicios</button></div>');root.querySelector("#platform-back").onclick=renderDashboard;};
+  root.querySelector("#platform-refresh").onclick=()=>void refreshPlatform(true);
+  if(state==="pending"&&firebaseConfig.projectId==="elesfit-90-staging"&&apiBase==="https://api-staging.elesfit.com.ar"){
+    const card=document.createElement("section");card.className="platform-card";card.innerHTML='<h2>Inscripción de prueba</h2><p>Solo para cuentas de prueba. No realices un pago con datos reales.</p><p id="sandbox-payment-status" role="status"></p><div class="auth-links"><button id="sandbox-order-create" type="button">Crear o recuperar orden de prueba</button><button id="sandbox-order-check" type="button">Verificar orden</button></div><a id="sandbox-order-link" hidden rel="noopener noreferrer">Abrir checkout de prueba</a>';root.querySelector(".platform-grid").after(card);
+    const uid=platformUid,ticket=generation,status=card.querySelector("#sandbox-payment-status"),link=card.querySelector("#sandbox-order-link"),buttons=[...card.querySelectorAll("button")];
+    const current=()=>card.isConnected&&screen==="dashboard"&&generation===ticket&&auth.currentUser?.uid===uid;
+    const run=async action=>{if(!current())return;buttons.forEach(b=>b.disabled=true);link.hidden=true;link.removeAttribute("href");status.textContent="Verificando…";try{const result=action==="create"?await client.createSandboxOrder(uid):await client.reconcileSandboxOrder(uid);if(!current())return;status.textContent=result.entitlement==="granted"?"Inscripción de prueba habilitada.":result.state==="approved"?"Pago de prueba verificado; inscripción pendiente de habilitación.":result.state==="pending"?"Orden de prueba pendiente.":"La orden requiere revisión.";if(result.checkoutUrl){link.href=result.checkoutUrl;link.hidden=false;}if(result.entitlement==="granted")await refreshPlatform(true);}catch{if(current())status.textContent="Pago de prueba no disponible o pendiente de configuración.";}finally{if(current())buttons.forEach(b=>b.disabled=false);}};
+    buttons[0].onclick=()=>void run("create");buttons[1].onclick=()=>void run("check");
+  }
+}
+async function openReto(){
+  if(refreshing)return;
+  await refreshPlatform(false);
+  const ctx=platformAccess,uid=platformUid,ticket=generation;
+  if(!ctx||auth.currentUser?.uid!==uid)return;
+  if(ctx.reto.state==="prelaunch"){
+    screen="prelaunch";prelaunchCleanup=mountPrelaunch(root,{projectId:firebaseConfig.projectId,uid,access:ctx,client,isCurrent:()=>generation===ticket&&auth.currentUser?.uid===uid&&screen==="prelaunch"&&platformAccess?.reto.state==="prelaunch",onRefresh:()=>void refreshPlatform(true),onBack:renderDashboard});return;
+  }
+  if(!["read-write","read-only"].includes(ctx.reto.state)||mountedUid)return;
+  try{
+    // A new device can recover an explicitly shared initial control. Never
+    // replace any existing local controls, workouts or history automatically.
+    try{
+      const {key}=baselineKeys(firebaseConfig.projectId,uid,ctx.reto.editionId);
+      const local=JSON.parse(localStorage.getItem(key)||"null");
+      if(!local){const result=await client.getInitialControl();if(result.enabled&&result.baseline&&generation===ticket&&auth.currentUser?.uid===uid&&platformAccess===ctx)localStorage.setItem(key,JSON.stringify(mergeBaseline(null,result.baseline,ctx.reto.groupId)));}
+    }catch{/* A sync failure cannot overwrite local training data. */}
+    const module=await import("./legacy-app.js");
+    if(generation!==ticket||auth.currentUser?.uid!==uid||platformAccess!==ctx)return;
+    legacyCleanup=module.mountLegacyApp({uid,authorization:{authorized:true,editionId:ctx.reto.editionId,groupId:ctx.reto.groupId,access:ctx.reto.state,serverNow:ctx.serverNow},getServerNow:()=>{const latest=platformAccess||ctx;return latest.serverNow+Math.max(0,performance.now()-latest.receivedAt);},isCurrentSession:()=>generation===ticket&&auth.currentUser?.uid===uid&&mountedUid===uid&&screen==="map"&&platformAccess?.reto.groupId===ctx.reto.groupId&&platformAccess?.reto.state===ctx.reto.state,authClient:client,firebaseProjectId:firebaseConfig.projectId});
+    mountedUid=uid;screen="map";document.body.classList.add("authorized");root.hidden=true;
+  }catch{renderGate({state:"blocked",detail:"No se pudo abrir el reto."});}
+}
+async function refreshPlatform(forceRender=false){
+  const uid=auth.currentUser?.uid,ticket=generation;if(!uid||refreshing)return;
+  refreshing=true;
+  try{
+    const result=validatePlatformAccess(await client.getPlatformAccess());
+    if(ticket!==generation||auth.currentUser?.uid!==uid)return;
+    const prior=platformAccess?.reto;
+    const changed=prior?.state!==result.reto.state||prior?.groupId!==result.reto.groupId||prior?.startAt!==result.reto.startAt||prior?.endAt!==result.reto.endAt;
+    platformAccess=result;platformUid=uid;
+    if(mountedUid&&changed){document.body.classList.remove("authorized");await cleanupMountedApp();location.reload();return;}
+    if(!mountedUid&&(!["prelaunch","recetario"].includes(screen)||changed||forceRender))renderDashboard();
+  }catch{
+    if(ticket!==generation)return;platformAccess=null;stopPrelaunch();screen="blocked";document.body.classList.remove("authorized");
+    if(mountedUid){await cleanupMountedApp();location.reload();return;}
+    renderGate({state:"blocked",detail:"No se pudo verificar tu cuenta. Volvé a intentarlo con conexión."});
+  }finally{if(ticket===generation)refreshing=false;}
+}
+try { await setPersistence(auth, browserLocalPersistence); onIdTokenChanged(auth,user=>{
+  if (mountedUid && user?.uid !== mountedUid) {
+    ++generation;document.body.classList.remove("authorized");const cleanup=legacyCleanup;legacyCleanup=null;mountedUid=null;
+    void(async()=>{try{if(cleanup)await cleanup();}finally{location.reload();}})();return;
+  }
+  if(user?.uid!==platformUid){++generation;stopPrelaunch();platformAccess=null;platformUid=user?.uid||null;screen="login";refreshing=false;renderGate({state:user?"checking":"signed-out"});}
+  if(user)void refreshPlatform();else renderGate({state:"signed-out"});
+},()=>{++generation;stopPrelaunch();platformAccess=null;document.body.classList.remove("authorized");void cleanupMountedApp();renderGate({state:"blocked"});});
+setInterval(()=>void refreshPlatform(),60000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void refreshPlatform();});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+catch { renderGate({ state: "blocked", detail: "No se pudo inicializar la autenticación segura. Intentá recargar la página." }); }

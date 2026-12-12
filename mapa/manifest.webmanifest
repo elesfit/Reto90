@@ -1,7 +1,7 @@
 {
-  "name": "Reto ELESFIT 90 · Mi mapa",
-  "short_name": "Reto 90",
-  "description": "Marcá tus entrenamientos, hábitos y cargas del Reto ELESFIT 90.",
+  "name": "ELESFIT",
+  "short_name": "ELESFIT",
+  "description": "Tu cuenta, tus servicios y tu progreso ELESFIT.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,0 +1,367 @@
+import { verifyFirebaseIdToken, getFirebaseAdminClaim } from "./firebase-auth-rest.js";
+import { normalizeUsername } from "./account-policy.js";
+import { calculateRankingScore, validateProgressInput, calculateProgressWindow, validateReviewedAdherence, calculateReviewedCandidate } from "./ranking-policy.js";
+import { getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
+import { initialControlPath, publicBaseline, initialControlEnabled } from "./initial-control-service.js";
+import { initialPhotosEnabled, photoKeyFor, POSES } from "./initial-photo-service.js";
+import {
+  ALLOWED_GROUP_IDS, isAllowlistedAdministratorUid, isAuthorizedAdministrator,
+  planEnrollmentApproval, planEnrollmentRejection, planAccountStatusChange,
+} from "./admin-policy.js";
+
+const EDITION_ID = "ELESFIT_90";
+const REVIEW_PATH = `editions/${EDITION_ID}/rankingReviews`;
+const defaults = { verifyFirebaseIdToken, getFirebaseAdminClaim, getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields, now: () => new Date() };
+function fieldsOf(document) {
+  const out = {};
+  for (const [key, value] of Object.entries(document?.fields || {})) {
+    if (Object.hasOwn(value, "stringValue")) out[key] = value.stringValue;
+    else if (Object.hasOwn(value, "booleanValue")) out[key] = value.booleanValue;
+    else if (Object.hasOwn(value, "integerValue")) out[key] = Number(value.integerValue);
+    else if (Object.hasOwn(value, "doubleValue")) out[key] = value.doubleValue;
+    else if (Object.hasOwn(value, "timestampValue")) out[key] = value.timestampValue;
+  }
+  return out;
+}
+function safeEnrollmentId(value) {
+  if (typeof value !== "string" || value.length > 180 || !value.startsWith(EDITION_ID + "_")) throw new Error("Invalid enrollment");
+  const uid = value.slice(EDITION_ID.length + 1);
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new Error("Invalid enrollment");
+  return { id: value, uid, path: "enrollments/" + value };
+}
+async function requireAdmin(env, idToken, deps) {
+  if (typeof env.ADMIN_UID_ALLOWLIST !== "string" || !env.ADMIN_UID_ALLOWLIST) return null;
+  const identity = await deps.verifyFirebaseIdToken(env.FIREBASE_WEB_API_KEY, idToken);
+  if (!identity.ok) return null;
+  const allowed = isAllowlistedAdministratorUid(identity.uid, env.ADMIN_UID_ALLOWLIST);
+  if (!allowed || identity.emailVerified !== true) return null;
+  const adminClaim = await deps.getFirebaseAdminClaim(env, identity.uid);
+  if (!isAuthorizedAdministrator({ tokenAdminClaim: adminClaim, allowlistedUid: allowed, emailVerified: identity.emailVerified })) return null;
+  const adminProfile = fieldsOf(await deps.getPrivateDocument(env, "participants/" + identity.uid));
+  if (adminProfile.accountStatus !== "active") return null;
+  // Match Firestore Rules: the server-managed registry is an independently
+  // revocable authorization gate, not a client-controlled profile field.
+  const adminAccess = fieldsOf(await deps.getPrivateDocument(env, "adminAccess/" + identity.uid));
+  if (adminAccess.enabled !== true) return null;
+  return identity.uid;
+}
+export async function listAdminEnrollments(env, idToken, { pageSize = 50, pageToken = "", dependencies = defaults } = {}) {
+  const deps = dependencies;
+  const actorUid = await requireAdmin(env, idToken, deps);
+  if (!actorUid) return { ok: false, status: 403 };
+  const page = await deps.listPrivateDocuments(env, "enrollments", pageSize, pageToken);
+  const items = [];
+  for (const document of page.documents || []) {
+    const fields = fieldsOf(document);
+    if (fields.editionId !== EDITION_ID || fields.status !== "pending" ||
+        typeof fields.uid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(fields.uid)) continue;
+    const profile = fieldsOf(await deps.getPrivateDocument(env, "participants/" + fields.uid));
+    items.push({
+      enrollmentId: document.name?.split("/").pop() || `${EDITION_ID}_${fields.uid}`,
+      username: typeof profile.usernameLower === "string" ? profile.usernameLower : "Participante",
+      status: "pending", createdAt: fields.createdAt || null,
+    });
+  }
+  return { ok: true, items, nextPageToken: page.nextPageToken || null };
+}
+async function decideEnrollment(env, idToken, enrollmentId, decision, value, { dependencies = defaults } = {}) {
+  const deps = dependencies;
+  const actorUid = await requireAdmin(env, idToken, deps);
+  if (!actorUid) return { ok: false, status: 403 };
+  const target = safeEnrollmentId(enrollmentId);
+  const document = await deps.getPrivateDocument(env, target.path);
+  if (!document || typeof document.updateTime !== "string") return { ok: false, status: 404 };
+  const enrollment = fieldsOf(document);
+  if (enrollment.uid !== target.uid || enrollment.editionId !== EDITION_ID) return { ok: false, status: 404 };
+  const participant = fieldsOf(await deps.getPrivateDocument(env, "participants/" + target.uid));
+  if (participant.accountStatus !== "active") return { ok: false, status: 403 };
+  const plan = decision === "approve"
+    ? planEnrollmentApproval(enrollment, value)
+    : planEnrollmentRejection(enrollment, value);
+  const now = new Date();
+  const nextFields = decision === "approve"
+    ? deps.firestoreFields({ status: "approved", groupId: plan.groupId, reviewedAt: now, reviewedBy: actorUid })
+    : deps.firestoreFields({ status: "rejected", rejectionReason: plan.reason, reviewedAt: now, reviewedBy: actorUid });
+  const auditId = crypto.randomUUID();
+  const auditFields = deps.firestoreFields({
+    actorUid, action: decision === "approve" ? "enrollment.approved" : "enrollment.rejected",
+    targetUid: target.uid, editionId: EDITION_ID, fromStatus: plan.from, toStatus: plan.to,
+    ...(typeof participant.usernameLower === "string" ? { targetUsername: participant.usernameLower } : {}),
+    ...(decision === "approve" ? { groupId: plan.groupId } : { reason: plan.reason }),
+    createdAt: now,
+  });
+  const result = await deps.commitPrivateWrites(env, [
+    { mode: "update", path: target.path, updateTime: document.updateTime, fields: nextFields },
+    { mode: "create", path: "adminAudit/" + auditId, fields: auditFields },
+  ]);
+  return result.committed ? { ok: true, status: plan.to, ...(plan.groupId ? { groupId: plan.groupId } : {}) } : { ok: false, status: 409 };
+}
+export function approveAdminEnrollment(env, idToken, enrollmentId, groupId, options) {
+  return decideEnrollment(env, idToken, enrollmentId, "approve", groupId, options);
+}
+export function rejectAdminEnrollment(env, idToken, enrollmentId, reason, options) {
+  return decideEnrollment(env, idToken, enrollmentId, "reject", reason, options);
+}
+
+export async function changeAdminAccountStatus(env, idToken, usernameInput, nextStatus, reason, { dependencies = defaults } = {}) {
+  const deps = dependencies;
+  const actorUid = await requireAdmin(env, idToken, deps);
+  if (!actorUid) return { ok: false, status: 403 };
+  const username = normalizeUsername(usernameInput);
+  const usernameIndex = fieldsOf(await deps.getPrivateDocument(env, "usernames/" + username));
+  const uid = usernameIndex.uid;
+  if (typeof uid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return { ok: false, status: 404 };
+  if (uid === actorUid && nextStatus === "suspended") return { ok: false, status: 409 };
+  const path = "participants/" + uid;
+  const document = await deps.getPrivateDocument(env, path);
+  if (!document || typeof document.updateTime !== "string") return { ok: false, status: 404 };
+  const account = fieldsOf(document);
+  const plan = planAccountStatusChange(account, nextStatus, reason);
+  const now = new Date();
+  const auditId = crypto.randomUUID();
+  const writes = [
+    {
+      mode: "update", path, updateTime: document.updateTime,
+      fields: deps.firestoreFields({ accountStatus: plan.to, updatedAt: now }),
+    },
+    {
+      mode: "create", path: "adminAudit/" + auditId,
+      fields: deps.firestoreFields({
+        actorUid, action: plan.to === "suspended" ? "account.suspended" : "account.activated",
+        targetUid: uid, targetUsername: username, fromStatus: plan.from, toStatus: plan.to,
+        reason: plan.reason, createdAt: now,
+      }),
+    },
+  ];
+  // Suspending a privileged account also revokes its independent admin
+  // registry entry atomically. Reactivation never silently restores admin.
+  if (plan.to === "suspended") {
+    const adminAccessPath = "adminAccess/" + uid;
+    const adminAccessDocument = await deps.getPrivateDocument(env, adminAccessPath);
+    const adminAccess = fieldsOf(adminAccessDocument);
+    if (adminAccess.enabled === true) {
+      if (typeof adminAccessDocument?.updateTime !== "string") return { ok: false, status: 409 };
+      writes.push({
+        mode: "update", path: adminAccessPath, updateTime: adminAccessDocument.updateTime,
+        fields: deps.firestoreFields({ enabled: false, updatedAt: now }),
+      });
+    }
+  }
+  const result = await deps.commitPrivateWrites(env, writes);
+  return result.committed ? { ok: true, accountStatus: plan.to } : { ok: false, status: 409 };
+}
+
+export async function listAdminAudit(env, idToken, { pageSize = 50, pageToken = "", dependencies = defaults } = {}) {
+  const deps = dependencies;
+  const actorUid = await requireAdmin(env, idToken, deps);
+  if (!actorUid) return { ok: false, status: 403 };
+  const page = await deps.listPrivateDocuments(env, "adminAudit", pageSize, pageToken);
+  const events = (page.documents || []).map(fieldsOf)
+    .filter((event) => typeof event.action === "string" && typeof event.createdAt === "string")
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+    .map((event) => ({
+      action: event.action,
+      actorUid: event.actorUid || null,
+      targetUsername: event.targetUsername || null,
+      fromStatus: event.fromStatus || null,
+      toStatus: event.toStatus || null,
+      groupId: event.groupId || null,
+      previousScore: Number.isFinite(event.previousScore) ? event.previousScore : null,
+      score: Number.isFinite(event.score) ? event.score : null,
+      previousStrengthScore: Number.isFinite(event.previousStrengthScore) ? event.previousStrengthScore : null,
+      strengthScore: Number.isFinite(event.strengthScore) ? event.strengthScore : null,
+      previousCompletedControls: Number.isInteger(event.previousCompletedControls) ? event.previousCompletedControls : null,
+      completedControls: Number.isInteger(event.completedControls) ? event.completedControls : null,
+      adherenceReviewed: typeof event.adherenceReviewed === "boolean" ? event.adherenceReviewed : null,
+      verifiedWorkouts: Number.isInteger(event.verifiedWorkouts) ? event.verifiedWorkouts : null,
+      verifiedStepDays: Number.isInteger(event.verifiedStepDays) ? event.verifiedStepDays : null,
+      reviewedThroughDay: Number.isInteger(event.reviewedThroughDay) ? event.reviewedThroughDay : null,
+      reason: event.reason || null,
+      createdAt: event.createdAt,
+    }));
+  return { ok: true, events, nextPageToken: page.nextPageToken || null };
+}
+
+
+function validReviewReason(value) {
+  if (typeof value !== "string") throw new Error("A review reason is required");
+  const reason = value.trim();
+  if (reason.length < 3 || reason.length > 120 || /[\u0000-\u001f]/.test(reason) ||
+      /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(reason) ||
+      /\+?\d[\d\s().-]{7,}\d/.test(reason)) throw new Error("Invalid review reason");
+  return reason;
+}
+function validReviewNumber(value, min, max) {
+  return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
+}
+
+export async function changeEditionStatus(env,idToken,input,{dependencies=defaults}={}) {
+  const actorUid=await requireAdmin(env,idToken,dependencies);
+  if(!actorUid)return {ok:false,status:403};
+  const next=input?.status;
+  if(!["upcoming","active","paused","finished"].includes(next))throw new Error("Invalid edition status");
+  const reason=validReviewReason(input.reason);
+  const path=`editions/${EDITION_ID}`, previous=await dependencies.getPrivateDocument(env,path);
+  const prior=fieldsOf(previous);
+  if(!previous?.updateTime||!["upcoming","active","paused","finished"].includes(prior.status))return {ok:false,status:404};
+  const now=dependencies.now();
+  const result=await dependencies.commitPrivateWrites(env,[
+    {mode:"update",path,updateTime:previous.updateTime,fields:dependencies.firestoreFields({status:next})},
+    {mode:"create",path:`adminAudit/${crypto.randomUUID()}`,fields:dependencies.firestoreFields({actorUid,action:"edition.status.changed",editionId:EDITION_ID,fromStatus:prior.status,toStatus:next,reason,createdAt:now})},
+  ]);
+  return result.committed?{ok:true,editionStatus:next}:{ok:false,status:409};
+}
+
+// Sensitive control is accessible only to the existing verified administrator.
+// Resolve the participant by username; neither a UID nor arbitrary path is accepted.
+export async function getAdminInitialControl(env,idToken,usernameInput,{dependencies=defaults}={}){
+  const actor=await requireAdmin(env,idToken,dependencies);if(!actor)return {ok:false,status:403};
+  if(!initialControlEnabled(env))return {ok:false,status:503};
+  const username=normalizeUsername(usernameInput);
+  const index=fieldsOf(await dependencies.getPrivateDocument(env,`usernames/${username}`));
+  if(typeof index.uid!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(index.uid))return {ok:false,status:404};
+  const enrollment=fieldsOf(await dependencies.getPrivateDocument(env,`enrollments/${EDITION_ID}_${index.uid}`));
+  if(enrollment.uid!==index.uid||enrollment.editionId!==EDITION_ID||enrollment.status!=="approved"||!ALLOWED_GROUP_IDS.includes(enrollment.groupId))return {ok:false,status:404};
+  const baseline=publicBaseline(await dependencies.getPrivateDocument(env,initialControlPath(index.uid)),enrollment.groupId);
+  const logged=await dependencies.commitPrivateWrites(env,[{mode:"create",path:`adminAudit/${crypto.randomUUID()}`,fields:dependencies.firestoreFields({actorUid:actor,action:"initial-control.viewed",targetUid:index.uid,editionId:EDITION_ID,createdAt:dependencies.now()})}]);
+  if(!logged.committed)return {ok:false,status:503};
+  return {ok:true,username,baseline:baseline.baseline};
+}
+
+export async function getAdminInitialPhoto(env,idToken,usernameInput,pose,{dependencies=defaults}={}){
+  const actor=await requireAdmin(env,idToken,dependencies);if(!actor)return {ok:false,status:403};
+  if(!initialPhotosEnabled(env))return {ok:false,status:503};
+  if(!POSES.includes(pose))return {ok:false,status:400};
+  const username=normalizeUsername(usernameInput),index=fieldsOf(await dependencies.getPrivateDocument(env,`usernames/${username}`));
+  if(typeof index.uid!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(index.uid))return {ok:false,status:404};
+  const enrollment=fieldsOf(await dependencies.getPrivateDocument(env,`enrollments/${EDITION_ID}_${index.uid}`));
+  if(enrollment.uid!==index.uid||enrollment.editionId!==EDITION_ID||enrollment.status!=="approved"||!ALLOWED_GROUP_IDS.includes(enrollment.groupId))return {ok:false,status:404};
+  const key=await photoKeyFor(env,index.uid,enrollment.groupId,pose,dependencies);if(!key)return {ok:false,status:404};
+  const object=await env.PRIVATE_PHOTOS.get(key);if(!object)return {ok:false,status:404};
+  const logged=await dependencies.commitPrivateWrites(env,[{mode:"create",path:`adminAudit/${crypto.randomUUID()}`,fields:dependencies.firestoreFields({actorUid:actor,action:"initial-photo.viewed",targetUid:index.uid,editionId:EDITION_ID,createdAt:dependencies.now()})}]);
+  if(!logged.committed){await object.body?.cancel?.();return {ok:false,status:503};}
+  return {ok:true,body:object.body};
+}
+
+export async function getAdminRankingReview(env,idToken,usernameInput,{dependencies=defaults}={}) {
+  const actor=await requireAdmin(env,idToken,dependencies);if(!actor)return {ok:false,status:403};
+  const username=normalizeUsername(usernameInput),index=fieldsOf(await dependencies.getPrivateDocument(env,`usernames/${username}`));
+  if(typeof index.uid!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(index.uid))return {ok:false,status:404};
+  const [p,e,r]=await Promise.all([dependencies.getPrivateDocument(env,`participants/${index.uid}`),dependencies.getPrivateDocument(env,`enrollments/${EDITION_ID}_${index.uid}`),dependencies.getPrivateDocument(env,`${REVIEW_PATH}/${index.uid}`)]);
+  const profile=fieldsOf(p), enrollment=fieldsOf(e), review=fieldsOf(r);
+  if(profile.accountStatus!=="active"||profile.rankingConsent!==true||enrollment.uid!==index.uid||enrollment.editionId!==EDITION_ID||enrollment.status!=="approved"||!ALLOWED_GROUP_IDS.includes(enrollment.groupId))return {ok:false,status:404};
+  const now=dependencies.now(),window=calculateProgressWindow(enrollment.groupId,now);
+  const logged=await dependencies.commitPrivateWrites(env,[{mode:"create",path:`adminAudit/${crypto.randomUUID()}`,fields:dependencies.firestoreFields({actorUid:actor,action:"ranking.review.viewed",targetUid:index.uid,editionId:EDITION_ID,createdAt:now})}]);
+  if(!logged.committed)return {ok:false,status:503};
+  return {ok:true,username,groupId:enrollment.groupId,window,revision:r?.updateTime??null,review:r?{
+    score:validReviewNumber(review.score,0,100)?review.score:null,
+    strengthScore:validReviewNumber(review.strengthScore,0,100)?review.strengthScore:null,
+    completedControls:Number.isInteger(review.completedControls)&&review.completedControls>=0&&review.completedControls<=4?review.completedControls:null,
+    verifiedWorkouts:Number.isInteger(review.verifiedWorkouts)&&review.adherenceGroupId===enrollment.groupId&&review.adherenceReviewed===true?review.verifiedWorkouts:null,
+    verifiedStepDays:Number.isInteger(review.verifiedStepDays)&&review.adherenceGroupId===enrollment.groupId&&review.adherenceReviewed===true?review.verifiedStepDays:null,
+  }:null,verifiedCandidate:calculateReviewedCandidate(review,enrollment.groupId,now)};
+}
+
+/**
+ * Trainer-only review write. Resolves a username server-side, verifies active
+ * participant + approved ELESFIT_90 enrollment, and commits review + audit
+ * atomically. No client-supplied UID or arbitrary Firestore path is accepted.
+ */
+export async function saveAdminRankingReview(env, idToken, input, { dependencies = defaults } = {}) {
+  const deps = dependencies;
+  const actorUid = await requireAdmin(env, idToken, deps);
+  if (!actorUid) return { ok: false, status: 403 };
+  const username = normalizeUsername(input?.username);
+  const score = input?.score, strengthScore = input?.strengthScore, completedControls = input?.completedControls;
+  if (!validReviewNumber(score, 0, 100) || !validReviewNumber(strengthScore, 0, 100) ||
+      !Number.isInteger(completedControls) || completedControls < 0 || completedControls > 4) {
+    throw new Error("Invalid trainer review values");
+  }
+  const reason = validReviewReason(input?.reason);
+  const usernameIndex = fieldsOf(await deps.getPrivateDocument(env, "usernames/" + username));
+  const uid = usernameIndex.uid;
+  if (typeof uid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return { ok: false, status: 404 };
+  const [participantDocument, enrollmentDocument] = await Promise.all([
+    deps.getPrivateDocument(env, "participants/" + uid),
+    deps.getPrivateDocument(env, "enrollments/" + EDITION_ID + "_" + uid),
+  ]);
+  const participant = fieldsOf(participantDocument), enrollment = fieldsOf(enrollmentDocument);
+  if (!participantDocument || participant.accountStatus !== "active" || participant.rankingConsent !== true ||
+      enrollment.uid !== uid || enrollment.editionId !== EDITION_ID || enrollment.status !== "approved" ||
+      !ALLOWED_GROUP_IDS.includes(enrollment.groupId)) {
+    return { ok: false, status: 404 };
+  }
+  const reviewPath = REVIEW_PATH + "/" + uid;
+  const [previous, progressDocument] = await Promise.all([
+    deps.getPrivateDocument(env, reviewPath),
+    deps.getPrivateDocument(env, "editions/" + EDITION_ID + "/rankingProgress/" + uid),
+  ]);
+  const old = fieldsOf(previous);
+  if (Object.hasOwn(input,"expectedRevision") && input.expectedRevision !== (previous?.updateTime??null)) return {ok:false,status:409};
+  if (Object.hasOwn(input,"adherenceReviewed") && !Object.hasOwn(input,"expectedRevision")) throw Error("Load prior review before changing adherence");
+  const currentProgress = fieldsOf(progressDocument);
+  const now = deps.now();
+  let adherence = {};
+  if (input.adherenceReviewed === true) {
+    adherence = validateReviewedAdherence(input,enrollment.groupId,now);
+  } else if (input.adherenceReviewed === false) {
+    if (Object.hasOwn(input,"verifiedWorkouts") || Object.hasOwn(input,"verifiedStepDays")) throw Error("Unexpected adherence values");
+    adherence = {adherenceReviewed:false,verifiedWorkouts:0,verifiedStepDays:0,reviewedThroughDay:0,adherenceGroupId:enrollment.groupId,adherenceReviewedAt:now};
+  } else if (Object.hasOwn(input,"adherenceReviewed") || Object.hasOwn(input,"verifiedWorkouts") || Object.hasOwn(input,"verifiedStepDays")) {
+    throw Error("Explicit adherence review required");
+  }
+  const candidate = calculateReviewedCandidate({...old,...adherence,score,strengthScore,completedControls},enrollment.groupId,now);
+  const reviewFields = deps.firestoreFields({
+    score, strengthScore, completedControls, reviewedAt: now, reviewedBy: actorUid,
+    reviewReason: reason, ...adherence,
+  });
+  const auditId = crypto.randomUUID();
+  const auditFields = deps.firestoreFields({
+    actorUid, action: "ranking.review.saved", targetUid: uid, targetUsername: username,
+    editionId: EDITION_ID, previousScore: validReviewNumber(old.score, 0, 100) ? old.score : 0,
+    score, previousStrengthScore: validReviewNumber(old.strengthScore, 0, 100) ? old.strengthScore : 0,
+    strengthScore, previousCompletedControls: Number.isInteger(old.completedControls) ? old.completedControls : 0,
+    completedControls, reason, createdAt: now,
+    ...(Object.hasOwn(adherence,"adherenceReviewed")?{adherenceReviewed:adherence.adherenceReviewed,verifiedWorkouts:adherence.verifiedWorkouts,verifiedStepDays:adherence.verifiedStepDays,reviewedThroughDay:adherence.reviewedThroughDay}:{}),
+  });
+  const writes = previous?.updateTime
+    ? [{ mode: "update", path: reviewPath, updateTime: previous.updateTime, fields: reviewFields },
+       { mode: "create", path: "adminAudit/" + auditId, fields: auditFields }]
+    : [{ mode: "create", path: reviewPath, fields: reviewFields },
+       { mode: "create", path: "adminAudit/" + auditId, fields: auditFields }];
+  if (Object.hasOwn(adherence,"adherenceReviewed")) {
+    // A reviewed candidate must not be committed against a concurrently
+    // withdrawn consent, suspended profile or reassigned enrollment.
+    if (!participantDocument.updateTime || !enrollmentDocument?.updateTime) return {ok:false,status:409};
+    writes.push({mode:"update",path:`participants/${uid}`,updateTime:participantDocument.updateTime,fields:deps.firestoreFields({rankingConsent:true})},
+      {mode:"update",path:`enrollments/${EDITION_ID}_${uid}`,updateTime:enrollmentDocument.updateTime,fields:deps.firestoreFields({status:"approved",groupId:enrollment.groupId})});
+  }
+  let rankingUpdated = false;
+  if (progressDocument?.updateTime) {
+    try {
+      const authoritativeWindow = calculateProgressWindow(enrollment.groupId, now);
+      const reviewedProgress = validateProgressInput({
+        workouts: currentProgress.workouts,
+        plannedWorkouts: authoritativeWindow.plannedWorkouts,
+        stepDays: currentProgress.stepDays,
+        plannedStepDays: authoritativeWindow.plannedStepDays,
+        strengthScore, completedControls,
+      }, authoritativeWindow);
+      const ranking = calculateRankingScore(reviewedProgress, score);
+      writes.push({
+        mode: "update",
+        path: "editions/" + EDITION_ID + "/rankingProgress/" + uid,
+        updateTime: progressDocument.updateTime,
+        fields: deps.firestoreFields({ ...ranking, updatedAt: now }),
+      });
+      rankingUpdated = true;
+    } catch {
+      // Preserve the review and audit; the next valid participant sync will
+      // recompute the leaderboard from the reviewed values.
+    }
+  }
+  const committed = await deps.commitPrivateWrites(env, writes);
+  return committed.committed
+    ? { ok: true, username, score, strengthScore, completedControls, rankingUpdated, reviewedAt: now.toISOString(), ...(candidate?{verifiedCandidate:candidate}:{}) }
+    : { ok: false, status: 409 };
+}

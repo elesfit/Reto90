@@ -1,0 +1,31 @@
+/* Scoped primitives: only opt-in ELESFIT UI islands are affected. */
+:where(.ef-ui) :is(button,a,input,select,textarea):focus-visible {
+  outline:2px solid var(--ef-focus);outline-offset:3px;
+}
+:where(.ef-ui) :is(.ef-button,.auth-primary) {
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--ef-space-2);
+  min-height:var(--ef-touch);border-radius:var(--ef-radius-control);
+  padding:10px 16px;border:1px solid var(--ef-red);background:var(--ef-action);color:var(--ef-action-text);
+  font:600 13px/1.4 var(--ef-font-body);letter-spacing:.04em;text-align:center;text-transform:uppercase;
+  cursor:pointer;text-decoration:none;overflow-wrap:anywhere;
+}
+:where(.ef-ui) :is(.ef-button,.auth-primary):disabled {cursor:not-allowed;opacity:.7}
+:where(.ef-ui) :is(.ef-field,.auth-field) {display:grid;gap:7px;min-width:0}
+:where(.ef-ui) :is(.ef-field,.auth-field) label {font:600 11px/1.4 var(--ef-font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--ef-text-secondary)}
+:where(.ef-ui) :is(.ef-field,.auth-field) :is(input:not([type=checkbox]),select,textarea) {
+  box-sizing:border-box;min-width:0;width:100%;min-height:48px;padding:10px 14px;border-radius:var(--ef-radius-control);
+  border:1px solid var(--ef-border);background:var(--ef-panel-raised);color:var(--ef-text);font:400 16px/1.4 var(--ef-font-body);
+}
+:where(.ef-ui) :is(.ef-field,.auth-field) :is(input,select,textarea):focus {border-color:var(--ef-focus)}
+:where(.ef-ui) :is(input[type=checkbox],input[type=radio]){accent-color:var(--ef-red-deep)}
+:where(.ef-ui) .ef-surface {background:var(--ef-panel);border:1px solid var(--ef-border-soft);border-radius:var(--ef-radius-card);padding:var(--ef-space-4)}
+:where(.ef-ui) .ef-status {min-height:24px;color:var(--ef-text-secondary);font:400 13px/1.5 var(--ef-font-body);overflow-wrap:anywhere}
+:where(.ef-ui) .ef-status[data-state="error"]{color:var(--ef-error)}
+:where(.ef-ui) .ef-status[data-state="success"]{color:var(--ef-success)}
+:where(.ef-ui) .ef-metric {font:600 36px/1 var(--ef-font-number);font-variant-numeric:tabular-nums}
+/* Editorial container prepared for approved photographs; no image or layout
+   is forced on a screen until the corresponding composition is approved. */
+.ef-editorial{position:relative;isolation:isolate;overflow:hidden;border-radius:var(--ef-radius-panel);background:var(--ef-charcoal);color:var(--ef-white)}
+.ef-editorial>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.ef-editorial::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.22),rgba(0,0,0,.8));z-index:-1;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.ef-ui *,.ef-editorial *{scroll-behavior:auto;animation-duration:.01ms;transition-duration:.01ms}}

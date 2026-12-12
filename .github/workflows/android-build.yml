@@ -1,0 +1,74 @@
+name: Android debug build
+
+on:
+  push:
+    branches:
+      - feature/ranking-background-steps
+      - auth-access-control
+    paths:
+      - "native/**"
+      - ".github/workflows/android-build.yml"
+      - "mapa/legacy-app.js"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "native/**"
+      - ".github/workflows/android-build.yml"
+      - "mapa/legacy-app.js"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-staging-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run native step-counter lifecycle contract tests
+        working-directory: native
+        run: node --test tests/step-counter-contract.test.js
+      - name: Install dependencies and prepare Android project
+        env:
+          ELESFIT_ANDROID_STAGING: "1"
+        run: |
+          cd "$GITHUB_WORKSPACE/native"
+          rm -f package-lock.json
+          npm install --no-audit --no-fund
+          bash scripts/prepare-android.sh
+      - name: Build debug APK
+        working-directory: native/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          ./gradlew bundleRelease
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: elesfit90-android-staging-debug
+          path: native/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload unsigned staging AAB (not for Play distribution)
+        uses: actions/upload-artifact@v4
+        with:
+          name: elesfit-android-staging-unsigned-aab
+          path: native/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
