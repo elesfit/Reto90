@@ -3,7 +3,7 @@
 El Reel 4 es el anuncio del reto. Todavía no está escrito: se hace después de aprobar estos tres.
 
 **Reglas de la serie:**
-- Cada video arranca con un dato absurdo relacionado con el tema, sin texto en pantalla en el primer cuadro. La reacción «¿qué?» la pone el que mira.
+- Cada video arranca con una frase o imagen absurda relacionada con el tema, sin texto en pantalla en el primer cuadro. La reacción «¿qué?» la pone el que mira.
 - Una sola fuente por video. Lo demás se explica sin citar.
 - Ningún video del 1 al 3 menciona el reto ni tiene palabra clave para comentar.
 - Todos terminan con un loop que vuelve al primer cuadro o a la primera frase.
@@ -17,11 +17,11 @@ El Reel 4 es el anuncio del reto. Todavía no está escrito: se hace después de
 ### Voz (ElevenLabs v4, con indicaciones)
 
 ```
-[curious] Si entrenás solo el brazo derecho, el izquierdo también se pone más fuerte... y nunca lo tocaste.
+[curious] Antes de que se note en el músculo, tu cerebro ya lo entrenó...
 [calm] Faltar un día no arruina tu hábito.
 [calm] Lo dice un estudio de la Universidad de Londres que siguió a noventa y seis personas armando un hábito nuevo. En promedio, tardaron sesenta y seis días en automatizarlo. Y varió mucho: de dieciocho a más de doscientos cincuenta días.
 [matter-of-fact] Mientras tanto, el cuerpo va por su lado. Semana uno: te duele todo al día siguiente. Es normal, y no significa que entrenaste mejor.
-[calm] Semanas dos a cuatro: levantás más, pero te ves igual. Lo que cambia es el sistema nervioso, y por eso el brazo que no tocaste también se pone más fuerte.
+[calm] Semanas dos a cuatro: levantás más, pero te ves igual. Lo que cambia es el sistema nervioso, que aprende a usar los músculos que ya tenés.
 [confidential] Semana cuatro: empieza el crecimiento real. Antes de eso, parte de lo que ves es hinchazón.
 [upbeat] Semanas ocho a doce: la ropa te queda distinta, y subís la escalera sin cansarte tanto.
 [confident] Por eso, al día noventa, ir ya no se negocia. Ya es parte de lo que hacés.
@@ -29,7 +29,7 @@ El Reel 4 es el anuncio del reto. Todavía no está escrito: se hace después de
 ```
 
 ### Pantalla clave
-- Primer cuadro: sin texto. Imagen que no tiene sentido a primera vista.
+- Primer cuadro: sin texto. Un cerebro con una pesa (video descargado; falta revisar licencia y formato).
 - Gancho: FALTAR **NO ARRUINA** NADA.
 - Estudio: **96 PERSONAS** · **66 DÍAS**. Cartel: «Universidad de Londres · 2010».
 - Semana 1: SEMANA 1 · **DOLOR**.
