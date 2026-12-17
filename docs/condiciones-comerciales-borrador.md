@@ -72,7 +72,7 @@ El reto brinda **orientación general y no reemplaza la consulta médica**. Si t
 **Edad mínima: 18 años.** Las personas de 16 y 17 años pueden participar con la autorización de un adulto responsable.
 
 **10. Acceso y uso.**
-- El acceso es **personal**: no se comparte la cuenta ni el material. Si no podés participar, **podés ceder tu lugar** a otra persona avisando por WhatsApp hasta el 31 de enero de 2027.
+- El acceso es **personal**: no se comparte la cuenta ni el material. El lugar **no se puede ceder** a otra persona (decisión de Leandro, 17/12/2026). Si no podés participar, podés cancelar con devolución del 100 % dentro del plazo de arrepentimiento.
 - El material (videos, guías y programa) es de ELESFIT y es para uso personal; no se puede revender ni publicar.
 - En la comunidad se espera respeto. Quien maltrate o acose a otras personas puede ser retirado del grupo. En ese caso no hay devolución, salvo que corresponda por ley.
 - Después del reto, el acceso a la app y al material queda disponible **30 días, hasta el 31 de mayo de 2027**.
