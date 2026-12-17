@@ -53,6 +53,7 @@ Todo dentro de las 24 h desde el pago (paso 5 → 7).
 | Pagó después de liberado | Se aprueba solo si queda lugar en ese precio. Si no, caso siguiente. |
 | No quedan cupos fundador | No forzar. Ofrecer **M4**: General pagando la diferencia de $9.000, o devolución por el mismo medio (decisión de Leandro, 5/12). |
 | Pagó alguien que no estaba en la lista o con un link ajeno | No aprobar como fundador sin decisión explícita de Leandro. |
+| Pide ceder su lugar a otra persona | No se puede (términos). Ofrecer cancelar con devolución del 100 % hasta el 10/2; la otra persona se inscribe por su cuenta si hay cupo. |
 | Monto distinto | No aprobar. Pedir aclaración; si corresponde, devolver la diferencia o pedir el faltante. |
 | Pago fundador del 18/1 aprobado el 19/1 | Se aprueba como Fundador: cuenta la fecha del pago. Desde el 19/1 el panel no deja reservar links fundador nuevos. |
 | Link fundador filtrado | Desactivarlo, generar otro y reenviarlo por privado solo a quienes estén `enviado`. |
@@ -88,7 +89,7 @@ Todo dentro de las 24 h desde el pago (paso 5 → 7).
 
 | # | Dónde | Qué no coincide | Propuesta | Decide / hace |
 | --- | --- | --- | --- | --- |
-| 1 | Página legal (candidata) y `docs/condiciones-comerciales-borrador.md` | Prometen «podés ceder tu lugar a otra persona hasta el 31/1». El panel **no tiene cómo cederlo**: retirar a uno deja el cupo ocupado y aprobar al otro consume un cupo nuevo. | **A)** sacar la cesión de los términos antes de que sean vigentes (recomendado: no hay tiempo para código nuevo antes del 5/1), o **B)** W1 programa «Ceder lugar» (mismo precio, sin tocar el contador) después de la prueba interna. Mientras tanto, no ofrecer cesiones. | Leandro; texto en `claude/textos-condiciones-dec03` (W1) y `mapa/legal.html` (W0 integra) |
+| 1 | Página legal (candidata) y `docs/condiciones-comerciales-borrador.md` | Prometían «podés ceder tu lugar hasta el 31/1» y el panel no lo permite. | **Resuelto (Leandro, 17/12): el lugar no se puede ceder.** Texto corregido en `claude/w1-legal-sin-cesion` (sobre #74) y `claude/w1-condiciones-sin-cesion`. Si alguien pide ceder, se le ofrece el arrepentimiento hasta el 10/2. | W0 integra la legal |
 | 2 | `docs/preventa-fundador-plan.md` | Dice que la general tiene «link público en la página»; desde #73 se pide por WhatsApp. | Corregido en `claude/w1-preventa-plan-v2`. | W1 |
 | 3 | Mismo plan | Arrepentimiento «10 días corridos desde el pago»; la landing y la legal dicen hasta el 10/2. | Corregido (la landing manda). | W1 |
 | 4 | Mismo plan, mensajes | El link se manda sin cuenta previa, sin reserva de 48 h y sin pedir el comprobante con el usuario. Los recordatorios reenvían el mismo link a quien ya venció. | Mensajes reescritos con M1–M3; los recordatorios solo avisan y el link se manda de nuevo con una reserva nueva. | W1 |
@@ -103,7 +104,6 @@ Todo dentro de las 24 h desde el pago (paso 5 → 7).
 - [ ] Links de Mercado Pago creados: fundador $30.000 y general $39.000. **No probarlos con pagos reales sin decidirlo explícitamente.**
 - [ ] Planilla privada armada con las columnas de arriba.
 - [ ] Grupo de WhatsApp de participantes creado, vacío.
-- [ ] Decisión sobre la cesión de lugar (diferencia 1).
 - [ ] Producción publicada el 3/1 con contador Fundador 0/30 y General 0/70 (condición: prueba interna sin bloqueantes).
 - [ ] Monotributo inscripto.
 - [ ] Horario de respuesta de WhatsApp durante la preventa.
