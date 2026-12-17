@@ -66,5 +66,5 @@ Borrador de Claude (3/12/2026) para que Leandro lo ajuste. No se publica nada de
 3. **Acceso en 24 h:** plan B manual, con producción publicada el 3/1. Confirmación formal de Leandro el 4/1.
 4. **Si se agotan los 30 fundador antes del 18/1:** resuelto el 5/12. Quien pagó sin lugar elige General pagando la diferencia ($9.000) o devolución del 100 % por el mismo medio.
 5. **Quién responde WhatsApp** durante la preventa y en qué horario. Pendiente de Leandro.
-6. **Cesión de lugar:** la página legal la promete y el panel no la permite. Decisión de Leandro (ver diferencia 1 de `docs/e01-circuito-manual.md`).
+6. **Cesión de lugar:** no se permite (decisión de Leandro, 17/12). A quien no pueda participar se le ofrece el arrepentimiento hasta el 10/2.
 7. **Monotributo** antes del 5/1 y validación legal del arrepentimiento y las devoluciones.
