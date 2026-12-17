@@ -3,7 +3,11 @@
 // No refund is executed and no provider is called.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { registerParticipant, getPlatformAccess } from "../lib/account-service.js";
+import { registerParticipant, getPlatformAccess, authorizeWeeklyProgress, authorizeParticipantEdition } from "../lib/account-service.js";
+import { authorizeEpsAdminTarget } from "../lib/admin-service.js";
+import { readPrivateEps, epsPrivatePaths } from "../lib/eps-private-service.js";
+import { createTrackingPlan } from "../lib/eps-tracking.mjs";
+import { epsLeaderboard } from "../lib/eps-release.mjs";
 import {
   approveAdminEnrollmentWithCapacity, rejectAdminEnrollment, holdAdminEnrollmentLink,
   changeAdminAccountStatus, getAdminCapacity, MANUAL_CAPACITY_PATH,
@@ -98,6 +102,35 @@ test("account suspension is global, so it is not the refund tool", async () => {
 const W = (uid) => `ELESFIT_90_${uid}`;
 const withdraw = (h, uid, reason = "Devolución aprobada por arrepentimiento", token = "admin-token") =>
   withdrawAdminEnrollment(env, token, W(uid), reason, { dependencies: h.deps });
+
+test("audit #74: withdrawal denies authenticated EPS and reviewer reads, preserves ready snapshot; ranking needs live roster", async () => {
+  const h = setup(), uid = await h.approvedFounder(1);
+  h.deps.now = () => Date.parse("2027-02-02T03:00:00Z");
+  const scope={editionId:"ELESFIT_90",cohortId:"ene27",uid};
+  const record={...scope,alias:"Ficticio",accountActive:true,enrollmentApproved:true,rankingConsent:true,rosterRevision:"audit-roster",planRevision:"p1",startDate:"2027-02-01",throughDay:1,plan:createTrackingPlan({trainingDays:[1,8]}),events:[],goals:[],observations:[],evaluations:[],measurements:[],workouts:[],activity:[],evidence:[]};
+  const paths=epsPrivatePaths(uid);
+  h.seed(paths.snapshot,{...scope,schemaVersion:1,payload:JSON.stringify(record)});
+  const snapshotRef=h.docs.get(paths.snapshot).updateTime;
+  h.seed(paths.head,{...scope,schemaVersion:1,state:"ready",snapshotRevision:snapshotRef,planRevision:"p1"});
+  const epsEnv={...env,FIREBASE_PROJECT_ID:"elesfit-90-staging",EPS_CANONICAL_READ_ENABLED:"true"};
+  const token=`token-${uid}`;
+  const deps={...h.deps,authorize:(e,t)=>authorizeWeeklyProgress(e,t,{dependencies:h.deps})};
+  assert.equal((await readPrivateEps(epsEnv,token,{dependencies:deps})).ok,true);
+  assert.equal((await authorizeEpsAdminTarget(epsEnv,"admin-token","devolucion1",{dependencies:h.deps})).ok,true);
+  const before=structuredClone([h.docs.get(paths.head),h.docs.get(paths.snapshot),h.docs.get(HISTORY(uid)),h.docs.get(`participants/${uid}`),h.docs.get(MANUAL_CAPACITY_PATH)]);
+  assert.equal((await withdraw(h,uid)).ok,true);
+  assert.deepEqual(await readPrivateEps(epsEnv,token,{dependencies:deps}),{ok:false,status:403});
+  assert.deepEqual(await authorizeWeeklyProgress(epsEnv,token,{dependencies:h.deps}),{ok:false,status:403});
+  assert.deepEqual(await authorizeParticipantEdition(epsEnv,token,"ELESFIT_90",{dependencies:h.deps}),{ok:false,status:403});
+  assert.deepEqual(await authorizeEpsAdminTarget(epsEnv,"admin-token","devolucion1",{dependencies:h.deps}),{ok:false,status:404});
+  assert.deepEqual([h.docs.get(paths.head),h.docs.get(paths.snapshot),h.docs.get(HISTORY(uid)),h.docs.get(`participants/${uid}`),h.docs.get(MANUAL_CAPACITY_PATH)],before);
+  assert.equal((await h.access(uid)).modules.reto90.state,"blocked");
+  // Pure calculator trusts its server-supplied roster. This reproduces the
+  // missing integration gate: do not use the retained old snapshot as roster.
+  const args={context:{...scope,actorUid:"other",permission:"eps:ranking"},roster:{uids:[uid],revision:"audit-roster"},records:[{...record,snapshotRef}],now:new Date(h.deps.now())};
+  assert.equal(epsLeaderboard(args).rows.length,1,"stale snapshot still appears when incorrectly supplied as authoritative roster");
+  assert.equal(epsLeaderboard({...args,records:[{...record,snapshotRef,enrollmentApproved:false}]}).rows.length,0,"current withdrawn status excludes the entry");
+});
 
 test("withdrawal: E01 closes, the account stays active, history and seat are untouched, in one audited commit", async () => {
   const h = setup();
