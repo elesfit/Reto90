@@ -15,8 +15,10 @@
 ## Antes del lunes 11/1 (Codex · W2)
 
 - [ ] Mismo SHA que pasó la prueba interna, más los arreglos aprobados, publicado en staging (app, servidor y reglas). SHA anotado en ESTADO.
-- [ ] Edición simulada nueva: `ELESFIT_STAGING_TEST_START_1=2027-01-11` y `ELESFIT_STAGING_TEST_START_2=2027-04-12` (lunes, 91 días). Las cuentas de la prueba interna dejan de servir; se usan cuentas nuevas.
-- [ ] APK «ELESFIT QA» del mismo SHA, para pasar a quien tenga Android.
+- [ ] Edición simulada nueva con fechas `2027-01-11` y `2027-04-12` (lunes, 91 días). **Depende de W0:** en #74 el opt-in `ELESFIT_STAGING_INTERNAL_QA` solo acepta las fechas de la prueba interna (21/12 y 22/3), así que hace falta un cambio chico antes del 8/1. Las cuentas de la prueba interna dejan de servir; se usan cuentas nuevas.
+- [ ] Gate de seguridad de W0/W2 vigente (mismo criterio que la prueba interna).
+- [ ] APK «ELESFIT QA» nueva, del mismo SHA (la de diciembre vence el 31/12), para pasar a quien tenga Android.
+- [ ] Igual que en la prueba interna: Mercado Pago, E02, fotos privadas remotas, purga y cron apagados. Las fotos del control quedan solo en el celular de cada persona.
 - [ ] Comunidad prendida.
 
 ## A quién invitar

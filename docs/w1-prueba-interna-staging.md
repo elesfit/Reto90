@@ -10,14 +10,15 @@
 No arrancar hasta que estén estas casillas. Si falta una, avisar a Claude.
 
 - [ ] Staging publicado con **un solo SHA** para la app, el servidor (Worker `api-staging`) y las reglas. El SHA queda anotado en ESTADO.
-- [ ] Ese SHA incluye la candidata #72 (`aa1fa93`) y los 2 arreglos de `claude/mapa-cierre-90` (`a6a38d3`).
-- [ ] Contador de cupos creado con `scripts/init-staging-manual-capacity.mjs` (Fundador 0/30, General 0/70).
-- [ ] Edición simulada activa: `ELESFIT_STAGING_TEST_START_1=2026-12-21` y `ELESFIT_STAGING_TEST_START_2=2027-03-22` (los dos son lunes, separados 91 días). Sin esto, la persona aprobada ve la cuenta regresiva y no se puede probar la semana.
-- [ ] Formulario de arrepentimiento prendido en staging (`WITHDRAWAL_FORM_ENABLED=true`).
-- [ ] Comunidad prendida en staging.
-- [ ] APK «ELESFIT QA» (`com.elesfit.reto90.staging`) generada desde el mismo SHA.
+- [ ] Ese SHA es el de [PR #74](https://github.com/elesfit/Reto90/pull/74) (`0e72264` al 17/12, CI 4/4 aprobada) o uno posterior anotado por W0. Incluye #72 y los 2 arreglos de mapa y ranking.
+- [ ] W0/W2 levantaron el gate de seguridad: autenticación real con la credencial nueva del Worker verificada con una cuenta ficticia, y plan de vuelta atrás comprobado (runbook `docs/w0-qa-internal-dec17.md`).
+- [ ] Contador de cupos: W2 constató que el de staging está vacío o es solo de cuentas ficticias, y lo creó con `scripts/init-staging-manual-capacity.mjs` si no existía. **No se reinicia ni se borra.** Si no arranca en 0, en el paso 2.1 se anota el valor inicial y los pasos siguientes se miden contra ese valor.
+- [ ] Paquete de ensayo con `ELESFIT_STAGING_INTERNAL_QA=true` y las fechas `2026-12-21` y `2027-03-22` (lunes, 91 días) en la app y en el Worker. Sin esto, la persona aprobada ve la cuenta regresiva y no se puede probar la semana.
+- [ ] Formulario de arrepentimiento y respaldo inicial/semanal prendidos (los activa ese mismo opt-in). Mercado Pago, E02, fotos privadas remotas, purga y cron **siguen apagados**: es lo esperado.
+- [ ] Comunidad prendida en staging (sin purga automática).
+- [ ] APK «ELESFIT QA» (`com.elesfit.reto90.staging`) del mismo SHA. La del CI de `0e72264` (artefacto 17085374553) **vence el 31/12** y no sirve para el piloto. Instalarla recién cuando la app nueva esté desplegada: antes carga el staging viejo.
 - [ ] Cuenta admin de Leandro funcionando en `/Reto90-staging/mapa/admin/`.
-- [ ] Alerta #42: resultado registrado en ESTADO (cerrada o con qué falta).
+- [ ] Alerta #42: resultado registrado en ESTADO. Que el PR #42 figure cerrado no alcanza: falta el consumo por credencial.
 
 **Control de seguridad, lo primero el día 1:** en el celular, abrir la app de staging. Si en algún lado aparece «producción», o si los datos que cargás aparecen en la app real (`elesfit.com.ar/mapa/`), **parar todo** y avisar.
 
@@ -56,12 +57,12 @@ Capturas sí; datos reales no. Claude los junta en ESTADO con prioridad: **bloqu
 ### 2. Leandro reserva, cobra y aprueba (panel admin)
 | # | Hacé | Tiene que pasar | ✓ |
 | --- | --- | --- | --- |
-| 2.1 | Entrá al panel, pestaña **Inscripciones**. | Arriba: «Fundador: 0 aprobados de 30 · quedan 30». | |
+| 2.1 | Entrá al panel, pestaña **Inscripciones**. Anotá los números del contador. | Arriba: «Fundador: 0 aprobados de 30 · quedan 30» (o el valor inicial que dejó W2). Desde acá, cada paso se mide contra ese número. | |
 | 2.2 | En `prueba.fund1` tocá «Aprobar solicitud» **sin** elegir precio. | «Elegí el precio pagado antes de aprobar.» No aprueba. | |
 | 2.3 | Elegí Fundador · $30.000 y tocá «Link enviado: reservar cupo». | «Cupo reservado por 48 h. Ya podés enviar el link.» El contador muestra 1 reservado. | |
-| 2.4 | (Simulá que pagó.) Tocá «Aprobar solicitud» con Fundador. | «Inscripción aprobada, cupo descontado». Contador: 1 aprobado, 0 reservados. | |
+| 2.4 | (Simulá que pagó.) Tocá «Aprobar solicitud» con Fundador y cohorte **Febrero 2027** (no elijas «Mayo 2027»: es la cohorte de prueba de staging). | «Inscripción aprobada, cupo descontado». Contador: 1 aprobado, 0 reservados. | |
 | 2.5 | En `prueba.fund2` reservá link Fundador y después «Liberar cupo (link vencido o sin pago)». | «Cupo liberado. Auditoría registrada.» El contador vuelve atrás. | |
-| 2.6 | Aprobá `prueba.general` como General · $39.000. | «General: 1 aprobados de 70 · quedan 69». | |
+| 2.6 | En `prueba.general` elegí General · $39.000, «Link enviado: reservar cupo» y después «Aprobar solicitud». La inscripción general también se reserva antes de mandar el link (landing: «te confirmo el cupo y te mando el link»). | «Cupo General reservado por link» y, al aprobar, «General: 1 aprobados de 70 · quedan 69», sin contarse dos veces. | |
 | 2.7 | Aprobá `prueba.retiro` como Fundador. | Contador fundador: 2 aprobados. | |
 | 2.8 | Pestaña **Registro**. | Están las reservas, la liberación y las aprobaciones de hoy. | |
 | 2.9 | Medí cuánto tardaste en 2.3 + 2.4 para una persona. | Anotalo. Sirve para saber si el plan manual aguanta 100 personas. | |
@@ -90,9 +91,9 @@ Capturas sí; datos reales no. Claude los junta en ESTADO con prioridad: **bloqu
 
 | # | Hacé | Tiene que pasar | ✓ |
 | --- | --- | --- | --- |
-| 5.1 | Con `prueba.fund1`, **Evolución** → control inicial. Cargá peso y medidas **inventadas**. Foto: una imagen cualquiera (una pared, no una persona). | Cada campo muestra «Guardado ✓». | |
+| 5.1 | Con `prueba.fund1`, **Evolución** → control inicial. Cargá peso y medidas **inventadas**. Foto: una imagen cualquiera (una pared, no una persona). | Cada campo muestra «Guardado ✓». La foto queda **solo en el celular**: en esta prueba las fotos privadas remotas están apagadas. | |
 | 5.2 | Entrá como `prueba.general`. | No ve nada de lo que cargó `prueba.fund1`. | |
-| 5.3 | Panel → **Participantes**. | Leandro ve el control de `prueba.fund1`. | |
+| 5.3 | Panel → **Participantes**. | Leandro ve las medidas del control de `prueba.fund1` (respaldo inicial). **No** ve la foto: es lo esperado mientras las fotos remotas estén apagadas. | |
 | 5.4 | **Ranking** en la app. | Muestra el texto de la etapa (no «EPS en preparación») y no muestra peso, fotos ni medidas de nadie. | |
 
 ## Día 4 · jueves 24/12 · Comunidad (≈ 20 min)
@@ -127,6 +128,8 @@ Capturas sí; datos reales no. Claude los junta en ESTADO con prioridad: **bloqu
 | 8.5 | Mirá el contador Fundador. | No cambió (el cupo devuelto sigue ocupado, decisión de Leandro). | |
 
 ## Resultado
+
+**Qué no se prueba acá (apagado a propósito):** cobro automático de Mercado Pago, E02, fotos privadas remotas, purga de la comunidad y tareas programadas. Si algo de esto aparece prendido, es un fallo.
 
 **Pasa** si no queda ningún fallo **bloqueante** abierto el 2/1. Con eso, Leandro decide publicar en producción el 3/1.
 
