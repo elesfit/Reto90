@@ -25,7 +25,7 @@ const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, private
 const allow = { limit: async () => ({ success: true }) };
 const env = {
   ELESFIT_ENVIRONMENT: "staging", FIREBASE_PROJECT_ID: PROJECT, FIREBASE_WEB_API_KEY: "synthetic-web-key",
-  FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: PROJECT, client_email: "ficticio@demo-elesfit-90.iam.example", private_key: privateKey }),
+  FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: PROJECT, client_email: "elesfit-worker-staging@elesfit-90-staging.iam.gserviceaccount.com", private_key: privateKey }),
   ADMIN_UID_ALLOWLIST: "admin-ficticio",
   WITHDRAWAL_FORM_ENABLED: "true", // in-memory QA only; staging build stays disabled
   REGISTER_LIMITER: allow, LOGIN_LIMITER: allow, RECOVERY_LIMITER: allow, EDITION_LIMITER: allow, ADMIN_LIMITER: allow,

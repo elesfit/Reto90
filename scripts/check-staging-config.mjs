@@ -16,7 +16,7 @@ export function assessStagingConfig(env=process.env){
   add("worker-api-key-matches-frontend",!!web&&env.FIREBASE_WEB_API_KEY===web.firebaseConfig.apiKey);
   let service=null;try{service=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON||"");}catch{}
   const project=web?.firebaseConfig.projectId;
-  add("dedicated-service-account-metadata",!!project&&service?.project_id===project&&service.type==="service_account"&&typeof service.client_email==="string"&&service.client_email.endsWith(`@${project}.iam.gserviceaccount.com`)&&typeof service.private_key==="string"&&service.private_key.startsWith("-----BEGIN PRIVATE KEY-----"));
+  add("dedicated-service-account-metadata",!!project&&service?.project_id===project&&service.type==="service_account"&&typeof service.client_email==="string"&&service.client_email==="elesfit-worker-staging@elesfit-90-staging.iam.gserviceaccount.com"&&typeof service.private_key==="string"&&service.private_key.startsWith("-----BEGIN PRIVATE KEY-----"));
   // Namespace IDs are an explicit local manifest; actual bindings and their
   // isolation from production must still be confirmed in Cloudflare.
   let namespaces=null;try{namespaces=JSON.parse(env.ELESFIT_STAGING_RATE_LIMIT_NAMESPACES||"");}catch{}
