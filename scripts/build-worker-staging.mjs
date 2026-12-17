@@ -12,11 +12,14 @@ export function makeWorkerStagingConfig(env){
   let namespaces;try{namespaces=JSON.parse(env.ELESFIT_STAGING_RATE_LIMIT_NAMESPACES||"");}catch{throw Error("Missing staging namespaces");}
   const names=Object.keys(limits),ids=names.map(n=>namespaces?.[n]);
   if(!namespaces||Object.keys(namespaces).length!==names.length||ids.some(id=>typeof id!=="string"||! /^[1-9]\d{0,9}$/.test(id))||new Set(ids).size!==names.length)throw Error("Invalid staging namespaces");
+  // Internal QA opt-in is only for the approved simulated calendar.
+  const internalQA=env.ELESFIT_STAGING_INTERNAL_QA==="true";
+  if(internalQA&&(env.ELESFIT_STAGING_TEST_START_1!=="2026-12-21"||env.ELESFIT_STAGING_TEST_START_2!=="2027-03-22"))throw Error("Internal QA requires the approved December calendar");
   // Independent, named Worker. No routes or account-level changes are made.
-  const vars={ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:firebaseConfig.projectId,FIREBASE_WEB_API_KEY:firebaseConfig.apiKey,BASELINE_SYNC_ENABLED:"false",BASELINE_PHOTOS_ENABLED:"false",WEEKLY_SYNC_ENABLED:"false",MP_SANDBOX_ENABLED:"false",ELESFIT_E02_ENABLED:"false",WITHDRAWAL_FORM_ENABLED:"false"};
+  const vars={ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:firebaseConfig.projectId,FIREBASE_WEB_API_KEY:firebaseConfig.apiKey,BASELINE_SYNC_ENABLED:String(internalQA),BASELINE_PHOTOS_ENABLED:"false",WEEKLY_SYNC_ENABLED:String(internalQA),MP_SANDBOX_ENABLED:"false",ELESFIT_E02_ENABLED:"false",WITHDRAWAL_FORM_ENABLED:String(internalQA),COMMUNITY_PURGE_ENABLED:"false"};
   return {name:"elesfit-90-api-staging",main:"backend/cloudflare-worker.js",compatibility_date:"2026-12-01",workers_dev:false,preview_urls:false,vars,ratelimits:names.map(name=>({name,namespace_id:namespaces[name],simple:{limit:limits[name],period:60}})),
-    // Una vez por día (03:17 en Argentina): borrado definitivo de la comunidad a los 30 días de salir.
-    triggers:{crons:["17 6 * * *"]}};
+    // W0 E01 QA: no activar borrado automático hasta aprobar IAM y purga con W2.
+    triggers:{crons:[]}};
 }
 export async function buildWorkerStaging({env=process.env,rootDir=defaultRoot}={}){
   const config=makeWorkerStagingConfig(env),calendar=resolveStagingTestCalendar(env),root=await realpath(rootDir);
@@ -33,7 +36,8 @@ export async function buildWorkerStaging({env=process.env,rootDir=defaultRoot}={
   const policyPath=path.join(output,"backend","lib","platform-policy.js"),policy=await readFile(policyPath,"utf8"),rules=await readFile(path.join(root,"firestore.rules"),"utf8");
   const patched=patchStagingCalendar({policy,rules},calendar);
   await writeFile(policyPath,patched.policy);await writeFile(path.join(output,"firestore.rules"),patched.rules);
-  await writeFile(path.join(output,"firebase.json"),JSON.stringify({firestore:{rules:"firestore.rules"}},null,2)+"\n");
+  await cp(path.join(root,"storage.rules"),path.join(output,"storage.rules"));
+  await writeFile(path.join(output,"firebase.json"),JSON.stringify({firestore:{rules:"firestore.rules"},storage:{rules:"storage.rules"}},null,2)+"\n");
   await writeFile(path.join(output,"wrangler.json"),JSON.stringify(config,null,2)+"\n");
   await writeFile(path.join(output,"package.json"),'{"private":true,"type":"module"}\n');
   await writeFile(path.join(output,"STAGING-ONLY.json"),JSON.stringify({projectId:config.vars.FIREBASE_PROJECT_ID,host:"api-staging.elesfit.com.ar",testCalendar:calendar,remoteValidated:false,noSecrets:true},null,2)+"\n");

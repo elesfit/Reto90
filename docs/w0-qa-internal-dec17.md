@@ -1,0 +1,20 @@
+# W0 · Preparación E01 para prueba interna 21–27/12/2026
+
+**NO DESPLEGAR:** IAM efectivo, cuenta de servicio vinculada al Worker y exclusividad de datos de Firebase staging siguen pendientes (403 anterior). El cierre administrativo de PR #42 el 4/12 no acredita remediación de la alerta Google. W2/titular deben verificar en privado restricciones/consumo, permisos efectivos y separación; no compartir claves ni datos. Sin rotación ni producción.
+
+## Candidata
+Base exacta Claude a6a38d310bebf31ddd4e121fc9e81404cbccdce5 (contiene #72 aa1fa93 y ambos arreglos de mapa/ranking), sin reaplicar #69/#70/#71. Landing de producción #73 queda intacta. Al preparar una futura publicación conservar main 02572c4 (WhatsApp, reserva previa). W3 mantiene #34/#38/#39 y exclusión retirados; no alterar puntos oficiales ni premios. W2 conserva purga, APK física, seguridad y sincronización.
+
+## Paquete de ensayo (local, sin red)
+Usar exclusivamente proyecto elesfit-90-staging y api-staging.elesfit.com.ar; calendario 2026-12-21 y 2027-03-22 en ambos generadores (inicio 03:00Z). Opt-in de empaquetado Worker ELESFIT_STAGING_INTERNAL_QA=true exige esas fechas exactas: activa formulario y respaldo inicial/semanal SOLO en configuración generada. Sin opt-in, apagados. MP, E02, fotos privadas R2 y purga permanecen apagados; sin cron. Ensayo local con variables ficticias: manifiestos idénticos, reglas Firestore con fechas simuladas, Storage incluida y sin laboratorio público; se conserva build web anterior. No es prueba real. Foto comunitaria de objeto sigue en el flujo de moderación existente; foto privada remota de control inicial no se considera aprobada hasta validar bucket/consentimiento con W2.
+
+## Secuencia después de acreditar seguridad (no ejecutar ahora)
+1. W2 acredita IAM mínimo, ausencia de vínculos con prod, proyecto y datasets ficticios, seis limitadores exclusivos, admin de prueba. Registrar evidencia saneada; no pegar valores de secretos. Confirmar restricciones/consumo de clave Google #42; el PR cerrado no cierra la alerta.
+2. Capturar revisión anterior de frontend (última conocida fc2bf09, confirmar), versión/deployment ID activo Worker, configuración no secreta, reglas Firestore/Storage previas y estado de contador. Verificar posibilidad de restaurarlos. Si falta rollback real, detenerse.
+3. Tras conformidad W0/W2, construir frontend, Worker, reglas desde el mismo SHA exacto y calendario. El workflow de Reto90-staging necesita parámetros de fechas (plantilla docs/staging-pages-workflow.yml actualizada); no disparar workflow hasta confirmar. Revisar SHA, manifiestos, host, permisos, ausencia de secretos y cron. No instalar APK #71 como prueba del nuevo SHA.
+4. En ventana de staging aprobada, publicar primero Worker y reglas aisladas y luego frontend; verificar /health, sesión/admin y host. No cambiar producción ni fechas productivas. Inicializar contador con script de staging solo después de constatar que el existente está vacío o corresponde a la cohorte ficticia; no reiniciar ni borrar datos existentes.
+5. Ejecutar guion W1 (21–27/12), cuentas ficticias, reserva antes de envío de link, pago simulado, cupo lleno/rechazo/liberación, aprobación/preinicio o activo según calendario, retiro conserva cuenta/historial/cupo, privacidad, formulario, comunidad, Android físico. Nº de trámite ficticio. Registrar por bloque, no dar por aprobado lo que solo pasó CI.
+6. Si falla: detener escrituras y pruebas, restaurar versiones anteriores de Worker, reglas y frontend staging coordinadamente; verificar host/health/login. No revertir datos con borrados ni tocar otro proyecto. Documentar rollback y causa.
+
+## Calendario/decisiones 17/12
+Piloto 11–24/1: alias del titular + seudónimos, ninguna foto de persona ni datos de salud identificables, E02 pausada. No efectuar borrado del piloto ahora. Producción 3/1 tiene autorización condicionada a cero bloqueantes al 2/1; esta tarea explícitamente prohíbe merge y publicación. No programar ni ejecutar despliegues futuros automáticamente. Si bloqueante sigue abierto, no publicar y consultar a Leandro.

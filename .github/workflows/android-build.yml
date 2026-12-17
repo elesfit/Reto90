@@ -7,6 +7,7 @@ on:
       - auth-access-control
       - fix/app-continuity-dec01
       - qa/w2-community-dec11
+      - qa/w0-e01-internal-dec17
     paths:
       - "native/**"
       - ".github/workflows/android-build.yml"
@@ -30,7 +31,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name != 'pull_request' || github.base_ref == 'main' || github.head_ref == 'qa/w2-community-dec11'
+    if: github.event_name != 'pull_request' || github.base_ref == 'main' || github.head_ref == 'qa/w2-community-dec11' || github.head_ref == 'qa/w0-e01-internal-dec17'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
