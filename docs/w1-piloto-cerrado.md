@@ -9,7 +9,7 @@
 
 - **Gratis y sin compromiso.** Nadie paga. No es el reto ni da lugar en el reto.
 - **Datos inventados.** Staging no es para datos reales (runbook de staging). Cada persona usa un **seudónimo** como usuario. Peso y medidas inventados o vacíos; fotos de objetos, nunca de personas. Pasos, entrenos y hábitos sí pueden ser los reales: es lo que queremos probar.
-- **Cuentas a cargo de Leandro.** Mails con alias de Leandro (`tumail+piloto1@gmail.com`…). Leandro le pasa a cada uno su usuario y contraseña por privado. Así la recuperación de contraseña llega a Leandro y no se guarda el mail de nadie. *Si Leandro prefiere que usen su propio mail, es una decisión suya: avisar antes, porque cambia la regla de staging.*
+- **Cuentas a cargo de Leandro.** Mails con alias de Leandro (`tumail+piloto1@gmail.com`…). Leandro le pasa a cada uno su usuario y contraseña por privado. Así la recuperación de contraseña llega a Leandro y no se guarda el mail de nadie. **Decidido por Leandro (17/12/2026).**
 - **Se borra al final.** El 31/1 se eliminan las cuentas y los datos del piloto en staging.
 
 ## Antes del lunes 11/1 (Codex · W2)
