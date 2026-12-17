@@ -1,6 +1,7 @@
 # E01 · Devolución manual (arrepentimiento)
 
 **Responsable:** W1 (Claude). Revisado sobre PR #53 (`81f8121`), PR #28 de W0 (`28f9f47`) y ESTADO.md el 5/12/2026.
+**Actualización 17/12/2026:** el retiro y la bandeja del formulario ya están en la candidata #74 (`0e72264`). Guía operativa completa en `docs/e01-circuito-manual.md`.
 **Actualización 5/12/2026:** W2 no había empezado «Retirar de E01», así que W1 lo implementó en la rama `claude/e01-withdraw` (apilada sobre #53 y #54). Ver [Retiro de E01: implementado](#retiro-de-e01-implementado).
 **Reglas de Leandro:**
 - La devolución se hace **por el mismo medio por el que pagó** la persona.
@@ -13,10 +14,10 @@ Nada de esto ejecuta devoluciones ni llama a Mercado Pago. Todo lo verificado se
 
 | Paso | ¿Existe hoy? | Dónde | Verificado |
 |---|---|---|---|
-| Recibir el pedido | **Parcial.** El formulario del #28 guarda nombre, contacto, fecha de pago y motivo, y da un número `EF-…` con estado `received`. Está solo en staging, apagado por defecto y sin integrar. En producción no existe: el pedido llega por mensaje o mail. | #28 `withdrawal-service.js`; bandeja de solo lectura en el panel (#28) | Las 3 pruebas del #28 pasan en una copia aparte, sin modificarlo |
+| Recibir el pedido | **Parcial.** El formulario del #28 guarda nombre, contacto, fecha de pago y motivo, y da un número `EF-…` con estado `received`. Integrado en la candidata (#70, #74); en staging se prende solo con el opt-in de QA interna. En producción sigue apagado (la página legal lo aclara): el pedido llega por mensaje o mail. | #28 `withdrawal-service.js`; bandeja de solo lectura en el panel (#28) | Las 3 pruebas del #28 pasan en una copia aparte, sin modificarlo |
 | Identificar a la persona en la app | **No.** El pedido no trae el usuario de la app. Hay que cruzar nombre, contacto y fecha de pago con la planilla privada del procedimiento del link fundador. | Planilla privada | — |
 | Registrar la devolución | **No.** No hay campo, estado ni ruta para anotarla. El pedido del #28 queda en `received` para siempre. | Planilla privada | — |
-| Retirar solo el acceso a E01 | **Sí, con la rama `claude/e01-withdraw`** (sin integrar todavía). Rechazar, aprobar y reservar link siguen sin aplicar a una persona aprobada. | Panel: «Retirar de E01 (devolución aprobada)» | `e01-refund-today.test.js`, pruebas 1, 3 a 6, y el recorrido en navegador |
+| Retirar solo el acceso a E01 | **Sí.** Integrado en la candidata (#69 → #72 → #74). Rechazar, aprobar y reservar link siguen sin aplicar a una persona aprobada. | Panel: «Retirar de E01 (devolución aprobada)» | `e01-refund-today.test.js`, pruebas 1, 3 a 6, y el recorrido en navegador |
 | Suspender la cuenta | Existe, pero **es global**: la plataforma entera responde 403. **No usarla para una devolución.** | Panel: "Estado de cuenta" | prueba 2 |
 | Mantener el cupo ocupado | **Sí, por defecto.** Ninguna acción lo libera. | `commercialCapacity/ELESFIT_90` | prueba 1 |
 | Conservar el historial | **Sí.** Ninguna acción admin borra progreso ni ranking. | — | pruebas 2 y 3 |
@@ -34,7 +35,7 @@ Nada de esto ejecuta devoluciones ni llama a Mercado Pago. Todo lo verificado se
    - Marcá la confirmación y tocá «Retirar de E01». Debe decir `Inscripción: Retirada de E01 · Cuenta: activa`.
    - **No suspendas la cuenta.** Suspender bloquea toda la plataforma.
    - No se puede deshacer desde el panel. Si te equivocaste de persona, avisá a Leandro y a W1.
-   - Mientras la rama no esté integrada: anotá `acceso E01 pendiente de retiro` en la planilla.
+   - Si producción todavía no tiene la candidata publicada: anotá `acceso E01 pendiente de retiro` en la planilla.
 7. **Cupo:** no hagas nada. El lugar sigue contado como vendido. No liberes ni reasignes.
 8. **Avisale a la persona** que la devolución fue hecha y por qué medio.
 
