@@ -3,6 +3,23 @@ import assert from "node:assert/strict";
 import { handleApiRequest } from "../routes.js";
 
 const origin = "https://elesfit.com.ar";
+test("withdrawal form and inbox stay disabled outside exact staging and fail closed", async () => {
+  const env = { ELESFIT_ENVIRONMENT: "staging", FIREBASE_PROJECT_ID: "elesfit-90-staging", WITHDRAWAL_FORM_ENABLED: "true" };
+  const form = (host) => new Request(`https://${host}/v1/reto90/withdrawal`, { method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: "{}" });
+  const inbox = (host, auth = false) => new Request(`https://${host}/admin/withdrawals`, { headers: { Origin: origin, ...(auth ? { Authorization: `Bearer ${"a".repeat(120)}` } : {}) } });
+  const staging = "api-staging.elesfit.com.ar";
+  assert.equal((await handleApiRequest(form("api.elesfit.com.ar"), env)).status, 503);
+  assert.equal((await handleApiRequest(inbox("api.elesfit.com.ar", true), env)).status, 503);
+  for (const bad of [{ ...env, WITHDRAWAL_FORM_ENABLED: "false" }, { ...env, FIREBASE_PROJECT_ID: "elesfit-90" }, { ...env, ELESFIT_ENVIRONMENT: "production" }]) {
+    assert.equal((await handleApiRequest(form(staging), bad)).status, 503);
+    assert.equal((await handleApiRequest(inbox(staging, true), bad)).status, 503);
+  }
+  assert.equal((await handleApiRequest(inbox(staging), env)).status, 401);
+  assert.equal((await handleApiRequest(inbox(staging, true), env)).status, 503);
+  assert.equal((await handleApiRequest(form(staging), env)).status, 503);
+  assert.equal((await handleApiRequest(form(staging), { ...env, REGISTER_LIMITER: { limit: async () => ({ success: false }) } })).status, 429);
+  assert.equal((await handleApiRequest(inbox(staging, true), { ...env, ADMIN_LIMITER: { limit: async () => ({ success: false }) } })).status, 429);
+});
 test("commercial readiness rejects production, unauthenticated calls and missing limiter",async()=>{
   const path="/admin/payments/sandbox/readiness",env={ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:"elesfit-90-staging",MP_SANDBOX_ENABLED:"false"};
   const get=(host,token)=>new Request(`https://${host}${path}`,{headers:{Origin:origin,...(token?{Authorization:`Bearer ${token}`}:{})}});
@@ -254,11 +271,16 @@ test("admin ranking review rejects out-of-range values at the HTTP boundary", as
 const ADMIN_ROUTE_CASES = [
   ["GET", "/admin/enrollments", null],
   ["GET", "/admin/audit", null],
+  ["GET", "/admin/capacity", null],
+  ["GET", "/admin/enrollments/lookup?username=test.user", null],
   ["GET", "/admin/initial-control?username=test.user", null],
   ["GET", "/admin/initial-photo?username=test.user&pose=fr", null],
   ["GET", "/admin/ranking/review?username=test.user", null],
-  ["POST", "/admin/enrollments/approve", { enrollmentId: "ELESFIT_90_uid-1", groupId: "ene27" }],
+  ["POST", "/admin/enrollments/approve", { enrollmentId: "ELESFIT_90_uid-1", groupId: "ene27", tier: "founder" }],
   ["POST", "/admin/enrollments/reject", { enrollmentId: "ELESFIT_90_uid-1", reason: "Solicitud incompleta" }],
+  ["POST", "/admin/enrollments/hold-link", { enrollmentId: "ELESFIT_90_uid-1", tier: "founder" }],
+  ["POST", "/admin/enrollments/release-link", { enrollmentId: "ELESFIT_90_uid-1" }],
+  ["POST", "/admin/enrollments/withdraw", { enrollmentId: "ELESFIT_90_uid-1", reason: "Devolución aprobada" }],
   ["POST", "/admin/accounts/suspend", { username: "athlete", reason: "Solicitud de revisión" }],
   ["POST", "/admin/accounts/activate", { username: "athlete", reason: "Solicitud de revisión" }],
   ["POST", "/admin/ranking/review", { username: "athlete", score: 80, strengthScore: 70, completedControls: 4, reason: "Control revisado" }],
@@ -290,4 +312,21 @@ test("every administrative route is blocked by a rejecting shared ADMIN_LIMITER"
     assert.deepEqual(await result.json(), { ok: false, error: "Too many requests" }, method + " " + path);
   }
   assert.equal(calls, ADMIN_ROUTE_CASES.length);
+});
+
+test("manual approval or link hold without a valid price tier is refused before identity or Firestore calls", async () => {
+  const env = { ADMIN_LIMITER: { limit: async () => ({ success: true }) } };
+  const realFetch = globalThis.fetch; let outbound = 0;
+  globalThis.fetch = async () => { outbound++; throw new Error("no network in this test"); };
+  try {
+    for (const route of ["/admin/enrollments/approve", "/admin/enrollments/hold-link"]) {
+      for (const tier of [undefined, "", "vip", null]) {
+        const response = await handleApiRequest(post(route, {
+          enrollmentId: "ELESFIT_90_uid-1", groupId: "ene27", ...(tier === undefined ? {} : { tier }),
+        }, { Authorization: "Bearer " + "a".repeat(120) }), env);
+        assert.equal(response.status, 400, route + " " + String(tier));
+      }
+    }
+  } finally { globalThis.fetch = realFetch; }
+  assert.equal(outbound, 0);
 });

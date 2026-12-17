@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validateWithdrawal, submitWithdrawal } from "../lib/withdrawal-service.js";
+const env={ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:"elesfit-90-staging",WITHDRAWAL_FORM_ENABLED:"true"};
+const now=()=>new Date("2027-01-05T15:00:00Z");
+const input={name:"Persona QA",contact:"qa@example.invalid",paymentDate:"2027-01-04",reason:""};
+test("validates synthetic form and optional reason",()=>{assert.deepEqual(validateWithdrawal(input,now()),input);assert.throws(()=>validateWithdrawal({...input,paymentDate:"2027-02-30"},now()));assert.throws(()=>validateWithdrawal({...input,paymentDate:"2027-01-06"},now()));assert.throws(()=>validateWithdrawal({...input,contact:"invalid"},now()));});
+const attempt={...input,requestId:"a1b2c3d4-1234-4abc-8abc-123456789abc"};
+test("receipt is returned only after confirmed persistence",async()=>{let write;const r=await submitWithdrawal(env,attempt,{now,read:async()=>null,uuid:()=>"abc",commit:async(_,writes)=>{write=writes[0];return {committed:true};}});assert.deepEqual(r,{ok:true,number:"EF-ABC",receivedAt:now().toISOString()});assert.equal(write.mode,"create");assert.match(write.path,/^withdrawalRequests\/[a-f0-9]{64}$/);assert.equal(write.fields.status.stringValue,"received");assert.deepEqual(await submitWithdrawal(env,attempt,{now,read:async()=>null,commit:async()=>({committed:false})}),{ok:false,status:503});});
+test("uncertain response and same retry keep the original receipt",async()=>{let stored,calls=0;const opts={now,uuid:()=>"abc",read:async()=>stored||null,commit:async(_,writes)=>{calls++;stored={fields:writes[0].fields};throw Error("uncertain");}};const first=await submitWithdrawal(env,attempt,opts);assert.deepEqual(first,{ok:true,number:"EF-ABC",receivedAt:now().toISOString()});assert.deepEqual(await submitWithdrawal(env,attempt,opts),first);assert.equal(calls,1);});
+test("disabled flag or wrong environment never writes",async()=>{const commit=async()=>assert.fail("unexpected write");for(const e of [{...env,WITHDRAWAL_FORM_ENABLED:"false"},{...env,FIREBASE_PROJECT_ID:"elesfit-90"}])assert.deepEqual(await submitWithdrawal(e,input,{commit,now}),{ok:false,status:503});});

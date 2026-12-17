@@ -17,7 +17,7 @@
   function build() {
     if (el) return;
     el = document.createElement("div");
-    el.className = "rest"; el.id = "rest"; el.hidden = true;
+    el.className = "rest-timer"; el.id = "rest"; el.hidden = true;
     el.setAttribute("role", "group"); el.setAttribute("aria-label", "Descanso entre series");
     el.innerHTML =
       '<span class="rest-l">Descanso</span>' +

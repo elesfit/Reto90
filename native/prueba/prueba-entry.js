@@ -21,25 +21,8 @@ if (navigator.serviceWorker) navigator.serviceWorker.register = () => Promise.re
 document.body.classList.add("authorized", "prueba");
 document.getElementById("access-root")?.setAttribute("hidden", "");
 
-// Mapa nuevo dentro de «Mi recorrido»
-const vm = document.getElementById("v-mapa");
-const frame = document.createElement("iframe");
-frame.id = "prueba-mapa"; frame.title = "Mapa del recorrido"; frame.src = "prototipos/recorrido-sprites.html?modo=app";
-frame.setAttribute("scrolling", "no");
-vm.querySelector(".map-intro")?.after(frame);
-vm.classList.add("con-mapa-nuevo");
-globalThis.E90_APP = {
-  load() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } },
-  today() { return daysBetween(inicio, argDate()); },
-  openWeek(n) { document.querySelector(`#path [data-w="${n}"]`)?.click(); },
-  resize(h) { frame.style.height = Math.ceil(h) + "px"; },
-};
-const refreshMap = () => { try { frame.contentWindow?.E90_REFRESH?.(); } catch {} };
-new MutationObserver(() => { if (vm.classList.contains("on")) refreshMap(); }).observe(vm, { attributes: true, attributeFilter: ["class"] });
-// Al cerrar la hoja de la semana (por ejemplo, después de cargar pasos desde el mapa)
-const sheet = document.getElementById("sheet");
-if (sheet) new MutationObserver(() => { if (!sheet.classList.contains("on") && vm.classList.contains("on")) refreshMap(); }).observe(sheet, { attributes: true, attributeFilter: ["class"] });
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && vm.classList.contains("on")) refreshMap(); });
+// «Reto 90»: el mapa con personajes lo monta la app (legacy-app.js), igual que en la app oficial:
+// el mapa arriba y el camino de las 13 semanas debajo, como resumen.
 
 // Aviso de prueba y reinicio, en «Más»
 const perfil = document.getElementById("v-perfil");

@@ -8,3 +8,17 @@ application_default_credentials.json
 /.dist-staging-build-*/
 /.dist-staging-previous-*/
 /.worker-staging-build-*/
+# Local credentials, never part of web/native assets or git.
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.key
+*service-account*.json
+*service_account*.json
+credentials*.json

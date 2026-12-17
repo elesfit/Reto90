@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { getAdminSandboxPaymentReadiness } from "../lib/admin-service.js";
+import { listAdminWithdrawals } from "../lib/admin-service.js";
 import { approveAdminEnrollment, rejectAdminEnrollment, listAdminEnrollments, saveAdminRankingReview, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto, getAdminRankingReview } from "../lib/admin-service.js";
 
 const env = { FIREBASE_WEB_API_KEY: "test", ADMIN_UID_ALLOWLIST: "admin-uid" };
@@ -44,6 +45,12 @@ test("sandbox readiness is read-only and restricted to verified staging administ
   assert.equal(calls,0);
   assert.deepEqual(await getAdminSandboxPaymentReadiness(staging,"token",{dependencies:deps(),validateSeller}),{ok:true,sellerVerified:true,sellerMatches:true,testAccount:true,applicationVerified:false,webhookConfigured:false,diagnostic:"seller-confirmed"});
   assert.equal(calls,1);
+});
+test("withdrawal inbox is limited to the authorized staging administrator",async()=>{
+  const staging={...env,ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:"elesfit-90-staging",WITHDRAWAL_FORM_ENABLED:"true"};
+  const dependencies=deps({listPrivateDocuments:async()=>({documents:[doc({editionId:"ELESFIT_90",number:"EF-QA",name:"QA",contact:"qa@example.invalid",status:"received",internal:"not returned"})]})});
+  const r=await listAdminWithdrawals(staging,"token",{dependencies});assert.equal(r.items[0].number,"EF-QA");assert.equal(r.items[0].internal,undefined);
+  assert.equal((await listAdminWithdrawals({...staging,WITHDRAWAL_FORM_ENABLED:"false"},"token",{dependencies})).status,503);
 });
 test("sandbox diagnostics never return raw provider reason or identity",async()=>{
   const staging={...env,ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:"elesfit-90-staging",MP_SANDBOX_ENABLED:"false"};

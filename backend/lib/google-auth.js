@@ -7,6 +7,7 @@
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 const DATASTORE_SCOPE = "https://www.googleapis.com/auth/datastore";
 const IDENTITYTOOLKIT_SCOPE = "https://www.googleapis.com/auth/identitytoolkit";
+const STAGING_SERVICE_ACCOUNT = "elesfit-worker-staging@elesfit-90-staging.iam.gserviceaccount.com";
 const IDENTITY_TOOLKIT_AUD = "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit";
 let cachedAccessToken = null;
 let cachedAccessTokenExpiresAt = 0;
@@ -19,7 +20,7 @@ function expectedProjectId(env) {
   if (!["production", "staging"].includes(mode) ||
       typeof value !== "string" || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(value) ||
       (mode === "production" && value !== "elesfit-90") ||
-      (mode === "staging" && (!env?.FIREBASE_PROJECT_ID || value === "elesfit-90"))) {
+      (mode === "staging" && value !== "elesfit-90-staging")) {
     throw new Error("Server authentication is not configured");
   }
   return value;
@@ -47,7 +48,8 @@ export function getServiceAccount(env) {
   }
   let account;
   try { account = JSON.parse(source); } catch { throw new Error("Server authentication is not configured"); }
-  if (typeof account.client_email !== "string" || typeof account.private_key !== "string" || account.project_id !== projectId) throw new Error("Server authentication is not configured");
+  if (typeof account.client_email !== "string" || typeof account.private_key !== "string" || account.project_id !== projectId ||
+      (projectId === "elesfit-90-staging" && account.client_email !== STAGING_SERVICE_ACCOUNT)) throw new Error("Server authentication is not configured");
   cachedServiceAccount = account;
   cachedServiceAccountSource=source;
   return account;

@@ -11,8 +11,15 @@ on:
       source_revision:
         description: Full reviewed commit SHA of elesfit/Reto90
         required: true
-        default: '16fc1ebf40a67c57ca6da44a183ff94471e52d77'
         type: string
+      test_start_1:
+        description: Optional staging-only first cohort Monday (YYYY-MM-DD)
+        type: string
+        required: false
+      test_start_2:
+        description: Optional staging-only second cohort Monday (YYYY-MM-DD)
+        type: string
+        required: false
 permissions:
   contents: read
   pages: write
@@ -42,6 +49,9 @@ jobs:
         env:
           PUBLIC_FIREBASE_CONFIG: ${{ inputs.firebase_config }}
           ELESFIT_STAGING_API_BASE_URL: https://api-staging.elesfit.com.ar
+          ELESFIT_ENVIRONMENT: staging
+          TEST_START_1: ${{ inputs.test_start_1 }}
+          TEST_START_2: ${{ inputs.test_start_2 }}
         run: |
           node --input-type=module -e '
             import { buildStaging } from "./scripts/build-staging.mjs";
@@ -49,6 +59,10 @@ jobs:
             if(config.projectId!=="elesfit-90-staging") throw Error("Wrong project");
             const fields={apiKey:"API_KEY",authDomain:"AUTH_DOMAIN",projectId:"PROJECT_ID",storageBucket:"STORAGE_BUCKET",messagingSenderId:"MESSAGING_SENDER_ID",appId:"APP_ID"};
             const env={...process.env};
+            if(env.TEST_START_1 || env.TEST_START_2){
+              env.ELESFIT_STAGING_TEST_START_1=env.TEST_START_1;
+              env.ELESFIT_STAGING_TEST_START_2=env.TEST_START_2;
+            }
             for(const [key,suffix] of Object.entries(fields)) env["ELESFIT_STAGING_FIREBASE_"+suffix]=config[key];
             await buildStaging({env});'
           # Remove only generated, known internal test/documentation files from the public artifact.

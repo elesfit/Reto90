@@ -84,9 +84,13 @@ test("ranking cutover cannot display or submit legacy scores", async () => {
   const source = await readFile(new URL("../legacy-app.js", import.meta.url), "utf8");
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.doesNotMatch(source, /getRankingLeaderboard\(|syncRankingProgress\(/);
-  assert.match(source, /RANKING EPS EN PREPARACIÓN/);
+  assert.doesNotMatch(source, /RANKING EPS EN PREPARACIÓN|EPS · EN PREPARACIÓN/, "sin jerga interna para el participante");
+  assert.match(source, /function rankStage\(\)/);
+  for (const t of ["EL RANKING ARRANCA EL", "TU PUNTAJE VA SUMANDO", "ESTAMOS REVISANDO LOS REGISTROS", "TABLA PROVISIONAL", "RESULTADO FINAL"]) assert.ok(source.includes(t), t);
+  assert.match(source, /if\(d<=90\)[^\n]*on\(98\)/, "la tabla del grupo se anuncia para el día 98 (10/5 en E01)");
   assert.match(source, /podium\.hidden=true/);
-  assert.match(html, /EPS de 10\.000 puntos/);
+  assert.match(html, /10\.000 puntos/);
+  assert.doesNotMatch(html, /sistema EPS/);
   assert.doesNotMatch(html, /40%<\/b> fotos y medidas/);
   assert.doesNotMatch(source, /Sin captura, la semana no suma/);
 });

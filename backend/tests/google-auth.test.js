@@ -57,16 +57,17 @@ test("Firebase project selection fails closed for staging without an isolated pr
   assert.throws(() => getServiceAccount({ ELESFIT_ENVIRONMENT: "staging" }), /not configured/);
   assert.throws(() => getServiceAccount({ ELESFIT_ENVIRONMENT: "production", FIREBASE_PROJECT_ID: "elesfit-90-staging" }), /not configured/);
   assert.throws(() => getServiceAccount({ ELESFIT_ENVIRONMENT: "staging", FIREBASE_PROJECT_ID: "elesfit-90" }), /not configured/);
+  assert.throws(() => getServiceAccount({ ELESFIT_ENVIRONMENT: "staging", FIREBASE_PROJECT_ID: "unrelated-staging" }), /not configured/);
 });
 
-test("staging Worker accepts only a service account from its selected Firebase project", async () => {
+test("staging Worker accepts only the dedicated service account in its selected project", async () => {
   const isolated = await import("../lib/google-auth.js?isolated-staging-test");
   const account = isolated.getServiceAccount({
     ELESFIT_ENVIRONMENT: "staging",
     FIREBASE_PROJECT_ID: "elesfit-90-staging",
     FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
       project_id: "elesfit-90-staging",
-      client_email: "worker@elesfit-90-staging.iam.gserviceaccount.com",
+      client_email: "elesfit-worker-staging@elesfit-90-staging.iam.gserviceaccount.com",
       private_key: "test-private-key",
     }),
   });
@@ -81,4 +82,14 @@ test("staging Worker accepts only a service account from its selected Firebase p
       private_key: "test-private-key",
     }),
   }), /not configured/);
+});
+
+test("staging rejects another service account in the correct project before OAuth", async () => {
+  const module = await import("../lib/google-auth.js?staging-principal-mismatch");
+  const env = {ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:"elesfit-90-staging",FIREBASE_SERVICE_ACCOUNT_JSON:JSON.stringify({project_id:"elesfit-90-staging",client_email:"firebase-adminsdk-fbsvc@elesfit-90-staging.iam.gserviceaccount.com",private_key:"synthetic"})};
+  const prior = globalThis.fetch; let calls=0;
+  try { globalThis.fetch=async()=>{calls++;throw new Error("unexpected network")};
+    await assert.rejects(module.getGoogleAccessToken(env), /not configured/);
+    assert.equal(calls,0);
+  } finally { globalThis.fetch=prior; }
 });

@@ -3,6 +3,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+# Check the local web shell independently of git before Capacitor copies it.
+(cd .. && node scripts/check-secret-boundary.mjs --native-web)
+
 # The repository keeps setup notes in native/android; move them aside while
 # Capacitor generates the actual Android project.
 if [ ! -d android/app ]; then

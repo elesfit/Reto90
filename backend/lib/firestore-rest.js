@@ -75,7 +75,11 @@ export function firestoreFields(values) {
       if (Number.isInteger(value) && !Number.isSafeInteger(value)) throw new Error("Unsafe Firestore integer");
       fields[key] = Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value };
     } else if (value instanceof Date && Number.isFinite(value.getTime())) fields[key] = { timestampValue: value.toISOString() };
-    else throw new Error("Unsupported Firestore field value");
+    else if (value instanceof Uint8Array && value.length <= 900 * 1024) {
+      let binary = "";
+      for (let i = 0; i < value.length; i += 0x8000) binary += String.fromCharCode(...value.subarray(i, i + 0x8000));
+      fields[key] = { bytesValue: btoa(binary) };
+    } else throw new Error("Unsupported Firestore field value");
   }
   return fields;
 }
@@ -128,7 +132,7 @@ export async function commitPrivateWrites(env, writes) {
   return { committed: true, result: await response.json() };
 }
 /** One bounded page from a fixed collection path. */
-export async function listPrivateDocuments(env, collectionPath, pageSize = 100, pageToken = "") {
+export async function listPrivateDocuments(env, collectionPath, pageSize = 100, pageToken = "", showMissing = false) {
   const parts = typeof collectionPath === "string" ? collectionPath.split("/") : [];
   if (!parts.length || parts.length % 2 !== 1 || parts.some((part) => !part || part === "." || part === ".." || part.length > 150)) throw new Error("Invalid internal Firestore collection path");
   if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) throw new Error("Invalid Firestore page size");
@@ -137,6 +141,7 @@ export async function listPrivateDocuments(env, collectionPath, pageSize = 100, 
   const token = await getGoogleAccessToken(env);
   const url = new URL(root + "/" + parts.map(encodeURIComponent).join("/"));
   url.searchParams.set("pageSize", String(pageSize));
+  if(showMissing===true)url.searchParams.set("showMissing","true");
   if (pageToken) url.searchParams.set("pageToken", pageToken);
   const response = await fetch(url.toString(), { method: "GET", headers: { Authorization: `Bearer ${token}` } });
   if (!response.ok) throw new Error("Firestore backend list failed");

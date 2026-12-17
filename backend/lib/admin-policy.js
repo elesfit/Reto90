@@ -3,7 +3,7 @@
  * No authentication, I/O, or Firestore mutation occurs here.
  * Callers must enforce a verified Auth custom claim and server-side UID allowlist.
  */
-const ENROLLMENT_STATES = new Set(["pending", "approved", "rejected"]);
+const ENROLLMENT_STATES = new Set(["pending", "approved", "rejected", "withdrawn"]);
 const ACCOUNT_STATES = new Set(["active", "suspended"]);
 export const ALLOWED_GROUP_IDS = Object.freeze(["ene27", "abr27"]);
 export function validateAdminGroupId(value) {
@@ -37,6 +37,16 @@ export function planEnrollmentRejection(enrollment, reason) {
   requireCurrent(enrollment?.status, ENROLLMENT_STATES, "enrollment");
   if (enrollment.status !== "pending") throw new Error("Enrollment is not pending");
   return Object.freeze({ from: "pending", to: "rejected", uid: enrollment.uid, editionId: enrollment.editionId, reason: requireReason(reason) });
+}
+/**
+ * E01 refund decision (Leandro, 5/12/2026): an approved person loses access to
+ * this edition only. The account stays active, history is kept and the seat is
+ * not returned to sale. There is no way back from withdrawn.
+ */
+export function planEnrollmentWithdrawal(enrollment, reason) {
+  requireCurrent(enrollment?.status, ENROLLMENT_STATES, "enrollment");
+  if (enrollment.status !== "approved") throw new Error("Enrollment is not approved");
+  return Object.freeze({ from: "approved", to: "withdrawn", uid: enrollment.uid, editionId: enrollment.editionId, reason: requireReason(reason) });
 }
 export function planAccountStatusChange(account, nextStatus, reason) {
   requireCurrent(account?.accountStatus, ACCOUNT_STATES, "account");
