@@ -5,6 +5,7 @@ import { resolveStagingConfig } from "./build-staging.mjs";
 import { resolveStagingTestCalendar,patchStagingCalendar } from "./staging-calendar.mjs";
 
 const defaultRoot=path.resolve(fileURLToPath(new URL("..",import.meta.url)));
+export const APPROVED_QA_CALENDARS=Object.freeze([["2026-12-21","2027-03-22"],["2027-01-11","2027-04-12"]]);
 const limits={REGISTER_LIMITER:10,LOGIN_LIMITER:8,RECOVERY_LIMITER:4,EDITION_LIMITER:60,RANKING_LIMITER:60,ADMIN_LIMITER:30};
 export function makeWorkerStagingConfig(env){
   const {firebaseConfig}=resolveStagingConfig(env);
@@ -12,9 +13,11 @@ export function makeWorkerStagingConfig(env){
   let namespaces;try{namespaces=JSON.parse(env.ELESFIT_STAGING_RATE_LIMIT_NAMESPACES||"");}catch{throw Error("Missing staging namespaces");}
   const names=Object.keys(limits),ids=names.map(n=>namespaces?.[n]);
   if(!namespaces||Object.keys(namespaces).length!==names.length||ids.some(id=>typeof id!=="string"||! /^[1-9]\d{0,9}$/.test(id))||new Set(ids).size!==names.length)throw Error("Invalid staging namespaces");
-  // Internal QA opt-in is only for the approved simulated calendar.
+  // Internal QA opt-in is only for the approved simulated calendars:
+  // prueba interna (21/12 y 22/3) y piloto cerrado (11/1 y 12/4), aprobados por Leandro.
   const internalQA=env.ELESFIT_STAGING_INTERNAL_QA==="true";
-  if(internalQA&&(env.ELESFIT_STAGING_TEST_START_1!=="2026-12-21"||env.ELESFIT_STAGING_TEST_START_2!=="2027-03-22"))throw Error("Internal QA requires the approved December calendar");
+  const approved=APPROVED_QA_CALENDARS.some(([a,b])=>env.ELESFIT_STAGING_TEST_START_1===a&&env.ELESFIT_STAGING_TEST_START_2===b);
+  if(internalQA&&!approved)throw Error("Internal QA requires an approved staging calendar");
   // Independent, named Worker. No routes or account-level changes are made.
   const vars={ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:firebaseConfig.projectId,FIREBASE_WEB_API_KEY:firebaseConfig.apiKey,BASELINE_SYNC_ENABLED:String(internalQA),BASELINE_PHOTOS_ENABLED:"false",WEEKLY_SYNC_ENABLED:String(internalQA),MP_SANDBOX_ENABLED:"false",ELESFIT_E02_ENABLED:"false",WITHDRAWAL_FORM_ENABLED:String(internalQA),COMMUNITY_PURGE_ENABLED:"false"};
   return {name:"elesfit-90-api-staging",main:"backend/cloudflare-worker.js",compatibility_date:"2026-12-01",workers_dev:false,preview_urls:false,vars,ratelimits:names.map(name=>({name,namespace_id:namespaces[name],simple:{limit:limits[name],period:60}})),

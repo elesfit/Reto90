@@ -47,4 +47,14 @@ test("December internal QA config explicitly opts in to form and sync, not purge
  const c=makeWorkerStagingConfig(input);for(const flag of ["WITHDRAWAL_FORM_ENABLED","BASELINE_SYNC_ENABLED","WEEKLY_SYNC_ENABLED"])assert.equal(c.vars[flag],"true");
  for(const flag of ["MP_SANDBOX_ENABLED","ELESFIT_E02_ENABLED","BASELINE_PHOTOS_ENABLED","COMMUNITY_PURGE_ENABLED"])assert.equal(c.vars[flag],"false");
  assert.deepEqual(c.triggers,{crons:[]});assert.throws(()=>makeWorkerStagingConfig({...input,ELESFIT_STAGING_TEST_START_1:"2027-01-11"}));
+ assert.throws(()=>makeWorkerStagingConfig({...input,ELESFIT_STAGING_TEST_START_1:"2027-01-04",ELESFIT_STAGING_TEST_START_2:"2027-04-05"}));
+ assert.throws(()=>makeWorkerStagingConfig({...input,ELESFIT_STAGING_TEST_START_1:"2027-01-11",ELESFIT_STAGING_TEST_START_2:"2027-03-22"}));
+});
+
+test("January closed pilot calendar is the only other internal QA opt-in and keeps risky flags off",()=>{
+ const input={...env,ELESFIT_STAGING_INTERNAL_QA:"true",ELESFIT_STAGING_TEST_START_1:"2027-01-11",ELESFIT_STAGING_TEST_START_2:"2027-04-12"};
+ const c=makeWorkerStagingConfig(input);for(const flag of ["WITHDRAWAL_FORM_ENABLED","BASELINE_SYNC_ENABLED","WEEKLY_SYNC_ENABLED"])assert.equal(c.vars[flag],"true");
+ for(const flag of ["MP_SANDBOX_ENABLED","ELESFIT_E02_ENABLED","BASELINE_PHOTOS_ENABLED","COMMUNITY_PURGE_ENABLED"])assert.equal(c.vars[flag],"false");
+ assert.deepEqual(c.triggers,{crons:[]});
+ const cal=resolveStagingTestCalendar(input);assert.equal(cal.ene27.start,"2027-01-11T03:00:00.000Z");assert.equal(cal.abr27.start,"2027-04-12T03:00:00.000Z");
 });
