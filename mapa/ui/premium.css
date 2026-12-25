@@ -305,3 +305,217 @@ html[data-theme="light"] .cm-av{background:#f2f2f2;color:#121212}
 .set-head.set-nokg,.set-row.set-nokg{grid-template-columns:30px 1fr 44px!important}
 .set-done svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .set-done.on svg{stroke-width:3.4}
+
+/* ===== Orden 4 pestañas + estética ELESFIT prolija ===== */
+/* Tipografía derecha (Oswald títulos, Teko números, Poppins cuerpo), siempre con respaldo sans-serif */
+.top .ttl b,.athlete h1,.photo strong,.view h1,.sh h2,.sheet .hd h3,.platform-module b,.welcome h1,.pf-title,
+.ev-head h1,.pf-head h1,.exf-t b,.bd-sum h2,.bd-cat h3,.bd-name,.rank-consent-card>summary b,.rank-empty>b,.rank-meta,.set-head,.cm-h,.cm-kind,.cm-av,.cm-featlabel,.lv-h b,.lv-list b,.rk-p b{
+  font-family:Oswald,system-ui,-apple-system,sans-serif!important;
+  transform:none!important;font-style:normal!important;letter-spacing:.02em!important
+}
+.v2-num,.ev-big,.h-racha b,.exf-n,.tk,.me-btn span,.me-big span,.set-row>b,.set-row input,.exf-ck em,.ev-row b,.ev-adh b,.ev-marks b,.bd-trophy b,.rk-p i,.rk-p small,.rk-rows em,.rk-rows b,.v2-day b{
+  font-family:Teko,system-ui,-apple-system,sans-serif!important
+}
+body,.cm-example,.cm-who b,.cm-who small,.cm-txt,.cm-act,.cm-chip,.cm-cam,.cm-pub,.cm-menu button,.cm-c p,.cm-cb p,.cm-top,.ev-badge,.ev-empty,.ev-lab,.ev-sub,.bd-txt,.bd-more{
+  font-family:Poppins,system-ui,-apple-system,sans-serif
+}
+.view .sh h2,.sheet .hd h3{border-left:0!important;padding-left:0!important}
+.view{padding:18px 0 40px}
+:is(main,.sheet) :is(.card,.pcard,.v2-card,.ev-card){margin-top:16px;padding:18px}
+:is(main,.sheet) .small{color:var(--pm-muted);font-size:12px;line-height:1.45}
+
+/* Barra superior: logo, ? de ayuda y foto de perfil */
+.top .wrap{height:58px;gap:10px}
+.top-help{width:38px;height:38px;border-radius:50%;border:1px solid var(--pm-line)!important;background:var(--pm-surface)!important;color:var(--pm-muted)!important;font:600 15px/1 Poppins,system-ui,sans-serif;text-decoration:none;display:grid;place-items:center;box-shadow:none!important}
+.top-help:active{color:var(--fg)!important;background:var(--pm-surface-2)!important}
+.me-btn{width:40px;height:40px;border:1.5px solid var(--pm-line)!important;background:var(--pm-surface)!important;box-shadow:none!important}
+.me-btn.on{border-color:var(--pm-red)!important;box-shadow:0 0 0 2px rgba(230,69,77,.28)!important}
+
+/* Barra de abajo: 4 pestañas */
+.nav .wrap{grid-template-columns:repeat(4,1fr)!important;height:66px}
+.nav button{font:500 11px/1.1 Poppins,system-ui,sans-serif;gap:4px}
+.nav button svg{width:21px;height:21px}
+
+/* Botones: un solo rojo por pantalla; secundarios neutros; salir/quitar/retirar en texto neutro */
+:is(main,.sheet) .btn{background:var(--pm-red);color:#fff}
+:is(main,.sheet) .btn:active{background:var(--pm-red-deep)}
+:is(main,.sheet) .btn.ghost{background:var(--pm-surface-2)!important;color:var(--fg)!important;border:1px solid var(--pm-line)!important}
+.btn-text{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:6px 12px;border:0!important;background:none!important;color:var(--pm-muted)!important;font:500 13px/1.2 Poppins,system-ui,sans-serif;text-decoration:none;border-radius:10px;cursor:pointer}
+.btn-text[hidden]{display:none!important}
+.btn-text:active{color:var(--fg)!important;background:rgba(255,255,255,.06)!important}
+html[data-theme="light"] .btn-text:active{background:rgba(0,0,0,.06)!important}
+
+/* Segmentos y radios: selección uniforme y discreta para dejar protagonismo al botón rojo */
+.seg{background:var(--pm-surface);border:1px solid var(--pm-line);border-radius:14px;padding:4px}
+.seg button{color:var(--pm-muted);border:1px solid transparent!important;background:none!important;border-radius:10px;min-height:40px;font:500 13px Poppins,system-ui,sans-serif}
+.seg button.on,.seg button[aria-selected="true"],.seg button[aria-checked="true"]{background:var(--pm-surface-2)!important;color:var(--fg)!important;border-color:rgba(255,255,255,.2)!important;font-weight:600}
+html[data-theme="light"] .seg button.on,html[data-theme="light"] .seg button[aria-selected="true"],html[data-theme="light"] .seg button[aria-checked="true"]{background:#fff!important;color:#000!important;border-color:rgba(0,0,0,.18)!important}
+.seg.prog-tabs,.seg.cm-main-tabs,.seg.cm-tabs{border-radius:999px;background:var(--pm-surface);border:1px solid var(--pm-line)}
+.seg.prog-tabs button,.seg.cm-main-tabs button,.seg.cm-tabs button{border-radius:999px}
+.cm-rules-fold{margin:10px 0 4px}
+.cm-rules-fold summary{list-style:none;font:500 12px Poppins,system-ui,sans-serif;color:var(--pm-muted);cursor:pointer;padding:6px 0}
+.cm-rules-fold summary::-webkit-details-marker{display:none}
+.cm-rules-fold summary::after{content:" ▾";opacity:.7}
+.cm-rules-fold[open] summary::after{content:" ▴"}
+.cm-rules-fold .cm-rules{margin:6px 0 4px}
+
+/* ---------- 1. Hoy ---------- */
+#v-inicio{padding-top:12px}
+#v-inicio>.athlete{margin:0 0 16px;padding:18px 20px;min-height:112px;border-radius:18px;border:1px solid var(--pm-line);overflow:hidden}
+#v-inicio>.athlete:before{inset:0 0 0 28%;background:linear-gradient(90deg,#121212 8%,rgba(18,18,18,.55) 48%,rgba(18,18,18,.2)),url(../../assets/v/app/leandro-pose-gym.webp) center 16%/cover}
+html[data-theme="light"] #v-inicio>.athlete{background:#121212;color:#fff}
+#v-inicio>.athlete #h-name{font-size:clamp(26px,7vw,34px);max-width:70%;line-height:1.05;color:#fff}
+#v-inicio>.athlete #h-name em{display:inline;color:var(--pm-red)}
+#v-inicio>.athlete p{font:400 13px/1.35 Poppins,sans-serif;color:#b8b8b8;margin-top:6px}
+.v2-hoy{margin:0;padding:20px;border-radius:18px;background:var(--pm-surface)!important;border:1px solid var(--pm-line)!important}
+.v2-hoy .v2-chip{color:var(--pm-red);font:600 12px/1 Oswald,sans-serif;letter-spacing:.12em}
+.v2-hoy strong{margin:8px 0 4px;font:700 25px/1.08 Oswald,sans-serif;letter-spacing:.01em}
+.v2-hoy small{font-size:12.5px;color:var(--pm-muted)}
+.v2-tags{margin:12px 0 16px;gap:8px}
+.v2-tags em{background:var(--pm-surface-2);color:var(--fg);font-size:12px;padding:5px 11px}
+.v2-hoy .week-action{min-height:50px;border-radius:12px;background:var(--pm-red);color:#fff;font:600 14.5px Poppins,sans-serif}
+.v2-hoy .week-action:after{content:""!important;padding:0!important}
+
+/* Lista de hoy: 3 renglones limpios con tilde */
+.hoy-list{margin-top:16px;background:var(--pm-surface);border:1px solid var(--pm-line);border-radius:18px;overflow:hidden}
+.hoy-row{border-top:1px solid var(--pm-line)}
+.hoy-row:first-child{border-top:0}
+#ctl-card .hoy-row{border-top:1px solid var(--pm-line)}
+.hoy-main{display:flex;align-items:center;gap:14px;width:100%;padding:15px 16px;text-align:left;min-height:64px;color:var(--fg)}
+.hoy-main:active{background:rgba(255,255,255,.03)}
+html[data-theme="light"] .hoy-main:active{background:rgba(0,0,0,.03)}
+.hoy-ck{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--pm-muted);display:grid;place-items:center;transition:background .2s,border-color .2s}
+.hoy-ck svg{width:14px;height:14px;fill:none;stroke:var(--pm-bg);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .15s}
+.hoy-ck.on{background:var(--pm-done);border-color:var(--pm-done)}
+.hoy-ck.on svg{opacity:1}
+.hoy-tx{flex:1;min-width:0;display:grid;gap:3px}
+.hoy-tx b{font:600 15px/1.2 Poppins,sans-serif;color:var(--fg)}
+.hoy-tx small{font:400 12.5px/1.3 Poppins,sans-serif;color:var(--pm-muted)}
+.hoy-tx small span{font:600 18px/1 Teko,sans-serif;color:var(--fg);letter-spacing:.01em}
+.hoy-tx small em{font-style:normal;color:var(--pm-muted);font-size:12px}
+.hoy-tx .h-steps-bar{margin-top:4px;height:6px}
+.hoy-act{flex:none;font:600 12.5px Poppins,sans-serif;color:var(--fg);white-space:nowrap}
+.hoy-row.done .hoy-act{color:var(--pm-muted)}
+.hoy-food .hoy-main{padding-bottom:10px;min-height:52px}
+.hoy-sub{display:block;width:100%;padding:2px 16px 14px 56px;text-align:left;font:500 12.5px Poppins,sans-serif;color:var(--pm-red)}
+#v-inicio>#v2-home{margin-top:16px}
+#v-inicio #v2-home .v2-card{margin-top:0;padding:16px 18px}
+#v-inicio .v2-days{gap:7px}
+#v-inicio .v2-day{padding:9px 0 8px}
+
+/* ---------- 2. Entrenar ---------- */
+details.tech>summary.tech-sum-hidden{display:none!important}
+.exf-play.on{background:rgba(230,69,77,.18)!important;border:1px solid var(--pm-red)!important}
+.tech-muscles-btn{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:10px;padding:11px 14px;border-radius:12px;border:1px solid var(--pm-line);background:var(--pm-surface-2);color:var(--fg);font:500 12.5px Poppins,sans-serif;text-align:left}
+.tr-auto-status{margin:14px 0 0;padding:11px 14px;border-radius:12px;background:var(--pm-surface);border:1px solid var(--pm-line);font:500 12.5px Poppins,sans-serif;color:var(--pm-muted);text-align:center}
+.tr-auto-status.ok{color:var(--fg);border-color:rgba(255,255,255,.26)}
+html[data-theme="light"] .tr-auto-status.ok{border-color:rgba(0,0,0,.25)}
+.tr-notes .tr-note-hint{font-size:11px!important;color:var(--pm-muted)!important;margin-top:6px}
+.tr-done{background:none!important;border:0!important;padding:0!important;margin-top:14px}
+.tr-done .tr-share[hidden]{display:none!important}
+.wk-r.part em{color:var(--pm-muted)!important}
+
+/* ---------- 3. Progreso ---------- */
+#v-progreso .ev-head{margin:2px 0 14px}
+#v-progreso .ev-head h1{font-size:30px}
+#v-progreso .ev-head p{font-size:12.5px;color:var(--pm-muted);margin-top:4px}
+.ev-sum{display:grid;gap:16px;margin-top:16px}
+.ev-sum .ev-card{margin-top:0;text-align:left;color:var(--fg)}
+.ev-pair{gap:14px}
+.ev-ctls-card .ctls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 0}
+.ev-ctls-card .ctls button{padding:10px 6px;text-align:center;border-radius:12px;background:var(--pm-surface-2);border:1px solid var(--pm-line);color:var(--fg)}
+.ev-ctls-card .ctls button.ok{border-color:var(--pm-done)}
+.ev-ctls-card .ctls button.ok span{color:var(--fg)}
+.ev-ctls-card .ctls button b{display:block;font:600 13px/1.1 Oswald,sans-serif}
+.ev-ctls-card .ctls button span{display:block;margin-top:3px;font-size:10px;color:var(--pm-muted)}
+.pw-row-inline{margin-top:14px;padding-top:14px;border-top:1px solid var(--pm-line)}
+.pw-row-inline .fld{display:flex;align-items:center;gap:12px}
+.pw-row-inline label{flex:1;display:grid;gap:2px;font-size:12.5px;color:var(--fg)}
+.pw-row-inline label small{font-size:11px;color:var(--pm-muted);font-weight:400}
+.pw-row-inline input{width:92px;flex:none;height:40px;padding:8px 10px;border-radius:10px;border:1px solid var(--pm-line);background:var(--pm-surface-2);text-align:center;font:500 15px Poppins,sans-serif}
+.ev-fold{margin-top:14px;padding-top:12px;border-top:1px solid var(--pm-line)}
+.ev-fold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;font:500 12.5px Poppins,sans-serif;color:var(--pm-muted);cursor:pointer;min-height:32px}
+.ev-fold>summary::-webkit-details-marker{display:none}
+.ev-fold>summary::after{content:"›";font-size:16px;transition:transform .2s}
+.ev-fold[open]>summary::after{transform:rotate(90deg)}
+.ev-fold-body{margin-top:12px}
+.ev-fold-body .calendar-card{margin-top:0;padding:12px 10px}
+#v-progreso #v-mapa{padding-top:14px}
+#v-progreso #bd-box{margin-top:16px}
+.bd-sum{margin-bottom:16px;padding:18px;border-radius:18px}
+.bd-grid{gap:14px}
+.bd-cat{padding:16px 12px;border-radius:18px}
+
+/* ---------- 4. Comunidad y Ranking ---------- */
+.cm-head-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 14px}
+.cm-head-row .pf-title{margin:0!important;font:700 30px/1 Oswald,sans-serif!important}
+.cm-invite-btn{flex:none!important;min-height:40px!important;padding:0 14px!important;font-size:12.5px!important;border-radius:999px!important}
+.cm-main-tabs{margin:0 0 16px}
+.cm-tabs{margin:0 0 16px}
+.cm-post{margin:0 0 16px;padding:18px;border-radius:18px}
+.cm-compose{margin-top:0!important;margin-bottom:16px}
+.cm-join{margin-top:0!important;margin-bottom:16px}
+.cm-menu [data-act="block"],.cm-menu [data-act="report"],.cm-menu [data-act="del"]{color:var(--fg)!important}
+.rank-consent-card{margin:0 0 16px!important}
+.rank-meta{margin:12px 0!important}
+
+/* ---------- Nutrición (sin tonos ajenos a la marca) ---------- */
+.nutri-shop-btn{margin:14px 0;background:var(--pm-surface)!important;border:1px solid var(--pm-line)!important;border-radius:16px!important}
+.plate-guide i.veg{background:var(--pm-done)!important}
+.plate-guide i.pro{background:var(--pm-red)!important}
+.plate-guide i.carb{background:var(--pm-muted)!important}
+.plate-guide i.fat{background:var(--pm-red-deep)!important}
+#v-nutricion .plate-guide{gap:10px;margin-top:12px}
+#v-nutricion .plate-guide>div{padding:12px;border-radius:14px;background:var(--pm-surface)!important;border:1px solid var(--pm-line)!important}
+#v-nutricion .download-card{border-color:var(--pm-line)!important;background:var(--pm-surface)!important}
+#v-nutricion .download-card strong{color:var(--pm-red)}
+
+/* ---------- Perfil ---------- */
+#v-perfil .pf-head{margin:2px 0 4px}
+#v-perfil .pf-head h1{margin:0;font-size:30px}
+#v-perfil .card{margin-top:16px;margin-bottom:0;padding:18px}
+#v-perfil .me-acts{align-items:center;gap:10px;margin-top:10px}
+#v-perfil .me-acts .btn{flex:none;padding:0 16px}
+.pf-group-line{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--pm-surface-2);font-size:13px}
+.pf-group-line span{color:var(--pm-muted);font-weight:500}
+.pf-group-line strong{color:var(--fg);font-weight:600;text-align:right}
+
+/* Bloque Objetivo actual: casilla y botones ordenados sin encimarse */
+#goal-account{display:flex;flex-direction:column;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--pm-line)}
+#goal-account p.small{margin:0}
+#goal-account label{display:flex;align-items:flex-start;gap:10px;padding:2px 0;font-size:13px;line-height:1.4;color:var(--fg);cursor:pointer}
+#goal-account label input{flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:var(--pm-red)}
+#goal-account .goal-acts{display:grid;gap:10px}
+#goal-account .btn{position:static;width:100%;margin:0;white-space:normal}
+
+/* Herramientas en lista simple */
+.pf-tools-card{padding-bottom:10px!important}
+.pf-list{display:grid;margin-top:6px}
+.pf-item{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:50px;padding:12px 2px;border-top:1px solid var(--pm-line);color:var(--fg);font:500 14px Poppins,sans-serif;text-align:left;text-decoration:none}
+.pf-item:first-child{border-top:0}
+.pf-item[hidden]{display:none!important}
+.pf-help-fold{border-top:1px solid var(--pm-line);padding:10px 0 4px}
+.pf-help-fold summary{font:500 12.5px Poppins,sans-serif;color:var(--pm-muted);cursor:pointer;list-style:none}
+.pf-help-fold summary::-webkit-details-marker{display:none}
+.pf-help-fold p{margin-top:6px}
+
+/* Avanzado plegado */
+.pf-adv{padding:0!important;overflow:hidden}
+.pf-adv>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:16px 18px;font:600 15px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--pm-muted);cursor:pointer}
+.pf-adv>summary::-webkit-details-marker{display:none}
+.pf-adv>summary::after{content:"›";font-size:18px;transition:transform .2s}
+.pf-adv[open]>summary::after{transform:rotate(90deg)}
+.pf-adv-body{padding:0 18px 18px;display:grid;gap:16px}
+.pf-adv-blk{padding-top:14px;border-top:1px solid var(--pm-line)}
+.pf-adv-blk h4{font:600 14px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.pf-adv-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.pf-adv-row .btn{min-height:42px;padding:0 10px;font-size:12.5px}
+
+/* Pie de Perfil: Cerrar sesión en texto neutro */
+.pf-footer{display:grid;justify-items:center;gap:6px;margin:22px 0 8px;text-align:center}
+.pf-footer .pf-signout{font-size:14px;font-weight:500;padding:10px 18px}
+.pf-footer a{color:var(--pm-muted);text-decoration:underline;text-underline-offset:3px}
+
+/* Control: volver botones limpios en columna */
+#assessment-account{gap:12px}
+#assessment-account .btn{margin:0}

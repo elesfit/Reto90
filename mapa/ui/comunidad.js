@@ -123,9 +123,9 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
         <button type="button" role="radio" data-aud="comunidad" aria-checked="${aud === "comunidad"}">Toda la comunidad</button>
         <button type="button" role="radio" data-aud="amigos" aria-checked="${aud === "amigos"}">Solo amigos</button>
       </div>
-      <p class="small cm-rules">Lo que publiques para «Toda la comunidad» lo ve cualquier persona de la comunidad ELESFIT, también quienes se sumen en próximas ediciones. Las fotos se ven recién cuando ELESFIT las aprueba. Sin enlaces, teléfonos ni correos. Si tres personas reportan algo, se oculta hasta que Leandro lo revise.</p>
+      <details class="cm-rules-fold"><summary>¿Quién ve lo que publico y cómo se moderan las fotos?</summary><p class="small cm-rules">Lo que publiques para «Toda la comunidad» lo ve cualquier persona de la comunidad ELESFIT, también quienes se sumen en próximas ediciones. Las fotos se ven recién cuando ELESFIT las aprueba. Sin enlaces, teléfonos ni correos. Si tres personas reportan algo, se oculta hasta que Leandro lo revise.</p></details>
       <div class="stack"><button class="btn" type="button" id="cm-save">${p.consent ? "Guardar cambios" : "Unirme a la comunidad"}</button>
-      ${p.consent ? '<button class="btn ghost" type="button" id="cm-leave">Salir de la comunidad</button>' : ""}</div></div>`;
+      ${p.consent ? '<button class="btn-text" type="button" id="cm-leave">Salir de la comunidad</button>' : ""}</div></div>`;
   }
 
   function badgesView() {
@@ -136,7 +136,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   }
 
   function composer() {
-    const opts = shareables(), d = st.draft;
+    const opts = shareables(), d = st.draft, member = !!(st.profile && st.profile.consent);
     const aud = d.audience || (st.profile?.audience === "amigos" ? "amigos" : "comunidad");
     return `<div class="card cm-compose">
       <div class="cm-share">${opts.map((o, i) => `<button type="button" class="cm-chip" data-share="${i}" aria-pressed="${d.share === i}">${esc(o.label)}</button>`).join("")}</div>
@@ -148,8 +148,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       </div>
       <div class="cm-compose-ft"><label class="cm-cam" aria-label="Agregar foto">${ICON.camera}<span>Foto</span><input type="file" id="cm-file" accept="image/*" hidden></label>
       <span class="small" id="cm-count">${[...d.text].length}/280</span>
-      <button class="btn cm-pub" type="button" id="cm-pub">Publicar</button></div>
-      <p class="small cm-photo-rules">Fotos del gym, de tu casa entrenando, tu botella o tu barra cargada. Que no se vean otras personas sin su permiso, menores, documentos ni tu dirección.</p></div>`;
+      <button class="btn${member ? "" : " ghost"} cm-pub" type="button" id="cm-pub">Publicar</button></div>
+      <p class="small cm-photo-rules">Fotos entrenando o de tu equipo. Sin terceros sin permiso, menores ni datos personales.</p></div>`;
   }
 
   function commentRow(p, k) {
@@ -204,8 +204,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const row = (x, acts) => `<div class="cm-person" data-who="${esc(x.who)}"><span class="cm-av" aria-hidden="true">${initial(x.name)}</span><b>${esc(x.name)}</b><span class="cm-pacts">${acts}</span></div>`;
     const sec = (title, list, acts) => list.length ? `<h3 class="cm-h">${title}</h3>${list.map((x) => row(x, acts)).join("")}` : "";
     const all = sec("Solicitudes para vos", g("recibida"), '<button class="btn" data-act="accept" type="button">Aceptar</button><button class="btn ghost" data-act="unfriend" type="button">Rechazar</button>')
-      + sec("Amigos", g("amigo"), '<button class="btn ghost" data-act="unfriend" type="button">Quitar</button>')
-      + sec("Enviadas", g("enviada"), '<button class="btn ghost" data-act="unfriend" type="button">Cancelar</button>')
+      + sec("Amigos", g("amigo"), '<button class="btn-text" data-act="unfriend" type="button">Quitar</button>')
+      + sec("Enviadas", g("enviada"), '<button class="btn-text" data-act="unfriend" type="button">Cancelar</button>')
       + sec("Bloqueados", g("bloqueaste"), '<button class="btn ghost" data-act="unblock" type="button">Desbloquear</button>');
     return all || '<div class="pcard cm-empty"><b>Todavía no tenés amigos en la comunidad</b><p>Tocá los tres puntos de una publicación y elegí «Agregar a amigos».</p></div>';
   }
@@ -224,7 +224,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     box.innerHTML = `${st.example ? '<p class="cm-example">EJEMPLO · Así se va a ver. La comunidad se activa cuando el servicio esté disponible; no se envía nada.</p>' : ""}
       ${!member ? joinCard() : ""}
       ${member || st.example ? `<div class="seg cm-tabs" role="tablist"><button role="tab" data-tab="muro" aria-selected="${st.tab === "muro"}">Muro</button><button role="tab" data-tab="amigos" aria-selected="${st.tab === "amigos"}">Amigos${pend ? ` <i class="cm-badge">${pend}</i>` : ""}</button>${member ? `<button role="tab" data-tab="ajustes" aria-selected="${st.tab === "ajustes"}">Ajustes</button>` : ""}</div>` : ""}
-      ${st.tab === "muro" && (member || st.example) ? badgesView() + (!readOnly ? composer() : "") + (st.posts.length ? ordered().map(postCard).join("") : '<div class="pcard cm-empty"><b>Todavía no hay publicaciones</b><p>Compartí tu primer entreno o una foto y arrancá el muro.</p></div>') : ""}
+      ${st.tab === "muro" && (member || st.example) ? (!readOnly ? composer() : "") + (st.posts.length ? ordered().map(postCard).join("") : '<div class="pcard cm-empty"><b>Todavía no hay publicaciones</b><p>Compartí tu primer entreno o una foto y arrancá el muro.</p></div>') : ""}
       ${st.tab === "amigos" && (member || st.example) ? friendsView() : ""}
       ${st.tab === "ajustes" && member ? joinCard() + badgesView() : ""}
       <p class="small cm-status" id="cm-status" role="status"></p>`;

@@ -443,81 +443,193 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
   <div class="wrap">
     <svg class="mk" viewBox="0 0 856 653" aria-hidden="true" focusable="false"><use href="#m90"/></svg>
     <div class="ttl"><b>ELESFIT90</b></div>
-    <button class="ib me-btn" id="me-btn" aria-label="Mi perfil y ajustes" aria-haspopup="menu" aria-expanded="false"><img id="me-img" alt="" hidden><span id="me-ini">?</span></button>
+    <a class="ib top-help" id="top-help" aria-label="Dudas · Escribir a Leandro" target="_blank" rel="noopener">?</a>
+    <button class="ib me-btn" id="me-btn" aria-label="Mi perfil"><img id="me-img" alt="" hidden><span id="me-ini">?</span></button>
   </div>
   <div class="prog-top"><i id="ptop"></i></div>
 </header>
-<div class="me-menu" id="me-menu" role="menu" hidden><div class="me-menu-head"><span class="me-mini" id="me-mini"></span><b id="me-menu-name">Tu perfil</b></div>
-<button role="menuitem" data-menu="cuenta"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Mi perfil</button>
-<button role="menuitem" data-menu="mas"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Herramientas y respaldo</button>
-<button role="menuitem" data-menu="tema"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>Vista clara u oscura</button>
-<button role="menuitem" data-menu="wa"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.4A9 9 0 1 1 21 12z"/></svg>Escribir a Leandro</button></div>
 
 <main class="wrap">
 <section class="view on" id="v-inicio">
-<div class="athlete"><h1 id="h-name">Hola</h1><p id="h-day">Tu evolución continúa.</p><button type="button" class="h-racha" id="h-racha" data-go="racha" aria-label="Ver mi racha"></button></div>
-<button class="v2-hoy" id="go-week"><span class="v2-chip" id="h-tr-chip">Hoy</span><strong id="h-tr-title">Mi entrenamiento</strong><small id="h-st"></small><span class="v2-tags" id="h-tr-tags"></span><span class="week-action"></span></button>
-<button type="button" class="h-steps" id="h-steps" aria-live="polite"><span class="h-steps-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 3.5c1.6 0 2.5 1.8 2.5 4s-1 3.7-2.5 3.7S6 9.7 6 7.5s.9-4 2.5-4zM6.6 13.4h3.8l-.4 3.2c-.2 1.3-1 2-2 2s-1.7-.8-1.6-2zM15.5 7.5c1.6 0 2.5 1.8 2.5 4s-1 3.7-2.5 3.7-2.5-1.5-2.5-3.7.9-4 2.5-4zM13.6 17.4h3.8l-.4 2.7c-.2 1.2-1 1.9-2 1.9s-1.7-.8-1.6-2z"/></svg></span><span class="h-steps-tx"><small>Pasos de hoy</small><b><span id="h-steps-n">0</span><em id="h-steps-meta"></em></b><i class="h-steps-bar"><i id="h-steps-fill"></i></i></span><span class="h-steps-st" id="h-steps-st">Activar contador</span></button><div class="score-strip" aria-label="Acumulado del reto" hidden><div><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v16H4zM4 10h16M8 3v4m8-4v4"/></svg><small>Día</small><b id="home-day">—</b></div><div><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10v4m20-4v4M5 6h2v12H5zM17 6h2v12h-2zM7 12h10M2 12h3m14 0h3"/></svg><small>Entrenos</small><b id="home-workouts">—</b></div><div><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3c-3 0-4 8-1 10h4C12 8 10 3 7 3ZM6 16h4v2H6zM17 6c3 0 4 8 1 10h-4c-2-5 0-10 3-10Zm-3 13h4v2h-4z"/></svg><small>Pasos</small><b id="home-steps">—</b></div><div><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0m4 0 3 3 5-6"/></svg><small>Hábitos</small><b id="home-habits">—</b></div></div>
-<div id="ctl-card"></div><div class="alert" id="bk-alert" hidden><span>Hace días que no guardás un respaldo de tu progreso.</span><button id="bk-now">Guardar</button></div>
-<div class="v2" id="v2-home"></div>
-<button class="photo challenge" id="go-map" hidden>
- <strong>Reto<br>ELESFIT <em>90</em></strong><small>Ver mi recorrido ›</small>
- <span class="completion"><span id="h-when"></span><b id="h-pct"></b></span>
- <span class="bar"><i id="h-bar"></i></span>
-</button>
-<div class="photo-pair">
- <button class="photo meals" data-go="nutricion"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3v6q3 5 6 0V3M7 3v18M18 3q-5 4-4 11h4m0-11v18"/></svg><strong>Nutrición</strong><small>Guía y comidas</small></button>
- <button class="photo progress-photo" id="go-evolution" data-go="progreso"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20v-4m5 4v-7m5 7v-9m5 9V9M4 11l6-5 3 1 6-5m-5 0h5v5"/></svg><strong>Mi progreso</strong><small>Medidas y fotos</small></button>
-</div>
-<details class="phase-summary"><summary>Progreso por fase</summary><div class="phs"><div class="ph"><small>BASE <b id="p1t">0%</b></small><div class="bar"><i id="p1"></i></div></div><div class="ph"><small>CONSTRUCCIÓN <b id="p2t">0%</b></small><div class="bar"><i id="p2"></i></div></div><div class="ph"><small>INTENSIDAD <b id="p3t">0%</b></small><div class="bar"><i id="p3"></i></div></div><div class="ph"><small>CIERRE <b id="p4t">0%</b></small><div class="bar"><i id="p4"></i></div></div></div></details>
-<div class="photo-pair"><button class="shortcut" data-go="anatomia">Anatomía ›</button><button class="shortcut" data-go="ranking">Ranking ›</button></div>
-<button class="shortcut" id="go-shop" hidden><span class="sicon">+</span><span>Lista de compras<small>Organizá lo que necesitás para la semana</small></span></button>
-</section>
-<section class="view" id="v-mapa"><div class="map-intro"><div><h1>MI <em>RECORRIDO</em></h1><p>13 semanas. Un objetivo: llegar al día 90.</p></div><div class="map-total" id="map-total">0%<small>COMPLETADO</small></div></div>
-<div class="pcard" style="padding:13px 15px;margin:0"><div class="sh" style="margin:0 0 7px"><b class="os" style="font-size:12px">PROGRESO DEL RETO</b><span id="map-count">0 / 13 semanas</span></div><div class="bar"><i id="map-bar"></i></div><div class="map-legend"><span><i class="lg-done"></i>Completado</span><span><i class="lg-now"></i>Semana actual</span><span><i></i>Pendiente</span></div></div>
-<div class="sh"><h2>El <em>camino</em></h2><span>Tocá una semana</span></div><div class="route-map" id="path"></div></section>
-<section class="view" id="v-progreso"><div class="feature-hero"><img src="../assets/v/app/stock-cinta.webp" alt=""><div><small>CONTROLES 1 · 30 · 60 · 90</small><h1>MI <em>EVOLUCIÓN</em></h1><p>Registrá tus números, fotos y constancia. Tus datos personales son privados.</p></div></div><div id="prog"></div><div class="ev-logros" data-go="insignias" role="button" tabindex="0"><div class="sh"><h2>Mis <em>logros</em></h2><span><span id="med-c">0 de 4</span> · Ver todas ›</span></div><div class="meds" id="meds"></div></div><div class="card" id="bk-card" hidden><h3>Tu <em>respaldo</em></h3><p>Se guarda en este celular. Guardá un respaldo cada semana para no perder tus datos si cambiás de celular.</p><div class="stack"><button class="btn" id="bk-wa">Enviar por WhatsApp</button><button class="btn ghost" id="bk-copy">Copiar link</button></div><p class="small" id="bk-last">Todavía no guardaste ningún respaldo.</p></div></section>
-<section class="view" id="v-nutricion">
-<div class="module-nav"><button data-go="perfil">← MÁS</button><button data-go="nutricion">NUTRICIÓN</button><button data-go="anatomia">ANATOMÍA</button><button data-go="ranking">RANKING</button><button data-go="comunidad">COMUNIDAD</button></div>
-<div class="feature-hero"><img src="../assets/v/app/food.webp" alt=""><div><small>RETO ELESFIT 90</small><h1>NUTRICIÓN <em>SIMPLE</em></h1><p>Una guía práctica para acompañar tus entrenamientos durante estos 90 días. Sin registros ni tareas extra.</p></div></div>
-<a class="download-card" href="https://d2ol7oe51mr4n9.cloudfront.net/user_3MbVkDx4dmiRUsmrEkYGOR2pasD/168519ea-08ca-42a5-be59-066a066188f2.pdf" target="_blank" rel="noopener"><img src="../assets/v/tablet-cocina.webp" alt="Vista previa de la guía de alimentación"><span><b>GUÍA DE ALIMENTACIÓN ELESFIT</b><small>PDF descargable · 10 recetas · guía visual del plato y recomendaciones prácticas.</small></span><strong>DESCARGAR PDF ↓</strong></a>
-<div class="sh"><h2>El plato <em>ELESFIT</em></h2><span>Guía visual</span></div>
-<p class="plate-intro">Una referencia simple para armar tus comidas principales. No necesitás pesar ni registrar cada alimento.</p>
-<div class="plate-photo-card"><img src="../assets/v/app/plate.webp" alt="Plato real con verduras, pollo grillado y papas con arroz, distribuido en proporciones equilibradas"><div class="plate-photo-shade"></div><div class="plate-photo-title"><small>EL PLATO ELESFIT · GUÍA ORIENTATIVA</small><b>MITAD · UN CUARTO · UN CUARTO</b></div></div>
-<div class="plate-guide">
-<div><i class="veg"></i><span><b>½ · VERDURAS</b><small>Variedad de colores, crudas o cocidas.</small></span></div>
-<div><i class="pro"></i><span><b>¼ · PROTEÍNA</b><small>Pollo, carne, pescado, huevos o legumbres.</small></span></div>
-<div><i class="carb"></i><span><b>¼ · HIDRATOS</b><small>Arroz, papa, pasta, pan o cereales.</small></span></div>
-<div><i class="fat"></i><span><b>SUMÁ GRASAS</b><small>Aceite, palta, frutos secos o semillas, en una porción moderada.</small></span></div>
-</div>
-<p class="plate-footnote">No es una regla rígida: adaptá las cantidades a tu apetito, actividad y las indicaciones de tu profesional.</p>
-</section>
-<section class="view" id="v-anatomia"><div class="module-nav"><button data-go="perfil">← MÁS</button><button data-go="nutricion">NUTRICIÓN</button><button data-go="anatomia">ANATOMÍA</button><button data-go="ranking">RANKING</button><button data-go="comunidad">COMUNIDAD</button></div><div class="feature-hero"><img src="../assets/v/app/anatomy.webp" alt="Atlas anatómico"><div><small>APRENDÉ A ENTRENAR</small><h1>ATLAS <em>MUSCULAR</em></h1><p>Identificá los principales grupos musculares y entendé qué estás trabajando.</p></div></div><div class="anatomy-note"><b>MAPA DE GRUPOS MUSCULARES</b><span>Referencia educativa general. La activación cambia según el ejercicio, la técnica y la anatomía individual.</span></div><div class="anatomy-atlas-wrap"><img class="anatomy-atlas" src="../assets/v/anatomia-muscular.webp" alt="Ilustración anatómica anterior y posterior con grupos musculares destacados en rojo"><div class="atlas-caption"><span><i></i>GRUPOS MUSCULARES DESTACADOS</span><small>Vista anterior y posterior</small></div></div><div class="anatomy-list"><div><b>01 · TORSO</b><span>Pectorales, espalda, hombros, bíceps y tríceps.</span></div><div><b>02 · CORE</b><span>Recto abdominal, oblicuos y musculatura profunda del tronco.</span></div><div><b>03 · PIERNAS</b><span>Cuádriceps, isquiotibiales, glúteos, aductores y pantorrillas.</span></div></div></section>
-<section class="view" id="v-ranking"><div class="module-nav"><button data-go="perfil">← MÁS</button><button data-go="nutricion">NUTRICIÓN</button><button data-go="anatomia">ANATOMÍA</button><button data-go="ranking">RANKING</button><button data-go="comunidad">COMUNIDAD</button></div><div class="feature-hero"><img src="../assets/v/app/trophy.webp" alt="Trofeo"><div><small>RETO ELESFIT 90</small><h1>RANKING <em>DE LA EDICIÓN</em></h1><p>Reconocimiento a la constancia, la evolución y el esfuerzo.</p></div></div>
-<details class="pcard rank-consent-card"><summary><span><b>Participación voluntaria</b><small>Tu nombre aparece solo si aceptás</small></span><em>Configurar ›</em></summary><p>Si aceptás, tu nombre público y puntaje aparecerán en la clasificación. Podés retirar el consentimiento cuando quieras.</p><label class="f" for="rank-display-name">Nombre público</label><input class="inp" id="rank-display-name" maxlength="40" placeholder="Cómo querés aparecer"><div class="stack"><button class="btn" id="rank-consent-on" type="button">Quiero participar</button><button class="btn ghost" id="rank-consent-off" type="button">Retirar consentimiento</button></div><p class="small" id="rank-consent-status">La participación es voluntaria.</p></details>
-<div class="rank-meta"><span id="rank-updated">CLASIFICACIÓN PROVISIONAL</span><button class="btn ghost" id="rank-refresh" type="button">Actualizar</button></div>
-<div class="rank-podium" id="rank-podium" hidden style="display:none"></div>
-<div class="rank-list" id="rank-list"><div class="pcard rank-empty"><b>RANKING DE LA EDICIÓN</b><p>Sumás puntos por cumplir tu plan. El peso, las fotos y el aspecto no puntúan.</p></div></div>
-<p class="small">El puntaje máximo es de 10.000 puntos. Peso, fotos y aspecto no suman puntos. La tabla del grupo se publica con los resultados revisados, al final del reto.</p><div id="eps-monolito-host" class="pcard" hidden aria-live="polite"></div></section>
-<section class="view" id="v-comunidad"><div class="module-nav"><button data-go="perfil">← MÁS</button><button data-go="nutricion">NUTRICIÓN</button><button data-go="anatomia">ANATOMÍA</button><button data-go="ranking">RANKING</button><button data-go="comunidad">COMUNIDAD</button></div><h1 class="pf-title">Comuni<em>dad</em></h1><div id="cm-box"></div></section>
-<section class="view" id="v-insignias"><button class="pf-back" data-go="perfil">← Perfil</button><h1 class="pf-title">Mis <em>insignias</em></h1><div id="bd-box"></div></section>
-<section class="view" id="v-racha"><button class="pf-back" data-go="perfil">← Perfil</button><h1 class="pf-title">Mi <em>racha</em></h1><div id="rk-box"></div></section>
-<section class="view" id="v-compras"><div class="feature-hero"><img src="../assets/v/app/groceries.webp" alt=""><div><small>NUTRICIÓN SIMPLE</small><h1>LISTA DE <em>COMPRAS</em></h1><p>Organizá lo que necesitás para la semana.</p></div></div><div class="sh" style="margin-top:6px"><h2>Para esta <em>semana</em></h2><button class="ex" id="shop-reset" style="color:var(--r);font-size:12px;font-weight:600">Desmarcar</button></div><p class="small" style="margin-top:0">Marcá lo que ya tenés. Tu lista queda guardada en este dispositivo.</p><div class="pcard" style="margin-top:14px"><div class="sh" style="margin:0"><b class="os" style="font-size:13px">TU LISTA</b><span id="shop-count">0 productos</span></div></div><div class="shop" id="shop"></div></section>
-<section class="view" id="v-perfil" data-pt="cuenta"><div class="pf-head pt-all"><h1>Mi <em>perfil</em></h1><div class="seg pf-tabs" role="tablist"><button role="tab" data-pt="cuenta" aria-selected="true">Mi cuenta</button><button role="tab" data-pt="mas" aria-selected="false">Herramientas</button></div></div><div class="feature-hero"><img src="../assets/v/app/stock-celular-gym.webp" alt=""><div><small>TU CUENTA</small><h1>MÁS <em>OPCIONES</em></h1><p>Tus datos, herramientas, respaldo y ayuda.</p></div></div>
-<div class="pt-cuenta" id="pf-stats"></div>
-<div class="card me-card pt-cuenta"><button type="button" class="me-big" id="me-pick" aria-label="Cambiar mi foto de perfil"><img id="me-big-img" alt="" hidden><span id="me-big-ini">?</span><i>+</i></button><div><h3>Tu <em>foto</em></h3><p>Se ve arriba, al lado del logo. Queda guardada solo en este celular.</p><input type="file" id="me-file" accept="image/jpeg,image/png,image/webp" hidden><div class="me-acts"><button type="button" class="btn ghost" id="me-change">Elegir foto</button><button type="button" class="btn ghost" id="me-del" hidden>Quitar</button></div></div></div>
-<div class="card pt-cuenta"><h3>Ajustes</h3><div class="set-line"><span>Vista clara u oscura</span><button class="ib" id="thm" aria-label="Cambiar a vista clara u oscura"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button></div></div>
-<div class="card pt-cuenta"><h3>Tus <em>datos</em></h3><label class="f" for="pf-name">Tu nombre</label><input class="inp" id="pf-name" autocomplete="given-name" placeholder="Tu nombre"><label class="f">Dónde entrenás</label><div class="seg" data-seg="lugar"><button data-v="gym">Gimnasio</button><button data-v="casa">Casa</button></div><label class="f" for="pf-grupo">Tu grupo</label><select class="inp" id="pf-grupo"></select></div>
-<div class="card" id="fs-card" hidden><h3>Tus <em>fotos</em></h3><p>Las fotos de control se guardan en este dispositivo. No hay envío automático activo. Para compartirlas con Leandro, usá «Mandar mi semana a Leandro» desde la semana correspondiente.</p><p class="small" id="fs-st"></p></div>
-<div class="card"><h3>Herramientas</h3><p>Accedé a los recursos que acompañan tu reto.</p><div class="stack"><button class="btn ghost" data-open-shop>Lista de compras</button><button class="btn ghost" data-go="nutricion">Nutrición y comidas</button><button class="btn ghost" data-go="anatomia">Atlas muscular</button><button class="btn ghost" data-go="ranking">Ranking de la edición</button><button class="btn ghost" data-go="comunidad">Comunidad</button></div></div>
-<div class="card" id="weekly-sync-card" hidden><h3>Respaldo <em>semanal</em> en cuenta · pruebas</h3><p>Guardá o recuperá sesiones, hábitos, pasos y cargas de una semana. No incluye fotos, peso, medidas ni notas. Si hay conflicto no se sobrescribe ninguna copia.</p><label class="f" for="weekly-sync-week">Semana</label><select class="inp" id="weekly-sync-week"></select><div class="stack"><button class="btn ghost" id="weekly-sync-button" type="button">Comparar y sincronizar</button></div><p class="small" id="weekly-sync-status" role="status"></p></div>
-<div class="card" id="photo-withdraw-card" hidden><h3>Privacidad de <em>fotos iniciales</em> · pruebas</h3><p>Podés retirar una imagen inicial que hayas compartido desde tu cuenta. No borra la copia de este dispositivo.</p><label class="f" for="photo-withdraw-pose">Fotografía inicial</label><select class="inp" id="photo-withdraw-pose"><option value="fr">Frente</option><option value="pe">Perfil</option><option value="es">Espalda</option></select><div class="stack"><button class="btn ghost" id="photo-withdraw-button" type="button">Retirar copia remota</button></div><p class="small" id="photo-withdraw-status" role="status"></p></div>
-<div class="card"><h3>Instalá la app</h3><p id="inst-txt">En Android: tocá los tres puntos de Chrome y elegí «Agregar a la pantalla principal». En iPhone: en Safari tocá «Compartir» y después «Agregar a inicio».</p><div class="stack"><button class="btn ghost" id="inst-btn" hidden>Instalar ahora</button></div></div>
-<div class="card"><h3>Dudas</h3><p>Escribile a Leandro o preguntá en el grupo del reto.</p><div class="stack"><a class="btn ghost" id="wa-q" target="_blank" rel="noopener">Escribir a Leandro</a></div></div>
-<p class="small" style="text-align:center;margin:20px 0">RETO ELESFIT 90 · <a href="../" style="color:var(--r)">Página del reto</a></p><div class="card pt-cuenta"><h3>Sesión</h3><p>Tu cuenta ELESFIT es única para todos tus servicios.</p><div class="stack"><button class="btn ghost" id="platform-home" type="button">Volver a servicios</button><button class="btn ghost" id="auth-signout" type="button">Cerrar sesión</button></div></div>
-</section></main>
+<div class="athlete"><h1 id="h-name">Hola</h1><p id="h-day">Tu evolución continúa.</p></div>
+<button class="v2-hoy" id="go-week"><span class="v2-chip" id="h-tr-chip">Te toca</span><strong id="h-tr-title">Mi entrenamiento</strong><small id="h-st"></small><span class="v2-tags" id="h-tr-tags"></span><span class="week-action">Iniciar entrenamiento</span></button>
 
-<nav class="nav" aria-label="Secciones"><div class="wrap"><button data-v="inicio" class="on"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Inicio</button><button data-v="mapa"><svg viewBox="0 0 24 24"><path d="M4 19c4-1 4-7 8-7s4-6 8-7"/><circle cx="4" cy="19" r="2"/><circle cx="20" cy="5" r="2"/></svg>Reto 90</button><button data-v="semana"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M9 15l2 2 4-4"/></svg>Entrenar</button><button data-v="progreso"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l5-5 4 3 6-7M15 7h5v5"/></svg>Evolución</button><button data-v="perfil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Perfil</button></div></nav>
+<div class="hoy-list" aria-label="Lista de hoy">
+  <div class="hoy-row" id="h-steps-row">
+    <button type="button" class="hoy-main" id="h-steps" aria-live="polite">
+      <span class="hoy-ck" id="h-steps-ck" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <span class="hoy-tx"><b>Pasos</b><small><span id="h-steps-n">0</span><em id="h-steps-meta"> / 7.000</em></small><i class="h-steps-bar"><i id="h-steps-fill"></i></i></span>
+      <span class="hoy-act" id="h-steps-st">Cargar ›</span>
+    </button>
+  </div>
+  <div class="hoy-row hoy-food" id="h-food-row">
+    <button type="button" class="hoy-main" id="h-food-btn" aria-pressed="false">
+      <span class="hoy-ck" id="h-food-ck" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <span class="hoy-tx"><b>Comida</b><small id="h-food-st">Marqué mi hábito</small></span>
+    </button>
+    <button type="button" class="hoy-sub" data-go="nutricion">Ver qué comer hoy ›</button>
+  </div>
+  <div id="ctl-card"></div>
+</div>
+
+<div class="alert" id="bk-alert" hidden><span>Hace días que no guardás un respaldo.</span><button id="bk-now">Guardar</button></div>
+<div class="v2" id="v2-home"></div>
+
+<div class="score-strip" aria-label="Acumulado del reto" hidden><div><small>Día</small><b id="home-day">—</b></div><div><small>Entrenos</small><b id="home-workouts">—</b></div><div><small>Pasos</small><b id="home-steps">—</b></div><div><small>Hábitos</small><b id="home-habits">—</b></div></div>
+<button class="photo challenge" id="go-map" hidden><span class="completion"><span id="h-when"></span><b id="h-pct"></b></span><span class="bar"><i id="h-bar"></i></span></button>
+<button class="photo progress-photo" id="go-evolution" data-go="progreso" hidden></button>
+<button class="shortcut" id="go-shop" hidden></button>
+</section>
+
+<section class="view" id="v-progreso" data-ev-tab="resumen">
+  <div class="ev-head"><h1>Tu <em>progreso</em></h1><p>Resumen, camino de 13 semanas y logros.</p></div>
+  <div class="seg prog-tabs" id="prog-tabs" role="tablist" aria-label="Progreso">
+    <button role="tab" data-tab="resumen" aria-selected="true" class="on">Resumen</button>
+    <button role="tab" data-tab="camino" aria-selected="false">El camino</button>
+    <button role="tab" data-tab="logros" aria-selected="false">Logros</button>
+  </div>
+  <div class="ev-panel" data-ev-panel="resumen"><div id="prog"></div></div>
+  <div class="ev-panel" data-ev-panel="camino" id="v-mapa" hidden>
+    <div class="map-intro"><div><h1>EL <em>CAMINO</em></h1><p>13 semanas hasta el día 90.</p></div><div class="map-total" id="map-total">0%<small>COMPLETADO</small></div></div>
+    <div class="pcard" hidden><span id="map-count">0 / 13 semanas</span><div class="bar"><i id="map-bar"></i></div></div>
+    <div class="sh"><h2>Las <em>13 semanas</em></h2><span>Tocá una semana</span></div>
+    <div class="route-map" id="path"></div>
+  </div>
+  <div class="ev-panel" data-ev-panel="logros" hidden><div id="bd-box"></div></div>
+</section>
+
+<section class="view" id="v-nutricion">
+  <button class="pf-back" data-go="inicio">← Hoy</button>
+  <div class="feature-hero"><img src="../assets/v/app/food.webp" alt=""><div><small>RETO ELESFIT 90</small><h1>NUTRICIÓN <em>SIMPLE</em></h1><p>Guía práctica para tus comidas. Sin registros extra.</p></div></div>
+  <button type="button" class="pf-row nutri-shop-btn" data-open-shop><span><b>Lista de compras</b><small>Marcá lo que necesitás para esta semana</small></span><i class="pf-chev"></i></button>
+  <a class="download-card" href="https://d2ol7oe51mr4n9.cloudfront.net/user_3MbVkDx4dmiRUsmrEkYGOR2pasD/168519ea-08ca-42a5-be59-066a066188f2.pdf" target="_blank" rel="noopener"><img src="../assets/v/tablet-cocina.webp" alt="Vista previa de la guía de alimentación"><span><b>GUÍA DE ALIMENTACIÓN ELESFIT</b><small>PDF descargable · 10 recetas y guía visual del plato.</small></span><strong>PDF ↓</strong></a>
+  <div class="sh"><h2>El plato <em>ELESFIT</em></h2><span>Guía visual</span></div>
+  <p class="plate-intro">Referencia simple para armar tus comidas principales.</p>
+  <div class="plate-photo-card"><img src="../assets/v/app/plate.webp" alt="Plato real con verduras, pollo grillado y papas con arroz, distribuido en proporciones equilibradas"><div class="plate-photo-shade"></div><div class="plate-photo-title"><small>EL PLATO ELESFIT · GUÍA ORIENTATIVA</small><b>MITAD · UN CUARTO · UN CUARTO</b></div></div>
+  <div class="plate-guide">
+    <div><i class="veg"></i><span><b>½ · VERDURAS</b><small>Variedad de colores, crudas o cocidas.</small></span></div>
+    <div><i class="pro"></i><span><b>¼ · PROTEÍNA</b><small>Pollo, carne, pescado, huevos o legumbres.</small></span></div>
+    <div><i class="carb"></i><span><b>¼ · HIDRATOS</b><small>Arroz, papa, pasta, pan o cereales.</small></span></div>
+    <div><i class="fat"></i><span><b>SUMÁ GRASAS</b><small>Aceite, palta, frutos secos o semillas.</small></span></div>
+  </div>
+  <p class="plate-footnote">Adaptá las porciones a tu apetito, actividad y las indicaciones de tu profesional.</p>
+</section>
+
+<section class="view" id="v-anatomia">
+  <button class="pf-back" data-go="perfil">← Perfil</button>
+  <div class="feature-hero"><img src="../assets/v/app/anatomy.webp" alt="Atlas anatómico"><div><small>APRENDÉ A ENTRENAR</small><h1>ATLAS <em>MUSCULAR</em></h1><p>Identificá los principales grupos musculares.</p></div></div>
+  <div class="anatomy-note"><b>MAPA DE GRUPOS MUSCULARES</b><span>Referencia educativa general según cada ejercicio.</span></div>
+  <div class="anatomy-atlas-wrap"><img class="anatomy-atlas" src="../assets/v/anatomia-muscular.webp" alt="Ilustración anatómica anterior y posterior con grupos musculares destacados en rojo"><div class="atlas-caption"><span><i></i>GRUPOS MUSCULARES DESTACADOS</span><small>Vista anterior y posterior</small></div></div>
+  <div class="anatomy-list"><div><b>01 · TORSO</b><span>Pectorales, espalda, hombros, bíceps y tríceps.</span></div><div><b>02 · CORE</b><span>Recto abdominal, oblicuos y musculatura profunda del tronco.</span></div><div><b>03 · PIERNAS</b><span>Cuádriceps, isquiotibiales, glúteos, aductores y pantorrillas.</span></div></div>
+</section>
+
+<section class="view" id="v-ranking">
+  <div class="cm-head-row"><h1 class="pf-title">Comuni<em>dad</em></h1><button type="button" class="btn ghost cm-invite-btn" data-invite>Invitar a un amigo</button></div>
+  <div class="seg cm-main-tabs" role="tablist" aria-label="Comunidad"><button role="tab" data-go="comunidad" aria-selected="false">Muro</button><button role="tab" data-go="ranking" aria-selected="true" class="on">Ranking</button></div>
+  <div class="feature-hero"><img src="../assets/v/app/trophy.webp" alt="Trofeo"><div><small>RETO ELESFIT 90</small><h1>RANKING <em>DE LA EDICIÓN</em></h1><p>Reconocimiento a la constancia y el esfuerzo.</p></div></div>
+  <details class="pcard rank-consent-card"><summary><span><b>Participación voluntaria</b><small>Tu nombre aparece solo si aceptás</small></span><em>Configurar ›</em></summary><p>Si aceptás, tu nombre público y puntaje aparecen en la tabla. Podés salir cuando quieras.</p><label class="f" for="rank-display-name">Nombre público</label><input class="inp" id="rank-display-name" maxlength="40" placeholder="Cómo querés aparecer"><div class="stack"><button class="btn" id="rank-consent-on" type="button">Quiero participar</button><button class="btn-text" id="rank-consent-off" type="button">Retirar consentimiento</button></div><p class="small" id="rank-consent-status">La participación es voluntaria.</p></details>
+  <div class="rank-meta"><span id="rank-updated">CLASIFICACIÓN PROVISIONAL</span><button class="btn ghost" id="rank-refresh" type="button">Actualizar</button></div>
+  <div class="rank-podium" id="rank-podium" hidden style="display:none"></div>
+  <div class="rank-list" id="rank-list"><div class="pcard rank-empty"><b>RANKING DE LA EDICIÓN</b><p>Sumás puntos por cumplir tu plan. El peso, las fotos y el aspecto no puntúan.</p></div></div>
+  <p class="small">El puntaje máximo es de 10.000 puntos. Peso, fotos y aspecto no suman puntos. La tabla del grupo se publica con los resultados revisados, al final del reto.</p>
+  <div id="eps-monolito-host" class="pcard" hidden aria-live="polite"></div>
+</section>
+
+<section class="view" id="v-comunidad">
+  <div class="cm-head-row"><h1 class="pf-title">Comuni<em>dad</em></h1><button type="button" class="btn ghost cm-invite-btn" data-invite>Invitar a un amigo</button></div>
+  <div class="seg cm-main-tabs" role="tablist" aria-label="Comunidad"><button role="tab" data-go="comunidad" aria-selected="true" class="on">Muro</button><button role="tab" data-go="ranking" aria-selected="false">Ranking</button></div>
+  <div id="cm-box"></div></section>
+
+<section class="view" id="v-racha"><button class="pf-back" data-go="progreso">← Progreso</button><h1 class="pf-title">Mi <em>racha</em></h1><div id="rk-box"></div></section>
+
+<section class="view" id="v-compras">
+  <button class="pf-back" data-go="nutricion">← Nutrición</button>
+  <div class="feature-hero"><img src="../assets/v/app/groceries.webp" alt=""><div><small>NUTRICIÓN SIMPLE</small><h1>LISTA DE <em>COMPRAS</em></h1><p>Organizá lo que necesitás para la semana.</p></div></div>
+  <div class="sh" style="margin-top:8px"><h2>Para esta <em>semana</em></h2><button class="btn-text" id="shop-reset" type="button">Desmarcar</button></div>
+  <p class="small" style="margin-top:0">Marcá lo que ya tenés. Queda guardada en este celular.</p>
+  <div class="pcard" style="margin-top:12px"><div class="sh" style="margin:0"><b class="os" style="font-size:13px">TU LISTA</b><span id="shop-count">0 productos</span></div></div>
+  <div class="shop" id="shop"></div>
+</section>
+
+<section class="view" id="v-perfil">
+  <div class="pf-head"><h1>Mi <em>perfil</em></h1></div>
+  <div class="card me-card">
+    <button type="button" class="me-big" id="me-pick" aria-label="Cambiar mi foto de perfil"><img id="me-big-img" alt="" hidden><span id="me-big-ini">?</span><i>+</i></button>
+    <div>
+      <h3>Tu <em>foto</em></h3>
+      <p>Se ve arriba, al lado del logo. Solo en este celular.</p>
+      <input type="file" id="me-file" accept="image/jpeg,image/png,image/webp" hidden>
+      <div class="me-acts"><button type="button" class="btn ghost" id="me-change">Elegir foto</button><button type="button" class="btn-text" id="me-del" hidden>Quitar</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Tus <em>datos</em></h3>
+    <label class="f" for="pf-name">Tu nombre</label>
+    <input class="inp" id="pf-name" autocomplete="given-name" placeholder="Tu nombre">
+    <label class="f">Dónde entrenás</label>
+    <div class="seg" data-seg="lugar"><button data-v="gym">Gimnasio</button><button data-v="casa">Casa</button></div>
+    <div class="pf-group-line"><span>Tu grupo</span><strong id="pf-grupo" aria-label="Grupo asignado por ELESFIT">—</strong></div>
+    <label class="f" for="pf-goal">Objetivo actual</label>
+    <select class="inp" id="pf-goal"></select>
+  </div>
+
+  <div class="card">
+    <h3>Apariencia</h3>
+    <div class="set-line"><span>Vista clara u oscura</span><button class="ib" id="thm" aria-label="Cambiar a vista clara u oscura"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button></div>
+  </div>
+
+  <div class="card pf-tools-card">
+    <h3>Herramientas</h3>
+    <div class="pf-list">
+      <button type="button" class="pf-item" data-go="anatomia"><span>Atlas muscular</span><i class="pf-chev"></i></button>
+      <button type="button" class="pf-item" id="inst-btn" hidden><span>Instalar la app</span><i class="pf-chev"></i></button>
+      <a class="pf-item" id="wa-q" target="_blank" rel="noopener"><span>Escribir a Leandro</span><i class="pf-chev"></i></a>
+      <button type="button" class="pf-item" id="platform-home"><span>Volver a servicios</span><i class="pf-chev"></i></button>
+    </div>
+    <details class="pf-help-fold" id="inst-fold"><summary>¿Cómo instalar la app?</summary><p class="small" id="inst-txt">En Android: menú de Chrome → «Agregar a la pantalla principal». En iPhone: Safari → «Compartir» → «Agregar a inicio».</p></details>
+  </div>
+
+  <details class="card pf-adv">
+    <summary>Avanzado</summary>
+    <div class="pf-adv-body">
+      <div class="pf-adv-blk" id="bk-card">
+        <h4>Respaldo local</h4>
+        <p class="small">Guardá un link con tus datos por si cambiás de celular.</p>
+        <div class="pf-adv-row"><button class="btn ghost" id="bk-wa" type="button">Enviar por WhatsApp</button><button class="btn ghost" id="bk-copy" type="button">Copiar link</button></div>
+        <p class="small" id="bk-last">Todavía no guardaste ningún respaldo.</p>
+      </div>
+      <div class="pf-adv-blk" id="weekly-sync-card" hidden>
+        <h4>Respaldo semanal en cuenta</h4>
+        <p class="small">Sincronizá sesiones, hábitos, pasos y cargas sin sobrescribir conflictos.</p>
+        <label class="f" for="weekly-sync-week">Semana</label>
+        <select class="inp" id="weekly-sync-week"></select>
+        <div class="stack"><button class="btn ghost" id="weekly-sync-button" type="button">Comparar y sincronizar</button></div>
+        <p class="small" id="weekly-sync-status" role="status"></p>
+      </div>
+      <div class="pf-adv-blk" id="photo-withdraw-card" hidden>
+        <h4>Privacidad de fotos iniciales</h4>
+        <p class="small">Retirá una copia remota sin borrar la foto de este celular.</p>
+        <label class="f" for="photo-withdraw-pose">Fotografía inicial</label>
+        <select class="inp" id="photo-withdraw-pose"><option value="fr">Frente</option><option value="pe">Perfil</option><option value="es">Espalda</option></select>
+        <div class="stack"><button class="btn-text" id="photo-withdraw-button" type="button">Retirar copia remota</button></div>
+        <p class="small" id="photo-withdraw-status" role="status"></p>
+      </div>
+      <div class="pf-adv-blk" id="fs-card" hidden>
+        <h4>Tus fotos</h4>
+        <p class="small" id="fs-st"></p>
+      </div>
+    </div>
+  </details>
+
+  <div class="pf-footer">
+    <button class="btn-text pf-signout" id="auth-signout" type="button">Cerrar sesión</button>
+    <p class="small">RETO ELESFIT 90 · <a href="../">Página del reto</a></p>
+  </div>
+</section>
+</main>
+
+<nav class="nav" aria-label="Secciones"><div class="wrap"><button data-v="inicio" class="on"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Hoy</button><button data-v="semana"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>Entrenar</button><button data-v="progreso"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l5-5 4 3 6-7M15 7h5v5"/></svg>Progreso</button><button data-v="comunidad"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg>Comunidad</button></div></nav>
 
 <div class="sheet-bg" id="sbg"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="s-title">
@@ -536,8 +648,7 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
       <input class="inp" id="w-name" autocomplete="given-name" placeholder="Tu nombre">
       <label class="f">¿Dónde vas a entrenar?</label>
       <div class="seg" data-seg="lugar"><button data-v="gym">Gimnasio</button><button data-v="casa">Casa</button></div>
-      <label class="f" for="w-grupo">Tu grupo</label>
-      <select class="inp" id="w-grupo"></select>
+      <div class="pf-group-line"><span>Tu grupo</span><strong id="w-grupo" aria-label="Grupo asignado por ELESFIT">—</strong></div>
       <div class="stack"><button class="btn" id="w-go">Empezar</button></div>
     </div>
   </div>
