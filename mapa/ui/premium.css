@@ -301,3 +301,7 @@ html[data-theme="light"] .cm-post,html[data-theme="light"] .cm-menu{background:#
 html[data-theme="light"] .cm-txt,html[data-theme="light"] .cm-kind,html[data-theme="light"] .cm-menu button,html[data-theme="light"] .cm-chip{color:#121212}
 html[data-theme="light"] .cm-chip,html[data-theme="light"] .cm-c p{background:#f2f2f2}
 html[data-theme="light"] .cm-av{background:#f2f2f2;color:#121212}
+/* Registro sin carga (tiempo o peso corporal) y tick visible. */
+.set-head.set-nokg,.set-row.set-nokg{grid-template-columns:30px 1fr 44px!important}
+.set-done svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.set-done.on svg{stroke-width:3.4}
