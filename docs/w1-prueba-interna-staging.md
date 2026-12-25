@@ -1,11 +1,12 @@
-# Prueba interna en staging · 21 al 27/12/2026
+# Prueba interna en staging · 26 al 30/12/2026
 
 **Quién la hace:** Leandro desde su celular. Claude arma el guion y anota los fallos.
 **Dónde:** solo en staging (`https://elesfit.com.ar/Reto90-staging/mapa/` y el APK «ELESFIT QA»).
 **Con qué:** solo cuentas ficticias. Nada de fotos, medidas, nombres ni teléfonos reales.
-**Objetivo:** recorrer de punta a punta lo que va a vivir un participante del 1/2 y lo que va a hacer Leandro en la venta (5–31/1). Si algo falla acá, se arregla del 28/12 al 2/1.
+**Fechas (25/12):** se corrió del 21–27/12 porque staging no estaba subido. Los «días» de abajo son bloques: hacé uno o dos por día, del 26 al 30/12, empezando apenas Antigravity (o Codex) confirme la sección 0. Los días 5 a 7 (pasos con el sensor) necesitan al menos 2 días seguidos con la APK.
+**Objetivo:** recorrer de punta a punta lo que va a vivir un participante del 1/2 y lo que va a hacer Leandro en la venta (5–31/1). Si algo falla acá, se arregla del 31/12 al 2/1.
 
-## 0. Antes de empezar (lo deja listo Codex · W2)
+## 0. Antes de empezar (lo deja listo W2: Antigravity mientras Codex está pausado)
 
 No arrancar hasta que estén estas casillas. Si falta una, avisar a Claude.
 
@@ -44,7 +45,7 @@ Capturas sí; datos reales no. Claude los junta en ESTADO con prioridad: **bloqu
 
 ---
 
-## Día 1 · lunes 21/12 · Inscripción y aprobación (≈ 40 min)
+## Día 1 · Inscripción y aprobación (≈ 40 min)
 
 ### 1. El participante se inscribe
 | # | Hacé | Tiene que pasar | ✓ |
@@ -74,7 +75,7 @@ Capturas sí; datos reales no. Claude los junta en ESTADO con prioridad: **bloqu
 | 3.2 | Entrá como `prueba.fund2` (nunca aprobado). | Sigue pendiente. No ve la app del reto. | |
 | 3.3 | Con `prueba.fund2`, probá abrir a mano `.../mapa/#reto90` y otras secciones bloqueadas (asesorías, tienda, recetario). | No abre nada bloqueado, ni escribiendo la dirección. | |
 
-## Día 2 · martes 22/12 · Entrenar y registrar (≈ 30 min, con `prueba.fund1`)
+## Día 2 · Entrenar y registrar (≈ 30 min, con `prueba.fund1`)
 
 | # | Hacé | Tiene que pasar | ✓ |
 | --- | --- | --- | --- |
@@ -87,7 +88,7 @@ Capturas sí; datos reales no. Claude los junta en ESTADO con prioridad: **bloqu
 | 4.7 | **Nutrición**. | El plato se ve entero, sin cortar el título. | |
 | 4.8 | Compartí el entrenamiento como imagen. | Sale la imagen con el logo. | |
 
-## Día 3 · miércoles 23/12 · Controles y privacidad (≈ 20 min)
+## Día 3 · Controles y privacidad (≈ 20 min)
 
 | # | Hacé | Tiene que pasar | ✓ |
 | --- | --- | --- | --- |
@@ -96,7 +97,7 @@ Capturas sí; datos reales no. Claude los junta en ESTADO con prioridad: **bloqu
 | 5.3 | Panel → **Participantes**. | Leandro ve las medidas del control de `prueba.fund1` (respaldo inicial). **No** ve la foto: es lo esperado mientras las fotos remotas estén apagadas. | |
 | 5.4 | **Ranking** en la app. | Muestra el texto de la etapa (no «EPS en preparación») y no muestra peso, fotos ni medidas de nadie. | |
 
-## Día 4 · jueves 24/12 · Comunidad (≈ 20 min)
+## Día 4 · Comunidad (≈ 20 min)
 
 | # | Hacé | Tiene que pasar | ✓ |
 | --- | --- | --- | --- |
@@ -106,7 +107,7 @@ Capturas sí; datos reales no. Claude los junta en ESTADO con prioridad: **bloqu
 | 6.4 | Reportá la publicación desde 3 cuentas distintas. | Se oculta sola y aparece en la cola de reportes del panel. | |
 | 6.5 | Cambiá a «Solo amigos» en una cuenta. | Lo nuevo de esa cuenta deja de verse para quien no es amigo. | |
 
-## Días 5 a 7 · 25 al 27/12 · Android y uso real (≈ 10 min por día)
+## Días 5 a 7 · Android y uso real (≈ 10 min por día)
 
 | # | Hacé | Tiene que pasar | ✓ |
 | --- | --- | --- | --- |
@@ -117,7 +118,7 @@ Capturas sí; datos reales no. Claude los junta en ESTADO con prioridad: **bloqu
 | 7.5 | Usá `prueba.fund1` los 3 días como un participante: entrenar, pasos, hábitos, check-in. | Racha sube; si faltás un día de descanso del plan, no se corta. | |
 | 7.6 | Apagá los datos y el wifi, cargá algo, volvé a prender. | O se guarda y sincroniza, o avisa claro que no se guardó. Anotá cuál. | |
 
-## Día 7 · domingo 27/12 · Arrepentimiento y retiro (≈ 15 min)
+## Día 7 · Arrepentimiento y retiro (≈ 15 min)
 
 | # | Hacé | Tiene que pasar | ✓ |
 | --- | --- | --- | --- |
