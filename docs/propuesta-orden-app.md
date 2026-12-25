@@ -56,6 +56,27 @@ Muro, **Ranking** de la edición e **Invitar a un amigo**. Es lo que genera pert
 - **Tu grupo** como texto («Grupo: Febrero 2027»), no como selector: el participante no lo elige.
 - Sale de la vista normal: «Respaldo semanal · Comparar y sincronizar» y «Privacidad de fotos iniciales · Retirar copia remota». Son técnicos; si hacen falta, van a un «Avanzado» plegado. Las fotos remotas están apagadas en E01, así que esa tarjeta hoy no aplica.
 
+## Dónde va cada función (nada escondido, nada repetido)
+
+Regla: cada función vive **donde se usa**, y además en un único menú de Perfil para quien la busque.
+
+| Función | Dónde aparece | Cómo se llega |
+|---|---|---|
+| Entrenamiento del día | Hoy (tarjeta principal) y pestaña Entrenar | 1 toque |
+| Técnica y músculos | Dentro de cada ejercicio (botón ▶ abre video + técnica + músculos) | 1 toque desde el ejercicio |
+| Atlas muscular completo | Perfil → Herramientas | 2 toques |
+| Nutrición (guía y comidas) | Hoy, en el renglón «Comida»: «Ver qué comer hoy ›» | 1 toque |
+| Lista de compras | Dentro de Nutrición, arriba | 2 toques |
+| Pasos | Hoy (renglón «Pasos · Cargar») | 1 toque |
+| Control (peso, medidas, fotos) | Hoy, solo cuando toca; siempre en Progreso → Resumen | 1 toque |
+| Racha, constancia, marcas | Progreso → Resumen | 1 toque |
+| Mapa del personaje y 13 semanas | Progreso → El camino | 1 toque |
+| Logros e insignias | Progreso → Logros | 1 toque |
+| Muro, ranking, invitar | Pestaña Comunidad | 1 toque |
+| Dudas / escribir a Leandro | Perfil y un «?» chico arriba | 1 toque |
+
+Así nada queda a más de 2 toques, y ninguna función tiene dos caminos que lleven a pantallas distintas.
+
 ## Regla visual para todas las pantallas
 
 - **Un solo botón rojo por pantalla:** la acción principal. El resto, botones grises o de borde.
