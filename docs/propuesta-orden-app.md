@@ -108,6 +108,6 @@ La app es de W2 (Codex, vuelve ≈ 28/12). Para no pisarnos: Leandro decide esta
 
 ## Decisiones para Leandro
 
-1. ¿Van las 4 pestañas **Hoy · Entrenar · Progreso · Comunidad**, con el perfil en la foto?
+1. ~~¿Van las 4 pestañas?~~ **Aprobado por Leandro el 25/12:** Hoy · Entrenar · Progreso · Comunidad, con el perfil en la foto. La estética la trabaja Antigravity (W2 temporal) sobre esta estructura.
 2. ¿El mapa del personaje queda dentro de Progreso («El camino») o preferís que siga teniendo pestaña propia?
 3. ¿Hacemos antes del 1/2 solo la columna izquierda de la tabla, o también algo de la derecha?
