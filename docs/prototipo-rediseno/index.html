@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reto 90 rediseño</title>
+<meta name="claude:search" content="Prototipo navegable del rediseño de la app Reto ELESFIT 90, con datos de ejemplo. Se desliza entre Hoy, Entrenar, Progreso y Comunidad, se carga una serie girando reglas de peso y repeticiones, y el descanso llena la pantalla de rojo. Fondo negro, rojo y fotos de gimnasio.">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css"></head>
+<body>
+<div id="app">
+  <header id="top"><button id="me" type="button" aria-label="Tu perfil">L</button><span id="hi">Hola, Leo</span><img src="img/logo.png" alt="ELESFIT"></header>
+  <div id="pager">
+    <section class="pane" id="p-hoy" aria-label="Hoy"></section>
+    <section class="pane" id="p-entrenar" aria-label="Entrenar"></section>
+    <section class="pane" id="p-progreso" aria-label="Progreso"></section>
+    <section class="pane" id="p-comunidad" aria-label="Comunidad"></section>
+  </div>
+  <nav id="nav" aria-label="Secciones"><i id="pill"></i></nav>
+  <div id="player" aria-hidden="true" inert></div>
+  <div id="veil"></div>
+  <div id="sheet" role="dialog" aria-modal="true" aria-label="Detalle" inert></div>
+  <div id="toast" role="status"></div>
+</div>
+<script src="app.js"></script>
+</body></html>
