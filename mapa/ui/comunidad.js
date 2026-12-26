@@ -100,7 +100,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   root.dataset.cm = "1";
   const box = root.querySelector("#cm-box");
   const st = { profile: null, posts: [], featured: null, people: [], tab: "muro", example: false, open: new Set(), comments: new Map(),
-    busy: false, photos: new Map(), editing: null, draft: { text: "", share: -1, audience: null, photo: null } };
+    busy: false, composing: false, photos: new Map(), editing: null, draft: { text: "", share: -1, audience: null, photo: null } };
   let disposed=false;
   const live=()=>!disposed&&isCurrent();
   const api = (action, opts) => live()&&client && typeof client.community === "function" ? client.community(action, opts) : Promise.reject(new Error("sin servicio"));
@@ -144,9 +144,11 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   }
 
   function composer() {
+    if (!st.composing && !st.draft.text && !st.draft.photo && st.draft.share < 0) return `<button type="button" class="cm-new" data-act="compose"><span>Contá cómo te fue hoy</span><i aria-hidden="true">+</i></button>`;
     const opts = shareables(), d = st.draft, member = !!(st.profile && st.profile.consent);
     const aud = d.audience || (st.profile?.audience === "amigos" ? "amigos" : "comunidad");
     return `<div class="card cm-compose">
+      <div class="cm-compose-hd"><b>Nueva publicación</b><button type="button" data-act="uncompose" aria-label="Cancelar publicación">×</button></div>
       <div class="cm-share">${opts.map((o, i) => `<button type="button" class="cm-chip" data-share="${i}" aria-pressed="${d.share === i}">${esc(o.label)}</button>`).join("")}</div>
       <textarea class="inp cm-text" id="cm-text" maxlength="280" rows="2" placeholder="${opts.length ? "Sumá un mensaje o una foto (opcional)" : "Contale algo a la comunidad"}">${esc(d.text)}</textarea>
       ${d.photo ? `<div class="cm-prev"><img src="${esc(d.photo.url)}" alt="Foto elegida"><button type="button" class="cm-x" data-act="unphoto" aria-label="Quitar foto">×</button><p class="small">Se va a ver cuando ELESFIT la apruebe.</p></div>` : ""}
@@ -180,7 +182,10 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const meta = [ago(p.createdAt), editionLabel(p.edition), p.audience === "amigos" ? "solo amigos" : "", rel === "amigo" ? "amigo" : ""].filter(Boolean).join(" · ");
     const photo = p.photo ? (p.examplePhoto ? '<div class="cm-photo is-example"><span>FOTO DE EJEMPLO</span></div>'
       : `<div class="cm-photo" data-photo="${esc(p.id)}"><img alt="Foto de ${esc(p.name)}" loading="lazy"></div>`) : "";
-    return `<article class="cm-post${p.hidden ? " is-hidden" : ""}${feat ? " is-feat" : ""}" data-id="${esc(p.id)}" data-who="${esc(p.who)}">
+    // El logro es la imagen: racha con número gigante; con foto, el texto va encima.
+    const racha = p.kind === "racha" && /^R(\d+)$/.exec(p.ref || "");
+    const hero = photo || line ? `<div class="cm-hero${photo ? " has-photo" : racha ? " is-racha" : " is-logro"}" data-hero>${racha && !photo ? `<i aria-hidden="true">${racha[1]}</i>` : ""}${photo}${line ? `<p class="cm-kind">${esc(line)}</p>` : ""}</div>` : "";
+    return `<article class="cm-post${hero ? "" : " is-text"}${p.hidden ? " is-hidden" : ""}${feat ? " is-feat" : ""}" data-id="${esc(p.id)}" data-who="${esc(p.who)}">
       ${feat ? `<p class="cm-featlabel">${ICON.trophy}Destacada de la semana</p>` : ""}
       <header><span class="cm-av" aria-hidden="true">${initial(p.name)}</span>
       <div class="cm-who"><b>${esc(p.name)}</b><small>${esc(meta)}</small></div>
@@ -188,8 +193,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       ${p.hidden ? '<p class="cm-flag">Oculta por reportes. Solo vos la ves hasta que Leandro la revise.</p>' : ""}
       ${p.photoStatus === "pendiente" ? '<p class="cm-flag soft">Foto en revisión: solo vos la ves hasta que ELESFIT la apruebe.</p>' : ""}
       ${p.photoStatus === "rechazada" ? `<p class="cm-flag">La foto no se aprobó${p.photoNote ? `: ${esc(p.photoNote)}` : ""}. Podés borrar la publicación y subir otra.</p>` : ""}
-      ${line ? `<p class="cm-kind">${esc(line)}</p>` : ""}
-      ${photo}
+      ${hero}
       ${p.text ? `<p class="cm-txt">${esc(p.text)}</p>` : ""}
       <footer><button type="button" class="cm-act${p.myFuerza ? " on" : ""}" data-act="fuerza" aria-pressed="${p.myFuerza ? "true" : "false"}"${p.mine ? " disabled" : ""}>${ICON.fuerza}<span>Fuerza</span><b>${p.fuerza || ""}</b></button>
       <button type="button" class="cm-act" data-act="comments" aria-expanded="${open}">${ICON.com}<span>Comentar</span><b>${p.comments || ""}</b></button></footer>
@@ -231,7 +235,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const pend = st.people.filter((x) => x.state === "recibida").length;
     box.innerHTML = `${st.example ? '<p class="cm-example">EJEMPLO · Así se va a ver. La comunidad se activa cuando el servicio esté disponible; no se envía nada.</p>' : ""}
       ${!member ? joinCard() : ""}
-      ${member || st.example ? `<div class="seg cm-tabs" role="tablist"><button role="tab" data-tab="muro" aria-selected="${st.tab === "muro"}">Muro</button><button role="tab" data-tab="amigos" aria-selected="${st.tab === "amigos"}">Amigos${pend ? ` <i class="cm-badge">${pend}</i>` : ""}</button>${member ? `<button role="tab" data-tab="ajustes" aria-selected="${st.tab === "ajustes"}">Ajustes</button>` : ""}</div>` : ""}
+      ${member || st.example ? `<div class="seg cm-tabs" role="tablist"><button role="tab" data-tab="muro" aria-selected="${st.tab === "muro"}">Todos</button><button role="tab" data-tab="amigos" aria-selected="${st.tab === "amigos"}">Amigos${pend ? ` <i class="cm-badge">${pend}</i>` : ""}</button>${member ? `<button role="tab" data-tab="ajustes" aria-selected="${st.tab === "ajustes"}">Ajustes</button>` : ""}</div>` : ""}
       ${st.tab === "muro" && (member || st.example) ? (!readOnly ? composer() : "") + (st.posts.length ? ordered().map(postCard).join("") : '<div class="pcard cm-empty"><b>Todavía no hay publicaciones</b><p>Compartí tu primer entreno o una foto y arrancá el muro.</p></div>') : ""}
       ${st.tab === "amigos" && (member || st.example) ? friendsView() : ""}
       ${st.tab === "ajustes" && member ? joinCard() + badgesView() : ""}
@@ -282,6 +286,32 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     catch (e) { toast(e?.status === 429 ? "Demasiados intentos. Esperá un momento." : e?.status === 400 ? bad : e?.status === 409 ? "Algo cambió mientras tanto. Probá de nuevo." : "No se pudo completar. Intentá de nuevo."); }
     finally { st.busy = false; }
   };
+  // Fuerza: responde al instante y, si el servicio falla, vuelve atrás.
+  function burst(id) {
+    const hero = root.querySelector(`.cm-post[data-id="${CSS.escape(id)}"] [data-hero]`), btn = root.querySelector(`.cm-post[data-id="${CSS.escape(id)}"] [data-act="fuerza"]`);
+    btn?.classList.add("pop");
+    try { navigator.vibrate?.(14); } catch { /* sin vibración */ }
+    if (!hero) return;
+    const x = document.createElement("span"); x.className = "cm-burst"; x.innerHTML = ICON.fuerza; hero.append(x); setTimeout(() => x.remove(), 850);
+  }
+  function giveFuerza(p) {
+    return guard(async () => {
+      const was = { on: p.myFuerza, n: p.fuerza || 0 };
+      p.myFuerza = !was.on; p.fuerza = Math.max(0, was.n + (was.on ? -1 : 1)); paint(); if (p.myFuerza) burst(p.id);
+      try {
+        const r = await api("fuerza", { query: { post: p.id }, body: { on: !was.on } });
+        if (r.on !== p.myFuerza || r.fuerza !== p.fuerza) { p.myFuerza = r.on; p.fuerza = r.fuerza; paint(); }
+      } catch (e) { p.myFuerza = was.on; p.fuerza = was.n; paint(); throw e; }
+    });
+  }
+  let tapAt = 0, tapId = "";
+  root.addEventListener("click", (e) => {
+    const hero = e.target.closest("[data-hero]"); if (!hero) return;
+    const p = findPost(hero), now = Date.now(), twice = p && tapId === p.id && now - tapAt < 320;
+    tapAt = twice ? 0 : now; tapId = p?.id || "";
+    if (!twice || p.mine) return;
+    if (p.myFuerza) burst(p.id); else void giveFuerza(p);
+  });
   const findPost = (el) => st.posts.find((x) => x.id === el.closest(".cm-post")?.dataset.id);
   const findComment = (p, el) => (st.comments.get(p.id) || []).find((k) => k.id === el.closest(".cm-c")?.dataset.cid);
   const resetDraft = () => { if (st.draft.photo) URL.revokeObjectURL(st.draft.photo.url); st.draft = { text: "", share: -1, audience: st.draft.audience, photo: null }; };
@@ -303,6 +333,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       if (!confirm("¿Salir de la comunidad? Lo que publicaste deja de verse ya. Si no volvés en 30 días, se borra para siempre (publicaciones, fotos, comentarios y amigos).")) return;
       return guard(async () => { await api("profile", { body: { consent: false } }); st.tab = "muro"; await load(); }, "Saliste. Si volvés antes de 30 días, recuperás todo; después se borra para siempre.");
     }
+    if (t.dataset.act === "compose") { st.composing = true; paint(); root.querySelector("#cm-text")?.focus({ preventScroll: true }); return; }
+    if (t.dataset.act === "uncompose") { resetDraft(); st.composing = false; paint(); return; }
     if (t.dataset.act === "unphoto") { URL.revokeObjectURL(st.draft.photo.url); st.draft.photo = null; paint(); return; }
     if (t.id === "cm-pub") {
       const d = st.draft, text = d.text.trim();
@@ -314,12 +346,12 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       return guard(async () => {
         const r = await api("post", { body });
         if (hadPhoto) { st.photos.set(r.post.id, d.photo.url); st.draft.photo = null; }
-        resetDraft(); st.posts.unshift(r.post); paint();
+        resetDraft(); st.composing = false; st.posts.unshift(r.post); paint();
       }, hadPhoto ? "Publicado. Tu foto se va a ver cuando ELESFIT la apruebe." : "Publicado.", hadPhoto ? "No se pudo usar esa foto o el texto tiene enlaces, teléfonos o correos." : undefined);
     }
     const p = findPost(t), act = t.dataset.act;
     if (act === "menu" && p) { const m = document.createRange().createContextualFragment(menu(p)); t.closest("header").append(m); t.setAttribute("aria-expanded", "true"); return; }
-    if (act === "fuerza" && p) return guard(async () => { const r = await api("fuerza", { query: { post: p.id }, body: { on: !p.myFuerza } }); p.myFuerza = r.on; p.fuerza = r.fuerza; paint(); });
+    if (act === "fuerza" && p) return giveFuerza(p);
     if (act === "comments" && p) {
       if (st.open.has(p.id)) { st.open.delete(p.id); paint(); return; }
       st.open.add(p.id); paint();

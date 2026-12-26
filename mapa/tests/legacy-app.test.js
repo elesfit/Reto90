@@ -86,7 +86,7 @@ test("ranking cutover cannot display or submit legacy scores", async () => {
   assert.doesNotMatch(source, /getRankingLeaderboard\(|syncRankingProgress\(/);
   assert.doesNotMatch(source, /RANKING EPS EN PREPARACIÓN|EPS · EN PREPARACIÓN/, "sin jerga interna para el participante");
   assert.match(source, /function rankStage\(\)/);
-  for (const t of ["EL RANKING ARRANCA EL", "TU PUNTAJE VA SUMANDO", "ESTAMOS REVISANDO LOS REGISTROS", "TABLA PROVISIONAL", "RESULTADO FINAL"]) assert.ok(source.includes(t), t);
+  for (const t of ["El ranking arranca el", "Tu puntaje va sumando", "Estamos revisando los registros", "Tabla provisional", "Resultado final"]) assert.ok(source.includes(t), t);
   assert.match(source, /if\(d<=90\)[^\n]*on\(98\)/, "la tabla del grupo se anuncia para el día 98 (10/5 en E01)");
   assert.match(source, /podium\.hidden=true/);
   assert.match(html, /10\.000 puntos/);

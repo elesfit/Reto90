@@ -2,6 +2,7 @@ import { projectTrainingWeek, planWeeklyReconciliation, restoreTrainingWeek, nor
 import { PROFILE_GOALS } from "./prelaunch.js";
 import { createDevicePlatform } from "./device-platform.js";
 import { mountCommunity } from "./ui/comunidad.js";
+import { mountProgressChart } from "./ui/progreso.js";
 import { exerciseLogMode, setIsComplete, setSummary, prefillNextSet } from "./data/exercise-log-mode.js";
 import {createMonolitoController} from "./ui/eps-monolito-controller.js";
 
@@ -1099,11 +1100,11 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
      carga hasta el día 90, revisión 91–97, provisional desde el 98, reclamos hasta el 103, final desde el 112. */
   function rankStage(){
     const d=today(), on=n=>new Date(startDate().getTime()+n*864e5+12*36e5).toLocaleDateString("es-AR",{day:"numeric",month:"long",timeZone:"America/Argentina/Buenos_Aires"});
-    if(d<0)return{tag:"ARRANCA EL "+on(0).toUpperCase(),title:"EL RANKING ARRANCA EL "+on(0).toUpperCase(),text:"Vas a sumar puntos por cumplir tu plan: entrenamientos, check-ins, pasos, hábitos y controles. El peso, las fotos y el aspecto no puntúan."};
-    if(d<=90)return{tag:"PROVISIONAL",title:"TU PUNTAJE VA SUMANDO",text:`Cada entrenamiento, check-in y meta cumplida cuenta. Al terminar el reto se revisan los registros y el ${on(98)} se publica la tabla con todo el grupo.`};
-    if(d<=97)return{tag:"EN REVISIÓN",title:"ESTAMOS REVISANDO LOS REGISTROS",text:`La carga ya cerró. El ${on(98)} ves la tabla provisional y tenés hasta el ${on(103)} para reclamar.`};
-    if(d<112)return{tag:"PROVISIONAL",title:"TABLA PROVISIONAL",text:`Si ves un error, podés reclamar hasta el ${on(103)}. El resultado final se publica el ${on(112)}.`};
-    return{tag:"FINAL",title:"RESULTADO FINAL",text:"Gracias por completar el reto. Los reconocimientos se entregan según las bases."};
+    if(d<0)return{tag:"ARRANCA EL "+on(0).toUpperCase(),title:"El ranking arranca el "+on(0),text:"Vas a sumar puntos por cumplir tu plan: entrenamientos, check-ins, pasos, hábitos y controles. El peso, las fotos y el aspecto no puntúan."};
+    if(d<=90)return{tag:"PROVISIONAL",title:"Tu puntaje va sumando",text:`Cada entrenamiento, check-in y meta cumplida cuenta. Al terminar el reto se revisan los registros y el ${on(98)} se publica la tabla con todo el grupo.`};
+    if(d<=97)return{tag:"EN REVISIÓN",title:"Estamos revisando los registros",text:`La carga ya cerró. El ${on(98)} ves la tabla provisional y tenés hasta el ${on(103)} para reclamar.`};
+    if(d<112)return{tag:"PROVISIONAL",title:"Tabla provisional",text:`Si ves un error, podés reclamar hasta el ${on(103)}. El resultado final se publica el ${on(112)}.`};
+    return{tag:"FINAL",title:"Resultado final",text:"Gracias por completar el reto. Los reconocimientos se entregan según las bases."};
   }
   /* Niveles EPS: salen de los puntos EPS confirmados por el servidor (máximo 10.000).
      El cliente nunca calcula puntos; solo traduce el puntaje recibido a una placa. */
@@ -1201,42 +1202,36 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       }
       ctlExtra = `<details class="ev-fold"><summary>Ver tabla de medidas y fotos</summary><div class="ev-fold-body">${tbl}${photosHtml}</div></details>`;
     }
-    const controles = `<div class="ev-card ev-ctls-card"><div class="ev-row"><span>Controles · peso, medidas y fotos</span></div><div class="ctls">${ks.map(k => `<button type="button" data-ctl="${k}" class="${ctDone(k)?"ok":""}"><b>${lab[k]}</b><span>${ctDone(k) ? "Completo ✓" : ctOpen(k) ? "Cargar ›" : fmt(ctFrom(k))}</span></button>`).join("")}</div><div class="pw-row-inline"><div class="fld" style="margin:0"><label for="pw-week">Peso semana ${cw}<small>opcional · se guarda solo</small></label><input id="pw-week" inputmode="decimal" data-pw-week="${cw}" value="${esc(W(cw).pw||"")}" placeholder="kg"></div></div>${ctlExtra}</div>`;
-    // 2. Peso: controles + peso semanal
-    const pts = []; for (let k=1;k<=13;k++){ const v = parseFloat(String((S.c[k]&&S.c[k].peso) || (S.w[k]&&S.w[k].pw) || "").replace(",", ".")); if (v > 0) pts.push([k, v]); }
-    let peso;
-    if (pts.length) {
-      const last = pts[pts.length-1][1], dif = last - pts[0][1], W0 = 320, H0 = 130, px = 14, vs = pts.map(p=>p[1]), mn = Math.min(...vs) - .6, mx = Math.max(...vs) + .6;
-      const X = k => px + (k-1)/12*(W0-px*2), Y = v => 10 + (1-(v-mn)/(mx-mn))*(H0-34);
-      const line = pts.map((p,i) => (i?"L":"M") + X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join(" ");
-      const area = pts.length > 1 ? line + ` L${X(pts[pts.length-1][0]).toFixed(1)},${H0-24} L${X(pts[0][0]).toFixed(1)},${H0-24} Z` : "";
-      peso = `<div class="ev-card ev-peso"><div class="ev-row"><span>Peso</span>${pts.length>1&&Math.abs(dif)>=.05?`<em class="ev-badge">${dif<0?"↓":"↑"} ${kg(Math.abs(dif))} kg</em>`:""}</div><div class="ev-big">${kg(last)}<small>kg ${pts.length>1?"actual":"inicial"}</small></div>
-        <svg viewBox="0 0 ${W0} ${H0}" class="ev-chart" aria-hidden="true"><defs><linearGradient id="ev-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6454D" stop-opacity=".42"/><stop offset="1" stop-color="#E6454D" stop-opacity="0"/></linearGradient></defs>
-        ${area?`<path d="${area}" fill="url(#ev-area)"/>`:""}<path d="${line}" fill="none" stroke="#E6454D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        ${pts.map((p,i) => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${i===pts.length-1?5.5:4}" fill="${i===pts.length-1?"#fff":"#E6454D"}"/>`).join("")}
-        ${[1,4,7,10,13].map(k => `<text x="${X(k)}" y="${H0-6}" font-size="10" text-anchor="middle" fill="#8C8C8C" font-family="Poppins">S${k}</text>`).join("")}</svg>${pts.length===1?`<p class="ev-empty">Anotá tu peso cada semana para ver la curva.</p>`:""}</div>`;
-    } else peso = `<div class="ev-card ev-peso" data-ctl="1"><div class="ev-row"><span>Peso</span><span class="ev-link">Cargar ›</span></div><p class="ev-empty">Cargá tu peso en el control del día 1 para ver tu curva.</p></div>`;
-    // 3. Constancia 90 días en puntos + calendario desplegable
-    const okDays = Array.from({length:91},(_,j)=>j<=pos&&dayDone(j)).filter(Boolean).length;
-    const dot = j => { const k = Math.floor(j/7)+1, i = j%7, wk = S.w[k], has = wk && ((wk.p&&wk.p[i]>0)||(wk.h&&wk.h[i]));
-      const cl = j===pos ? "now" : j>pos ? "fut" : dayDone(j) ? "ok" : has ? "part" : "miss"; return `<i class="${cl}"></i>`; };
-    const block = (t,a,b) => `<div class="ev-ph"><small>${t}</small><div class="ev-dots">${Array.from({length:b-a},(_,x)=>dot(a+x)).join("")}</div></div>`;
-    const cons = `<div class="ev-card"><div class="ev-row"><span>Constancia · 90 días</span><b>${okDays}/90</b></div><div class="ev-phs">${block("Fase 1",0,28)}${block("Fase 2",28,56)}${block("Fase 3",56,91)}</div><div class="ev-key" aria-hidden="true"><span><i class="ok"></i>Completo</span><span><i class="part"></i>Parcial</span><span><i class="miss"></i>Sin registro</span><span><i class="now"></i>Hoy</span></div><details class="ev-fold"><summary>Ver calendario día por día</summary><div class="ev-fold-body">${activityCalendar()}</div></details></div>`;
-    // 4. Pasos de la semana (movido desde Hoy para evitar duplicados)
-    const D = ["L","M","M","J","V","S","D"], weekStepsTotal = w.p.reduce((a,v)=>a+(+v||0),0);
-    const maxP = Math.max(meta*1.25, ...w.p.map(v => +v || 0)), goalR = (meta/maxP).toFixed(3);
-    const bars = D.map((d,i) => { const v = +w.p[i] || 0; return `<div class="v2-col ${v>=meta?"ok":""} ${i===idx?"today":""}" title="${nf(v)} pasos"><span class="v2-bt"><i style="height:${Math.max(3, v/maxP*100)}%"></i></span><small>${d}</small></div>`; }).join("");
-    const todaySteps = idx >= 0 ? (+w.p[idx] || 0) : 0, wkg = lastWeight(), kcal = Math.round(todaySteps * (wkg || 70) * 0.0005), km = (todaySteps * 0.00075).toFixed(1).replace(".", ",");
-    const pasos = `<div class="ev-card"><div class="ev-row"><span>Pasos · Semana ${n}</span><b>${nf(weekStepsTotal)}</b></div><div class="v2-week"><div class="v2-goal" style="bottom:calc(17px + (100% - 23px) * ${goalR})"><em>META ${nf(meta)}</em></div>${bars}</div><small class="ev-sub">Hoy: ${nf(todaySteps)} pasos · ≈ ${nf(kcal)} kcal · ≈ ${km} km</small></div>`;
-    // 5. Racha (abre detalle de racha) y Fuerza
-    const st = streakDays(c), R0 = 30, L = 2*Math.PI*R0;
-    const racha = `<button type="button" class="ev-card ev-half" data-go="racha"><span class="ev-lab">Racha</span><div class="ev-rk"><div class="ev-big">${st}<small>${st===1?"día":"días"}</small></div><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="${R0}" stroke="rgba(140,140,140,.22)"/><circle cx="36" cy="36" r="${R0}" stroke="#E6454D" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-Math.min(1,st/7))}"/></svg></div></button>`;
-    const gob = [1,5,9,13].map(k => S.c[k] && parseFloat(String(S.c[k].gob||"").replace(",", "."))).map((v,i)=>[[1,30,60,90][i],v]).filter(x=>x[1]>0);
-    let fz;
-    if (gob.length > 1) { const d = gob[gob.length-1][1] - gob[0][1]; fz = `<div class="ev-big">${d>0?"+":""}${kg(d)}<small>reps desde el día 1</small></div><div class="ev-bar"><i style="width:${Math.max(6,Math.min(100,gob[gob.length-1][1]/Math.max(1,gob[0][1]*1.5)*100))}%"></i></div>`; }
-    else if (gob.length) fz = `<div class="ev-big">${kg(gob[0][1])}<small>reps máx. día ${gob[0][0]}</small></div><div class="ev-bar"><i style="width:20%"></i></div>`;
-    else fz = `<p class="ev-empty">Se mide en cada control.</p>`;
-    const fuerza = `<button type="button" class="ev-card ev-half" data-ctl="${ks.find(k=>ctOpen(k)&&!ctDone(k))||1}"><span class="ev-lab">Fuerza · goblet</span>${fz}</button>`;
+    const controles = `<div class="ev-card ev-ctls-card"><div class="ctls">${ks.map(k => `<button type="button" data-ctl="${k}" class="${ctDone(k)?"ok":""}"><b>${lab[k]}</b><span>${ctDone(k) ? "Completo ✓" : ctOpen(k) ? "Cargar ›" : fmt(ctFrom(k))}</span></button>`).join("")}</div>${ctlExtra}</div>`;
+    // 2. Una sola curva: peso, pasos de la semana y fuerza (goblet de cada control)
+    const val = v => parseFloat(String(v || "").replace(",", "."));
+    const pts = []; for (let k=1;k<=13;k++){ const v = val((S.c[k]&&S.c[k].peso) || (S.w[k]&&S.w[k].pw)); if (v > 0) pts.push([k, v]); }
+    const D = ["L","M","M","J","V","S","D"], dayName = ["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"], wkg = lastWeight();
+    const diff = d => Math.abs(d) < .05 ? "igual que al inicio" : `${d < 0 ? "−" : "+"}${kg(Math.abs(d))} kg desde el inicio`;
+    const gob = [1,5,9,13].map((k,i) => [i, val(S.c[k] && S.c[k].gob), lab[k]]).filter(x => x[1] > 0);
+    const nextCtl = ks.find(k => ctOpen(k) && !ctDone(k)) || 1;
+    progSeries = [
+      { id:"peso", label:"Peso", unit:"kg", span:13, ticks:[[0,"S1"],[3,"S4"],[6,"S7"],[9,"S10"],[12,"S13"]], empty:"Anotá tu peso y acá vas a ver la curva.",
+        points: pts.map(([k,v]) => ({x:k-1, y:v, text:kg(v), note:`Semana ${k}` + (pts.length > 1 && k !== pts[0][0] ? " · " + diff(v - pts[0][1]) : "")})),
+        foot:`<div class="pw-row-inline"><div class="fld" style="margin:0"><label for="pw-week">Peso semana ${cw}<small>opcional · se guarda solo</small></label><input id="pw-week" inputmode="decimal" data-pw-week="${cw}" value="${esc(W(cw).pw||"")}" placeholder="kg"></div></div>` },
+      { id:"pasos", label:"Pasos", unit:"pasos", span:7, goal:meta, goalLabel:nf(meta), ticks:D.map((d,i) => [i,d]), empty:"Los pasos aparecen cuando arranca el reto.",
+        points: idx < 0 ? [] : D.slice(0, idx+1).map((_,i) => { const v = +w.p[i] || 0, km = (v*0.00075).toFixed(1).replace(".", ","); return {x:i, y:v, text:nf(v), note:`${i === idx ? "Hoy" : dayName[i]} · ≈ ${km} km · ≈ ${nf(Math.round(v*(wkg||70)*0.0005))} kcal`}; }),
+        foot:`<p class="pg-sum">Semana ${n}: ${nf(w.p.reduce((a,v) => a+(+v||0), 0))} pasos</p>` },
+      { id:"fuerza", label:"Fuerza", unit:"reps", span:4, ticks:[[0,"Día 1"],[1,"Día 30"],[2,"Día 60"],[3,"Día 90"]], empty:"La sentadilla goblet se mide en cada control.",
+        points: gob.map(([i,v,t]) => ({x:i, y:v, text:kg(v), note:`Sentadilla goblet · ${t}` + (gob.length > 1 && i !== gob[0][0] ? ` · ${v >= gob[0][1] ? "+" : "−"}${kg(Math.abs(v-gob[0][1]))} reps` : "")})),
+        foot: ctOpen(nextCtl) && !ctDone(nextCtl) ? `<button type="button" class="pg-link" data-ctl="${nextCtl}">Cargar el control del ${lab[nextCtl].toLowerCase()} ›</button>` : "" }];
+    // 3. Los 90 días: cada cuadrado se toca y cuenta qué pasó
+    const cell = j => { const k = Math.floor(j/7)+1, i = j%7, wk = S.w[k], some = (wk && ((wk.p&&wk.p[i]>0)||(wk.h&&wk.h[i]))) || dayTrained(j);
+      const cl = j > pos ? "fut" : dayDone(j) ? "ok" : some ? "part" : "miss"; return `<button type="button" class="${cl}${j===pos?" now":""}" data-dia="${j}" aria-label="Día ${j+1}"></button>`; };
+    let okDays = 0, partDays = 0; for (let j = 0; j <= Math.min(89, pos); j++) { const t = cell(j); if (t.includes('"ok')) okDays++; else if (t.includes('"part')) partDays++; }
+    const cons = `<section class="pg-sec"><div class="pg-h"><h2>Tus 90 días</h2><small>${okDays} ${okDays===1?"completo":"completos"}, ${partDays} ${partDays===1?"parcial":"parciales"}</small></div><div class="pg-90">${Array.from({length:90},(_,j) => cell(j)).join("")}</div><p class="pg-dia" id="pg-dia" role="status">${progDay(Math.min(89, Math.max(0, pos)))}</p>
+      <div class="ev-key" aria-hidden="true"><span><i class="ok"></i>Completo</span><span><i class="part"></i>Parcial</span><span><i class="miss"></i>Sin registro</span><span><i class="now"></i>Hoy</span></div>
+      <details class="ev-fold"><summary>Ver calendario y sesiones</summary><div class="ev-fold-body">${activityCalendar()}</div></details></section>`;
+    const camino = `<button type="button" class="pg-camino" data-prog="camino"><span><b>Mi camino</b><small>${c.before ? "13 semanas hasta el día 90" : `Semana ${n} de 13 · Fase ${phaseOf(n)}`}</small></span><strong>${totalPct()}%</strong></button>`;
+    // 4. Insignias: la última ganada de cada familia
+    const cats = badgeData(c), won = cats.flatMap(x => x.items).filter(x => x.on).length, tot = cats.flatMap(x => x.items).length;
+    const shelf = cats.map(x => { const l = x.items.map((y,k) => y.on ? k : -1).filter(k => k >= 0).pop(), on = l !== undefined; return `<button type="button" data-prog="logros">${badgeImg(x.id, on ? l : 0, on)}<span>${x.t}</span></button>`; }).join("");
+    const insignias = `<section class="pg-sec"><div class="pg-h"><h2>Insignias</h2><button type="button" class="pg-link" data-prog="logros">${won} de ${tot} ›</button></div><div class="pg-shelf">${shelf}</div></section>`;
     // 6. Adherencia a los entrenamientos
     const upTo = c.before ? 0 : Math.min(13, c.n);
     let due = 0, done = 0; for (let k=1;k<=upTo;k++){ const req = routineSlots(k).filter(x=>!x.opt); due += req.length; done += req.filter(x => S.w[k] && S.w[k].s && S.w[k].s[x.i]).length; }
@@ -1249,7 +1244,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
         if (!best[name] || kgv > best[name].kg) best[name] = {kg: kgv, reps: z.reps || ""}; } }
     const top = Object.entries(best).sort((a,b) => b[1].kg - a[1].kg).slice(0, 4);
     const marcas = `<div class="ev-card"><div class="ev-row"><span>Tus marcas</span>${top.length?`<b>${Object.keys(best).length} ejercicios</b>`:""}</div>${top.length ? `<div class="ev-marks">${top.map(([nm,v]) => `<div><span>${esc(nm)}</span><b>${kg(v.kg)}<small>kg${v.reps?" × "+esc(v.reps):""}</small></b></div>`).join("")}</div>` : `<p class="ev-empty">Cuando cargues pesos en tus series, acá aparecen tus marcas.</p>`}</div>`;
-    return `<div class="ev-sum">${controles}${peso}${cons}${pasos}<div class="ev-pair">${racha}${fuerza}</div>${adher}${marcas}</div>`;
+    return `<div class="pg-hero" id="pg-hero"></div>${cons}${camino}${insignias}<section class="pg-sec"><div class="pg-h"><h2>Controles</h2><small>Peso, medidas y fotos</small></div>${controles}</section><section class="pg-sec"><div class="pg-h"><h2>Entrenos y marcas</h2></div><div class="ev-sum">${adher}${marcas}</div></section>`;
   }
   function activityCalendar(){
    let cells="";
@@ -1258,20 +1253,26 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     +'<div class="cal-legend"><b>Días · pasos y alimentación</b><span><i class="complete" aria-hidden="true"></i>Completado</span><span><i class="partial" aria-hidden="true"></i>Parcial</span><span><i class="pending" aria-hidden="true"></i>Pendiente</span></div>'
     +'<div class="cal-legend"><b>Sesiones · 3 obligatorias por semana · extra en semanas 9 a 12</b><span><i class="cal-slot done" aria-hidden="true"></i>Completada</span><span><i class="cal-slot partial" aria-hidden="true"></i>Parcial</span><span><i class="cal-slot todo" aria-hidden="true"></i>Falta</span><span><i class="cal-slot missed" aria-hidden="true"></i>No hecha (semana cerrada)</span><span><i class="cal-slot extra" aria-hidden="true"></i>Extra</span></div></div>';
   }
-  let progTab = "resumen";
+  // Qué pasó un día del reto, en una frase.
+  function progDay(j){
+    const k = Math.floor(j/7)+1, i = j%7, wk = S.w[k] || {}, pos = dayPos(currentWeek()), d = new Date(weekStart(k).getTime() + i*864e5);
+    const when = `<b>Día ${j+1}</b> · ${d.toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"short",timeZone:"America/Argentina/Buenos_Aires"})}`;
+    if (j > pos) return `${when}<br>Semana ${k}, fase ${phaseOf(k)}. ${planDay(j) ? "Toca entrenar." : "Día de descanso."}`;
+    const steps = +((wk.p||[])[i]) || 0, out = [];
+    out.push(dayTrained(j) ? "Entrenaste" : planDay(j) ? "Sin entreno cargado" : "Día de descanso");
+    out.push(steps ? `${nf(steps)} pasos` : "sin pasos"); out.push((wk.h||[])[i] ? "comida cumplida" : "comida sin marcar");
+    return `${when}<br>${out.join(", ")}.`;
+  }
+  let progTab = "resumen", progSerie = "peso", progSeries = [];
   document.addEventListener("click",e=>{const c=e.target.closest(".calendar-card [data-cal-note]");if(!c)return;const card=c.closest(".calendar-card");card.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel"));c.classList.add("sel");card.querySelector(".cal-note").textContent=c.dataset.calNote;});
-  $("#prog-tabs")?.addEventListener("click", e => {
-    const t = e.target.closest("[data-tab]"); if (!t) return;
-    progTab = t.dataset.tab; renderProg(); scrollTo(0,0);
+  $("#v-progreso")?.addEventListener("click", e => {
+    const t = e.target.closest("[data-prog]"); if (!t) return;
+    progTab = t.dataset.prog; renderProg(); scrollTo({top:0, behavior:"instant"});
   });
   async function renderProg(){
     const vp = $("#v-progreso"), el = $("#prog");
     if (!["resumen","camino","logros"].includes(progTab)) progTab = "resumen";
     if (vp) vp.dataset.evTab = progTab;
-    $$("#prog-tabs button[data-tab]").forEach(b => {
-      const on = b.dataset.tab === progTab;
-      b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on));
-    });
     $$("#v-progreso .ev-panel").forEach(p => {
       const on = p.dataset.evPanel === progTab;
       p.hidden = !on;
@@ -1282,6 +1283,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (!el) return;
     el.onclick = e => {
       const b = e.target.closest("[data-ctl]"); if (b) { openControl(+b.dataset.ctl); return; }
+      const d = e.target.closest("[data-dia]"); if (!d) return;
+      el.querySelectorAll(".pg-90 .sel").forEach(x => x.classList.remove("sel")); d.classList.add("sel"); $("#pg-dia").innerHTML = progDay(+d.dataset.dia);
     };
     el.oninput = e => {
       const t = e.target; if (!t.dataset.pwWeek || READ_ONLY) return;
@@ -1289,6 +1292,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       savedMark(t.closest(".fld") && t.closest(".fld").querySelector("label"));
     };
     el.innerHTML = await progSummary();
+    const hero = $("#pg-hero"); if (hero) mountProgressChart(hero, {series:progSeries, selected:progSerie, onSelect:id => { progSerie = id; }});
   }
   
   /* ---------- compras ---------- */
@@ -1500,6 +1504,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
 
   /* ---------- navegación ---------- */
   function go(v){
+   if(v==="progreso")progTab="resumen";
    if(v==="mapa"){progTab="camino";v="progreso";}
    if(v==="insignias"){progTab="logros";v="progreso";}
    if(v!=="ranking")clearMonolito();
