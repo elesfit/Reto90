@@ -141,7 +141,9 @@ await check("resultados, acordeones y CTA fijo", async () => {
   assert.ok(!/video(s)? de técnica|en producción/i.test(await page.evaluate(() => document.body.textContent)), "no se prometen videos de técnica");
   // Enlaces discretos y legales siguen presentes.
   const links = await page.evaluate(() => [...document.querySelectorAll("footer a")].map(a => a.getAttribute("href")));
-  for (const h of ["https://elesfit.com.ar/", "https://elesfit.com.ar/recetario/", "mapa/"]) assert.ok(links.includes(h), h);
+  for (const h of ["https://elesfit.com.ar/", "https://elesfit.com.ar/recetario/"]) assert.ok(links.includes(h), h);
+  // Hasta que la app nueva esté en producción (3/1), la landing no enlaza a la app.
+  assert.ok(!links.includes("mapa/"), "sin enlace a la app vieja");
   assert.ok(links.some(h => h.includes("arrepentimiento")), "botón de arrepentimiento");
   await ctx.close();
 });
