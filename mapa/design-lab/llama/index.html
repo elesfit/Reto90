@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ELESFIT 90 · Lab · Llama de racha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Poppins:wght@400;500;600&family=Teko:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#000;
+    --luz:230,69,77;
+    --red:#E6454D;
+    --red-deep:#A13036;
+    --muted:#8C8C8C;
+    --vidrio:linear-gradient(155deg,rgba(255,255,255,.085),rgba(255,255,255,.025));
+    --filo:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.07);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#000;color:#fff;font-family:Poppins,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+  body{
+    min-height:100dvh;
+    background:
+      radial-gradient(95% 36% at 86% -4%,rgba(var(--luz),.22),transparent 70%),
+      radial-gradient(85% 32% at -10% 78%,rgba(161,48,54,.22),transparent 70%),
+      #000;
+  }
+  .shell{width:min(100%,420px);margin:0 auto;padding:14px 12px 48px;display:grid;gap:12px}
+  .hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px}
+  .hdr h1{font:700 18px/1 Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+  .hdr h1 em{font-style:normal;color:var(--red)}
+  .fps-pill{font:600 11px/1 Poppins,sans-serif;color:#cfcfcf;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.07);box-shadow:var(--filo);font-variant-numeric:tabular-nums}
+
+  .card{position:relative;border-radius:20px;padding:14px 12px;background:var(--vidrio),#0b0b0b;box-shadow:var(--filo);overflow:visible}
+  .card.black{background:#000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)}
+  .card.glass-lit{
+    background:
+      radial-gradient(66% 115% at 50% 62%,rgba(var(--luz),.32),transparent 72%),
+      linear-gradient(155deg,rgba(255,255,255,.11),rgba(255,255,255,.035)),
+      #101010;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.1);
+  }
+  .kicker{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+  .kicker b{font:600 11px/1 Oswald,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#cfcfcf}
+  .kicker small{font:500 10.5px/1 Poppins,sans-serif;color:var(--muted)}
+
+  /* Fila principal: 112×140 sobre negro + 104×130 sobre vidrio lado a lado */
+  .hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stage{display:grid;place-items:center;min-height:178px;padding:16px 0 8px;position:relative;overflow:visible}
+  .stage-lbl{text-align:center;margin-top:4px}
+  .stage-lbl strong{display:block;font:600 12.5px/1.2 Poppins,sans-serif;color:#fff}
+  .stage-lbl span{display:block;font:400 10.5px/1.3 Poppins,sans-serif;color:var(--muted)}
+
+  /* Selector interactivo de intensidad */
+  .controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .controls button{
+    flex:1 1 auto;min-height:32px;padding:0 8px;border-radius:999px;border:0;
+    background:rgba(255,255,255,.07);color:#cfcfcf;font:600 11px/1 Poppins,sans-serif;
+    cursor:pointer;transition:background-color .16s,color .16s
+  }
+  .controls button[aria-pressed="true"]{background:var(--red);color:#fff}
+
+  /* Tira de los 5 niveles lado a lado */
+  .levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:18px 0 6px;align-items:end}
+  .lv{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+  .lv-slot{display:grid;place-items:center;height:90px;width:100%;overflow:visible}
+  .lv b{font:600 13px/1 Oswald,sans-serif;letter-spacing:.03em;color:#fff;white-space:nowrap}
+  .lv small{font:500 10px/1 Poppins,sans-serif;color:var(--muted);font-variant-numeric:tabular-nums}
+
+  /* Fila compacta: barra 22×27 + racha 0 (sobre negro y sobre vidrio) */
+  .mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .bar-pill{
+    display:inline-flex;align-items:center;gap:5px;padding:5px 11px 5px 7px;border-radius:999px;
+    background:rgba(30,30,30,.52);box-shadow:inset 0 0 0 1px rgba(var(--luz),.4),0 0 22px -6px rgba(var(--luz),.75)
+  }
+  .bar-pill.off{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+  .bar-pill b{font:600 20px/1 Teko,Oswald,sans-serif;letter-spacing:.02em;color:#fff}
+  .bar-row{display:flex;align-items:center;justify-content:space-around;gap:8px;padding:8px 0 4px}
+  .zero-row{display:flex;align-items:center;justify-content:space-around;gap:10px;padding:8px 0 4px}
+
+  /* Sección ampliada de 22×27 para inspección */
+  .zoom-wrap{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:6px}
+  .zoom-box{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 10px 14px;border-radius:16px}
+  .zoom-box.black{background:#000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+  .zoom-box.glass{background:var(--vidrio),#111;box-shadow:var(--filo)}
+  .zoom-4x{display:grid;place-items:center;width:88px;height:108px}
+  .zoom-4x > span{transform:scale(4);transform-origin:center}
+  .zoom-cap{font:500 11px/1.2 Poppins,sans-serif;color:var(--muted);text-align:center}
+
+  /* Tarjeta simulada «Mi racha» (104×130) */
+  .rk-mock{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 18px 18px 20px}
+  .rk-mock-txt b{display:block;font:600 62px/.85 Teko,Oswald,sans-serif;color:#fff}
+  .rk-mock-txt span{display:block;font:600 13px/1.2 Oswald,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#cfcfcf;margin-top:4px}
+  .rk-mock-txt small{display:block;font:400 11.5px/1.3 Poppins,sans-serif;color:var(--muted);margin-top:4px}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="hdr">
+    <h1>ELESFIT 90 · <em>LLAMA</em></h1>
+    <span class="fps-pill" id="fps-badge">-- fps</span>
+  </header>
+
+  <!-- 1. Dos tamaños grandes: 112×140 sobre negro (con chispas) + 104×130 sobre vidrio -->
+  <section class="hero-grid" aria-label="Tamaños principales sobre negro y vidrio">
+    <article class="card black">
+      <div class="kicker"><b>112×140</b><small>Negro · chispas</small></div>
+      <div class="stage"><div id="flame-big-black"></div></div>
+      <div class="stage-lbl">
+        <strong>Festejo de racha</strong>
+        <span id="big-lvl-label">90 días · 1.00</span>
+      </div>
+    </article>
+
+    <article class="card glass-lit">
+      <div class="kicker"><b>104×130</b><small>Vidrio</small></div>
+      <div class="stage"><div id="flame-mid-glass"></div></div>
+      <div class="stage-lbl">
+        <strong>Mi racha</strong>
+        <span id="mid-lvl-label">90 días · 1.00</span>
+      </div>
+    </article>
+  </section>
+
+  <!-- Controles rápidos para probar niveles en los dos grandes -->
+  <div class="controls" id="level-controls" role="group" aria-label="Cambiar intensidad de las llamas principales">
+    <button type="button" data-i="0.15" data-d="1–6 días">1–6d · 0.15</button>
+    <button type="button" data-i="0.35" data-d="7 días">7d · 0.35</button>
+    <button type="button" data-i="0.55" data-d="30 días">30d · 0.55</button>
+    <button type="button" data-i="0.75" data-d="60 días">60d · 0.75</button>
+    <button type="button" data-i="1" data-d="90 días" aria-pressed="true">90d · 1.0</button>
+  </div>
+
+  <!-- 2. Los cinco niveles lado a lado (en vivo) -->
+  <section class="card glass-lit" aria-label="Comparación de niveles lado a lado">
+    <div class="kicker"><b>Niveles lado a lado</b><small>Sobre vidrio · 0.15 a 1.00</small></div>
+    <div class="levels" id="levels-strip">
+      <div class="lv"><div class="lv-slot" data-lv="0.15"></div><b>1–6 d</b><small>0.15</small></div>
+      <div class="lv"><div class="lv-slot" data-lv="0.35"></div><b>7 d</b><small>0.35</small></div>
+      <div class="lv"><div class="lv-slot" data-lv="0.55"></div><b>30 d</b><small>0.55</small></div>
+      <div class="lv"><div class="lv-slot" data-lv="0.75"></div><b>60 d</b><small>0.75</small></div>
+      <div class="lv"><div class="lv-slot" data-lv="1"></div><b>90 d</b><small>1.00</small></div>
+    </div>
+  </section>
+
+  <!-- 3. Barra superior 22×27 (SVG sin WebGL) y Racha en 0 (#8C8C8C sin animación) -->
+  <section class="mini-grid" aria-label="Tamaño barra superior y racha en 0">
+    <article class="card black">
+      <div class="kicker"><b>22×27 SVG</b><small>Barra arriba</small></div>
+      <div class="bar-row">
+        <div class="bar-pill"><span id="flame-bar-lit"></span><b>30</b></div>
+        <div class="bar-pill off"><span id="flame-bar-off"></span><b>0</b></div>
+      </div>
+    </article>
+
+    <article class="card glass-lit">
+      <div class="kicker"><b>Racha en 0</b><small>#8C8C8C quieta</small></div>
+      <div class="zero-row">
+        <div id="flame-zero-black"></div>
+        <div id="flame-zero-glass"></div>
+      </div>
+    </article>
+  </section>
+
+  <!-- 4. Contexto real de «Mi racha» sobre vidrio -->
+  <section class="card glass-lit rk-mock" aria-label="Vista previa tarjeta Mi racha">
+    <div class="rk-mock-txt">
+      <b>30</b>
+      <span>días de racha</span>
+      <small>Tarjeta de vidrio · 104×130 px</small>
+    </div>
+    <div id="flame-rk-card"></div>
+  </section>
+
+  <!-- 5. Captura ampliada 4× de la llama 22×27 (SVG sin WebGL) -->
+  <section class="card" id="zoom-22x27" aria-label="Vista ampliada 4x de la llama 22 por 27">
+    <div class="kicker"><b>Ampliación 4× · 22×27 SVG</b><small>Sin WebGL · misma silueta</small></div>
+    <div class="zoom-wrap">
+      <div class="zoom-box black">
+        <div class="zoom-4x"><span id="zoom-lit"></span></div>
+        <span class="zoom-cap">Activa · 22×27 (×4)<br>sobre negro #000</span>
+      </div>
+      <div class="zoom-box glass">
+        <div class="zoom-4x"><span id="zoom-off"></span></div>
+        <span class="zoom-cap">Racha 0 · 22×27 (×4)<br>contorno #8C8C8C</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { mountFlame } from "./llama.js";
+
+  const instances = [];
+  const big = mountFlame(document.getElementById("flame-big-black"), { size: "112x140", intensity: 1, lit: true });
+  const mid = mountFlame(document.getElementById("flame-mid-glass"), { size: "104x130", intensity: 1, lit: true });
+  instances.push(big, mid);
+
+  document.querySelectorAll("#levels-strip [data-lv]").forEach(slot => {
+    const intensity = Number(slot.dataset.lv);
+    instances.push(mountFlame(slot, {
+      size: { width: 58, height: 73, webgl: true, sparks: true },
+      intensity,
+      lit: true
+    }));
+  });
+
+  instances.push(
+    mountFlame(document.getElementById("flame-bar-lit"), { size: "22x27", intensity: 0.55, lit: true }),
+    mountFlame(document.getElementById("flame-bar-off"), { size: "22x27", intensity: 0, lit: false }),
+    mountFlame(document.getElementById("flame-zero-black"), { size: { width: 42, height: 52, webgl: false }, intensity: 0, lit: false }),
+    mountFlame(document.getElementById("flame-zero-glass"), { size: "22x27", intensity: 0, lit: false }),
+    mountFlame(document.getElementById("flame-rk-card"), { size: "104x130", intensity: 0.55, lit: true }),
+    mountFlame(document.getElementById("zoom-lit"), { size: "22x27", intensity: 0.75, lit: true }),
+    mountFlame(document.getElementById("zoom-off"), { size: "22x27", intensity: 0, lit: false })
+  );
+
+  const bigLbl = document.getElementById("big-lvl-label");
+  const midLbl = document.getElementById("mid-lvl-label");
+  const ctrl = document.getElementById("level-controls");
+  ctrl.addEventListener("click", e => {
+    const btn = e.target.closest("button[data-i]");
+    if (!btn) return;
+    const val = Number(btn.dataset.i);
+    big.setIntensity(val);
+    mid.setIntensity(val);
+    const txt = `${btn.dataset.d} · ${val.toFixed(2)}`;
+    bigLbl.textContent = txt;
+    midLbl.textContent = txt;
+    ctrl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+  });
+
+  // Medición liviana de cuadros por segundo del loop principal del navegador.
+  const fpsEl = document.getElementById("fps-badge");
+  let frames = 0, last = performance.now();
+  const samples = [];
+  function measure(now) {
+    frames++;
+    const dt = now - last;
+    if (dt >= 500) {
+      const fps = (frames * 1000) / dt;
+      samples.push(fps);
+      if (samples.length > 20) samples.shift();
+      fpsEl.textContent = Math.round(fps) + " fps (rAF)";
+      frames = 0;
+      last = now;
+    }
+    requestAnimationFrame(measure);
+  }
+  requestAnimationFrame(measure);
+
+  // Exponemos utilidades de inspección solo para la demo del laboratorio.
+  window.__LLAMA_DEMO__ = {
+    big,
+    mid,
+    instances,
+    getFpsSamples: () => samples.slice(),
+    setBigIntensity(val, label) {
+      big.setIntensity(val);
+      mid.setIntensity(val);
+      bigLbl.textContent = label;
+      midLbl.textContent = label;
+      ctrl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.i) === val)));
+    }
+  };
+</script>
+</body>
+</html>
