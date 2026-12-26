@@ -34,43 +34,50 @@ async function open(now, { width = 360, height = 740, theme } = {}) {
 
 const state = page => page.evaluate(() => ({
   fase: document.documentElement.dataset.fase,
-  hero: [document.querySelector(".hed .js-join .lbl").textContent, document.querySelector(".hed .js-join").href],
-  now: [document.querySelector(".js-now .lbl").textContent, document.querySelector(".js-now").href],
-  tag: document.querySelector("[data-now-tag]").textContent,
-  title: document.querySelector("[data-now-title]").textContent,
-  ctx: document.querySelector("[data-ctx-title]").textContent,
-  free: [...document.querySelectorAll(".hed-free")].map(e => !e.hidden),
-  amtNow: document.querySelector("[data-now-amt]")?.textContent || "",
-  date: document.querySelector('[data-cfg="inicio-largo"]').textContent
+  botones: [...document.querySelectorAll(".js-join")].map(a => [a.querySelector(".lbl").textContent, decodeURIComponent(a.href)]),
+  montos: [...document.querySelectorAll('[data-f="monto"]')].filter(e => !e.hidden).map(e => e.textContent),
+  titulo: document.querySelector('[data-f="titulo"]').textContent,
+  contexto: document.querySelector('[data-f="contexto"]').hidden ? "" : document.querySelector('[data-f="contexto"]').textContent,
+  nota: document.querySelector('.hed [data-f="nota"]').textContent,
+  fecha: document.querySelector('[data-cfg="inicio-corto"]').textContent
 }));
 
 const WA = "https://wa.me/5491169128457?text=";
 const cases = [
-  ["2026-12-10T12:00:00-03:00", "lista", "Anotarme en la lista de espera", WA, "Anotarme en la lista de espera", "Precio fundador", true],
-  ["2027-01-04T23:59:59-03:00", "lista", "Anotarme en la lista de espera", WA, "Anotarme en la lista de espera", "Precio fundador", true],
-  ["2027-01-05T00:00:00-03:00", "preventa", "Consultar preventa exclusiva", WA, "Ya estoy en la lista de espera", "Precio fundador", false],
-  ["2027-01-18T23:59:59-03:00", "preventa", "Consultar preventa exclusiva", WA, "Ya estoy en la lista de espera", "Precio fundador", false],
-  ["2027-01-19T00:00:00-03:00", "abierto", "Quiero entrar al reto", WA, "Quiero entrar al reto", "Inscripción general", false],
-  ["2027-01-31T23:59:59-03:00", "abierto", "Quiero entrar al reto", WA, "Quiero entrar al reto", "Inscripción general", false],
-  ["2027-02-01T00:00:00-03:00", "cerrado", "Anotarme para el próximo grupo", WA, "Anotarme para el próximo grupo", "Próximo grupo", false]
+  ["2026-12-10T12:00:00-03:00", "lista", "Anotarme en la lista", /lista de espera/, "Precio fundador", "$30.000"],
+  ["2027-01-04T23:59:59-03:00", "lista", "Anotarme en la lista", /lista de espera/, "Precio fundador", "$30.000"],
+  ["2027-01-05T00:00:00-03:00", "preventa", "Quiero mi lugar", /precio fundador/, "Precio fundador", "$30.000"],
+  ["2027-01-18T23:59:59-03:00", "preventa", "Quiero mi lugar", /precio fundador/, "Precio fundador", "$30.000"],
+  ["2027-01-19T00:00:00-03:00", "abierto", "Quiero mi lugar", /inscripción general/, "Inscripción general", "$39.000"],
+  ["2027-01-31T23:59:59-03:00", "abierto", "Quiero mi lugar", /inscripción general/, "Inscripción general", "$39.000"],
+  ["2027-02-01T00:00:00-03:00", "cerrado", "Avisame del próximo", /próximo grupo/, "Próximo grupo", ""]
 ];
-for (const [now, fase, heroLbl, heroHref, nowLbl, title, free] of cases) {
+for (const [now, fase, label, msj, titulo, monto] of cases) {
   await check(`fase ${fase} en ${now}`, async () => {
     const { ctx, page, requests } = await open(now);
     const s = await state(page);
     assert.equal(s.fase, fase);
-    assert.equal(s.hero[0], heroLbl); assert.ok(s.hero[1].startsWith(heroHref), s.hero[1]);
-    assert.equal(s.now[0], nowLbl); assert.ok(s.now[1].startsWith(heroHref), s.now[1]);
-    assert.equal(s.title, title);
-    assert.deepEqual(s.free, [free, free], "«Anotarte es gratis» solo en lista");
-    assert.equal(s.date, "lunes 1 de febrero de 2027");
-    if (fase === "lista" || fase === "preventa") assert.match(s.amtNow, /\$30\.000/);
-    if (fase === "abierto") { assert.match(s.amtNow, /\$39\.000/); assert.equal(s.ctx, "Precio fundador"); assert.ok(!/mpago\.la|mercadopago/.test(await page.content()), "E01 plan B: sin link de Mercado Pago en la página"); }
-    if (fase === "cerrado") assert.equal(s.amtNow, "");
+    assert.equal(s.botones.length, 4, "portada, precio, cierre y barra fija");
+    for (const [l, h] of s.botones) { assert.equal(l, label, "un solo botón en toda la página"); assert.ok(h.startsWith(WA), h); assert.match(h, msj); }
+    assert.equal(s.titulo, titulo);
+    assert.deepEqual(s.montos, monto ? [monto, monto, monto] : [], "mismo precio en portada, tarjeta y barra");
+    assert.equal(/gratis/.test(s.nota), fase === "lista", "«Anotarte es gratis» solo en lista");
+    assert.equal(s.fecha, "lunes 1 de febrero");
+    if (fase === "lista" || fase === "preventa") assert.match(s.contexto, /\$39\.000/); else assert.equal(s.contexto, "");
+    const html = await page.content();
+    assert.ok(!/mpago\.la|mercadopago\./.test(html), "E01 plan B: sin link de Mercado Pago en la página");
     assert.ok(!requests.some(r => /wa\.me|mpago\.la|mercadopago/.test(r)), "no se abre WhatsApp ni Mercado Pago al cargar");
     await ctx.close();
   });
 }
+
+await check("la etapa cambia sola con la página abierta", async () => {
+  const { ctx, page } = await open("2027-01-18T23:59:59-03:00");
+  await page.evaluate(() => pintar(faseEn(new Date("2027-01-19T00:00:00-03:00"))));
+  const s = await state(page);
+  assert.equal(s.fase, "abierto"); assert.deepEqual(s.montos, ["$39.000", "$39.000", "$39.000"]);
+  await ctx.close();
+});
 
 for (const [width, height] of [[360, 640], [390, 844], [1280, 800]]) {
   await check(`portada y desborde a ${width}px`, async () => {
@@ -80,10 +87,12 @@ for (const [width, height] of [[360, 640], [390, 844], [1280, 800]]) {
       return { sw: document.documentElement.scrollWidth, iw: innerWidth, ctaBottom: b.bottom, ih: innerHeight };
     });
     assert.ok(r.sw <= r.iw, `scrollWidth ${r.sw} > ${r.iw}`);
+    const pr = await page.evaluate(() => { const b = document.querySelector(".hed-pr").getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; });
+    assert.ok(pr, "el precio se ve en la primera pantalla");
     assert.ok(r.ctaBottom <= r.ih, `CTA principal fuera de la primera pantalla (${r.ctaBottom} > ${r.ih})`);
     // Solo la foto de portada y el logo se piden antes de desplazar.
     const imgs = await page.evaluate(() => performance.getEntriesByType("resource").filter(e => e.initiatorType === "img" || /\.(webp|png)$/.test(e.name)).map(e => e.name.split("/").pop()));
-    assert.ok(!imgs.some(n => /entrenar|mapa-|evolucion|resultados|antes|despues/.test(n)), "capturas y resultados cargan diferido: " + imgs.join(","));
+    assert.ok(!imgs.some(n => /hoy|serie|progreso|antes|despues/.test(n)), "capturas y resultados cargan diferido: " + imgs.join(","));
     await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { scrollTo(0, y); await new Promise(r => setTimeout(r, 40)); } });
     await page.waitForTimeout(500);
     const sw2 = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -93,29 +102,15 @@ for (const [width, height] of [[360, 640], [390, 844], [1280, 800]]) {
   });
 }
 
-await check("demo: enlace, pestañas con mouse y teclado", async () => {
+await check("pantallas de la app: tira deslizable", async () => {
   const { ctx, page } = await open("2026-12-10T12:00:00-03:00", { width: 360, height: 740 });
-  await page.click('.hed a[href="#por-dentro"]');
-  await page.waitForTimeout(400);
-  const top = await page.evaluate(() => document.getElementById("por-dentro").getBoundingClientRect().top);
-  assert.ok(Math.abs(top) < 80, "«Ver el reto por dentro» baja a la demo");
-  const sel = () => page.evaluate(() => ({ tab: document.querySelector('[role="tab"][aria-selected="true"]').id, vis: [...document.querySelectorAll('[role="tabpanel"]')].filter(p => !p.hidden).map(p => p.id) }));
-  assert.deepEqual(await sel(), { tab: "t-entrenar", vis: ["p-entrenar"] });
-  await page.click("#t-mapa");
-  assert.deepEqual(await sel(), { tab: "t-mapa", vis: ["p-mapa"] });
-  await page.focus("#t-mapa"); await page.keyboard.press("ArrowRight");
-  assert.deepEqual(await sel(), { tab: "t-evolucion", vis: ["p-evolucion"] });
-  assert.equal(await page.evaluate(() => document.activeElement.id), "t-evolucion");
-  await page.keyboard.press("ArrowRight");
-  assert.equal((await sel()).tab, "t-entrenar", "las flechas dan la vuelta");
-  await page.keyboard.press("End"); assert.equal((await sel()).tab, "t-evolucion");
-  await page.keyboard.press("Home"); assert.equal((await sel()).tab, "t-entrenar");
-  // La captura visible se lee a escala 1:1 en 360 px.
-  await page.evaluate(() => document.querySelector("#p-entrenar img").scrollIntoView());
-  await page.waitForTimeout(400);
-  const img = await page.evaluate(() => { const i = document.querySelector("#p-entrenar img"); return { w: i.getBoundingClientRect().width, n: i.naturalWidth, alt: i.alt }; });
-  assert.ok(img.w >= 356 && img.n > 0, `captura a ${img.w}px`);
-  assert.match(img.alt, /Rutina A/);
+  await page.evaluate(() => document.getElementById("por-dentro").scrollIntoView({ behavior: "instant" }));
+  const r = await page.evaluate(async () => {
+    const t = document.querySelector(".shots"), im = [...t.querySelectorAll("img")];
+    for (const i of im) { i.scrollIntoView({ behavior: "instant" }); await new Promise(r => setTimeout(r, 150)); }
+    return { desliza: t.scrollWidth > t.clientWidth, movio: t.scrollLeft > 0, ok: im.every(i => i.complete && i.naturalWidth > 0 && i.alt), n: im.length };
+  });
+  assert.deepEqual(r, { desliza: true, movio: true, ok: true, n: 3 });
   if (shots) await page.screenshot({ path: path.join(shots, "landing-360-demo.png") });
   await ctx.close();
 });
@@ -131,12 +126,16 @@ await check("resultados, acordeones y CTA fijo", async () => {
   assert.equal(await page.evaluate(() => [...document.querySelectorAll("#resultados .pair span")].map(s => s.textContent).join(",")), "Antes,Después,Antes,Después,Antes,Después");
   await page.evaluate(() => document.getElementById("plan-now").scrollIntoView({ block: "center" })); await page.waitForTimeout(1200);
   assert.equal(await barShown(), false, "el CTA fijo se oculta junto al botón de precio");
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".wa")).display), "none", "en celular WhatsApp va dentro de la barra, no flotando");
+  assert.equal(await page.locator(".wa").count(), 0, "sin WhatsApp flotante: un solo botón");
   // Acordeón con teclado
   await page.focus("#incluye summary"); await page.keyboard.press("Enter");
   assert.equal(await page.evaluate(() => document.querySelector("#incluye details").open), true);
-  await page.click("#q-garantia summary");
+  await page.click('a[href="#q-garantia"]');
+  assert.equal(await page.evaluate(() => document.getElementById("q-garantia").open), true, "«Ver condiciones» abre la garantía");
   assert.match(await page.locator("#q-garantia").innerText(), /8 de mayo de 2027/);
+  // No se perdió ninguna pregunta ni condición al ordenar.
+  assert.equal(await page.locator("#preguntas details").count(), 16, "15 preguntas y «Ver más preguntas»");
+  assert.ok(!/video(s)? de técnica|en producción/i.test(await page.evaluate(() => document.body.textContent)), "no se prometen videos de técnica");
   // Enlaces discretos y legales siguen presentes.
   const links = await page.evaluate(() => [...document.querySelectorAll("footer a")].map(a => a.getAttribute("href")));
   for (const h of ["https://elesfit.com.ar/", "https://elesfit.com.ar/recetario/", "mapa/"]) assert.ok(links.includes(h), h);

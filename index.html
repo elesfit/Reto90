@@ -31,17 +31,16 @@ p{margin:0}
 :focus-visible{outline:3px solid var(--r);outline-offset:3px}
 .wrap{width:min(var(--max),calc(100% - 2*var(--gut)));margin-inline:auto}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.sec{padding:72px 0}
-.sec+.sec{border-top:1px solid var(--line)}
+.sec{padding:52px 0}
 .kick{display:block;font:500 12px/1.2 Poppins,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin-bottom:14px}
-.h2{font-size:clamp(36px,7.5vw,72px);font-weight:700;max-width:14em}
+.h2{font-size:clamp(32px,7vw,56px);line-height:1.08;font-weight:700;max-width:16em;text-wrap:balance}
 .h2 em{font-style:normal;color:var(--rt)}
 .lead{font-size:17px;color:var(--soft);max-width:36em;margin-top:18px}
 .small{font-size:13px;color:var(--mute)}
 .tag{display:inline-block;font:600 11px/1 Poppins,sans-serif;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--line);padding:7px 10px;color:var(--soft)}
 
 /* ===== Botones ===== */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:12px 26px;background:var(--rb);color:#fff;font:600 14px/1.25 Poppins,sans-serif;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;text-align:center;border:0;border-radius:2px;cursor:pointer;transition:filter .2s,transform .2s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:12px 24px;background:var(--rb);color:#fff;font:600 17px/1.25 Poppins,sans-serif;text-decoration:none;text-align:center;border:0;border-radius:28px;cursor:pointer;transition:filter .2s,transform .2s}
 .btn:hover{filter:brightness(1.08)}
 .btn:active{transform:scale(.98)}
 .btn svg{width:18px;height:18px;flex:none}
@@ -56,8 +55,6 @@ p{margin:0}
 .mk{--m90-num:var(--r);--m90-ef:var(--fg);display:block;flex:none}
 .brand .mk{width:39px;height:30px;--m90-ef:currentColor}
 .hed .mk{--m90-ef:#fff}
-.hed-mk{width:84px;height:64px;margin-bottom:16px}
-@media (max-width:859px){.hed-copy{position:relative}.hed-mk{position:absolute;left:0;top:-74px;width:72px;height:55px;margin:0;filter:drop-shadow(0 2px 10px rgba(0,0,0,.6))}}
 .brand span{font:700 20px/1 Oswald,sans-serif;letter-spacing:.02em}
 .brand em{font-style:normal;color:var(--r)}
 .nav-l{display:flex;gap:20px}
@@ -70,22 +67,25 @@ html[data-theme="light"] .thm .sun{display:block}
 html[data-theme="light"] .thm .moon{display:none}
 @media(max-width:719px){
 .nav .wrap{flex-wrap:wrap;gap:0 12px;min-height:0;padding-top:10px}
-.nav-l{order:3;width:100%;justify-content:space-between;gap:8px;border-top:1px solid rgba(255,255,255,.14);margin-top:8px}
-.nav-l a{font-size:13px;padding:10px 0}
+.nav-l{display:none}
 }
 
 /* ===== Portada ===== */
 .hed{position:relative;background:#000;color:#fff;--soft:rgba(255,255,255,.86);--mute:#b8b8b8;--rt:#E6454D;--line:rgba(255,255,255,.14)}
-.hed-im{position:relative;height:min(46svh,420px);overflow:hidden}
+.hed-im{position:relative;height:min(44svh,400px);overflow:hidden}
 .hed-im img{width:100%;height:100%;object-fit:cover;object-position:58% 12%;filter:grayscale(1) contrast(1.06) brightness(.82)}
 .hed-im::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55) 0,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 62%,#000 100%)}
-.hed-w{position:relative;padding:0 0 44px;margin-top:-28px}
-.hed h1{font-size:clamp(40px,11vw,96px);font-weight:700;letter-spacing:-.01em}
+.hed-w{position:relative;padding:0 0 28px;margin-top:-56px}
+.hed h1{line-height:1.05;font-size:clamp(38px,10.6vw,96px);font-weight:700;letter-spacing:-.01em}
 .hed-sub{font:600 clamp(24px,6.4vw,44px)/1.08 Oswald,Impact,sans-serif;text-transform:uppercase;color:var(--rt);margin-top:10px;max-width:14em}
-.hed-lead{font-size:16px;color:var(--soft);margin-top:16px;max-width:30em}
+.hed-lead{font-size:16px;line-height:1.5;color:var(--soft);margin-top:12px;max-width:30em}
+.hed-lead b{color:#fff}
+.hed-pr{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;font-size:13px;line-height:1.4;color:var(--soft)}
+.hed-pr strong{font:700 40px/1 Oswald,sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+[data-f][hidden]{display:none!important}
 .hed-date{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
 .hed-date b{color:#fff;font-weight:600}
-.hed-cta{display:grid;gap:12px;margin-top:22px;max-width:420px}
+.hed-cta{display:grid;gap:12px;margin-top:18px;max-width:420px}
 .hed-free{font-size:14px;color:var(--soft)}
 .hed-free[hidden]{display:none}
 .hed-cta .link{justify-self:start;padding:6px 0}
@@ -99,34 +99,22 @@ html[data-theme="light"] .thm .moon{display:none}
 .hed-lead{font-size:18px}
 }
 
-/* ===== Por dentro: pestañas ===== */
-.tabs{display:flex;gap:6px;margin-top:28px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
-.tab{flex:1 0 auto;min-height:48px;padding:10px 14px;background:transparent;border:0;border-bottom:3px solid transparent;color:var(--mute);font:600 14px/1.2 Poppins,sans-serif;cursor:pointer;white-space:nowrap}
-.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--r)}
-@media(max-width:399px){.tabs{gap:0}.tab{font-size:13px;padding:10px 6px}}
-.panels{margin-top:24px}
-.panel{display:grid;gap:22px;align-items:start}
-.panel+.panel{margin-top:44px}
-.js .panel+.panel{margin-top:0}
-.panel[hidden]{display:none}
-.shot{margin:0;max-width:360px;justify-self:center;width:100%}
-.shot img{width:100%;border-radius:20px;border:1px solid var(--line);background:#000;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
-.shot figcaption{margin-top:10px;font-size:12px;color:var(--mute);text-align:center}
-.pt h3{font-size:26px;font-weight:600}
-.pt p{color:var(--soft);margin-top:10px}
-.exs{list-style:none;margin:16px 0 0;padding:0;counter-reset:ex}
-.exs li{counter-increment:ex;display:grid;grid-template-columns:30px 1fr auto;gap:2px 10px;padding:12px 0;border-top:1px solid var(--line)}
-.exs li::before{content:counter(ex,decimal-leading-zero);font:600 16px/1.3 Oswald,sans-serif;color:var(--rt)}
-.exs b{font-weight:600}
-.exs .rx{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
-.exs small{grid-column:2/4;color:var(--mute);font-size:13px}
-.note{margin-top:16px;padding:12px 14px;border-left:3px solid var(--r);background:var(--card);font-size:14px;color:var(--soft)}
-@media(max-width:399px){.shot{margin-inline:calc(-1*var(--gut));width:calc(100% + 2*var(--gut));max-width:none}.shot img{border-radius:0;border-inline:0}}
-@media(min-width:860px){.panel{grid-template-columns:360px 1fr;gap:48px}.shot{justify-self:start}}
+/* ===== Por dentro ===== */
+.shots{display:flex;gap:14px;margin-top:26px;padding:0 max(var(--gut),calc((100% - var(--max))/2)) 6px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:var(--gut);scrollbar-width:none}
+.shots::-webkit-scrollbar{display:none}
+.shots figure{flex:0 0 min(62vw,250px);margin:0;scroll-snap-align:start}
+.shots img{width:100%;border-radius:26px;border:1px solid var(--line);background:#000}
+.shots figcaption{margin-top:12px;font-size:15px;line-height:1.45;color:var(--soft)}
+.shots b{color:var(--fg)}
+.shots+.wrap{margin-top:16px}
+@media(min-width:860px){.shots{gap:40px}.shots figure{flex-basis:280px}}
 
 /* ===== Resultados ===== */
-.cases{display:grid;gap:28px;margin-top:30px}
+.cases{display:flex;gap:14px;margin:24px 0 18px;padding:0 max(var(--gut),calc((100% - var(--max))/2));overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:var(--gut);scrollbar-width:none}
+.cases::-webkit-scrollbar{display:none}
+.case{flex:0 0 min(76vw,340px);scroll-snap-align:start}
+.by{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);color:var(--soft)}
+.by b{color:var(--fg);display:block}
 .case{margin:0}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .pair figure{margin:0;position:relative}
@@ -135,7 +123,6 @@ html[data-theme="light"] .thm .moon{display:none}
 .pair figure+figure span{background:var(--rb)}
 .case figcaption{margin-top:10px;font-weight:600}
 .case figcaption small{display:block;font-weight:400;color:var(--mute);font-size:13px}
-@media(min-width:760px){.cases{grid-template-columns:repeat(3,1fr)}}
 
 /* ===== Cómo es una semana ===== */
 .week{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:560px}
@@ -166,14 +153,11 @@ html[data-theme="light"] .thm .moon{display:none}
 @media(min-width:860px){.cols{grid-template-columns:1fr 1fr;gap:56px}}
 
 /* ===== Qué incluye ===== */
-.inc{list-style:none;margin:30px 0 0;padding:0;display:grid;gap:0}
-.inc li{display:grid;grid-template-columns:44px 1fr;gap:4px 12px;padding:22px 0;border-top:1px solid var(--line)}
-.inc .n{font:600 22px/1.2 Oswald,sans-serif;color:var(--rt);grid-row:span 2}
-.inc h3{font-size:24px;font-weight:600}
-.inc p{color:var(--soft)}
-.extra{margin-top:8px;padding-top:22px;border-top:1px solid var(--line);color:var(--soft)}
-.extra b{color:var(--fg)}
-@media(min-width:860px){.inc{grid-template-columns:1fr 1fr;column-gap:56px}}
+.inc{list-style:none;margin:22px 0 0;padding:0}
+.inc li{padding:16px 0;border-top:1px solid var(--line)}
+.inc h3{font-size:21px;font-weight:600}
+.inc p{color:var(--soft);margin-top:6px}
+@media(min-width:860px){.inc{display:grid;grid-template-columns:1fr 1fr;column-gap:56px}}
 
 /* ===== Acordeones (reglas y preguntas) ===== */
 details{border-top:1px solid var(--line)}
@@ -192,39 +176,33 @@ details>div p+p{margin-top:10px}
 .bars b{text-align:right;font-variant-numeric:tabular-nums}
 
 /* ===== Precio ===== */
-.prc{display:grid;gap:26px;margin-top:30px}
-.plan{border:1px solid var(--line);background:var(--card);padding:24px 20px}
-.plan.now{border:2px solid var(--r)}
-.plan .tag{margin-bottom:14px}
-.plan.now .tag{border-color:var(--r);color:var(--fg)}
-.plan.now .tag::before{content:"● ";color:var(--r)}
-.plan h3{font-size:26px;font-weight:600}
-.plan .who{color:var(--soft);margin-top:6px;font-size:15px}
-.amt{font:700 52px/1 Oswald,sans-serif;margin:16px 0 4px;font-variant-numeric:tabular-nums}
-.amt small{font:500 15px/1 Poppins,sans-serif;color:var(--mute);margin-left:6px}
-.plan .cuo{font-size:14px;color:var(--mute)}
-.plan .btn{width:100%;margin-top:20px}
-.plan .after{margin-top:14px;font-size:14px;color:var(--soft)}
-.plan.ctx{background:transparent}
-.plan.ctx .amt{font-size:34px}
-.same{margin-top:6px;color:var(--soft)}
-.guar{display:grid;grid-template-columns:28px 1fr;gap:12px;margin-top:24px;max-width:760px;font-size:15px;color:var(--soft)}
+.plan{margin-top:24px;border-radius:18px;background:var(--card);border:2px solid var(--r);padding:22px 20px;max-width:560px}
+.plan h3{font-size:22px;font-weight:600}
+.plan .who{color:var(--soft);font-size:15px}
+.amt{font:700 60px/1 Oswald,sans-serif;margin:10px 0 12px;font-variant-numeric:tabular-nums}
+.plan .btn{width:100%;margin-top:18px}
+.plan .after{margin-top:12px;font-size:14px;color:var(--soft)}
+.plan .ctx{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
+.guar{display:grid;grid-template-columns:28px 1fr;gap:12px;margin-top:20px;max-width:560px;font-size:15px;color:var(--soft)}
 .guar svg{width:28px;height:28px;fill:none;stroke:var(--r);stroke-width:1.8}
 .guar b{color:var(--fg)}
-.steps-h{font-size:22px;font-weight:600;margin-top:36px}
-.steps{list-style:none;margin:12px 0 0;padding:0;max-width:760px;counter-reset:st}
-.steps li{counter-increment:st;display:grid;grid-template-columns:30px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line);color:var(--soft)}
-.steps li::before{content:counter(st);font:600 18px/1.3 Oswald,sans-serif;color:var(--rt)}
+.steps{list-style:none;margin:24px 0 0;padding:0;max-width:560px;counter-reset:st}
+.steps li{counter-increment:st;display:grid;grid-template-columns:24px 1fr;gap:10px;padding:10px 0;color:var(--soft)}
+.steps li::before{content:counter(st);font:600 18px/1.4 Oswald,sans-serif;color:var(--rt)}
 .steps b{color:var(--fg)}
-@media(min-width:860px){.prc{grid-template-columns:1.25fr 1fr;align-items:start}}
 
 /* ===== Preguntas y cierre ===== */
-.faq{margin-top:26px;max-width:820px}
-.fin{background:#000;color:#fff;--soft:rgba(255,255,255,.86);--mute:#b8b8b8;--rt:#E6454D;--line:rgba(255,255,255,.14);padding:72px 0}
-.fin h2{font-size:clamp(36px,8vw,76px);font-weight:700}
+.faq{margin-top:20px;max-width:820px}
+.mas{max-width:820px;border:0!important}
+.mas>summary{color:var(--soft)}
+.mas>div{padding:0}
+.arrep{text-decoration:underline!important;color:var(--fg)!important}
+.fin{background:#000;color:#fff;--soft:rgba(255,255,255,.86);--mute:#b8b8b8;--rt:#E6454D;--line:rgba(255,255,255,.14);padding:52px 0}
+.fin h2{font-size:clamp(34px,8vw,64px);line-height:1.08;font-weight:700;text-wrap:balance}
 .fin h2 em{font-style:normal;color:var(--rt);display:block}
 .fin .hed-cta{margin-top:26px}
-footer{padding:44px 0 calc(110px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+html[data-fase="cerrado"] .fin{display:none}
+footer{padding:36px 0 calc(110px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 footer .wrap{display:grid;gap:20px}
 footer img{width:110px}
 .disc{font-size:13px;color:var(--mute);max-width:52em}
@@ -233,16 +211,16 @@ footer img{width:110px}
 .soc a:hover{color:var(--fg);text-decoration:underline}
 
 /* ===== WhatsApp y CTA fijo en celular ===== */
-.wa{position:fixed;z-index:40;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;background:#121212;border:1px solid #333;display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.5)}
-.wa svg{width:26px;height:26px;fill:#fff}
 .mbar{display:none}
 @media(max-width:859px){
-.wa{display:none}
 .mbar{display:flex;gap:8px;position:fixed;z-index:40;left:0;right:0;bottom:0;padding:10px var(--gut) calc(10px + env(safe-area-inset-bottom));background:rgba(0,0,0,.92);border-top:1px solid rgba(255,255,255,.14);transform:translateY(110%);transition:transform .25s;visibility:hidden}
 .mbar.show{transform:none;visibility:visible}
-.mbar .btn{flex:1;min-height:50px;font-size:13px;padding:10px 14px}
-.mbar .wab{flex:none;width:50px;height:50px;border:1px solid rgba(255,255,255,.28);border-radius:2px;display:grid;place-items:center}
-.mbar .wab svg{width:24px;height:24px;fill:#fff}
+.mbar .btn{flex:1;min-height:50px;font-size:14px;padding:8px 12px}
+.mbar p{flex:none;line-height:1.1}
+.mbar strong{display:block;font:700 24px/1.1 Oswald,sans-serif;color:#fff}
+.mbar small{font-size:12px;color:#b8b8b8}
+.mbar{align-items:center;gap:14px}
+.mbar p:has([hidden]){display:none}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
@@ -256,7 +234,7 @@ footer img{width:110px}
     <a class="brand" href="#inicio" aria-label="Reto ELESFIT 90, inicio"><svg class="mk" viewBox="0 0 856 653" aria-hidden="true" focusable="false"><use href="#m90"/></svg><span aria-hidden="true">RETO ELESFIT <em>90</em></span></a>
     <nav class="nav-l" aria-label="Secciones">
       <a href="#por-dentro" data-cta="nav-demo">Por dentro</a>
-      <a href="#como-funciona">Cómo funciona</a>
+      <a href="#incluye">Qué incluye</a>
       <a href="#precio">Precio</a>
     </nav>
     <button class="thm" type="button" aria-label="Cambiar entre vista clara y oscura" data-theme-toggle><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
@@ -265,176 +243,62 @@ footer img{width:110px}
 
 <main>
 
-<!-- 1. ¿Qué es? -->
+<!-- 1. Qué es, cuánto sale y cómo entro -->
 <section class="hed" id="inicio">
   <div class="hed-im"><img src="assets/leandro-pose-gym.webp" alt="Leandro Espinosa, entrenador de ELESFIT" width="1104" height="944" fetchpriority="high" decoding="async"></div>
   <div class="wrap hed-w">
     <div class="hed-copy">
-      <svg class="mk hed-mk" viewBox="0 0 856 653" aria-hidden="true" focusable="false"><use href="#m90"/></svg>
-      <h1>Reto ELESFIT 90</h1>
-      <p class="hed-sub">90 días para dejar de improvisar.</p>
-      <p class="hed-lead">Entrená tres veces por semana, en casa o en el gimnasio, con un plan claro y un grupo que arranca con vos.</p>
-      <p class="hed-date"><span>Primer grupo</span> <b data-cfg="inicio-largo">lunes 1 de febrero de 2027</b> <span data-cfg="rango">· 90 días, hasta el 1 de mayo</span></p>
+      <h1>90 días para dejar de improvisar.</h1>
+      <p class="hed-lead">Entrenás 3 veces por semana, en casa o en el gimnasio. Arrancamos todos juntos el <b data-cfg="inicio-corto">lunes 1 de febrero</b>.</p>
       <div class="hed-cta" id="hero-cta">
-        <a class="btn js-join" href="#precio" data-cta="primary-hero"><span class="lbl">Anotarme en la lista de espera</span></a>
-        <p class="hed-free" data-phase-only="lista">Anotarte es gratis. No pagás ahora.</p>
-        <a class="link" href="#por-dentro" data-cta="demo-hero">Ver el reto por dentro</a>
+        <p class="hed-pr"><strong data-f="monto">$30.000</strong><span data-f="corto">Pago único. Preventa del 5 al 18 de enero, 30 cupos.</span></p>
+        <a class="btn js-join" href="#precio" data-cta="primary-hero"><span class="lbl">Anotarme en la lista</span></a>
+        <p class="hed-free" data-f="nota">Anotarte es gratis. No pagás ahora.</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 2. ¿Cómo se ve por dentro? -->
+<!-- 2. Cómo se ve por dentro -->
 <section class="sec" id="por-dentro" aria-labelledby="pd-h">
   <div class="wrap">
-    <span class="kick">Ver el reto por dentro</span>
-    <h2 class="h2" id="pd-h">Así se ve <em>tu semana en la app.</em></h2>
-    <p class="lead">Capturas reales de la app ELESFIT90 en su versión de prueba, con datos ficticios.</p>
-
-    <div class="tabs" role="tablist" aria-label="Pantallas de la app">
-      <button class="tab" role="tab" id="t-entrenar" aria-controls="p-entrenar" aria-selected="true" data-cta="demo-tab-entrenar">Entrenar</button>
-      <button class="tab" role="tab" id="t-mapa" aria-controls="p-mapa" aria-selected="false" tabindex="-1" data-cta="demo-tab-mapa">Mapa de 90 días</button>
-      <button class="tab" role="tab" id="t-evolucion" aria-controls="p-evolucion" aria-selected="false" tabindex="-1" data-cta="demo-tab-evolucion">Evolución</button>
-    </div>
-
-    <div class="panels">
-      <div class="panel" role="tabpanel" id="p-entrenar" aria-labelledby="t-entrenar" tabindex="0">
-        <figure class="shot">
-          <img src="assets/v/demo/entrenar-360.webp" srcset="assets/v/demo/entrenar-360.webp 360w, assets/v/demo/entrenar-720.webp 720w" sizes="360px" width="360" height="560" loading="lazy" decoding="async" alt="Pantalla Entrenar de la app: Semana 1, Sesión 1, Rutina A en gimnasio. Primer ejercicio, sentadilla goblet, 3 series de 10 a 15 repeticiones, con casillas para anotar peso y repeticiones.">
-          <figcaption>Muestra · datos ficticios · versión de prueba</figcaption>
-        </figure>
-        <div class="pt">
-          <h3>Rutina A · Semana 1</h3>
-          <p class="small" style="margin-top:4px">Gimnasio, con la alternativa para casa debajo de cada ejercicio.</p>
-          <p>Abrís Entrenar y tenés la sesión del día. Anotás el peso y las repeticiones de cada serie, y la sesión queda registrada.</p>
-          <ol class="exs" aria-label="Ejercicios de la Rutina A, Semana 1">
-            <li><b>Sentadilla goblet</b><span class="rx">3 × 10–15</span><small>En casa: con mochila o mancuerna</small></li>
-            <li><b>Press de pecho en máquina</b><span class="rx">3 × 10–15</span><small>En casa: flexiones inclinadas en mesa o banco</small></li>
-            <li><b>Remo en polea sentado</b><span class="rx">3 × 10–15</span><small>En casa: remo con mancuerna o banda</small></li>
-            <li><b>Hip thrust en máquina o banco</b><span class="rx">3 × 12–15</span><small>En casa: puente de glúteos</small></li>
-            <li><b>Plancha</b><span class="rx">3 × 20–40 s</span><small>Igual en casa</small></li>
-          </ol>
-          <p class="note">Las demostraciones de técnica en video todavía están en producción y no cubren todos los ejercicios. En cada fase podés mandar un video tuyo y recibir una corrección.</p>
-        </div>
-      </div>
-
-      <div class="panel" role="tabpanel" id="p-mapa" aria-labelledby="t-mapa" tabindex="0">
-        <figure class="shot">
-          <img src="assets/v/demo/mapa-360.webp" srcset="assets/v/demo/mapa-360.webp 360w, assets/v/demo/mapa-720.webp 720w" sizes="360px" width="360" height="560" loading="lazy" decoding="async" alt="Pantalla Mi recorrido de la app ELESFIT90: encabezado con el logo, porcentaje completado, progreso del reto en semanas y el camino por fases con las semanas 1 y 2.">
-          <figcaption>Muestra · datos ficticios · versión de prueba</figcaption>
-        </figure>
-        <div class="pt">
-          <h3>Tu recorrido de 13 semanas</h3>
-          <p>Las 13 semanas están en el mapa desde el primer día, ordenadas por fases. Ves cuánto llevás y, al tocar una semana, qué sesiones hiciste, cuál sigue y qué te falta: hábitos, pasos y el check-in del domingo.</p>
-        </div>
-      </div>
-
-      <div class="panel" role="tabpanel" id="p-evolucion" aria-labelledby="t-evolucion" tabindex="0">
-        <figure class="shot">
-          <img src="assets/v/demo/evolucion-360.webp" srcset="assets/v/demo/evolucion-360.webp 360w, assets/v/demo/evolucion-720.webp 720w" sizes="360px" width="360" height="560" loading="lazy" decoding="async" alt="Pantalla Mi evolución de la app: pestañas Constancia y Controles, y un calendario de 90 días con los días y las sesiones completadas de cada semana.">
-          <figcaption>Muestra · datos ficticios · versión de prueba</figcaption>
-        </figure>
-        <div class="pt">
-          <h3>Tu registro, día por día</h3>
-          <p>En Constancia ves los 90 días y las sesiones de cada semana. En Controles cargás los cuatro controles del reto: días 1, 30, 60 y 90.</p>
-          <p>Tus datos personales son privados. Las fotos de los controles son opcionales.</p>
-        </div>
-      </div>
-    </div>
+    <h2 class="h2" id="pd-h">Abrís la app y ya sabés qué hacer</h2>
   </div>
+  <div class="shots" tabindex="0" role="group" aria-label="Pantallas de la app">
+    <figure><img src="assets/v/app3/hoy.webp" width="540" height="1020" loading="lazy" decoding="async" alt="Pantalla Hoy de la app: día 40 de 90, Sesión 3, Rutina B, botón Empezar y avance de entreno, pasos y comida."><figcaption><b>Hoy.</b> Qué te toca y un botón para empezar.</figcaption></figure>
+    <figure><img src="assets/v/app3/serie.webp" width="540" height="1020" loading="lazy" decoding="async" alt="Pantalla de una serie: figura haciendo peso muerto rumano con barra, 40 kg y 8 repeticiones, botón Serie 1 lista."><figcaption><b>Serie por serie.</b> Una figura te muestra el movimiento y anotás peso y repeticiones.</figcaption></figure>
+    <figure><img src="assets/v/app3/progreso.webp" width="540" height="1020" loading="lazy" decoding="async" alt="Pantalla Progreso: cuadrícula con los 90 días, marcados los completos y los parciales."><figcaption><b>Tus 90 días.</b> Ves cada día que cumpliste.</figcaption></figure>
+  </div>
+  <div class="wrap"><p class="small">Capturas de la app con datos de ejemplo.</p></div>
 </section>
 
-<!-- 3. Resultados que respaldan el método -->
-<section class="sec" id="resultados" aria-labelledby="rs-h">
-  <div class="wrap">
-    <span class="kick">Resultados que respaldan el método</span>
-    <h2 class="h2" id="rs-h">Resultados de <em>asesorías ELESFIT.</em></h2>
-    <p class="lead"><b>No son resultados del Reto E01</b>: el primer grupo arranca en febrero. Son alumnos de las asesorías personalizadas de ELESFIT, con el mismo método de entrenamiento.</p>
-    <div class="cases">
-      <figure class="case">
-        <div class="pair">
-          <figure><img src="assets/resultados/maribel-antes.webp" alt="Maribel antes" width="171" height="256" loading="lazy" decoding="async"><span>Antes</span></figure>
-          <figure><img src="assets/resultados/maribel-despues.webp" alt="Maribel después" width="480" height="720" loading="lazy" decoding="async"><span>Después</span></figure>
-        </div>
-        <figcaption>Maribel <small>Asesoría personalizada ELESFIT</small></figcaption>
-      </figure>
-      <figure class="case">
-        <div class="pair">
-          <figure><img src="assets/resultados/rodrigo-antes.webp" alt="Rodrigo antes" width="480" height="720" loading="lazy" decoding="async"><span>Antes</span></figure>
-          <figure><img src="assets/resultados/rodrigo-despues.webp" alt="Rodrigo después" width="480" height="720" loading="lazy" decoding="async"><span>Después</span></figure>
-        </div>
-        <figcaption>Rodrigo <small>Asesoría personalizada ELESFIT</small></figcaption>
-      </figure>
-      <figure class="case">
-        <div class="pair">
-          <figure><img src="assets/resultados/rebeca-antes.webp" alt="Rebeca antes" width="480" height="720" loading="lazy" decoding="async"><span>Antes</span></figure>
-          <figure><img src="assets/resultados/rebeca-despues.webp" alt="Rebeca después" width="480" height="720" loading="lazy" decoding="async"><span>Después</span></figure>
-        </div>
-        <figcaption>Rebeca <small>Asesoría personalizada ELESFIT</small></figcaption>
-      </figure>
-    </div>
-    <p class="small" style="margin-top:22px">Fotos reales de alumnos de ELESFIT. Cada proceso es personal y los resultados dependen de cada persona y de su constancia. El reto no garantiza resultados físicos.</p>
-  </div>
-</section>
-
-<!-- 4. ¿Qué tengo que hacer cada semana? -->
-<section class="sec" id="como-funciona" aria-labelledby="cf-h">
-  <div class="wrap">
-    <span class="kick">Cómo es una semana</span>
-    <h2 class="h2" id="cf-h">3 sesiones. <em>45 a 60 minutos.</em></h2>
-    <ol class="week" aria-label="Ejemplo de semana">
-      <li><small>Lun</small><b>A</b><span>Cuerpo completo</span></li>
-      <li><small>Mié</small><b>B</b><span>Cuerpo completo</span></li>
-      <li><small>Vie</small><b>A</b><span>Cuerpo completo</span></li>
-      <li class="ci"><small>Dom</small><b>✓</b><span>Check-in de 2 min</span></li>
-    </ol>
-    <p class="small" style="margin-top:10px">Calendario de ejemplo. La semana siguiente alterna: B, A, B. Si un feriado o un viaje te complica un día, hacés la sesión más tarde: cada semana queda abierta para registrar hasta el martes siguiente.</p>
-    <ul class="facts">
-      <li><b>Entrenás 3 veces</b> por semana, de 45 a 60 minutos, con rutinas de cuerpo completo.</li>
-      <li><b>El domingo</b> hacés un check-in de 2 minutos en la app.</li>
-      <li><b>En la fase 3</b> se suma un día C opcional de 30 minutos.</li>
-    </ul>
-
-    <div class="cols">
-      <div>
-        <h3>3 fases, 13 semanas</h3>
-        <ol class="phases">
-          <li><b>Base</b><small>Semanas 1 a 4</small><p>Aprendés la técnica y armás el hábito, con cargas cómodas.</p></li>
-          <li><b>Construcción</b><small>Semanas 5 a 8</small><p>Subís cargas con un método simple de progresión.</p></li>
-          <li><b>Intensidad</b><small>Semanas 9 a 12</small><p>Sacás el máximo de lo que construiste. La semana 13 cierra con tus pruebas finales.</p></li>
-        </ol>
-      </div>
-      <div>
-        <h3>4 controles</h3>
-        <ol class="ctl" aria-label="Días de control">
-          <li><small>Día</small><b>1</b></li><li><small>Día</small><b>30</b></li><li><small>Día</small><b>60</b></li><li><small>Día</small><b>90</b></li>
-        </ol>
-        <p style="margin-top:14px;color:var(--soft)">En cada control registrás tu punto de partida o tu avance y revisamos tu plan y tus metas personales. Las fotos son opcionales.</p>
-      </div>
-    </div>
-
-    <div class="fit">
-      <h3>¿Es para vos?</h3>
-      <p>Sí, si empezaste mil veces y lo dejaste, si entrenás sin ver avances o si nunca entrenaste y querés que te guíen paso a paso. No, si buscás un plan hecho 100 % a tu medida: para eso están las <a href="https://elesfit.com.ar/" target="_blank" rel="noopener">asesorías personalizadas</a>.</p>
-      <p>No importa desde dónde arranques: <b>gana quien mejor cumple su plan, no quien tiene el mejor físico.</b></p>
-      <p class="by">Leandro Espinosa · Instructor de musculación y personal trainer · +5 años · Online y presencial</p>
-    </div>
-  </div>
-</section>
-
-<!-- 5. Qué incluye -->
+<!-- 3. Qué incluye -->
 <section class="sec" id="incluye" aria-labelledby="in-h">
   <div class="wrap">
-    <span class="kick">Qué incluye</span>
-    <h2 class="h2" id="in-h">Todo el reto. <em>Un solo pago.</em></h2>
-    <ol class="inc">
-      <li><span class="n">01</span><h3>Entrenamiento</h3><p>Programa de 13 semanas en 3 fases, con series, repeticiones y cómo progresar. Cada ejercicio tiene versión para gimnasio y para casa, con poco equipamiento.</p></li>
-      <li><span class="n">02</span><h3>Guía de alimentación</h3><p>Por hábitos, sin dietas raras: el plato ELESFIT, 10 recetas simples con comida de todos los días y lista de compras.</p></li>
-      <li><span class="n">03</span><h3>Seguimiento en la app</h3><p>Tu mapa de 13 semanas, el registro de cada entrenamiento, el check-in semanal de 2 minutos y los 4 controles de progreso.</p></li>
-      <li><span class="n">04</span><h3>Comunidad</h3><p>Grupo de WhatsApp solo para participantes, vivos de preguntas con Leandro y una corrección de técnica por video en cada fase. Es acompañamiento grupal, sin atención individual ilimitada.</p></li>
-    </ol>
-    <p class="extra"><b>Extra:</b> certificado para quien completa el reto y reconocimientos CHAMPION, ELITE y TOP 5 para los mejores puntajes. Gana quien mejor cumple su plan, no quien tiene el mejor físico.</p>
+    <h2 class="h2" id="in-h">Qué incluye</h2>
+    <ul class="inc">
+      <li><h3>Entrenamiento</h3><p>13 semanas de rutinas para gimnasio y para casa, con la técnica de cada ejercicio paso a paso.</p></li>
+      <li><h3>Alimentación</h3><p>Guía por hábitos, 10 recetas simples y lista de compras. Sin dietas raras.</p></li>
+      <li><h3>Seguimiento</h3><p>Check-in de 2 minutos los domingos y 4 controles: días 1, 30, 60 y 90. Las fotos son opcionales.</p></li>
+      <li><h3>Comunidad y Leandro</h3><p>Grupo de WhatsApp, vivos de preguntas y una corrección de técnica por video en cada fase.</p></li>
+    </ul>
     <div class="rules">
+      <details><summary>Cómo es una semana y qué cambia en cada fase</summary>
+        <div>
+          <ol class="week" aria-label="Ejemplo de semana">
+            <li><small>Lun</small><b>A</b><span>Cuerpo completo</span></li>
+            <li><small>Mié</small><b>B</b><span>Cuerpo completo</span></li>
+            <li><small>Vie</small><b>A</b><span>Cuerpo completo</span></li>
+            <li class="ci"><small>Dom</small><b>✓</b><span>Check-in de 2 min</span></li>
+          </ol>
+          <p>Cada sesión dura de 45 a 60 minutos. Es un calendario de ejemplo: la semana siguiente alterna B, A, B, y si se te complica un día podés registrar hasta el martes siguiente.</p>
+          <ol class="phases">
+            <li><b>Base</b><small>Semanas 1 a 4</small><p>Aprendés la técnica y armás el hábito, con cargas cómodas.</p></li>
+            <li><b>Construcción</b><small>Semanas 5 a 8</small><p>Subís cargas con un método simple de progresión.</p></li>
+            <li><b>Intensidad</b><small>Semanas 9 a 12</small><p>Sacás el máximo de lo que construiste. Se suma un día C opcional de 30 minutos. La semana 13 cierra con tus pruebas finales.</p></li>
+          </ol>
+        </div>
+      </details>
       <details>
         <summary>Cómo se suma el puntaje</summary>
         <div>
@@ -464,80 +328,98 @@ footer img{width:110px}
   </div>
 </section>
 
-<!-- 6. ¿Cuánto cuesta y cómo me anoto? -->
+<!-- 4. Resultados -->
+<section class="sec" id="resultados" aria-labelledby="rs-h">
+  <div class="wrap">
+    <h2 class="h2" id="rs-h">Alumnos de asesorías ELESFIT</h2>
+    <p class="lead"><b>No son resultados del reto:</b> el primer grupo arranca en febrero. Entrenaron con asesoría personalizada y el mismo método.</p>
+  </div>
+    <div class="cases" tabindex="0" role="group" aria-label="Fotos de antes y después">
+      <figure class="case">
+        <div class="pair">
+          <figure><img src="assets/resultados/maribel-antes.webp" alt="Maribel antes" width="171" height="256" loading="lazy" decoding="async"><span>Antes</span></figure>
+          <figure><img src="assets/resultados/maribel-despues.webp" alt="Maribel después" width="480" height="720" loading="lazy" decoding="async"><span>Después</span></figure>
+        </div>
+        <figcaption>Maribel <small>Asesoría personalizada ELESFIT</small></figcaption>
+      </figure>
+      <figure class="case">
+        <div class="pair">
+          <figure><img src="assets/resultados/rodrigo-antes.webp" alt="Rodrigo antes" width="480" height="720" loading="lazy" decoding="async"><span>Antes</span></figure>
+          <figure><img src="assets/resultados/rodrigo-despues.webp" alt="Rodrigo después" width="480" height="720" loading="lazy" decoding="async"><span>Después</span></figure>
+        </div>
+        <figcaption>Rodrigo <small>Asesoría personalizada ELESFIT</small></figcaption>
+      </figure>
+      <figure class="case">
+        <div class="pair">
+          <figure><img src="assets/resultados/rebeca-antes.webp" alt="Rebeca antes" width="480" height="720" loading="lazy" decoding="async"><span>Antes</span></figure>
+          <figure><img src="assets/resultados/rebeca-despues.webp" alt="Rebeca después" width="480" height="720" loading="lazy" decoding="async"><span>Después</span></figure>
+        </div>
+        <figcaption>Rebeca <small>Asesoría personalizada ELESFIT</small></figcaption>
+      </figure>
+    </div>
+  <div class="wrap">
+    <p class="small">Fotos reales. Cada proceso es personal y depende de la constancia de cada uno. El reto no garantiza resultados físicos.</p>
+    <p class="by"><b>Te acompaña Leandro Espinosa.</b> Instructor de musculación y personal trainer, +5 años, online y presencial.</p>
+  </div>
+</section>
+
+<!-- 5. Precio -->
 <section class="sec" id="precio" aria-labelledby="pr-h">
   <div class="wrap">
-    <span class="kick">Precio e inscripción</span>
-    <h2 class="h2" id="pr-h">El mismo reto. <em>Un pago único.</em></h2>
-    <p class="lead">Sin suscripción ni renovación. Pagás una sola vez, en un pago o en cuotas con tarjeta, y tenés los 90 días completos. Los dos precios incluyen exactamente lo mismo; solo cambia la etapa en la que te anotás.</p>
-
-    <div class="prc">
-      <article class="plan now" id="plan-now" aria-labelledby="plan-now-h">
-        <span class="tag" data-now-tag>Etapa actual · Lista de espera</span>
-        <h3 id="plan-now-h" data-now-title>Precio fundador</h3>
-        <p class="who" data-now-who>Preventa exclusiva para la lista de espera, del 5 al 18 de enero. <span data-cfg="cupos-fundador">30</span> cupos, hasta agotar disponibilidad.</p>
-        <div class="amt" data-now-amt>$<span data-cfg="precio-fundador">30.000</span><small>ARS</small></div>
-        <p class="cuo" data-now-cuo>Pago único · en un pago o en cuotas con tarjeta</p>
-        <a class="btn js-now" href="#" data-cta="primary-price"><span class="lbl">Anotarme en la lista de espera</span></a>
-        <p class="after" data-now-after>Se abre WhatsApp con un mensaje listo para enviar. Anotarte es gratis y no pagás ahora. Cuando abra la preventa, el 5 de enero, te mando por privado el link de pago con el precio fundador.</p>
-      </article>
-      <article class="plan ctx" id="plan-ctx" aria-labelledby="plan-ctx-h">
-        <span class="tag" data-ctx-tag>Después</span>
-        <h3 id="plan-ctx-h" data-ctx-title>Inscripción general</h3>
-        <p class="who" data-ctx-who>Del 19 al 31 de enero. <span data-cfg="cupos-general">70</span> cupos iniciales, sujeto a disponibilidad.</p>
-        <div class="amt" data-ctx-amt>$<span data-cfg="precio-general">39.000</span><small>ARS</small></div>
-        <p class="cuo" data-ctx-cuo>Pago único · en un pago o en cuotas con tarjeta</p>
-      </article>
-    </div>
-
-    <h3 class="steps-h">Cómo sigue</h3>
+    <h2 class="h2" id="pr-h">Un solo pago por los 90 días</h2>
+    <article class="plan now" id="plan-now" aria-labelledby="plan-now-h">
+      <h3 id="plan-now-h" data-f="titulo">Precio fundador</h3>
+      <div class="amt" data-f="monto">$30.000</div>
+      <p class="who" data-f="quien">Preventa para la lista de espera, del 5 al 18 de enero. 30 cupos, hasta agotar disponibilidad.</p>
+      <a class="btn js-join" href="#" data-cta="primary-price"><span class="lbl">Anotarme en la lista</span></a>
+      <p class="after" data-f="despues">Se abre WhatsApp con un mensaje listo para enviar. El 5 de enero te mando por privado el link de pago.</p>
+      <p class="ctx" id="plan-ctx" data-f="contexto">Del 19 al 31 de enero sale $39.000 e incluye lo mismo. 70 cupos iniciales, sujeto a disponibilidad.</p>
+    </article>
     <ol class="steps" aria-label="Cómo sigue la inscripción">
-      <li><span><b>Pagás por Mercado Pago.</b> Te escribís por WhatsApp desde esta página, te confirmo el cupo y te mando el link de pago: en la preventa, con el precio fundador; en la inscripción general, con el precio general.</span></li>
-      <li><span><b>Recibís el acceso</b> a la app y te sumamos al grupo dentro de las 24 horas de confirmado el pago. Si no te llega, escribime por WhatsApp con el comprobante.</span></li>
-      <li><span><b>El lunes 1 de febrero</b> arranca el grupo, todos el mismo día.</span></li>
+      <li><span><b>Me escribís por WhatsApp</b> y te confirmo el cupo.</span></li>
+      <li><span><b>Pagás por Mercado Pago,</b> en un pago o en cuotas con tarjeta. Sin suscripción ni renovación.</span></li>
+      <li><span><b>Recibís el acceso</b> a la app y al grupo dentro de las 24 horas de confirmado el pago.</span></li>
     </ol>
-
     <div class="guar">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
-      <p><b>Garantía de compromiso.</b> Si completás al menos el 80% de los entrenamientos y de los check-ins y no avanzás en las metas personales que fijamos juntos en el control del día 1, te devuelvo el dinero. <b>Arrepentimiento:</b> hasta el 10 de febrero de 2027 (10 días después del inicio), con devolución del 100%. <a class="link" href="#q-garantia">Ver condiciones y plazos</a></p>
+      <p><b>Podés arrepentirte hasta el 10 de febrero de 2027</b> y te devuelvo el 100%, sin explicaciones. Además hay una garantía de compromiso con condiciones. <a class="link" href="#q-garantia">Ver condiciones y plazos</a></p>
     </div>
   </div>
 </section>
 
-<!-- 7. Preguntas -->
+<!-- 6. Preguntas -->
 <section class="sec" id="preguntas" aria-labelledby="fq-h">
   <div class="wrap">
-    <span class="kick">Antes de anotarte</span>
-    <h2 class="h2" id="fq-h">Preguntas <em>frecuentes.</em></h2>
-    <p class="lead">Si te queda alguna duda, <a class="link js-wa" href="#" target="_blank" rel="noopener">escribime por WhatsApp</a>.</p>
+    <h2 class="h2" id="fq-h">Antes de anotarte</h2>
     <div class="faq">
-      <details><summary>¿Sirve si nunca entrené?</summary><p>Sí. La fase 1 está pensada para aprender la técnica desde cero, con cargas cómodas. En cada fase podés mandar un video y recibir una corrección de técnica.</p></details>
+      <details><summary>¿Sirve si nunca entrené?</summary><p>Sí. La fase 1 está pensada para aprender la técnica desde cero, con cargas cómodas. En la app cada ejercicio tiene una figura que muestra el movimiento y los pasos escritos. En cada fase podés mandar un video y recibir una corrección de técnica.</p></details>
       <details><summary>¿Qué equipo necesito para hacerlo en casa?</summary><p>Cada ejercicio tiene una versión para casa con mancuernas, bandas, una mochila con peso o tu propio cuerpo.</p></details>
-      <details><summary>¿Cuánto tiempo necesito por semana?</summary><p>3 entrenamientos de 45 a 60 minutos, más un check-in de 2 minutos el domingo. En la fase 3 hay un cuarto día opcional de 30 minutos.</p></details>
       <details><summary>¿Qué pasa si falto a un entrenamiento?</summary><p>El reto sigue con tu grupo. Para entrar en el ranking y recibir el certificado de Finisher tenés que completar al menos el 80% de los entrenamientos y los 4 controles. La garantía de compromiso también pide el 80% de los entrenamientos y de los check-ins.</p></details>
+      <details><summary>¿Cómo pago y cuándo recibo el acceso?</summary><p>Por Mercado Pago, en un pago o en cuotas con tarjeta. Las cuotas pueden tener interés según tu tarjeta y tu banco. Cuando se confirma el pago, recibís el acceso a la app y te sumamos al grupo, dentro de las 24 horas. Si pasado ese plazo no te llegó nada, escribime por WhatsApp con el comprobante y lo resuelvo.</p></details>
+      <details id="q-garantia"><summary>¿Puedo cancelar? ¿Cómo funciona la garantía?</summary><div><p><b>Arrepentimiento:</b> podés cancelar sin dar explicaciones hasta el 10 de febrero de 2027, 10 días corridos después del inicio del reto, escribiéndome por WhatsApp o con el botón de arrepentimiento del pie de esta página, y te devuelvo el 100%.</p><p><b>Garantía de compromiso:</b> si completaste al menos el 80% de los entrenamientos y de los check-ins y no avanzaste en las metas personales que fijamos juntos en el control del día 1 (un formulario con pruebas simples de fuerza, resistencia y movilidad que completás antes del arranque), comparadas con las mismas pruebas del día 90, escribime por WhatsApp hasta el 8 de mayo de 2027 (7 días después de terminar el reto). Reviso tus registros en la app, te respondo en un máximo de 5 días hábiles y, si corresponde, te devuelvo el dinero por el mismo medio de pago.</p></div></details>
+      <details><summary>¿Qué diferencia hay con la asesoría personalizada?</summary><p>El reto es un programa grupal igual para todos, con acompañamiento en comunidad, sin atención individual ilimitada. La <a class="link" href="https://elesfit.com.ar/" target="_blank" rel="noopener">asesoría</a> es un plan hecho a tu medida, con seguimiento individual. Durante el reto vas a tener la opción de pasar a la asesoría con un precio especial.</p></details>
+    </div>
+    <details class="mas" id="mas"><summary>Ver más preguntas</summary><div>
+      <details><summary>¿Cuánto tiempo necesito por semana?</summary><p>3 entrenamientos de 45 a 60 minutos, más un check-in de 2 minutos el domingo. En la fase 3 hay un cuarto día opcional de 30 minutos.</p></details>
       <details><summary>Empecé muchas veces y lo dejé. ¿Por qué esta vez sería distinto?</summary><p>Porque no arrancás solo: todo el grupo empieza el mismo lunes, cada domingo hacés un check-in de 2 minutos y tu mapa te muestra cuánto llevás. Hay reconocimientos desde la primera semana, al completar tus 3 primeros entrenamientos, y al terminar cada fase. Y tenés hasta el 10 de febrero, 10 días después del inicio, para arrepentirte con devolución del 100%.</p></details>
       <details><summary>Ya entreno. ¿No va a ser muy básico?</summary><p>La fase 1 sirve para ajustar la técnica y armar el hábito con cargas cómodas. Desde la fase 2 subís cargas con un método de progresión y en la fase 3 sacás el máximo de lo que construiste. Además, el ranking premia a quien mejor cumple su plan.</p></details>
       <details><summary>¿Qué pasa con los feriados o si me voy de viaje?</summary><p>No perdés la sesión por un día: si un feriado o un viaje te complica, la hacés más tarde, porque cada semana queda abierta para registrar hasta el martes siguiente. En casa podés hacer todas las sesiones con poco equipamiento.</p></details>
       <details><summary>¿Cuántos pasos tengo que hacer?</summary><p>La meta sube con cada fase: 7.000 pasos por día en la fase 1, 8.000 en la fase 2 y 9.000 desde la fase 3. Un día cuenta cuando cumplís los pasos y el hábito de comida, y con 5 de 7 días por semana ya está. Los pasos se cargan en la app, también a mano. Si caminar no es posible para vos, hay una alternativa de actividad.</p></details>
-      <details><summary>¿Qué diferencia hay con la asesoría personalizada?</summary><p>El reto es un programa grupal igual para todos, con acompañamiento en comunidad, sin atención individual ilimitada. La asesoría es un plan hecho a tu medida, con seguimiento individual. Durante el reto vas a tener la opción de pasar a la asesoría con un precio especial.</p></details>
-      <details><summary>¿Cómo pago y cuándo recibo el acceso?</summary><p>Por Mercado Pago, en un pago o en cuotas con tarjeta. Las cuotas pueden tener interés según tu tarjeta y tu banco. Cuando se confirma el pago, recibís el acceso a la app y te sumamos al grupo, dentro de las 24 horas. Si pasado ese plazo no te llegó nada, escribime por WhatsApp con el comprobante y lo resuelvo.</p></details>
       <details><summary>¿Cuántas personas pueden participar?</summary><p>La primera edición tiene 100 cupos iniciales: 30 a precio fundador y 70 a precio general. La inscripción está sujeta a disponibilidad. Si se agotan, podrás consultar por la lista de espera.</p></details>
       <details><summary>¿Cuándo empieza y cuándo termina?</summary><p>Empieza el lunes 1 de febrero de 2027 y dura 90 días: termina el 1 de mayo de 2027.</p></details>
-      <details id="q-garantia"><summary>¿Puedo cancelar? ¿Cómo funciona la garantía?</summary><div><p><b>Arrepentimiento:</b> podés cancelar sin dar explicaciones hasta el 10 de febrero de 2027, 10 días corridos después del inicio del reto, escribiéndome por WhatsApp o con el botón de arrepentimiento del pie de esta página, y te devuelvo el 100%.</p><p><b>Garantía de compromiso:</b> si completaste al menos el 80% de los entrenamientos y de los check-ins y no avanzaste en las metas personales que fijamos juntos en el control del día 1 (un formulario con pruebas simples de fuerza, resistencia y movilidad que completás antes del arranque), comparadas con las mismas pruebas del día 90, escribime por WhatsApp hasta el 8 de mayo de 2027 (7 días después de terminar el reto). Reviso tus registros en la app, te respondo en un máximo de 5 días hábiles y, si corresponde, te devuelvo el dinero por el mismo medio de pago.</p></div></details>
       <details><summary>¿Cuáles son los plazos importantes?</summary><p><b>Inscripción:</b> cierra el 31 de enero de 2027 a las 23:59, o antes si se agotan los cupos. <b>Acceso:</b> lo recibís dentro de las 24 horas de confirmado el pago. <b>Arrepentimiento:</b> podés cancelar sin dar explicaciones hasta el 10 de febrero de 2027 (10 días corridos después del inicio), escribiéndome por WhatsApp, y te devuelvo el 100%. <b>Garantía de compromiso:</b> hasta el 8 de mayo de 2027, con respuesta en 5 días hábiles. <b>Devoluciones:</b> las aprobadas se hacen por el mismo medio de pago y se acreditan en hasta 10 días hábiles, según tu banco o tarjeta.</p></details>
       <details><summary>¿Cómo y cuándo se cierra el ranking?</summary><p>El reto termina el 1 de mayo de 2027 y podés cargar tus registros hasta el 2 de mayo a las 23:59. Del 3 al 9 de mayo se revisa a todo el grupo con el mismo criterio. El lunes 10 de mayo ves tu resultado provisional final en la app. Tenés hasta el 15 de mayo para reclamar o aclarar cualquier dato, por WhatsApp o desde la app; te respondo en un máximo de 5 días hábiles, en privado. El ranking definitivo y los reconocimientos se confirman a más tardar el 24 de mayo.</p></details>
-    </div>
+    </div></details>
+    <p class="lead">¿Te quedó otra duda? <a class="link js-wa" href="#" target="_blank" rel="noopener">Escribime por WhatsApp</a>.</p>
   </div>
 </section>
 
 <section class="fin" aria-labelledby="fin-h">
   <div class="wrap">
-    <span class="kick" data-cfg="fin-kick">Primer grupo · lunes 1 de febrero</span>
-    <h2 id="fin-h">90 días para <em>dejar de improvisar.</em></h2>
+    <h2 id="fin-h">Empezamos el <span data-cfg="inicio-corto">lunes 1 de febrero</span></h2>
     <div class="hed-cta" id="fin-cta">
-      <a class="btn js-join" href="#precio" data-cta="primary-final"><span class="lbl">Anotarme en la lista de espera</span></a>
-      <p class="hed-free" data-phase-only="lista">Anotarte es gratis. No pagás ahora.</p>
-      <a class="link js-wa" href="#" target="_blank" rel="noopener">o escribime por WhatsApp</a>
+      <a class="btn js-join" href="#precio" data-cta="primary-final"><span class="lbl">Anotarme en la lista</span></a>
+      <p class="hed-free" data-f="nota">Anotarte es gratis. No pagás ahora.</p>
     </div>
   </div>
 </section>
@@ -551,8 +433,7 @@ footer img{width:110px}
   </div>
 </footer>
 
-<div class="mbar" id="mbar" aria-hidden="true"><a class="btn js-join" href="#precio" data-cta="primary-sticky" tabindex="-1"><span class="lbl">Anotarme en la lista de espera</span></a><a class="wab js-wa" href="#" target="_blank" rel="noopener" aria-label="Escribime por WhatsApp" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.2-.2-.4-.3z"/></svg></a></div>
-<a class="wa js-wa" href="#" aria-label="Escribime por WhatsApp" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.2-.2-.4-.3z"/></svg></a>
+<div class="mbar" id="mbar" aria-hidden="true"><p><strong data-f="monto">$30.000</strong><small>pago único</small></p><a class="btn js-join" href="#precio" data-cta="primary-sticky" tabindex="-1"><span class="lbl">Anotarme en la lista</span></a></div>
 
 <script>
 /* ====== CONFIGURACIÓN: cambiá solo estas líneas ====== */
@@ -574,8 +455,7 @@ const CONFIG = {
 /* ===================================================== */
 const wa = t => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(t)}`;
 const faseEn = t => t < new Date(CONFIG.apertura) ? "lista" : t < new Date(CONFIG.general) ? "preventa" : t < new Date(CONFIG.cierre) ? "abierto" : "cerrado";
-const fase = faseEn(Date.now());
-document.documentElement.dataset.fase = fase;
+let fase = "";
 
 /* Fechas y montos desde la configuración */
 const TZ = "America/Argentina/Buenos_Aires";
@@ -583,96 +463,63 @@ const fmt = (iso, o) => new Intl.DateTimeFormat("es-AR", {timeZone: TZ, ...o}).f
 const ars = n => n.toLocaleString("es-AR");
 const dia = iso => fmt(iso, {day: "numeric", month: "long"});
 const cfg = {
-  "inicio-largo": fmt(CONFIG.inicio, {weekday: "long", day: "numeric", month: "long", year: "numeric"}),
-  "rango": `· 90 días, hasta el ${dia(CONFIG.fin)}`,
-  "precio-fundador": ars(CONFIG.precioFundador),
-  "precio-general": ars(CONFIG.precioGeneral),
-  "cupos-fundador": CONFIG.cuposFundador,
-  "cupos-general": CONFIG.cuposGeneral,
-  "fin-kick": `Primer grupo · ${fmt(CONFIG.inicio, {weekday: "long", day: "numeric", month: "long"})}`
+  "inicio-corto": fmt(CONFIG.inicio, {weekday: "long", day: "numeric", month: "long"})
 };
 document.querySelectorAll("[data-cfg]").forEach(e => { const v = cfg[e.dataset.cfg]; if (v !== undefined) e.textContent = v; });
 
-/* Botones según la fase (misma lógica y destinos que la versión publicada) */
+/* Un solo botón: siempre abre WhatsApp con el mensaje de la etapa */
 // «del 5 al 18 de enero» (si cambia el mes: «del 28 de enero al 3 de febrero»)
 const rango = (a, b) => { const [da, ma] = dia(a).split(" de "), [db, mb] = dia(b).split(" de "); return ma === mb ? `del ${da} al ${db} de ${mb}` : `del ${da} de ${ma} al ${db} de ${mb}`; };
 const prevIso = iso => new Date(new Date(iso).getTime() - 1).toISOString();
 const preventaDel = rango(CONFIG.apertura, prevIso(CONFIG.general));
 const generalDel = rango(CONFIG.general, prevIso(CONFIG.cierre));
-const T = {
-  lista:   {join:["Anotarme en la lista de espera", wa("Hola Leandro, quiero anotarme en la lista de espera del Reto ELESFIT 90")],
-            fund:["Anotarme con precio fundador", wa("Hola Leandro, quiero anotarme en la lista de espera del Reto ELESFIT 90 con el precio fundador")]},
-  preventa: {join:["Consultar preventa exclusiva", wa("Hola Leandro, quiero consultar la preventa del Reto ELESFIT 90")], fund:["Ya estoy en la lista de espera", wa("Hola Leandro, estoy en la lista de espera y quiero pagar el precio fundador del Reto ELESFIT 90")]},
-  abierto: {join:["Quiero entrar al reto", wa("Hola Leandro, quiero entrar al Reto ELESFIT 90 con la inscripción general")],
-            fund:["Preventa finalizada", ""]},
-  cerrado: {join:["Anotarme para el próximo grupo", wa("Hola Leandro, quiero anotarme para el próximo grupo del Reto ELESFIT 90")],
-            fund:["Anotarme para el próximo grupo", wa("Hola Leandro, quiero anotarme para el próximo grupo del Reto ELESFIT 90")]}
-}[fase];
-const setL = (sel, [lbl, href]) => document.querySelectorAll(sel).forEach(a => { a.href = href; a.target = "_blank"; a.rel = "noopener"; const l = a.querySelector(".lbl"); if (l) l.textContent = lbl; });
-setL(".js-join", T.join);
-document.querySelectorAll(".js-wa").forEach(a => a.href = wa("Hola Leandro, tengo una consulta sobre el Reto ELESFIT 90"));
-document.querySelectorAll("[data-phase-only]").forEach(e => e.hidden = e.dataset.phaseOnly !== fase);
-
-/* Tarjeta de la etapa activa y contexto (una sola lista de beneficios: #incluye) */
-const $q = s => document.querySelector(s);
-const put = (s, html) => { const e = $q(s); if (e) e.innerHTML = html; };
-const nowBtn = $q(".js-now");
-const fundAmt = `$${ars(CONFIG.precioFundador)}<small>ARS</small>`, genAmt = `$${ars(CONFIG.precioGeneral)}<small>ARS</small>`;
-const pago = "Pago único · en un pago o en cuotas con tarjeta";
-const P = {
-  lista: {tag: "Etapa actual · Lista de espera", title: "Precio fundador", amt: fundAmt,
-    who: `Preventa exclusiva para la lista de espera, ${preventaDel}. ${CONFIG.cuposFundador} cupos, hasta agotar disponibilidad.`,
-    btn: T.join, cta: "lista",
-    after: `Se abre WhatsApp con un mensaje listo para enviar. Anotarte es gratis y no pagás ahora. Cuando abra la preventa, el ${dia(CONFIG.apertura)}, te mando por privado el link de pago con el precio fundador.`,
-    ctxTag: "Después", ctxTitle: "Inscripción general", ctxAmt: genAmt,
-    ctxWho: `${generalDel[0].toUpperCase() + generalDel.slice(1)}. ${CONFIG.cuposGeneral} cupos iniciales, sujeto a disponibilidad.`},
-  preventa: {tag: "Etapa actual · Preventa exclusiva", title: "Precio fundador", amt: fundAmt,
-    who: `Solo para la lista de espera, ${preventaDel}. ${CONFIG.cuposFundador} cupos, hasta agotar disponibilidad.`,
-    btn: T.fund, cta: "preventa",
-    after: `Se abre WhatsApp con un mensaje listo para enviar y te mando por privado el link de pago con el precio fundador. Si no estás en la lista de espera, <a class="link js-join2" href="${T.join[1]}" target="_blank" rel="noopener">consultá la preventa</a>.`,
-    ctxTag: "Después", ctxTitle: "Inscripción general", ctxAmt: genAmt,
-    ctxWho: `${generalDel[0].toUpperCase() + generalDel.slice(1)}. ${CONFIG.cuposGeneral} cupos iniciales, sujeto a disponibilidad.`},
-  abierto: {tag: "Etapa actual · Inscripción general", title: "Inscripción general", amt: genAmt,
-    who: `${generalDel[0].toUpperCase() + generalDel.slice(1)}, o hasta agotar los ${CONFIG.cuposGeneral} cupos iniciales.`,
-    btn: T.join, cta: "pago",
-    after: `Se abre WhatsApp con un mensaje listo para enviar. Te confirmo el cupo y te mando el link de Mercado Pago por $${ars(CONFIG.precioGeneral)}. Cuando se confirma el pago, recibís el acceso a la app y te sumamos al grupo dentro de las 24 horas.`,
-    ctxTag: "Etapa anterior · Finalizada", ctxTitle: "Precio fundador", ctxAmt: fundAmt,
-    ctxWho: `La preventa para la lista de espera fue ${preventaDel}.`},
-  cerrado: {tag: "Inscripciones cerradas", title: "Próximo grupo", amt: "",
-    who: "Las inscripciones del primer grupo están cerradas. Anotate y te aviso cuando abra el próximo.",
-    btn: T.join, cta: "proximo",
-    after: "Se abre WhatsApp con un mensaje listo para enviar. Anotarte no tiene costo.",
-    ctxTag: "Primer grupo", ctxTitle: "En marcha", ctxAmt: "",
-    ctxWho: `El primer grupo empezó el ${fmt(CONFIG.inicio, {weekday: "long", day: "numeric", month: "long"})}.`}
-}[fase];
-put("[data-now-tag]", P.tag); put("[data-now-title]", P.title); put("[data-now-who]", P.who); put("[data-now-after]", P.after);
-put("[data-ctx-tag]", P.ctxTag); put("[data-ctx-title]", P.ctxTitle); put("[data-ctx-who]", P.ctxWho);
-const amtN = $q("[data-now-amt]"), amtC = $q("[data-ctx-amt]");
-if (P.amt) amtN.innerHTML = P.amt; else { amtN.remove(); $q("[data-now-cuo]").remove(); }
-if (P.ctxAmt) amtC.innerHTML = P.ctxAmt; else { amtC.remove(); $q("[data-ctx-cuo]").remove(); }
-if (nowBtn) { setL(".js-now", P.btn); nowBtn.dataset.cta = "primary-price-" + P.cta; }
-document.querySelectorAll(".js-join").forEach(a => a.dataset.cta = (a.dataset.cta || "").replace(/-(lista|preventa|pago|proximo)$/, "") + "-" + P.cta);
-
-/* Si cambia la fase con la página abierta, recargar (sin contador en pantalla) */
-setInterval(() => { if (faseEn(Date.now()) !== fase) location.reload(); }, 60000);
-
-/* Pestañas «Ver el reto por dentro» (teclado: flechas, Inicio, Fin) */
-(() => {
-  const tabs = [...document.querySelectorAll('[role="tab"]')];
-  const show = (t, focus) => {
-    tabs.forEach(x => { const on = x === t; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute("aria-controls")).hidden = !on; });
-    if (focus) t.focus();
-  };
-  tabs.forEach((t, i) => {
-    t.addEventListener("click", () => show(t));
-    t.addEventListener("keydown", e => {
-      const k = {ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1}[e.key];
-      if (k === undefined) return;
-      e.preventDefault(); show(tabs[(k + tabs.length) % tabs.length], true);
-    });
+const cap = t => t[0].toUpperCase() + t.slice(1);
+const fund = `$${ars(CONFIG.precioFundador)}`, gen = `$${ars(CONFIG.precioGeneral)}`;
+const luego = `${cap(generalDel)} sale ${gen} e incluye lo mismo. ${CONFIG.cuposGeneral} cupos iniciales, sujeto a disponibilidad.`;
+const ETAPAS = {
+  lista: {cta: "lista", boton: "Anotarme en la lista", msj: "Hola Leandro, quiero anotarme en la lista de espera del Reto ELESFIT 90",
+    monto: fund, titulo: "Precio fundador", nota: "Anotarte es gratis. No pagás ahora.",
+    corto: `Pago único. Preventa ${preventaDel}, ${CONFIG.cuposFundador} cupos.`,
+    quien: `Preventa para la lista de espera, ${preventaDel}. ${CONFIG.cuposFundador} cupos, hasta agotar disponibilidad.`,
+    despues: `Anotarte es gratis. Se abre WhatsApp con un mensaje listo para enviar y el ${dia(CONFIG.apertura)} te mando por privado el link de pago.`,
+    contexto: luego},
+  preventa: {cta: "preventa", boton: "Quiero mi lugar", msj: "Hola Leandro, quiero mi lugar en el Reto ELESFIT 90 con el precio fundador",
+    monto: fund, titulo: "Precio fundador", nota: "Se abre WhatsApp con el mensaje listo.",
+    corto: `Pago único. Preventa hasta el ${dia(prevIso(CONFIG.general))}, ${CONFIG.cuposFundador} cupos.`,
+    quien: `Preventa para la lista de espera, ${preventaDel}. ${CONFIG.cuposFundador} cupos, hasta agotar disponibilidad.`,
+    despues: "Se abre WhatsApp con un mensaje listo para enviar. Si todavía no estás en la lista de espera, escribime igual y te digo si hay lugar.",
+    contexto: luego},
+  abierto: {cta: "pago", boton: "Quiero mi lugar", msj: "Hola Leandro, quiero entrar al Reto ELESFIT 90 con la inscripción general",
+    monto: gen, titulo: "Inscripción general", nota: "Se abre WhatsApp con el mensaje listo.",
+    corto: `Pago único. Inscripción hasta el ${dia(prevIso(CONFIG.cierre))}, ${CONFIG.cuposGeneral} cupos iniciales.`,
+    quien: `${cap(generalDel)}, o hasta agotar los ${CONFIG.cuposGeneral} cupos iniciales.`,
+    despues: "Se abre WhatsApp con un mensaje listo para enviar. Te confirmo el cupo y te mando el link de Mercado Pago.",
+    contexto: ""},
+  cerrado: {cta: "proximo", boton: "Avisame del próximo", msj: "Hola Leandro, quiero anotarme para el próximo grupo del Reto ELESFIT 90",
+    monto: "", titulo: "Próximo grupo", nota: "Anotarte no tiene costo.",
+    corto: "Las inscripciones del primer grupo están cerradas.",
+    quien: "Las inscripciones del primer grupo están cerradas. Anotate y te aviso cuando abra el próximo.",
+    despues: "Se abre WhatsApp con un mensaje listo para enviar. Anotarte no tiene costo.",
+    contexto: ""}
+};
+function pintar(f) {
+  if (f === fase) return;
+  fase = f; document.documentElement.dataset.fase = f;
+  const E = ETAPAS[f];
+  document.querySelectorAll("[data-f]").forEach(e => { const v = E[e.dataset.f]; e.textContent = v; e.hidden = !v; });
+  document.querySelectorAll(".js-join").forEach(a => {
+    a.href = wa(E.msj); a.target = "_blank"; a.rel = "noopener";
+    a.querySelector(".lbl").textContent = E.boton;
+    a.dataset.cta = a.dataset.cta.replace(/-(lista|preventa|pago|proximo)$/, "") + "-" + E.cta;
   });
-  show(tabs[0]);
-})();
+}
+document.querySelectorAll(".js-wa").forEach(a => a.href = wa("Hola Leandro, tengo una consulta sobre el Reto ELESFIT 90"));
+pintar(faseEn(Date.now()));
+/* Si cambia la etapa con la página abierta, se actualiza sola */
+setInterval(() => pintar(faseEn(Date.now())), 60000);
+
+/* «Ver condiciones» abre la respuesta, no solo baja hasta ella */
+document.querySelectorAll('a[href="#q-garantia"]').forEach(a => a.addEventListener("click", () => { document.getElementById("q-garantia").open = true; }));
 
 /* CTA fijo en celular: aparece después de la portada y se oculta junto a otros CTA */
 (() => {
