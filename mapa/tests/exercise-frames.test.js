@@ -68,3 +68,13 @@ test("el reproductor usa 320/180/180/340/180/180 ms para 4 cuadros y precarga an
   assert.match(app, /4: \[\[1,320\],\[2,180\],\[3,180\],\[4,340\],\[3,180\],\[2,180\]\]/);
   assert.match(app, /im\.decode\(\)/);
 });
+
+test("figuras en producción: todas las posiciones tienen una, sin prender los pasos en borrador", () => {
+  const app = readFileSync(new URL("../legacy-app.js", import.meta.url), "utf8");
+  const inv = JSON.parse(readFileSync(new URL("../data/reto-production-inventory.json", import.meta.url), "utf8"));
+  const f = JSON.parse(readFileSync(new URL("../data/exercise-frames-pilot.json", import.meta.url), "utf8"));
+  for (const o of inv.occurrences) assert.ok((f.exercises[`${o.context}|${o.label}`] || []).some(id => o.exerciseIds.includes(f.clips[id]?.exerciseId)), `${o.context} ${o.label}`);
+  assert.doesNotMatch(app, /!TECHNIQUE_PILOT/);
+  assert.match(app, /const TECHNIQUE_PILOT = \["elesfit-90-staging", "elesfit-preview"\]\.includes\(firebaseProjectId\);/);
+  assert.doesNotMatch(app, /piloto en revisión/);
+});

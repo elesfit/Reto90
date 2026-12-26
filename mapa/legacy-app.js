@@ -20,7 +20,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   const editionId = authorization.editionId;
   const READ_ONLY = authorization.access === "read-only";
   const SESSION_RECORDS = firebaseProjectId === "elesfit-90-staging";
-  // Technique demo pilot: staging and Design Preview only, never production.
+  // Figuras de los ejercicios: en todos los entornos, con el OK de Leandro del 26/12/2026.
+  // TECHNIQUE_PILOT solo prende los pasos escritos en borrador: staging y Design Preview, nunca producción.
   const TECHNIQUE_PILOT = ["elesfit-90-staging", "elesfit-preview"].includes(firebaseProjectId);
   if (!Number.isFinite(authorization.serverNow)) throw new Error("Fecha de servidor no disponible");
   if (READ_ONLY) document.body.classList.add("read-only");
@@ -676,7 +677,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     return raw.map(([f, ms]) => [c.frames.indexOf(f), ms]);
   }
   async function techFrames(context, label, demos){
-    if (!TECHNIQUE_PILOT || !demos || !demos.length) return "";
+    if (!demos || !demos.length) return "";
     try {
       framesP = framesP || fetch("data/exercise-frames-pilot.json", {credentials:"same-origin"}).then(x => { if (!x.ok) throw new Error("frames"); return x.json(); });
       const d = await framesP, ids = d && d.version === 2 && d.exercises && d.exercises[context + "|" + label];
@@ -686,14 +687,14 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       const named = new Map(demos.map(x => [x.id, x.name]));
       const clips = ids.map(id => d.clips && d.clips[id]).filter(c => c && named.has(c.exerciseId) && SLUG.test(c.slug) && Array.isArray(c.frames) && c.frames.length && c.frames.length <= 7 && new Set(c.frames).size === c.frames.length && c.frames.every(f => Number.isInteger(f) && f >= 1 && f <= 7) && clipSeq(c));
       return clips.map(c => {
-        const title = clips.length > 1 ? named.get(c.exerciseId) : "";
-        return `<figure class="tech-fig tech-anim" data-ex="${esc(c.exerciseId)}" data-seq="${clipSeq(c).map(x => x.join(":")).join(",")}"><button type="button" class="ta-stage" aria-label="Pausar o seguir la animación${title ? ": " + esc(title) : ""}">${c.frames.map(f => `<img src="../assets/v/ejercicios/${c.slug}/f${f}.webp" alt="" decoding="async">`).join("")}<i class="ta-st" aria-hidden="true"></i></button><figcaption class="small">${title ? `<b>${esc(title)}</b>` : "Fotogramas ELESFIT · piloto en revisión"}</figcaption></figure>`;
+        const title = demos.length > 1 ? named.get(c.exerciseId) : "";
+        return `<figure class="tech-fig tech-anim" data-ex="${esc(c.exerciseId)}" data-seq="${clipSeq(c).map(x => x.join(":")).join(",")}"><button type="button" class="ta-stage" aria-label="Pausar o seguir la animación${title ? ": " + esc(title) : ""}">${c.frames.map(f => `<img src="../assets/v/ejercicios/${c.slug}/f${f}.webp" alt="" decoding="async">`).join("")}<i class="ta-st" aria-hidden="true"></i></button>${title ? `<figcaption class="small"><b>${esc(title)}</b></figcaption>` : ""}</figure>`;
       }).join("");
     } catch (e) { framesP = null; return ""; }
   }
   // Miniatura de cada ejercicio: primer fotograma aprobado del clip exacto (solo visual).
   async function paintThumbs(root){
-    if (!TECHNIQUE_PILOT || !root) return;
+    if (!root) return;
     const dets = [...root.querySelectorAll(".exr-fold details.tech[data-tech]")]; if (!dets.length) return;
     try {
       techniqueP = techniqueP || import("./data/exercise-technique.js").then(async m => ({m, index: await m.loadTechnique(undefined, undefined, {pilot: TECHNIQUE_PILOT})}));
@@ -768,7 +769,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (!t) { box.innerHTML = none; return; }
     const anim = await techFrames(context, label, t.demos); if (!det.isConnected) return;
     const written = t.demos.filter(d => d.text);
-    text.insertAdjacentHTML("beforeend", `<ul class="tech-demos">${t.demos.map(d => `<li><b>${esc(d.name)}</b> · ${esc(d.equipment)}</li>`).join("")}</ul>` + (written.length ? written.map(d => `<div class="tech-steps"><small>Pasos · ${esc(d.name)}${d.text.status === "draft" ? " · borrador del piloto, pendiente de validación" : ""}</small><ol>${d.text.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`).join("") : `<p class="small">La explicación escrita de ELESFIT para este ejercicio todavía no está publicada.</p>`));
+    text.insertAdjacentHTML("beforeend", `<ul class="tech-demos">${t.demos.map(d => `<li><b>${esc(d.name)}</b> · ${esc(d.equipment)}</li>`).join("")}</ul>` + (written.length ? written.map(d => `<div class="tech-steps"><small>Pasos · ${esc(d.name)}${d.text.status === "draft" ? " · borrador del piloto, pendiente de validación" : ""}</small><ol>${d.text.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`).join("") : ""));
     const withMedia = t.demos.filter(d => d.media);
     if (!withMedia.length) { box.innerHTML = anim || none; prepTechAnims(box); return; }
     box.innerHTML = anim + withMedia.map(d => `<figure class="tech-fig"><video class="tech-video" aria-label="Demostración: ${esc(d.name)}"></video><figcaption class="small">${d.media.pilot ? "Demostración piloto · " : ""}${esc(d.name)} · ${esc(d.equipment)}</figcaption></figure>`).join("") + (withMedia.length < t.demos.length ? `<p class="small">Sin video aprobado: ${t.demos.filter(d => !d.media).map(d => esc(d.name)).join(", ")}.</p>` : "");
