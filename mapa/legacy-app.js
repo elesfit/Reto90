@@ -1301,7 +1301,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       }
       ctlExtra = `<details class="ev-fold"><summary>Ver tabla de medidas y fotos</summary><div class="ev-fold-body">${tbl}${photosHtml}</div></details>`;
     }
-    const controles = `<div class="ev-card ev-ctls-card"><div class="ctls">${ks.map(k => `<button type="button" data-ctl="${k}" class="${ctDone(k)?"ok":""}"><b>${lab[k]}</b><span>${ctDone(k) ? "Completo ✓" : ctOpen(k) ? "Cargar ›" : fmt(ctFrom(k))}</span></button>`).join("")}</div>${ctlExtra}</div>`;
+    const controles = `<div class="ev-card ev-ctls-card"><div class="ctls">${ks.map(k => `<button type="button" data-ctl="${k}" class="${ctDone(k)?"ok":ctOpen(k)?"abierto":""}"><b>${lab[k]}</b><span>${ctDone(k) ? "Completo ✓" : ctOpen(k) ? "Cargar ›" : fmt(ctFrom(k))}</span></button>`).join("")}</div>${ctlExtra}</div>`;
     // 2. Una sola curva: peso, pasos de la semana y fuerza (goblet de cada control)
     const val = v => parseFloat(String(v || "").replace(",", "."));
     const pts = []; for (let k=1;k<=13;k++){ const v = val((S.c[k]&&S.c[k].peso) || (S.w[k]&&S.w[k].pw)); if (v > 0) pts.push([k, v]); }
@@ -1310,7 +1310,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const gob = [1,5,9,13].map((k,i) => [i, val(S.c[k] && S.c[k].gob), lab[k]]).filter(x => x[1] > 0);
     const nextCtl = ks.find(k => ctOpen(k) && !ctDone(k)) || 1;
     progSeries = [
-      { id:"peso", label:"Peso", unit:"kg", span:13, ticks:[[0,"S1"],[3,"S4"],[6,"S7"],[9,"S10"],[12,"S13"]], empty:"Anotá tu peso y acá vas a ver la curva.",
+      { id:"peso", label:"Peso", unit:"kg", span:13, minSpan:5, ticks:[[0,"S1"],[3,"S4"],[6,"S7"],[9,"S10"],[12,"S13"]], empty:"Anotá tu peso y acá vas a ver la curva.",
         points: pts.map(([k,v]) => ({x:k-1, y:v, text:kg(v), note:`Semana ${k}` + (pts.length > 1 && k !== pts[0][0] ? " · " + diff(v - pts[0][1]) : "")})),
         foot:`<div class="pw-row-inline"><div class="fld" style="margin:0"><label for="pw-week">Peso semana ${cw}<small>opcional · se guarda solo</small></label><input id="pw-week" inputmode="decimal" data-pw-week="${cw}" value="${esc(W(cw).pw||"")}" placeholder="kg"></div></div>` },
       { id:"pasos", label:"Pasos", unit:"pasos", span:7, goal:meta, goalLabel:nf(meta), ticks:D.map((d,i) => [i,d]), empty:"Los pasos aparecen cuando arranca el reto.",
@@ -1321,9 +1321,9 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
         foot: ctOpen(nextCtl) && !ctDone(nextCtl) ? `<button type="button" class="pg-link" data-ctl="${nextCtl}">Cargar el control del ${lab[nextCtl].toLowerCase()} ›</button>` : "" }];
     // 3. Los 90 días: cada cuadrado se toca y cuenta qué pasó
     const cell = j => { const k = Math.floor(j/7)+1, i = j%7, wk = S.w[k], some = (wk && ((wk.p&&wk.p[i]>0)||(wk.h&&wk.h[i]))) || dayTrained(j);
-      const cl = j > pos ? "fut" : dayDone(j) ? "ok" : some ? "part" : "miss"; return `<button type="button" class="${cl}${j===pos?" now":""}" data-dia="${j}" aria-label="Día ${j+1}"></button>`; };
+      const cl = j > pos ? "fut" : dayDone(j) ? "ok" : some ? "part" : "miss"; return `<button type="button" class="${cl}${j===pos?" now":""}" data-dia="${j}" style="--c:${k}" aria-label="Día ${j+1}"></button>`; };
     let okDays = 0, partDays = 0; for (let j = 0; j <= Math.min(89, pos); j++) { const t = cell(j); if (t.includes('"ok')) okDays++; else if (t.includes('"part')) partDays++; }
-    const cons = `<section class="pg-sec"><div class="pg-h"><h2>Tus 90 días</h2><small>${okDays} ${okDays===1?"completo":"completos"}, ${partDays} ${partDays===1?"parcial":"parciales"}</small></div><div class="pg-90">${Array.from({length:90},(_,j) => cell(j)).join("")}</div><p class="pg-dia" id="pg-dia" role="status">${progDay(Math.min(89, Math.max(0, pos)))}</p>
+    const cons = `<section class="pg-sec"><div class="pg-h"><h2>Tus 90 días</h2><small>${partDays ? `${partDays} ${partDays===1?"parcial":"parciales"}` : ""}</small></div><div class="pg-mapa"><div class="pg-dow" aria-hidden="true">${D.map(d => `<i>${d}</i>`).join("")}</div><div class="pg-90">${Array.from({length:90},(_,j) => cell(j)).join("")}</div><div class="pg-fases" aria-hidden="true">${[1,2,3].map(f => `<i class="${!c.before && phaseOf(n) === f ? "on" : ""}">Fase ${f}</i>`).join("")}</div></div><p class="pg-dia" id="pg-dia" role="status">${progDay(Math.min(89, Math.max(0, pos)))}</p>
       <div class="ev-key" aria-hidden="true"><span><i class="ok"></i>Completo</span><span><i class="part"></i>Parcial</span><span><i class="miss"></i>Sin registro</span><span><i class="now"></i>Hoy</span></div>
       <details class="ev-fold"><summary>Ver calendario y sesiones</summary><div class="ev-fold-body">${activityCalendar()}</div></details></section>`;
     const camino = `<button type="button" class="pg-camino" data-prog="camino"><span><b>Mi camino</b><small>${c.before ? "13 semanas hasta el día 90" : `Semana ${n} de 13 · Fase ${phaseOf(n)}`}</small></span><strong>${totalPct()}%</strong></button>`;
@@ -1335,15 +1335,16 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const upTo = c.before ? 0 : Math.min(13, c.n);
     let due = 0, done = 0; for (let k=1;k<=upTo;k++){ const req = routineSlots(k).filter(x=>!x.opt); due += req.length; done += req.filter(x => S.w[k] && S.w[k].s && S.w[k].s[x.i]).length; }
     const adh = due ? Math.round(done/due*100) : 0;
-    const adher = `<div class="ev-card"><div class="ev-row"><span>Adherencia a entrenos</span><em class="ev-badge">${!due?"Arranca pronto":adh>=80?"Muy bien":adh>=50?"Vas bien":"Mejorable"}</em></div><div class="ev-adh"><div class="ev-bar"><i style="width:${adh}%"></i></div><b>${adh}%</b></div><small class="ev-sub">${done} de ${due} entrenamientos hasta hoy</small></div>`;
+    const stat = (big, of, txt) => `<div><b>${big}${of ? `<small>/${of}</small>` : ""}</b><span>${txt}</span></div>`, st = c.before ? 0 : streakDays(c);
+    const adher = `<section class="pg-top"><p>${!due ? "Tu avance aparece acá cuando arranque el reto." : `<b>${adh>=80?"Muy bien.":adh>=50?"Vas bien.":"Podés mejorar."}</b> Hiciste el ${adh}% de tus entrenamientos hasta hoy.`}</p><div class="pg-stats">${stat(done, due, "entrenamientos")}${stat(okDays, 0, okDays===1?"día completo":"días completos")}${stat(st, 0, st===1?"día de racha":"días de racha")}</div></section>`;
     // 7. Marcas
     const best = {};
     for (const [key, arr] of Object.entries(S.sets || {})) { const [r, j] = key.split("|"); if (!R[r] || !R[r][+j] || !Array.isArray(arr)) continue;
       for (const z of arr) { const kgv = parseFloat(String(z && z.kg || "").replace(",", ".")); if (!(kgv > 0)) continue; const name = R[r][+j][S.lugar === "casa" ? 1 : 0];
         if (!best[name] || kgv > best[name].kg) best[name] = {kg: kgv, reps: z.reps || ""}; } }
     const top = Object.entries(best).sort((a,b) => b[1].kg - a[1].kg).slice(0, 4);
-    const marcas = `<div class="ev-card"><div class="ev-row"><span>Tus marcas</span>${top.length?`<b>${Object.keys(best).length} ejercicios</b>`:""}</div>${top.length ? `<div class="ev-marks">${top.map(([nm,v]) => `<div><span>${esc(nm)}</span><b>${kg(v.kg)}<small>kg${v.reps?" × "+esc(v.reps):""}</small></b></div>`).join("")}</div>` : `<p class="ev-empty">Cuando cargues pesos en tus series, acá aparecen tus marcas.</p>`}</div>`;
-    return `<div class="pg-hero" id="pg-hero"></div>${cons}${camino}${insignias}<section class="pg-sec"><div class="pg-h"><h2>Controles</h2><small>Peso, medidas y fotos</small></div>${controles}</section><section class="pg-sec"><div class="pg-h"><h2>Entrenos y marcas</h2></div><div class="ev-sum">${adher}${marcas}</div></section>`;
+    const marcas = `<div class="pg-h"><h2>Tus marcas</h2>${top.length?`<small>${Object.keys(best).length} ${Object.keys(best).length===1?"ejercicio":"ejercicios"}</small>`:""}</div><div class="ev-card">${top.length ? `<div class="ev-marks">${top.map(([nm,v]) => `<div><span>${esc(nm)}</span><b>${kg(v.kg)}<small>kg${v.reps?" × "+esc(v.reps):""}</small></b></div>`).join("")}</div>` : `<p class="ev-empty">Cuando cargues pesos en tus series, acá aparecen tus marcas.</p>`}</div>`;
+    return `${adher}${cons}<section class="pg-sec pg-evo"><div class="pg-h"><h2>Tu evolución</h2></div><div class="pg-hero" id="pg-hero"></div></section><section class="pg-sec"><div class="pg-h"><h2>Controles</h2><small>Peso, medidas y fotos</small></div>${controles}</section>${camino}${insignias}<section class="pg-sec">${marcas}</section>`;
   }
   function activityCalendar(){
    let cells="";

@@ -24,3 +24,13 @@ test("Comunidad: el doble toque no saca la fuerza ni actúa sobre lo propio, y s
   assert.match(com, /catch \(e\) \{ p\.myFuerza = was\.on; p\.fuerza = was\.n; paint\(\); throw e; \}/);
 });
 test("hojas nuevas sin verde ni amarillo", () => { assert.doesNotMatch(css, /green|gold|yellow|#0f0|#ff0/i); });
+
+test("curva: medio kilo no ocupa toda la altura, y un cambio grande sí se nota", () => {
+  const y = scale([84.5, 84], 0, 5); assert.ok(Math.abs(y(84.5) - y(84)) < 20);
+  const g = scale([90, 80], 0, 5); assert.ok(Math.abs(g(90) - g(80)) > 120);
+});
+test("Progreso abre con cómo venís, sigue con los 90 días y después la curva", () => {
+  const out = summary.slice(summary.lastIndexOf("return `"));
+  const at = ["${adher}", "${cons}", 'id="pg-hero"', "${controles}", "${camino}", "${insignias}", "${marcas}"].map((x) => out.indexOf(x));
+  assert.ok(at.every((v, i) => v >= 0 && (!i || v > at[i - 1])), String(at));
+});
