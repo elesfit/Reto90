@@ -190,6 +190,63 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   const RES = "../assets/v/recursos/";
   // Llama de racha: WebP animado de 8 cuadros; apagada si la racha es 0.
   const flame = (st = 1) => `<img class="ef-flame ef-flame-img" src="${RES}${st > 0 ? "racha-fuego" : "racha-fuego-apagado"}.webp" alt="" aria-hidden="true" decoding="async">`;
+  const PERSON_ICO = '<svg class="me-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>';
+  const profileInitial = () => (S.name || "").trim().charAt(0).toUpperCase();
+  /* ---------- Festejo de racha: una vez por día cuando el día queda completo ---------- */
+  let streakCelEl = null, streakCelKeyDown = null;
+  function isTodayComplete(){
+    const t = todaySlot(); if (!t) return false;
+    const w = W(t.n); if (!dayOk(w, t.i, t.n)) return false;
+    const pos = (t.n - 1) * 7 + t.i;
+    if (planDay(pos) && !dayTrained(pos)) return false;
+    return true;
+  }
+  function streakCelKey(){ return `elesfit-streak-cel:${firebaseProjectId}:${uid}:${authorization.editionId}:${stepDate()}`; }
+  function closeStreakCelebration(){
+    if (streakCelKeyDown) { document.removeEventListener("keydown", streakCelKeyDown); streakCelKeyDown = null; }
+    if (streakCelEl) { streakCelEl.remove(); streakCelEl = null; }
+  }
+  function showStreakCelebration(st, prev, days){
+    closeStreakCelebration();
+    const el = document.createElement("div");
+    el.className = "streak-cel";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-modal", "true");
+    el.setAttribute("aria-label", "Festejo de racha");
+    const dayRow = days.map(d =>
+      `<div class="sc-day ${d.done ? "on" : ""}${d.today ? " today" : ""}"><span>${d.label}</span><i>${d.done ? ICK : ""}</i></div>`
+    ).join("");
+    el.innerHTML = `<div class="sc-card">
+      <span class="sc-kicker">DÍA COMPLETO</span>
+      <div class="sc-flame" aria-hidden="true"><img src="${RES}racha-fuego-grande.webp" alt="" decoding="async"></div>
+      <div class="sc-num" aria-live="polite"><span class="sc-prev" aria-hidden="true">${prev}</span><b class="sc-cur">${st}</b></div>
+      <p class="sc-sub">${st === 1 ? "día de racha" : "días de racha"}</p>
+      <div class="sc-week" aria-label="Días de la semana">${dayRow}</div>
+      <button type="button" class="sc-go" id="sc-continue">Seguir</button>
+    </div>`;
+    document.body.appendChild(el);
+    streakCelEl = el;
+    const finish = () => closeStreakCelebration();
+    el.querySelector("#sc-continue").addEventListener("click", finish);
+    el.addEventListener("click", e => { if (e.target === el) finish(); });
+    streakCelKeyDown = e => { if (e.key === "Escape") finish(); };
+    document.addEventListener("keydown", streakCelKeyDown);
+    el.querySelector("#sc-continue").focus?.();
+  }
+  function maybeCelebrateStreak(){
+    if (disposed || READ_ONLY || !isCurrentSession() || !isTodayComplete()) return;
+    const key = streakCelKey();
+    try { if (localStorage.getItem(key) === "1") return; localStorage.setItem(key, "1"); } catch {}
+    const t = todaySlot(); if (!t) return;
+    const pos = (t.n - 1) * 7 + t.i, st = Math.max(1, streakAt(pos)), prev = Math.max(0, st - 1);
+    const w = W(t.n), labels = ["L","M","M","J","V","S","D"];
+    const days = labels.map((label, i) => {
+      const j = (t.n - 1) * 7 + i;
+      const done = i === t.i || dayHit(j) || dayOk(w, i, t.n);
+      return { label, done, today: i === t.i };
+    });
+    showStreakCelebration(st, prev, days);
+  }
 
   /* ---------- Insignias: 6 categorías × 4 niveles, con texto y fecha ---------- */
   const BADGE_CAT = {ent:"entrenos", rac:"rachas", pas:"pasos", hab:"habitos", ctl:"controles", fas:"fases"};
@@ -260,11 +317,11 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const c = currentWeek(), pos = dayPos(c), st = streakAt(pos), best = bestStreak(pos);
     const sessions = Object.values(S.w).reduce((a,w)=>a+(w.s||[]).filter(Boolean).length,0), steps = Object.values(S.w).reduce((a,w)=>a+(w.p||[]).reduce((x,y)=>x+(+y||0),0),0);
     const won = badgeData(c).flatMap(x => x.items).filter(x => x.on).length, day = c.before ? 0 : Math.min(90, c.day), tp = totalPct();
-    const img = $("#me-img"), src = img && !img.hidden && img.src ? img.src : "", ini = (S.name || "?").trim().charAt(0).toUpperCase() || "?";
+    const img = $("#me-img"), src = img && !img.hidden && img.src ? img.src : "", ini = profileInitial();
     const big = v => v >= 1e6 ? (v/1e6).toFixed(1).replace(".",",") + "<i>M</i>" : v >= 1000 ? (v/1000).toFixed(v >= 1e5 ? 0 : 1).replace(".",",") + "<i>k</i>" : v;
     const R0 = 26, L = 2*Math.PI*R0;
     box.innerHTML = `<div class="pf-hero"><button type="button" class="pf-invite" id="pf-invite"><svg viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2-8z"/></svg>Invitar a un amigo</button>
-      <div class="pf-av">${src ? `<img src="${src}" alt="">` : `<span>${esc(ini)}</span>`}</div><h2>${esc(S.name || "Tu perfil")}</h2><small>${c.before ? "Arrancás en " + c.before + (c.before===1?" día":" días") : "Día " + day + " de 90 · Fase " + phaseOf(c.n)}</small></div>
+      <div class="pf-av">${src ? `<img src="${src}" alt="">` : `<span>${ini ? esc(ini) : PERSON_ICO}</span>`}</div><h2>${esc(S.name || "Tu perfil")}</h2><small>${c.before ? "Arrancás en " + c.before + (c.before===1?" día":" días") : "Día " + day + " de 90 · Fase " + phaseOf(c.n)}</small></div>
       <button type="button" class="pf-statcard" data-go="progreso"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R0}" stroke="rgba(140,140,140,.22)"/><circle cx="32" cy="32" r="${R0}" stroke="#E6454D" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-tp/100)}"/><text x="32" y="37">${tp}%</text></svg><span><b>Estadísticas</b><small>Tu progreso, constancia y marcas</small></span><i class="pf-chev"></i></button>
       <div class="pf-h"><b>Mi recorrido</b></div>
       <div class="pf-tiles"><div><b>${sessions}</b><small>Entrenos</small></div><div><b>${big(steps)}</b><small>Pasos</small></div><div><b>${best}</b><small>Mejor racha</small></div></div>
@@ -365,6 +422,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     w.h[t.i] = w.h[t.i] ? 0 : 1;
     if (w.h[t.i]) vib();
     save(); renderHome();
+    if (w.h[t.i]) maybeCelebrateStreak();
   });
   $("#ctl-card").addEventListener("click", e => { const b = e.target.closest("[data-ctl]"); if (b) openControl(+b.dataset.ctl); });
   function renderPath(c,M){
@@ -472,8 +530,10 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   const sessionNoteKey = (n,i) => n + "|" + i;
   // Resalta la primera serie sin completar (solo visual).
   function markCurSet(f){ let hit = false; f.querySelectorAll(".set-row").forEach(r => { const c = !hit && !r.querySelector(".set-done.on"); if (c) hit = true; r.classList.toggle("cur", c); }); }
-  function foldHead(f){ if (!f) return; markCurSet(f); const n = +f.dataset.count, d = f.querySelectorAll(".set-done.on").length, ck = f.querySelector(".exf-ck"); if (!ck) return;
+  function foldHead(f, animate){ if (!f) return; markCurSet(f); const n = +f.dataset.count, d = f.querySelectorAll(".set-done.on").length, ck = f.querySelector(".exf-ck"); if (!ck) return;
+    const prev = f.dataset.prevDone !== undefined ? +f.dataset.prevDone : (animate ? Math.max(0, d - 1) : d); f.dataset.prevDone = String(d);
     ck.classList.toggle("on", d >= n); ck.innerHTML = d >= n ? ICK : `<em>${d}/${n}</em>`; ck.setAttribute("aria-label", `${d} de ${n} series hechas`);
+    if (animate && d > prev) { ck.classList.remove("bump"); void ck.offsetWidth; ck.classList.add("bump"); ck.addEventListener("animationend", () => ck.classList.remove("bump"), { once: true }); }
     if (d >= n && f.open) { f.open = false; const nx = f.nextElementSibling; if (nx && nx.matches(".exr-fold") && !nx.querySelector(".exf-ck.on")) { nx.open = true; setTimeout(() => nx.scrollIntoView({behavior:"smooth", block:"start"}), 80); } } }
   function sessionDoneSets(n, i){
     const s = slots(n)[i]; if (!s || !s.r) return 0;
@@ -499,6 +559,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
           if (after > before) { confetti(); toast("¡Nuevo logro desbloqueado!"); }
           else if (weekPct(n) === 100 && wpBefore < 100) { confetti(); toast("¡Semana " + n + " completa!"); }
           else toast("¡Sesión completada!");
+          maybeCelebrateStreak();
         }
       }
     }
@@ -764,16 +825,20 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       // Serie vacía con la anterior hecha: el tick repite la anterior.
       if(!z.done&&!setIsComplete(lm,z)&&i>0){const p=S.sets[k][i-1];if(p&&p.done&&setIsComplete(lm,p)){z.kg=String(p.kg??"");z.reps=String(p.reps??"");}}
       if(!z.done&&!setIsComplete(lm,z)){toast(lm.kind==="time"?"Completá los segundos":"Completá las repeticiones");return;}
+      const restWasOpen=!!(window.ElesfitRest&&window.ElesfitRest.isOpen&&window.ElesfitRest.isOpen());
       z.done=z.done?0:1; b.classList.toggle("on",!!z.done);
+      if(z.done){b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");b.addEventListener("animationend",()=>b.classList.remove("pop"),{once:true});try{navigator.vibrate&&navigator.vibrate(10);}catch(err){}}
       if(row){const kgIn=row.querySelector('[data-field="kg"]'),repIn=row.querySelector('[data-field="reps"]');if(kgIn)kgIn.value=z.kg||"";if(repIn)repIn.value=z.reps||"";}
       if(z.done){const nx=prefillNextSet(S.sets[k],i);if(nx){S.sets[k][i+1]=nx;const nr=row&&row.nextElementSibling;if(nr&&nr.matches(".set-row")){const a2=nr.querySelector('[data-field="kg"]'),b2=nr.querySelector('[data-field="reps"]');if(a2)a2.value=nx.kg;if(b2)b2.value=nx.reps;row.classList.remove("cur");nr.classList.add("cur");}}}
       const first=S.sets[k].find(q=>q&&setIsComplete(lm,q));if(first)S.L[k]=setSummary(lm,first);
-      save(); foldHead(b.closest(".exr-fold")); syncAutoSession(openW, slotIdx); if(z.done&&window.ElesfitRest)window.ElesfitRest.start(); return; }
+      const exFold=b.closest(".exr-fold"),exDone=exFold?exFold.querySelectorAll(".set-done.on").length>=+exFold.dataset.count:false;
+      save(); foldHead(exFold, !!z.done); syncAutoSession(openW, slotIdx); if(z.done&&window.ElesfitRest)window.ElesfitRest.start(); if(z.done&&window.ElesfitRest&&(restWasOpen||exDone))window.ElesfitRest.stop(); return; }
     if (a === "step-start") { startPedometer(+b.dataset.i); return; }
     if (a === "step-stop") { stopPedometer(); if (S.stepAuto) { S.stepAuto = 0; save(); } paintHomeSteps(); return; }
     if (a === "food") { const i = +b.dataset.i;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;if(SESSION_RECORDS){w.habitRecorded??=w.h.map(Boolean);w.habitRecorded[i]=true;}w.h[i] = w.h[i]?0:1; b.querySelector(".chk").classList.toggle("on", !!w.h[i]); paintDays(); }
     if (a === "ci") { if (!w.ci) { toast("Se marca al tocar «Mandar mi semana a Leandro»"); return; } w.ci = 0; b.classList.remove("on"); }
     save(); updSheet();
+    if (a === "ses" || a === "food") maybeCelebrateStreak();
     const after = medals().filter(m=>m.on).length;
     if (after > before) { confetti(); toast("¡Nuevo logro desbloqueado!"); }
     else if (weekPct(openW) === 100 && wpBefore < 100) { confetti(); toast("¡Semana " + openW + " completa!"); }
@@ -787,7 +852,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (t.dataset.sn) { if (READ_ONLY) return; const v = t.value; if (v.trim()) S.sn[t.dataset.sn] = v.slice(0, 2000); else delete S.sn[t.dataset.sn]; save(); }
     if (t.dataset.pw) { W(openW).pw = t.value.replace(",", ".").trim(); save(); }
     if (t.dataset.c) { const v = t.value.replace(",", ".").trim(); const c = C(openW); if (v) c[t.dataset.c] = v; else delete c[t.dataset.c]; save(); ctStatus(); savedMark(t.closest(".fld")); }
-    if (t.dataset.steps !== undefined) { const i = +t.dataset.steps;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;const raw=t.value.trim();if(raw!==""&&!/^\d{1,5}$/.test(raw)){t.value=W(openW).p[i]||"";return;}const count=raw===""?0:Number(raw);if(SESSION_RECORDS){recordDailySteps(W(openW),i,count,raw===""?null:"manual");void stopPedometer(false);}else W(openW).p[i]=count;save();paintDays();updSheet(); }
+    if (t.dataset.steps !== undefined) { const i = +t.dataset.steps;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;const raw=t.value.trim();if(raw!==""&&!/^\d{1,5}$/.test(raw)){t.value=W(openW).p[i]||"";return;}const count=raw===""?0:Number(raw);if(SESSION_RECORDS){recordDailySteps(W(openW),i,count,raw===""?null:"manual");void stopPedometer(false);}else W(openW).p[i]=count;save();paintDays();updSheet();maybeCelebrateStreak(); }
   });
   $("#s-body").addEventListener("change", async e => {
     const t = e.target; if (!t.dataset.ph || !t.files || !t.files[0]) return;
@@ -931,10 +996,10 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const t=todaySlot();if(!t||READ_ONLY||!isCurrentSession())return false;
     if(!Number.isInteger(count)||count<0||count>99999)return false;
     const w=W(t.n),prev=w.p[t.i],prevSrc=w.stepSources?.[t.i];
-    if(SESSION_RECORDS){if(!recordDailySteps(w,t.i,count,"android-sensor"))return null;if(count!==prev||prevSrc!=="android-sensor")save();return true;}
+    if(SESSION_RECORDS){if(!recordDailySteps(w,t.i,count,"android-sensor"))return null;if(count!==prev||prevSrc!=="android-sensor"){save();maybeCelebrateStreak();}return true;}
     if(prevSrc&&prevSrc!=="android-sensor")return null;
     // Sin registro por fuente: nunca bajar lo que ya estaba cargado (el sensor arranca de cero al activarse).
-    if(count>(+prev||0)){w.p[t.i]=count;save();}return true;
+    if(count>(+prev||0)){w.p[t.i]=count;save();maybeCelebrateStreak();}return true;
   }
   async function syncHomeSteps(start){
     const plugin=nativeStepCounter();
@@ -1264,10 +1329,13 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       c.toBlob(async blob => { try { if (!blob) throw new Error("vacía"); await fput("perfil-foto", blob); await paintMe(); toast("Foto de perfil actualizada."); } catch(err) { toast("No se pudo guardar la foto."); } close(); }, "image/jpeg", .88);
     });
   }
+  function paintMeInitial(){
+    const ini = profileInitial();
+    [["#me-img","#me-ini"],["#me-big-img","#me-big-ini"]].forEach(([i,t]) => { const img = $(i), tx = $(t); if (!img || !tx) return; img.hidden = !meUrl; if (meUrl) img.src = meUrl; tx.hidden = !!meUrl; if (ini) tx.textContent = ini; else tx.innerHTML = PERSON_ICO; });
+  }
   async function paintMe(){
     const blob = await fget("perfil-foto"); if (meUrl) URL.revokeObjectURL(meUrl); meUrl = blob ? URL.createObjectURL(blob) : null;
-    const ini = (S.name || "?").trim().charAt(0).toUpperCase() || "?";
-    [["#me-img","#me-ini"],["#me-big-img","#me-big-ini"]].forEach(([i,t]) => { const img = $(i), tx = $(t); if (!img) return; img.hidden = !meUrl; if (meUrl) img.src = meUrl; tx.hidden = !!meUrl; tx.textContent = ini; });
+    paintMeInitial();
     if ($("#me-del")) $("#me-del").hidden = !meUrl;
   }
   if ($("#me-file")) {
@@ -1339,7 +1407,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     }catch(error){if(current())status.textContent=error?.status===409?"La copia remota cambió. Volvé a comparar.":"No se pudo verificar el respaldo. Tu copia local se conserva.";}
     finally{if(current())syncButton.disabled=false;}
   };
-  $("#pf-name").addEventListener("input", e => { S.name = e.target.value.trim(); save(); });
+  $("#pf-name").addEventListener("input", e => { S.name = e.target.value.trim(); save(); paintMeInitial(); });
   if(!$("#pf-goal"))$("#pf-name").insertAdjacentHTML("afterend",`<label class="f" for="pf-goal">Objetivo actual</label><select class="inp" id="pf-goal"></select>`);
   if(!$("#pf-goal").options.length)$("#pf-goal").innerHTML=Object.entries(PROFILE_GOALS).map(([value,label])=>`<option value="${value}">${label}</option>`).join("");
   $("#pf-goal").disabled=READ_ONLY;
@@ -1447,7 +1515,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function welcome(){
     fillGrupos($("#w-grupo")); $$('[data-seg="lugar"] button').forEach(b => b.classList.toggle("on", b.dataset.v === S.lugar));
     $("#welcome").classList.add("on");
-    $("#w-go").onclick = () => { const n = $("#w-name").value.trim(); if (!n) { $("#w-name").focus(); toast("Escribí tu nombre"); return; } S.name = n; S.grupo = authorization.groupId; save(); $("#welcome").classList.remove("on"); renderHome(); };
+    $("#w-go").onclick = () => { const n = $("#w-name").value.trim(); if (!n) { $("#w-name").focus(); toast("Escribí tu nombre"); return; } S.name = n; S.grupo = authorization.groupId; save(); paintMeInitial(); $("#welcome").classList.remove("on"); renderHome(); };
   }
   
   /* ---------- extras ---------- */
@@ -1513,5 +1581,6 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     try { if (dbp) (await dbp).close(); } catch {}
     dbp = null;
     document.body.classList.remove("read-only");
+    closeStreakCelebration();
   };
 }

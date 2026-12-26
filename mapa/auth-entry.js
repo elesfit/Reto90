@@ -24,6 +24,26 @@ function shell(content) {
   root.hidden = false;
   root.innerHTML = `<section class="auth-card"><div class="auth-brand"><img src="../assets/logo-elesfit.png" alt="ELESFIT"> ELESFIT · ACCESO</div>${content}${qaAdminLinkMarkup({projectId:firebaseConfig.projectId,apiBase})}<div class="auth-legal"><a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> · <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Privacidad</a></div><div class="auth-note">TU CUENTA · TUS SERVICIOS</div></section>`;
 }
+function renderWelcomeAccess() {
+  root.hidden = false;
+  root.innerHTML = `<section class="auth-hero" aria-label="Acceso a ELESFIT">
+    <div class="auth-hero-top">
+      <img class="auth-hero-logo" src="../assets/logo-elesfit.png" alt="ELESFIT">
+      <span class="auth-hero-tag">RETO ELESFIT 90</span>
+    </div>
+    <div class="auth-hero-bottom">
+      <div class="auth-hero-actions">
+        <button type="button" class="auth-pill auth-pill-primary" data-open-form="login">Ingresar</button>
+        <button type="button" class="auth-pill auth-pill-secondary" data-open-form="register">Crear cuenta</button>
+      </div>
+      ${qaAdminLinkMarkup({projectId:firebaseConfig.projectId,apiBase})}
+      <div class="auth-legal"><a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> · <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Privacidad</a></div>
+    </div>
+  </section>`;
+  root.querySelectorAll("[data-open-form]").forEach(button =>
+    button.addEventListener("click", () => renderForm(button.dataset.openForm))
+  );
+}
 function renderForm(mode = "login", message = "") {
   formMode = mode;
   const login = mode === "login", register = mode === "register";
@@ -31,7 +51,7 @@ function renderForm(mode = "login", message = "") {
   const intro = login ? "Ingresá con tu usuario y contraseña para acceder a tus servicios."
     : register ? "Creá tu solicitud. El acceso se habilita cuando tu inscripción sea aprobada."
     : "Ingresá tu usuario. Si la cuenta existe, recibirás instrucciones para recuperar el acceso.";
-  shell(`<h1>${title}</h1><p>${intro}</p><form id="auth-form" novalidate>
+  shell(`<button type="button" class="auth-back" data-auth-back>← Volver</button><h1>${title}</h1><p>${intro}</p><form id="auth-form" novalidate>
     <div class="auth-field"><label for="auth-username">Usuario</label><input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="24" required></div>
     ${register ? '<div class="auth-field"><label for="auth-email">Correo electrónico</label><input id="auth-email" name="email" type="email" autocomplete="email" required></div>' : ""}
     ${login || register ? `<div class="auth-field"><label for="auth-password">Contraseña</label><input id="auth-password" name="password" type="password" autocomplete="${register ? "new-password" : "current-password"}" minlength="8" maxlength="128" required></div>` : ""}
@@ -41,6 +61,7 @@ function renderForm(mode = "login", message = "") {
     <nav class="auth-links" aria-label="Opciones de acceso">${login ? '<button type="button" data-mode="register">Crear cuenta</button><button type="button" data-mode="recover">Olvidé mi contraseña</button>' : '<button type="button" data-mode="login">Volver a ingresar</button>'}</nav>`);
   root.querySelector("#auth-message").textContent = message;
   root.querySelector("#auth-message").dataset.state = "notice";
+  root.querySelector("[data-auth-back]")?.addEventListener("click", renderWelcomeAccess);
   root.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => renderForm(button.dataset.mode)));
   root.querySelector("#auth-form").addEventListener("submit", submitForm);
 }
@@ -84,7 +105,7 @@ document.addEventListener("click", async event => {
 function renderGate({ state, detail }) {
   document.body.classList.remove("authorized");
   if (state === "checking") shell('<div class="auth-status" role="status" aria-busy="true"><strong>Verificando acceso</strong><span>Comprobamos tu sesión y tu inscripción.</span></div>');
-  else if (state === "signed-out") { renderForm("login", notice); notice = ""; }
+  else if (state === "signed-out") { if (notice) { renderForm("login", notice); notice = ""; } else renderWelcomeAccess(); }
   else {
     shell('<h1>Acceso no habilitado.</h1><p id="auth-gate-detail"></p><button class="auth-primary" id="auth-retry" type="button">Reintentar</button><div class="auth-links"><button id="auth-logout" type="button">Cerrar sesión</button></div>');
     root.querySelector("#auth-gate-detail").textContent = detail || "No pudimos validar tu acceso. Revisá tu conexión o volvé a iniciar sesión.";
