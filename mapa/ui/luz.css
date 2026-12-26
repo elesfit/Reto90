@@ -173,3 +173,29 @@ html:not([data-theme="light"]) #pg-hero .pw-row-inline,html:not([data-theme="lig
 @keyframes asoma{from{opacity:0;transform:translateY(14px)}}
 .streak-cel:focus{outline:none}
 .share-box img{max-height:min(60vh,calc(100dvh - 260px));width:auto;max-width:100%;margin-inline:auto;object-fit:contain}
+
+/* ---------- Editor para compartir ---------- */
+.cs{position:fixed;inset:0;z-index:160;display:flex;flex-direction:column;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 0 calc(14px + env(safe-area-inset-bottom));background:radial-gradient(circle at 80% 0,rgba(var(--luz),.22),transparent 55%),#000;color:#fff;overflow:hidden auto}
+.cs:focus{outline:none}.cs [hidden]{display:none}
+.cs-top{display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 20px}
+.cs-top h2{margin:0;font:600 22px/1 Oswald,sans-serif;text-transform:none;color:#fff}
+.cs-x{width:44px;height:44px;border:0;background:none;color:#fff;font:400 30px/1 Poppins,sans-serif;cursor:pointer}
+.cs-stage{flex:1 1 0;min-height:200px;display:grid;place-items:center;container-type:size}
+.cs-cv{width:min(100cqw - 40px,100cqh*9/16);aspect-ratio:9/16;border-radius:20px;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 20px 60px -20px rgba(var(--luz),.7)}
+.cs-cv.move{touch-action:none;cursor:grab}
+.cs-zoom{display:flex;align-items:center;gap:14px;padding:0 20px;font:400 13px/1 Poppins,sans-serif;color:#C9C9C9;white-space:nowrap}
+.cs-zoom input{flex:1;min-width:0;height:32px;accent-color:#E6454D}
+.cs-row{display:flex;gap:10px;flex:none;padding:2px 20px;overflow-x:auto;scrollbar-width:none}.cs-row::-webkit-scrollbar{display:none}
+.cs-designs button{flex:none;display:grid;justify-items:center;gap:6px;padding:0;border:0;background:none;color:#B8B8B8;font:400 12px/1 Poppins,sans-serif;cursor:pointer}
+.cs-designs canvas{width:50px;height:89px;border-radius:9px;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+.cs-designs button[aria-pressed="true"]{color:#fff}.cs-designs button[aria-pressed="true"] canvas{box-shadow:0 0 0 2px #000,0 0 0 4px #E6454D}
+.cs-designs{padding-block:4px}
+.cs-chip{position:relative;flex:none;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font:500 14px/1 Poppins,sans-serif;white-space:nowrap;cursor:pointer}
+.cs-chip[aria-pressed="true"],.cs-chip.on{background:#fff;color:#000}
+.cs-chip svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.cs-file{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:0;cursor:pointer}.cs-chip:focus-within{outline:2px solid #fff;outline-offset:2px}
+.cs-end{padding:0 20px;flex:none}
+.cs-tag{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 5px;margin:6px 0 0;font:400 13px/1.4 Poppins,sans-serif;color:#C9C9C9;text-align:center}.cs-tag b{color:#fff;font-weight:600}
+.cs-tag button{min-height:44px;padding:0 8px;border:0;background:none;color:#fff;font:600 13px/1 Poppins,sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.pg-share{display:block;min-height:48px;margin-top:14px;padding:0 20px;border:0;border-radius:999px;background:var(--vidrio,rgba(255,255,255,.08));box-shadow:var(--filo,none);color:var(--fg);font:500 14px/1 Poppins,sans-serif;cursor:pointer}
+html[data-theme="light"] .pg-share{background:rgba(0,0,0,.07)}
