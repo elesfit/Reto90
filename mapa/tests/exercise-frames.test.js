@@ -5,7 +5,7 @@ import { readFileSync, existsSync } from "node:fs";
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 const inv = read("../data/reto-production-inventory.json");
 const frames = read("../data/exercise-frames-pilot.json");
-const steps = read("../data/exercise-steps-pilot.json");
+const steps = read("../data/exercise-steps.json");
 const ids = new Set(inv.assets.map((a) => a.id));
 
 test("cada clip muestra un ejercicio del inventario y sus archivos existen", () => {
@@ -37,10 +37,10 @@ test("curl + tríceps alternados: el tríceps de gimnasio es la polea alta con c
   for (const c of Object.values(frames.clips)) assert.ok(!(c.slug === "curl-triceps-alternado" && c.frames.some((f) => f > 2)));
 });
 
-test("cada ejercicio del inventario tiene explicación escrita en borrador", () => {
+test("cada ejercicio del inventario tiene explicación escrita y aprobada", () => {
   for (const id of ids) {
     const e = steps.exercises[id];
-    assert.ok(e && e.status === "draft" && e.steps.length >= 3 && e.steps.length <= 6, id);
+    assert.ok(e && e.status === "approved" && e.steps.length >= 3 && e.steps.length <= 6, id);
     assert.ok(e.steps.every((s) => s.length > 0 && s.length <= 240), id);
   }
 });
@@ -69,7 +69,7 @@ test("el reproductor usa 320/180/180/340/180/180 ms para 4 cuadros y precarga an
   assert.match(app, /im\.decode\(\)/);
 });
 
-test("figuras en producción: todas las posiciones tienen una, sin prender los pasos en borrador", () => {
+test("figuras en producción: todas las posiciones tienen una, sin prender medios en piloto", () => {
   const app = readFileSync(new URL("../legacy-app.js", import.meta.url), "utf8");
   const inv = JSON.parse(readFileSync(new URL("../data/reto-production-inventory.json", import.meta.url), "utf8"));
   const f = JSON.parse(readFileSync(new URL("../data/exercise-frames-pilot.json", import.meta.url), "utf8"));

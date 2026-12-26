@@ -72,6 +72,10 @@ async function firstExerciseVisible(page) {
 }
 const shot = async (page, name) => { if (!shots) return; await page.waitForTimeout(450); await page.screenshot({ path: path.join(shots, name + ".png") }); };
 
+// «Mi camino» vive dentro de Progreso; la técnica se abre con el botón ▶ de cada ejercicio.
+const openCamino = async (page) => {
+  await page.locator('nav button[data-v="progreso"]').tap(); await page.locator(".pg-camino").tap(); await page.locator("#path [data-w]").first().waitFor();
+};
 const browser = await chromium.launch({ args: ["--no-sandbox"] });
 try {
   const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, serviceWorkers: "block" });
@@ -95,12 +99,12 @@ try {
   await page.locator('#s-body .tr-switch [data-i="3"]').tap();
   await page.getByText("Esta sesión se puede registrar desde el sábado.").waitFor();
   // Técnica del Día C: animación de fotogramas del hip thrust, sin video.
-  await page.locator("#s-body details.tech summary").first().tap();
+  await page.locator("#s-body .exr-fold .exf-play").first().tap();
   await page.locator('#s-body details.tech .tech-anim[data-ex="ef-reto-hip-thrust-banco"][data-ready]').first().waitFor();
   assert.equal(await page.locator("#s-body details.tech video").count(), 0);
   await page.locator("#s-close").tap(); await page.locator("#sheet:not(.on)").waitFor({ state: "attached" });
   // Reto 90 → ficha semanal → Ir a la rutina.
-  await page.locator('nav button[data-v="mapa"]').tap();
+  await openCamino(page);
   await page.locator('#path [data-w="11"]').tap();
   await page.locator('#sheet.on[data-mode="week"]').waitFor();
   assert.equal(await page.locator("#s-body #ctl-blk").count(), 0);
@@ -123,7 +127,7 @@ try {
   assert.equal(await page.locator("#s-body .tr-switch button").count(), 2);
   await shot(page, "entrenar-semana-13");
   await page.locator("#s-close").tap();
-  await page.locator('nav button[data-v="mapa"]').tap();
+  await openCamino(page);
   await page.locator('#path [data-w="13"]').tap();
   await page.locator('#sheet.on[data-mode="week"]').waitFor();
   assert.equal(await page.locator("#s-body .wk-r").count(), 2);
@@ -138,22 +142,20 @@ try {
   await page.locator('#s-body .wk-links [data-act="control"]').tap();
   await page.locator('#sheet.on[data-mode="control"] #assessment-account').waitFor();
   const [label, load, save] = await Promise.all(["#assessment-account label", "#assessment-load", "#assessment-save"].map((s) => page.locator(s).boundingBox()));
-  assert.ok(label.y + label.height <= load.y && load.y + load.height <= save.y, `solapamiento: ${JSON.stringify({ label, load, save })}`);
+  assert.ok(label.y + label.height <= save.y && save.y + save.height <= load.y, `solapamiento: ${JSON.stringify({ label, load, save })}`);
   assert.equal(await page.locator('#s-body [data-act="ses"][data-i="2"]').count(), 1);
   await page.locator("#assessment-account").scrollIntoViewIfNeeded();
   await shot(page, "control-dia-90");
   await page.locator("#s-close").tap();
-  // Evolución → Controles: fichas, peso semanal y respaldo; Perfil ya no tiene el respaldo.
+  // Progreso: controles y peso semanal. El respaldo local está en Perfil → Avanzado.
   await page.locator('nav button[data-v="progreso"]').tap();
-  await page.locator('#prog [data-tab="controles"]').tap();
   assert.equal(await page.locator("#prog .ctls [data-ctl]").count(), 4);
   await page.locator("#prog [data-pw-week]").fill("74,5");
   assert.equal(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).w[13].pw, STORE), "74.5");
-  assert.ok(await page.locator("#v-progreso #bk-card #bk-wa").isVisible());
-  assert.equal(await page.locator("#v-perfil #bk-wa").count(), 0);
   await shot(page, "evolucion-controles");
-  await page.locator('#prog [data-tab="constancia"]').tap();
-  assert.ok(await page.locator("#bk-card").isHidden());
+  await page.locator("#me-btn").tap();
+  await page.locator("#v-perfil details.pf-adv > summary").tap();
+  assert.ok(await page.locator("#v-perfil #bk-card #bk-wa").isVisible());
   assert.deepEqual(errors, []);
   await page.close();
 
@@ -169,14 +171,15 @@ try {
     assert.deepEqual(mediaRequests, [], "no media is requested before opening «Ver técnica»");
     await page.evaluate(() => document.querySelectorAll("#s-body .exr-fold").forEach((d) => { d.open = true; })); 
     const tech = (k) => page.locator("#s-body details.tech").nth(k);
-    await tech(0).locator("summary").tap();
+    const openTech = (k) => page.locator("#s-body .exr-fold").nth(k).locator(".exf-play").tap();
+    await openTech(0);
     // Sin videos: solo las animaciones de fotogramas de ELESFIT.
     await tech(0).locator(".tech-anim[data-ready] img.on").first().waitFor();
     assert.equal(await tech(0).locator("video").count(), 0);
     assert.deepEqual(await tech(0).locator(".tech-anim").evaluateAll((fs) => fs.map((f) => f.dataset.ex)), lugar === "gym" ? ["ef-ex-1760"] : ["ef-ex-1760", "ef-reto-goblet-mochila"]);
     assert.match(await tech(0).locator(".tech-anim img").last().getAttribute("src"), lugar === "gym" ? /ejercicios\/sentadilla-goblet\/f4\.webp$/ : /ejercicios\/sentadilla-goblet-mochila\/f4\.webp$/);
-    assert.match(await tech(0).locator(".tech-steps").filter({ hasText: "Sentadilla goblet con mancuerna" }).textContent(), /borrador del piloto[\s\S]*Empujá el piso/);
-    const clipsOf = async (k, ids) => { await tech(k).locator("summary").tap(); await tech(k).locator(".tech-anim[data-ready]").first().waitFor(); assert.deepEqual(await tech(k).locator(".tech-anim").evaluateAll((fs) => fs.map((f) => f.dataset.ex)), ids); assert.equal(await tech(k).locator("video").count(), 0); };
+    assert.match(await tech(0).locator(".tech-steps").filter({ hasText: "Sentadilla goblet con mancuerna" }).textContent(), /Empujá el piso/);
+    const clipsOf = async (k, ids) => { await openTech(k); await tech(k).locator(".tech-anim[data-ready]").first().waitFor(); assert.deepEqual(await tech(k).locator(".tech-anim").evaluateAll((fs) => fs.map((f) => f.dataset.ex)), ids); assert.equal(await tech(k).locator("video").count(), 0); };
     if (lugar === "gym") {
       await clipsOf(1, ["ef-ex-0576"]);
       await clipsOf(2, ["ef-ex-0861"]);
@@ -198,5 +201,5 @@ try {
     await page.close();
   }
   console.log("Ver técnica (piloto): only ELESFIT frame animations, exact variant only, no video requested, written steps and the routine keep working.");
-  console.log("E01 navigation: Entrenar opens the routine with the first exercise visible at 360×640; Reto 90 reaches the routine without the control; week 13 keeps the final control out of the routine list; controls, weekly weight and backup live in Evolución → Controles.");
+  console.log("E01 navigation: Entrenar opens the routine with the first exercise visible at 360×640; Reto 90 reaches the routine without the control; week 13 keeps the final control out of the routine list; controls and weekly weight live in Progreso, backup in Perfil → Avanzado.");
 } finally { await browser.close(); server.close(); }

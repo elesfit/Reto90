@@ -53,7 +53,7 @@ async function openApp(context, { breakModel = false } = {}) {
 const shot = async (page, name, locator) => { if (shots) await (locator || page).screenshot({ path: path.join(shots, name), ...(locator ? {} : { fullPage: false }) }); };
 const atlasRequests = () => served.filter((p) => p.includes("/atlas3d/"));
 const openAnatomy = async (page) => {
-  await page.locator('nav button[data-v="perfil"]').click();
+  await page.locator("#me-btn").click();
   await page.locator('#v-perfil [data-go="anatomia"]').first().click();
   await page.locator("#v-anatomia.on").waitFor();
 };

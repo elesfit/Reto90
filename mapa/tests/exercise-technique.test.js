@@ -59,8 +59,8 @@ test("video paths are derived from the ID and mounted only on request", async ()
 });
 
 test("technique pilot: exact variants only, staging/preview only, files present and light", async () => {
-  const media = read("exercise-media-pilot.json"), steps = read("exercise-steps-pilot.json");
-  const index = indexTechnique(inventory, read("exercise-media.json"), { pilot: { media, steps } });
+  const media = read("exercise-media-pilot.json"), steps = read("exercise-steps.json");
+  const index = indexTechnique(inventory, read("exercise-media.json"), { written: steps, pilot: { media } });
   const connected = inventory.occurrences.flatMap(o => index.techniqueFor({ routine: o.routine, slot: o.slot - 1, context: o.context, label: o.label }).demos.filter(d => d.media).map(d => `${o.routine}|${o.slot}|${o.context}|${d.id}`));
   // Sin videos: «Ver técnica» muestra solo las animaciones de fotogramas de ELESFIT.
   assert.deepEqual(media.assets, []);
@@ -71,15 +71,15 @@ test("technique pilot: exact variants only, staging/preview only, files present 
     assert.ok(index.techniqueFor({ routine, slot, context, label: o.label }).demos.every(d => !d.media));
   }
   const goblet = index.techniqueFor({ routine: "f1a", slot: 0, context: "gym", label: "Sentadilla goblet" }).demos[0];
-  assert.equal(goblet.text.status, "draft"); assert.ok(goblet.text.steps.length >= 3);
-  // Without the pilot option (production) nothing is shown and pilot files are never requested.
+  assert.equal(goblet.text.status, "approved"); assert.ok(goblet.text.steps.length >= 3);
+  // Without the pilot option (production) the approved steps are shown and pilot files are never requested.
   const requested = [];
   const prod = await loadTechnique(async url => { requested.push(String(url)); return { ok: true, json: async () => read(String(url).split("/").pop()) }; }, new URL("https://example.invalid/data/"));
   assert.ok(requested.every(u => !u.includes("pilot")));
-  assert.ok(prod.techniqueFor({ routine: "f1a", slot: 0, context: "gym", label: "Sentadilla goblet" }).demos.every(d => !d.media && !d.text));
-  // Pilot entries must say "pilot" and steps must be drafts.
-  assert.throws(() => indexTechnique(inventory, { version: 1, assets: [] }, { pilot: { media: { version: 1, assets: [{ exerciseId: "ef-ex-1760", variant: "male", revision: 1, owner: "ELESFIT", status: "approved" }] }, steps } }));
-  assert.throws(() => indexTechnique(inventory, { version: 1, assets: [] }, { pilot: { media, steps: { version: 1, exercises: { "ef-ex-1760": { status: "approved", steps: ["x"] } } } } }));
+  assert.ok(prod.techniqueFor({ routine: "f1a", slot: 0, context: "gym", label: "Sentadilla goblet" }).demos.every(d => !d.media && d.text?.status === "approved"));
+  // Pilot entries must say "pilot"; a draft step is rejected everywhere, so it cannot reach production.
+  assert.throws(() => indexTechnique(inventory, { version: 1, assets: [] }, { pilot: { media: { version: 1, assets: [{ exerciseId: "ef-ex-1760", variant: "male", revision: 1, owner: "ELESFIT", status: "approved" }] } } }));
+  assert.throws(() => indexTechnique(inventory, { version: 1, assets: [] }, { written: { version: 1, exercises: { "ef-ex-1760": { status: "draft", steps: ["x"] } } } }));
   for (const a of media.assets) for (const file of ["video.mp4", "poster.webp"]) {
     const bytes = readFileSync(new URL(`../../assets/exercises/${a.exerciseId}/${a.variant}/v${a.revision}/${file}`, import.meta.url));
     assert.ok(bytes.length < 150_000, `${a.exerciseId} ${file} ${bytes.length}`);

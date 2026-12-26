@@ -39,7 +39,7 @@ export const RETO_PRODUCTION = Object.freeze({
   "Dominadas asistidas con banda o remo invertido": [E("ef-ex-0970","Dominadas asistidas con banda","Barra de dominadas y banda","Intermedio"),E("ef-ex-0499","Remo invertido","Barra baja estable","Intermedio")],
   "Press inclinado con mancuernas": [E("ef-ex-0314","Press inclinado con mancuernas","Mancuernas y banco inclinado","Intermedio")],
   "Flexiones lentas (3 segundos al bajar)": [E("ef-reto-flexion-tempo3","Flexiones con descenso de 3 segundos","Peso corporal","Intermedio","Tempo específico: no sustituir con video normal")],
-  "Zancadas caminando": [E("ef-ex-1460","Zancadas caminando","Peso corporal","Intermedio")],
+  "Zancadas caminando": [E("ef-ex-1460","Zancadas caminando","Mancuernas (opcionales)","Intermedio")],
   "Zancadas hacia atrás": [E("ef-reto-zancada-atras","Zancadas hacia atrás sin carga","Peso corporal","Inicial")],
   "Extensión de tríceps en polea": [E("ef-ex-0201","Extensión de tríceps en polea","Polea alta","Inicial")],
   "Fondos en silla": [E("ef-ex-0129","Fondos con rodillas flexionadas","Silla o banco estable","Intermedio","Revisar apoyo y rango de movimiento")],
@@ -48,7 +48,7 @@ export const RETO_PRODUCTION = Object.freeze({
   "Puente de glúteos a una pierna": [E("ef-ex-3645","Puente de glúteos a una pierna","Suelo / colchoneta","Intermedio")],
   "Elevaciones laterales con banda": [E("ef-reto-lateral-banda","Elevaciones laterales con banda","Banda de resistencia","Inicial")],
   "Curl de bíceps + extensión de tríceps (alternados)": [E("ef-ex-0294","Curl de bíceps con mancuernas","Mancuernas","Inicial"),E("ef-ex-0201","Extensión de tríceps en polea","Polea alta","Inicial")],
-  "Igual, con banda": [E("ef-reto-biceps-banda","Curl de bíceps con banda","Banda de resistencia","Inicial"),E("ef-reto-triceps-banda","Extensión de tríceps con banda","Banda con anclaje estable","Inicial")],
+  "Igual, con banda": [E("ef-reto-biceps-banda","Curl de bíceps con banda","Banda de resistencia","Inicial"),E("ef-reto-triceps-banda","Extensión de tríceps con banda","Banda de resistencia","Inicial")],
   "Abdominal en polea o crunch": [E("ef-ex-0175","Crunch de rodillas en polea","Polea alta","Inicial"),E("ef-ex-0274","Crunch en suelo","Suelo / colchoneta","Inicial")],
   "Crunch inverso": [E("ef-ex-0872","Crunch inverso","Suelo / colchoneta","Inicial")]
 });

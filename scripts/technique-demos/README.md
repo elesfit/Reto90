@@ -13,5 +13,5 @@ Las referencias externas se usaron solo como guía de encuadre (vista lateral, c
 | `row` | `ef-ex-0861` | Remo en polea sentado (polea baja) |
 | `thrust` | `ef-reto-hip-thrust-banco` | Hip thrust en banco, peso corporal |
 
-Estado: **piloto**. Se lista en `mapa/data/exercise-media-pilot.json` y los pasos escritos (borrador) en `exercise-steps-pilot.json`.
+Estado: **piloto**. Se lista en `mapa/data/exercise-media-pilot.json` y los pasos escritos (aprobados) en `exercise-steps.json`.
 La app los usa solo en staging y Design Preview; producción sigue leyendo únicamente `exercise-media.json`.

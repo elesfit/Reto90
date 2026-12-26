@@ -21,7 +21,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   const READ_ONLY = authorization.access === "read-only";
   const SESSION_RECORDS = firebaseProjectId === "elesfit-90-staging";
   // Figuras de los ejercicios: en todos los entornos, con el OK de Leandro del 26/12/2026.
-  // TECHNIQUE_PILOT solo prende los pasos escritos en borrador: staging y Design Preview, nunca producción.
+  // Los pasos escritos aprobados también. TECHNIQUE_PILOT solo prende medios en piloto (hoy, ninguno).
   const TECHNIQUE_PILOT = ["elesfit-90-staging", "elesfit-preview"].includes(firebaseProjectId);
   if (!Number.isFinite(authorization.serverNow)) throw new Error("Fecha de servidor no disponible");
   if (READ_ONLY) document.body.classList.add("read-only");
@@ -769,7 +769,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (!t) { box.innerHTML = none; return; }
     const anim = await techFrames(context, label, t.demos); if (!det.isConnected) return;
     const written = t.demos.filter(d => d.text);
-    text.insertAdjacentHTML("beforeend", `<ul class="tech-demos">${t.demos.map(d => `<li><b>${esc(d.name)}</b> · ${esc(d.equipment)}</li>`).join("")}</ul>` + (written.length ? written.map(d => `<div class="tech-steps"><small>Pasos · ${esc(d.name)}${d.text.status === "draft" ? " · borrador del piloto, pendiente de validación" : ""}</small><ol>${d.text.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`).join("") : ""));
+    text.insertAdjacentHTML("beforeend", `<ul class="tech-demos">${t.demos.map(d => `<li><b>${esc(d.name)}</b> · ${esc(d.equipment)}</li>`).join("")}</ul>` + (written.length ? written.map(d => `<div class="tech-steps"><small>Pasos · ${esc(d.name)}</small><ol>${d.text.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`).join("") : ""));
     const withMedia = t.demos.filter(d => d.media);
     if (!withMedia.length) { box.innerHTML = anim || none; prepTechAnims(box); return; }
     box.innerHTML = anim + withMedia.map(d => `<figure class="tech-fig"><video class="tech-video" aria-label="Demostración: ${esc(d.name)}"></video><figcaption class="small">${d.media.pilot ? "Demostración piloto · " : ""}${esc(d.name)} · ${esc(d.equipment)}</figcaption></figure>`).join("") + (withMedia.length < t.demos.length ? `<p class="small">Sin video aprobado: ${t.demos.filter(d => !d.media).map(d => esc(d.name)).join(", ")}.</p>` : "");

@@ -53,6 +53,8 @@ try{
     }
     return route.abort();
   });
+  // El Perfil se abre desde la foto de la cabecera; lo menos usado está plegado en «Avanzado».
+  const openPerfil=async()=>{await page.locator('#me-btn').click();await page.locator('#v-perfil.on').waitFor();await page.evaluate(()=>document.querySelectorAll('#v-perfil details').forEach(d=>{d.open=true;}));};
   await page.goto(base+'/mapa/');await page.getByRole('heading',{name:'Tu ELESFIT.'}).waitFor();
   await page.locator('#open-e02').click();
   await page.getByRole('heading',{name:'RETO ELESFIT 90 · E02'}).waitFor();
@@ -68,7 +70,8 @@ try{
   await page.locator('#access-root').evaluate(el=>el.setAttribute('data-ef-theme','light'));
   // Tema claro: las tarjetas comunes toman el panel claro; la del Reto es una foto con texto blanco
   // y conserva un fondo oscuro de respaldo para que el texto se lea si la foto no carga.
-  assert.equal(await page.locator('#open-recetario').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(244, 244, 244)');
+  // El color cambia con transición: se espera el valor final.
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('#open-recetario')).backgroundColor==='rgb(244, 244, 244)',null,{timeout:3000});
   assert.equal(await page.locator('#open-reto').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(18, 18, 18)');
   assert.match(await page.locator('#open-reto').evaluate(el=>getComputedStyle(el).backgroundImage),/leandro-deadlift\.webp/);
   await page.locator('#access-root').evaluate(el=>el.setAttribute('data-ef-theme','dark'));
@@ -96,19 +99,20 @@ try{
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   state='read-write';await page.locator('#platform-refresh').click();await page.getByRole('heading',{name:'Tu ELESFIT.'}).waitFor();await page.locator('#open-reto').click();
   await page.waitForFunction(()=>document.body.classList.contains('authorized'));
-  await page.locator('nav button[data-v="perfil"]').click();await page.locator('#v-perfil button[data-pt="mas"]').click();await page.locator('#weekly-sync-card').waitFor({state:'visible'});
+  await openPerfil();
+  await page.locator('#weekly-sync-card').waitFor({state:'visible'});
   page.once('dialog',dialog=>dialog.accept());await page.locator('#weekly-sync-button').click();await page.getByText('Semana recuperada. No modificamos tus datos privados.').waitFor();
   const restored=await page.evaluate(()=>JSON.parse(localStorage.getItem('elesfit-mapa-v1:elesfit-90-staging:test-user:ELESFIT_90')));
   assert.equal(restored.w[1].p[0],8000);assert.equal(restored.name,'Atleta de prueba');assert.equal(restored.c[1].peso,'75');
   assert.equal(restored.sets['f1a|0|1|0'][0].kg,'20');assert.equal(restored.sets['f1a|0|1|2'][0].kg,'22');assert.equal(await page.locator('#pf-goal').inputValue(),'muscle');
-  await page.locator('#v-perfil button[data-pt="cuenta"]').click(); await page.locator('#pf-goal').selectOption('fitness');await page.locator('#goal-consent').check();await page.locator('#goal-save').click();await page.getByText('Objetivo privado guardado en tu cuenta.').waitFor();assert.equal(savedGoal,'fitness');assert.equal(savedBaseline.goal,'muscle');
+  await page.locator('#pf-goal').selectOption('fitness');await page.locator('#goal-consent').check();await page.locator('#goal-save').click();await page.getByText('Objetivo privado guardado en tu cuenta.').waitFor();assert.equal(savedGoal,'fitness');assert.equal(savedBaseline.goal,'muscle');
   await page.locator('#pf-goal').selectOption('fat-loss');page.once('dialog',dialog=>dialog.accept());await page.locator('#goal-load').click();await page.getByText('Objetivo recuperado de tu cuenta.').waitFor();assert.equal(await page.locator('#pf-goal').inputValue(),'fitness');
-  await page.locator('#v-perfil button[data-pt="mas"]').click(); await page.locator('#weekly-sync-button').click();await page.getByText('Las copias coinciden.').waitFor();assert.equal(weeklyCalls,2);
+  await page.locator('#weekly-sync-button').click();await page.getByText('Las copias coinciden.').waitFor();assert.equal(weeklyCalls,2);
   await page.locator('#photo-withdraw-card').waitFor({state:'visible'});page.once('dialog',dialog=>dialog.accept());await page.locator('#photo-withdraw-button').click();await page.getByText('Copia remota retirada. Tu foto local se conserva.').waitFor();
-  await page.locator('nav button[data-v="progreso"]').click();await page.locator('#prog [data-tab="controles"]').click();await page.locator('#v-progreso [data-ctl="1"]').first().click();
+  await page.locator('nav button[data-v="progreso"]').click();await page.locator('#v-progreso [data-ctl="1"]').first().click();
   await page.locator('#assessment-consent').check();await page.locator('#assessment-save').click();await page.getByText('Control privado guardado en tu cuenta.').waitFor();assert.equal(savedAssessment.metrics.peso,'75');
   await page.locator('#ctl-blk [data-c="peso"]').fill('76');page.once('dialog',dialog=>dialog.accept());await page.locator('#assessment-load').click();await page.getByText('Control recuperado de tu cuenta.').waitFor();assert.equal(await page.locator('#ctl-blk [data-c="peso"]').inputValue(),'75');assert.equal(savedBaseline.peso,'75');
-  await page.locator('nav button[data-v="perfil"]').click();await page.locator('#v-perfil [data-go="ranking"]').click();await page.locator('#eps-monolito-host .eps-monolito-card').first().waitFor();assert.equal(await page.locator('#eps-monolito-host .eps-monolito-card').count(),15);assert.equal(await page.locator('#eps-monolito-host img[src$="-earned.png"]').count(),0);await page.locator('nav button[data-v="perfil"]').click();assert.equal(await page.locator('#eps-monolito-host .eps-monolito-card').count(),0);
+  await page.locator('nav button[data-v="comunidad"]').click();await page.locator('#v-comunidad [data-go="ranking"]').click();await page.locator('#eps-monolito-host .eps-monolito-card').first().waitFor();assert.equal(await page.locator('#eps-monolito-host .eps-monolito-card').count(),15);assert.equal(await page.locator('#eps-monolito-host img[src$="-earned.png"]').count(),0);await openPerfil();assert.equal(await page.locator('#eps-monolito-host .eps-monolito-card').count(),0);
   await page.goto(base+'/mapa/');await page.locator('#qa-admin-portal').click();await page.locator('[data-tab=pruebas]').click();await page.getByRole('button',{name:'Validar credenciales de prueba'}).waitFor({state:'visible'});await page.getByRole('button',{name:'Validar credenciales de prueba'}).click();
   await page.getByText('Vendedor: Confirmado. Cuenta de prueba: Confirmado. Aplicación: Confirmado. Firma webhook: Pendiente. Vendedor de prueba confirmado.').waitFor();assert.equal(readinessCalls,1);
   await page.locator('[data-tab=ranking]').click();await page.locator('#eps-source-username').fill('athlete');await page.locator('#eps-source-load').click();await page.getByText('Entrenamiento · Día 1').waitFor();await page.getByText('1 registro(s) pendiente(s). No se asignaron puntos.').waitFor();await page.locator('#eps-source-username').fill('other');assert.equal(await page.locator('#eps-source-results .item').count(),0);

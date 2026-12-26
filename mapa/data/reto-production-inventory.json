@@ -1785,7 +1785,7 @@
     {
       "id": "ef-ex-1460",
       "name": "Zancadas caminando",
-      "equipment": "Peso corporal",
+      "equipment": "Mancuernas (opcionales)",
       "difficulty": "Intermedio",
       "upstreamId": "ef-ex-1460",
       "upstreamName": "walking lunge",
@@ -2135,7 +2135,7 @@
     {
       "id": "ef-reto-triceps-banda",
       "name": "Extensión de tríceps con banda",
-      "equipment": "Banda con anclaje estable",
+      "equipment": "Banda de resistencia",
       "difficulty": "Inicial",
       "upstreamId": null,
       "upstreamName": null,
