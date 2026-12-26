@@ -177,12 +177,15 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   // posición de hoy dentro de los 91 días (-1 antes de arrancar)
   const dayPos = c => c.before ? -1 : Math.min(90, c.day - 1);
   function dayDone(j){ const k = Math.floor(j/7)+1, i = j%7, wk = S.w[k]; return !!(wk && wk.h && dayOk(wk,i,k)); }
-  /* ---------- Racha: cuenta el día que entrenaste o llegaste a la meta de pasos.
-     Los días sin sesión en el plan no la cortan (si no se cumplen, no suman ni restan). ---------- */
+  /* ---------- Racha (regla aprobada por Leandro el 26/12):
+     día de entreno → cuenta si entrenaste (los pasos solos no alcanzan);
+     día de descanso → cuenta si llegaste a la meta de pasos o hiciste una sesión extra;
+     un descanso sin pasos no suma ni corta; solo corta faltar a un día de entreno.
+     La comida suma a la constancia, no a la racha. ---------- */
   const TRAIN_DAY = [0,2,4,5];
   const dayTrained = j => { const k = Math.floor(j/7)+1, x = TRAIN_DAY.indexOf(j%7), wk = S.w[k]; return x >= 0 && !!(wk && wk.s && wk.s[x]); };
   const dayStepsOk = j => { const k = Math.floor(j/7)+1, wk = S.w[k]; return k <= 13 && !!(wk && wk.p && +wk.p[j%7] >= PASOS[phaseOf(k)-1]); };
-  const dayHit = j => dayTrained(j) || dayStepsOk(j);
+  const dayHit = j => planDay(j) ? dayTrained(j) : (dayTrained(j) || dayStepsOk(j));
   const planDay = j => { if (j < 0 || j > 90) return false; const k = Math.floor(j/7)+1; return slots(k).some((s,x) => !s.opt && TRAIN_DAY[x] === j%7); };
   function streakAt(pos){ let st = 0; for (let j = pos; j >= 0; j--) { if (dayHit(j)) st++; else if (j === pos || !planDay(j)) continue; else break; } return st; }
   function streakDays(c){ return streakAt(dayPos(c)); }
@@ -195,11 +198,9 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   /* ---------- Festejo de racha: una vez por día cuando el día queda completo ---------- */
   let streakCelEl = null, streakCelKeyDown = null;
   function isTodayComplete(){
+    // El festejo sale cuando el día cuenta para la racha, con la misma regla.
     const t = todaySlot(); if (!t) return false;
-    const w = W(t.n); if (!dayOk(w, t.i, t.n)) return false;
-    const pos = (t.n - 1) * 7 + t.i;
-    if (planDay(pos) && !dayTrained(pos)) return false;
-    return true;
+    return dayHit((t.n - 1) * 7 + t.i);
   }
   function streakCelKey(){ return `elesfit-streak-cel:${firebaseProjectId}:${uid}:${authorization.editionId}:${stepDate()}`; }
   function closeStreakCelebration(){
@@ -242,7 +243,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const w = W(t.n), labels = ["L","M","M","J","V","S","D"];
     const days = labels.map((label, i) => {
       const j = (t.n - 1) * 7 + i;
-      const done = i === t.i || dayHit(j) || dayOk(w, i, t.n);
+      const done = j <= pos && dayHit(j);
       return { label, done, today: i === t.i };
     });
     showStreakCelebration(st, prev, days);
@@ -267,7 +268,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const M = medals(), MH = {S1:"Hacé las 3 sesiones de la semana 1.", F1:"Terminá la fase 1 con 80% o más en cada semana.", F2:"Terminá la fase 2 con 80% o más en cada semana.", "90":"Llegá al día 90 con la fase 3 completa y el control final."};
     return [
       {id:"ent", t:"Entrenamientos", items:counted("ses", ses, t => t===1 ? "Primer entrenamiento" : t + " entrenamientos", t => t===1 ? "Completá tu primera sesión del plan." : `Completá ${t} sesiones del plan.`)},
-      {id:"rac", t:"Rachas", items:counted("st", best, t => t + " días de racha", t => `Sumá ${t} días seguidos entrenando o llegando a tu meta de pasos.`)},
+      {id:"rac", t:"Rachas", items:counted("st", best, t => t + " días de racha", t => `Sumá ${t} días seguidos: entrená los días de entreno y llegá a tus pasos los de descanso.`)},
       {id:"pas", t:"Pasos", items:counted("pas", steps, t => t >= 1e6 ? "1 millón de pasos" : nf(t) + " pasos", t => `Acumulá ${nf(t)} pasos durante el reto.`)},
       {id:"hab", t:"Hábitos", items:counted("hab", hab, t => t + " días de hábito", t => `Cumplí el hábito de comida ${t} días.`)},
       {id:"ctl", t:"Controles", items:[1,5,9,13].map(k => ({name:"Control " + CONTROL[k].toLowerCase(), how:"Cargá peso, medidas, pruebas de fuerza y las 3 fotos.", on:ctDone(k), date:null, prog:ctDone(k) ? "" : ctOpen(k) ? "Te falta: " + ctMissing(k).length : "Se habilita el " + fmt(ctFrom(k))}))},
@@ -304,7 +305,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const track = R4.map(t => `<div class="rk-r ${st>=t?"on":""}"><span class="rk-chest"><img src="../assets/v/premios/${chest(t)}.webp" alt="${st>=t?"Premio abierto":"Premio cerrado"}" decoding="async"></span><small>${t} días</small></div>`).join("");
     const fill = Math.min(100, st/90*100);
     box.innerHTML = `<div class="rk-hero"><div><b>${st}</b><span>${st===1?"día de racha":"días de racha"}</span><small>Mejor racha: ${best} ${best===1?"día":"días"}</small></div>${flame(st)}</div>
-      <p class="rk-rule">Suma el día que <b>entrenás</b> o llegás a tu <b>meta de pasos</b>. Los días de descanso del plan no la cortan.</p>
+      <p class="rk-rule">Los días de entreno suman si <b>entrenás</b>. Los de descanso suman si llegás a tu <b>meta de pasos</b>; si no llegás, no la cortan. Solo se corta si faltás a un entreno.</p>
       <div class="rk-card"><div class="rk-h"><b>Premios de racha</b><small>${nx ? "Te faltan " + (nx - st) + (nx-st===1?" día":" días") : "¡Completaste todos!"}</small></div><div class="rk-track"><i style="width:${fill}%"></i>${track}</div></div>
       <div class="rk-card"><div class="rk-h"><button type="button" class="rk-nav" data-rk="-1" ${mi<=0?"disabled":""} aria-label="Mes anterior">‹</button><b class="rk-m">${label}</b><button type="button" class="rk-nav" data-rk="1" ${mi>=months.length-1?"disabled":""} aria-label="Mes siguiente">›</button></div>
       <div class="rk-cal"><em>L</em><em>M</em><em>M</em><em>J</em><em>V</em><em>S</em><em>D</em>${cells}</div>
@@ -392,7 +393,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function shareStreak(){
     const c = currentWeek(), pos = dayPos(c), st = streakAt(pos), best = bestStreak(pos);
     const sessions = Object.values(S.w).reduce((a,w)=>a+(w.s||[]).filter(Boolean).length,0);
-    shareCard({kicker:c.before ? "Reto ELESFIT 90" : "Día " + Math.min(90,c.day) + " de 90", title:st + (st===1 ? " día de racha" : " días de racha"), sub:"Entrenando o llegando a mi meta de pasos", stats:[[st,"racha actual"],[best,"mejor racha"],[sessions,"entrenos"]], lines:[], text:"Llevo " + st + (st===1?" día":" días") + " de racha en el Reto ELESFIT 90 🔥"});
+    shareCard({kicker:c.before ? "Reto ELESFIT 90" : "Día " + Math.min(90,c.day) + " de 90", title:st + (st===1 ? " día de racha" : " días de racha"), sub:"Entrenando y caminando en los descansos", stats:[[st,"racha actual"],[best,"mejor racha"],[sessions,"entrenos"]], lines:[], text:"Llevo " + st + (st===1?" día":" días") + " de racha en el Reto ELESFIT 90 🔥"});
   }
   function renderV2(c){
     const box = $("#v2-home"); if (!box) return;
