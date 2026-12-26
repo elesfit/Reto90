@@ -133,6 +133,9 @@ await check("resultados, acordeones y CTA fijo", async () => {
   await page.click('a[href="#q-garantia"]');
   assert.equal(await page.evaluate(() => document.getElementById("q-garantia").open), true, "«Ver condiciones» abre la garantía");
   assert.match(await page.locator("#q-garantia").innerText(), /8 de mayo de 2027/);
+  // Vivos y corrección: lo que decidió Leandro el 26/12.
+  const todo = await page.evaluate(() => document.body.textContent);
+  assert.match(todo, /3 vivos con Leandro, uno por fase/); assert.ok(!/una corrección de técnica por video en cada fase/.test(todo), "no se promete corrección individual");
   // No se perdió ninguna pregunta ni condición al ordenar.
   assert.equal(await page.locator("#preguntas details").count(), 16, "15 preguntas y «Ver más preguntas»");
   assert.ok(!/video(s)? de técnica|en producción/i.test(await page.evaluate(() => document.body.textContent)), "no se prometen videos de técnica");
