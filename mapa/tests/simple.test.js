@@ -34,3 +34,12 @@ test("la técnica no queda tapada por «Empezar» y se puede volver a la serie",
   assert.match(app, /t\.scrollIntoView\(\{behavior:"smooth", block:"start"\}\)/);
   assert.match(player, /Volver a la serie/);
 });
+test("la medalla de fase usa el promedio y sale al cierre de la fase", () => {
+  const won = new Function(`return ${app.match(/const phaseWon = (.+);/)[1]}`)();
+  assert.equal(won([100, 100, 40, 100], true), true, "una semana floja no la quita");
+  assert.equal(won([80, 80, 80, 80], false), true);
+  assert.equal(won([100, 100, 100, 20], false), false, "no sale antes de cerrar la fase");
+  assert.equal(won([100, 100, 100, 20], true), true, "promedio justo de 80 al terminar");
+  assert.equal(won([100, 80, 60, 75], true), false, "promedio menor a 80");
+  assert.doesNotMatch(app, /80% o más en cada semana/);
+});

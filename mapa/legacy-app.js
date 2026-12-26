@@ -115,14 +115,17 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (d < 0) return {n:1, before:-d};
     return {n:Math.min(13, Math.floor(d/7)+1), day:d+1};
   }
+  // Medalla de fase (regla de Leandro, 26/12): promedio de la fase de 80% o más. Sale al cierre:
+  // cuando la última semana también llega a 80% o cuando ya terminó.
+  const phaseWon = (pcts, ended) => pcts.reduce((a, b) => a + b, 0) / pcts.length >= 80 && (ended || pcts[pcts.length-1] >= 80);
   function medals(){
     const w1 = S.w[1], t = n => S.w[n] ? S.w[n].s.slice(0,3).filter(Boolean).length : 0;
-    const all = ws => ws.every(n => weekPct(n) >= 80);
+    const won = ws => phaseWon(ws.map(weekPct), currentWeek().n > ws[ws.length-1]);
     return [
       {k:"S1", t:"Semana 1", on: t(1) === 3},
-      {k:"F1", t:"Fase 1", on: all([1,2,3,4])},
-      {k:"F2", t:"Fase 2", on: all([5,6,7,8])},
-      {k:"90", t:"Día 90", on: all([9,10,11,12]) && S.w[13] && S.w[13].s[2] && ctDone(13)}
+      {k:"F1", t:"Fase 1", on: won([1,2,3,4])},
+      {k:"F2", t:"Fase 2", on: won([5,6,7,8])},
+      {k:"90", t:"Día 90", on: won([9,10,11,12]) && S.w[13] && S.w[13].s[2] && ctDone(13)}
     ];
   }
   
@@ -274,7 +277,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     }
     const when = j => j === undefined ? null : new Date(startDate().getTime() + j*864e5).toLocaleDateString("es-AR",{day:"numeric",month:"short",year:"numeric"}).replace(".","");
     const counted = (id, v, name, how) => TH[id].map(t => ({name:name(t), how:how(t), on:v >= t, date:when(at[id][t]), prog:v >= t ? "" : `${id==="pas"?nf(v):v} / ${id==="pas"?nf(t):t}`}));
-    const M = medals(), MH = {S1:"Hacé las 3 sesiones de la semana 1.", F1:"Terminá la fase 1 con 80% o más en cada semana.", F2:"Terminá la fase 2 con 80% o más en cada semana.", "90":"Llegá al día 90 con la fase 3 completa y el control final."};
+    const M = medals(), MH = {S1:"Hacé las 3 sesiones de la semana 1.", F1:"Terminá la fase 1 con un promedio de 80% o más.", F2:"Terminá la fase 2 con un promedio de 80% o más.", "90":"Terminá la fase 3 con un promedio de 80% o más, las pruebas finales y el control del día 90."};
     return [
       {id:"ent", t:"Entrenamientos", items:counted("ses", ses, t => t===1 ? "Primer entrenamiento" : t + " entrenamientos", t => t===1 ? "Completá tu primera sesión del plan." : `Completá ${t} sesiones del plan.`)},
       {id:"rac", t:"Rachas", items:counted("st", best, t => t + " días de racha", t => `Sumá ${t} días seguidos: entrená los días de entreno y llegá a tus pasos los de descanso.`)},
