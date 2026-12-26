@@ -68,3 +68,9 @@ Referencia: una publicidad de historia que vio Leandro (fondo con una foto inter
 ## Pendiente de Leandro
 - Elegir variante(s) y qué foto de fondo usar (propia sin cara o generada).
 - Definir el destino del toque: WhatsApp con «RETO» o la landing.
+
+## Versión elegida · «No entrenes solo» (26/12)
+Pedido de Leandro: siluetas de espalda generadas, nada de promesas, que se entienda la idea (reto + comunidad + app + pasos + rutina, precio accesible) y lo que se llevan además del cambio físico.
+- Imagen: `docs/publicidad-historia/historia-no-entrenes-solo.jpg` (1080 × 1920). Fuente editable: `fuente.html` + `fondo.jpg` (generado, 5 personas de espalda abrazadas, rojo y negro).
+- Toque recomendado: **WhatsApp** (anuncio de mensaje con «RETO» precargado), porque la venta es manual y la conversación cierra; la landing queda como link en la respuesta.
+- «Menos de $350 por día» = $30.000 / 90 días ($333).
