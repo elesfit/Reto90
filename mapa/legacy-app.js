@@ -424,7 +424,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (!nx && !c.before) $("#go-week .week-action").textContent = "Ver mi semana";
     box.innerHTML = `<div class="v2-card"><div class="v2-h"><b>Semana ${n}</b><small>${c.before ? "Arranca en " + c.before + (c.before===1?" día":" días") : "Fase " + phaseOf(n)}</small></div><div class="v2-days">${days}</div></div>`;
   }
-  $("#v2-home")?.addEventListener("click", e => { const b = e.target.closest("[data-home-day]"); if (!b) return; const c = currentWeek(), n = c.before ? 1 : Math.min(13, c.n), i = +b.dataset.homeDay; openWeek(n); setTimeout(() => { const d = $$("#s-body .day")[i]; if (d) d.click(); }, 60); });
+  $("#v2-home")?.addEventListener("click", e => { const b = e.target.closest("[data-home-day]"); if (!b) return; const c = currentWeek(), n = c.before ? 1 : Math.min(13, c.n), i = +b.dataset.homeDay; openDay(n, i); });
   $("#h-food-btn")?.addEventListener("click", () => {
     const t = todaySlot();
     if (!t) { toast("Arranca el día 1 del reto"); return; }
@@ -618,6 +618,15 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     paintThumbs($("#s-body"));
     $$(".nav button").forEach(b => b.classList.toggle("on", b.dataset.v === "semana"));
   }
+  /* ---------- Un día: pasos y comida, nada más ---------- */
+  function openDay(n, i){
+    openW = n;
+    const dd = new Date(weekStart(n).getTime() + i*864e5), t = todaySlot(), isToday = !!t && t.n === n && t.i === i;
+    const date = dd.toLocaleDateString("es-AR", {weekday:"long", day:"numeric", month:"long"}).replace(",", "");
+    showSheet("day", isToday ? "Tu día" : date.charAt(0).toUpperCase() + date.slice(1), isToday ? date : "Semana " + n,
+      `<div class="dayed" id="dayed"></div><button type="button" class="btn day-ok" data-act="close-day">Listo</button><button type="button" class="day-week" data-act="week">Ver toda la semana ›</button>`);
+    dayEditor(i, false);
+  }
   /* ---------- Reto 90: ficha semanal ---------- */
   function openWeek(n){
     openW = n; const w = W(n), p = phaseOf(n), pick = pickTraining(n), pk = pick.n === n ? pick.i : routineSlots(n)[0].i;
@@ -648,20 +657,32 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function controlForm(n){
     const c = C(n), prev = [1,5,9].filter(k => k < n && S.c[k]).pop();
     const fld = t => { const pv = prev && S.c[prev][t[0]]; return `<div class="fld"><label>${t[1]} (${t[2]})</label><input inputmode="decimal" data-c="${t[0]}" value="${esc(c[t[0]]||"")}" placeholder="${pv?"Antes: "+esc(pv):""}"></div>`; };
-    const miss = ctMissing(n);
-    return `<div class="blk" id="ctl-blk"><div class="cform"><h5>Control del ${CONTROL[n].toLowerCase()}</h5><p class="sub">Siempre la misma versión, el mismo peso y la misma técnica, así la comparación es real.</p>${ctOpen(n)?'<p class="autosave">Se guarda solo en este celular a medida que escribís. No hace falta tocar ningún botón.</p>':''}
+    const parts = ctParts(n), at = Math.max(0, parts.findIndex(q => q.done < q.total));
+    const part = (k, title, body) => `<details class="ct-part" data-part="${k}"${k === at ? " open" : ""}><summary><b>${title}</b><span></span></summary>${body}</details>`;
+    return `<div class="blk" id="ctl-blk"><div class="cform"><h5>Control del ${CONTROL[n].toLowerCase()}</h5><p class="sub">Siempre la misma versión, el mismo peso y la misma técnica, así la comparación es real.</p>${ctOpen(n)?'<p class="autosave">Se guarda solo en este celular a medida que escribís.</p>':''}
         ${!ctOpen(n)?`<div class="lockmsg" style="margin:12px 0 0">${LOCK_SVG}<span>Se habilita el ${fmt(ctFrom(n))}. Acá vas a cargar tu peso, cintura, cadera, pruebas de fuerza y 3 fotos (frente, perfil y espalda).</span></div>`:`
-        <h6>Cuerpo</h6><div class="cgrid">${needT().slice(0,3).map(fld).join("")}</div>
-        <h6>Pruebas de fuerza</h6><div class="cgrid">${needT().slice(3).map(fld).join("")}</div>
-        <h6>Fotos</h6><div class="pics">${POSES.map(q => `<label class="pic" data-pk="c${n}-${q[0]}"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>${q[1]}</span><input type="file" accept="image/jpeg,image/png,image/webp" data-ph="c${n}-${q[0]}"></label>`).join("")}</div>
-        <p class="rule"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Misma luz, misma ropa y a la misma hora. Cintura a la altura del ombligo, sin apretar la cinta. Las fotos quedan guardadas en este dispositivo. Para enviárselas a Leandro, usá «Mandar mi semana a Leandro» y adjuntalas desde la opción de compartir.</span></p>
-        <div class="cst ${miss.length?"":"ok"}" id="cst">${miss.length?"Falta: "+miss.join(", "):"Control completo ✓"}</div>`}</div></div>`;
+        <div class="ct-bar" aria-hidden="true"><i id="ct-fill"></i></div><p class="cst" id="cst" role="status"></p>
+        ${part(0, "Cuerpo", `<div class="cgrid">${needT().slice(0,3).map(fld).join("")}</div><p class="small">Cintura a la altura del ombligo, sin apretar la cinta.</p>`)}
+        ${part(1, "Pruebas de fuerza", `<div class="cgrid">${needT().slice(3).map(fld).join("")}</div>`)}
+        ${part(2, "Fotos", `<div class="pics">${POSES.map(q => `<label class="pic" data-pk="c${n}-${q[0]}"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>${q[1]}</span><input type="file" accept="image/jpeg,image/png,image/webp" data-ph="c${n}-${q[0]}"></label>`).join("")}</div><p class="small">Misma luz, misma ropa y a la misma hora. Quedan guardadas en este dispositivo. Para enviárselas a Leandro, usá «Mandar mi semana a Leandro» y adjuntalas desde la opción de compartir.</p>`)}`}</div></div>`;
+  }
+  function ctParts(n){
+    const c = S.c[n] || {}, f = S.f[n] || {}, need = needT(), has = list => list.filter(t => +c[t[0]] > 0).length;
+    return [{done:has(need.slice(0,3)), total:3}, {done:has(need.slice(3)), total:need.length - 3}, {done:POSES.filter(q => f[q[0]]).length, total:POSES.length}];
+  }
+  function paintControl(){
+    const el = $("#cst"); if (!el) return;
+    const parts = ctParts(openW), done = parts.reduce((a,q) => a + q.done, 0), total = parts.reduce((a,q) => a + q.total, 0);
+    el.classList.toggle("ok", done === total); el.textContent = done === total ? "Control completo ✓" : `${done} de ${total} datos cargados`;
+    $("#ct-fill").style.transform = `scaleX(${done / total})`;
+    $$("#s-body .ct-part").forEach((d,i) => { const q = parts[i], ok = q.done === q.total; d.classList.toggle("ok", ok); d.querySelector("summary span").textContent = ok ? "Listo ✓" : `${q.done} de ${q.total}`; });
   }
   function openControl(k){
     openW = k; const w = W(k);
     let h = controlForm(k);
     if (k === 13) h += `<div class="blk"><h4>Cierre del reto</h4><button class="tg" data-act="ses" data-i="2"><span class="chk ${w.s[2]?"on":""}">${ICK}</span><span>Control final hecho · pruebas, fotos y medidas</span></button><p class="small">Se marca cuando el control del día 90 está completo.</p></div>`;
-    showSheet("control", "Control " + CONTROL[k].toLowerCase(), "Evolución · Semana " + k, h);
+    showSheet("control", "Control " + CONTROL[k].toLowerCase(), "Progreso · Semana " + k, h);
+    paintControl();
     if(SESSION_RECORDS&&ctOpen(k)&&typeof rankingClient?.getAssessment==="function")mountAssessmentSync(k);
   }
   let techniqueP = null, framesP = null, techRaf = 0;
@@ -818,6 +839,9 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const w = W(openW), a = b.dataset.act, before = medals().filter(m=>m.on).length, wpBefore = weekPct(openW);
     if (a === "pick" || a === "train") { openTraining(openW, +b.dataset.i); return; }
     if (a === "control") { openControl(openW); return; }
+    if (a === "close-day") { closeSheet(); return; }
+    if (a === "week") { openWeek(openW); return; }
+    if (a === "add-steps") { const inp = b.closest(".dayed").querySelector("[data-steps]"); inp.value = String(Math.min(99999, (Number(inp.value) || 0) + Number(b.dataset.n))); inp.dispatchEvent(new Event("input", {bubbles:true})); vib(); return; }
     if (a === "jump") { const el = document.getElementById(b.dataset.to); if (el) el.scrollIntoView({behavior:"smooth", block:"start"}); return; }
     if (a === "send") { sendWeek(openW); return; }
     if (a === "play") { e.preventDefault(); e.stopPropagation(); const f = b.closest(".exr-fold"), t = f && f.querySelector("details.tech"); if (!f || !t) return; const willOpen = !(f.open && t.open); if (willOpen) { f.open = true; t.open = true; b.classList.add("on"); setTimeout(() => t.scrollIntoView({behavior:"smooth", block:"nearest"}), 60); } else { t.open = false; b.classList.remove("on"); } return; }
@@ -850,7 +874,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       save(); foldHead(exFold, !!z.done); syncAutoSession(openW, slotIdx); if(window.ElesfitRest){if(z.done&&!allDone)window.ElesfitRest.start();else window.ElesfitRest.stop();} return; }
     if (a === "step-start") { startPedometer(+b.dataset.i); return; }
     if (a === "step-stop") { stopPedometer(); if (S.stepAuto) { S.stepAuto = 0; save(); } paintHomeSteps(); return; }
-    if (a === "food") { const i = +b.dataset.i;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;if(SESSION_RECORDS){w.habitRecorded??=w.h.map(Boolean);w.habitRecorded[i]=true;}w.h[i] = w.h[i]?0:1; b.querySelector(".chk").classList.toggle("on", !!w.h[i]); paintDays(); }
+    if (a === "food") { const i = +b.dataset.i;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;if(SESSION_RECORDS){w.habitRecorded??=w.h.map(Boolean);w.habitRecorded[i]=true;}w.h[i] = w.h[i]?0:1; b.querySelector(".chk").classList.toggle("on", !!w.h[i]); b.setAttribute("aria-pressed", String(!!w.h[i])); if (w.h[i]) vib(); paintDays(); }
     if (a === "ci") { if (!w.ci) { toast("Se marca al tocar «Mandar mi semana a Leandro»"); return; } w.ci = 0; b.classList.remove("on"); }
     save(); updSheet();
     if (a === "ses" || a === "food") maybeCelebrateStreak();
@@ -884,17 +908,22 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   $("#s-body").addEventListener("toggle", e => { if (e.target.matches?.("details.tech") && e.target.open) void paintTechnique(e.target); }, true);
   function ctStatus(){
     const el = $("#cst"); if (!el) return; const m = ctMissing(openW), before = medals().filter(x=>x.on).length;
-    el.className = "cst" + (m.length ? "" : " ok"); el.textContent = m.length ? "Falta: " + m.join(", ") : "Control completo ✓";
+    paintControl();
     updSheet(); if (!m.length && el.dataset.done !== "1") { el.dataset.done = "1"; confetti(); toast("¡Control completo!"); }
   }
+  function paintDayBar(){
+    const inp = $("#dayed [data-steps]"), bar = $("#dy-fill"); if (!inp || !bar) return;
+    const v = +(W(openW).p[+inp.dataset.steps] || 0), meta = PASOS[phaseOf(openW)-1];
+    bar.style.transform = `scaleX(${Math.min(1, v / meta)})`; bar.parentElement.classList.toggle("ok", v >= meta);
+  }
   function paintDays(){
-    const w = W(openW);
+    const w = W(openW); paintDayBar();
     $$("#s-body .day").forEach((d,i) => { const ok = dayOk(w,i,openW), has = w.p[i] > 0 || w.h[i];
       d.classList.toggle("on", ok); d.classList.toggle("part", !ok && !!has);
       d.querySelector("small").textContent = w.p[i] > 0 ? (w.p[i] >= 1000 ? (w.p[i]/1000).toFixed(1).replace(".0","").replace(".",",") + "k" : w.p[i]) : "–"; });
     updSheet();
   }
-  function dayEditor(i){
+  function dayEditor(i, focus = true){
     const n = openW, w = W(n), st = dayState(n,i), ed = $("#dayed"), dd = new Date(weekStart(n).getTime() + i*864e5);
     const name = dd.toLocaleDateString("es-AR", {weekday:"long", day:"numeric", month:"short"}).replace(".", "");
     $$("#s-body .day").forEach((d,k) => d.classList.toggle("sel", k === i));
@@ -904,10 +933,15 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       return;
     }
     ed.hidden = false;
+    const meta = PASOS[phaseOf(n)-1];
     ed.innerHTML = `<b class="os">${name}</b>
-      <div class="fld"><label>Pasos del día · meta ${nf(PASOS[phaseOf(n)-1])}</label><input inputmode="numeric" data-steps="${i}" value="${w.stepSources?.[i]!=null?w.p[i]:w.p[i]||""}" placeholder="Se completa con el contador o manualmente"></div><div class="pedometer-box"><div><b id="step-live">${nf(w.p[i]||0)}</b><small>PASOS REGISTRADOS</small></div><button class="btn ghost" data-act="step-start" data-i="${i}">Iniciar contador</button><button class="btn-text" data-act="step-stop">Detener</button></div><p class="small">No se suman fuentes distintas. En web el contador funciona solo con la app abierta.</p>
-      <button class="tg" data-act="food" data-i="${i}"><span class="chk ${w.h[i]?"on":""}" style="pointer-events:none">${ICK}</span><span>Cumplí el hábito de comida de la fase</span></button>`;
-    ed.querySelector("input").focus({preventScroll:true});
+      <div class="dy-steps"><label for="dy-in">Pasos</label><input id="dy-in" inputmode="numeric" maxlength="5" autocomplete="off" data-steps="${i}" value="${w.stepSources?.[i]!=null?w.p[i]:w.p[i]||""}" placeholder="0"><small>de ${nf(meta)}</small></div>
+      <div class="dy-bar" aria-hidden="true"><i id="dy-fill"></i></div>
+      <div class="dy-add" role="group" aria-label="Sumar pasos">${[500,1000,2000].map(q => `<button type="button" data-act="add-steps" data-n="${q}">+${nf(q)}</button>`).join("")}</div>
+      <button class="tg dy-food" data-act="food" data-i="${i}" aria-pressed="${!!w.h[i]}"><span class="chk ${w.h[i]?"on":""}" style="pointer-events:none">${ICK}</span><span><b>Comida cumplida</b><small>${HABITS.slice(0,Math.min(3,phaseOf(n))).join(" ")}</small></span></button>
+      <details class="dy-more"><summary>Contar con este celular</summary><div class="pedometer-box"><div><b id="step-live">${nf(w.p[i]||0)}</b><small>pasos registrados</small></div><button class="btn ghost" data-act="step-start" data-i="${i}">Iniciar contador</button><button class="btn-text" data-act="step-stop">Detener</button></div><p class="small">No se suman fuentes distintas. En web el contador funciona solo con la app abierta.</p></details>`;
+    paintDayBar();
+    if (focus) ed.querySelector("input").focus({preventScroll:true});
     void attachNativeReader(i).catch(()=>{});
   }
   $("#s-close").onclick = () => closeSheet(); $("#sbg").onclick = () => closeSheet();
@@ -1041,7 +1075,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   $("#h-steps")?.addEventListener("click",async()=>{
     const plugin=nativeStepCounter(),t=todaySlot();if(!t)return;
-    if(!plugin){openWeek(t.n);setTimeout(()=>{const d=$$("#s-body .day")[t.i];if(d)d.click();},60);return;}
+    if(!plugin){openDay(t.n,t.i);return;}
     if(S.stepAuto){toast("El contador está activo: cuenta aunque cierres la app. Se detiene desde el día de hoy en tu semana.");await syncHomeSteps(false);return;}
     await syncHomeSteps(true);if(S.stepAuto){toast("Contador activado. Sigue contando con la app cerrada.");homeStepLoop();}
   });
@@ -1533,7 +1567,22 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function welcome(){
     fillGrupos($("#w-grupo")); $$('[data-seg="lugar"] button').forEach(b => b.classList.toggle("on", b.dataset.v === S.lugar));
     $("#welcome").classList.add("on");
-    $("#w-go").onclick = () => { const n = $("#w-name").value.trim(); if (!n) { $("#w-name").focus(); toast("Escribí tu nombre"); return; } S.name = n; S.grupo = authorization.groupId; save(); paintMeInitial(); $("#welcome").classList.remove("on"); renderHome(); };
+const card = $("#welcome"), name = $("#w-name");
+    const step = n => {
+      card.dataset.step = n;
+      $("#toast").classList.remove("on");
+      $$("#welcome .w-step").forEach(x => { x.hidden = +x.dataset.s !== n; });
+      $("#w-count").textContent = `Paso ${n} de 3`; $("#w-back").hidden = n === 1;
+      if (n === 3) $("#w-hi").textContent = `Listo, ${name.value.trim()}`;
+      card.scrollTop = 0; const h = $(`#welcome .w-step[data-s="${n}"] h1`); if (n > 1) h.focus({preventScroll:true});
+    };
+    const named = () => { if (name.value.trim()) return true; step(1); name.focus(); toast("Escribí tu nombre"); return false; };
+    $("#w-n1").onclick = () => { if (named()) { name.blur(); step(2); } };
+    name.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("#w-n1").click(); } };
+    $("#w-n2").onclick = () => step(3);
+    $("#w-back").onclick = () => step(Math.max(1, +card.dataset.step - 1));
+    $("#w-go").onclick = () => { if (!named()) return; S.name = name.value.trim(); S.grupo = authorization.groupId; save(); paintMeInitial(); card.classList.remove("on"); renderHome(); };
+    step(1);
   }
   
   /* ---------- extras ---------- */

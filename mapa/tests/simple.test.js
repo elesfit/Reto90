@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
+const html = read("../index.html"), app = read("../legacy-app.js"), css = read("../ui/simple.css"), player = read("../ui/reproductor.js");
+
+test("la bienvenida va en tres pasos, sin la foto de Leandro y con los mismos campos", () => {
+  const w = html.slice(html.indexOf('id="welcome"'), html.indexOf('id="w-go"'));
+  assert.equal((w.match(/class="w-step"/g) || []).length, 3);
+  for (const id of ["w-name", "w-grupo"]) assert.ok(w.includes(`id="${id}"`), id);
+  assert.match(w, /data-seg="lugar"/);
+  assert.match(css, /\.welcome::before\{[^}]*stock-rack\.webp/);
+  assert.doesNotMatch(css, /leandro-/);
+});
+test("cargar pasos abre solo el día, no la semana entera", () => {
+  assert.match(app, /if\(!plugin\)\{openDay\(t\.n,t\.i\);return;\}/);
+  assert.match(app, /showSheet\("day"/);
+  assert.match(app, /data-act="add-steps"/);
+});
+test("el control muestra tres partes y cuánto falta", () => {
+  for (const t of ["Cuerpo", "Pruebas de fuerza", "Fotos"]) assert.ok(app.includes(`"${t}", \``), t);
+  assert.match(app, /datos cargados/);
+});
+test("el cierre muestra el resumen antes del festejo de la racha", () => {
+  const f = player.slice(player.indexOf("function finish()"), player.indexOf("Abrir y cerrar"));
+  assert.doesNotMatch(f, /streak-cel/);
+  assert.match(f, /Subiste el peso/);
+});
+test("los colores nuevos son de la marca", () => {
+  assert.doesNotMatch(css, /#5BC98A|#E8B04B|green|gold|yellow/i);
+});

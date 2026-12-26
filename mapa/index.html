@@ -436,6 +436,7 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
 <link rel="stylesheet" href="ui/premium.css">
 <link rel="stylesheet" href="ui/rediseno.css">
 <link rel="stylesheet" href="ui/reproductor.css">
+<link rel="stylesheet" href="ui/simple.css">
 <link rel="stylesheet" href="ui/progreso.css">
 </head>
 <body>
@@ -632,21 +633,26 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
   <div class="wrap" id="s-body"></div>
 </div>
 
-<div class="welcome" id="welcome">
-  <div class="wrap">
-    <svg class="mk" viewBox="0 0 856 653" role="img" aria-label="ELESFIT90"><use href="#m90"/></svg>
-    <h1>Tu mapa del <em>reto</em></h1>
-    <div class="tk">90</div>
-    <p class="l" style="margin-top:18px">Acá marcás cada entrenamiento, tus hábitos y tus cargas. El camino se va llenando hasta el día 90.</p>
-    <div class="card" style="margin-top:22px">
-      <label class="f" for="w-name" style="margin-top:0">¿Cómo te llamás?</label>
-      <input class="inp" id="w-name" autocomplete="given-name" placeholder="Tu nombre">
-      <label class="f">¿Dónde vas a entrenar?</label>
-      <div class="seg" data-seg="lugar"><button data-v="gym">Gimnasio</button><button data-v="casa">Casa</button></div>
-      <div class="pf-group-line"><span>Tu grupo</span><strong id="w-grupo" aria-label="Grupo asignado por ELESFIT">—</strong></div>
-      <div class="stack"><button class="btn" id="w-go">Empezar</button></div>
-    </div>
-  </div>
+<div class="welcome" id="welcome" data-step="1">
+  <div class="w-top"><button type="button" id="w-back" aria-label="Volver" hidden>‹</button><div class="w-dots" aria-hidden="true"><i></i><i></i><i></i></div><small id="w-count" role="status">Paso 1 de 3</small></div>
+  <section class="w-step" data-s="1">
+    <h1 tabindex="-1">¿Cómo te llamás?</h1>
+    <p>Así te vamos a saludar en la app.</p>
+    <input class="w-inp" id="w-name" autocomplete="given-name" maxlength="40" aria-label="Tu nombre" placeholder="Tu nombre">
+    <button type="button" class="btn" id="w-n1">Seguir</button>
+  </section>
+  <section class="w-step" data-s="2" hidden>
+    <h1 tabindex="-1">¿Dónde vas a entrenar?</h1>
+    <p>Te mostramos los ejercicios para ese lugar. Lo podés cambiar cuando quieras.</p>
+    <div class="w-opts" data-seg="lugar"><button type="button" data-v="gym"><b>Gimnasio</b><small>Barras, máquinas y mancuernas</small></button><button type="button" data-v="casa"><b>Casa</b><small>Mancuernas, bandas o tu peso</small></button></div>
+    <button type="button" class="btn" id="w-n2">Seguir</button>
+  </section>
+  <section class="w-step" data-s="3" hidden>
+    <h1 tabindex="-1" id="w-hi">Listo</h1>
+    <p>Tu grupo: <strong id="w-grupo" aria-label="Grupo asignado por ELESFIT">—</strong></p>
+    <ul class="w-plan"><li><b>Entrenar</b><span>3 sesiones por semana</span></li><li><b>Caminar</b><span>Tu meta de pasos de cada día</span></li><li><b>Comer</b><span>Un hábito por fase</span></li></ul>
+    <button type="button" class="btn" id="w-go">Entrar a mi reto</button>
+  </section>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

@@ -207,10 +207,21 @@
   /* ---------- Final ---------- */
   function finish() {
     if (!open) return;
-    // El festejo de la racha espera detrás: al cerrar aparece solo.
-    if ($(".streak-cel")) { close(); return; }
-    const fs = folds(), sets = fs.reduce((a, f) => a + doneOf(f), 0), box = $(".pl-fin", el);
-    box.innerHTML = `<b>${sets}</b><h2>series hechas</h2><p>Terminaste ${esc(($("#s-title") || {}).textContent || "la sesión")}.</p><button type="button" class="pl-big" data-pl="close">Listo</button>`;
+    // Primero el resumen de lo hecho; si hoy sumó racha, ese festejo espera detrás y aparece al tocar «Listo».
+    const fs = folds(), sets = fs.reduce((a, f) => a + doneOf(f), 0), exs = fs.filter(f => doneOf(f)).length, box = $(".pl-fin", el);
+    const kgOf = r => { const k = $('[data-field="kg"]', r); return (k && num(k.value)) || 0; };
+    const top = Math.max(0, ...fs.flatMap(f => rows(f).filter(isDone).map(kgOf)));
+    // Mejora: primera serie de hoy contra la primera serie de la última vez, el mismo dato que muestra cada ejercicio.
+    const up = fs.map(f => {
+      const was = ((($(".ex-title small", f) || {}).textContent || "").match(/([\d.,]+)\s*kg/) || [])[1], r = rows(f).find(isDone), now = r ? kgOf(r) : 0;
+      return was && now > num(was) ? { name: nameOf(f), was: num(was), now } : null;
+    }).filter(Boolean);
+    const share = $("#s-body .tr-share:not([hidden])");
+    box.innerHTML = `<small>${esc(($("#s-title") || {}).textContent || "")}</small><b data-n="${sets}">${sets}</b><h2>${sets === 1 ? "serie hecha" : "series hechas"}</h2>
+      <div class="pl-sum"><span><b>${exs}</b>${exs === 1 ? "ejercicio" : "ejercicios"}</span>${top ? `<span><b>${show(top)} kg</b>peso más alto</span>` : ""}</div>
+      ${up.length ? `<ul class="pl-up"><li>Subiste el peso</li>${up.slice(0, 3).map(u => `<li><span>${esc(u.name)}</span><b>${show(u.was)} → ${show(u.now)} kg</b></li>`).join("")}</ul>` : ""}
+      <button type="button" class="pl-big" data-pl="close">Listo</button>${share ? '<button type="button" class="pl-share" data-pl="share">Compartir mi entrenamiento</button>' : ""}`;
+    if (!calm() && sets > 1) { const out = $("b[data-n]", box), t0 = performance.now(), tick = t => { const p = Math.min(1, Math.max(0, (t - t0) / 700)); out.textContent = Math.round(sets * (1 - (1 - p) ** 3)); if (p < 1 && open) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
     box.inert = false; box.setAttribute("aria-hidden", "false"); box.classList.add("on"); vib([30, 60, 30]);
   }
 
@@ -247,6 +258,7 @@
     const b = e.target.closest("[data-pl]"); if (!b) return;
     const a = b.dataset.pl, R = window.ElesfitRest;
     if (a === "close") close();
+    else if (a === "share") { const t = $("#s-body .tr-share"); if (t) t.click(); }
     else if (a === "ok") confirmSet();
     else if (a === "set") { sel = +b.dataset.k; loadSet(); }
     else if (a === "add") { R.add(15); vib(8); }
