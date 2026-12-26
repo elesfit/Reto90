@@ -163,6 +163,9 @@
     pause: pause,
     resume: resume,
     add: add,
-    isOpen: isOpen
+    isOpen: isOpen,
+    state: function () {
+      return { open: isOpen(), left: Math.max(0, leftSec()), total: total, paused: paused, done: !!(el && el.classList.contains("done")) };
+    }
   };
 })();

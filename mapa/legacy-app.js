@@ -579,6 +579,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       stEl.textContent = w.s[i] ? "Sesión completada automáticamente ✓" : `Se marca hecha al cargar ${need} ejercicios (${loads}/${need})`;
     }
   }
+  // Entrenar a pantalla completa: solo en la semana abierta y con la sesión habilitada para cargar.
+  const canTrain = (n,i) => sessionEditable(n,i) && weekState(n) === "open";
   function exerciseRows(n,i){
     const s = slots(n)[i], {saved, mode} = sessionMode(n,i), casa = mode === "casa";
     const historicalUnknown = SESSION_RECORDS && !saved && hasSessionRecord(S,n,i);
@@ -590,7 +592,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       const savedSets = S.sets[key] || (v ? [/kg/.test(v)?{kg:(v.match(/([\d.,]+)/)||[])[1]||"",reps:(v.match(/×\s*(\d+)/)||[])[1]||"",done:0}:{kg:"",reps:(v.match(/^(\d+)/)||[])[1]||"",done:0}] : []);
       const repsHead = lm.kind === "time" ? "SEGUNDOS" : "REPS", sideHead = lm.perSide ? ` POR ${lm.perSide.toUpperCase()}` : "", noKg = lm.kind !== "load";
       const doneN = Array.from({length:count},(_,si)=>!!(savedSets[si]&&savedSets[si].done)).filter(Boolean).length, all = doneN === count;
-      const open = !opened && !all; if (open) opened = true;
+      const open = !opened && !all && !canTrain(n,i); if (open) opened = true;
       return `<details class="exr exr-sets exr-fold" data-count="${count}" ${open?"open":""}><summary><span class="exf-n" data-n="${String(j+1).padStart(2,"0")}">${String(j+1).padStart(2,"0")}</span><span class="exf-t"><b>${esc(label)}</b><small>${esc(pres)}${s.half?" · mitad":""}</small></span><button type="button" class="exf-play" data-act="play" aria-label="Ver técnica y músculos: ${esc(label)}"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button><span class="exf-ck ${all?"on":""}" role="img" aria-label="${doneN} de ${count} series hechas">${all?ICK:`<em>${doneN}/${count}</em>`}</span><i class="exf-chev" aria-hidden="true"></i></summary><div class="ex-title"><b>${String(j+1).padStart(2,"0")} · ${esc(label)}</b><span>${esc(pres)}</span>${pv?`<small>Última vez: ${esc(pv)}</small>`:""}</div><div class="set-head${noKg?" set-nokg":""}"><span>SERIE</span>${noKg?"":"<span>PESO (KG)</span><span></span>"}<span>${repsHead}${sideHead}</span><span>OK</span></div>${Array.from({length:count},(_,si)=>{const z=savedSets[si]||{},cur=!z.done&&!Array.from({length:si},(_,k)=>!(savedSets[k]&&savedSets[k].done)).some(Boolean);const unit=lm.kind==="time"?"seg":"reps";return `<div class="set-row${cur?" cur":""}${noKg?" set-nokg":""}"><b>${String(si+1).padStart(2,"0")}</b>${noKg?"":`<input inputmode="decimal" type="number" min="0" step="0.5" data-set="${key}" data-si="${si}" data-field="kg" data-kind="${lm.kind}" data-side="${lm.perSide}" value="${esc(z.kg||"")}" placeholder="kg" aria-label="${esc(label)}, serie ${si+1}, peso (opcional)"><i class="set-x" aria-hidden="true">×</i>`}<input inputmode="numeric" type="number" min="0" step="1" data-set="${key}" data-si="${si}" data-field="reps" data-kind="${lm.kind}" data-side="${lm.perSide}" value="${esc(z.reps||"")}" placeholder="${unit}" aria-label="${esc(label)}, serie ${si+1}, ${lm.kind==="time"?"segundos":"repeticiones"}${lm.perSide?" por "+lm.perSide:""}"><button class="set-done ${z.done?"on":""}" data-act="setdone" data-set-done="${key}" data-si="${si}" data-kind="${lm.kind}" data-side="${lm.perSide}" aria-label="Completar serie ${si+1}">${ICK}</button></div>`}).join("")}<details class="tech" data-tech="${s.r}|${j}|${casa?"home":"gym"}"><summary class="tech-sum-hidden">Ver técnica</summary><div class="tech-body"><div class="tech-media"><p class="small">Buscando la demostración…</p></div><div class="tech-text"><b>${esc(label)}</b><p class="small">${esc(pres)}${s.half?" · mitad de las series":""}</p></div><button type="button" class="tech-muscles-btn" data-act="atlas" data-r="${esc(s.r)}" data-slot="${j+1}" data-ctx="${casa?"home":"gym"}" data-label="${esc(label)}">Músculos trabajados · Ver en el atlas ›</button></div></details></details>`;
     }).join("");
   }
@@ -605,7 +607,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     let h = `<div class="tr-switch" role="tablist" aria-label="Cambiar de rutina">${rs.map((x,k) => `<button role="tab" data-act="pick" data-i="${x.i}" aria-selected="${x.i===i}" class="${x.i===i?"on":""} ${w.s[x.i]?"done":""}">${w.s[x.i]?"✓ ":""}${x.opt?"Extra":"Sesión " + (k+1)}<small>${esc(x.t.replace(" · mitad de las series",""))}</small></button>`).join("")}</div>`;
     h += weekLock(n, true);
     if (SESSION_RECORDS && weekState(n) === "open" && today() < dayAbs(n,[0,2,4,5][i])) h += `<div class="lockmsg slim">${LOCK_SVG}<span>Esta sesión se puede registrar desde el ${new Date(weekStart(n).getTime()+[0,2,4,5][i]*864e5).toLocaleDateString("es-AR",{weekday:"long"})}.</span></div>`;
-    h += `<div class="ses tr-ses open" data-i="${i}" data-mode="${mode}"><div class="tr-meta"><span>${esc(s.d)} · ${modeLabel}${s.half?" · mitad de las series":""}</span><span>Tocá ▶ para técnica y músculos</span></div><div class="exl">${exerciseRows(n,i)}</div></div>`;
+    h += `<div class="ses tr-ses open" data-i="${i}" data-mode="${mode}" data-editable="${canTrain(n,i)?1:0}"><div class="tr-meta"><span>${esc(s.d)} · ${modeLabel}${s.half?" · mitad de las series":""}</span><span>Tocá ▶ para técnica y músculos</span></div><div class="exl">${exerciseRows(n,i)}</div></div>`;
+    if (canTrain(n,i)) h += `<button type="button" class="btn tr-start">Empezar</button>`;
     h += `<p class="tr-auto-status${w.s[i]?" ok":""}" id="tr-auto-status">${w.s[i] ? "Sesión completada automáticamente ✓" : `Se marca hecha al cargar ${need} ejercicios (${loads}/${need})`}</p>`;
     h += `<div class="blk tr-notes"><h4>Notas de la sesión</h4><textarea data-sn="${sessionNoteKey(n,i)}" placeholder="Cómo te sentiste, molestias, ajustes de técnica...">${esc(S.sn[sessionNoteKey(n,i)]||"")}</textarea><p class="small tr-note-hint">Se guardan solo en este celular.</p></div>`;
     h += `<div class="tr-done"><button type="button" class="btn ghost tr-share" data-act="share" data-i="${i}"${doneSets > 0 ? "" : " hidden"}><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Compartir mi entrenamiento</button></div>`;
@@ -908,7 +911,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   $("#s-close").onclick = () => closeSheet(); $("#sbg").onclick = () => closeSheet();
   addEventListener("popstate", () => closeSheet(true));
   $("#path").addEventListener("click", e => { const n = e.target.closest("[data-w]"); if (n) openWeek(+n.dataset.w); });
-  $("#go-week").onclick = () => go("semana");
+  // Empezar va directo al ejercicio a pantalla completa; si la sesión no se puede cargar, queda la lista.
+  $("#go-week").onclick = () => { go("semana"); if (window.ElesfitPlayer && !currentWeek().before) window.ElesfitPlayer.start(undefined, $("#go-week")); };
   
   let pedometer=null, stepLast=0, stepCount=0, stepIndex=0, stepAbove=false, stepWakeLock=null, nativePoll=null;
   const nativeStepCounter = () => createDevicePlatform(window).steps.nativeCounter;
