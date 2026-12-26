@@ -844,7 +844,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (a === "add-steps") { const inp = b.closest(".dayed").querySelector("[data-steps]"); inp.value = String(Math.min(99999, (Number(inp.value) || 0) + Number(b.dataset.n))); inp.dispatchEvent(new Event("input", {bubbles:true})); vib(); return; }
     if (a === "jump") { const el = document.getElementById(b.dataset.to); if (el) el.scrollIntoView({behavior:"smooth", block:"start"}); return; }
     if (a === "send") { sendWeek(openW); return; }
-    if (a === "play") { e.preventDefault(); e.stopPropagation(); const f = b.closest(".exr-fold"), t = f && f.querySelector("details.tech"); if (!f || !t) return; const willOpen = !(f.open && t.open); if (willOpen) { f.open = true; t.open = true; b.classList.add("on"); setTimeout(() => t.scrollIntoView({behavior:"smooth", block:"nearest"}), 60); } else { t.open = false; b.classList.remove("on"); } return; }
+    if (a === "play") { e.preventDefault(); e.stopPropagation(); const f = b.closest(".exr-fold"), t = f && f.querySelector("details.tech"); if (!f || !t) return; const willOpen = !(f.open && t.open); if (willOpen) { f.open = true; t.open = true; b.classList.add("on"); setTimeout(() => t.scrollIntoView({behavior:"smooth", block:"start"}), 60); } else { t.open = false; b.classList.remove("on"); } return; }
         if (a === "atlas") { atlasFrom = { routine: b.dataset.r, slot: Number(b.dataset.slot), context: b.dataset.ctx, label: b.dataset.label }; closeSheet(); go("anatomia"); return; }
     if (a === "share") { shareWorkout(openW, +b.dataset.i); return; }
     if (a === "ses") {

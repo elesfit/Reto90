@@ -276,9 +276,16 @@
   addEventListener("click", e => {
     const s = e.target.closest && e.target.closest("#s-body .tr-start");
     if (s) { start(undefined, s); return; }
+    const back = e.target.closest && e.target.closest("#s-body .tech-back");
+    if (back) { start(folds().indexOf(back.closest(".exr-fold")), back); return; }
     const sum = e.target.closest && e.target.closest("#s-body .tr-ses[data-editable='1'] .exr-fold>summary");
     if (!sum || e.target.closest(".exf-play,.exf-chev")) return;
     e.preventDefault(); start(folds().indexOf(sum.parentElement), sum);
+  }, true);
+  // Al final de la técnica, un botón para volver a la serie de ese ejercicio.
+  addEventListener("toggle", e => {
+    const t = e.target; if (!(t.matches && t.matches("#s-body .tr-ses[data-editable='1'] .exr-fold>details.tech")) || !t.open || $(".tech-back", t)) return;
+    const b = document.createElement("button"); b.type = "button"; b.className = "tech-back"; b.textContent = "Volver a la serie"; t.append(b);
   }, true);
   // La figura chica se pide al abrir la lista: se dejan listos también los cuadros.
   const body = document.getElementById("s-body"), sheet = document.getElementById("sheet");

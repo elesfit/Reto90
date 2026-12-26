@@ -131,3 +131,10 @@ html .sheet .wk-r.done em,html .sheet .tr-switch button.done{color:var(--fg)}
 .dy-more summary::after{content:"";width:8px;height:8px;margin-right:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
 .dy-more[open] summary::after{transform:rotate(225deg)}
 @media (max-height:700px){.sheet[data-mode="day"] .dayed{gap:10px}.sheet .dy-steps input{font-size:50px}.sheet[data-mode="day"] .dy-food{min-height:56px;padding:8px 14px}.sheet[data-mode="day"] .dy-food small{display:none}.sheet .day-ok{min-height:52px;margin-top:4px}}
+
+/* Con la técnica abierta, «Empezar» deja de flotar: no tapa los pasos */
+#s-body:has(.exr-fold[open]>details.tech[open]) .tr-start{position:static}
+.tech-back{display:block;width:100%;min-height:56px;margin-top:14px;border:0;border-radius:999px;background:var(--fg);color:var(--bg);font:600 16px Poppins,sans-serif}
+@media (max-height:700px){.sheet .tech-anim .ta-stage{max-width:170px}}
+#s-body .exr-fold>details.tech{scroll-margin-top:84px}
+.tech-demos:has(>li:only-child)+.tech-steps>small{display:none}

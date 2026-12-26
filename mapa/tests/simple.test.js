@@ -29,3 +29,8 @@ test("el cierre muestra el resumen antes del festejo de la racha", () => {
 test("los colores nuevos son de la marca", () => {
   assert.doesNotMatch(css, /#5BC98A|#E8B04B|green|gold|yellow/i);
 });
+test("la técnica no queda tapada por «Empezar» y se puede volver a la serie", () => {
+  assert.match(css, /details\.tech\[open\]\) \.tr-start\{position:static\}/);
+  assert.match(app, /t\.scrollIntoView\(\{behavior:"smooth", block:"start"\}\)/);
+  assert.match(player, /Volver a la serie/);
+});
