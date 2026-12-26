@@ -669,7 +669,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   /* Fotogramas ELESFIT (piloto). Cada clip muestra un ejercicio exacto del inventario.
      Tiempos por cuadro: 4 cuadros = 01→02→03→04→03→02 a 320/180/180/340/180/180 ms (1,38 s);
      2 cuadros = 320/340 ms; un clip puede traer su propia secuencia (dead bug: 7 cuadros, 2,76 s). */
-  const TECH_SEQ = {2: [[1,320],[2,340]], 4: [[1,320],[2,180],[3,180],[4,340],[3,180],[2,180]]};
+  const TECH_SEQ = {1: [[1,1000]], 2: [[1,320],[2,340]], 4: [[1,320],[2,180],[3,180],[4,340],[3,180],[2,180]]};
   function clipSeq(c){
     const n = c.frames.length;
     const raw = Array.isArray(c.seq) ? c.seq : (TECH_SEQ[n] || []).map(([k, ms]) => [c.frames[k - 1], ms]);
@@ -688,7 +688,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       const clips = ids.map(id => d.clips && d.clips[id]).filter(c => c && named.has(c.exerciseId) && SLUG.test(c.slug) && Array.isArray(c.frames) && c.frames.length && c.frames.length <= 7 && new Set(c.frames).size === c.frames.length && c.frames.every(f => Number.isInteger(f) && f >= 1 && f <= 7) && clipSeq(c));
       return clips.map(c => {
         const title = demos.length > 1 ? named.get(c.exerciseId) : "";
-        return `<figure class="tech-fig tech-anim" data-ex="${esc(c.exerciseId)}" data-seq="${clipSeq(c).map(x => x.join(":")).join(",")}"><button type="button" class="ta-stage" aria-label="Pausar o seguir la animación${title ? ": " + esc(title) : ""}">${c.frames.map(f => `<img src="../assets/v/ejercicios/${c.slug}/f${f}.webp" alt="" decoding="async">`).join("")}<i class="ta-st" aria-hidden="true"></i></button>${title ? `<figcaption class="small"><b>${esc(title)}</b></figcaption>` : ""}</figure>`;
+        return `<figure class="tech-fig tech-anim${c.frames.length === 1 ? " still" : ""}" data-ex="${esc(c.exerciseId)}" data-seq="${clipSeq(c).map(x => x.join(":")).join(",")}"><button type="button" class="ta-stage" ${c.frames.length === 1 ? "disabled " : ""}aria-label="${c.frames.length === 1 ? "Posición para sostener" : "Pausar o seguir la animación"}${title ? ": " + esc(title) : ""}">${c.frames.map(f => `<img src="../assets/v/ejercicios/${c.slug}/f${f}.webp" alt="" decoding="async">`).join("")}<i class="ta-st" aria-hidden="true"></i></button>${title ? `<figcaption class="small"><b>${esc(title)}</b></figcaption>` : ""}</figure>`;
       }).join("");
     } catch (e) { framesP = null; return ""; }
   }

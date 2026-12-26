@@ -112,12 +112,7 @@
   "plancha": {
    "exerciseId": "ef-reto-plancha-frontal",
    "slug": "plancha",
-   "frames": [
-    1,
-    2,
-    3,
-    4
-   ]
+   "frames": [1]
   },
   "prensa": {
    "exerciseId": "ef-ex-0739",
@@ -485,12 +480,7 @@
   "plancha-lateral": {
    "exerciseId": "ef-reto-plancha-lateral",
    "slug": "plancha-lateral",
-   "frames": [
-    1,
-    2,
-    3,
-    4
-   ]
+   "frames": [4]
   },
   "puente-una-pierna": {
    "exerciseId": "ef-ex-3645",

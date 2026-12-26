@@ -132,3 +132,5 @@
 #v-ranking .feature-hero h1,#v-ranking .rank-consent-card>summary b,#v-ranking .rank-empty>b,#v-ranking .rank-meta{text-transform:none!important}
 #v-ranking .rank-empty>b{color:var(--fg)}
 .nav button span{line-height:1.5!important}
+/* Isométricos (planchas): una sola posición, sin animación ni botón de pausa. */
+.tech-anim.still .ta-st{display:none}

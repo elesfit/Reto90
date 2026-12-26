@@ -78,3 +78,7 @@ test("figuras en producción: todas las posiciones tienen una, sin prender los p
   assert.match(app, /const TECHNIQUE_PILOT = \["elesfit-90-staging", "elesfit-preview"\]\.includes\(firebaseProjectId\);/);
   assert.doesNotMatch(app, /piloto en revisión/);
 });
+
+test("las planchas son isométricas: una sola posición, quieta", () => {
+  for (const k of ["plancha", "plancha-lateral"]) assert.equal(frames.clips[k].frames.length, 1, k);
+});
