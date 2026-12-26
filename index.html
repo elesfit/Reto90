@@ -109,6 +109,20 @@ html[data-theme="light"] .thm .moon{display:none}
 .shots+.wrap{margin-top:16px}
 @media(min-width:860px){.shots{gap:40px}.shots figure{flex-basis:280px}}
 
+/* ===== Reglas y medallas ===== */
+.regl{list-style:none;margin:22px 0 0;padding:0;counter-reset:rg}
+.regl li{counter-increment:rg;display:grid;grid-template-columns:44px 1fr;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
+.regl li::before{content:counter(rg);font:700 46px/1 Oswald,sans-serif;color:var(--rt)}
+.regl h3{font-size:20px;line-height:1.15;font-weight:600}
+.regl p{margin-top:4px;color:var(--soft);line-height:1.5}
+.meda{margin-top:16px;padding:20px 16px;border-radius:18px;background:#121212;color:#fff;max-width:760px}
+.meda h3{font-size:20px;font-weight:600}
+.meda ul{list-style:none;margin:14px 0 12px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}
+.meda img{width:min(100%,120px);margin:0 auto}
+.meda b{display:block;font-size:14px;font-weight:600;margin-top:2px}
+.meda p{font-size:14px;color:rgba(255,255,255,.8)}
+@media(min-width:860px){.regl{display:grid;grid-template-columns:1fr 1fr;column-gap:56px}}
+
 /* ===== Resultados ===== */
 .cases{display:flex;gap:14px;margin:24px 0 18px;padding:0 max(var(--gut),calc((100% - var(--max))/2));overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:var(--gut);scrollbar-width:none}
 .cases::-webkit-scrollbar{display:none}
@@ -270,6 +284,29 @@ footer img{width:110px}
     <figure><img src="assets/v/app3/progreso.webp" width="540" height="1020" loading="lazy" decoding="async" alt="Pantalla Progreso: pasos de la semana con la meta de 8.000 y, abajo, la cuadrícula de los 90 días."><figcaption><b>Progreso.</b> Tus pasos, tu fuerza y cada uno de los 90 días.</figcaption></figure>
   </div>
   <div class="wrap"><p class="small">Capturas de la app con datos de ejemplo.</p></div>
+</section>
+
+<!-- 3. Las reglas y las medallas -->
+<section class="sec" id="reglas" aria-labelledby="rg-h">
+  <div class="wrap">
+    <h2 class="h2" id="rg-h">El reto en 4 reglas</h2>
+    <ol class="regl">
+      <li><div><h3>Entrenás 3 veces por semana</h3><p>De 45 a 60 minutos, con la rutina ya armada.</p></div></li>
+      <li><div><h3>Sumás tus pasos</h3><p>Empezás con 7.000 por día y la meta sube en cada fase.</p></div></li>
+      <li><div><h3>Cerrás la semana el domingo</h3><p>Un check-in de 2 minutos y listo.</p></div></li>
+      <li><div><h3>Si te caés, seguís</h3><p>¿Se complicó un día? Tenés hasta el martes siguiente. Y una semana floja no te saca del reto.</p></div></li>
+    </ol>
+    <div class="meda">
+      <h3>Cuatro medallas en el camino</h3>
+      <ul>
+        <li><img src="assets/v/app3/medalla-1.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><b>Semana 1</b></li>
+        <li><img src="assets/v/app3/medalla-2.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><b>Fase 1</b></li>
+        <li><img src="assets/v/app3/medalla-3.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><b>Fase 2</b></li>
+        <li><img src="assets/v/app3/medalla-4.webp" width="192" height="192" alt="" loading="lazy" decoding="async"><b>Día 90</b></li>
+      </ul>
+      <p>Se ganan cumpliendo tu plan, no comparándote con nadie. El certificado pide el 80% de los entrenamientos y los 4 controles.</p>
+    </div>
+  </div>
 </section>
 
 <!-- 3. Qué incluye -->
