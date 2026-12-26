@@ -125,21 +125,28 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   
   /* ---------- render mapa ---------- */
+  // Anillos de Hoy: el arco avanza de 0 a 100 y, completo, muestra la tilde.
+  function setRing(btn, arc, pct){
+    if (!btn || !arc) return;
+    const p = Math.max(0, Math.min(100, pct || 0));
+    arc.style.strokeDashoffset = String(100 - p);
+    btn.classList.toggle("zero", p === 0);
+    btn.classList.toggle("done", p >= 100);
+  }
   function paintHomeFood(){
-    const btn = $("#h-food-btn"), ck = $("#h-food-ck"), st = $("#h-food-st"), row = $("#h-food-row");
-    if (!btn || !ck || !st) return;
-    const t = todaySlot();
-    if (!t) {
-      ck.classList.remove("on"); btn.setAttribute("aria-pressed", "false");
-      st.textContent = "Arranca el día 1";
-      if (row) row.classList.remove("done");
-      return;
-    }
-    const done = !!(S.w[t.n] && S.w[t.n].h && S.w[t.n].h[t.i]);
-    ck.classList.toggle("on", done);
+    const btn = $("#h-food-btn"), st = $("#h-food-st");
+    if (!btn || !st) return;
+    const t = todaySlot(), done = !!(t && S.w[t.n] && S.w[t.n].h && S.w[t.n].h[t.i]);
     btn.setAttribute("aria-pressed", String(done));
-    st.textContent = done ? "Hábito cumplido ✓" : "Marqué mi hábito";
-    if (row) row.classList.toggle("done", done);
+    st.textContent = !t ? "Desde el día 1" : done ? "Cumplida" : "Marcar";
+    setRing(btn, $("#h-food-arc"), done ? 100 : 0);
+  }
+  function paintTopStreak(){
+    const btn = $("#top-racha"); if (!btn) return;
+    const st = streakDays(currentWeek()), lit = st > 0 ? "1" : "0";
+    $("#top-racha-n").textContent = st;
+    btn.setAttribute("aria-label", `Mi racha: ${st} ${st === 1 ? "día" : "días"}`);
+    if (btn.dataset.lit !== lit) { btn.dataset.lit = lit; $("#top-racha-ico").innerHTML = st > 0 ? flame(st) : `<img class="ef-flame" src="${RES}racha-fuego-grande.webp" alt="">`; }
   }
   function renderHome(){
     const c = currentWeek(), tp = totalPct();
@@ -149,8 +156,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     else { if ($("#h-when")) $("#h-when").textContent = "Día " + c.day + " de 90 · Fase " + phaseOf(c.n); $("#h-st").textContent = "Semana " + c.n + " de 13 · Fase " + phaseOf(c.n); }
     if ($("#home-day")) $("#home-day").textContent = c.before ? "—" : Math.min(90,c.day);
     if ($("#h-pct")) $("#h-pct").innerHTML = tp + "<span>%</span>";
-    requestAnimationFrame(() => { if ($("#h-bar")) $("#h-bar").style.width = tp + "%"; if ($("#ptop")) $("#ptop").style.width = tp + "%"; });
-    $("#go-week .week-action").textContent = c.before ? "Ver mi semana 1" : "Iniciar entrenamiento";
+    requestAnimationFrame(() => { if ($("#ptop")) $("#ptop").style.width = tp + "%"; });
+    $("#go-week .week-action").textContent = c.before ? "Ver mi semana 1" : "Empezar";
     const M = medals();
     if ($("#bk-alert")) $("#bk-alert").hidden = !(tp > 0 && Date.now() - (S.bk||0) > 7*864e5);
     const nk = [1,5,9,13].find(k => !ctDone(k) && ctOpen(k));
@@ -164,12 +171,12 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if($("#home-workouts"))$("#home-workouts").textContent=sessions;
     if($("#home-habits"))$("#home-habits").textContent=(habits?Math.round(habits/Math.max(1,Object.values(S.w).reduce((a,w)=>a+(w.h||[]).length,0))*100):0)+"%";
     if($("#home-steps"))$("#home-steps").textContent=steps>=1000?(steps/1000).toFixed(1).replace(".",",")+"k":steps;
-    paintHomeSteps();bootHomeSteps();paintHomeFood();
+    paintHomeSteps();bootHomeSteps();paintHomeFood();paintTopStreak();
     renderV2(c); paintMe();
     const hd = $("#h-day"); if (hd) hd.textContent = c.before ? "Arrancás en " + c.before + (c.before===1?" día":" días") : c.day > 91 ? "Reto terminado" : "Día " + Math.min(90,c.day) + " de 90 · Fase " + phaseOf(c.n);
     // Número de día grande y barra de los 90 días en lugar de una foto.
     const big = $("#h-big"), bar = $("#h-bar"), dn = c.before ? 0 : Math.min(90, Math.max(0, c.day));
-    if (big) big.innerHTML = c.before ? `<b>${c.before}</b><small>días para arrancar</small>` : `<b>${String(dn).padStart(2, "0")}</b><small>/ 90</small>`;
+    if (big) big.innerHTML = c.before ? `<b>${c.before}</b><small>${c.before===1?"día":"días"} para<br>arrancar</small>` : c.day > 91 ? "<b>90</b><small>días<br>Reto terminado</small>" : `<b>${dn}</b><small>de 90 días<br>Semana ${c.n} · Fase ${phaseOf(c.n)}</small>`;
     if (bar) bar.style.width = `${Math.round(dn / 90 * 100)}%`;
   }
   /* ---------- Inicio v2: días, pasos, kcal aproximadas, barras y racha ---------- */
@@ -408,8 +415,10 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       $("#h-tr-title").textContent = (nx.opt ? "Extra" : "Sesión " + pos) + " · " + nx.t.replace(" · mitad de las series", "");
       tags.push((R[nx.r] || []).length + " ejercicios", lugar); }
     else { $("#h-tr-chip").textContent = "Semana lista"; $("#h-tr-title").textContent = "¡" + dn + " de " + rs.filter(x=>!x.opt).length + " sesiones hechas!"; }
-    tags.push(dn + "/" + rs.filter(x=>!x.opt).length + " esta semana");
-    $("#h-tr-tags").innerHTML = tags.map(t => `<em>${esc(t)}</em>`).join("") + `<span class="hoy-seg" aria-hidden="true">${rs.filter(x=>!x.opt).map(x => `<i class="${w.s[x.i]?"on":""}"></i>`).join("")}</span>`;
+    const must = rs.filter(x => !x.opt), hechas = must.filter(x => w.s[x.i]).length;
+    $("#h-tr-tags").innerHTML = tags.map(t => `<em>${esc(t)}</em>`).join("");
+    if ($("#h-week-n")) $("#h-week-n").textContent = `${hechas}/${must.length}`;
+    setRing($("#h-week-ring"), $("#h-week-arc"), must.length ? hechas / must.length * 100 : 0);
     if (!nx && !c.before) $("#go-week .week-action").textContent = "Ver mi semana";
     box.innerHTML = `<div class="v2-card"><div class="v2-h"><b>Semana ${n}</b><small>${c.before ? "Arranca en " + c.before + (c.before===1?" día":" días") : "Fase " + phaseOf(n)}</small></div><div class="v2-days">${days}</div></div>`;
   }
@@ -980,15 +989,13 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function bootHomeSteps(){if(homeStepBooted||!S.stepAuto||!nativeStepCounter()||READ_ONLY||!isCurrentSession()||!todaySlot())return;homeStepBooted=true;syncHomeSteps(true).then(homeStepLoop);}
   function todaySlot(){const c=currentWeek();if(c.before||!(c.day>=1&&c.day<=90))return null;const n=c.n,i=todayIndexForWeek(n);if(i<0||i>6||(n===13&&i>5))return null;return{n,i};}
   function paintHomeSteps(state){
-    const box=$("#h-steps"),row=$("#h-steps-row"),ck=$("#h-steps-ck");if(!box)return;const t=todaySlot();
+    const box=$("#h-steps"),row=$("#h-steps-row");if(!box)return;const t=todaySlot();
     if(!t){if(row)row.hidden=true;box.hidden=true;return;}
     if(row)row.hidden=false;box.hidden=false;
     const v=+((S.w[t.n]&&S.w[t.n].p&&S.w[t.n].p[t.i])||0),meta=PASOS[phaseOf(t.n)-1],done=v>=meta;
-    $("#h-steps-n").textContent=nf(v);$("#h-steps-meta").textContent=" / "+nf(meta);
-    $("#h-steps-fill").style.width=Math.min(100,v/meta*100)+"%";
+    $("#h-steps-n").textContent=nf(v);$("#h-steps-meta").textContent="de "+nf(meta);
+    setRing(box,$("#h-steps-fill"),v/meta*100);
     box.classList.toggle("ok",done);
-    if(ck)ck.classList.toggle("on",done);
-    if(row)row.classList.toggle("done",done);
     const plugin=nativeStepCounter(),st=$("#h-steps-st");
     box.dataset.state=state||(plugin?(S.stepAuto?"on":"off"):"web");
     st.textContent={on:"Contando ●",off:"Activar",web:"Cargar ›",busy:"Activando…",conflict:"Manual ›"}[box.dataset.state]||"";
@@ -1495,10 +1502,10 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
    if(v==="semana"){if(meBtn)meBtn.classList.remove("on");openTraining(currentWeek().n);return}
    closeSheet();
    $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
-   const navKey=v==="nutricion"||v==="compras"?"inicio":v==="racha"?"progreso":v==="ranking"?"comunidad":v==="perfil"||v==="anatomia"?"":v;
+   const navKey=v==="nutricion"||v==="compras"?"inicio":v==="racha"?"inicio":v==="ranking"?"comunidad":v==="perfil"||v==="anatomia"?"":v;
    $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===navKey));
    if(meBtn)meBtn.classList.toggle("on",v==="perfil"||v==="anatomia");
-   if(v==="inicio")renderHome();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();if(v==="ranking")renderRanking();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.refresh();scrollTo(0,0);
+   paintTopStreak();if(v==="inicio")renderHome();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();if(v==="ranking")renderRanking();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.refresh();scrollTo(0,0);
   }
   // Atlas muscular 3D: se importa solo al abrir Anatomía. Si falla, queda el WebP.
   let atlasModule=null,atlasFrom=null;

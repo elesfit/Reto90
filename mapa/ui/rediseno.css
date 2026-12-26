@@ -1,0 +1,110 @@
+/* ELESFIT90 · Rediseño, parte 1: Hoy, cabecera, barra de abajo, colores y letras.
+   Se carga al final. Solo presentación: no cambia reglas ni datos. */
+:root{--pm-surface:#151515;--pm-surface-2:#1f1f1f;--pm-line:rgba(255,255,255,.05);--pm-r-card:22px;--pm-r-ctl:999px;--rd-track:#262626;--rd-top:62px}
+html[data-theme="light"]{--pm-surface:#f4f4f4;--pm-surface-2:#e9e9e9;--pm-line:rgba(0,0,0,.05);--rd-track:#e2e2e2}
+
+/* Letras: títulos grandes en Oswald, en minúscula y de un solo color. */
+.view h1,.view .pf-title,.cm-head-row .pf-title,#v-progreso .ev-head h1,.sh h2,.sheet .hd h3,.v2-hoy strong{text-transform:none!important;letter-spacing:0!important;font-weight:600!important}
+.view>.pf-title,.cm-head-row .pf-title,#v-progreso .ev-head h1{font-size:40px!important;line-height:1.02!important}
+.view .pf-title em,.ev-head h1 em,.sh h2 em{color:inherit!important;font-style:normal}
+.view .sh h2{font-size:22px}
+
+/* Títulos y nombres de ejercicios: sin mayúsculas forzadas ni segunda palabra en rojo. */
+:is(main,.sheet) :is(h1,h2,h3,h4),.exf-t b,.exf-t{text-transform:none!important}
+:is(main,.sheet) :is(h1,h2,h3,h4) em{color:inherit!important;font-style:normal}
+.cm-head-row .pf-title{font-size:clamp(30px,9vw,38px)!important;min-width:0}
+
+/* Cabecera: tu inicial, saludo, ayuda y racha. */
+.top{border-bottom:0!important;box-shadow:none!important;transition:background-color .25s}
+.top .wrap{height:var(--rd-top)!important;gap:10px;justify-content:flex-start}
+.me-btn{width:44px!important;height:44px!important;flex:none;border:0!important;background:var(--pm-red)!important;color:#fff;overflow:hidden}
+.me-btn span{font:600 20px/1 Oswald,sans-serif!important;color:#fff}
+.me-btn .me-ico{stroke:#fff}
+.top .ttl{display:none}
+.top .mk{margin-right:auto}
+.top-hi{display:none;flex:1;min-width:0;margin:0;font:500 16px/1.2 Poppins,system-ui,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-hi{text-transform:none!important}.top-hi em{font-style:normal;color:inherit!important}
+.top-help{width:44px!important;height:44px!important;flex:none;border:0!important;background:rgba(20,20,20,.62)!important;color:#fff!important}
+.top-racha{display:flex;align-items:center;gap:3px;height:44px;padding:0 14px 0 7px;flex:none;border:0;border-radius:999px;background:rgba(20,20,20,.62);color:#fff}
+.top-racha .ef-flame{display:block;width:30px;height:30px;object-fit:contain;transform:scale(1.3)}
+.top-racha[data-lit="0"] .ef-flame{filter:grayscale(1);opacity:.55;transform:none}
+.top-racha b{font:600 20px/1 Oswald,sans-serif;font-variant-numeric:tabular-nums}
+html[data-theme="light"] .top-help,html[data-theme="light"] .top-racha{background:#121212!important}
+body:has(#v-inicio.on) .top .mk{display:none}
+body:has(#v-inicio.on) .top-hi{display:block}
+body:has(#v-inicio.on):not(.rd-scrolled) .top{background:none!important;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-theme="light"] #v-inicio>.athlete{padding-bottom:24px}
+html[data-theme="light"] body.rd-scrolled .top-hi{color:#000}
+
+/* Hoy: foto a lo ancho, número del día y una sola acción. */
+#v-inicio{padding-top:0}
+#v-inicio>.athlete{margin:calc(-1 * (var(--rd-top) + env(safe-area-inset-top))) -16px 0;padding:calc(var(--rd-top) + env(safe-area-inset-top) + 8px) 20px 0;min-height:min(65dvh,560px);display:flex;flex-direction:column;justify-content:flex-end;border:0;border-radius:0;background:#000;color:#fff;overflow:hidden}
+#v-inicio>.athlete::before{content:none}
+#v-inicio .h-ph{position:absolute;inset:-4% 0 14%;z-index:-2;background:url(../../assets/v/app/stock-celular-gym.webp) 50% 30%/cover;filter:grayscale(1);will-change:transform}
+#v-inicio>.athlete::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.15) 26%,rgba(0,0,0,.62) 56%,#000 80%)}
+#v-inicio .h-big{position:static;transform:none;display:flex;align-items:flex-end;gap:12px}
+#v-inicio .h-big b{font:600 clamp(104px,31vw,136px)/.86 Oswald,sans-serif!important;letter-spacing:-.02em}
+#v-inicio .h-big small,#v-inicio .h-big:has(small:not(:empty)) b+small{max-width:none;padding-bottom:4px;font:400 16px/1.35 Poppins,sans-serif;color:#ddd}
+#v-inicio .h-bar{position:static;width:100%;flex:none;margin:16px 0 18px;background:rgba(255,255,255,.2)}
+#v-inicio #h-day{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#v-inicio #h-st{display:none}
+.v2-hoy{padding:0!important;border:0!important;border-radius:0!important;background:none!important;color:#fff;overflow:visible}
+.v2-hoy .v2-chip{color:#fff;font:500 14px/1.2 Poppins,sans-serif;letter-spacing:0;text-transform:none;opacity:.8}
+.v2-hoy strong{margin:4px 0;font:600 clamp(25px,7.4vw,30px)/1.08 Oswald,sans-serif}
+.v2-tags{margin:0 0 16px;gap:0}
+.v2-tags em{padding:0;background:none;color:#ccc;font:400 15px/1.4 Poppins,sans-serif}
+.v2-tags em+em::before{content:"·";margin:0 7px}
+.v2-hoy .week-action{min-height:60px;border-radius:999px;font:600 18px Poppins,sans-serif;transition:transform .3s cubic-bezier(.22,1.2,.36,1)}
+.v2-hoy:active .week-action{background:var(--pm-red-deep)}
+
+/* Tres anillos */
+.rings{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin:26px 0 8px;align-items:start}
+.ring,.ring-cell{display:block;width:100%;text-align:center;color:var(--fg)}
+.ring-cell[hidden]{display:none}
+.rg{position:relative;display:block;width:92px;height:92px;margin:0 auto 8px}
+.rg svg{display:block;width:100%;height:100%;overflow:visible}
+.rg circle{fill:none;stroke:var(--rd-track);stroke-width:9;transform:rotate(-90deg);transform-origin:50% 50%}
+.rg .v{stroke:var(--pm-red);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1),stroke .3s}
+.rg .ck{fill:none;stroke:var(--fg);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:40;transition:stroke-dashoffset .35s .2s}
+.rg b{position:absolute;inset:0;display:grid;place-items:center;font:600 20px/1 Oswald,sans-serif;font-variant-numeric:tabular-nums}
+.ring.zero .v{opacity:0}
+.ring.done .v{stroke:var(--fg)}
+.ring.done .ck{stroke-dashoffset:0}
+.ring.done .rg b{opacity:0}
+.ring.done .rg{animation:rd-pop .5s cubic-bezier(.22,1.2,.36,1)}
+@keyframes rd-pop{40%{transform:scale(1.12)}}
+.ring strong{display:block;font:600 15px/1.35 Poppins,sans-serif}
+.ring small{display:block;font:400 13px/1.35 Poppins,sans-serif;color:var(--pm-muted)}
+.ring-act,.ring small.ring-act{display:flex;align-items:flex-start;justify-content:center;width:100%;min-height:44px;padding:5px 0 0;border:0;background:none;text-align:center;font:500 13px/1.35 Poppins,sans-serif;color:var(--fg)}
+
+/* Control pendiente y semana */
+#v-inicio #ctl-card{margin:8px 0 0;border:0;border-radius:22px}
+#v-inicio #ctl-card:empty{display:none}
+#v-inicio #ctl-card .hoy-row{border:0}
+#v-inicio>#v2-home{margin-top:18px}
+#v-inicio #v2-home .v2-card{padding:0;border:0!important;background:none!important;overflow:visible}
+#v-inicio .v2-h b{font:600 22px/1.1 Oswald,sans-serif;letter-spacing:0;text-transform:none}
+#v-inicio .v2-h small{font-size:13px}
+#v-inicio .v2-days{gap:4px}
+#v-inicio .v2-day{gap:6px;padding:4px 0;border:0;background:none;color:var(--pm-muted);font:400 13px Poppins,sans-serif}
+#v-inicio .v2-day b{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--pm-surface-2);color:var(--fg);font:600 15px/1 Oswald,sans-serif!important}
+#v-inicio .v2-day,#v-inicio .v2-day.today{border:0!important;background:none!important;color:var(--pm-muted)}
+#v-inicio .v2-day i{display:none}
+#v-inicio .v2-day.part b{background:#8C8C8C;color:#000}
+#v-inicio .v2-day.ok b{background:var(--fg);color:var(--pm-bg)}
+#v-inicio .v2-day.today b{box-shadow:0 0 0 2px var(--pm-bg),0 0 0 4px var(--pm-red)}
+
+/* Barra de abajo: más chica, con la pestaña activa en rojo */
+.nav{max-width:350px!important;border:0!important;background:rgba(27,27,27,.9)!important}
+.nav button{padding:0 6px}
+.nav button.on{flex:2.9 1 0;gap:7px;padding:0 10px}
+.nav button.on svg{stroke:#fff!important}
+.nav button:not(.on){color:#a5a5a5}
+.nav-pill{background:var(--pm-red)!important;border:0!important;box-shadow:none!important;backdrop-filter:none;-webkit-backdrop-filter:none;transition:transform .42s cubic-bezier(.22,1.2,.36,1),width .42s cubic-bezier(.22,1.2,.36,1),opacity .2s!important}
+html[data-theme="light"] .nav button.on{color:#fff!important}
+html[data-theme="light"] .nav-pill{background:var(--pm-red)!important}
+html[data-theme="light"] .nav{background:rgba(27,27,27,.94)!important}
+
+@media (max-width:360px){.rg{width:80px;height:80px}.rg b{font-size:18px}#v-inicio .v2-day b{width:36px;height:36px}}
+@media (min-width:652px){#v-inicio>.athlete{border-radius:0 0 28px 28px}}
+@media (prefers-reduced-motion:reduce){.rg .v,.rg .ck,.nav-pill,.top{transition:none!important}.ring.done .rg{animation:none}}
