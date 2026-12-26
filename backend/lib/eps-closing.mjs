@@ -2,7 +2,7 @@
 // su cuenta. Función pura: sin red, sin permisos y sin guardar nada. Usa el
 // motor EPS existente; nunca el puntaje viejo de 0 a 100.
 //
-// CRITERIOS PROPUESTOS, pendientes del OK de Leandro antes del 1/2/2027.
+// CRITERIOS APROBADOS por Leandro el 26/12/2026 para la edición de febrero 2027.
 // El reglamento fija los puntos por categoría, pero no con qué dato de la app
 // se cumple cada una. Todo ese mapeo está acá:
 //   Entrenamiento  sesión prevista marcada como hecha

@@ -62,6 +62,10 @@ test("a closed edition is not reported as saved nor as a connection problem", as
   const api = account(), a = phone(api, { w: { 1: week() } }); await a.backup.start(); api.client.saveWeeklyProgress = async () => { throw Object.assign(Error("closed"), { status: 403 }); };
   const v = await a.backup.turnOn(); assert.equal(v.status, "closed"); assert.equal(v.savedAt, null);
 });
+test("a closed goal does not stop the rest of the last day", async () => {
+  const api = account(), a = phone(api, { w: { 1: week() }, goal: "muscle" }); await a.backup.start(); api.client.saveCurrentGoal = async () => { throw Object.assign(Error("closed"), { status: 403 }); };
+  const v = await a.backup.turnOn(); assert.equal(v.status, "saved"); assert.ok(api.docs.has("w1"));
+});
 test("one value the server rejects does not block the rest and is not reported as saved", async () => {
   const api = account(), a = phone(api, { w: { 1: week() }, c: { 1: { peso: "999" } }, goal: "muscle" }); await a.backup.start(); const v = await a.backup.turnOn();
   assert.equal(v.status, "review"); assert.equal(v.rejected, 1); assert.equal(v.savedAt, null); assert.ok(api.docs.has("w1") && api.docs.has("goal"));

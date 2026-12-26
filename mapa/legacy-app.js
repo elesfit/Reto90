@@ -19,7 +19,6 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     throw new Error("No se puede montar el mapa sin una autorización válida.");
   }
   const editionId = authorization.editionId;
-  const READ_ONLY = authorization.access === "read-only";
   const STAGING = firebaseProjectId === "elesfit-90-staging";
   // Cada sesión guarda sus cargas por separado: es el formato que entiende el respaldo en la cuenta.
   const SESSION_RECORDS = STAGING || firebaseProjectId === "elesfit-90";
@@ -27,7 +26,6 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   // Los pasos escritos aprobados también. TECHNIQUE_PILOT solo prende medios en piloto (hoy, ninguno).
   const TECHNIQUE_PILOT = ["elesfit-90-staging", "elesfit-preview"].includes(firebaseProjectId);
   if (!Number.isFinite(authorization.serverNow)) throw new Error("Fecha de servidor no disponible");
-  if (READ_ONLY) document.body.classList.add("read-only");
   /* ====== CONFIGURACIÓN ====== */
   const CONFIG = {
     whatsapp: "5491169128457",
@@ -95,6 +93,10 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   const needLoads = r => Math.ceil(R[r].length / 2);
   const grupo = () => CONFIG.grupos.find(g => g.id === S.grupo) || CONFIG.grupos[0];
   const startDate = () => new Date(grupo().inicio + "T00:00:00-03:00");
+  // Terminado el día 90 queda un día más para la última carga (Términos). Ese día se cargan
+  // registros y controles; objetivo, ranking y comunidad ya están cerrados.
+  const ENDED = authorization.access === "read-only", LAST_CALL = ENDED && today() === 90, READ_ONLY = ENDED && !LAST_CALL;
+  if (READ_ONLY) document.body.classList.add("read-only");
   const phaseOf = n => n <= 4 ? 1 : n <= 8 ? 2 : n <= 12 ? 3 : 4;
   const fmt = d => d.toLocaleDateString("es-AR", {day:"numeric", month:"short"}).replace(".", "");
   const weekStart = n => new Date(startDate().getTime() + (n-1)*7*864e5);
@@ -147,7 +149,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (!btn || !st) return;
     const t = todaySlot(), done = !!(t && S.w[t.n] && S.w[t.n].h && S.w[t.n].h[t.i]);
     btn.setAttribute("aria-pressed", String(done));
-    st.textContent = !t ? "Desde el día 1" : done ? "Cumplida" : "Marcar";
+    st.textContent = !t ? (currentWeek().before ? "Desde el día 1" : LAST_CALL ? "Cargar ›" : "Terminado") : done ? "Cumplida" : "Marcar";
     setRing(btn, $("#h-food-arc"), done ? 100 : 0);
   }
   function paintTopStreak(){
@@ -162,13 +164,14 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     $("#h-name").innerHTML = S.name ? "Hola, <em>" + esc(S.name) + "</em>" : "Hola";
     if (c.before) { if ($("#h-when")) $("#h-when").textContent = grupo().label.split(" · ")[0]; $("#h-st").textContent = "Faltan " + c.before + (c.before===1?" día":" días") + " para arrancar."; }
     else if (c.day > 91) { if ($("#h-when")) $("#h-when").textContent = "Reto terminado"; $("#h-st").textContent = "Completaste los 90 días."; }
-    else { if ($("#h-when")) $("#h-when").textContent = "Día " + c.day + " de 90 · Fase " + phaseOf(c.n); $("#h-st").textContent = "Semana " + c.n + " de 13 · Fase " + phaseOf(c.n); }
+    else { if ($("#h-when")) $("#h-when").textContent = "Día " + Math.min(90,c.day) + " de 90 · Fase " + phaseOf(c.n); $("#h-st").textContent = "Semana " + c.n + " de 13 · Fase " + phaseOf(c.n); }
     if ($("#home-day")) $("#home-day").textContent = c.before ? "—" : Math.min(90,c.day);
     if ($("#h-pct")) $("#h-pct").innerHTML = tp + "<span>%</span>";
     requestAnimationFrame(() => { if ($("#ptop")) $("#ptop").style.width = tp + "%"; });
     $("#go-week .week-action").textContent = c.before ? "Ver mi semana 1" : "Empezar";
     const M = medals();
     paintBackupAlert(tp > 0);
+    if ($("#last-call")) $("#last-call").hidden = !LAST_CALL;
     const nk = [1,5,9,13].find(k => !ctDone(k) && ctOpen(k));
     if ($("#ctl-card")) {
       $("#ctl-card").innerHTML = nk ? `<div class="hoy-row hoy-ctl"><button type="button" class="hoy-main" data-ctl="${nk}"><span class="hoy-ck" aria-hidden="true">${ICK}</span><span class="hoy-tx"><b>Control del ${CONTROL[nk].toLowerCase()}</b><small>${ctMissing(nk).length < needT().length + 3 ? "Te falta: " + ctMissing(nk).length : "Peso, medidas, pruebas y fotos"}</small></span><span class="hoy-act">Cargar ›</span></button></div>` : "";
@@ -434,7 +437,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   $("#v2-home")?.addEventListener("click", e => { const b = e.target.closest("[data-home-day]"); if (!b) return; const c = currentWeek(), n = c.before ? 1 : Math.min(13, c.n), i = +b.dataset.homeDay; openDay(n, i); });
   $("#h-food-btn")?.addEventListener("click", () => {
     const t = todaySlot();
-    if (!t) { toast("Arranca el día 1 del reto"); return; }
+    if (!t) { if (LAST_CALL) openDay(13, 5); else if (currentWeek().before) toast("Arranca el día 1 del reto"); return; }
     if (READ_ONLY || !isCurrentSession() || dayState(t.n, t.i) !== "open") return;
     const w = W(t.n);
     if (SESSION_RECORDS) { w.habitRecorded ??= w.h.map(Boolean); w.habitRecorded[t.i] = true; }
@@ -955,6 +958,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   addEventListener("popstate", () => closeSheet(true));
   $("#path").addEventListener("click", e => { const n = e.target.closest("[data-w]"); if (n) openWeek(+n.dataset.w); });
   // Empezar va directo al ejercicio a pantalla completa; si la sesión no se puede cargar, queda la lista.
+  $("#last-call-go").onclick = () => openDay(13, 5);
   $("#go-week").onclick = () => { go("semana"); if (window.ElesfitPlayer && !currentWeek().before) window.ElesfitPlayer.start(undefined, $("#go-week")); };
   
   let pedometer=null, stepLast=0, stepCount=0, stepIndex=0, stepAbove=false, stepWakeLock=null, nativePoll=null;
@@ -1105,7 +1109,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if(!root.dataset.rankingBound){
       root.dataset.rankingBound="1";
       $("#rank-consent-on")?.addEventListener("click",async()=>{
-        if(READ_ONLY){if(status)status.textContent="Esta edición está cerrada y no admite cambios.";return;}
+        if(ENDED){if(status)status.textContent="Esta edición está cerrada y no admite cambios.";return;}
         const displayName=name?.value.trim()||"";
         if(displayName.length<2){if(status)status.textContent="Escribí el nombre que querés mostrar en el ranking.";return;}
         const button=$("#rank-consent-on");button.disabled=true;
@@ -1477,8 +1481,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   $("#pf-name").addEventListener("input", e => { S.name = e.target.value.trim(); save(); paintMeInitial(); });
   if(!$("#pf-goal"))$("#pf-name").insertAdjacentHTML("afterend",`<label class="f" for="pf-goal">Objetivo actual</label><select class="inp" id="pf-goal"></select>`);
   if(!$("#pf-goal").options.length)$("#pf-goal").innerHTML=Object.entries(PROFILE_GOALS).map(([value,label])=>`<option value="${value}">${label}</option>`).join("");
-  $("#pf-goal").disabled=READ_ONLY;
-  $("#pf-goal").onchange=e=>{if(!READ_ONLY&&isCurrentSession()&&Object.hasOwn(PROFILE_GOALS,e.target.value)){S.goal=e.target.value;save();}};
+  $("#pf-goal").disabled=ENDED;
+  $("#pf-goal").onchange=e=>{if(!ENDED&&isCurrentSession()&&Object.hasOwn(PROFILE_GOALS,e.target.value)){S.goal=e.target.value;save();}};
   if(STAGING&&typeof rankingClient?.getCurrentGoal==="function"){
     if(!$("#goal-account"))$("#pf-goal").insertAdjacentHTML("afterend",'<div id="goal-account"><p class="small">Guardá tu objetivo en tu cuenta sin cambiar tu control inicial.</p><label><input id="goal-consent" type="checkbox"><span>Autorizo guardar mi objetivo actual en mi cuenta.</span></label><div class="goal-acts"><button type="button" class="btn" id="goal-save">Guardar objetivo en mi cuenta</button><button type="button" class="btn ghost" id="goal-load">Recuperar objetivo</button></div><p class="small" role="status" id="goal-status"></p></div>');
     const load=$("#goal-load"),persist=$("#goal-save"),status=$("#goal-status"),consent=$("#goal-consent");
@@ -1562,6 +1566,9 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     else say(`Tu avance se guarda solo.${when?" Última vez: "+when+".":""}`,[off]);
   }
   const backupFlush=()=>{if(document.visibilityState==="hidden")accountBackup?.flush();},backupOnline=()=>{if(accountBackup?.view().on)void accountBackup.sync();};
+  // A las 23:59 del último día la app abierta pasa sola a solo lectura.
+  let lastCallTimer=null;
+  function lastCallEnd(){if(!disposed&&today()!==90){clearInterval(lastCallTimer);location.reload();}}
   function startAccountBackup(){
     if(!SESSION_RECORDS||!["getWeeklyProgress","saveWeeklyProgress","getAssessment","saveAssessment","getCurrentGoal","saveCurrentGoal"].every(k=>typeof rankingClient?.[k]==="function"))return;
     accountBackup=createAccountBackup({client:rankingClient,uid,storage:localStorage,storageKey:`${KEY}:account-backup:${authorization.groupId}`,
@@ -1586,7 +1593,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const st=c.before?0:streakDays(c);if(st>0)out.push({label:`Racha de ${Math.min(st,91)} ${st===1?"día":"días"}`,body:{kind:"racha",days:Math.min(st,91)}});
     return out;
   }
-  const community=mountCommunity({root:$("#v-comunidad"),client:rankingClient,shareables:communityShareables,readOnly:READ_ONLY,suggestedName:S.rankingDisplayName||S.name||"",isCurrent:()=>!disposed&&isCurrentSession()});
+  const community=mountCommunity({root:$("#v-comunidad"),client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",isCurrent:()=>!disposed&&isCurrentSession()});
 
   /* ---------- navegación ---------- */
   function go(v){
@@ -1682,12 +1689,14 @@ const card = $("#welcome"), name = $("#w-name");
     await checkRestore();
     renderHome();
     startAccountBackup();
+    if (LAST_CALL) { document.addEventListener("visibilitychange", lastCallEnd); lastCallTimer = setInterval(lastCallEnd, 30000); }
     if (!S.name) welcome();
     document.fonts && document.fonts.ready.then(() => drawLine($("#path")));
   })();
   
   return async () => {
     disposed=true;if(syncButton)syncButton.onclick=null;if(photoWithdrawButton)photoWithdrawButton.onclick=null;
+    clearInterval(lastCallTimer);document.removeEventListener("visibilitychange",lastCallEnd);
     community.dispose?.();
     accountBackup?.stop();document.removeEventListener("visibilitychange",backupFlush);window.removeEventListener("online",backupOnline);
     if(heroMap){heroMap.remove();delete globalThis.E90_APP;}

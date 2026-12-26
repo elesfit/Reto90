@@ -86,7 +86,8 @@ export function createAccountBackup({ client, uid, storage, storageKey, getState
     for (const item of items()) {
       try { await syncItem(item); }
       // Un dato que el servidor no admite no frena el resto; sin red, se corta y se reintenta.
-      catch (error) { if (error?.status === 400) rejected++; else if (error?.status === 403) { closed = true; break; } else { failed = true; break; } }
+      catch (error) { if (error?.status === 400) rejected++; else if (error?.status === 403 && item.id === "goal") continue; // el objetivo cierra un día antes y no suma puntos
+        else if (error?.status === 403) { closed = true; break; } else { failed = true; break; } }
       if (!alive()) return;
     }
     if (!failed && !closed && !rejected) { bases.savedAt = Date.now(); persist(); }

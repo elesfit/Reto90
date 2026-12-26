@@ -39,6 +39,7 @@ try{
         if(!online)return route.abort();
         if(url.pathname.endsWith('/weekly-progress'))return json(backupEnabled?store('week-'+url.searchParams.get('week'),body,'data'):{ok:true,enabled:false,data:null,revision:null});
         if(url.pathname.endsWith('/assessment')){if(body)assert.equal(body.shareConsent,true);return json(store('control-'+url.searchParams.get('day'),body,'data'));}
+        if(url.pathname.endsWith('/current-goal')&&body&&now>='2027-05-02T03')return route.fulfill({headers,status:403,json:{ok:false}});
         if(url.pathname.endsWith('/current-goal'))return json(store('goal',body,'goal'));
         if(url.pathname.endsWith('/initial-control'))return json({ok:true,enabled:false,baseline:null,revision:null});
       }
@@ -78,7 +79,15 @@ try{
   await b.waitForFunction(k=>JSON.parse(localStorage.getItem(k)||'{}').c?.[1]?.peso==='75',KEY);const restored=await state(b);assert.equal(restored.w[1].p[0],8200);assert.equal(restored.sets['f1a|0|1|0'][0].kg,'20');assert.equal(restored.goal,'fitness');
   // 4. Interruptor apagado en el servidor: no aparece nada nuevo.
   backupEnabled=false;const c=await phone();await seed(c,{v:1,name:'Caro',lugar:'casa',w:{1:week},L:{},sets:{}});await open(c);await profile(c);await c.waitForTimeout(300);assert.equal(await c.locator('#backup-card').isHidden(),true);backupEnabled=true;
-  // 5. Panel: calcular, decidir, publicar. Después el grupo ve la tabla.
+  // 5. 2 de mayo: un día más para la última carga; el 3 ya es solo lectura.
+  now='2027-05-02T15:00:00Z';docs.clear();const f=await phone();await seed(f,{v:1,name:'Ana',lugar:'gym',goal:'muscle',w:{1:week},L:{},sets:{},c:{}});await open(f);
+  await f.locator('#last-call').waitFor();assert.equal(await f.evaluate(()=>document.body.classList.contains('read-only')),false);if(shot)await f.screenshot({path:shot+'/ult-inicio.png'});
+  await f.locator('#last-call-go').click();await f.locator('#dy-in').fill('9500');await f.locator('#dy-in').blur();await f.locator('[data-act=food]').click();await f.waitForTimeout(500);if(shot)await f.screenshot({path:shot+'/ult-semana.png'});await f.locator('[data-act=close-day]').click();
+  await f.evaluate(()=>document.querySelector('#bk-now').click());await f.getByRole('button',{name:'Activar respaldo'}).dispatchEvent('click');await f.getByText('Tu avance se guarda solo.').waitFor();
+  assert.equal(docs.get('week-13').data.habits.steps[5],9500);assert.equal(docs.get('week-13').data.habits.daily[5],1);assert.equal(docs.has('goal'),false,'el objetivo ya cerró');assert.equal(await f.locator('#pf-goal').isDisabled(),true);
+  now='2027-05-03T03:00:01Z';await f.reload();await f.locator('#open-reto').click();await f.waitForFunction(()=>document.body.classList.contains('authorized'));
+  assert.equal(await f.evaluate(()=>document.body.classList.contains('read-only')),true);assert.equal(await f.locator('#last-call').isHidden(),true);assert.equal((await state(f)).w[13].p[5],9500);
+  // 6. Panel: calcular, decidir, publicar. Después el grupo ve la tabla.
   now='2027-05-10T15:00:00Z';const d=await phone();d.on('dialog',x=>x.accept());await d.goto(base+'/mapa/admin/');await d.locator('[data-tab=ranking]').click();await d.locator('#closing-prepare').click();
   await d.getByText('Queda 1 meta por decidir.').waitFor();assert.equal(await d.locator('#closing-publish').isDisabled(),true);assert.equal(await d.locator('#closing-items b').count(),0);
   await d.locator('#closing-items summary').dispatchEvent('click');if(shot)await d.locator('#closing-panel').screenshot({path:shot+'/ranking-panel.png'});await d.getByRole('button',{name:'Lograda',exact:true}).dispatchEvent('click');await d.getByText('Decisión guardada.').waitFor();assert.equal(reviews[0].outcome,'full');assert.equal(reviews[0].username,'ana01');
