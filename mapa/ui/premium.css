@@ -362,7 +362,7 @@ html[data-theme="light"] .seg button.on,html[data-theme="light"] .seg button[ari
 /* ---------- 1. Hoy ---------- */
 #v-inicio{padding-top:12px}
 #v-inicio>.athlete{margin:0 0 16px;padding:18px 20px;min-height:112px;border-radius:18px;border:1px solid var(--pm-line);overflow:hidden}
-#v-inicio>.athlete:before{inset:0 0 0 28%;background:linear-gradient(90deg,#121212 8%,rgba(18,18,18,.55) 48%,rgba(18,18,18,.2)),url(../../assets/v/app/leandro-pose-gym.webp) center 16%/cover}
+#v-inicio>.athlete:before{inset:0 0 0 28%;background:linear-gradient(90deg,#121212 8%,rgba(18,18,18,.55) 48%,rgba(18,18,18,.2)),url(../../assets/v/app/training.webp) center 60%/cover}
 html[data-theme="light"] #v-inicio>.athlete{background:#121212;color:#fff}
 #v-inicio>.athlete #h-name{font-size:clamp(26px,7vw,34px);max-width:70%;line-height:1.05;color:#fff}
 #v-inicio>.athlete #h-name em{display:inline;color:var(--pm-red)}
@@ -525,3 +525,13 @@ html[data-theme="light"] .tr-auto-status.ok{border-color:rgba(0,0,0,.25)}
 .cm-bdg:not(.on) .cm-bimg{filter:grayscale(1) brightness(.55);opacity:.7}
 .cm-bdg em{font:600 10px Poppins;font-style:normal;color:#E6454D;letter-spacing:.04em;text-transform:uppercase}
 .cm-bdg:not(.on) em{color:#8C8C8C}
+
+/* Hoy sin foto: el día del reto es la imagen principal */
+#v-inicio>.athlete{position:relative;min-height:132px;padding-right:46%}
+#v-inicio>.athlete:before{opacity:.55}
+#v-inicio .h-big{position:absolute;right:18px;top:50%;transform:translateY(-58%);display:flex;align-items:baseline;gap:4px;color:#fff;z-index:1}
+#v-inicio .h-big b{font:600 clamp(64px,19vw,88px)/.85 Teko,Oswald,sans-serif;letter-spacing:-.01em;text-shadow:0 6px 24px rgba(0,0,0,.6)}
+#v-inicio .h-big small{font:500 18px Teko,Oswald,sans-serif;color:#8C8C8C}
+#v-inicio .h-big:has(small:not(:empty)) b+small{max-width:70px;line-height:1}
+#v-inicio .h-bar{position:absolute;left:20px;right:20px;bottom:14px;height:4px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;z-index:1}
+#v-inicio .h-bar i{display:block;height:100%;width:0;background:#E6454D;border-radius:4px;transition:width .6s ease}

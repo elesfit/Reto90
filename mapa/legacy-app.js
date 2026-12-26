@@ -167,6 +167,10 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     paintHomeSteps();bootHomeSteps();paintHomeFood();
     renderV2(c); paintMe();
     const hd = $("#h-day"); if (hd) hd.textContent = c.before ? "Arrancás en " + c.before + (c.before===1?" día":" días") : c.day > 91 ? "Reto terminado" : "Día " + Math.min(90,c.day) + " de 90 · Fase " + phaseOf(c.n);
+    // Número de día grande y barra de los 90 días en lugar de una foto.
+    const big = $("#h-big"), bar = $("#h-bar"), dn = c.before ? 0 : Math.min(90, Math.max(0, c.day));
+    if (big) big.innerHTML = c.before ? `<b>${c.before}</b><small>días para arrancar</small>` : `<b>${String(dn).padStart(2, "0")}</b><small>/ 90</small>`;
+    if (bar) bar.style.width = `${Math.round(dn / 90 * 100)}%`;
   }
   /* ---------- Inicio v2: días, pasos, kcal aproximadas, barras y racha ---------- */
   function lastWeight(){ for (let n=13;n>=1;n--){ const v = parseFloat((S.c[n]&&S.c[n].peso) || (S.w[n]&&S.w[n].pw)); if (v > 0) return v; } return 0; }
