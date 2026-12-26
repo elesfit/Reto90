@@ -45,6 +45,6 @@ test("la medalla de fase usa el promedio y sale al cierre de la fase", () => {
 });
 test("los términos finales no tienen textos de prueba", () => {
   const legal = readFileSync(new URL("../legal.html", import.meta.url), "utf8");
-  assert.doesNotMatch(legal, /borrador|staging|ficticio|DECIDIR|nota legal|no procesa cobros|formulario corto en la app/i);
+  assert.doesNotMatch(legal, /borrador|para aprobar|staging|ficticio|DECIDIR|nota legal|no procesa cobros|formulario corto en la app/i);
   for (const t of ["Aguado 1812, Parque San Martín", "Factura C", "Órgano de Control", "10 de febrero de 2027"]) assert.ok(legal.includes(t), t);
 });
