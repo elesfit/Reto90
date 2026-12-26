@@ -96,4 +96,14 @@
   function start() { if (!watchViews()) return setTimeout(start, 300); swipe(); dragSheet(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
   window.ElesfitFluidez = { order: ORDER };
+
+  // Luz bajo el dedo: la tarjeta que se toca se ilumina desde ese punto.
+  document.addEventListener("pointerdown", e => {
+    const c = e.target.closest?.(".card,.pcard,.v2-card,.ev-card,.rk-card,.exr-fold,.pf-item,.btn,.week-action,.svc-go");
+    if (!c) return;
+    const r = c.getBoundingClientRect();
+    c.style.setProperty("--lx", `${e.clientX - r.left}px`); c.style.setProperty("--ly", `${e.clientY - r.top}px`);
+    c.classList.remove("luz-tap"); void c.offsetWidth; c.classList.add("luz-tap");
+    setTimeout(() => c.classList.remove("luz-tap"), 650);
+  }, { passive: true });
 })();

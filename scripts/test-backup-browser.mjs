@@ -51,7 +51,7 @@ try{
     });
     return page;
   }
-  const open=async(page,wins=false)=>{if(!wins)await page.addLocatorHandler(page.locator('.streak-cel'),()=>page.locator('#sc-continue').click(),{noWaitAfter:true});await page.goto(base+'/mapa/');await page.locator('#open-reto').click();await page.waitForFunction(()=>document.body.classList.contains('authorized'));};
+  const open=async(page,wins=false)=>{if(!wins)await page.addLocatorHandler(page.locator('.streak-cel'),()=>page.locator('#sc-continue').click(),{noWaitAfter:true});await page.goto(base+'/mapa/');await page.waitForFunction(()=>document.body.classList.contains('authorized'));};
   const seed=(page,state)=>page.addInitScript(([k,s])=>{if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(s));},[KEY,state]);
   const profile=page=>page.evaluate(()=>{(document.querySelector('[data-go="perfil"]')??document.querySelector('nav button[data-v="perfil"]')).click();});
   const state=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
@@ -85,7 +85,7 @@ try{
   await f.locator('#last-call-go').click();await f.locator('#dy-in').fill('9500');await f.locator('#dy-in').blur();await f.locator('[data-act=food]').click();await f.waitForTimeout(500);if(shot)await f.screenshot({path:shot+'/ult-semana.png'});await f.locator('[data-act=close-day]').click();
   await f.evaluate(()=>document.querySelector('#bk-now').click());await f.getByRole('button',{name:'Activar respaldo'}).dispatchEvent('click');await f.getByText('Tu avance se guarda solo.').waitFor();
   assert.equal(docs.get('week-13').data.habits.steps[5],9500);assert.equal(docs.get('week-13').data.habits.daily[5],1);assert.equal(docs.has('goal'),false,'el objetivo ya cerró');assert.equal(await f.locator('#pf-goal').isDisabled(),true);
-  now='2027-05-03T03:00:01Z';await f.reload();await f.locator('#open-reto').click();await f.waitForFunction(()=>document.body.classList.contains('authorized'));
+  now='2027-05-03T03:00:01Z';await f.reload();await f.waitForFunction(()=>document.body.classList.contains('authorized'));
   assert.equal(await f.evaluate(()=>document.body.classList.contains('read-only')),true);assert.equal(await f.locator('#last-call').isHidden(),true);assert.equal((await state(f)).w[13].p[5],9500);
   // 6. Racha e insignias: hacer el sábado la sesión del viernes también se festeja.
   now='2027-02-06T21:00:00Z';docs.clear();const set={kg:'20',reps:'10',done:1},g=await phone();
@@ -96,9 +96,18 @@ try{
   assert.equal((await state(g)).w[1].s[2],1);await g.waitForTimeout(900);assert.equal(await g.locator('.streak-cel').count(),0,'no interrumpe el entrenamiento');
   await g.locator('#s-close').click();await g.getByText('TU RACHA SUBIÓ').waitFor();assert.equal(await g.locator('.sc-cur').textContent(),'3');if(shot)await g.screenshot({path:shot+'/racha.png'});
   await g.locator('#sc-continue').click();await g.locator('.badge-cel').getByText('Semana 1',{exact:true}).waitFor();await g.locator('#sc-badges').click();await g.locator('#bd-box').getByText('2 de 24 insignias').waitFor();
-  await g.reload();await g.locator('#open-reto').click();await g.waitForTimeout(2200);assert.equal(await g.locator('.streak-cel').count(),0,'al volver a abrir no se repite');
+  await g.reload();await g.waitForTimeout(2200);assert.equal(await g.locator('.streak-cel').count(),0,'al volver a abrir no se repite');
   await profile(g);await g.getByRole('button',{name:'Activar respaldo'}).click();await g.getByText('Tu avance se guarda solo.').waitFor();assert.equal(docs.get('control-1').data.metrics.pla,'45');
-  // 7. Panel: calcular, decidir, publicar. Después el grupo ve la tabla.
+  // 7. Atrás y recargar: nunca se cae a la pantalla de servicios.
+  const tab=()=>g.evaluate(()=>document.querySelector('.view.on').id+(document.querySelector('#sheet.on')?'+hoja':'')),is=async(x,why)=>{await g.waitForTimeout(250);assert.equal(await tab(),x,why);};
+  await g.reload();await g.waitForFunction(()=>document.body.classList.contains('authorized'));await is('v-inicio','al recargar abre Hoy');
+  await g.locator('.nav [data-v="comunidad"]').click();await is('v-comunidad');await g.locator('.nav [data-v="progreso"]').click();await is('v-progreso');await g.goBack();await is('v-inicio','Atrás vuelve a Hoy');
+  await g.locator('.nav [data-v="progreso"]').click();await g.locator('#h-week-ring').evaluate(b=>b.click());await is('v-progreso+hoja');await g.goBack();await is('v-progreso','Atrás cierra la hoja');await g.goBack();await is('v-inicio');
+  await g.locator('.nav [data-v="progreso"]').click();await is('v-progreso');await g.locator('.nav [data-v="inicio"]').click();await is('v-inicio');await g.locator('#h-week-ring').click();await is('v-inicio+hoja');await g.locator('#s-close').click();await is('v-inicio');assert.equal(await g.evaluate(()=>history.state),null);
+  await profile(g);await g.locator('#platform-home').click();await g.getByRole('heading',{name:'Tu ELESFIT.'}).waitFor();await g.reload();await g.locator('#open-reto').waitFor();
+  assert.equal(await g.evaluate(()=>{const r=document.querySelector('#access-root');return r.scrollHeight<=r.clientHeight+1;}),true,'servicios entra en una pantalla');await g.waitForTimeout(2500);if(shot)await g.screenshot({path:shot+'/servicios-360.png'});
+  await g.locator('#open-reto').click();await g.waitForFunction(()=>document.body.classList.contains('authorized'));
+  // 8. Panel: calcular, decidir, publicar. Después el grupo ve la tabla.
   now='2027-05-10T15:00:00Z';const d=await phone();d.on('dialog',x=>x.accept());await d.goto(base+'/mapa/admin/');await d.locator('[data-tab=ranking]').click();await d.locator('#closing-prepare').click();
   await d.getByText('Queda 1 meta por decidir.').waitFor();assert.equal(await d.locator('#closing-publish').isDisabled(),true);assert.equal(await d.locator('#closing-items b').count(),0);
   await d.locator('#closing-items summary').dispatchEvent('click');if(shot)await d.locator('#closing-panel').screenshot({path:shot+'/ranking-panel.png'});await d.getByRole('button',{name:'Lograda',exact:true}).dispatchEvent('click');await d.getByText('Decisión guardada.').waitFor();assert.equal(reviews[0].outcome,'full');assert.equal(reviews[0].username,'ana01');

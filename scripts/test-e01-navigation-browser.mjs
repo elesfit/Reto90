@@ -55,7 +55,6 @@ async function openApp(context, date, { manifest = null, mediaRequests = null } 
   });
   await page.addInitScript(([key, seed]) => { try { if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(seed)); } catch {} }, [STORE, SEED]);
   await page.goto(base + "/mapa/");
-  await page.locator("#open-reto").click();
   await page.waitForFunction(() => document.body.classList.contains("authorized"));
   return { page, errors };
 }
@@ -121,7 +120,7 @@ try {
   // Semana 13: el control final no está en la lista de rutinas.
   ({ page, errors } = await openApp(ctx, "2027-04-28T12:00:00-03:00"));
   await page.evaluate((key) => { const s = JSON.parse(localStorage.getItem(key)); s.w[11].s = [1, 1, 1, 0]; s.w[12].s = [1, 1, 1, 0]; localStorage.setItem(key, JSON.stringify(s)); }, STORE);
-  await page.reload(); await page.locator("#open-reto").click(); await page.waitForFunction(() => document.body.classList.contains("authorized"));
+  await page.reload(); await page.waitForFunction(() => document.body.classList.contains("authorized"));
   await page.locator('nav button[data-v="semana"]').tap();
   r = await firstExerciseVisible(page);
   assert.match(r.title, /^Sesión 1 · Rutina A/);
@@ -166,7 +165,7 @@ try {
     const mediaRequests = [];
     ({ page, errors } = await openApp(ctx, "2027-02-01T12:00:00-03:00", { mediaRequests }));
     await page.evaluate(([key, l]) => { const s = JSON.parse(localStorage.getItem(key)); s.lugar = l; s.w[1].s = [0, 0, 0, 0]; delete s.w[1].sessionModalities; for (const k of Object.keys(s.sets)) if (k.split("|")[2] === "1") delete s.sets[k]; localStorage.setItem(key, JSON.stringify(s)); }, [STORE, lugar]);
-    await page.reload(); await page.locator("#open-reto").click(); await page.waitForFunction(() => document.body.classList.contains("authorized"));
+    await page.reload(); await page.waitForFunction(() => document.body.classList.contains("authorized"));
     await page.locator('nav button[data-v="semana"]').tap();
     await firstExerciseVisible(page);
     assert.deepEqual(mediaRequests, [], "no media is requested before opening «Ver técnica»");

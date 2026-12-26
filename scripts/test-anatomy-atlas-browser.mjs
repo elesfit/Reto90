@@ -46,7 +46,6 @@ async function openApp(context, { breakModel = false } = {}) {
   });
   await page.addInitScript(([key, seed]) => { try { if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(seed)); } catch {} }, [STORE, SEED]);
   await page.goto(base + "/mapa/");
-  await page.locator("#open-reto").click();
   await page.waitForFunction(() => document.body.classList.contains("authorized"));
   return { page, errors };
 }

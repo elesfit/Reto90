@@ -157,7 +157,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const st = streakDays(currentWeek()), lit = st > 0 ? "1" : "0";
     $("#top-racha-n").textContent = st;
     btn.setAttribute("aria-label", `Mi racha: ${st} ${st === 1 ? "día" : "días"}`);
-    if (btn.dataset.lit !== lit) { btn.dataset.lit = lit; $("#top-racha-ico").innerHTML = st > 0 ? flame(st) : `<img class="ef-flame" src="${RES}racha-fuego-grande.webp" alt="">`; }
+    if (btn.dataset.lit !== lit) { btn.dataset.lit = lit; $("#top-racha-ico").innerHTML = flame(st); }
   }
   function renderHome(){
     const c = currentWeek(), tp = totalPct();
@@ -210,8 +210,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function streakDays(c){ return streakAt(dayPos(c)); }
   function bestStreak(pos){ let best = 0, cur = 0; for (let j = 0; j <= pos; j++) { if (dayHit(j)) cur++; else if (planDay(j) && j !== pos) cur = 0; best = Math.max(best, cur); } return best; }
   const RES = "../assets/v/recursos/";
-  // Llama de racha: WebP animado de 8 cuadros; apagada si la racha es 0.
-  const flame = (st = 1) => `<img class="ef-flame ef-flame-img" src="${RES}${st > 0 ? "racha-fuego" : "racha-fuego-apagado"}.webp" alt="" aria-hidden="true" decoding="async">`;
+  // Llama de racha dibujada en vector: rojo profundo, rojo y corazón blanco. Sin racha queda solo el contorno.
+  const flame = (st = 1) => `<span class="ef-fire ${st > 0 ? "lit" : "off"}" aria-hidden="true"><svg viewBox="0 0 64 80"><path class="f1" d="M35 2C37 17 54 26 56 47c1.600 18-10 31-24 31S6.500 66 8 49c1-11 8-17 10.500-28C22 25 24.500 30 24.500 35.500 32 28 36.500 15 35 2Z"/><path class="f2" d="M35.500 27C37 37 48 43 48 57c0 11-7 18-16 18s-16.500-7-15.500-18c.8-8 5.500-11 7.500-18 2 3 3.500 6 3.500 9 5.500-6 8.500-13 8-21Z"/><path class="f3" d="M33.500 48c1 6 7.500 9 7.500 17 0 6-4 10-9 10s-9-4-9-9.500c0-6.500 7.500-9.500 10.500-17.500Z"/></svg></span>`;
   const PERSON_ICO = '<svg class="me-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>';
   const profileInitial = () => (S.name || "").trim().charAt(0).toUpperCase();
   /* ---------- Festejo de racha: una vez por día cuando el día queda completo ---------- */
@@ -238,7 +238,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     ).join("");
     el.innerHTML = `<div class="sc-card">
       <span class="sc-kicker">${todayDone ? "DÍA COMPLETO" : "TU RACHA SUBIÓ"}</span>
-      <div class="sc-flame" aria-hidden="true"><img src="${RES}racha-fuego-grande.webp" alt="" decoding="async"></div>
+      <div class="sc-flame" aria-hidden="true">${flame(st)}<i class="sc-spark"></i><i class="sc-spark"></i><i class="sc-spark"></i><i class="sc-spark"></i><i class="sc-spark"></i></div>
       <div class="sc-num" aria-live="polite"><span class="sc-prev" aria-hidden="true">${prev}</span><b class="sc-cur">${st}</b></div>
       <p class="sc-sub">${st === 1 ? "día de racha" : "días de racha"}</p>
       <div class="sc-week" aria-label="Días de la semana">${dayRow}</div>
@@ -545,6 +545,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   let openW = 0;
   function prevLoad(r,i,n,slot,mode){for(let k=n;k>=1;k--){if(SESSION_RECORDS){for(let s=k===n?slot-1:3;s>=0;s--){const v=S.L[trainingKey(r,i,k,s)];if(v&&S.w[k]?.sessionModalities?.[s]===mode)return v;}}else if(k<n){const v=S.L[`${r}|${i}|${k}`];if(v)return v;}}return "";}
   const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  var popping = false, viewNow = "inicio";
   const sheetMode = () => $("#sheet").dataset.mode || "";
   function showSheet(mode, title, sub, html){
     const sheet = $("#sheet"), wasOpen = sheet.classList.contains("on");
@@ -555,7 +556,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     updSheet();
     sheet.classList.add("on"); $("#sbg").classList.add("on");
     sheet.scrollTop = 0;
-    if (!wasOpen) history.pushState({sheet:1}, "");
+    if (!wasOpen && !popping) history.pushState({sheet:1}, "");
   }
   function weekRange(n){ const p = phaseOf(n), ws = weekStart(n), we = new Date(ws.getTime()+6*864e5); return (p===4 ? "Cierre" : "Fase " + p) + " · " + fmt(ws) + " al " + fmt(we); }
   function weekLock(n, compact){
@@ -872,7 +873,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     load.onclick=()=>void run("load");persist.onclick=()=>void run("save");
   }
   function updSheet(){ const v = weekPct(openW), e = $("#s-pct"); e.textContent = v + "%"; e.style.setProperty("--p", v); }
-  function closeSheet(fromPop){ if (!$("#sheet").classList.contains("on")) return; stopPedometer(false); $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); renderHome(); refreshHeroMap(); if (!fromPop && history.state && history.state.sheet) history.back(); }
+  function closeSheet(fromPop){ if (!$("#sheet").classList.contains("on")) return; stopPedometer(false); $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); renderHome(); refreshHeroMap(); if (!fromPop && history.state && history.state.sheet) { popping = true; history.back(); } }
   $("#s-body").addEventListener("click", e => {
     const b = e.target.closest("[data-act]"); if (!b) return;
     const w = W(openW), a = b.dataset.act, before = medals().filter(m=>m.on).length, wpBefore = weekPct(openW);
@@ -983,7 +984,22 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     void attachNativeReader(i).catch(()=>{});
   }
   $("#s-close").onclick = () => closeSheet(); $("#sbg").onclick = () => closeSheet();
-  addEventListener("popstate", () => closeSheet(true));
+  /* Botón Atrás: cierra la hoja abierta; desde otra pestaña vuelve a Hoy; recién en Hoy sale.
+     `popping` marca los retrocesos que hace la propia app, para no tomarlos como un Atrás de la persona. */
+  if (history.state && (history.state.sheet || history.state.tab)) history.replaceState(null, "");
+  function syncTab(){
+    if (popping) return;
+    const st = history.state || {};
+    if ($("#sheet").classList.contains("on")) { if (!st.sheet) history.pushState({sheet:1}, ""); return; }
+    if (viewNow !== "inicio") { if (!st.tab) history.pushState({tab:1}, ""); }
+    else if (st.tab) { popping = true; history.back(); }
+  }
+  addEventListener("popstate", () => {
+    if (disposed) return;
+    if (popping) { popping = false; syncTab(); return; }
+    if ($("#sheet").classList.contains("on")) closeSheet(true);
+    else if (viewNow !== "inicio" && !history.state?.tab) go("inicio");
+  });
   $("#path").addEventListener("click", e => { const n = e.target.closest("[data-w]"); if (n) openWeek(+n.dataset.w); });
   // Empezar va directo al ejercicio a pantalla completa; si la sesión no se puede cargar, queda la lista.
   $("#last-call-go").onclick = () => openDay(13, 5);
@@ -1631,12 +1647,12 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
    if(v==="insignias"){progTab="logros";v="progreso";}
    if(v!=="ranking")clearMonolito();
    if(v==="semana"){if(meBtn)meBtn.classList.remove("on");openTraining(currentWeek().n);return}
-   closeSheet();
+   closeSheet();viewNow=v;
    $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
    const navKey=v==="nutricion"||v==="compras"?"inicio":v==="racha"?"inicio":v==="ranking"?"comunidad":v==="perfil"||v==="anatomia"?"":v;
    $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===navKey));
    if(meBtn)meBtn.classList.toggle("on",v==="perfil"||v==="anatomia");
-   paintTopStreak();if(v==="inicio")renderHome();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();if(v==="ranking")renderRanking();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.refresh();scrollTo(0,0);
+   paintTopStreak();if(v==="inicio")renderHome();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();if(v==="ranking")renderRanking();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.refresh();scrollTo(0,0);syncTab();
   }
   // Atlas muscular 3D: se importa solo al abrir Anatomía. Si falla, queda el WebP.
   let atlasModule=null,atlasFrom=null;

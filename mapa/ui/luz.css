@@ -1,0 +1,99 @@
+/* ELESFIT90 · Luz: la luz del gimnasio que se prende. Halo rojo, vidrio y llama en vector.
+   Se carga al final. Solo presentación. El tema claro queda sin halos. */
+:root{--luz:230,69,77;--vidrio:linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.03) 45%,rgba(255,255,255,.045));--filo:inset 0 1px 0 rgba(255,255,255,.13),inset 0 0 0 1px rgba(255,255,255,.05)}
+
+/* ---------- Servicios: una sola pantalla, foto completa ---------- */
+#access-root:has(.svc){display:block;padding:0;background:#000}
+#access-root .auth-card.svc{width:min(520px,100%);min-height:100dvh;margin:0 auto;padding:0 0 calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;border:0;border-radius:0;background:#000;box-shadow:none;overflow:clip}
+#access-root .svc::before{display:none}
+#access-root .svc>.auth-brand{position:absolute;z-index:3;top:calc(18px + env(safe-area-inset-top));left:14px;margin:0;font-size:0}
+#access-root .svc>.auth-brand img{height:52px;width:auto;filter:brightness(0) invert(1)}
+#access-root .svc>h1,#access-root .svc>h1+p{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+#access-root .svc .platform-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(330px,1fr);grid-auto-rows:auto;gap:10px;margin:0;padding:0 16px}
+#access-root .svc .platform-module{position:relative;isolation:isolate;overflow:hidden;min-width:0;min-height:76px;padding:14px 16px;border:0;border-radius:20px;background:var(--vidrio),#0c0c0c;box-shadow:var(--filo);color:#fff}
+#access-root .svc .platform-module b{font:600 19px/1.15 Oswald,sans-serif;text-transform:none;letter-spacing:0;color:#fff}
+#access-root .svc .platform-module em{font:400 13px/1.35 Poppins,sans-serif;color:#c4c4c4}
+#access-root .svc .platform-module small{display:none}
+#access-root .svc [data-module=reto90]{grid-column:1/-1;width:auto;margin:0 -16px;padding:0 20px 22px;border-radius:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;gap:18px;box-shadow:none;background:#121212 url(../../assets/v/app/stock-capucha.webp) 50% 16%/cover;background-blend-mode:luminosity}
+#access-root .svc [data-module=reto90]::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(75% 34% at 50% 5%,rgba(var(--luz),.62),transparent 72%),linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.1) 34%,rgba(0,0,0,.72) 66%,#000 97%);background-blend-mode:screen,normal}
+#access-root .svc [data-module=reto90] span{gap:6px}
+#access-root .svc [data-module=reto90] b{font:600 clamp(50px,15.500vw,72px)/.96 Oswald,sans-serif;letter-spacing:-.015em;text-wrap:balance;text-shadow:0 0 44px rgba(var(--luz),.45)}
+#access-root .svc [data-module=reto90] em{order:-1;justify-self:start;padding:7px 13px;border-radius:99px;background:rgba(0,0,0,.38)!important;font:500 13px/1.2 Poppins,sans-serif!important;color:#fff;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--filo)}
+.svc-go{position:relative;overflow:hidden;display:grid;place-items:center;min-height:58px;border-radius:999px;background:#E6454D;color:#fff;font:600 17px/1 Poppins,sans-serif;font-style:normal;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 14px 44px -10px rgba(var(--luz),.85)}
+#access-root .svc [data-module=recipe]{grid-column:1/-1;grid-row:2;background:linear-gradient(90deg,#101010 42%,rgba(16,16,16,.15)),url(../../assets/v/app/food.webp) 100% 55%/62% auto no-repeat #101010}
+#access-root .svc [data-module=recipe] img,#access-root .svc .platform-disabled img{display:none}
+#access-root .svc .platform-disabled{min-height:66px}
+#access-root .svc .platform-disabled b{color:#b5b5b5}
+#access-root .svc .platform-disabled em{color:#8C8C8C}
+#access-root .svc .platform-module:not([data-module]){grid-column:1/-1}
+#access-root .svc>.platform-card{margin:14px 20px 0}
+#access-root .svc .auth-links{margin:6px 0 0;gap:0 22px}
+#access-root .svc .auth-links :is(button,a){text-decoration:none;font-size:13px;color:#c4c4c4}
+#access-root .svc .auth-note{display:none}
+#access-root .svc .auth-legal{margin:0;color:#8C8C8C}
+#access-root .svc .platform-module:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+@media (max-height:700px){#access-root .svc .platform-grid{grid-template-rows:minmax(270px,1fr)}#access-root .svc [data-module=reto90]{gap:12px;padding-bottom:12px}}
+@media (prefers-reduced-motion:no-preference){
+  #access-root .svc [data-module=reto90]{animation:luz-prende 1.1s ease-out both}
+  #access-root .svc [data-module=reto90]::before{animation:luz-halo 1.500s cubic-bezier(.2,.8,.2,1) both}
+  #access-root .svc [data-module=reto90] :is(span,.svc-go){animation:luz-sube .7s cubic-bezier(.2,.8,.2,1) .35s both}
+  .svc-go::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.42) 50%,transparent 60%);translate:-100%;animation:luz-barrido 1.200s ease-in-out 1.200s both}
+}
+@keyframes luz-prende{0%{filter:brightness(.12)}30%{filter:brightness(.85)}42%{filter:brightness(.45)}100%{filter:none}}
+@keyframes luz-halo{from{opacity:.35}to{opacity:1}}
+@keyframes luz-sube{from{opacity:0;translate:0 22px}to{opacity:1;translate:0}}
+@keyframes luz-barrido{to{translate:100%}}
+
+/* ---------- Llama ---------- */
+.ef-fire{position:relative;display:inline-grid;place-items:center;flex:none;width:24px;height:30px}
+.ef-fire svg{position:relative;width:100%;height:100%;overflow:visible;fill:none;stroke:none}
+.ef-fire path{transform-box:fill-box;transform-origin:50% 100%}
+.ef-fire .f1{fill:url(#fuego-1) #A13036}.ef-fire .f2{fill:url(#fuego-2) #E6454D}.ef-fire .f3{fill:#fff}
+.ef-fire.lit::before{content:"";position:absolute;inset:-45%;border-radius:50%;background:radial-gradient(circle at 50% 58%,rgba(var(--luz),.55),rgba(var(--luz),.14) 42%,transparent 68%);pointer-events:none}
+.ef-fire.off .f1{fill:none;stroke:#8C8C8C;stroke-width:5;stroke-linejoin:round}.ef-fire.off :is(.f2,.f3){display:none}
+.top-racha .ef-fire{width:22px;height:27px;margin:0 4px 0 5px}
+.top-racha[data-lit="1"]{box-shadow:inset 0 0 0 1px rgba(var(--luz),.4),0 0 22px -6px rgba(var(--luz),.8)}
+.pf-ic .ef-fire{width:22px;height:28px}
+.rk-hero .ef-fire{width:104px;height:130px;margin:2px 10px 4px 0}
+.sc-flame .ef-fire{width:112px;height:140px}
+.sc-flame{width:150px;height:158px}
+.sc-spark{position:absolute;left:50%;bottom:44%;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 10px 3px rgba(var(--luz),.9);opacity:0}
+@media (prefers-reduced-motion:no-preference){
+  .ef-fire.lit .f1{animation:fuego-a 1.600s ease-in-out 5 alternate}
+  .ef-fire.lit .f2{animation:fuego-b 1.100s ease-in-out 7 alternate}
+  .ef-fire.lit .f3{animation:fuego-c .8s ease-in-out 10 alternate}
+  .ef-fire.lit::before{animation:fuego-halo 1.600s ease-in-out 5 alternate}
+  .sc-flame .ef-fire.lit :is(.f1,.f2,.f3),.sc-flame .ef-fire.lit::before{animation-iteration-count:infinite}
+  .sc-spark{animation:chispa 1.900s ease-out infinite}
+  .sc-spark:nth-of-type(1){--dx:-44px;animation-delay:.3s}.sc-spark:nth-of-type(2){--dx:38px;animation-delay:.75s;scale:.7}.sc-spark:nth-of-type(3){--dx:-16px;animation-delay:1.200s;scale:.55}.sc-spark:nth-of-type(4){--dx:58px;animation-delay:1.500s;scale:.5}.sc-spark:nth-of-type(5){--dx:-62px;animation-delay:1.800s;scale:.6}
+}
+@keyframes fuego-a{from{transform:scale(1,1) skewX(0)}to{transform:scale(.97,1.045) skewX(-3deg)}}
+@keyframes fuego-b{from{transform:scale(1,.97) skewX(-2deg)}to{transform:scale(.95,1.070) skewX(4deg)}}
+@keyframes fuego-c{from{transform:scale(1,.92) skewX(3deg)}to{transform:scale(.92,1.100) skewX(-5deg)}}
+@keyframes fuego-halo{from{opacity:.75;scale:.94}to{opacity:1;scale:1.080}}
+@keyframes chispa{0%{opacity:0;translate:0 0}18%{opacity:1}100%{opacity:0;translate:var(--dx) -118px}}
+
+/* Tarjeta de racha: la llama ilumina el cuadro, no al revés. */
+html:not([data-theme="light"]) .rk-hero{background:var(--vidrio),#0b0b0b;box-shadow:var(--filo)}
+html:not([data-theme="light"]) .rk-hero:has(.lit){background:radial-gradient(62% 120% at 84% 58%,rgba(var(--luz),.5),transparent 72%),var(--vidrio),#0b0b0b;box-shadow:var(--filo)}
+
+/* ---------- Toda la app (tema oscuro): halo de fondo, vidrio y luz ---------- */
+html:not([data-theme="light"]):has(body.authorized){background:#000}
+html:not([data-theme="light"]) body.authorized{background:transparent}
+html:not([data-theme="light"]) body.authorized::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(95% 38% at 88% -4%,rgba(var(--luz),.26),transparent 72%),radial-gradient(85% 34% at -8% 78%,rgba(161,48,54,.26),transparent 72%)}
+html:not([data-theme="light"]) :is(main,.sheet) :is(.card,.pcard,.v2-card,.ev-card,.h-steps,.ctlc,.exr-fold,.tr-done,.blk,.feature-hero,.rank-consent-card,.me-card,.rk-card){background:var(--vidrio)!important;border-color:transparent!important;box-shadow:var(--filo)!important}
+html:not([data-theme="light"]) .nav{background:rgba(24,24,24,.58)!important;backdrop-filter:blur(22px) saturate(170%)!important;-webkit-backdrop-filter:blur(22px) saturate(170%)!important;box-shadow:var(--filo),0 18px 40px -12px #000!important}
+html:not([data-theme="light"]) .nav-pill{background:linear-gradient(#ee5a61,#E6454D 55%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 26px -4px rgba(var(--luz),.8)!important}
+html:not([data-theme="light"]) :is(.top-help,.top-racha){background:rgba(30,30,30,.45)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+html:not([data-theme="light"]) .week-action{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 -8px 44px -8px rgba(var(--luz),.6)}
+html:not([data-theme="light"]) .rg .v{filter:drop-shadow(0 0 5px rgba(var(--luz),.75))}
+html:not([data-theme="light"]) .ring.done .rg .v{filter:drop-shadow(0 0 5px rgba(255,255,255,.5))}
+html:not([data-theme="light"]) #sbg{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+/* Luz bajo el dedo */
+.luz-tap{background-image:radial-gradient(circle 130px at var(--lx) var(--ly),rgba(255,255,255,.2),transparent),var(--vidrio)!important}
+@media (prefers-reduced-transparency:reduce){html:not([data-theme="light"]) .nav{background:#1b1b1b!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+.fuego-defs{display:block!important}
+/* La barra de arriba deja pasar el halo. */
+html:not([data-theme="light"]) body.authorized .top{background:rgba(0,0,0,.28)!important;backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%)}
+html:not([data-theme="light"]) body.authorized:has(#v-inicio.on):not(.rd-scrolled) .top{background:none!important;backdrop-filter:none;-webkit-backdrop-filter:none}
+.rk-hero{overflow:hidden}

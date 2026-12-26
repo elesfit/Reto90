@@ -20,9 +20,12 @@ let notice = "";
 let platformAccess = null, platformUid = null, prelaunchCleanup = null, screen = "login", generation = 0;
 let refreshing = false;
 
-function shell(content) {
+// Quien ya tiene el reto en marcha entra directo a Hoy. Los servicios se ven solo si los pide desde Perfil.
+const SERVICES_KEY = "elesfit-ver-servicios";
+const wantsServices = value => { try { if (value === undefined) return sessionStorage.getItem(SERVICES_KEY) === "1"; if (value) sessionStorage.setItem(SERVICES_KEY, "1"); else sessionStorage.removeItem(SERVICES_KEY); } catch {} return false; };
+function shell(content, kind = "") {
   root.hidden = false;
-  root.innerHTML = `<section class="auth-card"><div class="auth-brand"><img src="../assets/logo-elesfit.png" alt="ELESFIT"> ELESFIT · ACCESO</div>${content}${qaAdminLinkMarkup({projectId:firebaseConfig.projectId,apiBase})}<div class="auth-legal"><a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> · <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Privacidad</a></div><div class="auth-note">TU CUENTA · TUS SERVICIOS</div></section>`;
+  root.innerHTML = `<section class="auth-card ${kind}"><div class="auth-brand"><img src="../assets/logo-elesfit.png" alt="ELESFIT"> ELESFIT · ACCESO</div>${content}${qaAdminLinkMarkup({projectId:firebaseConfig.projectId,apiBase})}<div class="auth-legal"><a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> · <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Privacidad</a></div><div class="auth-note">TU CUENTA · TUS SERVICIOS</div></section>`;
 }
 function renderWelcomeAccess() {
   root.hidden = false;
@@ -96,9 +99,9 @@ async function cleanupMountedApp() {
   if (cleanup) { try { await cleanup(); } catch {} }
 }
 document.addEventListener("click", async event => {
-  if (event.target.closest("#platform-home")) { document.body.classList.remove("authorized"); await cleanupMountedApp(); location.reload(); return; }
+  if (event.target.closest("#platform-home")) { wantsServices(true); document.body.classList.remove("authorized"); await cleanupMountedApp(); location.reload(); return; }
   if (!event.target.closest("#auth-signout, #auth-logout")) return;
-  ++generation;platformAccess=null;document.body.classList.remove("authorized"); stopPrelaunch();
+  wantsServices(false);++generation;platformAccess=null;document.body.classList.remove("authorized"); stopPrelaunch();
   try { await cleanupMountedApp(); await signOut(auth); } finally { location.reload(); }
 });
 
@@ -116,7 +119,7 @@ function stopPrelaunch(){prelaunchCleanup?.();prelaunchCleanup=null;}
 function renderDashboard(){
   stopPrelaunch(); screen="dashboard";document.body.classList.remove("authorized");
   const state=platformAccess.reto.state;
-  shell(`<h1>Tu ELESFIT.</h1><p>Elegí tu servicio y seguí avanzando.</p><div class="platform-grid">${dashboardCardsMarkup(state)}</div><div class="auth-links"><button id="platform-refresh">Actualizar acceso</button><button id="auth-logout">Cerrar sesión</button></div>`);
+  shell(`<h1>Tu ELESFIT.</h1><p>Elegí tu servicio y seguí avanzando.</p><div class="platform-grid">${dashboardCardsMarkup(state)}</div><div class="auth-links"><button id="platform-refresh">Actualizar acceso</button><button id="auth-logout">Cerrar sesión</button></div>`, "svc");
   root.querySelector("#open-reto").onclick=()=>void openReto();
   root.querySelector("#open-recetario").onclick=()=>{screen="recetario";shell('<h1>Recetario ELESFIT.</h1><img class="product-cover" src="../assets/v/libro-recetas.webp" alt="Recetario ELESFIT"><p>80 recetas para comer rico y organizar tu semana. El producto digital y su entrega se mantienen en Hotmart.</p><p>En esta versión de la app no se realizan compras ni se entrega contenido adquirido.</p><div class="auth-links"><button id="platform-back">Volver a servicios</button></div>');root.querySelector("#platform-back").onclick=renderDashboard;};
   root.querySelector("#platform-refresh").onclick=()=>void refreshPlatform(true);
@@ -140,9 +143,9 @@ function renderDashboard(){
     buttons[0].onclick=()=>void run("create");buttons[1].onclick=()=>void run("check");
   }
 }
-async function openReto(){
+async function openReto(fresh=false){
   if(refreshing)return;
-  await refreshPlatform(false);
+  if(!fresh)await refreshPlatform(false);
   const ctx=platformAccess,uid=platformUid,ticket=generation;
   if(!ctx||auth.currentUser?.uid!==uid)return;
   if(ctx.reto.state==="prelaunch"){
@@ -160,12 +163,12 @@ async function openReto(){
     const module=await import("./legacy-app.js");
     if(generation!==ticket||auth.currentUser?.uid!==uid||platformAccess!==ctx)return;
     legacyCleanup=module.mountLegacyApp({uid,authorization:{authorized:true,editionId:ctx.reto.editionId,groupId:ctx.reto.groupId,access:ctx.reto.state,serverNow:ctx.serverNow},getServerNow:()=>{const latest=platformAccess||ctx;return latest.serverNow+Math.max(0,performance.now()-latest.receivedAt);},isCurrentSession:()=>generation===ticket&&auth.currentUser?.uid===uid&&mountedUid===uid&&screen==="map"&&platformAccess?.reto.groupId===ctx.reto.groupId&&platformAccess?.reto.state===ctx.reto.state,authClient:client,firebaseProjectId:firebaseConfig.projectId});
-    mountedUid=uid;screen="map";document.body.classList.add("authorized");root.hidden=true;
+    wantsServices(false);mountedUid=uid;screen="map";document.body.classList.add("authorized");root.hidden=true;
   }catch{renderGate({state:"blocked",detail:"No se pudo abrir el reto."});}
 }
 async function refreshPlatform(forceRender=false){
   const uid=auth.currentUser?.uid,ticket=generation;if(!uid||refreshing)return;
-  refreshing=true;
+  refreshing=true;let direct=false;
   try{
     const result=validatePlatformAccess(await client.getPlatformAccess());
     if(ticket!==generation||auth.currentUser?.uid!==uid)return;
@@ -173,12 +176,14 @@ async function refreshPlatform(forceRender=false){
     const changed=prior?.state!==result.reto.state||prior?.groupId!==result.reto.groupId||prior?.startAt!==result.reto.startAt||prior?.endAt!==result.reto.endAt;
     platformAccess=result;platformUid=uid;
     if(mountedUid&&changed){document.body.classList.remove("authorized");await cleanupMountedApp();location.reload();return;}
-    if(!mountedUid&&(!["prelaunch","recetario"].includes(screen)||changed||forceRender))renderDashboard();
+    direct=!prior&&!mountedUid&&screen==="login"&&!wantsServices()&&["read-write","read-only"].includes(result.reto.state);
+    if(!direct&&!mountedUid&&(!["prelaunch","recetario"].includes(screen)||changed||forceRender))renderDashboard();
   }catch{
     if(ticket!==generation)return;platformAccess=null;stopPrelaunch();screen="blocked";document.body.classList.remove("authorized");
     if(mountedUid){await cleanupMountedApp();location.reload();return;}
     renderGate({state:"blocked",detail:"No se pudo verificar tu cuenta. Volvé a intentarlo con conexión."});
   }finally{if(ticket===generation)refreshing=false;}
+  if(direct&&ticket===generation)await openReto(true);
 }
 try { await setPersistence(auth, browserLocalPersistence); onIdTokenChanged(auth,user=>{
   if (mountedUid && user?.uid !== mountedUid) {

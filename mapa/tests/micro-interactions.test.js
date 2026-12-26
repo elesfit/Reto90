@@ -47,7 +47,7 @@ test("3. festejo de racha: llama crece, número cambia, 7 días con tilde, botó
   assert.match(app, /function isTodayComplete\(\)/);
   assert.match(app, /function maybeCelebrateStreak\(/);
   assert.match(app, /elesfit-streak-cel:/);
-  assert.match(app, /racha-fuego-grande\.webp/);
+  assert.match(app, /class="sc-flame" aria-hidden="true">\$\{flame\(st\)\}/);
   assert.match(app, /class="sc-prev"/);
   assert.match(app, /class="sc-cur"/);
   assert.match(app, /id="sc-continue">Seguir</);

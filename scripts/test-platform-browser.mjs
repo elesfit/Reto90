@@ -69,18 +69,16 @@ try{
   await page.setViewportSize({width:360,height:780});
   assert.equal(await page.locator('#access-root').evaluate(el=>getComputedStyle(el).getPropertyValue('--ef-red').trim()),'#E6454D');
   await page.locator('#access-root').evaluate(el=>el.setAttribute('data-ef-theme','light'));
-  // Tema claro: las tarjetas comunes toman el panel claro; la del Reto es una foto con texto blanco
-  // y conserva un fondo oscuro de respaldo para que el texto se lea si la foto no carga.
-  // El color cambia con transición: se espera el valor final.
-  await page.waitForFunction(()=>getComputedStyle(document.querySelector('#open-recetario')).backgroundColor==='rgb(244, 244, 244)',null,{timeout:3000});
+  // La pantalla de servicios es una foto: queda oscura y con letra blanca aunque cambie el tema.
+  assert.deepEqual(await page.locator('#open-recetario').evaluate(el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el).color]),['rgb(16, 16, 16)','rgb(255, 255, 255)']);
   assert.equal(await page.locator('#open-reto').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(18, 18, 18)');
-  assert.match(await page.locator('#open-reto').evaluate(el=>getComputedStyle(el).backgroundImage),/leandro-deadlift\.webp/);
+  assert.match(await page.locator('#open-reto').evaluate(el=>getComputedStyle(el).backgroundImage),/stock-capucha\.webp/);
   await page.locator('#access-root').evaluate(el=>el.setAttribute('data-ef-theme','dark'));
   assert.equal(await page.locator('#open-reto').isDisabled(),true);
   assert.equal(await page.locator('#qa-admin-portal').getAttribute('href'),'admin/');
   await page.locator('#sandbox-order-create').click();await page.getByText('Orden de prueba pendiente.').waitFor();assert.match(await page.locator('#sandbox-order-link').getAttribute('href'),/^https:\/\/www\.mercadopago\.com\.ar\/checkout\/v1\/redirect\?order_id=ORDTST/);
-  assert.equal(await page.getByRole('button',{name:/Asesorías Personalizadas/}).isDisabled(),true);
-  assert.equal(await page.getByRole('button',{name:/Tienda ELESFIT/}).isDisabled(),true);
+  assert.equal(await page.getByRole('button',{name:/Asesorías/}).isDisabled(),true);
+  assert.equal(await page.getByRole('button',{name:/Tienda/}).isDisabled(),true);
   await page.locator('#open-recetario').click();await page.getByRole('heading',{name:'Recetario ELESFIT.'}).waitFor();
   assert.equal(await page.locator('a[href*="hotmart"]').count(),0);await page.locator('#platform-back').click();
   assert.equal(await page.getByRole('link',{name:'Privacidad'}).getAttribute('href'),'legal.html#privacidad');
@@ -114,7 +112,7 @@ try{
   await page.locator('#assessment-consent').check();await page.locator('#assessment-save').click();await page.getByText('Control privado guardado en tu cuenta.').waitFor();assert.equal(savedAssessment.metrics.peso,'75');
   await page.locator('#ctl-blk [data-c="peso"]').fill('76');page.once('dialog',dialog=>dialog.accept());await page.locator('#assessment-load').click();await page.getByText('Control recuperado de tu cuenta.').waitFor();assert.equal(await page.locator('#ctl-blk [data-c="peso"]').inputValue(),'75');assert.equal(savedBaseline.peso,'75');
   await page.locator('nav button[data-v="comunidad"]').click();await page.locator('#v-comunidad [data-go="ranking"]').click();await page.locator('#eps-monolito-host .eps-monolito-card').first().waitFor();assert.equal(await page.locator('#eps-monolito-host .eps-monolito-card').count(),15);assert.equal(await page.locator('#eps-monolito-host img[src$="-earned.png"]').count(),0);await openPerfil();assert.equal(await page.locator('#eps-monolito-host .eps-monolito-card').count(),0);
-  await page.goto(base+'/mapa/');await page.locator('#qa-admin-portal').click();await page.locator('[data-tab=pruebas]').click();await page.getByRole('button',{name:'Validar credenciales de prueba'}).waitFor({state:'visible'});await page.getByRole('button',{name:'Validar credenciales de prueba'}).click();
+  await openPerfil();await page.locator('#platform-home').click();await page.locator('#qa-admin-portal').click();await page.locator('[data-tab=pruebas]').click();await page.getByRole('button',{name:'Validar credenciales de prueba'}).waitFor({state:'visible'});await page.getByRole('button',{name:'Validar credenciales de prueba'}).click();
   await page.getByText('Vendedor: Confirmado. Cuenta de prueba: Confirmado. Aplicación: Confirmado. Firma webhook: Pendiente. Vendedor de prueba confirmado.').waitFor();assert.equal(readinessCalls,1);
   await page.locator('[data-tab=ranking]').click();await page.locator('#eps-source-username').fill('athlete');await page.locator('#eps-source-load').click();await page.getByText('Entrenamiento · Día 1').waitFor();await page.getByText('1 registro(s) pendiente(s). No se asignaron puntos.').waitFor();await page.locator('#eps-source-username').fill('other');assert.equal(await page.locator('#eps-source-results .item').count(),0);
   assert.deepEqual(errors,[]);console.log('Browser smoke: access, baseline, weekly restore, current goal, private assessment and staging payment-readiness passed.');

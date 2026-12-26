@@ -18,7 +18,7 @@ test("module descriptors keep future services locked and only open reto with a r
     assert.deepEqual(modules.map(m=>m.id),["reto90","coaching","recipe","store"]);
     assert.equal(modules[0].enabled,["prelaunch","read-write","read-only"].includes(state));
     assert.equal(modules[1].enabled,false);assert.equal(modules[3].enabled,false);
-    assert.equal(modules[1].detail,"EN DESARROLLO");assert.equal(modules[3].detail,"EN DESARROLLO");
+    assert.equal(modules[1].detail,"Próximamente");assert.equal(modules[3].detail,"Próximamente");
     assert.equal(modules[2].enabled,true);
   }
   assert.doesNotMatch(dashboardCardsMarkup('<img src=x>'),/<img src=x>/);
