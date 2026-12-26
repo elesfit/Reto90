@@ -1,0 +1,19 @@
+/* Fluidez: transiciones entre pestañas, entrada escalonada, toque con respuesta y hoja que se arrastra. */
+@keyframes fz-in-r{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes fz-in-l{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+@keyframes fz-in-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fz-rise{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+.view.fz-r{animation:fz-in-r .32s cubic-bezier(.2,.8,.2,1) both}
+.view.fz-l{animation:fz-in-l .32s cubic-bezier(.2,.8,.2,1) both}
+.view.fz-u{animation:fz-in-up .28s cubic-bezier(.2,.8,.2,1) both}
+.fz-item{animation:fz-rise .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--fz-i,0) * 45ms + 60ms)}
+/* Respuesta al toque: todo lo que se toca se hunde un poco. */
+:is(button,.btn,[data-go],[data-act],.card[role=button],a.card){transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s,background-color .2s,border-color .2s,opacity .2s}
+:is(button,.btn,[data-go],[data-act]):active:not(:disabled){transform:scale(.96);filter:brightness(1.08)}
+.nav button:active{transform:scale(.9)}
+/* Hoja que sigue al dedo. */
+.sheet.fz-drag{transition:none!important}
+.sheet::before{content:"";display:block;width:42px;height:5px;border-radius:99px;background:#ffffff33;margin:9px auto 0;position:sticky;top:9px;z-index:3}
+/* Scroll suave y sin rebotes raros. */
+html{scroll-behavior:smooth;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){.view.fz-r,.view.fz-l,.view.fz-u,.fz-item{animation:none}html{scroll-behavior:auto}:is(button,.btn,[data-go],[data-act]):active{transform:none}}
