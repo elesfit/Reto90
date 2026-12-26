@@ -23,8 +23,8 @@ export const FEATURED_WEEK_MIN = 3;
 // La marca del nivel 1 sigue siendo badge_<id>; los niveles 2 a 4 son badge_<id>_<n>.
 export const COMMUNITY_BADGES = Object.freeze([
   { id: "primera", art: "publicar", name: "Publicar", detail: "Publicaciones en la comunidad", counter: "postsCount", tiers: [1, 10, 25, 50] },
-  { id: "voz", art: "voz", name: "Voz del grupo", detail: "Comentarios en publicaciones de otras personas", counter: "commentsCount", tiers: [10, 30, 75, 150] },
-  { id: "alentador", art: "alentador", name: "Alentador", detail: "«Fuerza» dados a otras personas", counter: "fuerzaGiven", tiers: [25, 75, 200, 500] },
+  { id: "voz", art: "voz", name: "Voz del grupo", detail: "Comentarios en publicaciones de otras personas", counter: "commentsCount", tiers: [3, 10, 25, 50] },
+  { id: "alentador", art: "alentador", name: "Alentador", detail: "«Fuerza» dados a otras personas", counter: "fuerzaGiven", tiers: [5, 20, 50, 100] },
   { id: "comentario", art: "comentario", name: "Comentario destacado", detail: `Comentarios tuyos que llegaron a ${FEATURED_COMMENT_BADGE} «fuerza»`, counter: "featuredComments", tiers: [1, 3, 10, 25] },
   { id: "semana", art: "semana", name: "Publicación de la semana", detail: "Semanas en que tu publicación fue la de más fuerza y comentarios", counter: "weeklyWins", tiers: [1, 2, 4, 8] },
   { id: "conexion", art: "conexion", name: "Conexión", detail: "Amistades en la comunidad", counter: "friendsCount", tiers: [1, 3, 5, 10] },
