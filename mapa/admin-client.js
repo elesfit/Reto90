@@ -64,6 +64,18 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, 
       if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
       return request("/admin/community/resolve", "POST", { key, decision, reason });
     },
+    listChannelMessages() {
+      if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
+      return request("/admin/community/channel");
+    },
+    publishChannelMessage(text, groupId = "") {
+      if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
+      return request("/admin/community/channel", "POST", { text, groupId });
+    },
+    deleteChannelMessage(id) {
+      if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
+      return request("/admin/community/channel-delete", "POST", { id });
+    },
     listCommunityPhotos() {
       if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
       return request("/admin/community/photos");

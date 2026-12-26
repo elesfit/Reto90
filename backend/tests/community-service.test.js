@@ -123,8 +123,8 @@ test("comentarios y fuerza actualizan los contadores; el autor puede borrar", as
   const { as } = world();
   await join(as, "ana", "Ana"); await join(as, "beto", "Beto");
   const { post } = await createCommunityPost({}, "ok", { kind: "semana", week: 2 }, as("ana"));
-  assert.deepEqual(await setCommunityFuerza({}, "ok", post.id, { on: true }, as("beto")), { ok: true, on: true, fuerza: 1 });
-  assert.deepEqual(await setCommunityFuerza({}, "ok", post.id, { on: true }, as("beto")), { ok: true, on: true, fuerza: 1 }, "no suma dos veces");
+  assert.deepEqual(await setCommunityFuerza({}, "ok", post.id, { on: true }, as("beto")), { ok: true, on: true, fuerza: 1, reaction: "fuerza", reactions: { fuerza: 1, fuego: 0, aplauso: 0, crack: 0 } });
+  assert.deepEqual(await setCommunityFuerza({}, "ok", post.id, { on: true }, as("beto")), { ok: true, on: true, fuerza: 1, reaction: "fuerza", reactions: { fuerza: 1, fuego: 0, aplauso: 0, crack: 0 } }, "no suma dos veces");
   const added = await addCommunityComment({}, "ok", post.id, { text: "¡Bien ahí!" }, as("beto"));
   assert.equal(added.ok, true);
   await assert.rejects(() => addCommunityComment({}, "ok", post.id, { text: "mi cel 1155554444" }, as("beto")));

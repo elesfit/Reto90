@@ -19,7 +19,8 @@ import {readAdminEpsQueue} from "./lib/eps-admin-queue-service.js";
 import { submitWithdrawal, withdrawalEnabled } from "./lib/withdrawal-service.js";
 import { listAdminWithdrawals } from "./lib/admin-service.js";
 import { listCommunityReports, resolveCommunityReport, listCommunityPhotos, readCommunityPhotoForReview, decideCommunityPhoto } from "./lib/community-admin-service.js";
-import { getCommunityProfile, setCommunityProfile, readCommunityFeed, createCommunityPost, deleteCommunityPost, readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, readCommunityPhoto, reportCommunityContent, readCommunityFriends, changeCommunityRelation } from "./lib/community-service.js";
+import { getCommunityProfile, setCommunityProfile, readCommunityFeed, createCommunityPost, deleteCommunityPost, readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, setChannelReaction, readCommunityPhoto, reportCommunityContent, readCommunityFriends, changeCommunityRelation } from "./lib/community-service.js";
+import { readCommunityChannel, listChannelMessages, publishChannelMessage, deleteChannelMessage } from "./lib/community-channel-service.js";
 
 // Comunidad: ruta → [método, parámetros de la URL permitidos, tamaño máximo del cuerpo].
 const COMMUNITY_ROUTES = {
@@ -28,7 +29,7 @@ const COMMUNITY_ROUTES = {
   "post:POST": [[], 480 * 1024], "post/delete:POST": [["post"], 64], "photo:GET": [["post"], 0],
   "comments:GET": [["post"], 0], "comments:POST": [["post"], 2048], "comments/delete:POST": [["post", "comment"], 64],
   "comments/edit:POST": [["post", "comment"], 2048],
-  "fuerza:POST": [["post"], 128], "report:POST": [[], 256], "friends:GET": [[], 0], "relation:POST": [[], 256],
+  "fuerza:POST": [["post"], 128], "channel:GET": [[], 0], "channel/react:POST": [["message"], 128], "report:POST": [[], 256], "friends:GET": [[], 0], "relation:POST": [[], 256],
 };
 async function communityAction(env, token, action, q, body) {
   switch (action) {
@@ -43,6 +44,8 @@ async function communityAction(env, token, action, q, body) {
     case "comments/edit:POST": return editCommunityComment(env, token, q.post, q.comment, body);
     case "comments/delete:POST": return deleteCommunityComment(env, token, q.post, q.comment);
     case "fuerza:POST": return setCommunityFuerza(env, token, q.post, body);
+    case "channel:GET": return readCommunityChannel(env, token);
+    case "channel/react:POST": return setChannelReaction(env, token, q.message, body);
     case "report:POST": return reportCommunityContent(env, token, body);
     case "friends:GET": return readCommunityFriends(env, token);
     case "relation:POST": return changeCommunityRelation(env, token, body);
@@ -129,6 +132,16 @@ export async function handleApiRequest(request, env) {
     if(path==="/admin/community/photo"?(params.length!==1||params[0][0]!=="post"||!/^[A-Za-z0-9_-]{8,40}$/.test(params[0][1])):requestUrl.search)return genericFailure(origin,400);
     let body;if(request.method==="POST"){try{body=await readJsonBody(request,512);}catch{return genericFailure(origin,400);}}
     try{const result=path==="/admin/community/photos"?await listCommunityPhotos(env,token):path==="/admin/community/photo"?await readCommunityPhotoForReview(env,token,params[0][1]):await decideCommunityPhoto(env,token,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}
+    catch(error){return genericFailure(origin,/inválid/i.test(String(error?.message))?400:503);}
+  }
+
+  if((path==="/admin/community/channel"&&(request.method==="GET"||request.method==="POST"))||(path==="/admin/community/channel-delete"&&request.method==="POST")){
+    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging"||env?.FIREBASE_PROJECT_ID!=="elesfit-90-staging")return response({ok:false},404,origin);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","admin-community",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    if(requestUrl.search)return genericFailure(origin,400);
+    let body;if(request.method==="POST"){try{body=await readJsonBody(request,4096);}catch{return genericFailure(origin,400);}}
+    try{const result=request.method==="GET"?await listChannelMessages(env,token):path==="/admin/community/channel"?await publishChannelMessage(env,token,body):await deleteChannelMessage(env,token,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}
     catch(error){return genericFailure(origin,/inválid/i.test(String(error?.message))?400:503);}
   }
 

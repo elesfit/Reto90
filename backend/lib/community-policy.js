@@ -32,6 +32,32 @@ export const COMMUNITY_BADGES = Object.freeze([
 ].map((b) => Object.freeze({ ...b, goal: b.tiers[0], tiers: Object.freeze([...b.tiers]) })));
 /** Nombre del campo que marca para siempre un nivel ganado. */
 export const badgeFlag = (id, level) => (level === 1 ? `badge_${id}` : `badge_${id}_${level}`);
+/**
+ * Reacciones a publicaciones y al canal. Cada persona tiene una sola por contenido.
+ * `fuerza` guarda el total (así destacados, insignias y datos viejos siguen igual)
+ * y `r_<reacción>` las que no son «Fuerza».
+ */
+export const REACTIONS = Object.freeze(["fuerza", "fuego", "aplauso", "crack"]);
+const EXTRA_REACTIONS = REACTIONS.slice(1);
+export function reactionCounts(target) {
+  const out = {};
+  let rest = Math.max(0, target.fuerza || 0);
+  for (const kind of EXTRA_REACTIONS) { out[kind] = Math.min(rest, Math.max(0, target[`r_${kind}`] || 0)); rest -= out[kind]; }
+  return { fuerza: rest, ...out };
+}
+/** Reacción guardada; las anteriores a las reacciones no tienen tipo y son «Fuerza». */
+export const reactionOf = (saved) => (saved ? (EXTRA_REACTIONS.includes(saved.kind) ? saved.kind : "fuerza") : null);
+/** Campos a guardar cuando alguien pasa de una reacción a otra (null = ninguna). */
+export function shiftReaction(target, from, to) {
+  const out = { fuerza: Math.max(0, (target.fuerza || 0) + (to ? 1 : 0) - (from ? 1 : 0)) };
+  for (const kind of EXTRA_REACTIONS) {
+    const delta = (to === kind ? 1 : 0) - (from === kind ? 1 : 0);
+    if (delta) out[`r_${kind}`] = Math.max(0, (target[`r_${kind}`] || 0) + delta);
+  }
+  return out;
+}
+export const QUOTE_MAX = 90;
+export const CHANNEL_TEXT_MAX = 600;
 export const COMMUNITY_KINDS = Object.freeze(["entreno", "racha", "insignia", "semana", "mensaje"]);
 
 const CONTROL = /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/;
@@ -49,6 +75,14 @@ export function cleanText(value, { required = true, max = COMMUNITY_TEXT_MAX } =
     .replace(/\n{3,}/g, "\n\n").trim();
   if ((required && !text) || [...text].length > max || CONTROL.test(text.replace(/\n/g, ""))) throw new Error("Texto inválido");
   if (LINK.test(text) || PHONE.test(text)) throw new Error("Texto con datos de contacto o enlaces");
+  return text;
+}
+
+/** Mensaje del canal: lo escribe ELESFIT, así que puede llevar un enlace (por ejemplo, el de un vivo). */
+export function cleanChannelMessage(value) {
+  if (typeof value !== "string" || value.length > CHANNEL_TEXT_MAX * 4) throw new Error("Texto inválido");
+  const text = value.normalize("NFKC").replace(/\r\n?/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  if (!text || [...text].length > CHANNEL_TEXT_MAX || CONTROL.test(text.replace(/\n/g, ""))) throw new Error("Texto inválido");
   return text;
 }
 

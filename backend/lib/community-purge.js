@@ -8,8 +8,8 @@
  * mitad, la próxima corrida sigue desde lo que quedó en el índice.
  */
 import { getPrivateDocument, commitPrivateWrites, listPrivateDocuments, firestoreFields } from "./firestore-rest.js";
-import { COMMUNITY_RETENTION_DAYS, FEATURED_COMMENT_MIN, isHandle, isDocId } from "./community-policy.js";
-import { SPACE_PATH, LEAVING_PATH, REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, CLEANUP_PATH, photoPath, reviewKey, memberPath, fieldsOf, trailPath } from "./community-service.js";
+import { COMMUNITY_RETENTION_DAYS, FEATURED_COMMENT_MIN, isHandle, isDocId, reactionOf, shiftReaction } from "./community-policy.js";
+import { SPACE_PATH, LEAVING_PATH, REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, CLEANUP_PATH, channelPath, photoPath, reviewKey, memberPath, fieldsOf, trailPath } from "./community-service.js";
 
 const DAY = 86_400_000;
 const defaults = { getPrivateDocument, commitPrivateWrites, listPrivateDocuments, firestoreFields, now: () => Date.now() };
@@ -68,7 +68,14 @@ export async function drainCommunityCleanup(env,{dependencies=defaults,max=5}={}
   const queue=await deps.listPrivateDocuments(env,CLEANUP_PATH,Math.min(100,max),"");
   let cleaned=0;
   for(const entry of queue.documents||[]){
-    const {post,comment}=fieldsOf(entry);
+    const {post,comment,channel}=fieldsOf(entry);
+    if(isDocId(channel)&&idOf(entry)===`canal.${channel}`){
+      const path=channelPath(channel);
+      if(await deps.getPrivateDocument(env,path))continue;
+      const paths=(await listAll(env,deps,`${path}/fuerza`)).flatMap(d=>{const child=`${path}/fuerza/${idOf(d)}`;return [child,trailPath(idOf(d),child)];});
+      await deleteAll(env,deps,[...paths,`${CLEANUP_PATH}/${idOf(entry)}`]);
+      cleaned++;continue;
+    }
     if(!isDocId(post)||(comment&&!isDocId(comment))||idOf(entry)!==reviewKey(COMMUNITY_SPACE,post,comment))continue;
     const parent=`${SPACE_PATH}/posts/${post}`;
     if(comment){
@@ -100,10 +107,11 @@ async function purgeEntry(env, deps, { path, type }) {
     return adjust(env, deps, postPath, (p) => ({ comments: Math.max(0, (p.comments || 0) - 1), ...(p.topComment === cid ? CLEAR_TOP : {}) }));
   }
   if (type === "fuerza" && (parts.length === 4 || parts.length === 6) && parts.at(-2) === "fuerza") {
-    if (!await deps.getPrivateDocument(env, path)) return;
+    const saved = await deps.getPrivateDocument(env, path);
+    if (!saved) return;
     await deleteAll(env, deps, [path]);
     const target = path.split("/").slice(0, -2).join("/");
-    await adjust(env, deps, target, (t) => ({ fuerza: Math.max(0, (t.fuerza || 0) - 1) }));
+    await adjust(env, deps, target, (t) => shiftReaction(t, reactionOf(fieldsOf(saved)), null));
     if (parts.length === 6) {
       const cid = parts[3], postPath = `${SPACE_PATH}/posts/${parts[1]}`;
       const left = fieldsOf(await deps.getPrivateDocument(env, target)).fuerza || 0;

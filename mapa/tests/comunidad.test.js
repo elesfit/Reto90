@@ -50,3 +50,20 @@ test("comunidad v2: toda la comunidad, fotos privadas, destacados, edición e in
   assert.match(ui, /Destacada de la semana/);
   assert.match(ui, /no suman puntos al ranking/);
 });
+
+test("reacciones: los datos viejos sin tipo se ven como Fuerza y lo propio no se puede tocar", async () => {
+  const { reactionBar } = await import("../ui/comunidad.js");
+  const old = reactionBar({ fuerza: 3, myFuerza: true });
+  assert.match(old, /aria-pressed="true"/); assert.match(old, /<span>Fuerza<\/span><b>3<\/b>/); assert.doesNotMatch(old, /cm-mix/);
+  assert.match(reactionBar({ fuerza: 3, reactions: { fuerza: 1, fuego: 2 }, myReaction: "fuego" }), /aria-label="Fuerza: 1, Fuego: 2"/);
+  const own = reactionBar({ fuerza: 1, reactions: { crack: 1 } }, { disabled: true });
+  assert.match(own, / disabled/); assert.doesNotMatch(own, /data-act="pick"/);
+  assert.doesNotMatch(reactionBar({ fuerza: '<img src=x>', myReaction: '"><script>' }), /<img|<script/);
+});
+
+test("canal: el texto se escapa y solo los enlaces https se pueden tocar", async () => {
+  const { linkify } = await import("../ui/comunidad.js");
+  assert.equal(linkify("Vivo: https://a.com/x?y=1&z=2."), 'Vivo: <a href="https://a.com/x?y=1&amp;z=2" target="_blank" rel="noopener noreferrer">https://a.com/x?y=1&amp;z=2</a>.');
+  assert.equal(linkify("<b>javascript:alert(1)</b> http://a.com"), "&lt;b&gt;javascript:alert(1)&lt;/b&gt; http://a.com");
+  assert.doesNotMatch(linkify('https://a.com/"onmouseover="alert(1)'), /"onmouseover="/);
+});

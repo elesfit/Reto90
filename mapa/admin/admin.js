@@ -186,7 +186,7 @@ async function loadAudit(reset = true) {
   } catch (error) {
     auditStatus(error.message, "error");
     if (error.status === 401 || error.status === 403) {
-      $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true;$("#community-reports").hidden=$("#community-photos").hidden=true;
+      $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true;$("#community-reports").hidden=$("#community-photos").hidden=$("#community-channel").hidden=true;
       $("#login").hidden = false;
       loginStatus(error.message, "error");
       try { await signOut(auth); } catch {}
@@ -223,7 +223,7 @@ async function load(reset = true) {
   } catch (error) {
     status(error.message, "error");
     if (error.status === 401 || error.status === 403) {
-      $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true;$("#community-reports").hidden=$("#community-photos").hidden=true; $("#login").hidden = false;
+      $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true;$("#community-reports").hidden=$("#community-photos").hidden=$("#community-channel").hidden=true; $("#login").hidden = false;
       loginStatus(error.message, "error");
       try { await signOut(auth); } catch {}
     }
@@ -243,15 +243,15 @@ $("#login-form").addEventListener("submit", async (event) => {
 });
 async function showDashboard() {
   $("#login").hidden = true; $("#dashboard").hidden = false;
-  $("#account-tools").hidden = false; $("#audit-panel").hidden = false; $("#ranking-review").hidden = true;$("#community-reports").hidden=$("#community-photos").hidden=true;
+  $("#account-tools").hidden = false; $("#audit-panel").hidden = false; $("#ranking-review").hidden = true;$("#community-reports").hidden=$("#community-photos").hidden=$("#community-channel").hidden=true;
   await Promise.all([load(true), loadAudit(true)]);
   if(!$("#withdrawal-inbox").hidden)await loadWithdrawals(true);
   $("#payment-readiness").hidden = !auth.currentUser || $("#dashboard").hidden || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar";
   $("#closing-panel").hidden = !auth.currentUser || $("#dashboard").hidden;
   $("#eps-source-panel").hidden = !auth.currentUser || $("#dashboard").hidden || firebaseConfig.projectId!=="elesfit-90-staging" || apiBase!=="https://api-staging.elesfit.com.ar";
   $("#community-reports").hidden = !auth.currentUser || $("#dashboard").hidden || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar";
-  $("#community-photos").hidden = $("#community-reports").hidden;
-  if (!$("#community-reports").hidden) { loadCommunityReports(); loadCommunityPhotos(); }
+  $("#community-photos").hidden = $("#community-channel").hidden = $("#community-reports").hidden;
+  if (!$("#community-reports").hidden) { loadCommunityReports(); loadCommunityPhotos(); loadChannel(); }
 }
 
 /* ---------- Comunidad: revisión de reportes (todo con textContent) ---------- */
@@ -369,6 +369,44 @@ async function loadCommunityPhotos() {
   finally { cpLoading = false; $("#cm-photos-refresh").disabled = false; }
 }
 $("#cm-photos-refresh").addEventListener("click", loadCommunityPhotos);
+
+/* ---------- Canal: solo escribe el admin (todo con textContent) ---------- */
+let ccLoading = false;
+function ccStatus(message, kind = "") { const n = $("#cc-status"); n.textContent = message; n.className = "status" + (kind ? " " + kind : ""); }
+function renderChannelMessage(item) {
+  const card = make("article", "item"), actions = make("div", "actions"), del = make("button", "secondary", "Borrar"); del.type = "button";
+  const names = { fuerza: "Fuerza", fuego: "Fuego", aplauso: "Aplauso", crack: "Crack" };
+  const rx = Object.entries(item.reactions || {}).filter(([k, n]) => names[k] && n > 0).map(([k, n]) => `${names[k]} ${n}`).join(" · ");
+  card.append(make("span", "chip", editionName(item.groupId) || "Todas las ediciones"), make("p", "cm-quote", item.text), make("p", "cm-context", (item.createdAt ? ago(item.createdAt) : "") + (rx ? " · " + rx : " · sin reacciones")));
+  del.addEventListener("click", async () => {
+    if (!confirm("¿Borrar este mensaje del canal? No se puede deshacer.")) return;
+    del.disabled = true;
+    try { await admin.deleteChannelMessage(item.id); card.remove(); ccStatus("Borrado.", "success"); loadAudit(true); }
+    catch { del.disabled = false; ccStatus("No se pudo borrar. Actualizá la lista y probá de nuevo.", "error"); }
+  });
+  actions.append(del); card.append(actions);
+  return card;
+}
+async function loadChannel() {
+  if (ccLoading || $("#community-channel").hidden) return;
+  ccLoading = true; $("#cc-refresh").disabled = true;
+  try {
+    const { items = [] } = await admin.listChannelMessages();
+    $("#cc-items").replaceChildren(...(items.length ? items.map(renderChannelMessage) : [make("div", "empty", "Todavía no escribiste nada en el canal.")]));
+  } catch { ccStatus("No se pudo cargar el canal.", "error"); }
+  finally { ccLoading = false; $("#cc-refresh").disabled = false; }
+}
+$("#cc-refresh").addEventListener("click", loadChannel);
+$("#cc-text").addEventListener("input", (e) => { $("#cc-count").textContent = `${[...e.target.value].length}/600`; });
+$("#cc-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = $("#cc-text").value.trim(), select = $("#cc-group"), who = select.options[select.selectedIndex].textContent.toLowerCase(); if (!text) return;
+  if (!confirm(`¿Publicar este mensaje para ${who}?`)) return;
+  $("#cc-send").disabled = true; ccStatus("Publicando…");
+  try { await admin.publishChannelMessage(text, select.value); $("#cc-text").value = ""; $("#cc-count").textContent = "0/600"; ccStatus("Publicado. Ya lo ven en la app.", "success"); await loadChannel(); loadAudit(true); }
+  catch { ccStatus("No se pudo publicar. El texto sigue acá: probá de nuevo.", "error"); }
+  finally { $("#cc-send").disabled = false; }
+});
 $("#eps-source-username").addEventListener("input",()=>{++epsQueueGeneration;$("#eps-source-results").replaceChildren();$("#eps-source-status").textContent="";$("#eps-source-load").disabled=false;});
 $("#eps-source-form").addEventListener("submit",async event=>{
   event.preventDefault();const uid=auth.currentUser?.uid,ticket=++epsQueueGeneration,button=$("#eps-source-load"),status=$("#eps-source-status"),list=$("#eps-source-results");
@@ -556,11 +594,11 @@ $("#initial-photo-view").onclick=async()=>{
   catch(error){if(ticket===privateControlGeneration)node.textContent=error.message;}finally{button.disabled=false;}
 };
 $("#initial-username").addEventListener("input",()=>{++privateControlGeneration;clearPrivatePhoto();$("#initial-control-result").textContent="";});
-$("#logout").addEventListener("click", async () => { $("#capacity").textContent = ""; clearWithdraw(); clearPrivateControl();clearRankingReviewForm();$("#payment-readiness-result").textContent="";$("#payment-readiness").hidden=true;await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true;$("#community-reports").hidden=$("#community-photos").hidden=true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
+$("#logout").addEventListener("click", async () => { $("#capacity").textContent = ""; clearWithdraw(); clearPrivateControl();clearRankingReviewForm();$("#payment-readiness-result").textContent="";$("#payment-readiness").hidden=true;await signOut(auth); $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true;$("#community-reports").hidden=$("#community-photos").hidden=$("#community-channel").hidden=true; $("#login").hidden = false; loginStatus("Sesión cerrada."); });
 try {
   await setPersistence(auth, browserLocalPersistence);
   let observedUid=auth.currentUser?.uid||null;
-  onIdTokenChanged(auth,user=>{clearPrivateControl();const next=user?.uid||null;if(observedUid!==next){clearWithdrawals();clearRankingReviewForm();$("#dashboard").hidden=$("#account-tools").hidden=$("#audit-panel").hidden=$("#ranking-review").hidden=true;$("#community-reports").hidden=$("#community-photos").hidden=true;location.reload();}observedUid=next;});
+  onIdTokenChanged(auth,user=>{clearPrivateControl();const next=user?.uid||null;if(observedUid!==next){clearWithdrawals();clearRankingReviewForm();$("#dashboard").hidden=$("#account-tools").hidden=$("#audit-panel").hidden=$("#ranking-review").hidden=true;$("#community-reports").hidden=$("#community-photos").hidden=$("#community-channel").hidden=true;location.reload();}observedUid=next;});
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){clearWithdrawals();clearPrivateControl();clearRankingReviewForm();}});
   if (auth.currentUser) await showDashboard();
 } catch { loginStatus("No se pudo inicializar la sesión segura.", "error"); }

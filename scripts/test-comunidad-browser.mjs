@@ -1,0 +1,132 @@
+// Comunidad en navegador: la pantalla real contra el servicio real, con Firestore en memoria y personas ficticias.
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { firestoreFields } from '../backend/lib/firestore-rest.js';
+import * as svc from '../backend/lib/community-service.js';
+import { readCommunityChannel, listChannelMessages, publishChannelMessage, deleteChannelMessage } from '../backend/lib/community-channel-service.js';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const root = path.resolve(fileURLToPath(new URL('..', import.meta.url))), shots = process.env.SHOT_DIR;
+
+const docs = new Map(); let tick = 0, n = 0, clock = Date.now() - 3600_000;
+const put = (p, fields) => docs.set(p, { name: `x/${p}`, updateTime: `t${++tick}`, fields });
+const base = { firestoreFields, now: () => (clock += 1000), random: (l) => `r${++n}`.padEnd(l, 'x'), auditId: () => `audit${++n}`, authorizeAdmin: async () => 'jefe',
+  getPrivateDocument: async (_e, p) => (docs.get(p) ? structuredClone(docs.get(p)) : null),
+  commitPrivateWrites: async (_e, w) => { for (const x of w) { const c = docs.get(x.path); if ((x.mode === 'create' && c) || (x.mode === 'update' && c?.updateTime !== x.updateTime)) return { committed: false }; }
+    for (const x of w) { if (x.mode === 'delete') docs.delete(x.path); else put(x.path, { ...(x.mode === 'update' ? docs.get(x.path).fields : {}), ...x.fields }); } return { committed: true }; },
+  listPrivateDocuments: async (_e, col, size) => ({ documents: [...docs.keys()].filter((p) => p.startsWith(col + '/') && p.split('/').length === col.split('/').length + 1).sort().slice(0, size).map((p) => docs.get(p)) }) };
+const as = (uid) => ({ dependencies: { ...base, authorize: async () => ({ ok: true, uid, groupId: 'ene27' }) } });
+let down = false;
+async function call(uid, action, { query: q = {}, body } = {}) {
+  if (down) return { ok: false, status: 503 };
+  const o = as(uid), w = body !== undefined;
+  try { return await { profile: () => (w ? svc.setCommunityProfile({}, 't', body, o) : svc.getCommunityProfile({}, 't', o)), feed: () => svc.readCommunityFeed({}, 't', o), friends: () => svc.readCommunityFriends({}, 't', o),
+    channel: () => readCommunityChannel({}, 't', o), 'channel/react': () => svc.setChannelReaction({}, 't', q.message, body, o), post: () => svc.createCommunityPost({}, 't', body, o),
+    fuerza: () => svc.setCommunityFuerza({}, 't', q.post, body, o), comments: () => (w ? svc.addCommunityComment({}, 't', q.post, body, o) : svc.readCommunityComments({}, 't', q.post, o)),
+    'comments/edit': () => svc.editCommunityComment({}, 't', q.post, q.comment, body, o), 'comments/delete': () => svc.deleteCommunityComment({}, 't', q.post, q.comment, o), report: () => svc.reportCommunityContent({}, 't', body, o) }[action](); }
+  catch { return { ok: false, status: 400 }; }
+}
+for (const [uid, name] of [['ana', 'Ana'], ['beto', 'Beto'], ['caro', 'Caro'], ['dani', 'Dani']]) { put(`participants/${uid}`, firestoreFields({ accountStatus: 'active' })); if (uid !== 'dani') await call(uid, 'profile', { body: { consent: true, displayName: name } }); }
+const post = (await call('ana', 'post', { body: { kind: 'racha', days: 12, text: 'Doce días <b>seguidos</b>' } })).post.id;
+await call('beto', 'fuerza', { query: { post }, body: { on: true, kind: 'fuego' } });
+await call('beto', 'comments', { query: { post }, body: { text: '¿Qué rutina hiciste?' } });
+const publish = (text) => publishChannelMessage({}, 't', { text }, { dependencies: base });
+await publish('Hoy a las 20 es el vivo: https://meet.example/abc-def. <img src=x onerror=alert(1)>');
+
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.css': 'text/css', '.woff2': 'font/woff2' };
+const page0 = `<!doctype html><html lang="es-AR"><head><meta name="viewport" content="width=device-width,initial-scale=1">HEAD</head><body class="authorized"><main class="wrap"><section class="view on" id="v-comunidad"><div id="cm-box"></div></section></main></body></html>`;
+const app = await readFile(path.join(root, 'mapa/index.html'), 'utf8');
+const head = (app.match(/<link[^>]+stylesheet[^>]*>/g) || []).filter((l) => !/https?:/.test(l)).join('') + (app.match(/<style[\s\S]*?<\/style>/g) || []).join('');
+const server = createServer(async (req, res) => {
+  const p = new URL(req.url, 'http://x').pathname.replace(/\/$/, '/index.html');
+  if (p === '/mapa/prueba') { res.setHeader('content-type', 'text/html; charset=utf-8'); return res.end(page0.replace('HEAD', () => head)); }
+  try { const f = path.join(root, p); if (!f.startsWith(root + path.sep)) throw Error(); res.setHeader('content-type', mime[path.extname(f)] || 'application/octet-stream'); res.end(await readFile(f)); } catch { res.statusCode = 404; res.end(); }
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox'] });
+try {
+  const errors = [];
+  const open = async (uid, width = 360, height = 640) => {
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: shots ? 2 : 1 }); page.setDefaultTimeout(5000);
+    page.on('pageerror', (e) => errors.push(e.message)); page.on('dialog', (d) => d.accept());
+    await page.exposeFunction('servicio', (a, o) => call(uid, a, o)); await page.goto(`http://127.0.0.1:${server.address().port}/mapa/prueba`);
+    await page.evaluate(async () => { const { mountCommunity } = await import('/mapa/ui/comunidad.js');
+      const c = mountCommunity({ root: document.querySelector('#v-comunidad'), client: { community: async (a, o) => { const r = await window.servicio(a, o); if (!r.ok) throw Object.assign(new Error('x'), { status: r.status }); return r; } } });
+      addEventListener('popstate', () => c.closeSheet()); await c.refresh(); });
+    return page;
+  };
+  const shot = async (page, name) => { if (shots) { await page.waitForTimeout(450); await page.screenshot({ path: `${shots}/com-${name}.png` }); } };
+  const fits = async (page) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nada desborda a lo ancho');
+
+  const caro = await open('caro'), card = caro.locator('.cm-post'), like = card.locator('[data-act="fuerza"]');
+  assert.match(await caro.locator('.cm-msg .cm-mtxt').innerText(), /<img src=x/, 'el texto se muestra tal cual');
+  assert.equal(await caro.locator('.cm-msg img').count(), 0);
+  assert.equal(await caro.locator('.cm-msg a').getAttribute('href'), 'https://meet.example/abc-def');
+  await fits(caro); await shot(caro, 'muro');
+  // Un toque: Fuerza. Otro toque: la saca.
+  await like.click(); await caro.waitForFunction(() => document.querySelector('.cm-post .cm-act.on b')?.textContent === '2'); assert.match(await like.innerText(), /Fuerza/);
+  await like.click(); await caro.waitForFunction(() => !document.querySelector('.cm-post .cm-act.on'));
+  // Mantener apretado: abre las cuatro y no cuenta como toque.
+  await like.scrollIntoViewIfNeeded(); const r = await like.boundingBox(); await caro.mouse.move(r.x + 20, r.y + 20); await caro.mouse.down(); await caro.waitForTimeout(500); await caro.mouse.up();
+  assert.equal(await card.locator('.cm-tray button').count(), 4); assert.equal(await like.getAttribute('aria-pressed'), 'false');
+  const t = await card.locator('.cm-tray').boundingBox(); assert.ok(t.x >= 0 && t.x + t.width <= 360, 'la bandeja entra en pantalla'); await shot(caro, 'reacciones');
+  await card.locator('[data-kind="aplauso"]').click(); await caro.waitForFunction(() => /Aplauso/.test(document.querySelector('.cm-post .cm-act.on')?.textContent || ''));
+  await caro.waitForTimeout(100); let feed = (await call('ana', 'feed')).posts[0]; assert.deepEqual(feed.reactions, { fuerza: 0, fuego: 1, aplauso: 1, crack: 0 });
+  // Con el botón, sin gesto, y cerrando al tocar afuera.
+  await card.locator('[data-act="pick"]').click(); assert.equal(await card.locator('.cm-tray').count(), 1); await card.locator('.cm-who').click(); assert.equal(await card.locator('.cm-tray').count(), 0);
+  // Si el servicio falla, la reacción vuelve atrás.
+  down = true; await like.click(); await caro.waitForFunction(() => /No se pudo/.test(document.querySelector('#cm-status').textContent)); assert.match(await like.innerText(), /Aplauso/); assert.equal(await like.getAttribute('aria-pressed'), 'true'); down = false;
+
+  // Comentarios: hoja, respuesta citada, Atrás cierra solo la hoja.
+  await card.locator('footer [data-act="comments"]').click(); const panel = caro.locator('.cm-panel'); await panel.locator('.cm-c').first().waitFor();
+  await panel.locator('[data-act="creply"]').first().click(); assert.match(await panel.locator('.cm-replying').innerText(), /Respondés a Beto/);
+  await panel.locator('.cm-cform input').fill('Yo hice la <i>B</i>'); await shot(caro, 'responder'); await panel.locator('.cm-cform button').click(); await panel.locator('.cm-c').nth(1).waitFor();
+  assert.match(await panel.locator('.cm-c').nth(1).innerText(), /Beto ¿Qué rutina hiciste\?[\s\S]*Yo hice la <i>B<\/i>/); assert.equal(await panel.locator('.cm-replying').isVisible(), false); assert.equal(await panel.locator('.cm-cform input').inputValue(), '');
+  // Un texto que no se permite no se pierde.
+  await panel.locator('.cm-cform input').fill('mirá www.algo.com'); await panel.locator('.cm-cform button').click(); await caro.waitForFunction(() => /no se permiten enlaces/.test(document.querySelector('.cm-panel .cm-status').textContent)); assert.equal(await panel.locator('.cm-cform input').inputValue(), 'mirá www.algo.com');
+  await panel.locator('.cm-c').nth(1).locator('[data-act="cedit"]').click(); await panel.locator('.cm-eform input').fill('Hice la B'); await panel.locator('.cm-eform [type="submit"]').click(); await caro.waitForFunction(() => /Hice la B/.test(document.querySelector('.cm-panel').innerText) && !document.querySelector('.cm-eform'));
+  await caro.waitForTimeout(350); const box = await panel.boundingBox(), send = await panel.locator('.cm-cform button').boundingBox(); assert.ok(box.y >= 0 && send.y + send.height <= 640, 'el botón de enviar queda a la vista'); await fits(caro);
+  await caro.goBack(); assert.equal(await panel.count(), 0); assert.equal(await card.count(), 1); assert.match(await card.locator('footer [data-act="comments"]').innerText(), /2/);
+  await card.locator('footer [data-act="comments"]').click(); await caro.keyboard.press('Escape'); await caro.waitForFunction(() => !document.querySelector('.cm-panel'));
+
+  // Quien escribió el original lo borra: la respuesta queda, la cita no.
+  const beto = await open('beto', 393, 800); await beto.locator('footer [data-act="comments"]').click(); await beto.locator('.cm-c').nth(1).waitFor(); await shot(beto, 'hoja');
+  await beto.locator('.cm-c').first().locator('[data-act="cdel"]').click(); await beto.waitForFunction(() => document.querySelectorAll('.cm-c').length === 1); assert.match(await beto.locator('.cm-c').innerText(), /ya no está/);
+
+  // Canal: reaccionar guarda; sin sumarse se lee, sin botones.
+  await caro.locator('[data-tab="canal"]').click(); await caro.locator('.cm-msg [data-act="pick"]').click(); await caro.locator('.cm-msg [data-kind="fuego"]').click(); await caro.waitForFunction(() => /Fuego/.test(document.querySelector('.cm-msg .cm-act.on')?.textContent || '')); await caro.waitForTimeout(100);
+  assert.equal((await listChannelMessages({}, 't', { dependencies: base })).items[0].reactions.fuego, 1); await fits(caro); await shot(caro, 'canal');
+  const dani = await open('dani'); assert.equal(await dani.locator('.cm-msg').count(), 1); assert.equal(await dani.locator('.cm-msg [data-act="fuerza"]').count(), 0); assert.equal(await dani.locator('#cm-join').count(), 1); await shot(dani, 'sin-sumarse');
+
+  // Panel: Leandro publica y borra. Firebase y la API están simulados; el canal es el servicio real.
+  const panelPage = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: shots ? 2 : 1 }); panelPage.setDefaultTimeout(5000); let accept = true;
+  panelPage.on('pageerror', (e) => errors.push(e.message)); panelPage.on('dialog', (d) => (accept ? d.accept() : d.dismiss()));
+  const origin = `http://127.0.0.1:${server.address().port}`, cors = { 'access-control-allow-origin': origin, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
+  await panelPage.route('**/*', async (route) => {
+    const req = route.request(), u = new URL(req.url()), js = (body) => route.fulfill({ headers: cors, contentType: 'text/javascript', body });
+    if (u.pathname === '/mapa/firebase-config.js') return js(`export const firebaseConfig={projectId:'elesfit-90-staging'};export const apiBase='https://api-staging.elesfit.com.ar';`);
+    if (u.origin === origin) return route.continue();
+    if (u.pathname.endsWith('firebase-app.js')) return js('export const initializeApp=(x)=>x;');
+    if (u.pathname.endsWith('firebase-auth.js')) return js(`const a={currentUser:{uid:'jefe',getIdToken:async()=>'prueba'}};export const getAuth=()=>a;export const setPersistence=async()=>{};export const browserLocalPersistence={};export const signInWithCustomToken=async()=>({user:a.currentUser});export const signOut=async()=>{};export const onIdTokenChanged=(_a,cb)=>{queueMicrotask(()=>cb(a.currentUser));return()=>{};};`);
+    if (req.method() === 'OPTIONS') return route.fulfill({ headers: cors, status: 204 });
+    const o = { dependencies: base };
+    const r = u.pathname === '/admin/community/channel' ? (req.method() === 'GET' ? await listChannelMessages({}, 't', o) : await publishChannelMessage({}, 't', req.postDataJSON(), o))
+      : u.pathname === '/admin/community/channel-delete' ? await deleteChannelMessage({}, 't', req.postDataJSON(), o) : { ok: true, items: [], token: 'prueba', firebaseToken: 'prueba', customToken: 'prueba' };
+    return route.fulfill({ headers: cors, status: r.ok ? 200 : r.status, json: r });
+  });
+  await panelPage.goto(`${origin}/mapa/admin/`); await panelPage.waitForTimeout(400);
+  const tab = panelPage.getByRole('tab', { name: /Comunidad/ }).or(panelPage.getByRole('button', { name: /^Comunidad/ })).first(); await tab.click();
+  await panelPage.locator('#cc-items .item').first().waitFor(); assert.match(await panelPage.locator('#cc-items').innerText(), /Todas las ediciones[\s\S]*Fuego 1/i);
+  await panelPage.locator('#cc-text').fill('Arranca la semana 5 <b>ojo</b>'); await panelPage.locator('#cc-group').selectOption('ene27');
+  accept = false; await panelPage.locator('#cc-send').click(); await panelPage.waitForTimeout(100); assert.equal(await panelPage.locator('#cc-items .item').count(), 1, 'sin confirmar no publica');
+  accept = true; await panelPage.locator('#cc-send').click(); await panelPage.waitForFunction(() => document.querySelectorAll('#cc-items .item').length === 2);
+  assert.equal(await panelPage.locator('#cc-items b').count(), 0); assert.equal(await panelPage.locator('#cc-text').inputValue(), ''); await panelPage.locator('#community-channel').scrollIntoViewIfNeeded(); await shot(panelPage, 'panel'); await fits(panelPage);
+  assert.equal((await call('ana', 'channel')).messages.length, 2);
+  await panelPage.locator('#cc-items .item').first().getByRole('button', { name: 'Borrar' }).click(); await panelPage.waitForFunction(() => document.querySelectorAll('#cc-items .item').length === 1); assert.equal((await call('ana', 'channel')).messages.length, 1);
+  assert.deepEqual(errors, []);
+  assert.equal((await deleteChannelMessage({}, 't', { id: (await listChannelMessages({}, 't', { dependencies: base })).items[0].id }, { dependencies: base })).ok, true);
+  console.log('Comunidad: reacciones, respuestas y canal OK');
+} finally { await browser.close(); server.close(); }

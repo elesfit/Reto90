@@ -14,6 +14,23 @@ const ICON = {
   flag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
   trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8 20h8"/></svg>',
 };
+/** Reacciones: una por persona. El total es el mismo «fuerza» de siempre. */
+export const REACCIONES = [["fuerza", "Fuerza"], ["fuego", "Fuego"], ["aplauso", "Aplauso"], ["crack", "Crack"]];
+const RX_ICON = {
+  fuerza: ICON.fuerza,
+  fuego: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2.500-7 1.500 1 2 2 2 3.500C12 8.500 12.500 6 12 3z"/></svg>',
+  aplauso: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13l-3-3M10 11L6 7M12.500 9.500L9 6M8 13c-1 4 2 7 5.500 7S20 17 19 13l-1-5-2 1 .3 3-3.800-2.500M15 3v2M19 4l-1 1.500"/></svg>',
+  crack: ICON.star,
+};
+const RX_NAME = Object.fromEntries(REACCIONES);
+const smile = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 1-7-7.900M8.500 14a4 4 0 0 0 7 0M9 9.500v.1M15 9.500v.1M19 2v6M16 5h6"/></svg>';
+/** Botón de reacción: un toque manda «Fuerza»; mantener apretado o el botón de al lado abre las cuatro. */
+export function reactionBar(x, { disabled = false } = {}) {
+  const mine = x.myReaction || (x.myFuerza ? "fuerza" : null), k = RX_NAME[mine] ? mine : "fuerza";
+  const others = REACCIONES.filter(([id]) => (x.reactions?.[id] || 0) > 0);
+  const mix = others.length > 1 || (others.length === 1 && others[0][0] !== k);
+  return `<div class="cm-react"><button type="button" class="cm-act${mine ? " on" : ""}" data-act="fuerza" data-hold aria-pressed="${mine ? "true" : "false"}"${disabled ? " disabled" : ""}>${RX_ICON[k]}<span>${RX_NAME[k]}</span><b>${Number(x.fuerza) || ""}</b></button>${disabled ? "" : `<button type="button" class="cm-act cm-pick" data-act="pick" aria-label="Elegir otra reacción" aria-expanded="false">${smile}</button>`}${mix ? `<span class="cm-mix" role="img" aria-label="${others.map(([id, n]) => `${n}: ${Number(x.reactions[id])}`).join(", ")}">${others.map(([id]) => `<i>${RX_ICON[id]}</i>`).join("")}</span>` : ""}</div>`;
+}
 const BADGE_ICON = { primera: ICON.flag, voz: ICON.com, alentador: ICON.fuerza, comentario: ICON.star, semana: ICON.trophy, conexion: ICON.fuerza, foto: ICON.camera };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -41,6 +58,15 @@ export function ago(iso, now = Date.now()) {
   if (s < 86400) return `hace ${Math.floor(s / 3600)} h`;
   const d = Math.floor(s / 86400);
   return d === 1 ? "ayer" : d < 7 ? `hace ${d} días` : new Date(t).toLocaleDateString("es-AR", { day: "numeric", month: "short", year: "numeric" });
+}
+
+/** Texto del canal: se escapa entero y solo los enlaces https se pueden tocar. */
+export function linkify(text) {
+  return String(text ?? "").split(/(https:\/\/[^\s<>"']+)/).map((part, i) => {
+    if (i % 2 === 0) return esc(part);
+    const tail = /[.,;:!?)]+$/.exec(part)?.[0] || "", url = part.slice(0, part.length - tail.length);
+    return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>${esc(tail)}`;
+  }).join("");
 }
 
 const toBase64 = (bytes) => { let b = ""; for (let i = 0; i < bytes.length; i += 0x8000) b += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(b); };
@@ -76,15 +102,16 @@ const EXAMPLE = (() => {
   return {
     featured: "ejemplo-002",
     posts: [
-      { id: "ejemplo-001", who: "ejemploAAAAA", name: "Participante A", kind: "entreno", ref: "S3-E2", text: "Hoy costó, pero salió completo.", audience: "comunidad", edition: "ene27", createdAt: h(12), fuerza: 8, comments: 2, myFuerza: true, photo: true, examplePhoto: true,
+      { id: "ejemplo-001", who: "ejemploAAAAA", name: "Participante A", kind: "entreno", ref: "S3-E2", text: "Hoy costó, pero salió completo.", audience: "comunidad", edition: "ene27", createdAt: h(12), fuerza: 8, comments: 2, myFuerza: true, reactions: { fuerza: 5, fuego: 3 }, photo: true, examplePhoto: true,
         top: { id: "ejemplo-c1", who: "ejemploDDDDD", name: "Participante D", text: "¡Esa barra está pesada! Vamos que se puede.", fuerza: 4 } },
       { id: "ejemplo-002", who: "ejemploBBBBB", name: "Participante B", kind: "mensaje", ref: "", text: "Terminé el reto: 90 días, 39 entrenos y 2 kilos más en sentadilla de lo que pensaba. Gracias a todos por el aguante 💪", audience: "comunidad", edition: "ene27", createdAt: h(60 * 30), fuerza: 21, comments: 9, myFuerza: false },
       { id: "ejemplo-003", who: "ejemploCCCCC", name: "Participante C", kind: "racha", ref: "R15", text: "", audience: "comunidad", edition: "ene27", createdAt: h(95), fuerza: 5, comments: 0, myFuerza: false },
     ],
     comments: [
       { id: "ejemplo-c1", who: "ejemploDDDDD", name: "Participante D", text: "¡Esa barra está pesada! Vamos que se puede.", createdAt: h(9), fuerza: 4, featured: true },
-      { id: "ejemplo-c2", who: "ejemploEEEEE", name: "Participante E", text: "Yo también entreno a la mañana.", createdAt: h(5), fuerza: 0, edited: true },
+      { id: "ejemplo-c2", who: "ejemploEEEEE", name: "Participante E", text: "Yo también entreno a la mañana.", createdAt: h(5), fuerza: 0, edited: true, reply: { id: "ejemplo-c1", name: "Participante D", text: "¡Esa barra está pesada! Vamos que se puede." } },
     ],
+    channel: [{ id: "ejemplo-m1", text: "Mañana arranca la semana 5. Suben las series: miren el descanso entre una y otra.", createdAt: h(50), fuerza: 14, reactions: { fuerza: 8, fuego: 6 }, myReaction: null }],
     badges: [
       { id: "primera", name: "Primer paso", detail: "Tu primera publicación en la comunidad", goal: 1, progress: 1, earned: true },
       { id: "voz", name: "Voz del grupo", detail: "10 comentarios en publicaciones de otras personas", goal: 10, progress: 4, earned: false },
@@ -96,17 +123,17 @@ const EXAMPLE = (() => {
 })();
 
 export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", isCurrent = ()=>true }) {
-  if (!root || root.dataset.cm) return { refresh() {} };
+  if (!root || root.dataset.cm) return { refresh() {}, closeSheet: () => false };
   root.dataset.cm = "1";
   const box = root.querySelector("#cm-box");
-  const st = { profile: null, posts: [], featured: null, people: [], tab: "muro", example: false, open: new Set(), comments: new Map(),
+  const st = { profile: null, channel: [], sheet: null, reply: null, posts: [], featured: null, people: [], tab: "muro", example: false, comments: new Map(),
     busy: false, composing: false, photos: new Map(), editing: null, draft: { text: "", share: -1, audience: null, photo: null } };
   let disposed=false;
   const live=()=>!disposed&&isCurrent();
   const api = (action, opts) => live()&&client && typeof client.community === "function" ? client.community(action, opts) : Promise.reject(new Error("sin servicio"));
 
   function toast(msg) {
-    const n = root.querySelector("#cm-status"); if (!n) return;
+    const n = st.sheet ? sheet.querySelector(".cm-status") : root.querySelector("#cm-status"); if (!n) return;
     n.textContent = msg; clearTimeout(toast.t); toast.t = setTimeout(() => { n.textContent = ""; }, 4200);
   }
 
@@ -166,18 +193,18 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const editing = st.editing && st.editing.post === p.id && st.editing.cid === k.id;
     const like = k.mine ? `<span class="cm-cl">${ICON.fuerza}<b>${k.fuerza || ""}</b></span>`
       : `<button type="button" class="cm-cl${k.myFuerza ? " on" : ""}" data-act="clike" aria-pressed="${k.myFuerza ? "true" : "false"}" aria-label="Fuerza al comentario">${ICON.fuerza}<b>${k.fuerza || ""}</b></button>`;
-    const acts = [k.mine ? '<button type="button" data-act="cedit">Editar</button>' : "",
+    const quote = k.reply ? (k.reply.gone ? '<span class="cm-q">El comentario original ya no está.</span>' : `<span class="cm-q"><b>${esc(k.reply.name)}</b> ${esc(k.reply.text)}</span>`) : "";
+    const acts = [readOnly || k.hidden ? "" : '<button type="button" data-act="creply">Responder</button>', k.mine ? '<button type="button" data-act="cedit">Editar</button>' : "",
       k.mine || p.mine ? '<button type="button" data-act="cdel">Borrar</button>' : '<button type="button" data-act="crep">Reportar</button>'].join("");
     return `<div class="cm-c${k.featured ? " is-top" : ""}" data-cid="${esc(k.id)}" data-who="${esc(k.who)}"><span class="cm-av sm" aria-hidden="true">${initial(k.name)}</span>
       <div class="cm-cb">${editing
         ? `<form class="cm-eform"><input class="inp" maxlength="280" value="${esc(k.text)}" aria-label="Editar comentario"><button class="btn" type="submit">Guardar</button><button class="btn ghost" type="button" data-act="cancel">Cancelar</button></form>`
-        : `<p>${k.featured ? `<i class="cm-tag">${ICON.star}Comentario destacado</i>` : ""}<b>${esc(k.name)}</b> ${esc(k.text)}<small>${esc(ago(k.createdAt))}${k.edited ? " · editado" : ""}${k.hidden ? " · oculto por reportes" : ""}</small></p>`}
+        : `<p>${k.featured ? `<i class="cm-tag">${ICON.star}Comentario destacado</i>` : ""}<b>${esc(k.name)}</b>${quote}<span class="cm-ct">${esc(k.text)}</span><small>${esc(ago(k.createdAt))}${k.edited ? " · editado" : ""}${k.hidden ? " · oculto por reportes" : ""}</small></p>`}
       <div class="cm-cacts">${like}${editing ? "" : acts}</div></div></div>`;
   }
 
   function postCard(p) {
     const line = kindLine(p.kind, p.ref, badgeName);
-    const open = st.open.has(p.id), cs = st.comments.get(p.id);
     const rel = p.relation, feat = p.id === st.featured;
     const meta = [ago(p.createdAt), editionLabel(p.edition), p.audience === "amigos" ? "solo amigos" : "", rel === "amigo" ? "amigo" : ""].filter(Boolean).join(" · ");
     const photo = p.photo ? (p.examplePhoto ? '<div class="cm-photo is-example"><span>FOTO DE EJEMPLO</span></div>'
@@ -195,13 +222,53 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       ${p.photoStatus === "rechazada" ? `<p class="cm-flag">La foto no se aprobó${p.photoNote ? `: ${esc(p.photoNote)}` : ""}. Podés borrar la publicación y subir otra.</p>` : ""}
       ${hero}
       ${p.text ? `<p class="cm-txt">${esc(p.text)}</p>` : ""}
-      <footer><button type="button" class="cm-act${p.myFuerza ? " on" : ""}" data-act="fuerza" aria-pressed="${p.myFuerza ? "true" : "false"}"${p.mine ? " disabled" : ""}>${ICON.fuerza}<span>Fuerza</span><b>${p.fuerza || ""}</b></button>
-      <button type="button" class="cm-act" data-act="comments" aria-expanded="${open}">${ICON.com}<span>Comentar</span><b>${p.comments || ""}</b></button></footer>
-      ${!open && p.top ? `<button type="button" class="cm-top" data-act="comments"><i class="cm-tag">${ICON.star}Comentario destacado</i><span><b>${esc(p.top.name)}</b> ${esc(p.top.text)}</span><small>${ICON.fuerza}${p.top.fuerza}</small></button>` : ""}
-      ${open ? `<div class="cm-comments">${cs === undefined ? '<p class="small">Cargando…</p>' : cs.map((k) => commentRow(p, k)).join("")}
-        <form class="cm-cform"><input class="inp" maxlength="280" placeholder="Escribí un comentario" aria-label="Comentario"><button class="btn" type="submit">Enviar</button></form></div>` : ""}
+      <footer>${reactionBar(p, { disabled: p.mine })}
+      <button type="button" class="cm-act" data-act="comments" aria-haspopup="dialog">${ICON.com}<span>Comentar</span><b>${p.comments || ""}</b></button></footer>
+      ${p.top ? `<button type="button" class="cm-top" data-act="comments"><i class="cm-tag">${ICON.star}Comentario destacado</i><span><b>${esc(p.top.name)}</b> ${esc(p.top.text)}</span><small>${ICON.fuerza}${p.top.fuerza}</small></button>` : ""}
     </article>`;
   }
+
+  /* ---------- Comentarios: hoja desde abajo, sin salir del muro ---------- */
+  const sheet = document.createElement("div"); sheet.className = "cm-sheet"; sheet.hidden = true;
+  let sheetBack = null;
+  function paintSheet() {
+    const p = st.posts.find((x) => x.id === st.sheet), list = sheet.querySelector(".cm-comments"); if (!p || !list) return;
+    const cs = st.comments.get(p.id);
+    list.innerHTML = cs === undefined ? '<p class="small">Cargando…</p>' : cs.length ? cs.map((k) => commentRow(p, k)).join("") : '<p class="cm-none">Todavía no hay comentarios. Escribí el primero.</p>';
+    const bar = sheet.querySelector(".cm-replying"); if (!bar) return;
+    bar.hidden = !st.reply; bar.querySelector("span").textContent = st.reply ? `Respondés a ${st.reply.name}` : "";
+  }
+  // Con el teclado abierto la hoja se acomoda arriba de él.
+  const fitSheet = () => { const v = window.visualViewport; if (!v || !st.sheet) return; sheet.style.height = `${v.height}px`; sheet.style.top = `${v.offsetTop}px`; };
+  function openSheet(p) {
+    sheetBack = document.activeElement; st.sheet = p.id; st.reply = null;
+    sheet.innerHTML = `<button type="button" class="cm-shade" data-act="closesheet" tabindex="-1" aria-label="Cerrar comentarios"></button>
+      <section class="cm-panel" role="dialog" aria-modal="true" aria-labelledby="cm-sheet-t" tabindex="-1" data-id="${esc(p.id)}">
+      <div class="cm-sheet-hd"><h3 id="cm-sheet-t">Comentarios</h3><button type="button" data-act="closesheet" aria-label="Cerrar">×</button></div>
+      <div class="cm-comments"></div><p class="small cm-status" role="status"></p>
+      ${readOnly ? "" : `<div class="cm-replying" hidden><span></span><button type="button" data-act="unreply">Quitar</button></div>
+      <form class="cm-cform"><input class="inp" maxlength="280" autocomplete="off" placeholder="Escribí un comentario" aria-label="Comentario"><button class="btn" type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>`}</section>`;
+    sheet.hidden = false; paintSheet(); fitSheet(); sheet.querySelector(".cm-panel").focus({ preventScroll: true });
+    history.pushState({ ...(history.state || {}), comentarios: 1 }, "");
+  }
+  function closeSheet() {
+    if (!st.sheet) return false;
+    st.sheet = st.reply = st.editing = null; sheet.hidden = true; sheet.replaceChildren(); sheet.style.cssText = "";
+    if (live()) paint();
+    if (sheetBack?.isConnected) sheetBack.focus({ preventScroll: true });
+    return true;
+  }
+  const onKey = (e) => { if (e.key === "Escape" && st.sheet) history.back(); };
+
+  /* ---------- Canal de Leandro ---------- */
+  function channelCard(m) {
+    const member = !!st.profile?.consent;
+    return `<article class="cm-msg" data-mid="${esc(m.id)}"><header><span class="cm-av" aria-hidden="true">L</span><div class="cm-who"><b>Leandro</b><small>${esc(ago(m.createdAt))}</small></div></header>
+      <p class="cm-mtxt">${linkify(m.text)}</p>${member || st.example ? reactionBar(m) : ""}</article>`;
+  }
+  const fresh = () => { const m = st.channel[0]; return m && Date.now() - Date.parse(m.createdAt) < 48 * 3600_000 ? m : null; };
+  const channelView = () => st.channel.length ? `<div class="cm-chan">${st.channel.map(channelCard).join("")}</div>`
+    : '<div class="pcard cm-empty"><b>Leandro todavía no escribió</b><p>Acá vas a ver sus avisos y mensajes.</p></div>';
 
   function menu(p) {
     const items = p.mine ? [["del", "Borrar publicación"]] : [
@@ -233,10 +300,13 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const p = st.profile;
     const member = p && p.consent;
     const pend = st.people.filter((x) => x.state === "recibida").length;
+    if (st.sheet) paintSheet();
+    const head = fresh(), tabs = [["muro", "Todos"], ["canal", "Leandro"], ["amigos", `Amigos${pend ? ` <i class="cm-badge">${pend}</i>` : ""}`], ...(member ? [["ajustes", "Ajustes"]] : [])];
     box.innerHTML = `${st.example ? '<p class="cm-example">EJEMPLO · Así se va a ver. La comunidad se activa cuando el servicio esté disponible; no se envía nada.</p>' : ""}
-      ${!member ? joinCard() : ""}
-      ${member || st.example ? `<div class="seg cm-tabs" role="tablist"><button role="tab" data-tab="muro" aria-selected="${st.tab === "muro"}">Todos</button><button role="tab" data-tab="amigos" aria-selected="${st.tab === "amigos"}">Amigos${pend ? ` <i class="cm-badge">${pend}</i>` : ""}</button>${member ? `<button role="tab" data-tab="ajustes" aria-selected="${st.tab === "ajustes"}">Ajustes</button>` : ""}</div>` : ""}
-      ${st.tab === "muro" && (member || st.example) ? (!readOnly ? composer() : "") + (st.posts.length ? ordered().map(postCard).join("") : '<div class="pcard cm-empty"><b>Todavía no hay publicaciones</b><p>Compartí tu primer entreno o una foto y arrancá el muro.</p></div>') : ""}
+      ${!member ? (st.example ? "" : st.channel.slice(0, 3).map(channelCard).join("")) + joinCard() : ""}
+      ${member || st.example ? `<div class="seg cm-tabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${st.tab === k}">${t}</button>`).join("")}</div>` : ""}
+      ${st.tab === "canal" && (member || st.example) ? channelView() : ""}
+      ${st.tab === "muro" && (member || st.example) ? (head ? channelCard(head) : "") + (!readOnly ? composer() : "") + (st.posts.length ? ordered().map(postCard).join("") : '<div class="pcard cm-empty"><b>Todavía no hay publicaciones</b><p>Compartí tu primer entreno o una foto y arrancá el muro.</p></div>') : ""}
       ${st.tab === "amigos" && (member || st.example) ? friendsView() : ""}
       ${st.tab === "ajustes" && member ? joinCard() + badgesView() : ""}
       <p class="small cm-status" id="cm-status" role="status"></p>`;
@@ -265,6 +335,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     try {
       st.profile = await api("profile");
       st.example = false;
+      // El canal se lee aunque la persona no se haya sumado. Si falla, el muro sigue andando.
+      st.channel = (await api("channel").catch(() => ({ messages: [] }))).messages || [];
       if (st.profile.consent) {
         const [feed, fr] = await Promise.all([api("feed"), api("friends")]);
         st.posts = feed.posts || []; st.featured = feed.featured || null; st.people = fr.people || [];
@@ -272,7 +344,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     } catch {
       // Sin servicio (vista previa o app de prueba): ejemplo marcado, sin enviar nada.
       st.example = true; st.profile = { consent: false, badges: EXAMPLE.badges };
-      st.posts = EXAMPLE.posts.map((x) => ({ ...x })); st.featured = EXAMPLE.featured; st.people = [];
+      st.posts = EXAMPLE.posts.map((x) => ({ ...x })); st.featured = EXAMPLE.featured; st.people = []; st.channel = EXAMPLE.channel.map((x) => ({ ...x }));
     }
     paint();
   }
@@ -286,38 +358,65 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     catch (e) { toast(e?.status === 429 ? "Demasiados intentos. Esperá un momento." : e?.status === 400 ? bad : e?.status === 409 ? "Algo cambió mientras tanto. Probá de nuevo." : "No se pudo completar. Intentá de nuevo."); }
     finally { st.busy = false; }
   };
-  // Fuerza: responde al instante y, si el servicio falla, vuelve atrás.
-  function burst(id) {
+  function burst(id, kind = "fuerza") {
     const hero = root.querySelector(`.cm-post[data-id="${CSS.escape(id)}"] [data-hero]`), btn = root.querySelector(`.cm-post[data-id="${CSS.escape(id)}"] [data-act="fuerza"]`);
     btn?.classList.add("pop");
     try { navigator.vibrate?.(14); } catch { /* sin vibración */ }
     if (!hero) return;
-    const x = document.createElement("span"); x.className = "cm-burst"; x.innerHTML = ICON.fuerza; hero.append(x); setTimeout(() => x.remove(), 850);
+    const x = document.createElement("span"); x.className = "cm-burst"; x.innerHTML = RX_ICON[kind]; hero.append(x); setTimeout(() => x.remove(), 850);
   }
-  function giveFuerza(p) {
+  const put = (x, r) => { x.fuerza = r.fuerza; x.myFuerza = r.on; x.myReaction = r.reaction ?? (r.on ? "fuerza" : null); x.reactions = r.reactions || x.reactions; };
+  /** Reacciona al instante y, si el servicio falla, vuelve atrás. */
+  function react(x, kind, channel) {
     return guard(async () => {
-      const was = { on: p.myFuerza, n: p.fuerza || 0 };
-      p.myFuerza = !was.on; p.fuerza = Math.max(0, was.n + (was.on ? -1 : 1)); paint(); if (p.myFuerza) burst(p.id);
-      try {
-        const r = await api("fuerza", { query: { post: p.id }, body: { on: !was.on } });
-        if (r.on !== p.myFuerza || r.fuerza !== p.fuerza) { p.myFuerza = r.on; p.fuerza = r.fuerza; paint(); }
-      } catch (e) { p.myFuerza = was.on; p.fuerza = was.n; paint(); throw e; }
+      const was = { on: !!(x.myReaction || x.myFuerza), reaction: x.myReaction || (x.myFuerza ? "fuerza" : null), fuerza: x.fuerza || 0, reactions: { ...x.reactions } };
+      const on = was.reaction !== kind, reactions = { ...was.reactions };
+      if (was.reaction) reactions[was.reaction] = Math.max(0, (reactions[was.reaction] || 0) - 1);
+      if (on) reactions[kind] = (reactions[kind] || 0) + 1;
+      put(x, { on, reaction: on ? kind : null, fuerza: Math.max(0, was.fuerza + (on ? 1 : 0) - (was.on ? 1 : 0)), reactions }); paint();
+      if (on) channel ? root.querySelectorAll(`[data-mid="${CSS.escape(x.id)}"] [data-act="fuerza"]`).forEach((b) => b.classList.add("pop")) : burst(x.id, kind);
+      const body = on ? { on, kind } : { on };
+      try { put(x, await (channel ? api("channel/react", { query: { message: x.id }, body }) : api("fuerza", { query: { post: x.id }, body }))); paint(); }
+      catch (e) { put(x, was); paint(); throw e; }
     });
   }
+  // Mantener apretado abre las cuatro reacciones; el botón de al lado hace lo mismo sin gesto.
+  let holdTimer = null, held = false;
+  const closeTray = () => root.querySelectorAll(".cm-tray").forEach((t) => { t.parentElement.querySelector('[data-act="pick"]')?.setAttribute("aria-expanded", "false"); t.remove(); });
+  function openTray(bar, focus) {
+    closeTray(); const x = findMessage(bar) || findPost(bar); if (!x) return;
+    const mine = x.myReaction || (x.myFuerza ? "fuerza" : null), t = document.createElement("div");
+    t.className = "cm-tray"; t.setAttribute("role", "group"); t.setAttribute("aria-label", "Reacciones");
+    t.innerHTML = REACCIONES.map(([k, n]) => `<button type="button" data-act="rx" data-kind="${k}" aria-pressed="${mine === k}">${RX_ICON[k]}<span>${n}</span></button>`).join("");
+    bar.append(t); bar.querySelector('[data-act="pick"]')?.setAttribute("aria-expanded", "true");
+    if (focus) t.querySelector("button").focus({ preventScroll: true });
+  }
+  root.addEventListener("pointerdown", (e) => {
+    const b = e.target.closest("[data-hold]"); held = false; clearTimeout(holdTimer);
+    if (!b || b.disabled) return;
+    holdTimer = setTimeout(() => { held = true; try { navigator.vibrate?.(10); } catch { /* sin vibración */ } openTray(b.closest(".cm-react")); }, 380);
+  });
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) root.addEventListener(ev, () => clearTimeout(holdTimer));
+  root.addEventListener("contextmenu", (e) => { if (e.target.closest("[data-hold]")) e.preventDefault(); });
   let tapAt = 0, tapId = "";
   root.addEventListener("click", (e) => {
     const hero = e.target.closest("[data-hero]"); if (!hero) return;
     const p = findPost(hero), now = Date.now(), twice = p && tapId === p.id && now - tapAt < 320;
     tapAt = twice ? 0 : now; tapId = p?.id || "";
     if (!twice || p.mine) return;
-    if (p.myFuerza) burst(p.id); else void giveFuerza(p);
+    if (p.myReaction || p.myFuerza) burst(p.id, p.myReaction || "fuerza"); else void react(p, "fuerza");
   });
-  const findPost = (el) => st.posts.find((x) => x.id === el.closest(".cm-post")?.dataset.id);
+  const findPost = (el) => st.posts.find((x) => x.id === el.closest(".cm-post,.cm-panel")?.dataset.id);
+  const findMessage = (el) => st.channel.find((x) => x.id === el.closest("[data-mid]")?.dataset.mid);
   const findComment = (p, el) => (st.comments.get(p.id) || []).find((k) => k.id === el.closest(".cm-c")?.dataset.cid);
   const resetDraft = () => { if (st.draft.photo) URL.revokeObjectURL(st.draft.photo.url); st.draft = { text: "", share: -1, audience: st.draft.audience, photo: null }; };
 
-  root.addEventListener("click", async (e) => {
-    const t = e.target.closest("button"); if (!t || !root.contains(t)) return;
+  const onClick = async (e) => {
+    const t = e.target.closest("button"), wasHeld = held; held = false;
+    // El toque que termina el «mantener apretado» no cuenta como reacción.
+    if (wasHeld && t?.matches("[data-hold]")) return;
+    if (!e.target.closest(".cm-tray,[data-act=pick]")) closeTray();
+    if (!t) return;
     if (!t.closest(".cm-menu")) root.querySelectorAll(".cm-menu").forEach((m) => m.remove());
     if (t.dataset.tab) { st.tab = t.dataset.tab; paint(); return; }
     if (t.dataset.aud) { root.querySelectorAll(".cm-aud [data-aud]").forEach((b) => b.setAttribute("aria-checked", String(b === t))); return; }
@@ -351,13 +450,16 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     }
     const p = findPost(t), act = t.dataset.act;
     if (act === "menu" && p) { const m = document.createRange().createContextualFragment(menu(p)); t.closest("header").append(m); t.setAttribute("aria-expanded", "true"); return; }
-    if (act === "fuerza" && p) return giveFuerza(p);
+    const x = findMessage(t) || p;
+    if (act === "pick" && x) { const bar = t.closest(".cm-react"); if (bar.querySelector(".cm-tray")) closeTray(); else openTray(bar, true); return; }
+    if ((act === "fuerza" || act === "rx") && x) return react(x, act === "rx" ? t.dataset.kind : x.myReaction || "fuerza", x !== p);
+    if (act === "closesheet") { history.back(); return; }
+    if (act === "unreply") { st.reply = null; paintSheet(); return; }
     if (act === "comments" && p) {
-      if (st.open.has(p.id)) { st.open.delete(p.id); paint(); return; }
-      st.open.add(p.id); paint();
-      if (st.example) { st.comments.set(p.id, p.id === "ejemplo-001" ? EXAMPLE.comments.map((k) => ({ ...k })) : []); paint(); return; }
+      openSheet(p);
+      if (st.example) { st.comments.set(p.id, p.id === "ejemplo-001" ? EXAMPLE.comments.map((k) => ({ ...k })) : []); paintSheet(); return; }
       try { st.comments.set(p.id, (await api("comments", { query: { post: p.id } })).comments || []); } catch { st.comments.set(p.id, []); toast("No se pudieron cargar los comentarios."); }
-      paint(); return;
+      if (live()) paintSheet(); return;
     }
     if (act === "del" && p) { if (!confirm("¿Borrar esta publicación?")) return; return guard(async () => { await api("post/delete", { query: { post: p.id }, body: {} }); st.posts = st.posts.filter((x) => x !== p); paint(); }, "Publicación borrada."); }
     if (act === "report" && p) { if (!confirm("¿Reportar esta publicación? Leandro la va a revisar.")) return; return guard(async () => { const r = await api("report", { body: { post: p.id } }); if (r.hidden) { st.posts = st.posts.filter((x) => x !== p); paint(); } }, "Gracias. Lo vamos a revisar."); }
@@ -368,9 +470,10 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       list.forEach((x) => { x.featured = x === top; }); if (top) { list.splice(list.indexOf(top), 1); list.unshift(top); }
       paint();
     });
-    if (act === "cedit" && k) { st.editing = { post: p.id, cid: k.id }; paint(); root.querySelector(".cm-eform input")?.focus(); return; }
+    if (act === "creply" && k) { st.reply = { id: k.id, name: k.name }; paintSheet(); sheet.querySelector(".cm-cform input")?.focus(); return; }
+    if (act === "cedit" && k) { st.editing = { post: p.id, cid: k.id }; paintSheet(); sheet.querySelector(".cm-eform input")?.focus(); return; }
     if (act === "cancel") { st.editing = null; paint(); return; }
-    if (act === "cdel" && k) { if (!confirm("¿Borrar este comentario?")) return; return guard(async () => { await api("comments/delete", { query: { post: p.id, comment: k.id }, body: {} }); st.comments.set(p.id, (st.comments.get(p.id) || []).filter((x) => x !== k)); p.comments = Math.max(0, (p.comments || 1) - 1); if (p.top?.id === k.id) p.top = null; paint(); }, "Comentario borrado."); }
+    if (act === "cdel" && k) { if (!confirm("¿Borrar este comentario?")) return; return guard(async () => { await api("comments/delete", { query: { post: p.id, comment: k.id }, body: {} }); st.comments.set(p.id, (st.comments.get(p.id) || []).filter((x) => x !== k).map((x) => x.reply?.id === k.id ? { ...x, reply: { gone: true } } : x)); if (st.reply?.id === k.id) st.reply = null; p.comments = Math.max(0, (p.comments || 1) - 1); if (p.top?.id === k.id) p.top = null; paint(); }, "Comentario borrado."); }
     if (act === "crep" && k) { if (!confirm("¿Reportar este comentario?")) return; return guard(async () => { await api("report", { body: { post: p.id, comment: k.id } }); }, "Gracias. Lo vamos a revisar."); }
     const who = t.closest("[data-who]")?.dataset.who;
     const rel = { friend: "pedir", accept: "aceptar", unfriend: "quitar", block: "bloquear", unblock: "desbloquear" }[act];
@@ -379,7 +482,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       const msg = { pedir: "Solicitud enviada.", aceptar: "Ahora son amigos.", quitar: "Listo.", bloquear: "Persona bloqueada.", desbloquear: "Persona desbloqueada." }[rel];
       return guard(async () => { await api("relation", { body: { who, action: rel } }); await load(); }, msg);
     }
-  });
+  };
 
   root.addEventListener("input", (e) => {
     if (e.target.id !== "cm-text") return;
@@ -395,18 +498,27 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     try { const photo = await shrinkPhoto(file); if (st.draft.photo) URL.revokeObjectURL(st.draft.photo.url); st.draft.photo = photo; paint(); }
     catch { toast("No se pudo usar esa foto. Probá con otra."); }
   });
-  root.addEventListener("submit", (e) => {
+  const onSubmit = (e) => {
     e.preventDefault();
     const edit = e.target.closest(".cm-eform");
     if (edit) {
       const p = findPost(edit), k = p && findComment(p, edit), text = edit.querySelector("input").value.trim();
       if (!p || !k || !text) return;
-      return guard(async () => { await api("comments/edit", { query: { post: p.id, comment: k.id }, body: { text } }); k.text = text; k.edited = true; if (p.top?.id === k.id) p.top.text = text; st.editing = null; paint(); }, "Comentario editado.");
+      return guard(async () => { await api("comments/edit", { query: { post: p.id, comment: k.id }, body: { text } }); k.text = text; k.edited = true; (st.comments.get(p.id) || []).forEach((x) => { if (x.reply?.id === k.id) x.reply = { ...x.reply, text: [...text].length > 90 ? [...text].slice(0, 90).join("") + "…" : text }; }); if (p.top?.id === k.id) p.top.text = text; st.editing = null; paint(); }, "Comentario editado.");
     }
     const f = e.target.closest(".cm-cform"); if (!f) return;
     const p = findPost(f), input = f.querySelector("input"), text = input.value.trim(); if (!p || !text) return;
-    guard(async () => { const r = await api("comments", { query: { post: p.id }, body: { text } }); st.comments.set(p.id, [...(st.comments.get(p.id) || []), r.comment]); p.comments = (p.comments || 0) + 1; paint(); });
-  });
+    const reply = st.reply?.id;
+    guard(async () => {
+      const r = await api("comments", { query: { post: p.id }, body: { text, ...(reply ? { reply } : {}) } });
+      st.comments.set(p.id, [...(st.comments.get(p.id) || []), r.comment]); p.comments = (p.comments || 0) + 1;
+      if (input.value.trim() === text) input.value = ""; st.reply = null; paint();
+      const list = sheet.querySelector(".cm-comments"); if (list) list.scrollTop = list.scrollHeight;
+    });
+  };
+  document.body.append(sheet);
+  for (const host of [root, sheet]) { host.addEventListener("click", onClick); host.addEventListener("submit", onSubmit); }
+  document.addEventListener("keydown", onKey); window.visualViewport?.addEventListener("resize", fitSheet); window.visualViewport?.addEventListener("scroll", fitSheet);
 
-  return { refresh: load, dispose(){disposed=true;clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();box.replaceChildren();} };
+  return { refresh: load, closeSheet, dispose(){disposed=true;st.sheet=null;clearTimeout(holdTimer);sheet.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();box.replaceChildren();} };
 }

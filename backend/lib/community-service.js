@@ -15,7 +15,7 @@ import { sanitizeInitialJpeg } from "./initial-photo-service.js";
 import {
   cleanText, cleanDisplayName, cleanAudience, cleanPost, isHandle, isDocId, decodePhoto,
   postId as makePostId, commentId as makeCommentId, canSee, COMMUNITY_REPORTS_TO_HIDE, COMMUNITY_BADGES, badgeFlag,
-  FEATURED_COMMENT_MIN, FEATURED_COMMENT_BADGE, FEATURED_WEEK_MIN, weekStart, weekKey, WEEK_MS,
+  FEATURED_COMMENT_MIN, FEATURED_COMMENT_BADGE, FEATURED_WEEK_MIN, REACTIONS, QUOTE_MAX, reactionCounts, reactionOf, shiftReaction, weekStart, weekKey, WEEK_MS,
 } from "./community-policy.js";
 
 const EDITION_ID = "ELESFIT_90";
@@ -173,7 +173,7 @@ function publicPost(id, p, c, extra = {}) {
   return {
     id, who: p.who, name: p.displayName, kind: p.kind, ref: p.ref || "", text: p.text || "",
     audience: p.audience, edition: p.edition || "", createdAt: p.createdAt || null,
-    fuerza: Math.max(0, p.fuerza || 0), comments: Math.max(0, p.comments || 0), photo,
+    fuerza: Math.max(0, p.fuerza || 0), reactions: reactionCounts(p), comments: Math.max(0, p.comments || 0), photo,
     mine, ...(mine ? { hidden: p.hidden === true } : {}),
     ...(mine && p.photo === true ? { photoStatus: p.photoStatus || "pendiente", ...(p.photoStatus === "rechazada" ? { photoNote: p.photoReason || "" } : {}) } : {}),
     ...extra,
@@ -199,6 +199,8 @@ function bestOf(list) {
   }
   return best;
 }
+
+export { context as communityContext, defaults as communityDefaults };
 
 /* ---------- Perfil ---------- */
 
@@ -290,11 +292,11 @@ export async function readCommunityFeed(env, idToken, { dependencies = defaults 
   const shown = visible.slice(0, FEED_SIZE);
   if (featured && !shown.includes(featured)) shown.unshift(featured);
   const [mineFuerza, tops] = await Promise.all([
-    Promise.all(shown.map(({ id }) => deps.getPrivateDocument(env, `${G}/posts/${id}/fuerza/${c.uid}`).then(Boolean))),
+    Promise.all(shown.map(({ id }) => deps.getPrivateDocument(env, `${G}/posts/${id}/fuerza/${c.uid}`).then((d) => reactionOf(d && fieldsOf(d))))),
     Promise.all(shown.map(({ p }) => topOf(p, c.uid, links, active))),
   ]);
   return { ok: true, featured: featured?.id || null, posts: shown.map(({ id, p, link }, i) =>
-    publicPost(id, p, c, { myFuerza: mineFuerza[i], relation: p.uid === c.uid ? null : link || null, top: tops[i] })) };
+    publicPost(id, p, c, { myFuerza: Boolean(mineFuerza[i]), myReaction: mineFuerza[i], relation: p.uid === c.uid ? null : link || null, top: tops[i] })) };
 }
 
 export async function createCommunityPost(env, idToken, input, { dependencies = defaults } = {}) {
@@ -324,7 +326,7 @@ export async function createCommunityPost(env, idToken, input, { dependencies = 
   writes.push(counterWrite(deps, c.profilePath, c.profileDocument, { postsCount: 1 }));
   const committed = await deps.commitPrivateWrites(env, writes);
   if (!committed.committed) return fail(409);
-  return { ok: true, post: publicPost(id, { ...fields, createdAt: new Date(now).toISOString() }, c, { myFuerza: false, relation: null, top: null }) };
+  return { ok: true, post: publicPost(id, { ...fields, createdAt: new Date(now).toISOString() }, c, { myFuerza: false, myReaction: null, relation: null, top: null }) };
 }
 
 export async function deleteCommunityPost(env, idToken, id, { dependencies = defaults } = {}) {
@@ -362,7 +364,7 @@ export async function readCommunityComments(env, idToken, id, { dependencies = d
   if (seen.error) return seen.error;
   const [docs, links] = await Promise.all([listAll(env, deps, `${seen.path}/comments`, COMMENTS_SIZE), linksOf(env, deps, c)]);
   const active = authorCheck(env, deps);
-  const comments = [];
+  const comments = [], replies = new Map();
   for (const d of docs) {
     const k = fieldsOf(d), cid = idOf(d), mine = k.uid === c.uid;
     if (!isDocId(cid) || typeof k.uid !== "string") continue;
@@ -370,7 +372,11 @@ export async function readCommunityComments(env, idToken, id, { dependencies = d
     if (!mine && (k.hidden === true || link === "bloqueaste" || link === "te-bloqueo" || !await active(k.uid))) continue;
     comments.push({ id: cid, who: k.who, name: k.displayName, text: k.text, createdAt: k.createdAt || null, mine,
       fuerza: Math.max(0, k.fuerza || 0), edited: Boolean(k.editedAt), ...(mine ? { hidden: k.hidden === true } : {}) });
+    if (isDocId(k.replyTo)) replies.set(cid, k.replyTo);
   }
+  // La cita se arma acá con lo que quien lee puede ver: si el original se borró, se ocultó o hay un bloqueo, no se muestra.
+  const byId = new Map(comments.map((k) => [k.id, k]));
+  for (const [cid, to] of replies) byId.get(cid).reply = quoteOf(byId.get(to));
   const liked = await Promise.all(comments.map((k) => deps.getPrivateDocument(env, `${seen.path}/comments/${k.id}/fuerza/${c.uid}`).then(Boolean)));
   comments.forEach((k, i) => { k.myFuerza = liked[i]; });
   // Destacado: el de más «fuerza» (mínimo FEATURED_COMMENT_MIN); a igualdad, el más viejo. Va primero.
@@ -380,18 +386,35 @@ export async function readCommunityComments(env, idToken, id, { dependencies = d
   return { ok: true, comments };
 }
 
+const quoteOf = (k) => {
+  if (!k || k.hidden) return { gone: true };
+  const text = [...String(k.text || "").replace(/\s+/g, " ")];
+  return { id: k.id, name: k.name, text: text.length > QUOTE_MAX ? text.slice(0, QUOTE_MAX).join("").trimEnd() + "…" : text.join("") };
+};
+
 export async function addCommunityComment(env, idToken, id, input, { dependencies = defaults } = {}) {
   const deps = { ...defaults, ...dependencies };
-  if (!input || typeof input !== "object" || Object.keys(input).some((k) => k !== "text")) throw new Error("Comentario inválido");
+  if (!input || typeof input !== "object" || Object.keys(input).some((k) => !["text", "reply"].includes(k))) throw new Error("Comentario inválido");
+  if (input.reply !== undefined && !isDocId(input.reply)) throw new Error("Respuesta inválida");
   const text = cleanText(input.text);
   const c = await context(env, idToken, deps, { write: true });
   if (!c.ok) return c;
   const seen = await visiblePost(env, deps, c, id);
   if (seen.error) return seen.error;
   if (seen.post.hidden === true) return fail(403);
+  let quote = null;
+  if (input.reply !== undefined) {
+    const original = fieldsOf(await deps.getPrivateDocument(env, `${seen.path}/comments/${input.reply}`));
+    if (typeof original.uid !== "string" || original.hidden === true) return fail(404);
+    if (original.uid !== c.uid) {
+      const link = fieldsOf(await deps.getPrivateDocument(env, `${G}/links/${c.uid}/with/${original.uid}`)).state;
+      if (link === "bloqueaste" || link === "te-bloqueo" || !await authorCheck(env, deps)(original.uid)) return fail(404);
+    }
+    quote = quoteOf({ id: input.reply, name: original.displayName, text: original.text });
+  }
   const now = deps.now(), cid = makeCommentId(now, deps.random(8));
   const fields = { uid: c.uid, who: c.profile.communityHandle, displayName: c.profile.communityDisplayName,
-    text, fuerza: 0, reports: 0, hidden: false, createdAt: new Date(now) };
+    text, fuerza: 0, reports: 0, hidden: false, createdAt: new Date(now), ...(quote ? { replyTo: input.reply } : {}) };
   const writes = [
     { mode: "create", path: `${seen.path}/comments/${cid}`, fields: deps.firestoreFields(fields) },
     trail(deps, c.uid, `${seen.path}/comments/${cid}`, "comment"),
@@ -403,7 +426,7 @@ export async function addCommunityComment(env, idToken, id, input, { dependencie
   const committed = await deps.commitPrivateWrites(env, writes);
   if (!committed.committed) return fail(409);
   return { ok: true, comment: { id: cid, who: fields.who, name: fields.displayName, text, createdAt: new Date(now).toISOString(),
-    mine: true, hidden: false, fuerza: 0, myFuerza: false, edited: false } };
+    mine: true, hidden: false, fuerza: 0, myFuerza: false, edited: false, ...(quote ? { reply: quote } : {}) } };
 }
 
 async function ownComment(env, deps, c, id, commentId) {
@@ -453,14 +476,38 @@ const CLEAR_TOP = Object.freeze({ topComment: "", topUid: "", topWho: "", topNam
 
 /* ---------- Fuerza y reportes ---------- */
 
-/** «Fuerza» (like) a una publicación o, con `comment`, a un comentario. No vale darse fuerza a uno mismo. */
-export async function setCommunityFuerza(env, idToken, id, input, { dependencies = defaults } = {}) {
+/**
+ * Reacción a una publicación o a un mensaje del canal, o «Fuerza» a un comentario.
+ * No vale reaccionar a lo propio. Si mucha gente reacciona a la vez, reintenta.
+ */
+export async function setCommunityFuerza(env, idToken, id, input, options) {
+  if (!input || typeof input.on !== "boolean" || Object.keys(input).some((k) => !["on", "comment", "kind"].includes(k)) ||
+    (input.comment !== undefined && !isDocId(input.comment)) ||
+    (input.kind !== undefined && (!REACTIONS.includes(input.kind) || input.comment !== undefined))) throw new Error("Fuerza inválida");
+  return retryBusy(() => react(env, idToken, id, input, "post", options));
+}
+export async function setChannelReaction(env, idToken, id, input, options) {
+  if (!input || typeof input.on !== "boolean" || Object.keys(input).some((k) => !["on", "kind"].includes(k)) ||
+    (input.kind !== undefined && !REACTIONS.includes(input.kind))) throw new Error("Reacción inválida");
+  return retryBusy(() => react(env, idToken, id, input, "channel", options));
+}
+async function retryBusy(run) {
+  let result;
+  for (let i = 0; i < 4; i++) { result = await run(); if (result.ok || result.busy !== true) return result; }
+  return fail(409);
+}
+export const channelPath = (id) => `${G}/channel/${id}`;
+async function channelMessage(env, deps, c, id) {
+  if (!isDocId(id)) return { error: fail(400) };
+  const path = channelPath(id), document = await deps.getPrivateDocument(env, path), post = fieldsOf(document);
+  if (!document?.updateTime || (post.edition && post.edition !== c.groupId)) return { error: fail(404) };
+  return { path, document, post };
+}
+async function react(env, idToken, id, input, where, { dependencies = defaults } = {}) {
   const deps = { ...defaults, ...dependencies };
-  if (!input || typeof input.on !== "boolean" || Object.keys(input).some((k) => !["on", "comment"].includes(k)) ||
-    (input.comment !== undefined && !isDocId(input.comment))) throw new Error("Fuerza inválida");
   const c = await context(env, idToken, deps, { write: true });
   if (!c.ok) return c;
-  const seen = await visiblePost(env, deps, c, id);
+  const seen = where === "channel" ? await channelMessage(env, deps, c, id) : await visiblePost(env, deps, c, id);
   if (seen.error) return seen.error;
   let targetPath = seen.path, target = seen.post, targetDocument = seen.document;
   if (input.comment !== undefined) {
@@ -471,15 +518,18 @@ export async function setCommunityFuerza(env, idToken, id, input, { dependencies
     if (target.hidden === true) return fail(404);
   }
   if (target.uid === c.uid) return fail(400);
-  const path = `${targetPath}/fuerza/${c.uid}`;
-  const had = Boolean(await deps.getPrivateDocument(env, path));
-  const count = Math.max(0, target.fuerza || 0);
-  if (had === input.on) return { ok: true, on: had, fuerza: count };
-  const next = Math.max(0, count + (input.on ? 1 : -1));
-  const writes = input.on ? [{ mode: "create", path, fields: deps.firestoreFields({ createdAt: new Date(deps.now()) }) }, trail(deps, c.uid, path, "fuerza")]
-    : [{ mode: "delete", path }, untrail(c.uid, path)];
+  const path = `${targetPath}/fuerza/${c.uid}`, savedDocument = await deps.getPrivateDocument(env, path);
+  const from = reactionOf(savedDocument && fieldsOf(savedDocument));
+  const to = input.on ? (input.kind || from || "fuerza") : null;
+  const answer = (t, kind) => ({ ok: true, on: Boolean(kind), fuerza: Math.max(0, t.fuerza || 0),
+    ...(input.comment === undefined ? { reaction: kind, reactions: reactionCounts(t) } : {}) });
+  if (from === to) return answer(target, from);
+  const changed = shiftReaction(target, from, to), next = changed.fuerza;
+  const writes = !to ? [{ mode: "delete", path }, untrail(c.uid, path)]
+    : from ? [{ mode: "update", path, updateTime: savedDocument.updateTime, fields: deps.firestoreFields({ kind: to }) }]
+      : [{ mode: "create", path, fields: deps.firestoreFields({ kind: to, createdAt: new Date(deps.now()) }) }, trail(deps, c.uid, path, "fuerza")];
   if (input.comment === undefined) {
-    writes.push({ mode: "update", path: seen.path, updateTime: seen.document.updateTime, fields: deps.firestoreFields({ fuerza: next }) });
+    writes.push({ mode: "update", path: targetPath, updateTime: targetDocument.updateTime, fields: deps.firestoreFields(changed) });
   } else {
     const cid = input.comment, post = seen.post, isTop = post.topComment === cid;
     const awards = input.on && next >= FEATURED_COMMENT_BADGE && target.featuredAwarded !== true;
@@ -495,9 +545,12 @@ export async function setCommunityFuerza(env, idToken, id, input, { dependencies
       if (author?.updateTime) writes.push(counterWrite(deps, authorPath, author, { featuredComments: 1 }));
     }
   }
-  if (c.profileDocument?.updateTime) writes.push(counterWrite(deps, c.profilePath, c.profileDocument, { fuerzaGiven: input.on ? 1 : -1 }));
+  // Cambiar de reacción no suma de nuevo a «Alentador»; el canal tampoco: no es aliento a otra persona.
+  if (where === "post" && Boolean(from) !== Boolean(to) && c.profileDocument?.updateTime) {
+    writes.push(counterWrite(deps, c.profilePath, c.profileDocument, { fuerzaGiven: to ? 1 : -1 }));
+  }
   const committed = await deps.commitPrivateWrites(env, writes);
-  return committed.committed ? { ok: true, on: input.on, fuerza: next } : fail(409);
+  return committed.committed ? answer({ ...target, ...changed }, to) : { ...fail(409), busy: true };
 }
 
 /** Un reporte por persona; con 3 se oculta solo hasta que el admin lo revise. */

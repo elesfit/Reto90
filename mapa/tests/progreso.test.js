@@ -20,8 +20,8 @@ test("Progreso conserva peso semanal, controles, calendario, adherencia y marcas
   assert.equal(html.match(/class="pf-back" data-prog="resumen"/g).length, 2);
 });
 test("Comunidad: el doble toque no saca la fuerza ni actúa sobre lo propio, y si falla vuelve atrás", () => {
-  assert.match(com, /if \(!twice \|\| p\.mine\) return;\s*if \(p\.myFuerza\) burst\(p\.id\); else void giveFuerza\(p\)/);
-  assert.match(com, /catch \(e\) \{ p\.myFuerza = was\.on; p\.fuerza = was\.n; paint\(\); throw e; \}/);
+  assert.match(com, /if \(!twice \|\| p\.mine\) return;\s*if \(p\.myReaction \|\| p\.myFuerza\) burst\(p\.id, p\.myReaction \|\| "fuerza"\); else void react\(p, "fuerza"\)/);
+  assert.match(com, /catch \(e\) \{ put\(x, was\); paint\(\); throw e; \}/);
 });
 test("hojas nuevas sin verde ni amarillo", () => { assert.doesNotMatch(css, /green|gold|yellow|#0f0|#ff0/i); });
 

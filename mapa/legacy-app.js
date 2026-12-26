@@ -1006,7 +1006,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   addEventListener("popstate", () => {
     if (disposed) return;
-    if (closeStudio()) return;
+    if (closeStudio() || community.closeSheet()) return;
     if (popping) { popping = false; syncTab(); return; }
     if ($("#sheet").classList.contains("on")) closeSheet(true);
     else if (viewNow !== "inicio" && !history.state?.tab) go("inicio");
