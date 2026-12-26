@@ -28,23 +28,23 @@ ctrl.destroy();
 
 ## Peso del archivo
 
-- `llama.js`: **25.652 bytes** (~25,1 KB sin minificar) / **8.930 bytes** (~8,7 KB con gzip).
+- `llama.js`: **31.077 bytes** (~30,3 KB sin minificar) / **10.598 bytes** (~10,3 KB con gzip).
 - Cero dependencias, cero imágenes, cero fuentes externas requeridas por el módulo.
 
 ## Detalles técnicos implementados
 
-- **Alfa premultiplicado (`premultipliedAlpha: true`)**: donde no hay calor, el píxel es `(0, 0, 0, 0)`. No genera borde oscuro sobre tarjetas de vidrio.
+- **Alfa premultiplicado (`premultipliedAlpha: true`)**: donde no hay calor ni halo, el píxel es `(0, 0, 0, 0)`. No genera borde oscuro sobre tarjetas de vidrio.
 - **Canvas expandido sin mover el layout**: el canvas ocupa `190% × 175%` centrado sobre la caja nominal (`112×140` / `104×130`), con máscara suave a `0.0` antes de los bordes para que ni el halo ni las chispas se corten.
-- **Forma y movimiento**: tres lenguas ascendentes con velocidades inconmensurables (`1.0`, `1.43`, `1.87`), base casi quieta y fundida suavemente abajo, puntas fluidas que cambian de forma y se separan, luz que irradia desde el corazón blanco hacia afuera y chispas muy finas.
-- **Paleta estricta**: solo `#A13036`, `#E6454D`, `#FFFFFF` (y sus mezclas lineales, con `B > G` en toda la rampa: sin amarillo, dorado, naranja, verde ni azul) y `#8C8C8C` en racha `0`.
-- **Android y estabilidad**: usa `highp` si está disponible (`mediump` de respaldo), ruido hash sin `sin()`, `uTime` arranca en `0` al montar (con envolvente cada 3600 s), resolución limitada a `DPR <= 2`, tope de **30 fps**, pausa automática con `IntersectionObserver` y `visibilitychange`, cuadro quieto con `prefers-reduced-motion: reduce`, paso automático al SVG si se pierde el contexto WebGL (`webglcontextlost`) y liberación explícita con `WEBGL_lose_context` + borrado de buffer/programa en `destroy()`.
+- **Apariencia rubí-vidrio esculpida y movimiento ascendente**: base redonda anclada y fundida suavemente abajo; cresta superior barrida en S hacia arriba-derecha, muesca izquierda viva, pliegue interior en S sombreado, normales 3D en tiempo real con reflejos especulares nítidos, corazón blanco esculpido en gota que irradia luz hacia las paredes rubí, volutas superiores y chispas muy finas con velocidades inconmensurables (`1.0`, `1.43`, `1.87`). El SVG `22×27` y la racha en `0` replican exactamente la misma silueta.
+- **Paleta estricta**: solo `#000` (únicamente para sombra interna del relieve 3D, nunca hacia el borde exterior), `#A13036`, `#E6454D`, `#FFFFFF` (cero amarillo, dorado, naranja, verde ni azul) y `#8C8C8C` en racha `0`.
+- **Android y estabilidad**: usa `highp` si está disponible (`mediump` de respaldo), ruido hash sin `sin()`, flujo advectado evaluado una sola vez por píxel, `uTime` arranca en `0` al montar (con envolvente cada 3600 s), resolución limitada a `DPR <= 2`, tope de **30 fps**, pausa automática con `IntersectionObserver` y `visibilitychange`, cuadro quieto con `prefers-reduced-motion: reduce`, paso automático al SVG si se pierde el contexto WebGL (`webglcontextlost`) y liberación explícita con `WEBGL_lose_context` + borrado de buffer/programa en `destroy()`.
 
 ## Medición de cuadros por segundo (aclaración honesta)
 
 - **Equipo donde se midió:** máquina virtual remota **Linux x86_64** (4 vCPU Intel Xeon @ 2.30 GHz, sin GPU física) corriendo **Google Chrome headless con WebGL por software (SwiftShader)** — **esto NO cuenta como prueba en un celular Android real**.
-- **Con 1 llama activa (`112×140` con chispas, uso real en la app):** el loop principal midió **58,6 fps** de `requestAnimationFrame`, con el render del shader limitado a **30 fps** exactos (`FRAME_MS = 1000 / 30`).
-- **Con las 8 llamas WebGL simultáneas de la demo:** **13–22 fps** en SwiftShader por CPU (limitado por emular 8 shaders a la vez sin GPU).
-- **Cómo se grabó `demo-393px.mp4`:** capturado a 393 px CSS (DPR 2×) avanzando el reloj virtual en pasos exactos de `1/30 s` (480 cuadros reales del shader sin cortes = 16,0 s) para mostrar el movimiento real de 30 fps sin tirones del renderizador por CPU.
+- **Con 1 llama activa (`112×140` con chispas, uso real en la app):** el loop principal midió **57,4 fps** de `requestAnimationFrame`, con el render del shader limitado a **30 fps** exactos (`FRAME_MS = 1000 / 30`).
+- **Con las 8 llamas WebGL simultáneas de la demo:** **12 fps** en SwiftShader por CPU (limitado por emular 8 shaders 3D a la vez sin GPU).
+- **Cómo se grabó `demo-393px.mp4`:** capturado a 393 px CSS avanzando el reloj virtual en pasos exactos de `1/30 s` (480 cuadros reales del shader sin cortes = 16,0 s) para mostrar el movimiento real de 30 fps sin tirones del renderizador por CPU.
 
 ## Qué NO se pudo probar en este entorno
 

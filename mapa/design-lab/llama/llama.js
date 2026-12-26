@@ -1,7 +1,7 @@
-// Llama de racha animada · Reto ELESFIT 90
-// Módulo ES sin dependencias externas: WebGL con alfa premultiplicado para tamaños
-// grandes (112×140 con chispas, 104×130 completo), SVG liviano en 22×27 y contorno
-// gris #8C8C8C sin animación cuando lit es false.
+// Llama de racha animada · Reto ELESFIT 90 (v2 · estilo esculpido rubí-vidrio vivo)
+// Módulo ES sin dependencias externas: WebGL con alfa premultiplicado y relieve 3D
+// animado para tamaños grandes (112×140 con chispas, 104×130 completo), SVG liviano
+// con la misma silueta en 22×27 y contorno gris #8C8C8C sin animación cuando lit=false.
 
 const PRESETS = {
   celebration: { width: 112, height: 140, webgl: true, sparks: true },
@@ -58,8 +58,9 @@ function clamp01(v) {
   return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0.15;
 }
 
-// Misma silueta alta y elegante en SVG (22×27, racha 0 y fallback sin WebGL).
-// Solo usa #A13036, #E6454D, #FFFFFF y #8C8C8C.
+// Misma silueta esculpida con cresta curva hacia la derecha, muesca izquierda y corazón blanco
+// (22×27 sin WebGL, racha en 0 con contorno #8C8C8C y fallback ante pérdida de WebGL).
+// Paleta estricta: #000, #A13036, #E6454D, #FFFFFF y #8C8C8C.
 let svgIdSeq = 0;
 function buildFlameSvg({ lit, intensity, width, height }) {
   const id = "ef-fl-" + (++svgIdSeq);
@@ -75,37 +76,52 @@ function buildFlameSvg({ lit, intensity, width, height }) {
   svg.style.height = "100%";
   svg.style.overflow = "visible";
 
+  // Silueta icónica: base redonda llena, muesca izquierda y cresta superior barrida a la derecha.
   const outerPath =
-    "M35.5 2.5C37.2 15.5 46.8 22.8 52.6 33.4c3.4 6.2 4.6 13.4 3.4 20.6C54 67.6 44.8 77 32 77S10 68.4 8.2 54.8c-1.1-8.5 1.8-15.6 5.8-22.2 2.4-4 4.1-8.1 5-12.6 2.8 4.4 4.8 8.7 5.2 13.4 5.7-7.4 9.9-18 11.3-30.9Z";
+    "M42.5 3.5C33.5 9.2 26.8 16.5 23.2 25.4c-.7 1.7-.4 3.4.4 4.8-1.6 3.5-4.3 5.2-6.8 4.4-.6-2.4-.6-5.2-.1-7.8C11.4 33.8 7.5 42.6 7.5 51.6c0 14.2 10.9 25.2 24.7 25.2 13.8 0 24.5-10.9 24.5-25 0-11.2-6.3-19.6-13.2-25.2-3.4-2.8-5.1-6.8-3.8-11.8.8-3.2 2.4-7 2.8-11.3Z";
 
   if (!lit) {
-    const strokeW = width <= 32 ? "4.8" : "3.2";
+    const strokeW = width <= 32 ? "4.6" : "3.2";
     svg.innerHTML =
       `<path d="${outerPath}" fill="none" stroke="#8C8C8C" stroke-width="${strokeW}" stroke-linejoin="round" stroke-linecap="round"/>`;
     return svg;
   }
 
-  const coreScale = (0.76 + 0.24 * intensity).toFixed(3);
-  const midPath =
-    "M35.2 21.5C36.6 31.8 46.2 38.8 48.2 51.8c1.1 11.6-6.2 21.4-16.2 21.4S15.2 64.2 16 52.2c.6-7.8 4.6-12.5 7.4-18.8 1.9 3.3 3.2 6.2 3.3 9.4 4.8-5.9 7.8-13.2 8.5-21.3Z";
+  const coreScale = (0.80 + 0.22 * intensity).toFixed(3);
+  // Pliegue interior en S (sombra rubí profunda que da volumen).
+  const foldPath =
+    "M36.8 29.8c-4.5 6.4-12.5 9.6-16.8 16.4-3.3 5.2-3.6 12.2-.2 18.2 3.2 5.6 9.8 8.2 15.8 7.2 7.6-1.2 12.2-7.5 11.4-15.4-.7-7.2-4.8-16.4-10.2-26.4Z";
+  // Corazón blanco con curva suave en la base.
   const corePath =
-    "M33.2 44.5c1.1 6.4 7.4 10 7.4 18.2 0 6.5-3.9 10.6-8.6 10.6s-8.6-4.1-8.6-10.3c0-6.8 6.4-10.4 9.8-18.5Z";
+    "M35.2 46.8c-5.8 4.2-10.4 9.6-10.4 16.2 0 5.6 3.6 9.6 7.6 10.6 3.2.8 6.4-1.8 6.4-5.4 0-4.2-3.2-6.2-3.8-10.8-.4-3.4.6-7.2.2-10.6Z";
+  // Reflejos especulares de vidrio sobre el lomo izquierdo y la cresta.
+  const specTop =
+    "M37.4 9.4c-5.2 4.2-9.4 9.4-11.8 15.4 2.4-1.2 5.4-4.2 8.2-8.2 1.8-2.6 3-5.2 3.6-7.2Z";
+  const specLeft =
+    "M17.2 36.2c-4.2 5.8-5.8 12.4-4.6 19.2.6-5.4 3.4-10.8 7.2-14.8-1.1-1.6-1.9-3-2.6-4.4Z";
 
   svg.innerHTML =
     `<defs>` +
-      `<linearGradient id="${id}-a" x1="0" y1="1" x2="0" y2="0">` +
-        `<stop offset="0%" stop-color="#A13036"/>` +
-        `<stop offset="56%" stop-color="#E6454D"/>` +
-        `<stop offset="100%" stop-color="#E6454D" stop-opacity=".9"/>` +
-      `</linearGradient>` +
-      `<linearGradient id="${id}-b" x1="0" y1="1" x2="0" y2="0">` +
+      `<linearGradient id="${id}-body" x1="0.2" y1="0" x2="0.85" y2="1">` +
         `<stop offset="0%" stop-color="#E6454D"/>` +
-        `<stop offset="100%" stop-color="#FFFFFF"/>` +
+        `<stop offset="52%" stop-color="#E6454D"/>` +
+        `<stop offset="100%" stop-color="#A13036"/>` +
+      `</linearGradient>` +
+      `<linearGradient id="${id}-fold" x1="0" y1="0" x2="1" y2="1">` +
+        `<stop offset="0%" stop-color="#6B1D22"/>` +
+        `<stop offset="100%" stop-color="#A13036"/>` +
+      `</linearGradient>` +
+      `<linearGradient id="${id}-core" x1="0.3" y1="0" x2="0.6" y2="1">` +
+        `<stop offset="0%" stop-color="#FFFFFF"/>` +
+        `<stop offset="78%" stop-color="#FFFFFF"/>` +
+        `<stop offset="100%" stop-color="#F2B8BB"/>` +
       `</linearGradient>` +
     `</defs>` +
-    `<path d="${outerPath}" fill="url(#${id}-a)"/>` +
-    `<path d="${midPath}" fill="#E6454D"/>` +
-    `<path d="${corePath}" fill="url(#${id}-b)" transform="translate(32 74) scale(${coreScale}) translate(-32 -74)"/>`;
+    `<path d="${outerPath}" fill="url(#${id}-body)" stroke="#6B1D22" stroke-width="1.8" stroke-linejoin="round"/>` +
+    `<path d="${foldPath}" fill="url(#${id}-fold)" opacity=".82"/>` +
+    `<path d="${specTop}" fill="#FFFFFF" opacity=".68"/>` +
+    `<path d="${specLeft}" fill="#FFFFFF" opacity=".52"/>` +
+    `<path d="${corePath}" fill="url(#${id}-core)" transform="translate(32 73) scale(${coreScale}) translate(-32 -73)"/>`;
   return svg;
 }
 
@@ -118,13 +134,14 @@ void main() {
 }
 `;
 
-// Fragment shader:
+// Fragment shader v2: llama esculpida de rubí-vidrio vivo.
 // - highp cuando está disponible, mediump de respaldo.
 // - Hash y ruido sin sin() (estable en Adreno / Mali / PowerVR).
-// - Corriente ascendente con tiro central: 3 lenguas nacen en la base, se elevan,
-//   se afinan hacia adentro y se separan/apagan en las puntas a ritmos distintos.
+// - Base redonda anclada y serena; cresta superior en S, muesca izquierda y pliegue
+//   interno esculpido que fluyen hacia arriba con relieve 3D, reflejos especulares
+//   de vidrio líquido, corazón blanco vivo y chispas muy finas.
 // - Alfa premultiplicado estricto: cero borde negro sobre vidrio.
-// - Paleta exclusiva: #A13036, #E6454D, #FFFFFF y transparencia.
+// - Paleta exclusiva: #000 (solo sombra interna del volumen), #A13036, #E6454D, #FFFFFF.
 const FRAG_SRC = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
@@ -138,7 +155,7 @@ uniform float uTime;
 uniform float uIntensity;
 uniform float uSparks;
 
-// Hash sin sin(): seguro en GPUs móviles.
+// Hash sin sin(): estable en GPUs móviles.
 float hash21(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
   p3 += dot(p3, p3.yzx + 33.33);
@@ -151,7 +168,7 @@ vec2 hash22(vec2 p) {
   return fract((p3.xx + p3.yz) * p3.zy);
 }
 
-// Ruido suave con interpolación quíntica.
+// Ruido de valor suave con interpolación quíntica.
 float vnoise(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
@@ -163,23 +180,11 @@ float vnoise(vec2 p) {
   return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
-// // 2 octavas rotadas: liviano para lenguas individuales.
 float fbm2(vec2 p) {
   const mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
   float v = 0.62 * vnoise(p);
-  p = rot * p * 2.06 + vec2(17.13, 9.27);
+  p = rot * p * 2.05 + vec2(17.13, 9.27);
   v += 0.38 * vnoise(p);
-  return v;
-}
-
-// 3 octavas rotadas para el flujo convectivo principal.
-float fbm3(vec2 p) {
-  const mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
-  float v = 0.54 * vnoise(p);
-  p = rot * p * 2.04 + vec2(17.13, 9.27);
-  v += 0.29 * vnoise(p);
-  p = rot * p * 2.07 + vec2(5.41, 23.89);
-  v += 0.17 * vnoise(p);
   return v;
 }
 
@@ -188,55 +193,116 @@ float smin(float a, float b, float k) {
   return mix(b, a, h) - k * h * (1.0 - h);
 }
 
-// Lengua ascendente fluida: base casi quieta, puntas que cambian de forma suavemente,
-// se afinan, se separan y se apagan a ritmos propios (sin ruido dentado ni péndulo).
-float tongue(vec2 p, float xBase, float xTip, float y0, float h, float w, float spd, float seed, float turb, float sharedFlow, float t) {
-  float ny = (p.y - y0) / max(h, 0.001);
-  if (ny < -0.22 || ny > 1.35) return 0.0;
-
-  float nyCl = clamp(ny, 0.0, 1.0);
-  // Base prácticamente quieta; el movimiento nace arriba de la cuna térmica.
-  float lift    = smoothstep(0.12, 0.68, nyCl);
-  float topLift = smoothstep(0.32, 1.02, clamp(ny, 0.0, 1.15));
-
-  // Ondulación fluida advectada hacia arriba (puntas que cambian de forma con limpieza).
-  float nSmooth = fbm2(vec2(p.x * 2.15 + seed, p.y * 1.95 - t * spd)) - 0.5;
-  float nDetail = vnoise(vec2(p.x * 3.85 - seed * 0.63, p.y * 3.45 - t * spd * 1.53)) - 0.5;
-
-  float dx = (sharedFlow * 0.16 + nSmooth * 0.22 + nDetail * 0.05) * lift * turb;
-  float dy = (sharedFlow * 0.09 + nSmooth * 0.16) * topLift * turb;
-
-  // Cada lengua respira en altura y curvatura a su propio ritmo inconmensurable.
-  float rhythm = vnoise(vec2(t * spd * 0.62 + seed, seed * 0.43));
-  float swayTip = (vnoise(vec2(t * spd * 0.47 + seed * 1.7, 4.19)) - 0.5) * 0.14 * turb;
-  float lifeHeight = 0.84 + 0.30 * rhythm;
-
-  float nyW = (ny - dy) / lifeHeight;
-  float nyWC = clamp(nyW, 0.0, 1.0);
-
-  // Eje alto y elegante que converge suavemente hacia arriba.
-  float spineX = mix(xBase, xTip + swayTip, smoothstep(0.05, 0.95, nyWC));
-  float px = p.x - spineX - dx;
-
-  // Perfil fluido: base redondeada y llena, cintura estilizada y punta fina que se apaga.
-  float belly = smoothstep(-0.10, 0.26, nyW);
-  float taper = pow(max(0.0, 1.0 - nyWC), 1.38);
-  float radius = max(0.011, w * (0.30 + 0.70 * belly) * (0.06 + 0.94 * taper));
-
-  float dist = abs(px) / radius;
-
-  // Esculpido suave en las puntas (se estiran, se bifurcan y se disuelven limpiamente).
-  float sculpt = (nSmooth * 0.58 + nDetail * 0.32) * (0.16 + 0.82 * topLift) * turb;
-  float field = 1.0 - dist + sculpt * 0.46;
-
-  float baseSoft = smoothstep(-0.14, 0.24, nyW);
-  float tipFade  = 1.0 - smoothstep(0.72, 1.06, nyW);
-
-  return clamp(field, 0.0, 1.0) * baseSoft * tipFade;
+float smax(float a, float b, float k) {
+  return -smin(-a, -b, k);
 }
 
-// Chispas muy finas (sin sin()): puntitos nítidos que nacen junto a los hombros y
-// puntas de la llama, ascienden con deriva delicada y se apagan antes del borde.
+// Distancia a segmento (para esculpir la cresta curva en S y el pliegue interno).
+float sdSegment(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);
+  return length(pa - ba * h);
+}
+
+// Arco suave en [0, 1] sin usar sin(): 4*x*(1-x).
+float sin_free_arch(float x) {
+  return 4.0 * x * (1.0 - x);
+}
+
+// Evalúa la geometría animada de la llama esculpida (recibe el flujo precalculado para 3x más velocidad):
+// x = SDF exterior (< 0 adentro), y = espesor/relieve 3D, z = profundidad del surco S, w = SDF del corazón blanco.
+vec4 flameScene(vec2 p, float hScale, float wScale, float I, float speed, float t, vec3 flow) {
+  vec2 q = vec2(p.x / wScale, (p.y - 0.04) / hScale);
+
+  // Base redonda casi quieta; el movimiento sube por las cintas y esculpe las puntas.
+  float lift = smoothstep(0.16, 0.78, clamp(q.y, 0.0, 1.15));
+  float tipLift = smoothstep(0.42, 1.04, clamp(q.y, 0.0, 1.25));
+  float turb = mix(0.48, 0.96, I);
+
+  float fA = flow.x;
+  float fB = flow.y;
+  float fC = flow.z;
+
+  // Deformación fluida ascendente (nunca balanceo péndulo ni escalado uniforme).
+  vec2 qw = q;
+  qw.x -= (fA * 0.12 + fB * 0.055) * lift * turb;
+  qw.y -= (fA * 0.08 + fB * 0.045) * tipLift * turb;
+
+  // 1) Panza redonda y voluptuosa en la base (proporción fiel a la referencia).
+  vec2 bellyC = vec2(0.01, 0.30);
+  float dBelly = length((qw - bellyC) / vec2(0.385, 0.315)) - 1.0;
+  dBelly *= 0.31;
+
+  // 2) Cresta principal alta barrida en S elegante hacia arriba-derecha (sin cuerno derecho extra).
+  float tipStretch = 0.95 + 0.13 * vnoise(vec2(t * speed * 0.58, 4.71)) * turb;
+  float tipCurl = 0.21 + (vnoise(vec2(t * speed * 0.46, 11.3)) - 0.5) * 0.11 * turb;
+  float ny1 = clamp((qw.y - 0.24) / (0.80 * tipStretch), 0.0, 1.0);
+  // Curva S limpia: cintura levemente a la izquierda, punta afilada barrida hacia la derecha.
+  float spineX = -0.075 * sin_free_arch(ny1) + tipCurl * pow(ny1, 1.48);
+  float rCrest = mix(0.285, 0.008, pow(ny1, 0.86)) * (1.0 - 0.18 * pow(ny1, 2.0));
+  float yCap1 = max(0.0, qw.y - (0.24 + 0.80 * tipStretch));
+  float yLow1 = max(0.0, 0.22 - qw.y);
+  float dCrest = length(vec2(qw.x - spineX, yCap1 + yLow1)) - rCrest;
+
+  // 3) Lengua lateral izquierda icónica (hombro izquierdo afilado con ritmo propio).
+  float leftPulse = 0.92 + 0.20 * vnoise(vec2(t * speed * 0.77, 21.9)) * turb;
+  float ny2 = clamp((qw.y - 0.28) / (0.40 * leftPulse), 0.0, 1.0);
+  float leftX = mix(-0.245, -0.255 + fC * 0.07 * turb, smoothstep(0.0, 1.0, ny2));
+  float rLeft = mix(0.140, 0.006, pow(ny2, 0.82));
+  float yCap2 = max(0.0, qw.y - (0.28 + 0.40 * leftPulse));
+  float yLow2 = max(0.0, 0.26 - qw.y);
+  float dLeft = length(vec2(qw.x - leftX, yCap2 + yLow2)) - rLeft;
+
+  // 4) Muesca esculpida limpia entre la lengua izquierda y la cresta principal.
+  float notchY = 0.61 + fB * 0.055 * turb;
+  float dNotch = length((qw - vec2(-0.185, notchY)) / vec2(0.088, 0.125)) - 1.0;
+  dNotch *= 0.088;
+
+  // Unión limpia: flanco derecho 100% continuo y voluptuoso como la referencia; izquierda con muesca viva.
+  float dOuter = smin(dBelly, dCrest, 0.095);
+  dOuter = smin(dOuter, dLeft, 0.042);
+  dOuter = smax(dOuter, -dNotch, 0.024);
+
+  // Micro-ondulación ascendente solo en la parte superior para puntas vivas.
+  dOuter += (fB * 0.018 + fC * 0.012) * tipLift * turb;
+
+  // Relieve 3D abombado tipo joya/vidrio líquido.
+  float bevel = smoothstep(0.0, -0.15, dOuter);
+  float dome = pow(clamp(bevel, 0.0, 1.0), 0.52);
+
+  // Surco interior en S profundo (separa la cinta superior-izquierda de la cuna central).
+  vec2 fP1 = vec2(-0.19, 0.20);
+  vec2 fP2 = vec2(-0.02 + fA * 0.035 * turb, 0.43 + fB * 0.025 * turb);
+  vec2 fP3 = vec2( 0.11 + fC * 0.035 * turb, 0.64);
+  float dFold = smin(sdSegment(qw, fP1, fP2), sdSegment(qw, fP2, fP3), 0.075);
+
+  // Segundo pliegue curvo abrazando el corazón por la derecha (abrazo rubí inferior derecho).
+  vec2 rP1 = vec2(0.06, 0.16);
+  vec2 rP2 = vec2(0.18 + fB * 0.022 * turb, 0.36);
+  vec2 rP3 = vec2(0.12 + fA * 0.025 * turb, 0.58);
+  float dFoldR = smin(sdSegment(qw, rP1, rP2), sdSegment(qw, rP2, rP3), 0.065);
+
+  float creaseL = exp(-pow(dFold  / 0.062, 2.0)) * smoothstep(0.12, 0.26, qw.y) * smoothstep(0.82, 0.56, qw.y);
+  float creaseR = exp(-pow(dFoldR / 0.048, 2.0)) * smoothstep(0.10, 0.24, qw.y) * smoothstep(0.68, 0.44, qw.y);
+  float foldDepth = clamp(max(creaseL * 1.0, creaseR * 0.85), 0.0, 1.0);
+
+  // Relieve combinado (dos cintas rubí abombadas con valle esculpido en S).
+  float relief = dome * (1.0 - 0.64 * foldDepth) + 0.045 * fA * lift * dome;
+
+  // Corazón blanco esculpido en gota redonda que apunta suavemente hacia arriba-derecha.
+  float coreScale = mix(0.86, 1.06, I);
+  float coreTip = 0.46 * coreScale + (vnoise(vec2(t * speed * 0.84, 53.1)) - 0.5) * 0.055 * turb;
+  float nyC = clamp((qw.y - 0.06) / max(coreTip - 0.06, 0.1), 0.0, 1.0);
+  float coreX = mix(-0.015, 0.075 + fC * 0.035 * turb, pow(nyC, 1.45)) - 0.042 * sin_free_arch(nyC);
+  float rCore = mix(0.145, 0.005, pow(nyC, 0.90)) * coreScale * (0.45 + 0.55 * smoothstep(0.0, 0.26, nyC));
+  float yCapC = max(0.0, qw.y - coreTip);
+  float yLowC = max(0.0, 0.06 - qw.y);
+  float dCore = length(vec2((qw.x - coreX) / 0.96, yCapC + yLowC)) - rCore;
+
+  return vec4(dOuter, relief, foldDepth, dCore);
+}
+
+// Chispas muy finas (sin sin()): nacen junto a la cresta y se apagan antes del borde.
 vec2 evalSparks(vec2 p, float hScale, float I, float t) {
   float sparkA = 0.0;
   float sparkCore = 0.0;
@@ -256,23 +322,21 @@ vec2 evalSparks(vec2 p, float hScale, float I, float t) {
     vec2 rnd  = hash22(vec2(fi * 7.31 + 1.1, cycle * 13.17 + 2.3));
     vec2 rnd2 = hash22(vec2(fi * 11.03 + 4.7, cycle * 5.89 + 6.1));
 
-    // Nacen cerca del contorno medio-alto de la llama.
     float side = (rnd.x - 0.5) * 2.0;
-    float startX = side * mix(0.10, 0.24, rnd2.y);
-    float startY = hScale * (0.34 + rnd.y * 0.46);
+    float startX = side * mix(0.08, 0.26, rnd2.y) + 0.05;
+    float startY = hScale * (0.48 + rnd.y * 0.42);
 
-    float rise = hScale * (0.32 + rnd2.x * 0.36) * pow(u, 0.84);
+    float rise = hScale * (0.30 + rnd2.x * 0.34) * pow(u, 0.84);
     float driftN = vnoise(vec2(fi * 3.7 + cycle * 1.9, u * 2.6 - t * 0.38)) - 0.5;
-    float sx = startX + side * 0.10 * u + driftN * 0.13 * u;
+    float sx = startX + side * 0.09 * u + driftN * 0.12 * u;
     float sy = startY + rise;
 
     vec2 d = p - vec2(sx, sy);
-    d.y *= 0.84;
+    d.y *= 0.85;
     float dist = length(d);
 
     float life = smoothstep(0.0, 0.16, u) * (1.0 - smoothstep(0.54, 1.0, u));
-    // Chispas muy finas y delicadas.
-    float sz = mix(0.0055, 0.0102, rnd2.x) * (1.0 - 0.42 * u);
+    float sz = mix(0.0052, 0.0095, rnd2.x) * (1.0 - 0.42 * u);
     float halo = smoothstep(sz * 3.1, 0.0, dist) * life * enabled;
     float core = smoothstep(sz * 1.05, 0.0, dist) * life * enabled;
 
@@ -286,86 +350,116 @@ void main() {
   // Canvas expandido (190% × 175%) mapeado a la caja nominal fx [-0.5, 0.5], fy [0.0, 1.0].
   vec2 p = vec2((vUv.x - 0.5) * 1.90, vUv.y * 1.75 - 0.25);
 
-  // Todo llega a 0.0 exacto bastante antes del borde del canvas.
+  // Máscara de borde: halo y chispas llegan a 0.0 exacto antes del borde del canvas.
   float edgeX = smoothstep(0.02, 0.17, vUv.x) * smoothstep(0.98, 0.83, vUv.x);
   float edgeY = smoothstep(0.02, 0.15, vUv.y) * smoothstep(0.98, 0.82, vUv.y);
   float edgeMask = edgeX * edgeY;
 
   float I = clamp(uIntensity, 0.0, 1.0);
-  // 0.15 ya es alta, luminosa y viva; 0.35 / 0.55 / 0.75 / 1.0 escalan con claridad.
-  float hScale = mix(0.68, 1.15, pow(I, 0.82));
-  float wScale = mix(0.84, 1.05, I);
-  float speed  = mix(0.98, 1.56, I);
-  float turb   = mix(0.54, 0.98, I);
+  // Con 0.15 ya es una joya viva y proporcionada; 0.35 / 0.55 / 0.75 / 1.0 escalan con claridad.
+  float hScale = mix(0.68, 1.14, pow(I, 0.80));
+  float wScale = mix(0.80, 1.08, I);
+  float speed  = mix(0.92, 1.50, I);
   float t = uTime;
 
-  // Flujo convectivo común ascendente (3 octavas, 1 sola evaluación por píxel).
-  float sharedFlow = fbm3(vec2(p.x * 1.95 + 1.7, p.y * 1.75 - t * speed * 0.90)) - 0.5;
-
-  // 3 lenguas altas y fluidas con ritmos inconmensurables (1.0, 1.43, 1.87):
-  float t1 = tongue(p,  0.02,  0.05, 0.04, 1.00 * hScale, 0.31 * wScale, speed * 1.00,  3.17, turb,        sharedFlow, t);
-  float t2 = tongue(p, -0.12, -0.04, 0.06, mix(0.62, 0.84, I) * hScale, 0.21 * wScale, speed * 1.43, 17.53, turb * 1.06, sharedFlow, t);
-  float t3 = tongue(p,  0.12,  0.09, 0.08, mix(0.48, 0.73, I) * hScale, 0.17 * wScale, speed * 1.87, 31.29, turb * 1.10, sharedFlow, t);
-
-  // Fusión fluida en la base; puntas independientes arriba que cambian de forma.
-  float fused = 1.0 - smin(smin(1.0 - t1, 1.0 - t2, 0.24), 1.0 - t3, 0.20);
-
-  // Cuna térmica inferior serena y fundida (sin corte duro abajo).
-  vec2 baseP = vec2(p.x / (0.30 * wScale), (p.y - 0.20 * hScale) / (0.20 * hScale));
-  float cradle = smoothstep(1.18, 0.12, length(baseP)) * smoothstep(-0.02, 0.22, p.y);
-  float baseEnvelope = smoothstep(0.00, 0.22, p.y);
-
-  // Volutas delicadas que se desprenden arriba de las puntas y se apagan.
-  float wispY = smoothstep(0.54 * hScale, 0.86 * hScale, p.y) * (1.0 - smoothstep(0.95 * hScale, 1.25 * hScale, p.y));
-  float wispX = exp(-pow((p.x - 0.02) / (0.21 * wScale), 2.0));
-  float wispN = fbm2(vec2(p.x * 4.1 + 11.2, p.y * 3.8 - t * speed * 1.78));
-  float wisps = smoothstep(0.60, 0.86, wispN) * wispY * wispX * mix(0.20, 0.50, I);
-
-  // Campo de calor fluido y continuo.
-  float rawHeat = max(max(fused, cradle * 0.78), wisps * 0.68);
-  float innerFlow = 0.5 + sharedFlow * 0.85 + 0.28 * (vnoise(vec2(p.x * 3.6 + 2.4, p.y * 3.2 - t * speed * 1.28)) - 0.5);
-  float heat = clamp(rawHeat * (0.86 + 0.24 * innerFlow), 0.0, 1.0) * baseEnvelope;
-
-  // Luz que irradia desde adentro hacia afuera:
-  // Un núcleo incandescente en la parte baja-media ilumina suavemente todo el interior
-  // de las lenguas, sin corte brusco ni forma rígida.
-  float coreDrift = (innerFlow - 0.5) * 0.12 * smoothstep(0.08, 0.60, p.y / hScale);
-  vec2 innerP = vec2((p.x - 0.01 - coreDrift) / (0.26 * mix(0.86, 1.14, I)), (p.y - 0.26 * hScale) / (0.46 * hScale));
-  float innerLight = exp(-dot(innerP, innerP) * 1.65) * smoothstep(0.04, 0.22, p.y);
-  float hotCore = exp(-dot(innerP * vec2(1.45, 1.35), innerP * vec2(1.45, 1.35)) * 2.2) * smoothstep(0.05, 0.20, p.y);
-
-  // Radiancia interna continua (0 en el borde exterior, 1 en el corazón blanco).
-  float radiance = clamp(
-    heat * (0.45 + 0.55 * innerLight * mix(0.88, 1.25, I)) +
-    hotCore * heat * mix(0.42, 0.68, I),
-    0.0, 1.0
+  // Flujo ascendente evaluado UNA sola vez por píxel (3x más liviano para Android gama media).
+  vec2 q0 = vec2(p.x / wScale, (p.y - 0.04) / hScale);
+  vec3 flow = vec3(
+    fbm2(vec2(q0.x * 2.10 + 3.17, q0.y * 1.95 - t * speed * 1.00)) - 0.5,
+    fbm2(vec2(q0.x * 3.40 + 17.5, q0.y * 3.10 - t * speed * 1.43)) - 0.5,
+    vnoise(vec2(q0.x * 2.40 + 29.3, q0.y * 2.20 - t * speed * 1.87)) - 0.5
   );
 
-  // Sutil brillo luminoso del borde interno (efecto luz saliendo desde adentro).
-  float softRim = smoothstep(0.14, 0.34, heat) * (1.0 - smoothstep(0.36, 0.64, heat)) * innerLight * 0.16;
+  vec4 sc = flameScene(p, hScale, wScale, I, speed, t, flow);
+  float dOuter    = sc.x;
+  float relief    = sc.y;
+  float foldDepth = sc.z;
+  float dCore     = sc.w;
 
-  // Paleta estricta ELESFIT (#A13036, #E6454D, #FFFFFF; B > G en toda la rampa = cero amarillo/naranja).
-  const vec3 C_DEEP  = vec3(0.6314, 0.1882, 0.2118); // #A13036
-  const vec3 C_RED   = vec3(0.9020, 0.2706, 0.3020); // #E6454D
-  const vec3 C_WHITE = vec3(1.0000, 1.0000, 1.0000); // #FFFFFF
+  // Normales 3D suaves sobre el relieve esculpido (sin serrucho en las puntas finas).
+  vec2 eps = vec2(0.017, 0.0);
+  float rx = flameScene(p + eps.xy, hScale, wScale, I, speed, t, flow).y;
+  float ry = flameScene(p + eps.yx, hScale, wScale, I, speed, t, flow).y;
+  float nWeight = mix(2.4, 4.4, smoothstep(0.0, -0.055, dOuter));
+  vec3 N = normalize(vec3((relief - rx) * nWeight, (relief - ry) * nWeight, 0.56));
 
-  float bodyA = smoothstep(0.05, 0.42, heat);
-  // De afuera hacia adentro: rojo profundo → rojo vivo → resplandor blanco desde el centro.
-  vec3 flameCol = mix(C_DEEP, C_RED, smoothstep(0.10, 0.54, heat + innerLight * 0.22));
-  flameCol = mix(flameCol, C_WHITE, smoothstep(0.44, 0.96, radiance) + softRim);
-  flameCol = clamp(flameCol, 0.0, 1.0);
+  // Iluminación de estudio sobre rubí-vidrio: luz principal arriba-izquierda + contraluces.
+  vec3 L1 = normalize(vec3(-0.56, 0.66, 0.50));
+  vec3 L2 = normalize(vec3( 0.68,  0.18, 0.48));
+  vec3 V  = vec3(0.0, 0.0, 1.0);
+  vec3 H1 = normalize(L1 + V);
+  vec3 H2 = normalize(L2 + V);
 
-  // Halo rojo tenue y amplio irradiado por el corazón hacia el fondo (sin parpadeo).
-  vec2 haloP = vec2(p.x / (0.76 * mix(0.86, 1.15, I)), (p.y - 0.34 * hScale) / (0.76 * hScale + 0.14));
+  float diff1 = max(dot(N, L1), 0.0);
+  float diff2 = max(dot(N, L2), 0.0);
+  // Brillos especulares nítidos y estrechos (vidrio líquido pulido, sin lavar el rojo a rosa).
+  float specSharp1 = pow(max(dot(N, H1), 0.0), 46.0);
+  float specSharp2 = pow(max(dot(N, H2), 0.0), 36.0);
+  float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.8);
+
+  // Paleta estricta ELESFIT (solo #000 en sombra interna, #A13036, #E6454D y #FFFFFF; cero amarillo/naranja).
+  const vec3 C_SHADOW = vec3(0.2000, 0.0480, 0.0560); // #A13036 sombreado con #000 (solo interior)
+  const vec3 C_DEEP   = vec3(0.6314, 0.1882, 0.2118); // #A13036
+  const vec3 C_RED    = vec3(0.9020, 0.2706, 0.3020); // #E6454D
+  const vec3 C_WHITE  = vec3(1.0000, 1.0000, 1.0000); // #FFFFFF
+
+  // Silueta esculpida limpia con base suavemente fundida abajo (sin corte recto).
+  float baseSoft = smoothstep(-0.05, 0.09, p.y);
+  float bodyA = smoothstep(0.015, -0.018, dOuter) * baseSoft;
+
+  // Sombreado rubí profundo y saturado: surco S oscuro → rojo profundo #A13036 → rojo vivo #E6454D.
+  float shade = clamp(0.18 + 0.86 * diff1 + 0.36 * diff2 - 0.72 * foldDepth, 0.0, 1.0);
+  vec3 bodyCol = mix(C_SHADOW, C_DEEP, smoothstep(0.04, 0.44, shade));
+  bodyCol = mix(bodyCol, C_RED, smoothstep(0.38, 0.86, shade));
+
+  // Borde biselado en rojo profundo hacia la silueta exterior (emula el canto pulido de la referencia,
+  // pero en rojo profundo puro para nunca crear aro negro sobre tarjetas de vidrio).
+  float rimBevel = smoothstep(-0.065, -0.008, dOuter);
+  bodyCol = mix(bodyCol, mix(C_SHADOW, C_DEEP, 0.58), rimBevel * 0.52);
+
+  // Luz roja interna que irradia desde el corazón blanco hacia las paredes rubí cercanas.
+  float innerDist = max(0.0, dCore);
+  float innerGlow = exp(-innerDist * 10.0) * mix(0.38, 0.70, I);
+  bodyCol = mix(bodyCol, C_RED, clamp(innerGlow * 0.65, 0.0, 0.75));
+
+  // Filo luminoso fino en el pliegue derecho junto al corazón (en blanco/rojo, cero dorado).
+  float rightLip = smoothstep(0.09, 0.02, abs(dCore - 0.045)) * smoothstep(0.0, 0.14, q0.x) * smoothstep(0.22, 0.48, q0.y) * smoothstep(0.66, 0.44, q0.y);
+  bodyCol = mix(bodyCol, mix(C_RED, C_WHITE, 0.82), clamp(rightLip * 0.65, 0.0, 0.70));
+
+  // Reflejos especulares cristalinos nítidos corriendo por la cresta izquierda y la mejilla derecha.
+  float gloss = (specSharp1 * 1.15 + specSharp2 * 0.52) * (1.0 - 0.65 * foldDepth);
+  bodyCol = mix(bodyCol, C_WHITE, clamp(gloss * mix(0.75, 1.0, I), 0.0, 0.94));
+  // Sutil brillo Fresnel rojo en el canto interno para vida sobre fondo oscuro.
+  bodyCol = mix(bodyCol, C_RED, clamp(fresnel * smoothstep(0.0, -0.08, dOuter) * 0.28, 0.0, 0.35));
+
+  // Corazón blanco esculpido en gota llena: blanco puro al centro, borde suave rosado-rojo.
+  float coreA = smoothstep(0.014, -0.018, dCore) * bodyA;
+  float coreInner = smoothstep(0.0, -0.072, dCore);
+  float coreSpec = pow(max(dot(N, H1), 0.0), 22.0);
+  vec3 coreCol = mix(mix(C_RED, C_WHITE, 0.58), C_WHITE, smoothstep(0.06, 0.62, coreInner + coreSpec * 0.35));
+  bodyCol = mix(bodyCol, coreCol, coreA);
+
+  // Volutas sutiles de fuego que se desprenden de la punta superior y se apagan.
+  float wispY = smoothstep(0.74 * hScale, 1.04 * hScale, p.y) * (1.0 - smoothstep(1.06 * hScale, 1.32 * hScale, p.y));
+  float wispX = exp(-pow((p.x - 0.18 * wScale) / (0.14 * wScale), 2.0));
+  float wispN = fbm2(vec2(p.x * 4.6 + 9.2, p.y * 4.2 - t * speed * 1.75));
+  float wispA = smoothstep(0.58, 0.86, wispN) * wispY * wispX * mix(0.18, 0.52, I);
+  vec3 wispCol = mix(C_DEEP, C_RED, smoothstep(0.58, 0.85, wispN));
+
+  // Halo rojo tenue y amplio alrededor de la llama (sin parpadeo, cero corte contra el borde).
+  vec2 haloP = vec2((p.x - 0.02) / (0.76 * mix(0.86, 1.15, I)), (p.y - 0.38 * hScale) / (0.76 * hScale + 0.16));
   float haloBreath = 0.97 + 0.03 * vnoise(vec2(t * 0.44, 2.71));
-  float haloA = pow(max(0.0, 1.0 - smoothstep(0.0, 1.06, length(haloP))), 2.2) * mix(0.24, 0.46, I) * haloBreath;
+  float haloA = pow(max(0.0, 1.0 - smoothstep(0.0, 1.06, length(haloP))), 2.2) * mix(0.24, 0.48, I) * haloBreath;
   vec3 haloCol = mix(C_DEEP, C_RED, 0.50);
 
   // Composición Porter-Duff con alfa premultiplicado (cero borde oscuro sobre vidrio).
   vec3 outRGB = haloCol * haloA;
   float outA = haloA;
 
-  outRGB = flameCol * bodyA + outRGB * (1.0 - bodyA);
+  outRGB = wispCol * wispA + outRGB * (1.0 - wispA);
+  outA   = wispA + outA * (1.0 - wispA);
+
+  outRGB = bodyCol * bodyA + outRGB * (1.0 - bodyA);
   outA   = bodyA + outA * (1.0 - bodyA);
 
   if (uSparks > 0.5) {
@@ -672,7 +766,7 @@ export function mountFlame(elemento, { size = "streak", intensity = 0.15, lit = 
   document.addEventListener("visibilitychange", onVisibility);
   if (motionQuery) {
     if (motionQuery.addEventListener) motionQuery.addEventListener("change", onMotionChange);
-    else if (motionQuery.removeListener) motionQuery.addListener(onMotionChange);
+    else if (motionQuery.removeListener) motionQuery.removeListener(onMotionChange);
   }
   if ("IntersectionObserver" in window) {
     io = new IntersectionObserver(entries => {
