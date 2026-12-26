@@ -825,14 +825,14 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       // Serie vacía con la anterior hecha: el tick repite la anterior.
       if(!z.done&&!setIsComplete(lm,z)&&i>0){const p=S.sets[k][i-1];if(p&&p.done&&setIsComplete(lm,p)){z.kg=String(p.kg??"");z.reps=String(p.reps??"");}}
       if(!z.done&&!setIsComplete(lm,z)){toast(lm.kind==="time"?"Completá los segundos":"Completá las repeticiones");return;}
-      const restWasOpen=!!(window.ElesfitRest&&window.ElesfitRest.isOpen&&window.ElesfitRest.isOpen());
       z.done=z.done?0:1; b.classList.toggle("on",!!z.done);
       if(z.done){b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");b.addEventListener("animationend",()=>b.classList.remove("pop"),{once:true});try{navigator.vibrate&&navigator.vibrate(10);}catch(err){}}
       if(row){const kgIn=row.querySelector('[data-field="kg"]'),repIn=row.querySelector('[data-field="reps"]');if(kgIn)kgIn.value=z.kg||"";if(repIn)repIn.value=z.reps||"";}
       if(z.done){const nx=prefillNextSet(S.sets[k],i);if(nx){S.sets[k][i+1]=nx;const nr=row&&row.nextElementSibling;if(nr&&nr.matches(".set-row")){const a2=nr.querySelector('[data-field="kg"]'),b2=nr.querySelector('[data-field="reps"]');if(a2)a2.value=nx.kg;if(b2)b2.value=nx.reps;row.classList.remove("cur");nr.classList.add("cur");}}}
       const first=S.sets[k].find(q=>q&&setIsComplete(lm,q));if(first)S.L[k]=setSummary(lm,first);
-      const exFold=b.closest(".exr-fold"),exDone=exFold?exFold.querySelectorAll(".set-done.on").length>=+exFold.dataset.count:false;
-      save(); foldHead(exFold, !!z.done); syncAutoSession(openW, slotIdx); if(z.done&&window.ElesfitRest)window.ElesfitRest.start(); if(z.done&&window.ElesfitRest&&(restWasOpen||exDone))window.ElesfitRest.stop(); return; }
+      const exFold=b.closest(".exr-fold"),allDone=[...document.querySelectorAll(".exr-fold .set-done")].every(x=>x.classList.contains("on"));
+      // Cada serie hecha reinicia el descanso; se cierra al desmarcar o al terminar todas las series de la sesión.
+      save(); foldHead(exFold, !!z.done); syncAutoSession(openW, slotIdx); if(window.ElesfitRest){if(z.done&&!allDone)window.ElesfitRest.start();else window.ElesfitRest.stop();} return; }
     if (a === "step-start") { startPedometer(+b.dataset.i); return; }
     if (a === "step-stop") { stopPedometer(); if (S.stepAuto) { S.stepAuto = 0; save(); } paintHomeSteps(); return; }
     if (a === "food") { const i = +b.dataset.i;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;if(SESSION_RECORDS){w.habitRecorded??=w.h.map(Boolean);w.habitRecorded[i]=true;}w.h[i] = w.h[i]?0:1; b.querySelector(".chk").classList.toggle("on", !!w.h[i]); paintDays(); }

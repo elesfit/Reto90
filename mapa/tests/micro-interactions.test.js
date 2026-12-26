@@ -29,8 +29,8 @@ test("1. temporizador de descanso: anillo rojo 90s, Pausa, +15 s, Saltar, vibrac
   assert.match(rest, /data-act="skip"[^>]*>Saltar</);
   assert.match(rest, /navigator\.vibrate/);
   assert.doesNotMatch(rest, /localStorage|elesfit-reto|S\.w|S\.sets|save\(/);
-  assert.match(app, /if\(z\.done&&window\.ElesfitRest\)window\.ElesfitRest\.start\(\)/);
-  assert.match(app, /if\(z\.done&&window\.ElesfitRest&&\(restWasOpen\|\|exDone\)\)window\.ElesfitRest\.stop\(\)/);
+  // Cada serie hecha reinicia el descanso; se apaga al desmarcar o al terminar la sesión.
+  assert.match(app, /if\(z\.done&&!allDone\)window\.ElesfitRest\.start\(\);else window\.ElesfitRest\.stop\(\)/);
   assert.match(css, /\.rest-arc\{[^}]*stroke:#E6454D/);
 });
 

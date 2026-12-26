@@ -43,7 +43,7 @@ test("detalles de referencia: anillo, series kg × reps, miniaturas y descanso",
   assert.match(app, /<i class="set-x" aria-hidden="true">×<\/i>/);
   assert.match(app, /function markCurSet\(f\)/);
   assert.match(app, /async function paintThumbs\(root\)/);
-  assert.match(app, /if\(z\.done&&window\.ElesfitRest\)window\.ElesfitRest\.start\(\)/);
+  assert.match(app, /if\(z\.done&&!allDone\)window\.ElesfitRest\.start\(\)/);
   assert.ok(html.indexOf('src="ui/descanso.js"') > 0, "descanso.js cargado");
   // El descanso no toca el estado del reto: solo guarda su duración en este dispositivo.
   assert.doesNotMatch(rest, /elesfit-reto|S\.w|S\.sets|save\(/);
