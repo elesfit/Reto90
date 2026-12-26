@@ -3,6 +3,7 @@ import { PROFILE_GOALS } from "./prelaunch.js";
 import { createDevicePlatform } from "./device-platform.js";
 import { mountCommunity } from "./ui/comunidad.js";
 import { mountProgressChart } from "./ui/progreso.js";
+import { rollNumber } from "./ui/numeros.js";
 import { exerciseLogMode, setIsComplete, setSummary, prefillNextSet } from "./data/exercise-log-mode.js";
 import { createAccountBackup } from "./data/account-backup.js";
 import {createMonolitoController} from "./ui/eps-monolito-controller.js";
@@ -254,7 +255,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     el.addEventListener("click", e => { if (e.target === el) finish(); });
     streakCelKeyDown = e => { if (e.key === "Escape") finish(); };
     document.addEventListener("keydown", streakCelKeyDown);
-    el.querySelector("#sc-continue").focus?.();
+    el.tabIndex = -1; el.focus?.();
   }
   /* ---------- Avisos de logros: racha que sube e insignias nuevas ----------
      Se revisa después de cada guardado y al abrir la app, sin importar qué día
@@ -284,18 +285,28 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       showStreakCelebration(st, Math.max(0, seen.streak), ["L","M","M","J","V","S","D"].map((label, i) => ({label, done:base + i <= pos && dayHit(base + i), today:base + i === pos})), isTodayComplete());
     } else if (winQueue.length) showBadgeCelebration(winQueue.shift());
   }
+  // La insignia ocupa la pantalla. Si ganó varias, las chiquitas de abajo cambian la grande.
   function showBadgeCelebration({list, first}){
     closeStreakCelebration();
-    const el = document.createElement("div"), one = list.length === 1 ? list[0] : null;
+    const el = document.createElement("div"), few = list.slice(-6); let cur = few.at(-1);
     el.className = "streak-cel badge-cel"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Insignia ganada");
-    el.innerHTML = `<div class="sc-card"><span class="sc-kicker">${one ? "Insignia ganada" : first ? "Tus insignias" : "Insignias ganadas"}</span>
-      <div class="bc-imgs ${one ? "one" : ""}" aria-hidden="true">${list.slice(-6).map(b => badgeImg(b.cat, b.lvl, true)).join("")}</div>
-      <h2 class="bc-t">${one ? esc(one.name) : first ? `Ya ganaste ${list.length} insignias` : `Ganaste ${list.length} insignias`}</h2>
-      <p class="bc-x">${one ? esc(one.how) : esc(list.slice(-6).map(b => b.name).join(" · "))}</p>
-      <button type="button" class="sc-go" id="sc-continue">Seguir</button><button type="button" class="bc-all" id="sc-badges">Ver mis insignias</button></div>`;
-    openCelebration(el);
+    el.innerHTML = `<div class="sc-card"><span class="sc-kicker">${list.length === 1 ? "Insignia ganada" : first ? `Ya ganaste ${list.length} insignias` : `Ganaste ${list.length} insignias`}</span>
+      <div class="bc-stage" aria-hidden="true"><i class="bc-rays"></i><div class="bc-img"></div></div>
+      <div class="bc-txt" aria-live="polite"><h2 class="bc-t"></h2><p class="bc-x"></p></div>
+      ${few.length > 1 ? `<div class="bc-imgs">${few.map((b, i) => `<button type="button" data-bc="${i}" aria-label="${esc(b.name)}">${badgeImg(b.cat, b.lvl, true)}</button>`).join("")}</div>` : ""}
+      <button type="button" class="sc-go" id="sc-share">Compartir</button><button type="button" class="sc-go bc-next" id="sc-continue">Seguir</button><button type="button" class="bc-all" id="sc-badges">Ver mis insignias</button></div>`;
+    const show = b => {
+      cur = b; el.querySelector(".bc-img").innerHTML = badgeImg(b.cat, b.lvl, true); el.querySelector(".bc-t").textContent = b.name; el.querySelector(".bc-x").textContent = b.how;
+      el.querySelectorAll("[data-bc]").forEach(x => x.setAttribute("aria-pressed", String(few[+x.dataset.bc] === b)));
+    };
+    show(cur); openCelebration(el);
+    el.addEventListener("click", e => { const t = e.target.closest("[data-bc]"); if (t && few[+t.dataset.bc] !== cur) { show(few[+t.dataset.bc]); vib(); } });
     el.querySelector("#sc-badges").addEventListener("click", () => { closeStreakCelebration(); closeSheet(); go("insignias"); });
-    vib(); confetti();
+    el.querySelector("#sc-share").addEventListener("click", async e => {
+      const b = e.currentTarget; if (b.disabled) return; b.disabled = true; b.textContent = "Preparando imagen…";
+      try { await shareBadge(cur); } catch { toast("No se pudo preparar la imagen. Probá de nuevo."); } finally { b.disabled = false; b.textContent = "Compartir"; }
+    });
+    vib(); setTimeout(() => { if (el.isConnected) confetti(); }, 520);
   }
 
   /* ---------- Insignias: 6 categorías × 4 niveles, con texto y fecha ---------- */
@@ -403,6 +414,26 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     g.fillStyle = "#E6454D"; g.fillRect(0, H0 - 120, W0, 120); g.fillStyle = "#fff"; g.font = "700 40px Oswald, sans-serif"; g.fillText("RETO ELESFIT 90", 72, H0 - 46); g.font = "400 30px Poppins, sans-serif"; const u = "elesfit.com.ar"; g.fillText(u, W0 - 72 - g.measureText(u).width, H0 - 48);
     const blob = await new Promise(r => cv.toBlob(r, "image/png"));
     await shareFile(blob, "elesfit90-" + Date.now() + ".png", o.text);
+  }
+  // Insignia en formato historia (1080 × 1920). Los bordes de arriba y abajo quedan libres para Instagram.
+  async function shareBadge(b){
+    try { await document.fonts?.ready; } catch {}
+    const W0 = 1080, H0 = 1920, M0 = W0/2, cv = document.createElement("canvas"); cv.width = W0; cv.height = H0; const g = cv.getContext("2d");
+    const glow = (y, r, a) => { const q = g.createRadialGradient(M0, y, 20, M0, y, r); q.addColorStop(0, `rgba(230,69,77,${a})`); q.addColorStop(1, "rgba(230,69,77,0)"); g.fillStyle = q; g.fillRect(0,0,W0,H0); };
+    g.fillStyle = "#000"; g.fillRect(0,0,W0,H0); glow(810, 860, .5);
+    g.save(); g.translate(M0, 810); const ray = g.createRadialGradient(0,0,120,0,0,760); ray.addColorStop(0,"rgba(255,255,255,.16)"); ray.addColorStop(1,"rgba(230,69,77,0)"); g.fillStyle = ray;
+    for (let k = 0; k < 16; k++) { g.rotate(Math.PI/8); g.beginPath(); g.moveTo(0,0); g.lineTo(-62,-760); g.lineTo(62,-760); g.fill(); } g.restore();
+    const center = (t, y) => g.fillText(t, M0, y);
+    g.textAlign = "center"; g.fillStyle = "#fff"; g.font = "700 58px Oswald, sans-serif"; center("RETO ELESFIT 90", 350);
+    const im = await loadImg(`../assets/v/insignias/insignia-${BADGE_CAT[b.cat]}-${Math.min(3, b.lvl) + 1}.webp`), k0 = 680/Math.max(im.naturalWidth, im.naturalHeight), iw = im.naturalWidth*k0, ih = im.naturalHeight*k0;
+    g.imageSmoothingQuality = "high"; g.drawImage(im, M0 - iw/2, 810 - ih/2, iw, ih);
+    g.fillStyle = "#E6454D"; g.font = "600 42px Oswald, sans-serif"; center("Insignia ganada", 1255);
+    g.fillStyle = "#fff"; g.font = "700 96px Oswald, sans-serif"; let line = "", y = 1370;
+    for (const w of b.name.split(" ")) { const t = line ? line + " " + w : w; if (g.measureText(t).width > 900 && line) { center(line, y); y += 108; line = w; } else line = t; } center(line, y);
+    const c = currentWeek(); g.fillStyle = "#B8B8B8"; g.font = "400 38px Poppins, sans-serif"; if (!c.before) center(`Día ${Math.min(90, c.day)} de 90`, y + 72);
+    g.fillStyle = "#fff"; g.font = "600 38px Poppins, sans-serif"; center("@elesfit.ar", 1640);
+    const blob = await new Promise(r => cv.toBlob(r, "image/png")); if (!blob) throw new Error("sin imagen");
+    await shareFile(blob, "insignia-elesfit90.png", `Gané la insignia «${b.name}» en el Reto ELESFIT 90. @elesfit.ar`);
   }
   const nativeShare = () => { const cap = window.Capacitor; return cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.Share ? cap.Plugins : null; };
   async function shareFile(blob, name, text){
@@ -1088,7 +1119,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if(!t){if(row)row.hidden=true;box.hidden=true;return;}
     if(row)row.hidden=false;box.hidden=false;
     const v=+((S.w[t.n]&&S.w[t.n].p&&S.w[t.n].p[t.i])||0),meta=PASOS[phaseOf(t.n)-1],done=v>=meta;
-    $("#h-steps-n").textContent=nf(v);$("#h-steps-meta").textContent="de "+nf(meta);
+    rollNumber($("#h-steps-n"),nf(v),"hoy-pasos");$("#h-steps-meta").textContent="de "+nf(meta);
     setRing(box,$("#h-steps-fill"),v/meta*100);
     box.classList.toggle("ok",done);
     const plugin=nativeStepCounter(),st=$("#h-steps-st");
@@ -1335,7 +1366,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const upTo = c.before ? 0 : Math.min(13, c.n);
     let due = 0, done = 0; for (let k=1;k<=upTo;k++){ const req = routineSlots(k).filter(x=>!x.opt); due += req.length; done += req.filter(x => S.w[k] && S.w[k].s && S.w[k].s[x.i]).length; }
     const adh = due ? Math.round(done/due*100) : 0;
-    const stat = (big, of, txt) => `<div><b>${big}${of ? `<small>/${of}</small>` : ""}</b><span>${txt}</span></div>`, st = c.before ? 0 : streakDays(c);
+    const stat = (big, of, txt) => `<div><b><span data-roll="${txt.replace(/^días? /, "")}">${big}</span>${of ? `<small>/${of}</small>` : ""}</b><span>${txt}</span></div>`, st = c.before ? 0 : streakDays(c);
     const adher = `<section class="pg-top"><p>${!due ? "Tu avance aparece acá cuando arranque el reto." : `<b>${adh>=80?"Muy bien.":adh>=50?"Vas bien.":"Podés mejorar."}</b> Hiciste el ${adh}% de tus entrenamientos hasta hoy.`}</p><div class="pg-stats">${stat(done, due, "entrenamientos")}${stat(okDays, 0, okDays===1?"día completo":"días completos")}${stat(st, 0, st===1?"día de racha":"días de racha")}</div></section>`;
     // 7. Marcas
     const best = {};
@@ -1392,6 +1423,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       savedMark(t.closest(".fld") && t.closest(".fld").querySelector("label"));
     };
     el.innerHTML = await progSummary();
+    el.querySelectorAll("[data-roll]").forEach(x => rollNumber(x, x.textContent, "prog-" + x.dataset.roll));
     const hero = $("#pg-hero"); if (hero) mountProgressChart(hero, {series:progSeries, selected:progSerie, onSelect:id => { progSerie = id; }});
   }
   

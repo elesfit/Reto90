@@ -1,3 +1,4 @@
+import { rollNumber } from "./numeros.js";
 /* Gráfico de Progreso: una sola curva para peso, pasos y fuerza, que se recorre con el dedo.
    Solo dibuja los datos que recibe; no calcula puntajes ni guarda nada. */
 const H = 200, TOP = 26, BOTTOM = 40, SIDE = 26;
@@ -36,9 +37,9 @@ export function mountProgressChart(root, { series, selected, onSelect = () => {}
       ${X.length > 1 ? `<path class="ln" d="${d}"/>` : ""}<circle class="pt" cx="${X[at]}" cy="${Y[at]}" r="8"/>
       ${cur.ticks.map(([i, t]) => `<text x="${tick(i)}" y="${H - 12}" text-anchor="middle"${cur.points[at].x === i ? ' class="on"' : ""}>${esc(t)}</text>`).join("")}`;
   }
-  function read() {
+  function read(spin) {
     const p = cur.points[at];
-    big.textContent = p ? p.text : ""; note.innerHTML = p ? `${esc(cur.unit)}<br>${esc(p.note)}` : "";
+    if (spin && p) rollNumber(big, p.text, "curva-" + cur.id); else { clearTimeout(big.rollTimer); delete big.dataset.rolling; big.textContent = p ? p.text : ""; } note.innerHTML = p ? `${esc(cur.unit)}<br>${esc(p.note)}` : "";
     svg.setAttribute("aria-valuemin", "1"); svg.setAttribute("aria-valuemax", String(cur.points.length || 1)); svg.setAttribute("aria-valuenow", String(at + 1));
     svg.setAttribute("aria-valuetext", p ? `${p.text} ${cur.unit}, ${p.note}` : "Sin registros");
   }
@@ -48,7 +49,7 @@ export function mountProgressChart(root, { series, selected, onSelect = () => {}
     const empty = !cur.points.length;
     svg.toggleAttribute("hidden", empty); svg.style.display = empty ? "none" : ""; root.querySelector(".pg-read").hidden = empty;
     foot.innerHTML = (empty ? `<p class="pg-empty">${esc(cur.empty)}</p>` : "") + (cur.foot || "");
-    read(); cancelAnimationFrame(raf);
+    read(true); cancelAnimationFrame(raf);
     if (empty) return;
     if (calm) { draw(); return; }
     const t0 = performance.now(), step = (t) => { const q = Math.min(1, Math.max(0, (t - t0) / 520)); draw(1 - (1 - q) ** 3); if (q < 1 && svg.isConnected) raf = requestAnimationFrame(step); };

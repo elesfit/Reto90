@@ -49,7 +49,7 @@
 .ef-fire svg{position:relative;width:100%;height:100%;overflow:visible;fill:none;stroke:none}
 .ef-fire path{transform-box:fill-box;transform-origin:50% 100%}
 .ef-fire .f1{fill:url(#fuego-1) #A13036}.ef-fire .f2{fill:url(#fuego-2) #E6454D}.ef-fire .f3{fill:#fff}
-.ef-fire.lit::before{content:"";position:absolute;inset:-45%;border-radius:50%;background:radial-gradient(circle at 50% 58%,rgba(var(--luz),.55),rgba(var(--luz),.14) 42%,transparent 68%);pointer-events:none}
+.ef-fire.lit::before{content:"";position:absolute;inset:-45%;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--luz),.55),rgba(var(--luz),.16) 55%,transparent);pointer-events:none}
 .ef-fire.off .f1{fill:none;stroke:#8C8C8C;stroke-width:5;stroke-linejoin:round}.ef-fire.off :is(.f2,.f3){display:none}
 .top-racha .ef-fire{width:22px;height:27px;margin:0 4px 0 5px}
 .top-racha[data-lit="1"]{box-shadow:inset 0 0 0 1px rgba(var(--luz),.4),0 0 22px -6px rgba(var(--luz),.8)}
@@ -104,7 +104,7 @@ html:not([data-theme="light"]) body.authorized:has(#v-inicio.on):not(.rd-scrolle
 .pg-stats{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:10px}
 .pg-stats b{display:block;font:600 clamp(40px,12.5vw,52px)/1 Oswald,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
 .pg-stats b small{font-size:.5em;color:var(--pm-muted);letter-spacing:0}
-.pg-stats span{display:block;margin-top:6px;font:400 13px/1.3 Poppins,sans-serif;color:var(--pm-muted)}
+.pg-stats div>span{display:block;margin-top:6px;font:400 13px/1.3 Poppins,sans-serif;color:var(--pm-muted)}
 #v-progreso .pg-top+.pg-sec{margin-top:28px}
 .pg-mapa{display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px 8px}
 .pg-dow{display:grid;grid-template-rows:repeat(7,1fr);gap:5px}
@@ -123,3 +123,53 @@ html:not([data-theme="light"]) .pg-chart .pt{filter:drop-shadow(0 0 8px rgba(255
 html:not([data-theme="light"]) #pg-hero .pw-row-inline,html:not([data-theme="light"]) #v-progreso .ev-ctls-card .ctls button:not(.ok){background:var(--vidrio)}
 @media (prefers-reduced-motion:no-preference){.pg-90 button:not(.fut){animation:pg-enciende .5s ease-out both;animation-delay:calc(var(--c)*70ms)}}
 @keyframes pg-enciende{0%{opacity:.12;scale:.7}55%{opacity:1;scale:1.12;filter:brightness(1.5)}100%{opacity:1;scale:1}}
+
+/* ---------- Números que giran ---------- */
+.rn{position:relative;display:inline-block;-webkit-text-fill-color:transparent;clip-path:inset(0)}
+.rn::before{content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";position:absolute;top:0;left:0;width:100%;text-align:center;white-space:pre;-webkit-text-fill-color:currentColor;transform:translateY(calc(var(--b)*-5%));animation:gira calc(.75s + var(--o)*.12s) cubic-bezier(.16,1,.3,1) backwards}
+@keyframes gira{from{transform:translateY(calc(var(--a)*-5%))}}
+
+/* ---------- Festejo de racha: la llama se prende ---------- */
+.sc-flame{animation:none}
+.sc-flame::after{content:"";position:absolute;inset:14px;border-radius:50%;border:2px solid #E6454D;opacity:0;pointer-events:none}
+.sc-day.today i{position:relative}
+@media (prefers-reduced-motion:no-preference){
+  .sc-flame>.ef-fire{transform-origin:50% 100%;animation:prende 1.150s linear both}
+  .sc-flame>.ef-fire.lit::before{animation:prende-halo .5s ease-out .5s backwards,fuego-halo 1.600s ease-in-out 1s infinite alternate}
+  .sc-flame::after{animation:onda .75s ease-out .56s}
+  .sc-spark{animation-delay:calc(var(--sd,0s) + .7s)!important}
+  .sc-spark:nth-of-type(2){--sd:.45s}.sc-spark:nth-of-type(3){--sd:.9s}.sc-spark:nth-of-type(4){--sd:1.200s}.sc-spark:nth-of-type(5){--sd:1.500s}
+  .sc-prev{animation-delay:.56s}.sc-cur{animation-delay:.6s}
+  .sc-day.on.today i{animation:sella .5s cubic-bezier(.34,1.56,.64,1) 1.050s backwards}.sc-day.on.today svg{animation:ef-sc-fade .4s ease-out 1.100s backwards}
+}
+@keyframes prende{0%{transform:scale(.86);filter:grayscale(1) brightness(.4)}30%{transform:scale(.86);filter:grayscale(1) brightness(.4)}44%{transform:scale(1.02,.68);filter:grayscale(.8) brightness(.8)}58%{transform:scale(.94,1.300);filter:brightness(1.700)}74%{transform:scale(1.05,.94);filter:brightness(1.100)}88%{transform:scale(.98,1.04);filter:none}100%{transform:none;filter:none}}
+@keyframes prende-halo{from{opacity:0;scale:.3}}
+@keyframes onda{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(2.100)}}
+@keyframes sella{0%{background:#1a1a1a;border-color:rgba(255,255,255,.16)}40%{transform:scale(.8)}100%{transform:none}}
+
+/* ---------- Insignia ganada: pantalla completa ---------- */
+.badge-cel{padding:calc(28px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));place-items:stretch center;background:radial-gradient(circle at 50% 36%,rgba(var(--luz),.34),transparent 58%),#000;overflow:hidden auto}
+.badge-cel .sc-card{min-height:100%;width:min(390px,100%)}
+.badge-cel .sc-kicker{margin:0;font:600 17px/1.2 Oswald,sans-serif;letter-spacing:.02em;text-transform:none;color:#fff}
+.bc-stage{position:relative;flex:1 1 auto;width:100%;min-height:210px;display:grid;place-items:center;perspective:900px}
+.bc-rays{position:absolute;left:50%;top:50%;width:640px;height:640px;margin:-320px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.1) 0 9deg,transparent 9deg 24deg);-webkit-mask:radial-gradient(circle,#000 12%,transparent 66%);mask:radial-gradient(circle,#000 12%,transparent 66%);pointer-events:none}
+.bc-img{position:relative}
+.bc-img img{display:block;width:min(70vw,38vh,290px);height:min(70vw,38vh,290px);object-fit:contain;filter:drop-shadow(0 18px 38px rgba(var(--luz),.55))}
+.badge-cel .bc-t{font-size:32px;text-transform:none;text-wrap:balance}
+.badge-cel .bc-x{margin-bottom:20px;font-size:15px;text-wrap:balance}
+.badge-cel .bc-imgs{flex-wrap:nowrap;gap:6px;margin:0 0 20px;animation:none}
+.bc-imgs button{width:52px;height:52px;padding:4px;border:0;border-radius:16px;background:none;opacity:.5;cursor:pointer}
+.bc-imgs button img{width:44px;height:44px}
+.bc-imgs button[aria-pressed="true"]{opacity:1;background:rgba(255,255,255,.12)}
+.sc-go:disabled{opacity:.7}
+.bc-next{margin-top:10px;background:rgba(255,255,255,.1)}.bc-next:active{background:rgba(255,255,255,.18)}
+@media (prefers-reduced-motion:no-preference){
+  .bc-rays{animation:rayos 40s linear infinite,ef-sc-fade .8s ease-out .45s backwards}
+  .bc-img img{animation:medalla 1.050s cubic-bezier(.16,1,.3,1) both}
+  .badge-cel .bc-txt{animation:asoma .5s ease-out .5s backwards}
+}
+@keyframes rayos{to{rotate:360deg}}
+@keyframes medalla{0%{transform:translateY(60px) scale(.25) rotateY(-420deg);opacity:0}25%{opacity:1}100%{transform:none;opacity:1}}
+@keyframes asoma{from{opacity:0;transform:translateY(14px)}}
+.streak-cel:focus{outline:none}
+.share-box img{max-height:min(60vh,calc(100dvh - 260px));width:auto;max-width:100%;margin-inline:auto;object-fit:contain}
