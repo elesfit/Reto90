@@ -264,7 +264,9 @@ export async function authorizeWeeklyProgress(env,idToken,{write=false,dependenc
   const result=await readPlatformContext(env,idToken,CHALLENGE_ID,dependencies);
   if(!result.ok)return result;
   const {challenge,uid,now}=result;
-  if(!/^[A-Za-z0-9_-]{1,128}$/.test(uid)||!(write?challenge.state==="read-write":["read-write","read-only"].includes(challenge.state)))return {ok:false,status:403};
+  // Los términos dan un día más para la última carga de registros después del día 90.
+  const end=Date.parse(challenge.endAt),lateSubmission=challenge.state==="read-only"&&now>=end&&now<end+86400000;
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(uid)||!(write?challenge.state==="read-write"||lateSubmission:["read-write","read-only"].includes(challenge.state)))return {ok:false,status:403};
   return {ok:true,uid,groupId:challenge.groupId,now,startAt:challenge.startAt,endAt:challenge.endAt};
 }
 

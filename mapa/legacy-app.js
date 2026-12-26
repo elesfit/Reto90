@@ -4,6 +4,7 @@ import { createDevicePlatform } from "./device-platform.js";
 import { mountCommunity } from "./ui/comunidad.js";
 import { mountProgressChart } from "./ui/progreso.js";
 import { exerciseLogMode, setIsComplete, setSummary, prefillNextSet } from "./data/exercise-log-mode.js";
+import { createAccountBackup } from "./data/account-backup.js";
 import {createMonolitoController} from "./ui/eps-monolito-controller.js";
 
 /**
@@ -19,7 +20,9 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   const editionId = authorization.editionId;
   const READ_ONLY = authorization.access === "read-only";
-  const SESSION_RECORDS = firebaseProjectId === "elesfit-90-staging";
+  const STAGING = firebaseProjectId === "elesfit-90-staging";
+  // Cada sesión guarda sus cargas por separado: es el formato que entiende el respaldo en la cuenta.
+  const SESSION_RECORDS = STAGING || firebaseProjectId === "elesfit-90";
   // Figuras de los ejercicios: en todos los entornos, con el OK de Leandro del 26/12/2026.
   // Los pasos escritos aprobados también. TECHNIQUE_PILOT solo prende medios en piloto (hoy, ninguno).
   const TECHNIQUE_PILOT = ["elesfit-90-staging", "elesfit-preview"].includes(firebaseProjectId);
@@ -59,12 +62,13 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   S.c = S.c || {}; S.f = S.f || {}; S.nh = S.nh || {}; S.nplan = S.nplan || {}; S.sets = S.sets || {}; S.sn = S.sn || {}; S.q = S.q || []; S.up = S.up || {}; S.id = S.id || Math.random().toString(36).slice(2, 10);
   let disposed=false;
   const monolitoHost=$("#eps-monolito-host");
-  const monolito=SESSION_RECORDS&&authorization.groupId==="ene27"&&monolitoHost&&typeof rankingClient?.getPrivateEps==="function"?createMonolitoController({host:monolitoHost,load:()=>rankingClient.getPrivateEps(uid),isCurrent:()=>!disposed&&isCurrentSession()&&document.visibilityState==="visible"&&$("#v-ranking").classList.contains("on")}):null;
+  const monolito=STAGING&&authorization.groupId==="ene27"&&monolitoHost&&typeof rankingClient?.getPrivateEps==="function"?createMonolitoController({host:monolitoHost,load:()=>rankingClient.getPrivateEps(uid),isCurrent:()=>!disposed&&isCurrentSession()&&document.visibilityState==="visible"&&$("#v-ranking").classList.contains("on")}):null;
   function clearMonolito(){monolito?.clear();if(monolitoHost)monolitoHost.hidden=true;}
   function refreshMonolito(){if(monolito&&$("#v-ranking").classList.contains("on")){monolitoHost.hidden=false;void monolito.refresh();}}
   function monolitoVisibility(){if(document.visibilityState==="visible")refreshMonolito();else clearMonolito();}
   document.addEventListener("visibilitychange",monolitoVisibility);
-  const save = () => { if (READ_ONLY) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast("No se pudo guardar en este navegador"); } };
+  let accountBackup = null; // se crea al final, cuando la pantalla ya existe
+  const save = () => { if (READ_ONLY) return; accountBackup?.touch(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast("No se pudo guardar en este navegador"); } };
   // Marca breve «Guardado ✓» junto al campo que se acaba de guardar (el guardado es automático).
   const savedMark = host => { if (READ_ONLY || !host) return; let m = host.querySelector(".svd"); if (!m) { m = document.createElement("span"); m.className = "svd"; m.setAttribute("aria-live", "polite"); host.appendChild(m); } m.textContent = "Guardado ✓"; m.classList.add("on"); clearTimeout(m._t); m._t = setTimeout(() => m.classList.remove("on"), 1800); };
   const W = n => { const w = (S.w[n] = S.w[n] || {s:[0,0,0,0], h:[0,0,0,0,0,0,0], ci:0, ct:0, nt:""}); w.p = w.p || [0,0,0,0,0,0,0]; return w; };
@@ -164,7 +168,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     requestAnimationFrame(() => { if ($("#ptop")) $("#ptop").style.width = tp + "%"; });
     $("#go-week .week-action").textContent = c.before ? "Ver mi semana 1" : "Empezar";
     const M = medals();
-    if ($("#bk-alert")) $("#bk-alert").hidden = !(tp > 0 && Date.now() - (S.bk||0) > 7*864e5);
+    paintBackupAlert(tp > 0);
     const nk = [1,5,9,13].find(k => !ctDone(k) && ctOpen(k));
     if ($("#ctl-card")) {
       $("#ctl-card").innerHTML = nk ? `<div class="hoy-row hoy-ctl"><button type="button" class="hoy-main" data-ctl="${nk}"><span class="hoy-ck" aria-hidden="true">${ICK}</span><span class="hoy-tx"><b>Control del ${CONTROL[nk].toLowerCase()}</b><small>${ctMissing(nk).length < needT().length + 3 ? "Te falta: " + ctMissing(nk).length : "Peso, medidas, pruebas y fotos"}</small></span><span class="hoy-act">Cargar ›</span></button></div>` : "";
@@ -686,7 +690,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (k === 13) h += `<div class="blk"><h4>Cierre del reto</h4><button class="tg" data-act="ses" data-i="2"><span class="chk ${w.s[2]?"on":""}">${ICK}</span><span>Control final hecho · pruebas, fotos y medidas</span></button><p class="small">Se marca cuando el control del día 90 está completo.</p></div>`;
     showSheet("control", "Control " + CONTROL[k].toLowerCase(), "Progreso · Semana " + k, h);
     paintControl();
-    if(SESSION_RECORDS&&ctOpen(k)&&typeof rankingClient?.getAssessment==="function")mountAssessmentSync(k);
+    if(STAGING&&!accountBackup?.view().on&&ctOpen(k)&&typeof rankingClient?.getAssessment==="function")mountAssessmentSync(k);
   }
   let techniqueP = null, framesP = null, techRaf = 0;
   const techAnims = new Set();
@@ -1108,6 +1112,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
         try{
           await rankingClient.setRankingConsent({consent:true,displayName});
           S.rankingConsent=true;S.rankingDisplayName=displayName;save();
+          if(accountBackup?.view().enabled&&!accountBackup.view().on)void accountBackup.turnOn();
           if(status)status.textContent="Listo. Aceptaste participar del ranking de tu grupo.";
           await renderRanking();
         }catch{if(status)status.textContent="El servicio de ranking todavía no está disponible. Intentá más tarde.";}
@@ -1132,6 +1137,14 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if($("#rank-updated"))$("#rank-updated").textContent=stage.tag;
     // Vista previa del diseño: lugares vacíos, sin nombres ni puntajes (la tabla se publica con resultados revisados).
     if(list){list.innerHTML=`<div class="pcard rank-empty"><b>${stage.title}</b><p>${stage.text}</p></div>`+rankBoard([],15,true)+levelsCard();bindRankMore(list);}
+    if(list&&today()>=98&&typeof rankingClient?.getEpsRanking==="function"){
+      try{
+        const table=await rankingClient.getEpsRanking(uid);
+        if(disposed||!isCurrentSession()||table.published!==true||!Array.isArray(table.rows))return;
+        list._rows=table.rows.filter(r=>typeof r.name==="string"&&Number.isInteger(r.total)&&r.total>=0&&r.total<=10000&&Number.isInteger(r.rank)).map(r=>({name:r.name,pts:r.total,rank:r.rank,me:r.me===true}));
+        list.innerHTML=`<div class="pcard rank-empty"><b>${stage.title}</b><p>${stage.text}</p></div>`+rankBoard(list._rows,15,false)+levelsCard();
+      }catch{/* sin tabla publicada queda la explicación de la etapa */}
+    }
   }
   /* Qué ve el participante según el momento del reto (decisión de Leandro, 11/12/2026, opción B):
      la tabla del grupo se publica recién con resultados revisados. Días contados desde el arranque:
@@ -1156,8 +1169,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function rankBoard(rows,shown,preview){
     const n=preview?15:rows.length, at=i=>rows[i]||null;
     const nm=r=>r?esc(r.name||"—"):"—", pt=r=>r&&r.pts!=null?nf(r.pts):"—";
-    const pod=[1,0,2].map(i=>{const r=at(i);return `<div class="rk-p rk-p${i+1}${r&&r.me?" me":""}"><span class="rk-crest">${i===0?`<img class="rk-crown" src="${RES}podio-corona.webp" alt="">`:""}<img class="rk-laurel" src="${RES}podio-laurel-${["oro","plata","bronce"][i]}.webp" alt=""><span class="rk-av">${r&&r.name?esc(r.name.trim()[0].toUpperCase()):""}</span></span><b>${nm(r)}</b><small>${pt(r)}</small><i>${i+1}</i></div>`;}).join("");
-    let li="";for(let i=3;i<Math.min(n,shown);i++){const r=at(i);const lv=r&&epsLevel(r.pts);li+=`<li class="${r&&r.me?"me":""}"><em>${i+1}</em><span>${lv?lvlImg(lv,"lv-row"):""}${nm(r)}</span><b>${pt(r)}</b></li>`;}
+    const pod=[1,0,2].map(i=>{const r=at(i);return `<div class="rk-p rk-p${i+1}${r&&r.me?" me":""}"><span class="rk-crest">${i===0?`<img class="rk-crown" src="${RES}podio-corona.webp" alt="">`:""}<img class="rk-laurel" src="${RES}podio-laurel-${["oro","plata","bronce"][i]}.webp" alt=""><span class="rk-av">${r&&r.name?esc(r.name.trim()[0].toUpperCase()):""}</span></span><b>${nm(r)}</b><small>${pt(r)}</small><i>${r?.rank??i+1}</i></div>`;}).join("");
+    let li="";for(let i=3;i<Math.min(n,shown);i++){const r=at(i);const lv=r&&epsLevel(r.pts);li+=`<li class="${r&&r.me?"me":""}"><em>${r?.rank??i+1}</em><span>${lv?lvlImg(lv,"lv-row"):""}${nm(r)}</span><b>${pt(r)}</b></li>`;}
     const more=n>shown?`<button type="button" class="btn ghost rk-more" data-shown="${shown}">Ver más puestos</button>`:"";
     return `<div class="rk-board${preview?" rk-preview":""}">${preview?'<small class="rk-tag">Así se va a ver</small>':""}<div class="rk-pod">${pod}</div><ol class="rk-rows">${li}</ol>${more}</div>`;
   }
@@ -1466,7 +1479,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   if(!$("#pf-goal").options.length)$("#pf-goal").innerHTML=Object.entries(PROFILE_GOALS).map(([value,label])=>`<option value="${value}">${label}</option>`).join("");
   $("#pf-goal").disabled=READ_ONLY;
   $("#pf-goal").onchange=e=>{if(!READ_ONLY&&isCurrentSession()&&Object.hasOwn(PROFILE_GOALS,e.target.value)){S.goal=e.target.value;save();}};
-  if(SESSION_RECORDS&&typeof rankingClient?.getCurrentGoal==="function"){
+  if(STAGING&&typeof rankingClient?.getCurrentGoal==="function"){
     if(!$("#goal-account"))$("#pf-goal").insertAdjacentHTML("afterend",'<div id="goal-account"><p class="small">Guardá tu objetivo en tu cuenta sin cambiar tu control inicial.</p><label><input id="goal-consent" type="checkbox"><span>Autorizo guardar mi objetivo actual en mi cuenta.</span></label><div class="goal-acts"><button type="button" class="btn" id="goal-save">Guardar objetivo en mi cuenta</button><button type="button" class="btn ghost" id="goal-load">Recuperar objetivo</button></div><p class="small" role="status" id="goal-status"></p></div>');
     const load=$("#goal-load"),persist=$("#goal-save"),status=$("#goal-status"),consent=$("#goal-consent");
     consent.checked=false;consent.disabled=READ_ONLY;persist.disabled=READ_ONLY;load.disabled=false;status.textContent="";
@@ -1521,7 +1534,42 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     } catch(e) { toast("No se pudo crear el respaldo"); }
   }
   $("#bk-wa").onclick = () => doBackup("wa"); $("#bk-copy").onclick = () => doBackup("copy");
-  $("#bk-now").onclick = () => doBackup("wa");
+  $("#bk-now").onclick = () => { if (!accountBackup?.view().enabled) { doBackup("wa"); return; } go("perfil"); $("#backup-card").scrollIntoView({block:"center"}); };
+  /* ---------- respaldo en la cuenta ---------- */
+  function paintBackupAlert(hasProgress){
+    const box=$("#bk-alert");if(!box)return;
+    const v=accountBackup?.view(),label=$("#bk-alert-text"),button=$("#bk-now");
+    if(!v?.enabled){box.hidden=!(hasProgress&&Date.now()-(S.bk||0)>7*864e5);return;}
+    const msg=v.restore?["Tu cuenta tiene avance guardado que este celular no tiene.","Recuperar"]:v.conflicts?["Hay diferencias entre este celular y tu cuenta.","Revisar"]:!v.on&&hasProgress?["Tu avance está solo en este celular.","Respaldar"]:null;
+    box.hidden=!msg;if(msg){label.textContent=msg[0];button.textContent=msg[1];}
+  }
+  function paintBackup(){
+    const v=accountBackup.view(),card=$("#backup-card"),text=$("#backup-text"),acts=$("#backup-acts");if(!card)return;
+    card.hidden=!v.enabled;$("#bk-card").hidden=v.enabled;if($("#rank-backup-note"))$("#rank-backup-note").hidden=!v.enabled||v.on;
+    if($("#weekly-sync-card")&&v.on)$("#weekly-sync-card").hidden=true;if($("#goal-account"))$("#goal-account").hidden=v.on;
+    paintBackupAlert(totalPct()>0);if(!v.enabled)return;
+    const when=v.savedAt?new Date(v.savedAt).toLocaleString("es-AR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit",hour12:false}):"";
+    const change=async(b,job,done)=>{acts.querySelectorAll("button").forEach(x=>x.disabled=true);const r=await job();if(disposed||!isCurrentSession())return;if(done){toast(done);setTimeout(()=>location.reload(),900);}else paintBackup(r);};
+    const say=(message,buttons)=>{text.textContent=message;acts.replaceChildren(...buttons.map(([label,cls,job,done])=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.onclick=()=>void change(b,job,done);return b;}));};
+    const off=["Dejar de respaldar","btn-text",async()=>accountBackup.turnOff()];
+    if(v.restore)say("Tu cuenta tiene avance guardado que este celular no tiene. Tus fotos y notas de este celular no cambian.",[["Recuperar mi avance","btn",()=>accountBackup.recover(),"Avance recuperado"]]);
+    else if(!v.on)say("Hoy tu avance está solo en este celular: si lo perdés, se pierde. Si activás el respaldo se guardan en tu cuenta tus entrenamientos, pasos, hábitos, objetivo, peso, medidas y pruebas. Las fotos no se suben.",[["Activar respaldo","btn",()=>accountBackup.turnOn()]]);
+    else if(v.conflicts)say("Este celular y tu cuenta tienen datos distintos. ¿Con cuál te quedás?",[["Lo de este celular","btn",()=>accountBackup.resolve("phone")],["Lo de mi cuenta","btn ghost",()=>accountBackup.resolve("account"),"Avance actualizado"]]);
+    else if(v.rejected)say("Hay un dato que no pudimos guardar en tu cuenta. Revisá los números de tus controles. En este celular sigue todo.",[["Reintentar","btn ghost",()=>accountBackup.sync()],off]);
+    else if(v.status==="closed")say("Esta edición ya cerró y no recibe cambios. Lo que estaba en tu cuenta sigue guardado; lo último que cambió puede haber quedado solo en este celular.",[]);
+    else if(v.status==="offline")say("No pudimos llegar a tu cuenta. Tu avance sigue en este celular y se guarda solo cuando vuelva la conexión.",[["Reintentar","btn ghost",()=>accountBackup.sync()],off]);
+    else if(v.status==="saving")say("Guardando…",[]);
+    else say(`Tu avance se guarda solo.${when?" Última vez: "+when+".":""}`,[off]);
+  }
+  const backupFlush=()=>{if(document.visibilityState==="hidden")accountBackup?.flush();},backupOnline=()=>{if(accountBackup?.view().on)void accountBackup.sync();};
+  function startAccountBackup(){
+    if(!SESSION_RECORDS||!["getWeeklyProgress","saveWeeklyProgress","getAssessment","saveAssessment","getCurrentGoal","saveCurrentGoal"].every(k=>typeof rankingClient?.[k]==="function"))return;
+    accountBackup=createAccountBackup({client:rankingClient,uid,storage:localStorage,storageKey:`${KEY}:account-backup:${authorization.groupId}`,
+      getState:()=>S,setState:next=>{S=next;localStorage.setItem(KEY,JSON.stringify(S));},
+      getWeek:()=>{const d=today();return d<0?0:Math.min(13,Math.floor(d/7)+1);},isCurrent:()=>!disposed&&isCurrentSession(),onChange:paintBackup});
+    document.addEventListener("visibilitychange",backupFlush);window.addEventListener("online",backupOnline);
+    void accountBackup.start();
+  }
   async function checkRestore(){
     if (location.hash.includes("r=")) {
       toast("Encontramos un respaldo anterior. La importación segura estará disponible cuando terminemos la migración; tus datos originales no se modificaron.");
@@ -1633,6 +1681,7 @@ const card = $("#welcome"), name = $("#w-name");
   (async () => {
     await checkRestore();
     renderHome();
+    startAccountBackup();
     if (!S.name) welcome();
     document.fonts && document.fonts.ready.then(() => drawLine($("#path")));
   })();
@@ -1640,6 +1689,7 @@ const card = $("#welcome"), name = $("#w-name");
   return async () => {
     disposed=true;if(syncButton)syncButton.onclick=null;if(photoWithdrawButton)photoWithdrawButton.onclick=null;
     community.dispose?.();
+    accountBackup?.stop();document.removeEventListener("visibilitychange",backupFlush);window.removeEventListener("online",backupOnline);
     if(heroMap){heroMap.remove();delete globalThis.E90_APP;}
     if(homeStepPoll){clearInterval(homeStepPoll);homeStepPoll=null;}
     clearMonolito();document.removeEventListener("visibilitychange",monolitoVisibility);

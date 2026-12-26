@@ -411,6 +411,8 @@ body:not(.authorized) > *:not(#access-root){display:none!important}
 #access-root[hidden],body.authorized #access-root{display:none!important}
 body.read-only .view{pointer-events:none;user-select:text}
 body.read-only .view input,body.read-only .view textarea,body.read-only .view select,body.read-only .view button{cursor:not-allowed;opacity:.62}
+/* Con el Reto terminado no se edita, pero sí se navega, se mira el ranking y se recupera el avance. */
+body.read-only .view :is([data-go],[role=tab],summary,a[href],.rk-more,#backup-acts button,#bk-now){pointer-events:auto;cursor:pointer;opacity:1}
 body.read-only #platform-home,body.read-only #auth-signout{pointer-events:auto;cursor:pointer;opacity:1}
 body.read-only #weekly-sync-week,body.read-only #weekly-sync-button{pointer-events:auto;cursor:pointer;opacity:1}
 body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointer-events:auto;cursor:pointer;opacity:1}
@@ -473,7 +475,7 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
 </div>
 <div class="hoy-list" id="ctl-card"></div>
 
-<div class="alert" id="bk-alert" hidden><span>Hace días que no guardás un respaldo.</span><button id="bk-now">Guardar</button></div>
+<div class="alert" id="bk-alert" hidden><span id="bk-alert-text">Hace días que no guardás un respaldo.</span><button id="bk-now">Guardar</button></div>
 <div class="v2" id="v2-home"></div>
 
 <div class="score-strip" aria-label="Acumulado del reto" hidden><div><small>Día</small><b id="home-day">—</b></div><div><small>Entrenos</small><b id="home-workouts">—</b></div><div><small>Pasos</small><b id="home-steps">—</b></div><div><small>Hábitos</small><b id="home-habits">—</b></div></div>
@@ -523,7 +525,7 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
   <div class="cm-head-row"><h1 class="pf-title">Comunidad</h1><button type="button" class="btn ghost cm-invite-btn" data-invite>Invitar</button></div>
   <div class="seg cm-main-tabs" role="tablist" aria-label="Comunidad"><button role="tab" data-go="comunidad" aria-selected="false">Muro</button><button role="tab" data-go="ranking" aria-selected="true" class="on">Ranking</button></div>
   <div class="feature-hero"><img src="../assets/v/app/trophy.webp" alt="Trofeo"><div><small>RETO ELESFIT 90</small><h1>RANKING <em>DE LA EDICIÓN</em></h1><p>Reconocimiento a la constancia y el esfuerzo.</p></div></div>
-  <details class="pcard rank-consent-card"><summary><span><b>Participación voluntaria</b><small>Tu nombre aparece solo si aceptás</small></span><em>Configurar ›</em></summary><p>Si aceptás, tu nombre público y puntaje aparecen en la tabla. Podés salir cuando quieras.</p><label class="f" for="rank-display-name">Nombre público</label><input class="inp" id="rank-display-name" maxlength="40" placeholder="Cómo querés aparecer"><div class="stack"><button class="btn" id="rank-consent-on" type="button">Quiero participar</button><button class="btn-text" id="rank-consent-off" type="button">Retirar consentimiento</button></div><p class="small" id="rank-consent-status">La participación es voluntaria.</p></details>
+  <details class="pcard rank-consent-card"><summary><span><b>Participación voluntaria</b><small>Tu nombre aparece solo si aceptás</small></span><em>Configurar ›</em></summary><p>Si aceptás, tu nombre público y puntaje aparecen en la tabla. Podés salir cuando quieras.</p><p class="small" id="rank-backup-note" hidden>El puntaje sale de tu respaldo. Al participar se activa y se guardan en tu cuenta tus entrenamientos, pasos, hábitos, objetivo, peso, medidas y pruebas. Las fotos no se suben.</p><label class="f" for="rank-display-name">Nombre público</label><input class="inp" id="rank-display-name" maxlength="40" placeholder="Cómo querés aparecer"><div class="stack"><button class="btn" id="rank-consent-on" type="button">Quiero participar</button><button class="btn-text" id="rank-consent-off" type="button">Retirar consentimiento</button></div><p class="small" id="rank-consent-status">La participación es voluntaria.</p></details>
   <div class="rank-meta"><span id="rank-updated">CLASIFICACIÓN PROVISIONAL</span><button class="btn ghost" id="rank-refresh" type="button">Actualizar</button></div>
   <div class="rank-podium" id="rank-podium" hidden style="display:none"></div>
   <div class="rank-list" id="rank-list"><div class="pcard rank-empty"><b>Ranking de la edición</b><p>Sumás puntos por cumplir tu plan. El peso, las fotos y el aspecto no puntúan.</p></div></div>
@@ -584,6 +586,12 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
       <button type="button" class="pf-item" id="platform-home"><span>Volver a servicios</span><i class="pf-chev"></i></button>
     </div>
     <details class="pf-help-fold" id="inst-fold"><summary>¿Cómo instalar la app?</summary><p class="small" id="inst-txt">En Android: menú de Chrome → «Agregar a la pantalla principal». En iPhone: Safari → «Compartir» → «Agregar a inicio».</p></details>
+  </div>
+
+  <div class="card" id="backup-card" hidden>
+    <h3>Respaldo en <em>tu cuenta</em></h3>
+    <p class="small" id="backup-text" role="status"></p>
+    <div class="goal-acts" id="backup-acts" style="margin-top:14px"></div>
   </div>
 
   <details class="card pf-adv">

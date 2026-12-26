@@ -6,6 +6,7 @@ import { firebaseConfig, apiBase } from "../firebase-config.js";
 import { createAuthClient } from "../auth-client.js";
 import { createAdminClient } from "../admin-client.js";
 import { PROFILE_GOALS } from "../prelaunch.js";
+import { mountClosing } from "./closing.js";
 import { kindLine, ago } from "../ui/comunidad.js";
 
 const app = initializeApp(firebaseConfig);
@@ -35,7 +36,8 @@ let privateControlTimer,privateControlGeneration=0,privatePhotoUrl=null;
 function clearPrivatePhoto(){if(privatePhotoUrl)URL.revokeObjectURL(privatePhotoUrl);privatePhotoUrl=null;const img=$("#private-photo-preview");img.removeAttribute("src");img.hidden=true;$("#private-photo-status").textContent="";}
 function clearPrivateControl(){++privateControlGeneration;clearTimeout(privateControlTimer);clearPrivatePhoto();$("#initial-control-result").textContent="";$("#initial-username").value="";clearEpsQueue();}
 let epsQueueGeneration=0;
-function clearEpsQueue(){++epsQueueGeneration;$("#eps-source-results").replaceChildren();$("#eps-source-status").textContent="";$("#eps-source-username").value="";$("#eps-source-load").disabled=false;}
+const closing=mountClosing({root:$("#closing-panel"),admin,make,isCurrent:()=>!!auth.currentUser&&!$("#dashboard").hidden});
+function clearEpsQueue(){++epsQueueGeneration;$("#eps-source-results").replaceChildren();$("#eps-source-status").textContent="";$("#eps-source-username").value="";$("#eps-source-load").disabled=false;closing.clear();}
 
 function status(message, kind = "") {
   const node = $("#panel-status");
@@ -245,6 +247,7 @@ async function showDashboard() {
   await Promise.all([load(true), loadAudit(true)]);
   if(!$("#withdrawal-inbox").hidden)await loadWithdrawals(true);
   $("#payment-readiness").hidden = !auth.currentUser || $("#dashboard").hidden || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar";
+  $("#closing-panel").hidden = !auth.currentUser || $("#dashboard").hidden;
   $("#eps-source-panel").hidden = !auth.currentUser || $("#dashboard").hidden || firebaseConfig.projectId!=="elesfit-90-staging" || apiBase!=="https://api-staging.elesfit.com.ar";
   $("#community-reports").hidden = !auth.currentUser || $("#dashboard").hidden || new URL(apiBase).hostname !== "api-staging.elesfit.com.ar";
   $("#community-photos").hidden = $("#community-reports").hidden;

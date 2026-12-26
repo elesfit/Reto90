@@ -1,3 +1,4 @@
+import { featureEnabled } from "./deployment.js";
 import { authorizeInitialControl } from "./account-service.js";
 import { getPrivateDocument, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 
@@ -29,7 +30,7 @@ export function normalizeInitialControl(input){
   }
   return result;
 }
-export const initialControlEnabled=env=>env?.ELESFIT_ENVIRONMENT==="staging"&&env?.BASELINE_SYNC_ENABLED==="true";
+export const initialControlEnabled=env=>featureEnabled(env,"BASELINE_SYNC_ENABLED");
 export function publicBaseline(doc,groupId){
   if(!doc)return {baseline:null,revision:null};
   const f=doc.fields||{};

@@ -1,10 +1,11 @@
 import { authorizeInitialControl } from "./account-service.js";
 import { getPrivateDocument } from "./firestore-rest.js";
+import { deploymentOf } from "./deployment.js";
 import { initialControlEnabled,initialControlPath } from "./initial-control-service.js";
 export const PHOTO_LIMIT=2*1024*1024;
 export const POSES=Object.freeze(["fr","pe","es"]);
 const defaults={authorize:authorizeInitialControl,getPrivateDocument};
-export function initialPhotosEnabled(env){return initialControlEnabled(env)&&env?.BASELINE_PHOTOS_ENABLED==="true"&&typeof env?.PRIVATE_PHOTOS?.put==="function"&&typeof env?.PRIVATE_PHOTOS?.get==="function"&&typeof env?.PRIVATE_PHOTOS?.delete==="function";}
+export function initialPhotosEnabled(env){return deploymentOf(env)==="staging"&&initialControlEnabled(env)&&env?.BASELINE_PHOTOS_ENABLED==="true"&&typeof env?.PRIVATE_PHOTOS?.put==="function"&&typeof env?.PRIVATE_PHOTOS?.get==="function"&&typeof env?.PRIVATE_PHOTOS?.delete==="function";}
 export function sanitizeInitialJpeg(bytes){
   if(!(bytes instanceof Uint8Array)||bytes.length<20||bytes.length>PHOTO_LIMIT||bytes[0]!==255||bytes[1]!==216||bytes.at(-2)!==255||bytes.at(-1)!==217)throw Error("Invalid JPEG");
   // Structural validation before storage; remove all application/comment

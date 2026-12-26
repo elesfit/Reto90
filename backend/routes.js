@@ -11,6 +11,8 @@ import { readAssessment,saveAssessment } from "./lib/assessment-service.js";
 import { createSandboxRetoOrder,getSandboxRetoOrder,refreshSandboxRetoOrder,handleSandboxOrderWebhook } from "./lib/mercadopago-orders-service.js";
 import { getAdminSandboxPaymentReadiness } from "./lib/admin-service.js";
 import { readPrivateEps } from "./lib/eps-private-service.js";
+import { servedByDeployment } from "./lib/deployment.js";
+import { prepareClosing, readClosing, saveClosingReview, publishClosing, readClosingTable } from "./lib/eps-closing-service.js";
 // Capacity outcomes the admin panel can explain; anything else stays generic.
 const PUBLIC_CAPACITY_REASONS = Object.freeze(["capacity-full", "payment-order-exists", "link-hold-exists", "link-hold-tier-mismatch", "no-link-hold", "not-pending", "founder-closed", "not-approved"]);
 import {readAdminEpsQueue} from "./lib/eps-admin-queue-service.js";
@@ -154,6 +156,28 @@ export async function handleApiRequest(request, env) {
     catch(error){return genericFailure(origin,/inválid|requerido|permitido|contacto/i.test(String(error?.message))?400:503);}
   }
 
+  // Cierre del ranking: el participante lee la tabla publicada; el resto es del entrenador.
+  if(path==="/v1/reto90/eps/ranking"&&request.method==="GET"){
+    if(!servedByDeployment(env,requestUrl.hostname))return response({ok:false},404,origin);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"RANKING_LIMITER","eps-ranking",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    if(requestUrl.search)return genericFailure(origin,400);
+    try{const result=await readClosingTable(env,token);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
+  }
+  const closingAction={"GET /admin/eps/closing":"read","POST /admin/eps/closing/prepare":"prepare","POST /admin/eps/closing/review":"review","POST /admin/eps/closing/publish":"publish"}[`${request.method} ${path}`];
+  if(closingAction){
+    if(!servedByDeployment(env,requestUrl.hostname))return response({ok:false},404,origin);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","admin-eps-closing",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    const params=[...requestUrl.searchParams.entries()];
+    if(closingAction==="read"?(params.length!==1||params[0][0]!=="groupId"):params.length)return genericFailure(origin,400);
+    let body;if(closingAction!=="read"){try{body=await readJsonBody(request,4096);}catch{return genericFailure(origin,400);}}
+    try{
+      const result=closingAction==="read"?await readClosing(env,token,params[0][1]):closingAction==="prepare"?await prepareClosing(env,token,body):closingAction==="review"?await saveClosingReview(env,token,body):await publishClosing(env,token,body);
+      return result.ok?response(result,200,origin):response({ok:false,...(result.reason?{reason:result.reason}:{})},result.status,origin);
+    }catch{return genericFailure(origin,503);}
+  }
+
   if(path==="/v1/reto90/eps/self"&&request.method==="GET"){
     if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging"||env?.FIREBASE_PROJECT_ID!=="elesfit-90-staging")return response({ok:false},404,origin);
     const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
@@ -181,7 +205,7 @@ export async function handleApiRequest(request, env) {
   }
 
   if(path==="/v1/reto90/assessment"&&["GET","POST"].includes(request.method)){
-    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging")return response({ok:false},404,origin);
+    if(!servedByDeployment(env,requestUrl.hostname))return response({ok:false},404,origin);
     const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
     let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","assessment",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     const days=requestUrl.searchParams.getAll("day");if(days.length!==1||! /^(?:1|30|60|90)$/.test(days[0]))return genericFailure(origin,400);
@@ -190,7 +214,7 @@ export async function handleApiRequest(request, env) {
   }
 
   if(path==="/v1/reto90/current-goal"&&["GET","POST"].includes(request.method)){
-    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging")return response({ok:false},404,origin);
+    if(!servedByDeployment(env,requestUrl.hostname))return response({ok:false},404,origin);
     const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
     let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","current-goal",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     let body;if(request.method==="POST"){try{body=await readJsonBody(request,1024);}catch{return genericFailure(origin,400);}}

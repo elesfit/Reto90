@@ -15,11 +15,11 @@
     const comunidad = visible($("#community-reports")) || visible($("#community-photos"));
     setH($("#tab-comunidad"), !comunidad);
     const cur = !tabs.some(b=>b.dataset.tab===tab&&!b.hidden) ? "inscripciones" : tab;
-    setH($("#ranking-empty"), visible($("#eps-source-panel")) || visible($("#ranking-review")));
+    setH($("#ranking-empty"), visible($("#closing-panel")) || visible($("#eps-source-panel")) || visible($("#ranking-review")));
     const n = $("#items") ? $("#items").querySelectorAll(":scope > .item").length : 0, badge = $("#tab-n-insc");
     setH(badge, !n); const txt = n + ($("#more") && !$("#more").hidden ? "+" : ""); if (badge.textContent !== txt) badge.textContent = txt;
     document.querySelectorAll("[data-sec]").forEach(el => el.classList.toggle("sec-off", el.dataset.sec !== cur));
-    $("#dashboard").classList.toggle("dashboard-off", !["inscripciones","pruebas"].includes(cur) && !(cur==="ranking"&&visible($("#eps-source-panel"))));
+    $("#dashboard").classList.toggle("dashboard-off", !["inscripciones","pruebas"].includes(cur) && !(cur==="ranking"&&(visible($("#closing-panel"))||visible($("#eps-source-panel")))));
     $("#account-tools").classList.toggle("dashboard-off", !["participantes","edicion"].includes(cur));
     tabs.forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === cur)));
   }

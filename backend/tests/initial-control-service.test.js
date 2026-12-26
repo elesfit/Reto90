@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getInitialControl, saveInitialControl, initialControlPath, normalizeInitialControl } from "../lib/initial-control-service.js";
 import { firestoreFields } from "../lib/firestore-rest.js";
-const env={ELESFIT_ENVIRONMENT:"staging",BASELINE_SYNC_ENABLED:"true"};
+const env={ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:"elesfit-90-staging",BASELINE_SYNC_ENABLED:"true"};
 const input={name:"Persona de prueba",lugar:"gym",peso:"75",cin:"80.1",cad:"",revision:null,shareConsent:true};
 function fixture(){let current=null,version=0;const writes=[];const deps={authorize:async()=>({ok:true,uid:"uid-1",groupId:"ene27"}),firestoreFields,now:()=>new Date("2026-12-01T03:00:00Z"),getPrivateDocument:async()=>current,commitPrivateWrites:async(_env,batch)=>{writes.push(...batch);current={fields:batch[0].fields,updateTime:`2026-12-01T03:00:0${++version}.000000Z`};return {committed:true}}};return {deps,writes};}
 test("private baseline is fixed to verified UID, allowlisted fields and explicit sharing consent",async()=>{

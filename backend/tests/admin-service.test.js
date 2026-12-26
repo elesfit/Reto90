@@ -67,7 +67,7 @@ test("edition status requires admin and commits status and audit atomically",asy
 });
 
 test("sensitive initial control is returned only after verified admin access and audit",async()=>{
-  let batch;const accessEnv={...env,ELESFIT_ENVIRONMENT:"staging",BASELINE_SYNC_ENABLED:"true"};
+  let batch;const accessEnv={...env,ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:"elesfit-90-staging",BASELINE_SYNC_ENABLED:"true"};
   const dependencies=deps({getPrivateDocument:async(_env,path)=>{
     if(path==="usernames/test.user")return doc({uid:"uid-1"});
     if(path==="enrollments/ELESFIT_90_uid-1")return doc({uid:"uid-1",editionId:"ELESFIT_90",status:"approved",groupId:"ene27"});
@@ -81,7 +81,7 @@ test("sensitive initial control is returned only after verified admin access and
 
 test("private photo admin read requires admin and audit before returning bytes",async()=>{
   let accessed=0,batch;const body=new Uint8Array([1,2,3]);
-  const accessEnv={...env,ELESFIT_ENVIRONMENT:"staging",BASELINE_SYNC_ENABLED:"true",BASELINE_PHOTOS_ENABLED:"true",PRIVATE_PHOTOS:{put:async()=>{},delete:async()=>{},get:async()=>{accessed++;return {body}}}};
+  const accessEnv={...env,ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:"elesfit-90-staging",BASELINE_SYNC_ENABLED:"true",BASELINE_PHOTOS_ENABLED:"true",PRIVATE_PHOTOS:{put:async()=>{},delete:async()=>{},get:async()=>{accessed++;return {body}}}};
   const dependencies=deps({getPrivateDocument:async(_env,path)=>{
     if(path==="usernames/test.user")return doc({uid:"uid-1"});
     if(path==="enrollments/ELESFIT_90_uid-1")return doc({uid:"uid-1",editionId:"ELESFIT_90",status:"approved",groupId:"ene27"});

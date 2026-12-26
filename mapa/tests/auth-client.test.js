@@ -92,10 +92,10 @@ test("Orders checkout client only uses staging and sends no client-controlled pr
   await assert.rejects(client.createSandboxOrder("another"));assert.equal(calls,1);
 });
 
-test("weekly sync never targets production and rejects a changed UID before returning data",async()=>{
+test("weekly sync uses the API of its own build and rejects a changed UID before returning data",async()=>{
   const auth={currentUser:{uid:"uid-1",getIdToken:async()=>"fake"}};let calls=0;
-  const production=createAuthClient({firebaseAuth:auth,fetchImpl:async()=>{calls++;return ok({ok:true});}});
-  await assert.rejects(production.getWeeklyProgress(1,"uid-1"));assert.equal(calls,0);
+  const production=createAuthClient({firebaseAuth:auth,fetchImpl:async url=>{assert.equal(new URL(url).hostname,"api.elesfit.com.ar");calls++;return ok({ok:true,enabled:false,data:null,revision:null});}});
+  assert.equal((await production.getWeeklyProgress(1,"uid-1")).enabled,false);await assert.rejects(production.getWeeklyProgress(1,"otro"));assert.equal(calls,1);calls=0;
   const staging=createAuthClient({apiBase:"https://api-staging.elesfit.com.ar",firebaseAuth:auth,fetchImpl:async(url,init)=>{calls++;assert.equal(url,"https://api-staging.elesfit.com.ar/v1/reto90/weekly-progress?week=1");assert.equal(init.headers.Authorization,"Bearer fake");auth.currentUser={uid:"uid-2"};return ok({ok:true,enabled:true,data:null,revision:null});}});
   await assert.rejects(staging.getWeeklyProgress(1,"uid-1"),/sesión cambió/);assert.equal(calls,1);
   await assert.rejects(staging.getWeeklyProgress(1,"uid-1"));assert.equal(calls,1);
@@ -105,7 +105,7 @@ test("current goal sync uses the staging account and revision",async()=>{
   const fetchImpl=async(url,init)=>{calls++;assert.equal(url,"https://api-staging.elesfit.com.ar/v1/reto90/current-goal");if(init.method==="POST")assert.deepEqual(JSON.parse(init.body),{goal:"fitness",revision:null,shareConsent:true});return ok({ok:true,goal:"fitness",revision:"2027-02-01T03:00:00Z"});};
   const client=createAuthClient({firebaseAuth:auth,apiBase:"https://api-staging.elesfit.com.ar",fetchImpl});
   assert.equal((await client.getCurrentGoal("uid-1")).goal,"fitness");assert.equal((await client.saveCurrentGoal("uid-1",{goal:"fitness",revision:null,shareConsent:true})).goal,"fitness");
-  await assert.rejects(createAuthClient({firebaseAuth:auth,fetchImpl}).getCurrentGoal("uid-1"));assert.equal(calls,2);
+  await assert.rejects(client.getCurrentGoal("otro"));assert.equal(calls,2);
 });
 test("assessment client sends the milestone and consent through the staging account",async()=>{
   const auth={currentUser:{uid:"uid-1",getIdToken:async()=>"fake"}},data={modality:"gym",metrics:{peso:"75"}};let calls=0;

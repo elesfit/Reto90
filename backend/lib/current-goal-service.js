@@ -1,11 +1,12 @@
 import { authorizeCurrentGoal } from "./account-service.js";
 import { getPrivateDocument,commitPrivateWrites,firestoreFields } from "./firestore-rest.js";
+import { featureEnabled } from "./deployment.js";
 import {epsSourceInvalidationWrite} from "./eps-source-invalidation.js";
 
 const goals=new Set(["","muscle","fat-loss","recomposition","fitness"]);
 const defaults={authorize:authorizeCurrentGoal,getPrivateDocument,commitPrivateWrites,firestoreFields};
 const revisionValid=v=>v===null||typeof v==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?Z$/.test(v);
-const enabled=env=>env?.ELESFIT_ENVIRONMENT==="staging"&&env?.FIREBASE_PROJECT_ID==="elesfit-90-staging"&&env?.BASELINE_SYNC_ENABLED==="true";
+const enabled=env=>featureEnabled(env,"BASELINE_SYNC_ENABLED");
 export function currentGoalPath(uid){
   if(typeof uid!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(uid))throw Error("Invalid UID");
   return `editions/ELESFIT_90/participants/${uid}/privateProfile/current-goal-v1`;

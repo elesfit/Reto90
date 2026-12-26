@@ -147,3 +147,30 @@ export async function listPrivateDocuments(env, collectionPath, pageSize = 100, 
   if (!response.ok) throw new Error("Firestore backend list failed");
   return response.json();
 }
+
+/**
+ * Read many fixed-path documents in one request per 100, so a large group does
+ * not exhaust the Worker's subrequest limit. Returns Map(path -> document|null)
+ * and fails closed if Firestore omits any requested document.
+ */
+export async function batchGetPrivateDocuments(env, paths, fieldPaths = null) {
+  const { root, projectId } = firestoreContext(env);
+  if (!Array.isArray(paths) || paths.length > 2000 || new Set(paths).size !== paths.length) throw new Error("Invalid Firestore batch read");
+  if (fieldPaths !== null && (!Array.isArray(fieldPaths) || !fieldPaths.length || fieldPaths.some((k) => !/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(k)))) throw new Error("Invalid Firestore read mask");
+  const names = new Map(paths.map((path) => { validateDocumentPath(path); return [`projects/${projectId}/databases/${DATABASE_ID}/documents/${path}`, path]; }));
+  const found = new Map(), all = [...names.keys()];
+  const token = all.length ? await getGoogleAccessToken(env) : null;
+  for (let i = 0; i < all.length; i += 100) {
+    const response = await fetch(`${root}:batchGet`, {
+      method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ documents: all.slice(i, i + 100), ...(fieldPaths ? { mask: { fieldPaths } } : {}) }),
+    });
+    if (!response.ok) throw new Error("Firestore batch read failed");
+    for (const item of await response.json()) {
+      const name = item.found?.name ?? item.missing;
+      if (names.has(name)) found.set(names.get(name), item.found ?? null);
+    }
+  }
+  if (found.size !== paths.length) throw new Error("Incomplete Firestore batch read");
+  return found;
+}

@@ -7,6 +7,10 @@ const REASON_MESSAGES = Object.freeze({
   "no-link-hold": "Esta persona no tiene un cupo reservado por link.",
   "not-pending": "La solicitud ya no está pendiente. Actualizá la lista.",
   "founder-closed": "La preventa fundador cerró el 18/1 a las 23:59. No se reservan links fundador; ofrecé el precio General.",
+  "closing-too-early": "Todavía no hay semanas cerradas para calcular o revisar.",
+  "publish-too-early": "La tabla provisional se puede publicar desde el día 98 de la edición (10/5 para la de febrero).",
+  "closing-incomplete": "Faltan participantes o hay cambios sin calcular. Tocá Calcular y volvé a intentar.",
+  "reviews-pending": "Quedan metas por decidir antes de publicar.",
   "not-approved": "La inscripción ya no está aprobada (puede que ya se haya retirado). Buscala de nuevo antes de seguir.",
 });
 async function parse(response) {
@@ -48,6 +52,10 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, 
       if(api.hostname!=="api-staging.elesfit.com.ar")throw new Error("Solo disponible en el ambiente de prueba.");
       return request(`/admin/eps/source-queue?${new URLSearchParams({username})}`);
     },
+    getClosing(groupId) { return request(`/admin/eps/closing?${new URLSearchParams({ groupId })}`); },
+    prepareClosing(groupId, pageToken = "") { return request("/admin/eps/closing/prepare", "POST", { groupId, pageToken }); },
+    saveClosingReview({ username, category, day, outcome, reason }) { return request("/admin/eps/closing/review", "POST", { username, category, day, outcome, reason }); },
+    publishClosing(groupId, reason) { return request("/admin/eps/closing/publish", "POST", { groupId, reason }); },
     listCommunityReports() {
       if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
       return request("/admin/community/reports");

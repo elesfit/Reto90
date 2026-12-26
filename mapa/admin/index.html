@@ -56,6 +56,7 @@ footer{color:var(--ef-text-muted);text-align:center;font-size:10px;margin-top:28
 header{padding-bottom:12px;margin-bottom:12px}
 header .brand{font-size:16px;flex-wrap:nowrap;white-space:nowrap}
 header .brand img{width:40px}
+header{flex-wrap:wrap}header .kicker{display:none}
 header #logout{min-height:36px;padding:0 14px;border-radius:999px}
 main[data-auth="1"] .auth-out{display:none}
 .sec-off{display:none!important}
@@ -107,6 +108,12 @@ main:not([data-auth="1"]) .admin-only{display:none!important}
     <button id="payment-readiness-check" class="secondary" type="button">Validar credenciales de prueba</button>
     <div id="payment-readiness-result" class="status" role="status"></div>
   </div>
+  <section id="closing-panel" data-sec="ranking" hidden>
+    <h2>Cierre del ranking</h2><p>Calcula los puntos con lo que cada participante respaldó en su cuenta. Es privado hasta que publiques. Solo entran quienes aceptaron participar.</p>
+    <label for="closing-group">Edición</label><select id="closing-group"><option value="ene27">Febrero 2027</option><option value="abr27">Mayo 2027</option></select>
+    <div class="actions"><button id="closing-prepare" type="button">Calcular</button><button id="closing-load" type="button" class="secondary">Ver último cálculo</button><button id="closing-publish" type="button" class="secondary" disabled>Publicar tabla provisional</button></div>
+    <p id="closing-status" class="status" role="status"></p><div id="closing-items"></div>
+  </section>
   <section id="eps-source-panel" data-sec="ranking" hidden>
     <h2>EPS · Evidencias pendientes</h2><p>Consulta privada de registros declarados. No confirma puntos ni premios.</p>
     <form id="eps-source-form"><label for="eps-source-username">Usuario participante</label><input id="eps-source-username" minlength="3" maxlength="24" required><div class="actions"><button id="eps-source-load" type="submit">Consultar evidencias</button></div></form>

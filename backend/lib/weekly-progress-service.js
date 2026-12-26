@@ -1,11 +1,12 @@
 import { authorizeWeeklyProgress } from "./account-service.js";
 import { getPrivateDocument, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 import { COHORT_STARTS } from "./platform-policy.js";
+import { featureEnabled } from "./deployment.js";
 import {epsSourceInvalidationWrite} from "./eps-source-invalidation.js";
 import { normalizeTrainingWeek, weeklyProgressId, parseTrainingKey } from "../../mapa/data/weekly-progress-sync.js";
 
 const defaults={authorize:authorizeWeeklyProgress,getPrivateDocument,commitPrivateWrites,firestoreFields};
-export const weeklySyncEnabled=env=>env?.ELESFIT_ENVIRONMENT==="staging"&&env?.WEEKLY_SYNC_ENABLED==="true";
+export const weeklySyncEnabled=env=>featureEnabled(env,"WEEKLY_SYNC_ENABLED");
 const revisionValid=value=>value===null || (typeof value==="string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?Z$/.test(value));
 export function weeklyProgressPath(uid,week){if(typeof uid!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(uid))throw Error("Invalid UID");return `editions/ELESFIT_90/participants/${uid}/progress/${weeklyProgressId(week)}`;}
 function allowedWeek(access,week){
@@ -14,7 +15,7 @@ function allowedWeek(access,week){
   const start=Date.parse(COHORT_STARTS[access.groupId]), day=Math.floor((Math.min(access.now,Date.parse(access.endAt)-1)-start)/86400000);
   return Number.isFinite(day)&&week>=1&&week<=13&&(week-1)*7<=day;
 }
-function publicWeek(doc,groupId,week){
+export function storedWeeklyProgress(doc,groupId,week){
   if(!doc)return {data:null,revision:null};
   const f=doc.fields||{};
   if(f.groupId?.stringValue!==groupId||f.schemaVersion?.integerValue!=="1"||!doc.updateTime||!revisionValid(doc.updateTime))throw Error("Weekly document requires review");
@@ -33,7 +34,7 @@ export async function readWeeklyProgress(env,token,week,{dependencies=defaults}=
   const access=await dependencies.authorize(env,token);if(!access.ok)return access;
   if(!allowedWeek(access,week))return {ok:false,status:403};
   const doc=await dependencies.getPrivateDocument(env,weeklyProgressPath(access.uid,week));
-  return {ok:true,enabled:true,...publicWeek(doc,access.groupId,week)};
+  return {ok:true,enabled:true,...storedWeeklyProgress(doc,access.groupId,week)};
 }
 export async function writeWeeklyProgress(env,token,week,input,{dependencies=defaults}={}){
   if(!weeklySyncEnabled(env))return {ok:false,status:503};
@@ -43,19 +44,20 @@ export async function writeWeeklyProgress(env,token,week,input,{dependencies=def
   let data;try{data=normalizeTrainingWeek(input.data,week);}catch{return {ok:false,status:400};}
   if(!checkFutureActivity(data,week,access))return {ok:false,status:400};
   const path=weeklyProgressPath(access.uid,week),previous=await dependencies.getPrivateDocument(env,path);
-  const prior=publicWeek(previous,access.groupId,week);
+  const prior=storedWeeklyProgress(previous,access.groupId,week);
   if(prior.revision!==input.revision)return {ok:false,status:409};
   // A profile change cannot reclassify a previously captured session.
   if(prior.data?.sessionModalities?.some((mode,i)=>mode!==null&&data.sessionModalities?.[i]!==mode))return {ok:false,status:409};
   // Re-check state before commit. Atomic document revision protects concurrent
-  // writers; staging-only until authorization/write race is reviewed in real services.
+  // writers. A suspension landing between this check and the commit can only let
+  // the account save its own week once more; every later request is rejected.
   const recheck=await dependencies.authorize(env,token,{write:true});
   if(!recheck.ok||recheck.uid!==access.uid||recheck.groupId!==access.groupId||!allowedWeek(recheck,week)||!checkFutureActivity(data,week,recheck))return {ok:false,status:403};
   const fields=dependencies.firestoreFields({schemaVersion:1,groupId:access.groupId,payload:JSON.stringify(data),updatedAt:new Date(recheck.now)});
   const invalidate=await epsSourceInvalidationWrite(env,recheck,"weekly-progress",{dependencies});
   const result=await dependencies.commitPrivateWrites(env,[previous?{mode:"update",path,updateTime:prior.revision,fields}:{mode:"create",path,fields},...invalidate]);
   if(!result.committed)return {ok:false,status:409};
-  const saved=publicWeek(await dependencies.getPrivateDocument(env,path),access.groupId,week);
+  const saved=storedWeeklyProgress(await dependencies.getPrivateDocument(env,path),access.groupId,week);
   if(!saved.data||JSON.stringify(saved.data)!==JSON.stringify(data))return {ok:false,status:409};
   return {ok:true,enabled:true,...saved};
 }

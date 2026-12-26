@@ -4,6 +4,7 @@ import {
 } from "./firestore-rest.js";
 import { validateProgressInput, calculateRankingScore, calculateProgressWindow } from "./ranking-policy.js";
 import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
+import { closingWithdrawalWrites } from "./eps-closing-service.js";
 
 const EDITION_ID = "ELESFIT_90";
 const RANKING_PATH = `editions/${EDITION_ID}/rankingProgress`;
@@ -50,6 +51,7 @@ export async function setRankingConsent(env, idToken, enabled, displayName, { de
   if (!enabled || profile.rankingConsent !== true || profile.rankingDisplayName !== name) {
     writes.push({ mode: "delete", path: `${RANKING_PATH}/${access.uid}` });
   }
+  if (!enabled) writes.push(...await closingWithdrawalWrites(env, access, { dependencies: deps }));
   const result = await deps.commitPrivateWrites(env, writes);
   if (!result.committed) return { ok: false, status: 409 };
   return enabled ? { ok: true, consent: true, displayName: name } : { ok: true, consent: false };
