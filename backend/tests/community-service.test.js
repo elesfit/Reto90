@@ -109,6 +109,8 @@ test("el muro es de toda la comunidad, respeta «solo amigos» y nunca expone ui
   assert.deepEqual((await readCommunityFriends({}, "ok", as("beto"))).people, [{ who: ana, name: "Ana", state: "recibida" }]);
   assert.equal((await changeCommunityRelation({}, "ok", { who: ana, action: "aceptar" }, as("beto"))).state, "amigo");
   assert.deepEqual((await readCommunityFeed({}, "ok", as("ana"))).posts.map((p) => p.name), ["Beto", "Ana"]);
+  // La amistad suma a la insignia Conexión de los dos.
+  for (const u of ["ana", "beto"]) assert.equal((await getCommunityProfile({}, "ok", as(u))).badges.find((x) => x.id === "conexion").level, 1);
   // Quien llega en una edición posterior ve lo de antes (no lo «solo amigos») y puede hacerse amigo.
   const abr = (uid) => as(uid, "abr27");
   assert.equal((await setCommunityProfile({}, "ok", { consent: true, displayName: "Dani", audience: "comunidad" }, abr("dani"))).ok, true);
@@ -201,12 +203,16 @@ test("fotos: solo se ven cuando ELESFIT las aprueba; la rechazada se borra", asy
   assert.ok((await readCommunityPhoto({}, "ok", post.id, as("beto"))).image);
   const audits = [...db.docs.entries()].filter(([k]) => k.startsWith("adminAudit/")).map(([, d]) => d.fields.action.stringValue);
   assert.deepEqual(audits, ["community.photo.aprobar"]);
+  // La foto aprobada suma a la insignia Foto aprobada; una rechazada no.
+  const fotoBadge = async () => (await getCommunityProfile({}, "ok", as("ana"))).badges.find((x) => x.id === "foto");
+  assert.deepEqual([(await fotoBadge()).level, (await fotoBadge()).progress], [1, 1]);
   // Rechazo: la foto se borra y quien publicó ve el motivo.
   const second = (await createCommunityPost({}, "ok", { kind: "mensaje", text: "Otra", photo: encodeBase64(JPEG) }, as("ana"))).post;
   await decideCommunityPhoto({}, "tok", { post: second.id, decision: "rechazar", reason: "Se ve un documento" }, admin());
   assert.equal(db.docs.has(`editions/ELESFIT_90/communityGroups/comunidad/photos/${second.id}`), false);
   const mine = (await readCommunityFeed({}, "ok", as("ana"))).posts.find((p) => p.id === second.id);
   assert.equal(mine.photoStatus, "rechazada"); assert.equal(mine.photoNote, "Se ve un documento");
+  assert.equal((await fotoBadge()).progress, 1);
   assert.equal((await readCommunityFeed({}, "ok", as("beto"))).posts.length, 1);
 });
 
@@ -230,7 +236,7 @@ test("comentarios: se editan, reciben fuerza y el más fuerte queda destacado", 
   await setCommunityFuerza({}, "ok", post.id, { on: false, comment: c.id }, as("dani"));
   await setCommunityFuerza({}, "ok", post.id, { on: true, comment: c.id }, as("dani"));
   const caro = (await getCommunityProfile({}, "ok", as("caro"))).badges;
-  assert.deepEqual(caro.find((x) => x.id === "comentario"), { id: "comentario", name: "Comentario destacado", detail: caro[3].detail, goal: 1, progress: 1, earned: true });
+  assert.deepEqual(caro.find((x) => x.id === "comentario"), { id: "comentario", art: "comentario", name: "Comentario destacado", detail: caro[3].detail, goal: 3, level: 1, tiers: [1, 3, 10, 25], progress: 1, earned: true });
   // Borrarlo saca el destacado de la publicación.
   assert.deepEqual(await deleteCommunityComment({}, "ok", post.id, c.id, as("caro")), { ok: true });
   feed = await readCommunityFeed({}, "ok", as("dani"));
@@ -246,7 +252,7 @@ test("publicación destacada de la semana e insignias de participación (sin pun
   let feed = await readCommunityFeed({}, "ok", as("caro"));
   assert.equal(feed.featured, a.id);
   let ana = (await getCommunityProfile({}, "ok", as("ana"))).badges;
-  assert.deepEqual(ana.map((x) => [x.id, x.earned]), [["primera", true], ["voz", false], ["alentador", false], ["comentario", false], ["semana", false]]);
+  assert.deepEqual(ana.map((x) => [x.id, x.earned]), [["primera", true], ["voz", false], ["alentador", false], ["comentario", false], ["semana", false], ["conexion", false], ["foto", false]]);
   // Pasa la semana: el primer muro que se abre cierra la anterior y da la insignia una sola vez.
   advance(7 * 86_400_000);
   feed = await readCommunityFeed({}, "ok", as("beto"));
@@ -262,6 +268,10 @@ test("publicación destacada de la semana e insignias de participación (sin pun
   // Voz del grupo: 10 comentarios en publicaciones ajenas.
   for (let i = 0; i < 10; i++) await addCommunityComment({}, "ok", a.id, { text: `Bien ${i}` }, as("caro"));
   assert.equal((await getCommunityProfile({}, "ok", as("caro"))).badges.find((x) => x.id === "voz").earned, true);
+  // Con 10 publicaciones Ana pasa al nivel 2 de Publicar y el próximo objetivo es 25.
+  for (let i = 0; i < 9; i++) await createCommunityPost({}, "ok", { kind: "mensaje", text: `Entreno ${i}` }, as("ana"));
+  const pub = (await getCommunityProfile({}, "ok", as("ana"))).badges.find((x) => x.id === "primera");
+  assert.deepEqual([pub.level, pub.progress, pub.goal], [2, 10, 25]);
 });
 
 test("manual deletion drains orphan descendants and reverse trail indexes",async()=>{

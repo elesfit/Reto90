@@ -7,7 +7,7 @@ import { authorizeAdministrator } from "./admin-service.js";
 import { getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
 import { isDocId } from "./community-policy.js";
-import { REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, SPACE_PATH, photoPath, reviewKey, fieldsOf, trailPath, cleanupWrite } from "./community-service.js";
+import { REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, SPACE_PATH, photoPath, reviewKey, fieldsOf, trailPath, cleanupWrite, counterWrite, memberPath } from "./community-service.js";
 
 const EDITION_ID = "ELESFIT_90";
 const DECISIONS = { restaurar: "visible", ocultar: "oculta", borrar: "borrada" };
@@ -191,6 +191,11 @@ export async function decideCommunityPhoto(env, idToken, input, { dependencies =
   if (to === "rechazada" || !postDocument) writes.push({ mode: "delete", path: photoPath(input.post) });
   const author = typeof post.uid === "string" ? post.uid : "";
   const username = author ? fieldsOf(await deps.getPrivateDocument(env, `participants/${author}`)).usernameLower || "" : "";
+  // Suma a la insignia Foto aprobada del autor.
+  if (to === "aprobada" && postDocument && author) {
+    const memberDocument = await deps.getPrivateDocument(env, memberPath(author));
+    if (memberDocument?.updateTime) writes.push(counterWrite(deps, memberPath(author), memberDocument, { photosApproved: 1 }));
+  }
   const edition = editionOf(post.edition);
   const audit = { actorUid, action: `community.photo.${input.decision}`, editionId: EDITION_ID, ...(edition ? { groupId: edition } : {}),
     fromStatus: "pendiente", toStatus: postDocument ? to : "borrada", reason, createdAt: now,

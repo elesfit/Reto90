@@ -519,3 +519,9 @@ html[data-theme="light"] .tr-auto-status.ok{border-color:rgba(0,0,0,.25)}
 /* Control: volver botones limpios en columna */
 #assessment-account{gap:12px}
 #assessment-account .btn{margin:0}
+
+/* Insignias de comunidad con arte de 4 niveles */
+.cm-bimg{width:64px;height:64px;object-fit:contain}
+.cm-bdg:not(.on) .cm-bimg{filter:grayscale(1) brightness(.55);opacity:.7}
+.cm-bdg em{font:600 10px Poppins;font-style:normal;color:#E6454D;letter-spacing:.04em;text-transform:uppercase}
+.cm-bdg:not(.on) em{color:#8C8C8C}

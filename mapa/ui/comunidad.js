@@ -14,7 +14,7 @@ const ICON = {
   flag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
   trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8 20h8"/></svg>',
 };
-const BADGE_ICON = { primera: ICON.flag, voz: ICON.com, alentador: ICON.fuerza, comentario: ICON.star, semana: ICON.trophy };
+const BADGE_ICON = { primera: ICON.flag, voz: ICON.com, alentador: ICON.fuerza, comentario: ICON.star, semana: ICON.trophy, conexion: ICON.fuerza, foto: ICON.camera };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const initial = (n) => esc((String(n || "?").trim()[0] || "?").toUpperCase());
@@ -131,8 +131,16 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   function badgesView() {
     const list = st.profile?.badges || [];
     if (!list.length) return "";
+    const TIER = ["Sin ganar", "Bronce", "Plata", "Oro", "Rubí"];
+    const card = (b) => {
+      const lvl = Math.max(0, Math.min(4, Number(b.level ?? (b.earned ? 1 : 0)) || 0));
+      const art = /^[a-z]+$/.test(b.art || "") ? b.art : "";
+      const img = art ? `<img class="cm-bimg" src="../assets/v/insignias/comunidad/insignia-${art}-${Math.max(1, lvl)}.webp" alt="" decoding="async" loading="lazy">` : `<span class="cm-bic">${BADGE_ICON[b.id] || ICON.star}</span>`;
+      const next = lvl >= 4 ? "Nivel máximo" : `${b.progress}/${b.goal}${lvl ? " para el próximo" : ""}`;
+      return `<div class="cm-bdg${lvl ? " on" : ""}" title="${esc(b.detail)}">${img}<b>${esc(b.name)}</b><em>${TIER[lvl]}</em><small>${next}</small></div>`;
+    };
     return `<section class="cm-badges" aria-label="Tus insignias de comunidad"><h3 class="cm-h">Insignias de comunidad <small>no suman puntos al ranking</small></h3>
-      <div class="cm-brow">${list.map((b) => `<div class="cm-bdg${b.earned ? " on" : ""}" title="${esc(b.detail)}"><span class="cm-bic">${BADGE_ICON[b.id] || ICON.star}</span><b>${esc(b.name)}</b><small>${b.earned ? "Ganada" : `${b.progress}/${b.goal}`}</small></div>`).join("")}</div></section>`;
+      <div class="cm-brow">${list.map(card).join("")}</div></section>`;
   }
 
   function composer() {

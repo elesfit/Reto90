@@ -14,7 +14,7 @@ import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
 import { sanitizeInitialJpeg } from "./initial-photo-service.js";
 import {
   cleanText, cleanDisplayName, cleanAudience, cleanPost, isHandle, isDocId, decodePhoto,
-  postId as makePostId, commentId as makeCommentId, canSee, COMMUNITY_REPORTS_TO_HIDE, COMMUNITY_BADGES,
+  postId as makePostId, commentId as makeCommentId, canSee, COMMUNITY_REPORTS_TO_HIDE, COMMUNITY_BADGES, badgeFlag,
   FEATURED_COMMENT_MIN, FEATURED_COMMENT_BADGE, FEATURED_WEEK_MIN, weekStart, weekKey, WEEK_MS,
 } from "./community-policy.js";
 
@@ -76,20 +76,27 @@ const fail = (status) => ({ ok: false, status });
 const ms = (iso) => (iso ? Date.parse(iso) : NaN);
 
 /** Suma contadores del perfil y marca para siempre las insignias que se alcanzan. */
-function counterWrite(deps, path, document, deltas, extra = {}) {
+export function counterWrite(deps, path, document, deltas, extra = {}) {
   const f = fieldsOf(document), out = { ...extra };
   for (const [key, delta] of Object.entries(deltas)) {
     const value = Math.max(0, (f[key] || 0) + delta);
     out[key] = value;
     for (const badge of COMMUNITY_BADGES) {
-      if (badge.counter === key && value >= badge.goal && f[`badge_${badge.id}`] !== true) out[`badge_${badge.id}`] = true;
+      if (badge.counter !== key) continue;
+      badge.tiers.forEach((goal, i) => { const flag = badgeFlag(badge.id, i + 1); if (value >= goal && f[flag] !== true) out[flag] = true; });
     }
   }
   return { mode: "update", path, updateTime: document.updateTime, fields: deps.firestoreFields(out) };
 }
+/** Nivel ganado (0 a 4) y avance hacia el próximo nivel de cada familia. */
 export function badgesOf(profile) {
-  return COMMUNITY_BADGES.map((b) => ({ id: b.id, name: b.name, detail: b.detail, goal: b.goal,
-    progress: Math.min(b.goal, Math.max(0, profile[b.counter] || 0)), earned: profile[`badge_${b.id}`] === true }));
+  return COMMUNITY_BADGES.map((b) => {
+    let level = 0;
+    while (level < b.tiers.length && profile[badgeFlag(b.id, level + 1)] === true) level++;
+    const goal = b.tiers[Math.min(level, b.tiers.length - 1)];
+    return { id: b.id, art: b.art, name: b.name, detail: b.detail, goal, level, tiers: b.tiers,
+      progress: Math.min(goal, Math.max(0, profile[b.counter] || 0)), earned: level > 0 };
+  });
 }
 
 /**
@@ -566,7 +573,8 @@ export async function changeCommunityRelation(env, idToken, input, { dependencie
   const handle = fieldsOf(await deps.getPrivateDocument(env, `${G}/handles/${input.who}`));
   if (typeof handle.uid !== "string" || handle.uid === c.uid) return fail(404);
   const other = handle.uid;
-  const otherProfile = fieldsOf(await deps.getPrivateDocument(env, memberPath(other)));
+  const otherDocument = await deps.getPrivateDocument(env, memberPath(other));
+  const otherProfile = fieldsOf(otherDocument);
   const otherActive = await authorCheck(env, deps)(other);
   const minePath = `${G}/links/${c.uid}/with/${other}`, theirsPath = `${G}/links/${other}/with/${c.uid}`;
   const [mineDoc, theirsDoc] = await Promise.all([deps.getPrivateDocument(env, minePath), deps.getPrivateDocument(env, theirsPath)]);
@@ -578,6 +586,9 @@ export async function changeCommunityRelation(env, idToken, input, { dependencie
     ? { mode: "update", path, updateTime: doc.updateTime, fields: deps.firestoreFields({ ...fields, updatedAt: now }) }
     : { mode: "create", path, fields: deps.firestoreFields({ ...fields, updatedAt: now }) };
   const del = (path, doc) => doc ? [{ mode: "delete", path }] : [];
+  // Cuenta amistades para la insignia Conexión. Los niveles ganados no se pierden al quitar a alguien.
+  const friends = (delta) => [[c.profilePath, c.profileDocument], [memberPath(other), otherDocument]]
+    .filter(([, doc]) => doc?.updateTime).map(([path, doc]) => counterWrite(deps, path, doc, { friendsCount: delta }));
   let writes, result;
   switch (input.action) {
     case "pedir":
@@ -588,11 +599,11 @@ export async function changeCommunityRelation(env, idToken, input, { dependencie
       result = "enviada"; break;
     case "aceptar":
       if (state !== "recibida") return fail(409);
-      writes = [put(minePath, mineDoc, { ...them, state: "amigo" }), put(theirsPath, theirsDoc, { ...me, state: "amigo" })];
+      writes = [put(minePath, mineDoc, { ...them, state: "amigo" }), put(theirsPath, theirsDoc, { ...me, state: "amigo" }), ...friends(1)];
       result = "amigo"; break;
     case "quitar":
       if (!["amigo", "enviada", "recibida"].includes(state)) return { ok: true, state: state === "bloqueaste" ? state : null };
-      writes = [...del(minePath, mineDoc), ...del(theirsPath, theirsDoc)];
+      writes = [...del(minePath, mineDoc), ...del(theirsPath, theirsDoc), ...(state === "amigo" ? friends(-1) : [])];
       result = null; break;
     case "bloquear":
       if (state === "bloqueaste") return { ok: true, state };

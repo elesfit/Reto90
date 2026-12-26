@@ -19,13 +19,19 @@ export const FEATURED_WEEK_MIN = 3;
  * Insignias de comunidad. No suman puntos EPS ni tocan el ranking.
  * `counter` es el campo del perfil que las mueve; al llegar a `goal` quedan ganadas para siempre.
  */
+// Cada familia tiene 4 niveles (bronce, plata, oro, oro con rubíes). «goal» es el nivel 1.
+// La marca del nivel 1 sigue siendo badge_<id>; los niveles 2 a 4 son badge_<id>_<n>.
 export const COMMUNITY_BADGES = Object.freeze([
-  { id: "primera", name: "Primer paso", detail: "Tu primera publicación en la comunidad", counter: "postsCount", goal: 1 },
-  { id: "voz", name: "Voz del grupo", detail: "10 comentarios en publicaciones de otras personas", counter: "commentsCount", goal: 10 },
-  { id: "alentador", name: "Alentador", detail: "25 «fuerza» dados a otras personas", counter: "fuerzaGiven", goal: 25 },
-  { id: "comentario", name: "Comentario destacado", detail: `Un comentario tuyo llegó a ${FEATURED_COMMENT_BADGE} «fuerza»`, counter: "featuredComments", goal: 1 },
-  { id: "semana", name: "Publicación de la semana", detail: "La publicación con más fuerza y comentarios de la semana", counter: "weeklyWins", goal: 1 },
-].map(Object.freeze));
+  { id: "primera", art: "publicar", name: "Publicar", detail: "Publicaciones en la comunidad", counter: "postsCount", tiers: [1, 10, 25, 50] },
+  { id: "voz", art: "voz", name: "Voz del grupo", detail: "Comentarios en publicaciones de otras personas", counter: "commentsCount", tiers: [10, 30, 75, 150] },
+  { id: "alentador", art: "alentador", name: "Alentador", detail: "«Fuerza» dados a otras personas", counter: "fuerzaGiven", tiers: [25, 75, 200, 500] },
+  { id: "comentario", art: "comentario", name: "Comentario destacado", detail: `Comentarios tuyos que llegaron a ${FEATURED_COMMENT_BADGE} «fuerza»`, counter: "featuredComments", tiers: [1, 3, 10, 25] },
+  { id: "semana", art: "semana", name: "Publicación de la semana", detail: "Semanas en que tu publicación fue la de más fuerza y comentarios", counter: "weeklyWins", tiers: [1, 2, 4, 8] },
+  { id: "conexion", art: "conexion", name: "Conexión", detail: "Amistades en la comunidad", counter: "friendsCount", tiers: [1, 3, 5, 10] },
+  { id: "foto", art: "foto", name: "Foto aprobada", detail: "Fotos tuyas aprobadas por ELESFIT", counter: "photosApproved", tiers: [1, 3, 6, 12] },
+].map((b) => Object.freeze({ ...b, goal: b.tiers[0], tiers: Object.freeze([...b.tiers]) })));
+/** Nombre del campo que marca para siempre un nivel ganado. */
+export const badgeFlag = (id, level) => (level === 1 ? `badge_${id}` : `badge_${id}_${level}`);
 export const COMMUNITY_KINDS = Object.freeze(["entreno", "racha", "insignia", "semana", "mensaje"]);
 
 const CONTROL = /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/;
