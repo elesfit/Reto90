@@ -51,7 +51,7 @@ try{
     });
     return page;
   }
-  const open=async page=>{await page.goto(base+'/mapa/');await page.locator('#open-reto').click();await page.waitForFunction(()=>document.body.classList.contains('authorized'));};
+  const open=async(page,wins=false)=>{if(!wins)await page.addLocatorHandler(page.locator('.streak-cel'),()=>page.locator('#sc-continue').click(),{noWaitAfter:true});await page.goto(base+'/mapa/');await page.locator('#open-reto').click();await page.waitForFunction(()=>document.body.classList.contains('authorized'));};
   const seed=(page,state)=>page.addInitScript(([k,s])=>{if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(s));},[KEY,state]);
   const profile=page=>page.evaluate(()=>{(document.querySelector('[data-go="perfil"]')??document.querySelector('nav button[data-v="perfil"]')).click();});
   const state=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
@@ -87,7 +87,18 @@ try{
   assert.equal(docs.get('week-13').data.habits.steps[5],9500);assert.equal(docs.get('week-13').data.habits.daily[5],1);assert.equal(docs.has('goal'),false,'el objetivo ya cerró');assert.equal(await f.locator('#pf-goal').isDisabled(),true);
   now='2027-05-03T03:00:01Z';await f.reload();await f.locator('#open-reto').click();await f.waitForFunction(()=>document.body.classList.contains('authorized'));
   assert.equal(await f.evaluate(()=>document.body.classList.contains('read-only')),true);assert.equal(await f.locator('#last-call').isHidden(),true);assert.equal((await state(f)).w[13].p[5],9500);
-  // 6. Panel: calcular, decidir, publicar. Después el grupo ve la tabla.
+  // 6. Racha e insignias: hacer el sábado la sesión del viernes también se festeja.
+  now='2027-02-06T21:00:00Z';docs.clear();const set={kg:'20',reps:'10',done:1},g=await phone();
+  await seed(g,{v:1,name:'Ana',lugar:'gym',goal:'muscle',w:{1:{...week,s:[1,1,0,0],p:[0,0,0,0,0,0,0],stepSources:[null,null,null,null,null,null,null],sessionModalities:['gym','gym','gym',null]}},L:{'f1a|0|1|2':'20 × 10','f1a|1|1|2':'20 × 10'},sets:{'f1a|0|1|2':[set],'f1a|1|1|2':[set]},c:{1:{sent:'30',pla:'45',peso:'75.5',gob:'12',gkg:'20'}}});await open(g,true);
+  await g.locator('.badge-cel').getByText('Primer entrenamiento').waitFor();if(shot)await g.screenshot({path:shot+'/insignia.png'});await g.locator('#sc-continue').click();await g.waitForTimeout(700);assert.equal(await g.locator('.streak-cel').count(),0,'no se repite');
+  await g.locator('#h-week-ring').click();await g.locator('[data-set="f1a|2|1|2"][data-si="0"][data-field="kg"]').waitFor({state:'attached'});
+  await g.evaluate(()=>{for(const [f,v] of [['kg','30'],['reps','10']]){const i=document.querySelector(`[data-set="f1a|2|1|2"][data-si="0"][data-field="${f}"]`);i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));}});
+  assert.equal((await state(g)).w[1].s[2],1);await g.waitForTimeout(900);assert.equal(await g.locator('.streak-cel').count(),0,'no interrumpe el entrenamiento');
+  await g.locator('#s-close').click();await g.getByText('TU RACHA SUBIÓ').waitFor();assert.equal(await g.locator('.sc-cur').textContent(),'3');if(shot)await g.screenshot({path:shot+'/racha.png'});
+  await g.locator('#sc-continue').click();await g.locator('.badge-cel').getByText('Semana 1',{exact:true}).waitFor();await g.locator('#sc-badges').click();await g.locator('#bd-box').getByText('2 de 24 insignias').waitFor();
+  await g.reload();await g.locator('#open-reto').click();await g.waitForTimeout(2200);assert.equal(await g.locator('.streak-cel').count(),0,'al volver a abrir no se repite');
+  await profile(g);await g.getByRole('button',{name:'Activar respaldo'}).click();await g.getByText('Tu avance se guarda solo.').waitFor();assert.equal(docs.get('control-1').data.metrics.pla,'45');
+  // 7. Panel: calcular, decidir, publicar. Después el grupo ve la tabla.
   now='2027-05-10T15:00:00Z';const d=await phone();d.on('dialog',x=>x.accept());await d.goto(base+'/mapa/admin/');await d.locator('[data-tab=ranking]').click();await d.locator('#closing-prepare').click();
   await d.getByText('Queda 1 meta por decidir.').waitFor();assert.equal(await d.locator('#closing-publish').isDisabled(),true);assert.equal(await d.locator('#closing-items b').count(),0);
   await d.locator('#closing-items summary').dispatchEvent('click');if(shot)await d.locator('#closing-panel').screenshot({path:shot+'/ranking-panel.png'});await d.getByRole('button',{name:'Lograda',exact:true}).dispatchEvent('click');await d.getByText('Decisión guardada.').waitFor();assert.equal(reviews[0].outcome,'full');assert.equal(reviews[0].username,'ana01');

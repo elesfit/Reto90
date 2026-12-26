@@ -18,7 +18,7 @@ export function assessmentSnapshot(control, place, previous = null) {
 const sortedAssessment = (data) => data && { modality: data.modality, metrics: Object.fromEntries(Object.keys(data.metrics).sort().map((k) => [k, data.metrics[k]])) };
 
 /**
- * status: "off" sin activar · "saving" · "saved" · "offline" · "closed" la edición ya no recibe cambios · "review" hay diferencias
+ * status: "off" sin activar · "saving" · "saved" · "offline" sin conexión · "error" la cuenta no confirmó · "closed" la edición ya no recibe cambios · "review" hay diferencias
  * restore: hay datos en la cuenta que este celular no tiene (se ofrecen, no se aplican solos)
  */
 export function createAccountBackup({ client, uid, storage, storageKey, getState, setState, getWeek, isCurrent, onChange = () => {}, delay = 15000, setTimer = setTimeout, clearTimer = clearTimeout }) {
@@ -38,7 +38,7 @@ export function createAccountBackup({ client, uid, storage, storageKey, getState
       read: () => client.getWeeklyProgress(week, uid), save: (data, revision) => client.saveWeeklyProgress(week, uid, { data, revision }),
       apply: (state, data) => restoreTrainingWeek(state, week, data) });
     for (const [day, week] of DAYS) if (week <= now) list.push({
-      id: `control-${day}`, local: () => assessmentSnapshot(getState().c?.[week], getState().lugar, bases.items[`control-${day}`]?.data),
+      id: `control-${day}`, local: () => sortedAssessment(assessmentSnapshot(getState().c?.[week], getState().lugar, bases.items[`control-${day}`]?.data)),
       clean: sortedAssessment, plan: planSimple,
       read: () => client.getAssessment(day, uid), save: (data, revision) => client.saveAssessment(day, uid, { data, revision, shareConsent: true }),
       apply: (state, data) => { const next = structuredClone(state), control = { ...(next.c?.[week] ?? {}) }; for (const k of ["cad", "cin", "flex", "gkg", "gob", "pla", "peso", "sent"]) delete control[k]; next.c = { ...next.c, [week]: { ...control, ...data.metrics } }; return next; } });
@@ -60,7 +60,7 @@ export function createAccountBackup({ client, uid, storage, storageKey, getState
   const remember = (id, data, revision) => { bases.items[id] = { data, revision }; persist(); };
   async function upload(item, data, revision) {
     const saved = await item.save(data, revision); if (!alive()) return;
-    if (saved.enabled === false || !same(item.clean(saved.data), data)) throw Error("Backup not confirmed");
+    if (saved.enabled === false || !same(item.clean(saved.data), data)) throw Object.assign(Error("Backup not confirmed"), { unconfirmed: true });
     remember(item.id, data, saved.revision);
   }
   async function syncItem(item) {
@@ -87,11 +87,12 @@ export function createAccountBackup({ client, uid, storage, storageKey, getState
       try { await syncItem(item); }
       // Un dato que el servidor no admite no frena el resto; sin red, se corta y se reintenta.
       catch (error) { if (error?.status === 400) rejected++; else if (error?.status === 403 && item.id === "goal") continue; // el objetivo cierra un día antes y no suma puntos
-        else if (error?.status === 403) { closed = true; break; } else { failed = true; break; } }
+        else if (error?.status === 403) { closed = true; break; } else { failed = Number.isInteger(error?.status) || error?.unconfirmed ? "error" : "offline"; break; } }
       if (!alive()) return;
     }
     if (!failed && !closed && !rejected) { bases.savedAt = Date.now(); persist(); }
-    status = failed ? "offline" : closed ? "closed" : restore.length || conflicts.length || rejected ? "review" : "saved"; emit();
+    if (failed && alive()) { clearTimer(timer); timer = setTimer(() => void sync(), 60000); }
+    status = failed ? failed : closed ? "closed" : restore.length || conflicts.length || rejected ? "review" : "saved"; emit();
   }
   function sync() {
     clearTimer(timer); timer = null;

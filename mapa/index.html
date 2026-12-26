@@ -182,7 +182,7 @@ html[data-theme="light"] .nav{background:rgba(255,255,255,.92)}
 .welcome p.l{color:var(--soft);font-size:15px}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--fg);color:var(--bg);font-weight:600;font-size:13px;padding:11px 16px;border-radius:12px;z-index:80;opacity:0;pointer-events:none;transition:.3s;max-width:90%;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
-.confetti{position:fixed;inset:0;pointer-events:none;z-index:90}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:140}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* ===== capa de vida: textura, luces e iconos con volumen ===== */
 body:after{content:"";position:fixed;inset:-50%;z-index:9999;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1.2s steps(4) infinite}

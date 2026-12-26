@@ -45,7 +45,7 @@ test("2. tick con rebote: resorte en palomita, vibración de 10 ms y contador an
 
 test("3. festejo de racha: llama crece, número cambia, 7 días con tilde, botón Seguir y una vez por día", () => {
   assert.match(app, /function isTodayComplete\(\)/);
-  assert.match(app, /function maybeCelebrateStreak\(\)/);
+  assert.match(app, /function maybeCelebrateStreak\(/);
   assert.match(app, /elesfit-streak-cel:/);
   assert.match(app, /racha-fuego-grande\.webp/);
   assert.match(app, /class="sc-prev"/);

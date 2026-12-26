@@ -77,3 +77,15 @@ test("a control keeps its own modality when the person switches between gym and 
   assert.deepEqual(assessmentSnapshot({ peso: "75,5", gob: "12", fr: 1 }, "casa"), { modality: "gym", metrics: { gob: "12", peso: "75.5" } });
   assert.equal(assessmentSnapshot({ flex: "10" }, "casa", { modality: "gym" }).modality, "gym"); assert.equal(assessmentSnapshot({ peso: "" }, "gym"), null);
 });
+test("what the phone sends is exactly what the real server answers, for every test at once", async () => {
+  const { normalizeAssessment } = await import("../../backend/lib/assessment-service.js");
+  const api = account(), a = phone(api, { w: { 1: week() }, c: { 1: { sent: "30", pla: "45", peso: "75,50", gob: "12", gkg: "20", flex: "10", cin: "90", cad: "100" } } });
+  const save = api.client.saveAssessment; api.client.saveAssessment = async (d, u, input) => save(d, u, { ...input, data: normalizeAssessment(input.data) });
+  await a.backup.start(); assert.equal((await a.backup.turnOn()).status, "saved"); assert.equal(api.docs.get("c1").data.metrics.peso, "75.5");
+});
+test("a server failure is not blamed on the connection and is tried again by itself", async () => {
+  const api = account(), a = phone(api, { w: { 1: week() } }), save = api.client.saveWeeklyProgress; await a.backup.start();
+  api.client.saveWeeklyProgress = async () => { throw Object.assign(Error("down"), { status: 503 }); };
+  assert.equal((await a.backup.turnOn()).status, "error"); assert.equal(a.timers.filter(Boolean).length, 1);
+  api.client.saveWeeklyProgress = save; await a.timers.filter(Boolean)[0](); await new Promise((r) => setTimeout(r, 20)); assert.equal(a.backup.view().status, "saved");
+});

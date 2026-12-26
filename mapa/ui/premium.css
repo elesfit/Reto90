@@ -611,6 +611,13 @@ html[data-theme="light"] .tr-auto-status.ok{border-color:rgba(0,0,0,.25)}
 .sc-go{width:100%;min-height:54px;border:0;border-radius:999px;background:#E6454D;color:#fff;font:600 16px/1 Poppins,system-ui,sans-serif;cursor:pointer;transition:transform .14s ease,background-color .18s ease}
 .sc-go:active{transform:scale(.98);background:#A13036}
 .sc-go:focus-visible{outline:2px solid #fff;outline-offset:3px}
+/* Insignia ganada */
+.bc-imgs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:4px 0 18px;animation:ef-flame-grow .62s cubic-bezier(.22,1.28,.36,1) both}
+.bc-imgs img{width:84px;height:84px;object-fit:contain}
+.bc-imgs.one img{width:184px;height:184px}
+.bc-t{margin:0 0 8px;font:600 26px/1.15 Oswald,sans-serif;color:#fff}
+.bc-x{margin:0 0 26px;font:400 14px/1.5 Poppins,system-ui,sans-serif;color:#B8B8B8}
+.bc-all{min-height:48px;margin-top:6px;padding:0 16px;border:0;background:none;color:#fff;font:500 14px/1 Poppins,system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 @keyframes ef-sc-fade{from{opacity:0}to{opacity:1}}
 @keyframes ef-flame-grow{0%{transform:scale(.38) translateY(18px);opacity:0}68%{transform:scale(1.08) translateY(-2px);opacity:1}100%{transform:scale(1) translateY(0);opacity:1}}
 @keyframes ef-num-out{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-76px);opacity:0}}
@@ -637,8 +644,17 @@ html[data-theme="light"] .nav-pill{background:linear-gradient(180deg,rgba(18,18,
 
 /* Respeto estricto a prefers-reduced-motion: sin animaciones, solo el estado final */
 @media (prefers-reduced-motion:reduce){
-  .rest-timer,.set-done.pop,.set-done.pop svg,.exf-ck.bump,.exf-ck.bump em,.exf-ck.bump svg,.streak-cel,.sc-flame,.sc-cur{animation:none!important}
+  .rest-timer,.set-done.pop,.set-done.pop svg,.exf-ck.bump,.exf-ck.bump em,.exf-ck.bump svg,.streak-cel,.sc-flame,.sc-cur,.bc-imgs{animation:none!important}
   .sc-prev{display:none!important}
   .rest-arc,.rest-b,.exf-ck,.sc-go,.nav button,.nav button svg,.nav button .nav-lb,.nav-pill{transition:none!important}
 }
 
+
+/* Textos siempre dentro de su cuadro: notas de la sesión y participación en el ranking */
+.sheet .blk.tr-notes{padding:16px!important}
+.sheet .blk.tr-notes textarea{width:100%;margin:10px 0 0}
+#v-ranking .rank-consent-card>:not(summary){margin-left:16px!important;margin-right:16px!important}
+#v-ranking .rank-consent-card>summary{padding:14px 16px}
+#v-ranking .rank-consent-card>.inp{width:calc(100% - 32px)!important;box-sizing:border-box}
+#v-ranking .rank-consent-card[open]{padding-bottom:16px!important}
+#v-ranking .rank-consent-card>p:last-child{margin-bottom:0!important}

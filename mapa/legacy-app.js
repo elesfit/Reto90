@@ -66,7 +66,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function monolitoVisibility(){if(document.visibilityState==="visible")refreshMonolito();else clearMonolito();}
   document.addEventListener("visibilitychange",monolitoVisibility);
   let accountBackup = null; // se crea al final, cuando la pantalla ya existe
-  const save = () => { if (READ_ONLY) return; accountBackup?.touch(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast("No se pudo guardar en este navegador"); } };
+  const save = () => { if (READ_ONLY) return; accountBackup?.touch(); maybeCelebrateStreak(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast("No se pudo guardar en este navegador"); } };
   // Marca breve «Guardado ✓» junto al campo que se acaba de guardar (el guardado es automático).
   const savedMark = host => { if (READ_ONLY || !host) return; let m = host.querySelector(".svd"); if (!m) { m = document.createElement("span"); m.className = "svd"; m.setAttribute("aria-live", "polite"); host.appendChild(m); } m.textContent = "Guardado ✓"; m.classList.add("on"); clearTimeout(m._t); m._t = setTimeout(() => m.classList.remove("on"), 1800); };
   const W = n => { const w = (S.w[n] = S.w[n] || {s:[0,0,0,0], h:[0,0,0,0,0,0,0], ci:0, ct:0, nt:""}); w.p = w.p || [0,0,0,0,0,0,0]; return w; };
@@ -226,7 +226,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (streakCelKeyDown) { document.removeEventListener("keydown", streakCelKeyDown); streakCelKeyDown = null; }
     if (streakCelEl) { streakCelEl.remove(); streakCelEl = null; }
   }
-  function showStreakCelebration(st, prev, days){
+  function showStreakCelebration(st, prev, days, todayDone = true){
     closeStreakCelebration();
     const el = document.createElement("div");
     el.className = "streak-cel";
@@ -237,35 +237,65 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       `<div class="sc-day ${d.done ? "on" : ""}${d.today ? " today" : ""}"><span>${d.label}</span><i>${d.done ? ICK : ""}</i></div>`
     ).join("");
     el.innerHTML = `<div class="sc-card">
-      <span class="sc-kicker">DÍA COMPLETO</span>
+      <span class="sc-kicker">${todayDone ? "DÍA COMPLETO" : "TU RACHA SUBIÓ"}</span>
       <div class="sc-flame" aria-hidden="true"><img src="${RES}racha-fuego-grande.webp" alt="" decoding="async"></div>
       <div class="sc-num" aria-live="polite"><span class="sc-prev" aria-hidden="true">${prev}</span><b class="sc-cur">${st}</b></div>
       <p class="sc-sub">${st === 1 ? "día de racha" : "días de racha"}</p>
       <div class="sc-week" aria-label="Días de la semana">${dayRow}</div>
       <button type="button" class="sc-go" id="sc-continue">Seguir</button>
     </div>`;
+    openCelebration(el);
+  }
+  function openCelebration(el){
     document.body.appendChild(el);
     streakCelEl = el;
-    const finish = () => closeStreakCelebration();
+    const finish = () => { closeStreakCelebration(); if (winQueue.length) showBadgeCelebration(winQueue.shift()); };
     el.querySelector("#sc-continue").addEventListener("click", finish);
     el.addEventListener("click", e => { if (e.target === el) finish(); });
     streakCelKeyDown = e => { if (e.key === "Escape") finish(); };
     document.addEventListener("keydown", streakCelKeyDown);
     el.querySelector("#sc-continue").focus?.();
   }
-  function maybeCelebrateStreak(){
-    if (disposed || READ_ONLY || !isCurrentSession() || !isTodayComplete()) return;
-    const key = streakCelKey();
-    try { if (localStorage.getItem(key) === "1") return; localStorage.setItem(key, "1"); } catch {}
-    const t = todaySlot(); if (!t) return;
-    const pos = (t.n - 1) * 7 + t.i, st = Math.max(1, streakAt(pos)), prev = Math.max(0, st - 1);
-    const w = W(t.n), labels = ["L","M","M","J","V","S","D"];
-    const days = labels.map((label, i) => {
-      const j = (t.n - 1) * 7 + i;
-      const done = j <= pos && dayHit(j);
-      return { label, done, today: i === t.i };
-    });
-    showStreakCelebration(st, prev, days);
+  /* ---------- Avisos de logros: racha que sube e insignias nuevas ----------
+     Se revisa después de cada guardado y al abrir la app, sin importar qué día
+     se haya cargado. Espera a que la persona termine de escribir o de entrenar. */
+  var winTimer = null, winQueue = [];
+  const winKey = () => `elesfit-streak-cel:${firebaseProjectId}:${uid}:${authorization.editionId}:avisos`;
+  function maybeCelebrateStreak(wait = 450){ clearTimeout(winTimer); winTimer = setTimeout(checkWins, wait); }
+  function winsBusy(){
+    const a = document.activeElement, sheet = $("#sheet");
+    if (streakCelEl || document.body.classList.contains("pl-on") || $("#welcome")?.classList.contains("on") || $("#share-dlg")?.classList.contains("on")) return true;
+    if (a && a.matches("input,textarea,select")) return true;
+    return !!(sheet?.classList.contains("on") && sheetMode() === "train" && [...sheet.querySelectorAll(".set-done")].some(x => !x.classList.contains("on")));
+  }
+  function checkWins(){
+    if (disposed || !isCurrentSession()) return;
+    if (winsBusy()) { maybeCelebrateStreak(700); return; }
+    const c = currentWeek(), won = badgeData(c).flatMap(x => x.items.map((b, lvl) => ({...b, cat:x.id, lvl, key:x.id + "-" + lvl}))).filter(b => b.on);
+    const st = c.before ? 0 : streakDays(c), day = today(); let seen = null;
+    try { seen = JSON.parse(localStorage.getItem(winKey()) || "null"); } catch {}
+    const first = !seen || !Array.isArray(seen.badges), fresh = first ? won : won.filter(b => !seen.badges.includes(b.key));
+    const up = !first && st > seen.streak && !(seen.celDay === day && st <= seen.celStreak);
+    const next = {streak:st, celDay:up ? day : seen?.celDay ?? null, celStreak:up ? st : seen?.celStreak ?? 0, badges:[...new Set([...(first ? [] : seen.badges), ...won.map(b => b.key)])]};
+    try { localStorage.setItem(winKey(), JSON.stringify(next)); } catch { return; }
+    winQueue = fresh.length ? [{list:fresh, first}] : [];
+    if (up) {
+      const pos = dayPos(c), base = Math.floor(pos / 7) * 7;
+      showStreakCelebration(st, Math.max(0, seen.streak), ["L","M","M","J","V","S","D"].map((label, i) => ({label, done:base + i <= pos && dayHit(base + i), today:base + i === pos})), isTodayComplete());
+    } else if (winQueue.length) showBadgeCelebration(winQueue.shift());
+  }
+  function showBadgeCelebration({list, first}){
+    closeStreakCelebration();
+    const el = document.createElement("div"), one = list.length === 1 ? list[0] : null;
+    el.className = "streak-cel badge-cel"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Insignia ganada");
+    el.innerHTML = `<div class="sc-card"><span class="sc-kicker">${one ? "Insignia ganada" : first ? "Tus insignias" : "Insignias ganadas"}</span>
+      <div class="bc-imgs ${one ? "one" : ""}" aria-hidden="true">${list.slice(-6).map(b => badgeImg(b.cat, b.lvl, true)).join("")}</div>
+      <h2 class="bc-t">${one ? esc(one.name) : first ? `Ya ganaste ${list.length} insignias` : `Ganaste ${list.length} insignias`}</h2>
+      <p class="bc-x">${one ? esc(one.how) : esc(list.slice(-6).map(b => b.name).join(" · "))}</p>
+      <button type="button" class="sc-go" id="sc-continue">Seguir</button><button type="button" class="bc-all" id="sc-badges">Ver mis insignias</button></div>`;
+    openCelebration(el);
+    el.querySelector("#sc-badges").addEventListener("click", () => { closeStreakCelebration(); closeSheet(); go("insignias"); });
+    vib(); confetti();
   }
 
   /* ---------- Insignias: 6 categorías × 4 niveles, con texto y fecha ---------- */
@@ -578,8 +608,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
         if (nowDone) {
           vib();
           const after = medals().filter(m => m.on).length;
-          if (after > before) { confetti(); toast("¡Nuevo logro desbloqueado!"); }
-          else if (weekPct(n) === 100 && wpBefore < 100) { confetti(); toast("¡Semana " + n + " completa!"); }
+          if (after === before && weekPct(n) === 100 && wpBefore < 100) { confetti(); toast("¡Semana " + n + " completa!"); }
           else toast("¡Sesión completada!");
           maybeCelebrateStreak();
         }
@@ -889,8 +918,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     save(); updSheet();
     if (a === "ses" || a === "food") maybeCelebrateStreak();
     const after = medals().filter(m=>m.on).length;
-    if (after > before) { confetti(); toast("¡Nuevo logro desbloqueado!"); }
-    else if (weekPct(openW) === 100 && wpBefore < 100) { confetti(); toast("¡Semana " + openW + " completa!"); }
+    if (after === before && weekPct(openW) === 100 && wpBefore < 100) { confetti(); toast("¡Semana " + openW + " completa!"); }
   });
   $("#s-body").addEventListener("input", e => {
     const t = e.target;
@@ -1561,6 +1589,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     else if(v.conflicts)say("Este celular y tu cuenta tienen datos distintos. ¿Con cuál te quedás?",[["Lo de este celular","btn",()=>accountBackup.resolve("phone")],["Lo de mi cuenta","btn ghost",()=>accountBackup.resolve("account"),"Avance actualizado"]]);
     else if(v.rejected)say("Hay un dato que no pudimos guardar en tu cuenta. Revisá los números de tus controles. En este celular sigue todo.",[["Reintentar","btn ghost",()=>accountBackup.sync()],off]);
     else if(v.status==="closed")say("Esta edición ya cerró y no recibe cambios. Lo que estaba en tu cuenta sigue guardado; lo último que cambió puede haber quedado solo en este celular.",[]);
+    else if(v.status==="error")say("Tu cuenta no confirmó el último guardado. Tu avance sigue en este celular y volvemos a intentar solos en un minuto.",[["Reintentar","btn ghost",()=>accountBackup.sync()],off]);
     else if(v.status==="offline")say("No pudimos llegar a tu cuenta. Tu avance sigue en este celular y se guarda solo cuando vuelva la conexión.",[["Reintentar","btn ghost",()=>accountBackup.sync()],off]);
     else if(v.status==="saving")say("Guardando…",[]);
     else say(`Tu avance se guarda solo.${when?" Última vez: "+when+".":""}`,[off]);
@@ -1572,7 +1601,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function startAccountBackup(){
     if(!SESSION_RECORDS||!["getWeeklyProgress","saveWeeklyProgress","getAssessment","saveAssessment","getCurrentGoal","saveCurrentGoal"].every(k=>typeof rankingClient?.[k]==="function"))return;
     accountBackup=createAccountBackup({client:rankingClient,uid,storage:localStorage,storageKey:`${KEY}:account-backup:${authorization.groupId}`,
-      getState:()=>S,setState:next=>{S=next;localStorage.setItem(KEY,JSON.stringify(S));},
+      getState:()=>S,setState:next=>{S=next;localStorage.setItem(KEY,JSON.stringify(S));/* avance recuperado: se muestra el resumen de insignias, no logros «nuevos» */localStorage.removeItem(winKey());},
       getWeek:()=>{const d=today();return d<0?0:Math.min(13,Math.floor(d/7)+1);},isCurrent:()=>!disposed&&isCurrentSession(),onChange:paintBackup});
     document.addEventListener("visibilitychange",backupFlush);window.addEventListener("online",backupOnline);
     void accountBackup.start();
@@ -1650,7 +1679,7 @@ const card = $("#welcome"), name = $("#w-name");
   function confetti(){
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const c = $("#conf"), x = c.getContext("2d"); c.width = innerWidth; c.height = innerHeight;
-    const P = Array.from({length:90}, () => ({x:innerWidth/2, y:innerHeight*.55, vx:(Math.random()-.5)*14, vy:-Math.random()*15-6, s:Math.random()*7+4, r:Math.random()*6, c:["#E6454D","#ffffff","#D4AF37","#f2d16b","#A13036"][Math.floor(Math.random()*4)]}));
+    const P = Array.from({length:90}, () => ({x:innerWidth/2, y:innerHeight*.55, vx:(Math.random()-.5)*14, vy:-Math.random()*15-6, s:Math.random()*7+4, r:Math.random()*6, c:["#E6454D","#ffffff","#8C8C8C","#ffffff","#A13036"][Math.floor(Math.random()*4)]}));
     let f = 0; (function loop(){ x.clearRect(0,0,c.width,c.height); P.forEach(p => { p.x+=p.vx; p.y+=p.vy; p.vy+=.45; p.r+=.1; x.save(); x.translate(p.x,p.y); x.rotate(p.r); x.fillStyle=p.c; x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); x.restore(); }); if (++f < 110) requestAnimationFrame(loop); else x.clearRect(0,0,c.width,c.height); })();
   }
   $("#thm").onclick = () => { const r = document.documentElement, n = r.getAttribute("data-theme") === "light" ? "dark" : "light"; r.setAttribute("data-theme", n); try { localStorage.setItem("elesfit-theme", n); } catch(e){} renderHome(); };
@@ -1689,6 +1718,7 @@ const card = $("#welcome"), name = $("#w-name");
     await checkRestore();
     renderHome();
     startAccountBackup();
+    maybeCelebrateStreak(1200);
     if (LAST_CALL) { document.addEventListener("visibilitychange", lastCallEnd); lastCallTimer = setInterval(lastCallEnd, 30000); }
     if (!S.name) welcome();
     document.fonts && document.fonts.ready.then(() => drawLine($("#path")));
@@ -1696,7 +1726,7 @@ const card = $("#welcome"), name = $("#w-name");
   
   return async () => {
     disposed=true;if(syncButton)syncButton.onclick=null;if(photoWithdrawButton)photoWithdrawButton.onclick=null;
-    clearInterval(lastCallTimer);document.removeEventListener("visibilitychange",lastCallEnd);
+    clearTimeout(winTimer);winQueue=[];clearInterval(lastCallTimer);document.removeEventListener("visibilitychange",lastCallEnd);
     community.dispose?.();
     accountBackup?.stop();document.removeEventListener("visibilitychange",backupFlush);window.removeEventListener("online",backupOnline);
     if(heroMap){heroMap.remove();delete globalThis.E90_APP;}
