@@ -10,11 +10,12 @@
 - `celebrate()`: dormida → salto con giro → bolita → pantalla roja → explosión → cae → número → semana → botones.
 
 ## Lo que se conserva
-- Una sola silueta, que se lee en chiquito. Solo ojos: sin boca, cejas, brazos ni objetos.
+- Una sola silueta, que se lee en chiquito. Sin cuerpo, brazos ni objetos.
 - Rojo vivo que domina; blanco solo en el centro. Borde de luz, sin contorno.
 - Tiene que parecer fuego: lenguas que suben, se doblan y sueltan llamitas.
 
 ## Lo que falta pulir
+0. **Personalidad (lo primero).** Que se note quién es por cómo mira, se mueve y reacciona, no por accesorios. Se puede sumar una boca mínima y un solo rasgo propio en la silueta. Nunca reta ni da culpa.
 1. Fluidez en un celular Android común.
 2. Salto y explosión: transiciones más continuas.
 3. Versión corta del festejo, de unos 2 segundos, para los días comunes. La completa va el día 1, 7, 14, 30, 60 y 90.
