@@ -19,6 +19,19 @@ const BADGE_ICON = { primera: ICON.flag, voz: ICON.com, alentador: ICON.fuerza, 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const initial = (n) => esc((String(n || "?").trim()[0] || "?").toUpperCase());
 
+// Dibujo de cada insignia. El servidor nuevo lo manda en `art`; el anterior no, y sin esto quedaba un ícono genérico.
+const BADGE_ART = { primera: "publicar", voz: "voz", alentador: "alentador", comentario: "comentario", semana: "semana", conexion: "conexion", foto: "foto" };
+export const BADGE_TIER = ["Sin ganar", "Bronce", "Plata", "Oro", "Rubí"];
+export const badgeLevel = (b) => Math.max(0, Math.min(4, Number(b?.level ?? (b?.earned ? 1 : 0)) || 0));
+export const badgeSrc = (b, level = badgeLevel(b)) => {
+  const art = Object.hasOwn(BADGE_ART, b?.id) ? BADGE_ART[b.id] : /^[a-z]+$/.test(b?.art || "") ? b.art : "";
+  return art ? `../assets/v/insignias/comunidad/insignia-${art}-${Math.max(1, Math.min(4, level))}.webp` : "";
+};
+/** Una entrada por nivel ganado, con la forma que usa el aviso de insignias. */
+export const badgeWins = (list) => (Array.isArray(list) ? list : []).flatMap((b) => Array.from({ length: badgeSrc(b) ? badgeLevel(b) : 0 }, (_, i) => ({
+  key: `com-${b.id}-${i}`, src: badgeSrc(b, i + 1), name: b.name, community: true, lvl: i,
+  how: `${BADGE_TIER[i + 1]} · ${b.detail}${Array.isArray(b.tiers) ? `: ${b.tiers[i]}` : ""}` })));
+
 export function kindLine(kind, ref, badgeName = (id) => "") {
   let m;
   if (kind === "entreno" && (m = /^S(\d+)-E(\d+)$/.exec(ref))) return `Completó el entreno ${m[2]} de la semana ${m[1]}`;
@@ -95,8 +108,8 @@ const EXAMPLE = (() => {
   };
 })();
 
-export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", isCurrent = ()=>true }) {
-  if (!root || root.dataset.cm) return { refresh() {} };
+export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", isCurrent = ()=>true, onBadges = () => {} }) {
+  if (!root || root.dataset.cm) return { refresh() {}, check() {}, showBadges() {} };
   root.dataset.cm = "1";
   const box = root.querySelector("#cm-box");
   const st = { profile: null, posts: [], featured: null, people: [], tab: "muro", example: false, open: new Set(), comments: new Map(),
@@ -131,13 +144,11 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   function badgesView() {
     const list = st.profile?.badges || [];
     if (!list.length) return "";
-    const TIER = ["Sin ganar", "Bronce", "Plata", "Oro", "Rubí"];
     const card = (b) => {
-      const lvl = Math.max(0, Math.min(4, Number(b.level ?? (b.earned ? 1 : 0)) || 0));
-      const art = /^[a-z]+$/.test(b.art || "") ? b.art : "";
-      const img = art ? `<img class="cm-bimg" src="../assets/v/insignias/comunidad/insignia-${art}-${Math.max(1, lvl)}.webp" alt="" decoding="async" loading="lazy">` : `<span class="cm-bic">${BADGE_ICON[b.id] || ICON.star}</span>`;
-      const next = lvl >= 4 ? "Nivel máximo" : `${b.progress}/${b.goal}${lvl ? " para el próximo" : ""}`;
-      return `<div class="cm-bdg${lvl ? " on" : ""}" title="${esc(b.detail)}">${img}<b>${esc(b.name)}</b><em>${TIER[lvl]}</em><small>${next}</small></div>`;
+      const lvl = badgeLevel(b), src = badgeSrc(b);
+      const img = src ? `<img class="cm-bimg" src="${src}" alt="" decoding="async" loading="lazy">` : `<span class="cm-bic">${BADGE_ICON[b.id] || ICON.star}</span>`;
+      const next = lvl >= 4 ? "Nivel máximo" : lvl && !b.tiers ? "Ganada" : `${b.progress}/${b.goal}${lvl ? " para el próximo" : ""}`;
+      return `<div class="cm-bdg${lvl ? " on" : ""}" title="${esc(b.detail)}">${img}<b>${esc(b.name)}</b><em>${BADGE_TIER[lvl]}</em><small>${next}</small></div>`;
     };
     return `<section class="cm-badges" aria-label="Tus insignias de comunidad"><h3 class="cm-h">Insignias de comunidad <small>no suman puntos al ranking</small></h3>
       <div class="cm-brow">${list.map(card).join("")}</div></section>`;
@@ -238,7 +249,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       ${member || st.example ? `<div class="seg cm-tabs" role="tablist"><button role="tab" data-tab="muro" aria-selected="${st.tab === "muro"}">Todos</button><button role="tab" data-tab="amigos" aria-selected="${st.tab === "amigos"}">Amigos${pend ? ` <i class="cm-badge">${pend}</i>` : ""}</button>${member ? `<button role="tab" data-tab="ajustes" aria-selected="${st.tab === "ajustes"}">Ajustes</button>` : ""}</div>` : ""}
       ${st.tab === "muro" && (member || st.example) ? (!readOnly ? composer() : "") + (st.posts.length ? ordered().map(postCard).join("") : '<div class="pcard cm-empty"><b>Todavía no hay publicaciones</b><p>Compartí tu primer entreno o una foto y arrancá el muro.</p></div>') : ""}
       ${st.tab === "amigos" && (member || st.example) ? friendsView() : ""}
-      ${st.tab === "ajustes" && member ? joinCard() + badgesView() : ""}
+      ${st.tab === "ajustes" && member ? badgesView() + joinCard() : ""}
       <p class="small cm-status" id="cm-status" role="status"></p>`;
     hydratePhotos();
   }
@@ -260,6 +271,20 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     }
   }
 
+  // Avisa las insignias ganadas. Quien monta la comunidad recuerda cuáles ya mostró.
+  const tellBadges = () => { if (live() && !st.example && st.profile?.consent) onBadges(badgeWins(st.profile.badges)); };
+  async function checkBadges() {
+    if (!live()) return;
+    try { const p = await api("profile"); if (!live()) return; st.profile = p; st.example = false; tellBadges(); } catch { /* se revisa al volver a entrar */ }
+  }
+  // Suma localmente y consulta el perfil solo cuando esa insignia puede haber subido.
+  function counted(id) {
+    const b = (st.profile?.badges || []).find((x) => x.id === id);
+    if (!b || (badgeLevel(b) >= 4) || (b.earned && !b.tiers)) return;
+    b.progress = (Number(b.progress) || 0) + 1;
+    if (b.progress >= b.goal) void checkBadges();
+  }
+
   async function load() {
     if(!live())return;
     try {
@@ -274,7 +299,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       st.example = true; st.profile = { consent: false, badges: EXAMPLE.badges };
       st.posts = EXAMPLE.posts.map((x) => ({ ...x })); st.featured = EXAMPLE.featured; st.people = [];
     }
-    paint();
+    paint(); tellBadges();
   }
 
   const guard = async (fn, ok, bad = "Revisá el texto: no se permiten enlaces, teléfonos ni correos.") => {
@@ -301,6 +326,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       try {
         const r = await api("fuerza", { query: { post: p.id }, body: { on: !was.on } });
         if (r.on !== p.myFuerza || r.fuerza !== p.fuerza) { p.myFuerza = r.on; p.fuerza = r.fuerza; paint(); }
+        if (r.on) counted("alentador");
       } catch (e) { p.myFuerza = was.on; p.fuerza = was.n; paint(); throw e; }
     });
   }
@@ -346,7 +372,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       return guard(async () => {
         const r = await api("post", { body });
         if (hadPhoto) { st.photos.set(r.post.id, d.photo.url); st.draft.photo = null; }
-        resetDraft(); st.composing = false; st.posts.unshift(r.post); paint();
+        resetDraft(); st.composing = false; st.posts.unshift(r.post); paint(); counted("primera");
       }, hadPhoto ? "Publicado. Tu foto se va a ver cuando ELESFIT la apruebe." : "Publicado.", hadPhoto ? "No se pudo usar esa foto o el texto tiene enlaces, teléfonos o correos." : undefined);
     }
     const p = findPost(t), act = t.dataset.act;
@@ -366,7 +392,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       const r = await api("fuerza", { query: { post: p.id }, body: { on: !k.myFuerza, comment: k.id } }); k.myFuerza = r.on; k.fuerza = r.fuerza;
       const list = st.comments.get(p.id) || [], top = list.filter((x) => !x.hidden && x.fuerza >= 2).sort((a, b) => b.fuerza - a.fuerza)[0];
       list.forEach((x) => { x.featured = x === top; }); if (top) { list.splice(list.indexOf(top), 1); list.unshift(top); }
-      paint();
+      paint(); if (r.on) counted("alentador");
     });
     if (act === "cedit" && k) { st.editing = { post: p.id, cid: k.id }; paint(); root.querySelector(".cm-eform input")?.focus(); return; }
     if (act === "cancel") { st.editing = null; paint(); return; }
@@ -405,8 +431,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     }
     const f = e.target.closest(".cm-cform"); if (!f) return;
     const p = findPost(f), input = f.querySelector("input"), text = input.value.trim(); if (!p || !text) return;
-    guard(async () => { const r = await api("comments", { query: { post: p.id }, body: { text } }); st.comments.set(p.id, [...(st.comments.get(p.id) || []), r.comment]); p.comments = (p.comments || 0) + 1; paint(); });
+    guard(async () => { const r = await api("comments", { query: { post: p.id }, body: { text } }); st.comments.set(p.id, [...(st.comments.get(p.id) || []), r.comment]); p.comments = (p.comments || 0) + 1; paint(); if (!p.mine) counted("voz"); });
   });
 
-  return { refresh: load, dispose(){disposed=true;clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();box.replaceChildren();} };
+  return { refresh: load, check: checkBadges, showBadges() { st.tab = "ajustes"; }, dispose(){disposed=true;clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();box.replaceChildren();} };
 }

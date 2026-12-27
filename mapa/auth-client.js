@@ -184,7 +184,7 @@ export function createAuthClient({
 
     // Comunidad del reto (muro, comentarios, fuerza, amigos). Todo pasa por el Worker.
     async community(action, { query = {}, body } = {}) {
-      const routes = { profile: 1, feed: 1, post: 1, "post/delete": 1, comments: 1, "comments/delete": 1, fuerza: 1, report: 1, friends: 1, relation: 1 };
+      const routes = { profile: 1, feed: 1, post: 1, "post/delete": 1, comments: 1, "comments/edit": 1, "comments/delete": 1, photo: 1, fuerza: 1, report: 1, friends: 1, relation: 1 };
       if (!Object.hasOwn(routes, action)) throw new Error("Acción inválida.");
       for (const value of Object.values(query)) if (!/^[A-Za-z0-9_-]{8,40}$/.test(String(value))) throw new Error("Dato inválido.");
       const qs = Object.keys(query).length ? `?${new URLSearchParams(query)}` : "";
