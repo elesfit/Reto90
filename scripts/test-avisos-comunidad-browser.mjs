@@ -65,7 +65,7 @@ try{
 
   // Servidor nuevo: comentar no consulta de más, y al tercero sube y avisa. Compartir abre el editor.
   // También: la foto aprobada se ve y un comentario se puede editar.
-  const now2={voz:0},b=await phone('nuevo',now2);await open(b);await b.waitForTimeout(3000);await muro(b);await b.locator('.cm-post [data-act="comments"]').click();await b.locator('.cm-cform input').waitFor();
+  const now2={voz:0},b=await phone('nuevo',now2);await open(b);await b.waitForTimeout(3000);await muro(b);await b.locator('.cm-post footer [data-act="comments"]').click();await b.locator('.cm-cform input').waitFor();
   const before=b.calls();await comment(b,'uno uno');await comment(b,'dos dos');await b.waitForTimeout(600);assert.equal(b.calls(),before,'no consulta el perfil en cada comentario');assert.equal(await cel(b).count(),0);
   await loaded(b,'[data-photo="post-otra-01"] img');
   await b.locator('.cm-c [data-act="cedit"]').first().click();await b.locator('.cm-eform input').fill('uno cambiado');await b.locator('.cm-eform button[type=submit]').click();await b.locator('.cm-c').getByText('uno cambiado').waitFor();assert.equal(edited,'uno cambiado');

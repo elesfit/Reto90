@@ -2,6 +2,7 @@ import { projectTrainingWeek, planWeeklyReconciliation, restoreTrainingWeek, nor
 import { PROFILE_GOALS } from "./prelaunch.js";
 import { createDevicePlatform } from "./device-platform.js";
 import { mountCommunity } from "./ui/comunidad.js";
+import { figura } from "./ui/personajes.js";
 import { mountProgressChart } from "./ui/progreso.js";
 import { rollNumber } from "./ui/numeros.js";
 import { openStudio, closeStudio, studioOpen } from "./ui/compartir.js";
@@ -674,6 +675,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (canTrain(n,i)) h += `<button type="button" class="btn tr-start">Empezar</button>`;
     h += `<p class="tr-auto-status${w.s[i]?" ok":""}" id="tr-auto-status">${w.s[i] ? "Sesión completada automáticamente ✓" : `Se marca hecha al cargar ${need} ejercicios (${loads}/${need})`}</p>`;
     h += `<div class="blk tr-notes"><h4>Notas de la sesión</h4><textarea data-sn="${sessionNoteKey(n,i)}" placeholder="Cómo te sentiste, molestias, ajustes de técnica...">${esc(S.sn[sessionNoteKey(n,i)]||"")}</textarea><p class="small tr-note-hint">Se guardan solo en este celular.</p></div>`;
+    h += `<div class="ac-fila una"><button type="button" class="f-rosa" data-go="anatomia"><b>Atlas muscular 3D</b>Mirá qué músculo trabaja cada ejercicio</button></div>`;
     h += `<div class="tr-done"><button type="button" class="btn ghost tr-share" data-act="share" data-i="${i}"${doneSets > 0 ? "" : " hidden"}><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Compartir mi entrenamiento</button></div>`;
     showSheet("train", (s.opt ? "Extra" : "Sesión " + pos) + " · " + s.t.replace(" · mitad de las series",""), "Semana " + n + " · " + weekRange(n), h);
     paintThumbs($("#s-body"));
@@ -906,7 +908,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (a === "jump") { const el = document.getElementById(b.dataset.to); if (el) el.scrollIntoView({behavior:"smooth", block:"start"}); return; }
     if (a === "send") { sendWeek(openW); return; }
     if (a === "play") { e.preventDefault(); e.stopPropagation(); const f = b.closest(".exr-fold"), t = f && f.querySelector("details.tech"); if (!f || !t) return; const willOpen = !(f.open && t.open); if (willOpen) { f.open = true; t.open = true; b.classList.add("on"); setTimeout(() => t.scrollIntoView({behavior:"smooth", block:"start"}), 60); } else { t.open = false; b.classList.remove("on"); } return; }
-        if (a === "atlas") { atlasFrom = { routine: b.dataset.r, slot: Number(b.dataset.slot), context: b.dataset.ctx, label: b.dataset.label }; closeSheet(); go("anatomia"); return; }
+        if (a === "atlas") { atlasFrom = { routine: b.dataset.r, slot: Number(b.dataset.slot), context: b.dataset.ctx, label: b.dataset.label }; go("anatomia"); return; }
     if (a === "share") { shareWorkout(openW, +b.dataset.i); return; }
     if (a === "ses") {
       const i = +b.dataset.i, sl = slots(openW)[i], st = weekState(openW);
@@ -1161,7 +1163,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   async function renderRanking(){
     refreshMonolito();
     const root=$("#v-ranking");if(!root)return;
-    const status=$("#rank-consent-status"),name=$("#rank-display-name"),list=$("#rank-list"),podium=$("#rank-podium");
+    const status=$("#rank-consent-status"),name=$("#rank-display-name"),list=$("#rank-list");
     try{
       const consentState=await rankingClient.getRankingConsent();
       S.rankingConsent=consentState.consent===true;
@@ -1202,17 +1204,16 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       $("#rank-refresh")?.addEventListener("click",()=>void renderRanking());
     }
     // Never consume the old leaderboard, including when an older Worker is live.
-    if(podium)podium.hidden=true;
     const stage=rankStage();
     if($("#rank-updated"))$("#rank-updated").textContent=stage.tag;
-    // Vista previa del diseño: lugares vacíos, sin nombres ni puntajes (la tabla se publica con resultados revisados).
-    if(list){list.innerHTML=`<div class="pcard rank-empty"><b>${stage.title}</b><p>${stage.text}</p></div>`+rankBoard([],15,true)+levelsCard();bindRankMore(list);}
+    // El podio va primero. Hasta que haya resultados revisados se ven siluetas, sin nombres ni puntajes.
+    if(list){list.innerHTML=podio([],stage)+puntosCard()+levelsCard();bindRankMore(list);}
     if(list&&today()>=98&&typeof rankingClient?.getEpsRanking==="function"){
       try{
         const table=await rankingClient.getEpsRanking(uid);
         if(disposed||!isCurrentSession()||table.published!==true||!Array.isArray(table.rows))return;
         list._rows=table.rows.filter(r=>typeof r.name==="string"&&Number.isInteger(r.total)&&r.total>=0&&r.total<=10000&&Number.isInteger(r.rank)).map(r=>({name:r.name,pts:r.total,rank:r.rank,me:r.me===true}));
-        list.innerHTML=`<div class="pcard rank-empty"><b>${stage.title}</b><p>${stage.text}</p></div>`+rankBoard(list._rows,15,false)+levelsCard();
+        list.innerHTML=podio(list._rows)+rankRows(list._rows,15)+`<p class="rt-nota"><b>${stage.title}.</b> ${stage.text}</p>`+levelsCard();
       }catch{/* sin tabla publicada queda la explicación de la etapa */}
     }
   }
@@ -1222,7 +1223,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function rankStage(){
     const d=today(), on=n=>new Date(startDate().getTime()+n*864e5+12*36e5).toLocaleDateString("es-AR",{day:"numeric",month:"long",timeZone:"America/Argentina/Buenos_Aires"});
     if(d<0)return{tag:"ARRANCA EL "+on(0).toUpperCase(),title:"El ranking arranca el "+on(0),text:"Vas a sumar puntos por cumplir tu plan: entrenamientos, check-ins, pasos, hábitos y controles. El peso, las fotos y el aspecto no puntúan."};
-    if(d<=90)return{tag:"PROVISIONAL",title:"Tu puntaje va sumando",text:`Cada entrenamiento, check-in y meta cumplida cuenta. Al terminar el reto se revisan los registros y el ${on(98)} se publica la tabla con todo el grupo.`};
+    if(d<=90)return{tag:"PROVISIONAL",title:`El podio se descubre el ${on(98)}`,podio:"Cuando Leandro termina de revisar los registros",text:"Tu puntaje ya va sumando: cada entrenamiento, check-in y meta cumplida cuenta."};
     if(d<=97)return{tag:"EN REVISIÓN",title:"Estamos revisando los registros",text:`La carga ya cerró. El ${on(98)} ves la tabla provisional y tenés hasta el ${on(103)} para reclamar.`};
     if(d<112)return{tag:"PROVISIONAL",title:"Tabla provisional",text:`Si ves un error, podés reclamar hasta el ${on(103)}. El resultado final se publica el ${on(112)}.`};
     return{tag:"FINAL",title:"Resultado final",text:"Gracias por completar el reto. Los reconocimientos se entregan según las bases."};
@@ -1235,16 +1236,17 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function levelsCard(){
     return `<div class="pcard lv-card"><div class="lv-h"><b>Niveles</b><small>Salen de tu puntaje</small></div><ol class="lv-list">${EPS_LEVELS.map(l=>`<li>${lvlImg(l)}<span><b>${l.t}</b><small>${l.min?"Desde "+nf(l.min):"Al empezar"}</small></span></li>`).join("")}</ol><p class="small">Tu nivel sale de tus puntos confirmados (máximo 10.000): entrenamientos, disciplina, progresión, función, actividad, recuperación y evaluaciones. Te comparás con tu propio plan, no con los demás.</p></div>`;
   }
-  // Podio con los 3 primeros y debajo la lista compacta (de a 15 puestos, «Ver más» suma 15).
-  function rankBoard(rows,shown,preview){
-    const n=preview?15:rows.length, at=i=>rows[i]||null;
-    const nm=r=>r?esc(r.name||"—"):"—", pt=r=>r&&r.pts!=null?nf(r.pts):"—";
-    const pod=[1,0,2].map(i=>{const r=at(i);return `<div class="rk-p rk-p${i+1}${r&&r.me?" me":""}"><span class="rk-crest">${i===0?`<img class="rk-crown" src="${RES}podio-corona.webp" alt="">`:""}<img class="rk-laurel" src="${RES}podio-laurel-${["oro","plata","bronce"][i]}.webp" alt=""><span class="rk-av">${r&&r.name?esc(r.name.trim()[0].toUpperCase()):""}</span></span><b>${nm(r)}</b><small>${pt(r)}</small><i>${r?.rank??i+1}</i></div>`;}).join("");
-    let li="";for(let i=3;i<Math.min(n,shown);i++){const r=at(i);const lv=r&&epsLevel(r.pts);li+=`<li class="${r&&r.me?"me":""}"><em>${r?.rank??i+1}</em><span>${lv?lvlImg(lv,"lv-row"):""}${nm(r)}</span><b>${pt(r)}</b></li>`;}
-    const more=n>shown?`<button type="button" class="btn ghost rk-more" data-shown="${shown}">Ver más puestos</button>`:"";
-    return `<div class="rk-board${preview?" rk-preview":""}">${preview?'<small class="rk-tag">Así se va a ver</small>':""}<div class="rk-pod">${pod}</div><ol class="rk-rows">${li}</ol>${more}</div>`;
+  // Podio: segundo, primero y tercero. Los personajes son del podio, no de cada persona.
+  function podio(rows,stage){
+    const hay=rows.length>0,lugar=i=>{const r=rows[i],c=["hueso","rosa","palo"][i];return `<div class="rk-p rk-p${i+1}${r&&r.me?" me":""}"${hay&&!r?' style="visibility:hidden"':""}>${i===0&&hay?`<img class="cor" src="${RES}podio-corona.webp" alt="">`:""}<span class="fig">${figura(["crack","fuerza","fuego"][i])}</span><span class="ba f-${c}"><i>${r?.rank??i+1}</i>${r?`<b>${esc(r.name||"—")}</b><small>${r.pts!=null?nf(r.pts):"—"}</small>`:""}</span></div>`;};
+    return `<div class="rt-pod${hay?"":" vacio"}">${hay||!stage?"":`<div class="rt-txt"><h2>${stage.title}</h2><p>${stage.podio||stage.text}</p></div>`}${[1,0,2].map(lugar).join("")}</div>${hay||!stage?.podio?"":`<p class="rt-nota">${stage.text}</p>`}`;
   }
-  function bindRankMore(list){list.onclick=e=>{const b=e.target.closest(".rk-more");if(!b||!list._rows)return;const next=+b.dataset.shown+15;list.querySelector(".rk-board").outerHTML=rankBoard(list._rows,next,false);};}
+  function rankRows(rows,shown){
+    let li="";for(let i=3;i<Math.min(rows.length,shown);i++){const r=rows[i],lv=epsLevel(r.pts);li+=`<li class="${r.me?"me":""}"><em>${r.rank??i+1}</em><span>${lv?lvlImg(lv,"lv-row"):""}${esc(r.name||"—")}</span><b>${r.pts!=null?nf(r.pts):"—"}</b></li>`;}
+    return `<div class="rk-board"><ol class="rk-rows">${li}</ol>${rows.length>shown?`<button type="button" class="btn ghost rk-more" data-shown="${shown}">Ver más puestos</button>`:""}</div>`;
+  }
+  const puntosCard=()=>`<h2 class="rt-h">Qué suma puntos</h2><div class="rt-puntos"><div class="f-hueso"><b>Entrenar</b>Cada rutina que completás</div><div class="f-rosa"><b>Moverte</b>Los pasos y los hábitos del día</div><div class="f-palo"><b>Mejorar</b>Tu progreso contra vos mismo</div><div class="f-hueso"><b>Controlar</b>Los controles y check-ins a tiempo</div></div><p class="rt-nota">El peso, las fotos y el aspecto no suman puntos. El puntaje máximo es de 10.000 puntos.</p>`;
+  function bindRankMore(list){list.onclick=e=>{const b=e.target.closest(".rk-more");if(!b||!list._rows)return;const next=+b.dataset.shown+15;list.querySelector(".rk-board").outerHTML=rankRows(list._rows,next);};}
   async function sendWeek(n){
     const w = W(n), sl = slots(n), done = sl.filter((s,i)=>!s.opt && w.s[i]).length, base = sl.filter(s=>!s.opt).length;
     const DL = ["L","M","X","J","V","S","D"];
@@ -1348,11 +1350,6 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const cons = `<section class="pg-sec"><div class="pg-h"><h2>Tus 90 días</h2><small>${partDays ? `${partDays} ${partDays===1?"parcial":"parciales"}` : ""}</small></div><div class="pg-mapa"><div class="pg-dow" aria-hidden="true">${D.map(d => `<i>${d}</i>`).join("")}</div><div class="pg-90">${Array.from({length:90},(_,j) => cell(j)).join("")}</div><div class="pg-fases" aria-hidden="true">${[1,2,3].map(f => `<i class="${!c.before && phaseOf(n) === f ? "on" : ""}">Fase ${f}</i>`).join("")}</div></div><p class="pg-dia" id="pg-dia" role="status">${progDay(Math.min(89, Math.max(0, pos)))}</p>
       <div class="ev-key" aria-hidden="true"><span><i class="ok"></i>Completo</span><span><i class="part"></i>Parcial</span><span><i class="miss"></i>Sin registro</span><span><i class="now"></i>Hoy</span></div>
       <details class="ev-fold"><summary>Ver calendario y sesiones</summary><div class="ev-fold-body">${activityCalendar()}</div></details></section>`;
-    const camino = `<button type="button" class="pg-camino" data-prog="camino"><span><b>Mi camino</b><small>${c.before ? "13 semanas hasta el día 90" : `Semana ${n} de 13 · Fase ${phaseOf(n)}`}</small></span><strong>${totalPct()}%</strong></button>`;
-    // 4. Insignias: la última ganada de cada familia
-    const cats = badgeData(c), won = cats.flatMap(x => x.items).filter(x => x.on).length, tot = cats.flatMap(x => x.items).length;
-    const shelf = cats.map(x => { const l = x.items.map((y,k) => y.on ? k : -1).filter(k => k >= 0).pop(), on = l !== undefined; return `<button type="button" data-prog="logros">${badgeImg(x.id, on ? l : 0, on)}<span>${x.t}</span></button>`; }).join("");
-    const insignias = `<section class="pg-sec"><div class="pg-h"><h2>Insignias</h2><button type="button" class="pg-link" data-prog="logros">${won} de ${tot} ›</button></div><div class="pg-shelf">${shelf}</div></section>`;
     // 6. Adherencia a los entrenamientos
     const upTo = c.before ? 0 : Math.min(13, c.n);
     let due = 0, done = 0; for (let k=1;k<=upTo;k++){ const req = routineSlots(k).filter(x=>!x.opt); due += req.length; done += req.filter(x => S.w[k] && S.w[k].s && S.w[k].s[x.i]).length; }
@@ -1366,7 +1363,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
         if (!best[name] || kgv > best[name].kg) best[name] = {kg: kgv, reps: z.reps || ""}; } }
     const top = Object.entries(best).sort((a,b) => b[1].kg - a[1].kg).slice(0, 4);
     const marcas = `<div class="pg-h"><h2>Tus marcas</h2>${top.length?`<small>${Object.keys(best).length} ${Object.keys(best).length===1?"ejercicio":"ejercicios"}</small>`:""}</div><div class="ev-card">${top.length ? `<div class="ev-marks">${top.map(([nm,v]) => `<div><span>${esc(nm)}</span><b>${kg(v.kg)}<small>kg${v.reps?" × "+esc(v.reps):""}</small></b></div>`).join("")}</div>` : `<p class="ev-empty">Cuando cargues pesos en tus series, acá aparecen tus marcas.</p>`}</div>`;
-    return `${adher}${cons}<section class="pg-sec pg-evo"><div class="pg-h"><h2>Tu evolución</h2></div><div class="pg-hero" id="pg-hero"></div></section><section class="pg-sec"><div class="pg-h"><h2>Controles</h2><small>Peso, medidas y fotos</small></div>${controles}</section>${camino}${insignias}<section class="pg-sec">${marcas}</section>`;
+    return `${adher}${cons}<section class="pg-sec pg-evo"><div class="pg-h"><h2>Tu evolución</h2></div><div class="pg-hero" id="pg-hero"></div></section><section class="pg-sec"><div class="pg-h"><h2>Controles</h2><small>Peso, medidas y fotos</small></div>${controles}</section><section class="pg-sec">${marcas}</section>`;
   }
   function activityCalendar(){
    let cells="";
@@ -1385,23 +1382,23 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     out.push(steps ? `${nf(steps)} pasos` : "sin pasos"); out.push((wk.h||[])[i] ? "comida cumplida" : "comida sin marcar");
     return `${when}<br>${out.join(", ")}.`;
   }
-  let progTab = "resumen", progSerie = "peso", progSeries = [];
+  let progSerie = "peso", progSeries = [];
   document.addEventListener("click",e=>{const c=e.target.closest(".calendar-card [data-cal-note]");if(!c)return;const card=c.closest(".calendar-card");card.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel"));c.classList.add("sel");card.querySelector(".cal-note").textContent=c.dataset.calNote;});
-  $("#v-progreso")?.addEventListener("click", e => {
-    const t = e.target.closest("[data-prog]"); if (!t) return;
-    progTab = t.dataset.prog; renderProg(); scrollTo({top:0, behavior:"instant"});
-  });
+  /* ---------- Reto: ranking, mapa y logros ---------- */
+  let retoTab = "ranking";
+  $("#v-reto").addEventListener("click", e => { const t = e.target.closest("[data-reto]"); if (t) { retoTab = t.dataset.reto; renderReto(); } });
+  function renderReto(){
+    const en = viewNow === "reto";
+    $$("#v-reto [data-reto]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.reto === retoTab)));
+    $$("#v-reto [data-reto-panel]").forEach(p => { const on = p.dataset.retoPanel === retoTab; p.hidden = !on; p.classList.toggle("on", en && on); });
+    if (!en || retoTab !== "ranking") clearMonolito();
+    if (!en) return;
+    if (retoTab === "ranking") void renderRanking();
+    else if (retoTab === "mapa") { renderPath(currentWeek(), medals()); refreshHeroMap(); }
+    else renderBadges();
+  }
   async function renderProg(){
-    const vp = $("#v-progreso"), el = $("#prog");
-    if (!["resumen","camino","logros"].includes(progTab)) progTab = "resumen";
-    if (vp) vp.dataset.evTab = progTab;
-    $$("#v-progreso .ev-panel").forEach(p => {
-      const on = p.dataset.evPanel === progTab;
-      p.hidden = !on;
-      if (p.id === "v-mapa") p.classList.toggle("on", on);
-    });
-    if (progTab === "camino") { renderPath(currentWeek(), medals()); refreshHeroMap(); return; }
-    if (progTab === "logros") { renderBadges(); return; }
+    const el = $("#prog");
     if (!el) return;
     el.onclick = e => {
       const b = e.target.closest("[data-ctl]"); if (b) { openControl(+b.dataset.ctl); return; }
@@ -1420,6 +1417,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   
   /* ---------- compras ---------- */
   function renderShop(){
+    S.shop ||= {};
     $("#shop").innerHTML = Object.entries(SHOP).map(([g,its]) => `<h4>${g}</h4>` + its.map(it => `<button class="it ${S.shop[it]?"on":""}" data-it="${esc(it)}"><span class="chk ${S.shop[it]?"on":""}">${ICK}</span><span>${esc(it)}</span></button>`).join("")).join("");
   }
   $("#shop").addEventListener("click", e => { const b = e.target.closest("[data-it]"); if (!b) return; const k = b.dataset.it; S.shop[k] = S.shop[k]?0:1; save(); b.classList.toggle("on"); b.querySelector(".chk").classList.toggle("on"); $("#shop-count").textContent=Object.values(S.shop).filter(Boolean).length+" productos marcados"; });
@@ -1666,20 +1664,21 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
 
   /* ---------- navegación ---------- */
   function go(v){
-   if(v==="progreso")progTab="resumen";
-   if(v==="mapa"){progTab="camino";v="progreso";}
-   if(v==="insignias"){progTab="logros";v="progreso";}
-   if(v!=="ranking")clearMonolito();
+   if(v==="reto"||v==="ranking"){retoTab="ranking";v="reto";}
+   if(v==="mapa"){retoTab="mapa";v="reto";}
+   if(v==="insignias"){retoTab="logros";v="reto";}
+   if(v==="anatomia"&&viewNow!=="anatomia")anatomyBack={v:viewNow,rutina:$("#sheet").classList.contains("on")};
    if(v==="semana"){if(meBtn)meBtn.classList.remove("on");openTraining(currentWeek().n);return}
    closeSheet();viewNow=v;
    $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
-   const navKey=v==="nutricion"||v==="compras"?"inicio":v==="racha"?"inicio":v==="ranking"?"comunidad":v==="perfil"||v==="anatomia"?"":v;
+   const navKey=v==="nutricion"||v==="compras"?"inicio":v==="racha"?"inicio":v==="perfil"||v==="anatomia"?"":v;
    $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===navKey));
    if(meBtn)meBtn.classList.toggle("on",v==="perfil"||v==="anatomia");
-   paintTopStreak();if(v==="inicio")renderHome();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();if(v==="ranking")renderRanking();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.refresh();scrollTo(0,0);syncTab();
+   paintTopStreak();if(v==="inicio")renderHome();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();renderReto();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.refresh();scrollTo(0,0);syncTab();
   }
   // Atlas muscular 3D: se importa solo al abrir Anatomía. Si falla, queda el WebP.
-  let atlasModule=null,atlasFrom=null;
+  let atlasModule=null,atlasFrom=null,anatomyBack={v:"perfil"};
+  document.addEventListener("click",e=>{if(!e.target.closest("#an-back"))return;const {v,rutina}=anatomyBack;go(v);if(rutina)go("semana");});
   function openAnatomy(){const from=atlasFrom;atlasFrom=null;(atlasModule||=import("./atlas3d/anatomy-screen.js")).then(m=>m.showAnatomy($("#v-anatomia"),{from})).catch(error=>{atlasModule=null;console.warn("Atlas 3D no disponible",error);});}
   $$(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
   $("#go-map").onclick=()=>go("mapa");$("#go-shop").onclick=()=>go("compras");$$("[data-open-shop]").forEach(b=>b.onclick=()=>go("compras"));

@@ -2,8 +2,8 @@
 // y cerrar la hoja de entrenamiento arrastrándola. No cambia datos ni la lógica de la app.
 (() => {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  const ORDER = ["v-inicio", "v-progreso", "v-comunidad"];
-  const TAB_OF = { inicio: "v-inicio", progreso: "v-progreso", comunidad: "v-comunidad" };
+  const ORDER = ["v-inicio", "v-reto", "v-comunidad", "v-progreso"];
+  const TAB_OF = { inicio: "v-inicio", reto: "v-reto", comunidad: "v-comunidad", progreso: "v-progreso" };
   let current = "v-inicio";
 
   function stagger(view) {
@@ -37,7 +37,7 @@
     return true;
   }
 
-  // Deslizar a los costados en la pantalla principal cambia de pestaña (Hoy, Progreso, Comunidad).
+  // Deslizar a los costados en la pantalla principal cambia de pestaña (Hoy, Reto, Comunidad, Progreso).
   function scrollsSideways(el) {
     for (let n = el; n && n !== document.body; n = n.parentElement) {
       const cs = getComputedStyle(n);

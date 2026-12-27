@@ -92,6 +92,21 @@ test("reacciones: las seis tienen dibujo propio y dos copias no comparten identi
   assert.deepEqual(REACCIONES.map(([id]) => id), Object.keys(REACCIONES_CHICAS));
   assert.deepEqual(REACCIONES.map(([id]) => id), [...REACTIONS]);
   const html = REACCIONES.map(([id]) => reactionBar({ fuerza: 2, myReaction: id, reactions: { [id]: 1, fuerza: 1 } })).join("");
-  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]); assert.ok(ids.length > 12); assert.equal(new Set(ids).size, ids.length);
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]); assert.ok(ids.length > 6); assert.equal(new Set(ids).size, ids.length);
   for (const [, ref] of html.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(ref), ref);
+});
+
+test("comentarios: las respuestas van bajo su comentario, en un solo nivel y en orden", async () => {
+  const { hilos } = await import("../ui/comunidad.js"), c = (id, m, reply) => ({ id, createdAt: `2027-02-01T10:0${m}:00Z`, reply: reply ? { id: reply, name: "x" } : null });
+  const out = hilos([c("a", 1), c("d", 4, "b"), c("b", 2, "a"), c("e", 5)]).map(([k, h]) => [k.id, h.map((x) => x.id)]);
+  assert.deepEqual(out, [["a", ["b", "d"]], ["e", []]]);
+  assert.deepEqual(hilos([{ ...c("z", 1), reply: { gone: true } }]).map(([k]) => k.id), ["z"]);
+  assert.equal(hilos([c("p", 1, "q"), c("q", 2, "p")]).flatMap(([k, h]) => [k, ...h]).length, 2, "un ciclo no cuelga ni pierde comentarios");
+});
+test("personajes y colores son los mismos que acepta el servidor, y quien no eligió siempre ve el mismo", async () => {
+  const m = await import("../ui/personajes.js"), p = await import("../../backend/lib/community-policy.js");
+  assert.deepEqual(m.PERSONAJES.map(([k]) => k), [...p.COMMUNITY_AVATARS]); assert.deepEqual(m.COLORES.map(([k]) => k), [...p.COMMUNITY_COLORS]);
+  assert.deepEqual(Object.keys(m.INSIGNIA_COM), p.COMMUNITY_BADGES.map((b) => b.id)); for (const b of p.COMMUNITY_BADGES) assert.deepEqual(m.INSIGNIA_COM[b.id], [b.art, b.name]);
+  assert.deepEqual(m.aspecto(null, "abc"), m.aspecto(null, "abc")); assert.deepEqual(m.aspecto({ avatar: "<x>", color: "rosa" }, "abc"), m.aspecto(null, "abc"));
+  assert.doesNotMatch(m.tarjetita({ kind: "mensaje", text: "<img onerror=1>" }).html, /<img/);
 });

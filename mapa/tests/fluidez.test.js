@@ -11,8 +11,8 @@ test("la capa de fluidez se carga en la app", () => {
   assert.match(html, /<script src="ui\/fluidez.js" defer><\/script>/);
 });
 
-test("deslizar solo recorre Hoy, Progreso y Comunidad, nunca dentro de la hoja", () => {
-  assert.match(js, /ORDER = \["v-inicio", "v-progreso", "v-comunidad"\]/);
+test("deslizar solo recorre Hoy, Reto, Comunidad y Progreso, nunca dentro de la hoja", () => {
+  assert.match(js, /ORDER = \["v-inicio", "v-reto", "v-comunidad", "v-progreso"\]/);
   assert.match(js, /document\.querySelector\("\.sheet\.on"\)/);
   assert.match(js, /\.sheet,#v-anatomia,\.nav/);
 });

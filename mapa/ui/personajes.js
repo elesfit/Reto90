@@ -1,0 +1,57 @@
+/* Personajes de la comunidad: quién representa a cada persona y la tarjeta de cada logro.
+   Los dibujos van como imagen y no incrustados: así dos copias nunca comparten degradados. */
+import { REACCIONES } from "./reacciones.js";
+
+export const PERSONAJES = [["rafaga", "Ráfaga"], ["fuerza", "Fuerza"], ["fuego", "Fuego"], ["aplauso", "Aplauso"], ["crack", "Crack"], ["abrazo", "Abrazo"], ["risa", "Risa"]];
+/** Fondos de tarjeta. Los tres primeros también sirven de fondo del personaje. */
+export const COLORES = [["hueso", "Hueso"], ["rosa", "Rosa"], ["palo", "Rosa claro"], ["bordo", "Bordó"]];
+export const INSIGNIA_COM = { primera: ["publicar", "Publicar"], voz: ["voz", "Voz del grupo"], alentador: ["alentador", "Alentador"], comentario: ["comentario", "Comentario destacado"], semana: ["semana", "Publicación de la semana"], conexion: ["conexion", "Conexión"], foto: ["foto", "Foto aprobada"] };
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const tiene = (lista, id) => lista.some(([k]) => k === id);
+const cache = {};
+export const dibujo = (k) => (cache[k] ||= `data:image/svg+xml,${encodeURIComponent(REACCIONES[k])}`);
+
+// Dónde está la figura dentro del cuadro de 520 de cada etapa: borde de arriba y ancho.
+const FIGURA = { 0: [319, 178], 1: [354, 100], 7: [311, 129], 14: [264, 162], 30: [193, 209], 60: [124, 261], 90: [30, 345] };
+/** Ráfaga recortada a su figura. `aire` deja lugar para el resplandor, que si no se corta en cuadrado. */
+export function rafaga(dias, aire = 1.12) {
+  const dia = Object.keys(FIGURA).map(Number).filter((d) => d <= dias).pop() ?? 0, [top, ancho] = FIGURA[dia];
+  const lado = Math.max(468 - top, ancho) * aire, n = (v) => (v * 100 / lado).toFixed(1);
+  return `<img src="ui/rafaga/dia-${dia}.svg" alt="" decoding="async" style="width:${n(520)}%;height:${n(520)}%;left:${n(lado / 2 - 261)}%;top:${n(lado / 2 - (top + 468) / 2)}%">`;
+}
+export const figura = (k, dias = 14, aire) => k === "rafaga" ? rafaga(dias, aire) : `<img src="${dibujo(tiene(PERSONAJES, k) ? k : "fuerza")}" alt="" decoding="async">`;
+
+/** Personaje elegido; si todavía no eligió, uno fijo que sale de su identificador, igual para todos. */
+export function aspecto(look, who = "") {
+  if (tiene(PERSONAJES, look?.avatar) && tiene(COLORES, look?.color)) return look;
+  let h = 7; for (const c of String(who)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return { avatar: PERSONAJES[h % PERSONAJES.length][0], color: COLORES[(h >>> 5) % 3][0] };
+}
+export function avatar(look, who, clase = "") {
+  const a = aspecto(look, who);
+  return `<span class="cm-av f-${a.color}${clase ? ` ${clase}` : ""}" aria-hidden="true"><span>${figura(a.avatar)}</span></span>`;
+}
+
+const TILDE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4.500 4.500L19 7"/></svg>';
+const PROPIO = { racha: "hueso", entreno: "rosa", semana: "palo", insignia: "bordo" };
+export function insigniaDe(ref) {
+  const m = /^com-([a-z]+)-([1-4])$/.exec(ref || ""), x = m && Object.hasOwn(INSIGNIA_COM, m[1]) ? INSIGNIA_COM[m[1]] : null;
+  return x ? { nombre: x[1], nivel: ["Bronce", "Plata", "Oro", "Rubí"][m[2] - 1], src: `../assets/v/insignias/comunidad/insignia-${x[0]}-${m[2]}.webp` } : null;
+}
+/** Tarjeta grande de un logro. Devuelve "" si no hay nada que dibujar. */
+export function tarjeta({ kind, ref, color }, { marco = "" } = {}) {
+  const f = tiene(COLORES, color) ? color : PROPIO[kind], abre = (c) => `<div class="cm-tar t-${c} f-${f}" ${marco}>`; let m;
+  if (kind === "racha" && (m = /^R(\d+)$/.exec(ref || ""))) return `${abre("racha")}<h3>${m[1] === "1" ? "Día" : "Días"} de racha</h3><span class="num">${m[1]}</span><span class="per">${rafaga(+m[1], 1.9)}</span></div>`;
+  if (kind === "entreno" && (m = /^S(\d+)-E(\d+)$/.exec(ref || ""))) return `${abre("entreno")}<h3>Entreno ${m[2]} hecho</h3><span class="per">${figura("fuerza")}</span><div class="pie"><b>Semana ${m[1]} de 13</b><div class="cm-13" aria-hidden="true">${Array.from({ length: 13 }, (_, i) => `<i${i < m[1] - 1 ? ' class="ya"' : i === m[1] - 1 ? ' class="hoy"' : ""}></i>`).join("")}</div></div></div>`;
+  if (kind === "semana" && (m = /^S(\d+)$/.exec(ref || ""))) return `${abre("semana")}<h3>Semana ${m[1]} completa</h3><span class="per">${figura("aplauso")}</span><div class="pie cm-7" aria-hidden="true">${`<i>${TILDE}</i>`.repeat(7)}</div></div>`;
+  if (kind === "insignia") { const b = insigniaDe(ref); return `${abre("insignia")}<h3>${esc(b?.nombre || "Insignia nueva")}</h3>${b ? `<p>Insignia de ${b.nivel.toLowerCase()}</p>` : ""}<span class="per"><img src="${b?.src || "../assets/v/insignias/insignia-total.webp"}" alt="" decoding="async"></span></div>`; }
+  return "";
+}
+/** Versión chica, para la grilla del perfil. */
+export function tarjetita({ kind, ref, color, text }) {
+  const f = tiene(COLORES, color) ? color : PROPIO[kind] || "hueso", n = /(\d+)$/.exec(ref || "")?.[1];
+  const [t, d] = kind === "racha" ? [`${n} ${n === "1" ? "día" : "días"}`, rafaga(+n, 1.5)] : kind === "entreno" ? [`Entreno ${n}`, figura("fuerza")] : kind === "semana" ? [`Semana ${n}`, figura("aplauso")]
+    : kind === "insignia" ? [insigniaDe(ref)?.nombre || "Insignia", `<img src="${insigniaDe(ref)?.src || "../assets/v/insignias/insignia-total.webp"}" alt="" loading="lazy">`] : ["", ""];
+  return { clase: `f-${t ? f : "gris"}`, html: t ? `<b>${esc(t)}</b><span class="per">${d}</span>` : `<q>${esc(text)}</q>` };
+}

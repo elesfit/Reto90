@@ -55,14 +55,14 @@ test("3. festejo de racha: llama crece, número cambia, 7 días con tilde, botó
   assert.match(css, /\.sc-week\{[^}]*grid-template-columns:repeat\(7,1fr\)/);
 });
 
-test("4. barra de abajo tipo píldora: activa expandida en vidrio esmerilado, inactivas solo ícono", () => {
+test("4. barra de abajo: cinco pestañas con ícono y nombre siempre a la vista, y píldora blanca en la activa", () => {
   assert.match(html, /<button data-v="inicio" class="on" aria-label="Hoy"><svg[\s\S]*?<span class="nav-lb">Hoy<\/span>/);
   assert.match(html, /<span class="nav-lb">Entrenar<\/span>/);
   assert.match(html, /<span class="nav-lb">Progreso<\/span>/);
-  assert.match(html, /<span class="nav-lb">Comunidad<\/span>/);
-  assert.match(css, /\.nav button \.nav-lb\{[^}]*max-width:0;opacity:0/);
-  assert.match(css, /\.nav button\.on \.nav-lb\{[^}]*opacity:1/);
-  assert.match(css, /\.nav-pill\{[^}]*backdrop-filter:blur\(/);
+  assert.deepEqual([...html.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0].matchAll(/data-v="(\w+)"/g)].map((m) => m[1]), ["inicio", "semana", "reto", "comunidad", "progreso"]);
+  const social = readFileSync(new URL("../ui/social.css", import.meta.url), "utf8");
+  assert.doesNotMatch(social, /\.nav-lb\{[^}]*(max-width:0|opacity:0)/);
+  assert.match(social, /\.nav \.nav-pill[^{]*\{[^}]*background:#fff/);
   assert.match(navJs, /ResizeObserver/);
   assert.match(navJs, /prefers-reduced-motion: reduce/);
 });

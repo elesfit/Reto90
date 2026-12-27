@@ -72,9 +72,9 @@ async function firstExerciseVisible(page) {
 }
 const shot = async (page, name) => { if (!shots) return; await page.waitForTimeout(450); await page.screenshot({ path: path.join(shots, name + ".png") }); };
 
-// «Mi camino» vive dentro de Progreso; la técnica se abre con el botón ▶ de cada ejercicio.
+// «Mi camino» vive en Reto › Mapa; la técnica se abre con el botón ▶ de cada ejercicio.
 const openCamino = async (page) => {
-  await page.locator('nav button[data-v="progreso"]').tap(); await page.locator(".pg-camino").tap(); await page.locator("#path [data-w]").first().waitFor();
+  await page.locator('nav button[data-v="reto"]').tap(); await page.locator('[data-reto="mapa"]').tap(); await page.locator("#path [data-w]").first().waitFor();
 };
 const browser = await chromium.launch({ args: ["--no-sandbox"] });
 try {

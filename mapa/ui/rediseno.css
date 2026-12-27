@@ -4,15 +4,14 @@
 html[data-theme="light"]{--pm-surface:#f4f4f4;--pm-surface-2:#e9e9e9;--pm-line:rgba(0,0,0,.05);--rd-track:#e2e2e2}
 
 /* Letras: títulos grandes en Oswald, en minúscula y de un solo color. */
-.view h1,.view .pf-title,.cm-head-row .pf-title,#v-progreso .ev-head h1,.sh h2,.sheet .hd h3,.v2-hoy strong{text-transform:none!important;letter-spacing:0!important;font-weight:600!important}
-.view>.pf-title,.cm-head-row .pf-title,#v-progreso .ev-head h1{font-size:40px!important;line-height:1.02!important}
+.view h1,.view .pf-title,#v-progreso .ev-head h1,.sh h2,.sheet .hd h3,.v2-hoy strong{text-transform:none!important;letter-spacing:0!important;font-weight:600!important}
+.view>.pf-title,#v-progreso .ev-head h1{font-size:40px!important;line-height:1.02!important}
 .view .pf-title em,.ev-head h1 em,.sh h2 em{color:inherit!important;font-style:normal}
 .view .sh h2{font-size:22px}
 
 /* Títulos y nombres de ejercicios: sin mayúsculas forzadas ni segunda palabra en rojo. */
 :is(main,.sheet) :is(h1,h2,h3,h4),.exf-t b,.exf-t{text-transform:none!important}
 :is(main,.sheet) :is(h1,h2,h3,h4) em{color:inherit!important;font-style:normal}
-.cm-head-row .pf-title{font-size:clamp(30px,9vw,38px)!important;min-width:0}
 
 /* Cabecera: tu inicial, saludo, ayuda y racha. */
 .top{border-bottom:0!important;box-shadow:none!important;transition:background-color .25s}
@@ -95,15 +94,6 @@ html[data-theme="light"] body.rd-scrolled .top-hi{color:#000}
 #v-inicio .v2-day.today b{box-shadow:0 0 0 2px var(--pm-bg),0 0 0 4px var(--pm-red)}
 
 /* Barra de abajo: más chica, con la pestaña activa en rojo */
-.nav{max-width:350px!important;border:0!important;background:rgba(27,27,27,.9)!important}
-.nav button{padding:0 6px}
-.nav button.on{flex:2.9 1 0;gap:7px;padding:0 10px}
-.nav button.on svg{stroke:#fff!important}
-.nav button:not(.on){color:#a5a5a5}
-.nav-pill{background:var(--pm-red)!important;border:0!important;box-shadow:none!important;backdrop-filter:none;-webkit-backdrop-filter:none;transition:transform .42s cubic-bezier(.22,1.2,.36,1),width .42s cubic-bezier(.22,1.2,.36,1),opacity .2s!important}
-html[data-theme="light"] .nav button.on{color:#fff!important}
-html[data-theme="light"] .nav-pill{background:var(--pm-red)!important}
-html[data-theme="light"] .nav{background:rgba(27,27,27,.94)!important}
 
 @media (max-width:360px){.rg{width:80px;height:80px}.rg b{font-size:18px}#v-inicio .v2-day b{width:36px;height:36px}}
 @media (min-width:652px){#v-inicio>.athlete{border-radius:0 0 28px 28px}}

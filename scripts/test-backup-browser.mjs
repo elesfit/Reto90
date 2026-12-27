@@ -53,7 +53,7 @@ try{
   }
   const open=async(page,wins=false)=>{if(!wins)await page.addLocatorHandler(page.locator('.streak-cel,.rf-fiesta'),()=>page.locator('#sc-continue').click(),{noWaitAfter:true});await page.goto(base+'/mapa/');await page.waitForFunction(()=>document.body.classList.contains('authorized'));};
   const seed=(page,state)=>page.addInitScript(([k,s])=>{if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(s));},[KEY,state]);
-  const profile=page=>page.evaluate(()=>{(document.querySelector('[data-go="perfil"]')??document.querySelector('nav button[data-v="perfil"]')).click();});
+  const profile=page=>page.evaluate(()=>{document.querySelector('#me-btn').click();});
   const state=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
   const week={s:[1,0,0,0],h:[1,0,0,0,0,0,0],p:[8200,0,0,0,0,0,0],ci:0,ct:0,nt:'nota privada',stepSources:['manual',null,null,null,null,null,null],habitRecorded:[true,false,false,false,false,false,false]};
   // 1. Celular con avance: se ofrece, no sube nada hasta que la persona lo activa.
@@ -109,6 +109,10 @@ try{
   await g.locator('.nav [data-v="comunidad"]').click();await is('v-comunidad');await g.locator('.nav [data-v="progreso"]').click();await is('v-progreso');await g.goBack();await is('v-inicio','Atrás vuelve a Hoy');
   await g.locator('.nav [data-v="progreso"]').click();await g.locator('#h-week-ring').evaluate(b=>b.click());await is('v-progreso+hoja');await g.goBack();await is('v-progreso','Atrás cierra la hoja');await g.goBack();await is('v-inicio');
   await g.locator('.nav [data-v="progreso"]').click();await is('v-progreso');await g.locator('.nav [data-v="inicio"]').click();await is('v-inicio');await g.locator('#h-week-ring').click();await is('v-inicio+hoja');await g.locator('#s-close').click();await is('v-inicio');assert.equal(await g.evaluate(()=>history.state),null);
+  // Atajos a la vista: Compras desde Hoy y el Atlas desde la rutina, cada uno con su vuelta.
+  await g.locator('#v-inicio [data-go="compras"]').click();await is('v-compras');await g.goBack();await is('v-inicio');
+  await g.locator('.nav [data-v="semana"]').click();await is('v-inicio+hoja');await g.locator('#sheet [data-go="anatomia"]').scrollIntoViewIfNeeded();if(shot){await g.waitForTimeout(500);await g.screenshot({path:shot+'/atlas-acceso.png'});}await g.locator('#sheet [data-go="anatomia"]').click();await is('v-anatomia');await g.locator('#an-back').click();await is('v-inicio+hoja','el Atlas vuelve a la rutina');await g.locator('#s-close').click();await is('v-inicio');
+  for(const x of ['mapa','logros','ranking']){await g.locator('.nav [data-v="reto"]').click();await g.locator(`[data-reto="${x}"]`).click();await is('v-reto');assert.equal(await g.locator('#v-reto [data-reto-panel]:visible').count(),1);assert.equal(await g.locator(`[data-reto-panel="${x}"]`).isVisible(),true);}await g.goBack();await is('v-inicio');
   await profile(g);await g.locator('#platform-home').click();await g.getByRole('heading',{name:'Tu ELESFIT.'}).waitFor();await g.reload();await g.locator('#open-reto').waitFor();
   assert.equal(await g.evaluate(()=>{const r=document.querySelector('#access-root');return r.scrollHeight<=r.clientHeight+1;}),true,'servicios entra en una pantalla');await g.waitForTimeout(2500);if(shot)await g.screenshot({path:shot+'/servicios-360.png'});
   await g.locator('#open-reto').click();await g.waitForFunction(()=>document.body.classList.contains('authorized'));
@@ -118,8 +122,8 @@ try{
   await d.locator('#closing-items summary').dispatchEvent('click');if(shot)await d.locator('#closing-panel').screenshot({path:shot+'/ranking-panel.png'});await d.getByRole('button',{name:'Lograda',exact:true}).dispatchEvent('click');await d.getByText('Decisión guardada.').waitFor();assert.equal(reviews[0].outcome,'full');assert.equal(reviews[0].username,'ana01');
   await d.locator('#closing-prepare').click();await d.waitForFunction(()=>!document.querySelector('#closing-publish').disabled);await d.locator('#closing-publish').click();await d.getByText('Tabla provisional publicada con 2 participantes.').waitFor();
   assert.equal(await d.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-  const e=await phone();await seed(e,{v:1,name:'Beto',lugar:'gym',w:{1:week},L:{},sets:{}});await open(e);await e.locator('nav button[data-v="comunidad"]').click();await e.locator('#v-comunidad [data-go="ranking"]').click();
-  await e.locator('#rank-list').getByText('9.100').first().waitFor();assert.equal(await e.locator('#rank-list .rk-p b b').count(),0);assert.equal(await e.locator('#rank-list .rk-p.me').count(),1);if(shot)await e.locator('#rank-list').screenshot({path:shot+'/ranking-tabla.png'});
+  const e=await phone();await seed(e,{v:1,name:'Beto',lugar:'gym',w:{1:week},L:{},sets:{}});await open(e);await e.locator('nav button[data-v="reto"]').click();
+  await e.locator('#rank-list').getByText('9.100').first().waitFor();assert.equal(await e.locator('#rank-list .rk-p b b,#rank-list li b b').count(),0);assert.equal(await e.locator('#rank-list .rk-p.me').count(),1);if(shot)await e.locator('#rank-list').screenshot({path:shot+'/ranking-tabla.png'});
   assert.deepEqual([...hosts],['api.elesfit.com.ar']);assert.deepEqual(errors,[]);
   console.log('Backup browser: production build offers, saves, survives offline, restores on a new phone, stays hidden when off; ranking closing calculates, reviews, publishes and shows.');
 }finally{await browser?.close();server.close();}
