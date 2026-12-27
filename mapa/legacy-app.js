@@ -2,6 +2,7 @@ import { projectTrainingWeek, planWeeklyReconciliation, restoreTrainingWeek, nor
 import { sonar, sonidosActivos, ponerSonidos, prepararSonidos } from "./ui/sonidos.js";
 import { pintarNutricion, pintarReceta } from "./ui/nutricion.js";
 import { montarAtlas } from "./ui/atlas.js";
+import { montarCamino } from "./ui/camino.js";
 import { PROFILE_GOALS } from "./prelaunch.js";
 import { createDevicePlatform } from "./device-platform.js";
 import { mountCommunity } from "./ui/comunidad.js";
@@ -505,29 +506,18 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (w.h[t.i]) maybeCelebrateStreak();
   });
   $("#ctl-card").addEventListener("click", e => { const b = e.target.closest("[data-ctl]"); if (b) openControl(+b.dataset.ctl); });
-  function renderPath(c,M){
-   const phases=[{n:1,title:"BASE",img:"app/stock-rack.webp",weeks:[1,2,3,4],y:0},{n:2,title:"CONSTRUCCIÓN",img:"app/stock-cable.webp",weeks:[5,6,7,8],y:450},{n:3,title:"INTENSIDAD",img:"app/stock-capucha.webp",weeks:[9,10,11,12],y:900},{n:4,title:"CIERRE",img:"trofeo.webp",weeks:[13],y:1350}];
-   const coords=[],parts=[],xs=[50,76,50,24];
-   phases.forEach(ph=>{
-    const v=Math.round(ph.weeks.reduce((a,n)=>a+weekPct(n),0)/ph.weeks.length),stars=[34,67,100].map(t=>v>=t);
-    parts.push('<div class="route-phase-label" style="top:'+(ph.y+12)+'px"><div><img src="../assets/v/'+ph.img+'" alt=""><small>FASE 0'+ph.n+'</small><b>'+ph.title+'</b><em>'+v+'%</em></div></div>');
-    parts.push('<div class="route-stars" style="left:50%;top:'+(ph.y+56)+'px;transform:translate(-50%,-50%)">'+stars.map(on=>'<span class="route-star '+(on?'earned':'')+'">★</span>').join('')+'</div>');
-    ph.weeks.forEach((n,i)=>{
-     const idx=n-1,y=ph.y+120+i*83,x=xs[idx%4],p=weekPct(n),current=(!c.before&&c.n===n)||(!!c.before&&n===1),future=!c.before&&n>c.n,complete=p===100;
-     coords.push({x,y,n});const side=x>50?'left':x<50?'right':(idx%2?'left':'right'),label=complete?' · COMPLETA':current?' · ESTÁS ACÁ':'';
-     parts.push('<button class="route-stop '+(complete?'complete ':'')+(current?'current ':'')+(future?'future':'')+'" style="left:'+x+'%;top:'+y+'px" data-w="'+n+'" aria-label="Semana '+n+', '+p+' por ciento"><span class="route-number">'+String(n).padStart(2,'0')+'</span><span class="route-week">SEMANA</span></button>');
-     parts.push('<div class="route-caption '+side+'" style="top:'+y+'px;'+(side==='left'?'right:calc('+(100-x)+'% + 44px)':'left:calc('+x+'% + 44px)')+'"><b>SEMANA '+n+'</b><span>'+fmt(weekStart(n))+' · '+p+'%'+label+'</span></div>');
-    });
-   });
-   parts.push('<div class="route-finish '+(M[3].on?'unlocked':'')+'" style="top:1550px"><img src="../assets/v/trofeo.webp" alt="Meta"></div>');
-   const el=$("#path");el.innerHTML='<svg class="route-svg" viewBox="0 0 100 1610" preserveAspectRatio="none"><path class="route-track" id="route-track"></path><path class="route-fill" id="route-fill"></path></svg>'+parts.join('');
-   let d=coords.length?'M'+coords[0].x+','+coords[0].y:'';for(let i=1;i<coords.length;i++){const a=coords[i-1],b=coords[i],mid=(a.y+b.y)/2;d+=' C'+a.x+','+mid+' '+b.x+','+mid+' '+b.x+','+b.y;}const track=$("#route-track"),fill=$("#route-fill");track.setAttribute('d',d);fill.setAttribute('d',d);
-   try{const len=track.getTotalLength();fill.style.strokeDasharray=(len*totalPct()/100)+' '+len}catch(e){}
-   $("#map-total").innerHTML=totalPct()+'%<small>COMPLETADO</small>';
-   $("#map-count").textContent=Array.from({length:13},(_,i)=>weekPct(i+1)===100).filter(Boolean).length+' / 13 semanas completas';
-   $("#map-bar").style.width=totalPct()+'%';
+  // Personaje del mapa: la misma preferencia que usaba el recorrido anterior.
+  const camino = montarCamino($("#path"), {
+    leerQuien: () => { try { return localStorage.getItem("e90-hero"); } catch { return null; } },
+    guardarQuien: v => { try { localStorage.setItem("e90-hero", v); } catch {} }
+  });
+  function renderPath(c, centrar = false){
+    camino.pintar({ semanas: Array.from({length:13}, (_, i) => ({ n:i+1, pct:weekPct(i+1), fecha:fmt(weekStart(i+1)) })), actual:c.n, antes:!!c.before });
+    const hechas = Array.from({length:13}, (_, i) => weekPct(i+1) === 100).filter(Boolean).length;
+    $("#map-count").textContent = `${hechas} de 13 semanas · ${totalPct()} %`;
+    if (centrar) camino.centrar();
   }
-  function drawLine(el){}
+  $("#map-quien").addEventListener("click", () => camino.cambiarQuien());
   /* ---------- fotos (quedan en este celular) ---------- */
   let dbp; const DB = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open(`elesfit-fotos:${firebaseProjectId}:${uid}:${editionId}`, 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
   async function fput(k, b){ if (READ_ONLY) return; const d = await DB(); return new Promise((res, rej) => { const t = d.transaction("f", "readwrite"); t.objectStore("f").put(b, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
@@ -927,7 +917,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     load.onclick=()=>void run("load");persist.onclick=()=>void run("save");
   }
   function updSheet(){ const v = weekPct(openW), e = $("#s-pct"); e.textContent = v + "%"; e.style.setProperty("--p", v); }
-  function closeSheet(fromPop){ if (!$("#sheet").classList.contains("on")) return; stopPedometer(false); $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); renderHome(); refreshHeroMap(); if (!fromPop && history.state && history.state.sheet) { popping = true; history.back(); } }
+  function closeSheet(fromPop){ if (!$("#sheet").classList.contains("on")) return; stopPedometer(false); $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); renderHome(); if (viewNow === "reto" && retoTab === "mapa") renderPath(currentWeek()); if (!fromPop && history.state && history.state.sheet) { popping = true; history.back(); } }
   $("#s-body").addEventListener("click", e => {
     const b = e.target.closest("[data-act]"); if (!b) return;
     const w = W(openW), a = b.dataset.act, before = medals().filter(m=>m.on).length, wpBefore = weekPct(openW);
@@ -1410,13 +1400,14 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   let retoTab = "ranking";
   $("#v-reto").addEventListener("click", e => { const t = e.target.closest("[data-reto]"); if (t) { retoTab = t.dataset.reto; renderReto(); } });
   function renderReto(){
+    const entra = !$("#v-mapa").classList.contains("on");
     const en = viewNow === "reto";
     $$("#v-reto [data-reto]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.reto === retoTab)));
     $$("#v-reto [data-reto-panel]").forEach(p => { const on = p.dataset.retoPanel === retoTab; p.hidden = !on; p.classList.toggle("on", en && on); });
     if (!en || retoTab !== "ranking") clearMonolito();
     if (!en) return;
     if (retoTab === "ranking") void renderRanking();
-    else if (retoTab === "mapa") { renderPath(currentWeek(), medals()); refreshHeroMap(); }
+    else if (retoTab === "mapa") renderPath(currentWeek(), entra);
     else renderBadges();
   }
   async function renderProg(){
@@ -1772,34 +1763,8 @@ const card = $("#welcome"), name = $("#w-name");
   $("#thm").onclick = () => { const r = document.documentElement, n = r.getAttribute("data-theme") === "light" ? "dark" : "light"; r.setAttribute("data-theme", n); try { localStorage.setItem("elesfit-theme", n); } catch(e){} renderHome(); };
   let dp; addEventListener("beforeinstallprompt", e => { e.preventDefault(); dp = e; $("#inst-btn").hidden = false; });
   $("#inst-btn").onclick = async () => { if (!dp) return; dp.prompt(); dp = null; $("#inst-btn").hidden = true; };
-  addEventListener("resize", () => { if ($("#v-mapa").classList.contains("on")) drawLine($("#path")); });
   if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
   
-  /* ---------- Mapa con personajes en «Reto 90» ----------
-     El recorrido con personaje, portales y jefes va arriba; el camino de las 13 semanas queda
-     debajo como resumen. Solo lee el progreso: no guarda ni modifica nada del reto. */
-  function mountHeroMap(){
-    const vm = $("#v-mapa"); if (!vm || $("#prueba-mapa") || $("#mapa-personajes")) return null; // la app de prueba monta el suyo
-    const f = document.createElement("iframe");
-    f.id = "mapa-personajes"; f.title = "Mapa del recorrido con tu personaje"; f.setAttribute("scrolling", "no");
-    globalThis.E90_APP = {
-      load(){ return disposed||!isCurrentSession()?{w:{}}:{w:Object.fromEntries(Object.entries(S.w||{}).map(([n,w])=>[n,{p:[...(w.p||[])],h:[...(w.h||[])],s:[...(w.s||[])],ci:!!w.ci}]))}; },
-      // Misma regla que la app: sesiones obligatorias de la semana y semana completa al 100 %.
-      need(n){ return routineSlots(+n).filter(x => !x.opt).length; },
-      sessions(n){ if(disposed||!isCurrentSession())return 0;const w = S.w[+n] || {}; return routineSlots(+n).filter(x => !x.opt && w.s && w.s[x.i]).length; },
-      weekDone(n){ return !disposed&&isCurrentSession()&&weekPct(+n) === 100; },
-      today(){ if(disposed||!isCurrentSession())return 0;const c = currentWeek(); return c.before ? 0 : Math.max(0, Math.min(90, c.day - 1)); },
-      openWeek(n){ if(disposed||!isCurrentSession())return;const b = $(`#path [data-w="${+n}"]`); if (b) b.click(); },
-      resize(h){ if (h > 0) f.style.height = Math.ceil(h) + "px"; }
-    };
-    f.src = "prototipos/recorrido-sprites.html?modo=app";
-    const intro = vm.querySelector(".map-intro"); if (intro) intro.after(f); else vm.prepend(f);
-    return f;
-  }
-  function refreshHeroMap(){ try { const w = heroMap && heroMap.contentWindow; if (w && w.E90_REFRESH) w.E90_REFRESH(); } catch (e) {} }
-  var heroMap = mountHeroMap();
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && $("#v-mapa").classList.contains("on")) refreshHeroMap(); });
-
   /* ---------- inicio ---------- */
   (async () => {
     await checkRestore();
@@ -1809,7 +1774,6 @@ const card = $("#welcome"), name = $("#w-name");
     setTimeout(() => { if (!disposed) void community.check(); }, 2500);
     if (LAST_CALL) { document.addEventListener("visibilitychange", lastCallEnd); lastCallTimer = setInterval(lastCallEnd, 30000); }
     if (!S.name) welcome();
-    document.fonts && document.fonts.ready.then(() => drawLine($("#path")));
   })();
   
   return async () => {
@@ -1817,7 +1781,7 @@ const card = $("#welcome"), name = $("#w-name");
     clearTimeout(winTimer);winQueue=[];clearInterval(lastCallTimer);document.removeEventListener("visibilitychange",lastCallEnd);
     community.dispose?.();
     accountBackup?.stop();document.removeEventListener("visibilitychange",backupFlush);window.removeEventListener("online",backupOnline);
-    if(heroMap){heroMap.remove();delete globalThis.E90_APP;}
+    camino.quitar();
     if(homeStepPoll){clearInterval(homeStepPoll);homeStepPoll=null;}
     clearMonolito();document.removeEventListener("visibilitychange",monolitoVisibility);
     try { if (typeof stopPedometer === "function") await stopPedometer(); } catch {}

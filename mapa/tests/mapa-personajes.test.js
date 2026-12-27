@@ -1,43 +1,31 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { trazado, FASES, JEFES } from "../ui/camino.js";
 
-const app = readFileSync(new URL("../legacy-app.js", import.meta.url), "utf8");
-const proto = readFileSync(new URL("../prototipos/recorrido-sprites.html", import.meta.url), "utf8");
-const prueba = readFileSync(new URL("../../native/prueba/prueba-entry.js", import.meta.url), "utf8");
+const lee = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
 
-test("Reto 90 monta el mapa con personajes arriba y deja el camino de 13 semanas", () => {
-  assert.match(app, /f\.src = "prototipos\/recorrido-sprites\.html\?modo=app"/);
-  assert.match(app, /intro\.after\(f\)/);
-  assert.doesNotMatch(app, /con-mapa-nuevo/, "la app oficial no oculta el camino");
-  // La app de prueba muestra lo mismo que la oficial: no monta un mapa propio.
-  assert.doesNotMatch(prueba, /createElement\("iframe"\)|con-mapa-nuevo/);
+test("un solo mapa: 13 paradas en orden y un jefe al cierre de cada fase", () => {
+  const { paradas, bandas, alto } = trazado();
+  assert.deepEqual(paradas.map((p) => p.n), Array.from({ length: 13 }, (_, i) => i + 1));
+  paradas.reduce((a, b) => { assert.ok(b.y - a.y >= 90, `semana ${b.n} pegada a la anterior`); return b; });
+  assert.ok(paradas.every((p) => p.x >= 20 && p.x <= 80) && alto > paradas.at(-1).y);
+  assert.equal(bandas.length, 4);
+  assert.deepEqual(FASES.map((f) => f.semanas.at(-1)), Object.keys(JEFES).map(Number));
+  assert.deepEqual(Object.values(JEFES).map((j) => j.nivel), [1, 2, 3, 4]);
+  // La parada del jefe deja lugar a su texto antes de la fase siguiente.
+  for (const f of bandas.slice(1)) assert.ok(f.y - paradas[f.semanas[0] - 2].y >= 120);
 });
 
-test("el mapa solo lee el progreso y usa las reglas de la app", () => {
-  const bridge = app.slice(app.indexOf("function mountHeroMap"), app.indexOf("function refreshHeroMap"));
-  assert.doesNotMatch(bridge, /save\(|S\.w\[[^\]]+\]\s*=|localStorage\.setItem/);
-  assert.match(bridge, /weekDone\(n\)\{ return !disposed&&isCurrentSession\(\)&&weekPct\(\+n\) === 100; \}/);
-  assert.match(bridge, /load\(\)\{ return disposed\|\|!isCurrentSession\(\)\?\{w:\{\}\}/);
-  assert.match(bridge, /need\(n\)\{ return routineSlots\(\+n\)\.filter\(x => !x\.opt\)\.length; \}/);
-  assert.match(proto, /APP&&typeof APP\.weekDone==="function"/);
-  assert.match(proto, /`\$\{R\.ses\[w\]\|\|0\}\/\$\{needOf\(w\)\}`/);
+test("existen todos los dibujos que usa", () => {
+  const nombres = ["hombre-idle", "mujer-idle", ...Object.values(JEFES).flatMap((j) => [`jefe-${j.id}-quieto`, `jefe-${j.id}-derrotado`, `fondo-${j.id}-lejana`])];
+  for (const n of nombres) assert.ok(existsSync(new URL(`../prototipos/mapa-sprites/${n}.webp`, import.meta.url)), n);
 });
 
-test("en la app no aparecen controles de demostración", () => {
-  assert.match(proto, /function bootApp\(\)\{\["sim","note"\]\.forEach/);
-  // «Marcar hoy como cumplido (demo)» existe solo en el modo ejemplo, no en el detalle de la app.
-  const real = proto.slice(proto.indexOf("function detailReal"), proto.indexOf("function setReal"));
-  assert.doesNotMatch(real, /\(demo\)/);
-  assert.match(proto, /html\.en-app \.pick \.win>\.wt\{display:block\}/);
-});
-
-test("el mapa cuenta 90 días, como el resto de la app, y no corta textos en el borde", () => {
-  assert.doesNotMatch(proto, /\/91/, "el reto dura 90 días (1/2 al 1/5)");
-  assert.match(proto, /\$\{ok\}\/90/);
-  assert.match(proto, /a<=Math\.min\(today,89\)/);
-  assert.match(proto, /today>89\?"Cierre del reto"/);
-  assert.match(proto, /\.map\{[^}]*mask-image:linear-gradient\(90deg,transparent/);
-  assert.match(proto, /function clipLabs\(\)/);
-  assert.match(proto, /\.lab\.cut\{visibility:hidden;animation:none\}/, "la etiqueta que titila no reaparece cortada");
+test("el mapa solo dibuja: no guarda avance y la app ya no monta el recorrido anterior", () => {
+  assert.doesNotMatch(lee("../ui/camino.js"), /localStorage|fetch\(|S\.w/);
+  const app = lee("../legacy-app.js");
+  assert.doesNotMatch(app, /recorrido-sprites|E90_APP|createElement\("iframe"\)/);
+  assert.match(app, /camino\.quitar\(\)/);
+  assert.match(lee("../sw.js"), /ui\/camino\.css/);
 });

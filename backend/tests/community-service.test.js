@@ -453,6 +453,19 @@ test("chispas: datos acotados, y la duración y los kilos solo en un entreno", (
     { kind: "racha", days: 3, minutes: 20 }, { kind: "semana", week: 2, volume: 9 }, { kind: "mensaje", text: "Solo texto", chispa: true }, { kind: "racha", days: 3, chispa: true, text: "a".repeat(121) }]) assert.throws(() => cleanPost(bad), undefined, JSON.stringify(bad));
 });
 
+test("fotos con control automático: normal, dudosa, rechazada y sin respuesta", async () => {
+  const { db, as, admin } = world(); await join(as, "ana", "Ana"); await join(as, "beto", "Beto"); const photo = encodeBase64(JPEG);
+  const sube = (veredicto, extra = {}) => createCommunityPost({}, "ok", { kind: "mensaje", photo, ...extra }, { dependencies: { ...as("ana").dependencies, reviewPhoto: async () => veredicto } });
+  const ve = async (id) => (await readCommunityFeed({}, "ok", as("beto"))).posts.find((p) => p.id === id);
+  const normal = (await sube("aprobar")).post; assert.equal(normal.photoStatus, "aprobada"); assert.equal((await ve(normal.id)).tapada, undefined); assert.ok((await readCommunityPhoto({}, "ok", normal.id, as("beto"))).image);
+  const dudosa = (await sube("tapar")).post; assert.equal((await ve(dudosa.id)).tapada, true); assert.equal((await ve(dudosa.id)).photo, true);
+  const antes = db.docs.size; assert.equal((await sube("rechazar")).status, 422); assert.equal(db.docs.size, antes, "no se guarda nada");
+  const espera = (await sube(null)).post; assert.equal(espera.photoStatus, "pendiente"); assert.equal(await ve(espera.id), undefined);
+  assert.deepEqual((await listCommunityPhotos({}, "tok", admin())).items.map((x) => x.post), [espera.id], "a Leandro le llega solo la que quedó sin veredicto");
+  const badges = (await getCommunityProfile({}, "ok", as("ana"))).badges; assert.deepEqual(["foto", "primera"].map((id) => badges.find((b) => b.id === id).progress), [1, 3]);
+  const ch = (await sube("aprobar", { chispa: true })).post; assert.equal(Date.parse(ch.until) - Date.parse(ch.createdAt), 24 * 3600_000); assert.equal((await chispasDe(as, "beto")).length, 1);
+});
+
 test("chispas: se ven 24 horas, no tocan el muro ni la insignia y después no las ve nadie", async () => {
   const { db, as, advance } = world(); await join(as, "ana", "Ana"); await join(as, "beto", "Beto"); await join(as, "caro", "Caro", "amigos");
   const uno = await chispa(as, "ana", { kind: "racha", days: 12, text: "Doce" }); await chispa(as, "ana", { kind: "semana", week: 1 }); await chispa(as, "caro", { kind: "racha", days: 2 });

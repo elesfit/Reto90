@@ -7,9 +7,11 @@
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 const DATASTORE_SCOPE = "https://www.googleapis.com/auth/datastore";
 const IDENTITYTOOLKIT_SCOPE = "https://www.googleapis.com/auth/identitytoolkit";
+const VISION_SCOPE = "https://www.googleapis.com/auth/cloud-vision";
 const STAGING_SERVICE_ACCOUNT = "elesfit-worker-staging@elesfit-90-staging.iam.gserviceaccount.com";
 const IDENTITY_TOOLKIT_AUD = "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit";
 let cachedAccessToken = null;
+let cachedVision = null;
 let cachedAccessTokenExpiresAt = 0;
 let cachedSigningKeyPromise = null;
 let cachedServiceAccount = null;
@@ -68,12 +70,11 @@ export async function signServiceAccountJwt(env, claims) {
   const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", await signingKey(env), new TextEncoder().encode(unsigned));
   return unsigned + "." + b64url(new Uint8Array(signature));
 }
-export async function getGoogleAccessToken(env) {
+async function requestToken(env, scope) {
   const account = getServiceAccount(env);
   const now = Math.floor(Date.now() / 1000);
-  if (cachedAccessToken && now < cachedAccessTokenExpiresAt - 60) return cachedAccessToken;
   const assertion = await signServiceAccountJwt(env, {
-    iss: account.client_email, scope: `${DATASTORE_SCOPE} ${IDENTITYTOOLKIT_SCOPE}`,
+    iss: account.client_email, scope,
     aud: TOKEN_ENDPOINT, iat: now, exp: now + 3600,
   });
   const response = await fetch(TOKEN_ENDPOINT, {
@@ -83,9 +84,21 @@ export async function getGoogleAccessToken(env) {
   if (!response.ok) throw new Error("Google backend authentication failed");
   const result = await response.json();
   if (typeof result.access_token !== "string" || !Number.isFinite(Number(result.expires_in))) throw new Error("Google backend authentication failed");
-  cachedAccessToken = result.access_token;
-  cachedAccessTokenExpiresAt = now + Number(result.expires_in);
-  return cachedAccessToken;
+  return { token: result.access_token, expiresAt: now + Number(result.expires_in) };
+}
+export async function getGoogleAccessToken(env) {
+  getServiceAccount(env);
+  if (cachedAccessToken && Date.now() / 1000 < cachedAccessTokenExpiresAt - 60) return cachedAccessToken;
+  const { token, expiresAt } = await requestToken(env, `${DATASTORE_SCOPE} ${IDENTITYTOOLKIT_SCOPE}`);
+  cachedAccessToken = token; cachedAccessTokenExpiresAt = expiresAt;
+  return token;
+}
+/** Permiso aparte, solo para revisar fotos: el de la base de datos no cambia. */
+export async function getVisionAccessToken(env) {
+  getServiceAccount(env);
+  if (cachedVision && Date.now() / 1000 < cachedVision.expiresAt - 60) return cachedVision.token;
+  cachedVision = await requestToken(env, VISION_SCOPE);
+  return cachedVision.token;
 }
 export async function createFirebaseCustomToken(env, uid) {
   if (typeof uid !== "string" || uid.length < 1 || uid.length > 128) throw new Error("Invalid Firebase UID");

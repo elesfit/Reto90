@@ -40,7 +40,7 @@ test("comunidad v2: toda la comunidad, fotos privadas, destacados, edición e in
   // Las fotos se piden con la sesión y se muestran como blob local: nunca una URL pública.
   assert.match(ui, /api\("photo", \{ query: \{ post: id \} \}\)/);
   assert.match(ui, /URL\.createObjectURL\(new Blob/);
-  assert.match(ui, /se ven recién cuando ELESFIT las aprueba/);
+  assert.match(ui, /control automático revisa cada foto/);
   // Se achica y se vuelve a codificar en el teléfono (sin datos de ubicación).
   assert.match(ui, /canvas\.toBlob\(r, "image\/jpeg"/);
   // Comentarios: editar, fuerza, destacado; insignias sin puntos.

@@ -178,7 +178,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   root.dataset.cm = "1";
   const box = root.querySelector("#cm-box");
   const st = { profile: null, channel: [], reply: null, visto: new Set(), abiertos: new Set(), openMe: "", posts: [], chispas: [], chispasVistas: new Set(vistas.leer()), featured: null, people: [], tab: "muro", example: false, comments: new Map(),
-    busy: false, photos: new Map(), editing: null, draft: { text: "", share: null, color: null, audience: null, photo: null, chispa: false } };
+    busy: false, photos: new Map(), destapadas: new Set(), editing: null, draft: { text: "", share: null, color: null, audience: null, photo: null, chispa: false } };
   let disposed=false;
   const live=()=>!disposed&&isCurrent();
   const api = (action, opts) => live()&&client && typeof client.community === "function" ? client.community(action, opts) : Promise.reject(new Error("sin servicio"));
@@ -201,7 +201,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
         <button type="button" role="radio" data-aud="comunidad" aria-checked="${aud === "comunidad"}">Toda la comunidad</button>
         <button type="button" role="radio" data-aud="amigos" aria-checked="${aud === "amigos"}">Solo amigos</button>
       </div>
-      <details class="cm-rules-fold"><summary>¿Quién ve lo que publico y cómo se moderan las fotos?</summary><p class="small cm-rules">Lo que publiques para «Toda la comunidad» lo ve cualquier persona de la comunidad ELESFIT, también quienes se sumen en próximas ediciones. Las fotos se ven recién cuando ELESFIT las aprueba. Sin enlaces, teléfonos ni correos. Si tres personas reportan algo, se oculta hasta que Leandro lo revise. Si alguien de la comunidad toca tu nombre, ve tu personaje, tus insignias de comunidad, cuántos amigos tenés y lo que publicaste para esa persona. Nunca tu peso, tus medidas ni tus controles.</p></details>
+      <details class="cm-rules-fold"><summary>¿Quién ve lo que publico y cómo se moderan las fotos?</summary><p class="small cm-rules">Lo que publiques para «Toda la comunidad» lo ve cualquier persona de la comunidad ELESFIT, también quienes se sumen en próximas ediciones. Un control automático revisa cada foto: si muestra desnudez o violencia no se publica, y si hay dudas sale tapada. Si el control no responde, la foto espera a que ELESFIT la apruebe. Sin enlaces, teléfonos ni correos. Si tres personas reportan algo, se oculta hasta que Leandro lo revise. Si alguien de la comunidad toca tu nombre, ve tu personaje, tus insignias de comunidad, cuántos amigos tenés y lo que publicaste para esa persona. Nunca tu peso, tus medidas ni tus controles.</p></details>
       <div class="stack"><button class="btn" type="button" id="cm-save">${p.consent ? "Guardar cambios" : "Unirme a la comunidad"}</button>
       ${p.consent ? '<button class="btn-text" type="button" id="cm-leave">Salir de la comunidad</button>' : ""}</div></div>`;
   }
@@ -258,8 +258,9 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   }
 
   /* ---------- Muro ---------- */
-  const foto = (p) => p.photo ? (p.examplePhoto ? '<div class="cm-photo is-example"><span>FOTO DE EJEMPLO</span></div>'
-    : `<div class="cm-photo" data-photo="${esc(p.id)}"><img alt="Foto de ${esc(p.name)}" loading="lazy"></div>`) : "";
+  const tapada = (p) => p.tapada && !p.mine && !st.destapadas.has(p.id);
+  const foto = (p, boton = true) => p.photo ? (p.examplePhoto ? '<div class="cm-photo is-example"><span>FOTO DE EJEMPLO</span></div>'
+    : `<div class="cm-photo${tapada(p) ? " tapada" : ""}" data-photo="${esc(p.id)}"><img alt="${tapada(p) ? "Foto tapada" : `Foto de ${esc(p.name)}`}" loading="lazy">${tapada(p) && boton ? `<button type="button" data-act="destapar" data-foto="${esc(p.id)}">Puede ser sensible<b>Ver la foto</b></button>` : ""}</div>`) : "";
   /** El logro es la imagen: tarjeta de color con personaje. Con foto, el texto va encima. */
   const portada = (p) => { const line = kindLine(p.kind, p.ref, badgeName), sil = p.photo && silueta(p);
     return sil ? `<div class="cm-hero has-photo con-sil" data-hero>${foto(p)}${sil}</div>` : p.photo ? `<div class="cm-hero has-photo" data-hero>${foto(p)}${line ? `<p class="cm-kind">${esc(line)}</p>` : ""}</div>` : tarjeta(p, { marco: "data-hero" }); };
@@ -378,7 +379,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   const PESTANAS = [["pub", "Publicado"], ["ins", "Insignias"], ["mar", "Marcas"]];
   function panelPerfil(l, x) {
     const mine = mia(l.who), posts = x.posts || [], vacia = (t) => `<p class="cm-ayuda cm-nada">${t}</p>`;
-    const tile = (p) => { const t = tarjetita(p); return `<button type="button" class="${p.photo ? "f-gris con-foto" : t.clase}" data-act="tile" data-id="${esc(p.id)}" aria-label="${esc(kindLine(p.kind, p.ref, badgeName) || p.text || "Foto")}">${p.photo ? foto(p) : t.html}</button>`; };
+    const tile = (p) => { const t = tarjetita(p); return `<button type="button" class="${p.photo ? "f-gris con-foto" : t.clase}" data-act="tile" data-id="${esc(p.id)}" aria-label="${esc(kindLine(p.kind, p.ref, badgeName) || p.text || "Foto")}">${p.photo ? foto(p, false) : t.html}</button>`; };
     if (l.tab === "ins") {
       if (mine) return badgesView() || vacia("Todavía no hay insignias para mostrar.");
       const g = (x.badges || []).filter((b) => badgeLevel(b));
@@ -613,7 +614,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (st.example) { toast("Es un ejemplo: la comunidad todavía no está conectada."); return; }
     if (readOnly) { toast("Esta edición está cerrada y no admite cambios."); return; }
     if (st.busy) return; st.busy = true;
-    try { await fn(); if (ok) toast(ok); }
+    try { const dice = await fn(); if (dice || ok) toast(dice || ok); }
     catch (e) { sonar("error"); toast(e?.texto ? e.texto : e?.status === 429 ? "Demasiados intentos. Esperá un momento." : e?.status === 400 ? bad : e?.status === 409 ? "Algo cambió mientras tanto. Probá de nuevo." : "No se pudo completar. Intentá de nuevo."); }
     finally { st.busy = false; }
   };
@@ -749,6 +750,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (t.dataset.act === "gesto") { const n = Number(t.dataset.n || 0); t.dataset.n = n + 1; t.innerHTML = pose(t.dataset.k, n); return; }
     if (t.dataset.act === "pesos") { st.draft.pesos = !st.draft.pesos; dibujar(capa("publicar")); capa("publicar").el.querySelector("[data-act=pesos]")?.focus({ preventScroll: true }); return; }
     if (t.dataset.act === "ejercicios") { const ab = t.getAttribute("aria-expanded") !== "true"; t.setAttribute("aria-expanded", String(ab)); t.nextElementSibling.hidden = !ab; t.textContent = ab ? "Ocultar los ejercicios" : t.dataset.t; return; }
+    if (t.dataset.act === "destapar") { st.destapadas.add(t.dataset.foto); for (const f of document.querySelectorAll(`[data-photo="${CSS.escape(t.dataset.foto)}"]`)) { f.classList.remove("tapada"); f.querySelector("img").alt = "Foto"; f.querySelector("button")?.remove(); } return; }
     if (t.dataset.act === "amigos") { abrir("amigos", "Amigos"); return; }
     if (t.dataset.act === "yo") { openPerson(st.profile?.handle); return; }
     if (t.dataset.act === "personaje") { abrir("personaje", "Tu personaje"); return; }
@@ -764,11 +766,12 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       const body = { ...(base || { kind: "mensaje" }), ...(text ? { text } : {}), audience, ...(base && d.color && !d.photo && nuevo() ? { color: d.color } : {}), ...(detalleDe(elegida(d), d) ? { detail: detalleDe(elegida(d), d), ...numerosDe(elegida(d), d) } : {}), ...(d.chispa ? { chispa: true } : {}), ...(d.photo ? { photo: d.photo.b64 } : {}) };
       const hadPhoto = Boolean(d.photo), esChispa = !!d.chispa;
       return guard(async () => {
-        const r = await conBoton(t, () => api("post", { body }).catch((e) => { throw esChispa && e?.status === 429 ? Object.assign(e, { texto: "Ya tenés varias chispas prendidas. Esperá a que se apague una o borrala." }) : e; }));
+        const r = await conBoton(t, () => api("post", { body }).catch((e) => { throw esChispa && e?.status === 429 ? Object.assign(e, { texto: "Ya tenés varias chispas prendidas. Esperá a que se apague una o borrala." }) : e?.status === 422 ? Object.assign(e, { texto: "Esa foto no se puede publicar: el control automático detectó desnudez o violencia. Probá con otra." }) : e; }));
+        const f = hadPhoto && r.post.photoStatus === "aprobada" ? (r.post.tapada ? "Publicado. La foto sale tapada y se toca para verla." : esChispa ? "Listo. Tu chispa se ve por 24 horas." : "Publicado.") : "";
         if (hadPhoto) { st.photos.set(r.post.id, d.photo.url); st.draft.photo = null; }
         resetDraft();
-        if (esChispa) { sonar("chispa"); const g = st.chispas.find((x) => x.mine); if (g) g.items.push(r.post); else st.chispas.unshift({ ...yo(), mine: true, relation: null, items: [r.post] }); cerrarCapa("publicar"); paint(); scrollTo({ top: 0 }); return; }
-        st.posts.unshift(r.post); st.tab = "muro"; cerrarCapa("publicar"); paint(); scrollTo({ top: 0 }); counted("primera");
+        if (esChispa) { sonar("chispa"); const g = st.chispas.find((x) => x.mine); if (g) g.items.push(r.post); else st.chispas.unshift({ ...yo(), mine: true, relation: null, items: [r.post] }); cerrarCapa("publicar"); paint(); scrollTo({ top: 0 }); return f; }
+        st.posts.unshift(r.post); st.tab = "muro"; cerrarCapa("publicar"); paint(); scrollTo({ top: 0 }); counted("primera"); return f;
       }, esChispa ? (hadPhoto ? "Listo. Tu chispa se va a ver cuando ELESFIT apruebe la foto." : "Listo. Tu chispa se ve por 24 horas.") : hadPhoto ? "Publicado. Tu foto se va a ver cuando ELESFIT la apruebe." : "Publicado.", hadPhoto ? "No se pudo usar esa foto o el texto tiene enlaces, teléfonos o correos." : undefined);
     }
     const p = findPost(t), act = t.dataset.act, v = deChispa();

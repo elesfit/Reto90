@@ -12,6 +12,7 @@ import { authorizeCurrentGoal } from "./account-service.js";
 import { batchGetPrivateDocuments, getPrivateDocument, commitPrivateWrites, listPrivateDocuments, firestoreFields } from "./firestore-rest.js";
 import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
 import { sanitizeInitialJpeg } from "./initial-photo-service.js";
+import { reviewPhoto } from "./photo-review.js";
 import {
   cleanText, cleanDisplayName, cleanAudience, cleanPost, isHandle, isDocId, decodePhoto,
   postId as makePostId, chispaId, isChispaId, chispaCreatedAt, chispaLive, CHISPA_MS, CHISPA_WAIT_MS, CHISPAS_ACTIVE_MAX, commentId as makeCommentId, canSee, COMMUNITY_REPORTS_TO_HIDE, COMMUNITY_BADGES, badgeFlag, cleanLook, lookOf, cleanBio, cleanInstagram, INSTAGRAM_VIEWERS, instagramViewers,
@@ -70,7 +71,7 @@ function randomId(length) {
 const defaults = {
   authorize: authorizeCurrentGoal,
   getPrivateDocument, batchGetPrivateDocuments, commitPrivateWrites, listPrivateDocuments, firestoreFields,
-  now: () => Date.now(), random: randomId,
+  now: () => Date.now(), random: randomId, reviewPhoto,
 };
 
 export function fieldsOf(document) {
@@ -205,7 +206,7 @@ function publicPost(id, p, c, extra = {}) {
   return {
     id, who: p.who, name: p.displayName, kind: p.kind, ref: p.ref || "", text: p.text || "",
     audience: p.audience, edition: p.edition || "", color: p.color || "", ...(p.detail ? { detail: p.detail } : {}), ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.volume ? { volume: p.volume } : {}), ...(p.chispa ? { chispa: true, until: p.until } : {}), createdAt: p.createdAt || null,
-    fuerza: Math.max(0, p.fuerza || 0), reactions: reactionCounts(p), comments: p.chispa && !mine ? 0 : Math.max(0, p.comments || 0), photo,
+    fuerza: Math.max(0, p.fuerza || 0), reactions: reactionCounts(p), comments: p.chispa && !mine ? 0 : Math.max(0, p.comments || 0), photo, ...(photo && p.photoSensitive === true ? { tapada: true } : {}),
     mine, ...(mine ? { hidden: p.hidden === true } : {}),
     ...(mine && p.photo === true ? { photoStatus: p.photoStatus || "pendiente", ...(p.photoStatus === "rechazada" ? { photoNote: p.photoReason || "" } : {}) } : {}),
     ...extra,
@@ -222,7 +223,7 @@ async function topOf(p, viewerUid, links, active) {
   return { id: p.topComment, who: p.topWho || "", name: p.topName || "", text: p.topText || "", fuerza: p.topFuerza, mine: p.topUid === viewerUid };
 }
 const score = (p) => Math.max(0, p.fuerza || 0) + Math.max(0, p.comments || 0);
-const featurable = (p) => p.audience === "comunidad" && p.hidden !== true && (p.photo !== true || p.photoStatus === "aprobada");
+const featurable = (p) => p.audience === "comunidad" && p.hidden !== true && p.photoSensitive !== true && (p.photo !== true || p.photoStatus === "aprobada");
 function bestOf(list) {
   let best = null;
   for (const item of list) {
@@ -357,21 +358,26 @@ export async function createCommunityPost(env, idToken, input, { dependencies = 
   if (badge && c.profile[badgeFlag(badge[1], Number(badge[2]))] !== true) return fail(400);
   const now = deps.now(), id = (clean.chispa ? chispaId : makePostId)(now, deps.random(8)), path = contentPath(id);
   if (clean.chispa && (await recentChispas(env, deps, now)).filter(({ p }) => p.uid === c.uid && chispaLive(p, now)).length >= CHISPAS_ACTIVE_MAX) return fail(429);
+  // Desnudos o violencia clara: no se guarda nada. Sin veredicto, espera la revisión de ELESFIT.
+  const verdict = image ? await deps.reviewPhoto(env, image) : null;
+  if (verdict === "rechazar") return fail(422);
+  const lista = verdict === "aprobar" || verdict === "tapar";
   const fields = {
     uid: c.uid, who: c.profile.communityHandle, displayName: c.profile.communityDisplayName,
     audience: clean.audience || (c.profile.communityAudience === "amigos" ? "amigos" : "comunidad"),
     edition: c.groupId, kind: clean.kind, ref: clean.ref, text: clean.text, ...(clean.color ? { color: clean.color } : {}), ...(clean.detail ? { detail: clean.detail } : {}), ...(clean.minutes ? { minutes: clean.minutes } : {}), ...(clean.volume ? { volume: clean.volume } : {}),
-    ...(clean.chispa ? { chispa: true, until: new Date(now + (image ? CHISPA_WAIT_MS : CHISPA_MS)) } : {}),
+    ...(clean.chispa ? { chispa: true, until: new Date(now + (image && !lista ? CHISPA_WAIT_MS : CHISPA_MS)) } : {}),
     fuerza: 0, comments: 0, reports: 0, hidden: false, createdAt: new Date(now),
-    ...(image ? { photo: true, photoStatus: "pendiente" } : {}),
+    ...(image ? { photo: true, photoStatus: lista ? "aprobada" : "pendiente", ...(lista ? { photoAuto: true, photoReviewedAt: new Date(now) } : {}), ...(verdict === "tapar" ? { photoSensitive: true } : {}) } : {}),
   };
   const writes = [{ mode: "create", path, fields: deps.firestoreFields(fields) }, trail(deps, c.uid, path, "post")];
   if (image) {
     writes.push({ mode: "create", path: photoPath(id), fields: deps.firestoreFields({ uid: c.uid, image, createdAt: new Date(now) }) });
-    writes.push({ mode: "create", path: `${PHOTO_REVIEW_PATH}/${id}`, fields: deps.firestoreFields({ post: id, createdAt: new Date(now) }) });
+    if (!lista) writes.push({ mode: "create", path: `${PHOTO_REVIEW_PATH}/${id}`, fields: deps.firestoreFields({ post: id, createdAt: new Date(now) }) });
   }
   // La insignia «Publicar» es del muro: una Chispa no la suma.
-  if (!clean.chispa) writes.push(counterWrite(deps, c.profilePath, c.profileDocument, { postsCount: 1 }));
+  const suma = { ...(clean.chispa ? {} : { postsCount: 1 }), ...(verdict === "aprobar" ? { photosApproved: 1 } : {}) };
+  if (Object.keys(suma).length) writes.push(counterWrite(deps, c.profilePath, c.profileDocument, suma));
   const committed = await deps.commitPrivateWrites(env, writes);
   if (!committed.committed) return fail(409);
   return { ok: true, post: publicPost(id, { ...fields, createdAt: new Date(now).toISOString(), ...(fields.until ? { until: fields.until.toISOString() } : {}) }, c, { myFuerza: false, myReaction: null, relation: null, top: null, look: lookOf(c.profile) }) };

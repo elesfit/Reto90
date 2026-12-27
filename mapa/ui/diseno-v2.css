@@ -94,8 +94,6 @@ html[data-theme="light"] .nav button.on{color:#fff}
 /* Calendario de Evolución en la paleta de la marca: completo en rojo, parcial en gris */
 
 /* Reto 90 con el mapa nuevo: solo el mapa, sin título ni camino viejo (siguen en el DOM para abrir semanas) */
-#v-mapa.con-mapa-nuevo{padding-top:12px}
-#v-mapa.con-mapa-nuevo>:not(#prueba-mapa){display:none}
 #prueba-mapa{display:block;width:100%;border:0;background:transparent}
 
 /* Entrenar: la hoja queda debajo de la barra flotante, así siempre se puede cambiar de sección */
