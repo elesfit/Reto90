@@ -68,7 +68,7 @@ html[data-theme="light"] body.rd-scrolled .top-hi{color:#000}
 .ring.done .v{stroke:var(--fg)}
 .ring.done .ck{stroke-dashoffset:0}
 .ring.done .rg b{opacity:0}
-.ring.done .rg{animation:rd-pop .5s cubic-bezier(.22,1.2,.36,1)}
+.ring.done .rg svg{animation:rd-pop .5s cubic-bezier(.22,1.2,.36,1)}
 @keyframes rd-pop{40%{transform:scale(1.12)}}
 .ring strong{display:block;font:600 15px/1.35 Poppins,sans-serif}
 .ring small{display:block;font:400 13px/1.35 Poppins,sans-serif;color:var(--pm-muted)}
@@ -95,4 +95,4 @@ html[data-theme="light"] body.rd-scrolled .top-hi{color:#000}
 
 @media (max-width:360px){.rg{width:80px;height:80px}.rg b{font-size:18px}#v-inicio .v2-day b{width:36px;height:36px}}
 @media (min-width:652px){#v-inicio>.athlete{border-radius:0 0 28px 28px}}
-@media (prefers-reduced-motion:reduce){.rg .v,.rg .ck,.nav-pill,.top{transition:none!important}.ring.done .rg{animation:none}}
+@media (prefers-reduced-motion:reduce){.rg .v,.rg .ck,.nav-pill,.top{transition:none!important}.ring.done .rg svg{animation:none}}
