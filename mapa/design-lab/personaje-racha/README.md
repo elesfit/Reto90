@@ -1,5 +1,8 @@
 # Personaje de la racha y reacciones: encargo para pulir
 
+> **Aprobado por Leandro el 27/12: el personaje es Ráfaga, versión «cara oscura».** Llama roja con cara bordó casi negra y ojos blancos de luz, sin pupila ni boca. Punta en S, base redonda, luz en el piso. Seis etapas (1, 7, 14, 30, 60 y 90) y racha en cero: gris, apagada, ojos cerrados. La apariencia está cerrada: no se rediseña.
+> Lo que más abajo contradiga esto (centro claro, ojos oscuros, dibujo en WebGL) quedó viejo. Del `index.html` de esta carpeta sirve el ritmo del festejo, no el dibujo. Las reacciones tienen que pasar a este mismo estilo.
+
 `index.html` es un prototipo que funciona solo (abrirlo en el navegador). A Leandro le convence la idea, pero falta pulir. No está conectado a la app y no va en la versión del 3/1.
 
 **Cambio del 27/12 (decisión de Leandro): sin barra, sin cuerpo y sin músculos.** Es una sola forma simple, una llama con ojos que se hace más grande, como en Duolingo o TikTok. Reemplaza el encargo anterior.
