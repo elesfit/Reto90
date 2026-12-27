@@ -96,6 +96,7 @@
     ring.style.strokeDashoffset = CIRC.toFixed(2);
     live.textContent = "Terminó el descanso. Seguí con la próxima serie.";
     try { if (navigator.vibrate) navigator.vibrate([160, 80, 160]); } catch (e) {}
+    document.dispatchEvent(new CustomEvent("descanso-listo"));
     clearTimeout(doneT);
     doneT = setTimeout(stop, 2400);
   }

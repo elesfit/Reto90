@@ -1,4 +1,4 @@
-const C = "reto90-shell-v55";
+const C = "reto90-shell-v56";
 const SHELL = [
   "./",
   "./index.html",
@@ -12,13 +12,13 @@ const SHELL = [
   "./ui/social.css",
   "./ui/entreno.css",
   "./ui/vidrio.css",
+  "./ui/guias.css",
   "../assets/v/app/hoy-gimnasio.webp",
   "./icon-192.png",
   "./icon-512.png",
   "../assets/logo-elesfit.png",
   "../assets/favicon-32.png",
-  "../assets/reto90-hero.webp",
-  "../assets/guia-comidas-elesfit.pdf"
+  "../assets/reto90-hero.webp"
 ];
 const SHELL_URLS = new Set(SHELL.map(path => new URL(path, self.registration.scope).href));
 

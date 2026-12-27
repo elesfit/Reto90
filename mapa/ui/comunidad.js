@@ -5,7 +5,7 @@
 
 import { REACCIONES_CHICAS as DIBUJO_CHICO, montarReaccion } from "./reacciones.js";
 import { bandejaDeReacciones, volarReaccion } from "./deslizar.js";
-import { PERSONAJES, COLORES, INSIGNIA_COM, aspecto, avatar, dibujo, figura, insigniaDe, tarjeta, tarjetita } from "./personajes.js";
+import { PERSONAJES, COLORES, INSIGNIA_COM, aspecto, avatar, dibujo, figura, insigniaDe, pose, tarjeta, tarjetita } from "./personajes.js";
 import { leerDetalle } from "../data/entreno-historial.js";
 import { CHISPAS, chispear, completar, viajar } from "./botones.js";
 import { escena, queda, silueta, visor } from "./chispas.js";
@@ -48,7 +48,7 @@ export function reactionBar(x, { disabled = false, extra = "" } = {}) {
 /** Corazón de un comentario: grande, a la derecha y con el número debajo. En los propios solo se ve el total. */
 function corazon(k) {
   const n = Math.max(0, Number(k.fuerza) || 0) || "";
-  return k.mine ? (n ? `<span class="cm-cor mia" role="img" aria-label="${n} me gusta">${ICON.heart}<b>${n}</b></span>` : "")
+  return k.mine ? `<button type="button" class="cm-cor mia${n ? " con" : ""}" data-act="clikemio" aria-label="${n ? `Tu comentario tiene ${n} me gusta` : "Tu comentario todavía no tiene me gusta"}">${ICON.heart}<b>${n}</b></button>`
     : `<button type="button" class="cm-cor${k.myFuerza ? " on" : ""}" data-act="clike" aria-pressed="${k.myFuerza ? "true" : "false"}" aria-label="Me gusta el comentario de ${esc(k.name)}">${ICON.heart}${CHISPAS}<b>${n}</b></button>`;
 }
 /** De un enlace pegado o de «@usuario» queda solo el usuario. */
@@ -193,7 +193,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const p = st.profile || {};
     const aud = p.audience === "amigos" ? "amigos" : "comunidad";
     return `<div class="cm-join" id="cm-join">
-      ${p.consent ? "" : `<div class="cm-join-hd f-rosa"><h3>Sumate a la comunidad</h3><p>Compartí tus entrenos, rachas y fotos, y alentá a los demás. Es voluntario y podés salir cuando quieras.</p><span class="per">${figura("abrazo")}</span></div>`}
+      ${p.consent ? "" : `<div class="cm-join-hd f-rosa"><h3>Sumate a la comunidad</h3><p>Compartí tus entrenos, rachas y fotos, y alentá a los demás. Es voluntario y podés salir cuando quieras.</p><span class="per">${pose("abrazo", 1)}</span></div>`}
       <label class="f" for="cm-name">Nombre que van a ver</label>
       <input class="inp" id="cm-name" maxlength="40" autocomplete="nickname" value="${esc(p.displayName || suggestedName)}" placeholder="Cómo querés aparecer">
       <label class="f">Quién ve lo que publicás (podés cambiarlo en cada publicación)</label>
@@ -394,7 +394,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   function paintPerson(l) {
     const x = l.data || conocida(l.who), box = l.el.querySelector(".cm-perfil"), a = aspecto(x.look, l.who), mine = mia(l.who), posts = x.posts || [], dias = mine ? racha() : null; l.tab ||= "pub";
     const num = (n, uno, varios) => n === null || n === undefined ? "" : `<div><b>${n}</b><span>${n === 1 ? uno : varios}</span></div>`, ig = IG_OK.test(x.instagram || "") ? x.instagram : "";
-    box.innerHTML = `<div class="tapa f-${a.color}"><span class="per">${figura(a.avatar, 14, 1.7)}</span><button type="button" data-act="closesheet" aria-label="Volver">${ICON.back}</button>${mine || l.gone || st.example ? "" : `<button type="button" class="mas" data-act="pmenu" aria-label="Más opciones" aria-expanded="false">${ICON.more}</button>`}</div>
+    box.innerHTML = `<div class="tapa f-${a.color}"><button type="button" class="per" data-act="gesto" data-k="${a.avatar}" aria-label="Cambiar el gesto del personaje">${figura(a.avatar, 14, 1.7)}</button><button type="button" data-act="closesheet" aria-label="Volver">${ICON.back}</button>${mine || l.gone || st.example ? "" : `<button type="button" class="mas" data-act="pmenu" aria-label="Más opciones" aria-expanded="false">${ICON.more}</button>`}</div>
       <div class="cuerpo">${l.gone ? "<h2>Este perfil ya no está</h2><p>La persona salió de la comunidad o no podés verla.</p>" : `<div class="cm-nom"><div><h2>${esc(x.name)}</h2><p>${esc(editionLabel(x.edition) || "Comunidad ELESFIT")}</p></div>${mine ? '<button type="button" class="cm-ami ya" data-act="ajustes">Editar perfil</button>' : readOnly ? "" : botonAmigo(x.relation)}</div>
       ${x.bio ? `<p class="cm-bio">${esc(x.bio)}</p>` : mine && conBio() ? '<button type="button" class="cm-sumar" data-act="ajustes">Sumá una presentación</button>' : ""}
       ${ig ? `<a class="cm-ig" href="https://www.instagram.com/${ig}/" target="_blank" rel="noopener noreferrer" aria-label="Instagram de ${esc(x.name)}: ${ig}">${ICON.ig}${ig}</a>` : ""}
@@ -530,7 +530,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const con = new Set(st.posts.map((p) => p.who));
     return `<div class="cm-gente" data-noswipe>${readOnly ? "" : `<button type="button" class="yo" data-act="compose"><span class="aro">${avatar(yo().look, yo().who)}<i>${ICON.plus}</i></span>Publicar</button>`}${[...m.values()].slice(0, 20).map((x) => `<button type="button" data-act="person" data-who="${esc(x.who)}"><span class="aro${con.has(x.who) && !st.visto.has(x.who) ? " nuevo" : ""}">${avatar(x.look, x.who)}</span><span class="nom">${esc(String(x.name).split(" ")[0])}</span></button>`).join("")}</div>`;
   }
-  const vacio = (t, d, boton = "") => `<div class="cm-vacio f-palo"><h3>${t}</h3><p>${d}</p>${boton}<span class="per">${figura("abrazo")}</span></div>`;
+  const vacio = (t, d, boton = "") => `<div class="cm-vacio f-palo"><h3>${t}</h3><p>${d}</p>${boton}<span class="per">${pose("abrazo", 0)}</span></div>`;
   let pintada = 0;
   function paint() {
     if(!live())return;
@@ -642,7 +642,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   }
   /** Anima el dibujo del botón y, si la publicación tiene portada, lo muestra en grande. */
   function celebrate(sel, kind, hero = true) {
-    try { navigator.vibrate?.(14); } catch { /* sin vibración */ }
+    try { navigator.vibrate?.(14); } catch { /* sin vibración */ } sonar("cambio");
     root.querySelectorAll(`${sel} [data-act="fuerza"]`).forEach((b) => {
       const ic = b.querySelector(".cm-rx"); if (!ic || ic.dataset.vivo) return;
       ic.dataset.vivo = "1"; ic.replaceChildren(); const m = montarReaccion(ic, kind, { chica: true, automatico: false }); b.classList.add("pop"); m.elegida();
@@ -651,9 +651,10 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const place = hero && root.querySelector(`${sel} [data-hero]`); if (place) estallar(place, kind);
   }
   /** La reacción en grande, encima de lo que se está mirando. */
+  let gesto = 0; // cada reacción en grande muestra un gesto distinto
   function estallar(place, kind) {
     place.querySelector(".cm-burst")?.remove(); const x = document.createElement("span"); x.className = "cm-burst"; x.setAttribute("aria-hidden", "true"); place.append(x);
-    const m = montarReaccion(x, kind, { automatico: false }); setTimeout(m.elegida, 260); setTimeout(() => { m.destroy(); x.remove(); }, 1500);
+    x.innerHTML = pose(kind, gesto++); setTimeout(() => x.remove(), 1700);
   }
   const burst = (id, kind = "fuerza") => celebrate(`.cm-post[data-id="${CSS.escape(id)}"]`, kind);
   const put = (x, r) => { x.fuerza = r.fuerza; x.myFuerza = r.on; x.myReaction = r.reaction ?? (r.on ? "fuerza" : null); x.reactions = r.reactions || x.reactions; };
@@ -745,6 +746,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       const d = st.draft; d.chispa = t.dataset.act === "chispa"; if (!d.text && !d.photo && d.share === null) { const o = opciones().find((x) => !x.soloChispa && !(d.chispa ? st.chispas.filter((g) => g.mine).flatMap((g) => g.items) : st.posts).some((p) => p.mine && p.kind === x.body.kind && p.ref === refDe(x.body))); d.share = o ? claveDe(o) : null; }
       abrir("publicar", "Compartir"); return;
     }
+    if (t.dataset.act === "gesto") { const n = Number(t.dataset.n || 0); t.dataset.n = n + 1; t.innerHTML = pose(t.dataset.k, n); return sonar("cambio"); }
     if (t.dataset.act === "pesos") { st.draft.pesos = !st.draft.pesos; sonar("cambio"); dibujar(capa("publicar")); capa("publicar").el.querySelector("[data-act=pesos]")?.focus({ preventScroll: true }); return; }
     if (t.dataset.act === "ejercicios") { const ab = t.getAttribute("aria-expanded") !== "true"; t.setAttribute("aria-expanded", String(ab)); t.nextElementSibling.hidden = !ab; t.textContent = ab ? "Ocultar los ejercicios" : t.dataset.t; return; }
     if (t.dataset.act === "amigos") { abrir("amigos", "Amigos"); return; }
@@ -787,6 +789,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (act === "del" && p) { if (!confirm("¿Borrar esta publicación?")) return; return guard(async () => { await api("post/delete", { query: { post: p.id }, body: {} }); st.posts = st.posts.filter((x) => x !== p); paint(); }, "Publicación borrada."); }
     if (act === "report" && p) { if (!confirm("¿Reportar esta publicación? Leandro la va a revisar.")) return; return guard(async () => { const r = await api("report", { body: { post: p.id } }); if (r.hidden) { st.posts = st.posts.filter((x) => x !== p); paint(); } }, "Gracias. Lo vamos a revisar."); }
     const k = p ? findComment(p, t) : null;
+    if (act === "clikemio") return toast("Acá ves los me gusta que recibe tu comentario.");
     if (act === "clike" && k) return gustar(p, k);
     if (act === "creply" && k) { st.reply = { id: k.id, name: k.name }; paintSheet(capa("comentarios")); capa("comentarios").el.querySelector(".cm-cform input")?.focus(); return; }
     if (act === "cedit" && k) { st.editing = { post: p.id, cid: k.id }; paintSheet(capa("comentarios")); capa("comentarios").el.querySelector(".cm-eform input")?.focus(); return; }

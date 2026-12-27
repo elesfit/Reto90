@@ -133,15 +133,11 @@ html .tr-switch button.done{color:var(--fg)}
 .ev-key{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px;font-size:10.5px;color:var(--pm-muted)}
 .ev-key span{display:inline-flex;align-items:center;gap:5px}
 .ev-key i{width:9px;height:9px;border-radius:50%;display:inline-block}
-html .cal-day.complete,html .cal-legend i.complete,html .cal-slot.done{background:rgba(255,255,255,.1);border-color:var(--pm-done)}
-html[data-theme="light"] .cal-day.complete,html[data-theme="light"] .cal-legend i.complete,html[data-theme="light"] .cal-slot.done{background:rgba(0,0,0,.08)}
-html .cal-day.complete::after,html .cal-legend i.complete::after,html .cal-slot.done::after{border-color:var(--pm-done)}
 .ev-rk circle:last-child,.v2-ring .fl{stroke:var(--pm-red)}
 .seg.prog-tabs button[aria-selected="true"],.seg button[aria-selected="true"]{background:var(--pm-red)!important;color:#fff!important;box-shadow:none!important}
 
 /* ---------- Ranking y Perfil ---------- */
 #v-ranking #rank-refresh{flex:none;width:auto;min-height:40px;padding:0 16px;background:var(--pm-surface-2)!important;color:var(--fg)!important}
-.module-nav button{border-radius:999px}
 #v-ranking .feature-hero,#v-perfil .feature-hero{display:none}
 .pf-tabs button[aria-selected="true"]{background:var(--pm-red)!important;color:#fff!important}
 
@@ -351,7 +347,6 @@ html[data-theme="light"] .tr-auto-status.ok{border-color:rgba(0,0,0,.25)}
 .ev-fold>summary::after{content:"›";font-size:16px;transition:transform .2s}
 .ev-fold[open]>summary::after{transform:rotate(90deg)}
 .ev-fold-body{margin-top:12px}
-.ev-fold-body .calendar-card{margin-top:0;padding:12px 10px}
 #v-reto #v-mapa{padding-top:14px}
 #v-reto #bd-box{margin-top:16px}
 .bd-sum{margin-bottom:16px;padding:18px;border-radius:18px}
@@ -363,15 +358,6 @@ html[data-theme="light"] .tr-auto-status.ok{border-color:rgba(0,0,0,.25)}
 .rank-meta{margin:12px 0!important}
 
 /* ---------- Nutrición (sin tonos ajenos a la marca) ---------- */
-.nutri-shop-btn{margin:14px 0;background:var(--pm-surface)!important;border:1px solid var(--pm-line)!important;border-radius:16px!important}
-.plate-guide i.veg{background:var(--pm-done)!important}
-.plate-guide i.pro{background:var(--pm-red)!important}
-.plate-guide i.carb{background:var(--pm-muted)!important}
-.plate-guide i.fat{background:var(--pm-red-deep)!important}
-#v-nutricion .plate-guide{gap:10px;margin-top:12px}
-#v-nutricion .plate-guide>div{padding:12px;border-radius:14px;background:var(--pm-surface)!important;border:1px solid var(--pm-line)!important}
-#v-nutricion .download-card{border-color:var(--pm-line)!important;background:var(--pm-surface)!important}
-#v-nutricion .download-card strong{color:var(--pm-red)}
 
 /* ---------- Perfil ---------- */
 #v-perfil .pf-head{margin:2px 0 4px}

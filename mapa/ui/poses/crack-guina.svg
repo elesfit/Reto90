@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="crack-guina-tinta-rubi" x1=".4" y1="0" x2=".6" y2="1">
+      <stop offset="0" stop-color="#ff303b" />
+      <stop offset="0.38" stop-color="#cf1721" />
+      <stop offset="0.7" stop-color="#850c16" />
+      <stop offset="1" stop-color="#4c060c" />
+    </linearGradient>
+    <linearGradient id="crack-guina-tinta-cara" x1=".4" y1="0" x2=".6" y2="1">
+      <stop offset="0" stop-color="#520b13" />
+      <stop offset="0.38" stop-color="#200407" />
+      <stop offset="0.7" stop-color="#30060c" />
+      <stop offset="1" stop-color="#740f18" />
+    </linearGradient>
+    <radialGradient id="crack-guina-tinta-halo">
+      <stop stop-color="#fff" />
+      <stop offset=".44" stop-color="#fff" stop-opacity=".38" />
+      <stop offset="1" stop-color="#fff" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <g transform="translate(34.5244 68.9831) scale(6.26522)">
+    <g id="crack-guina-extra">
+      <path d="M25 51Q1 56 -1 30L6 34L6 30Q17 33 25 51Z" fill="url(#crack-guina-tinta-rubi)" stroke="#fff" stroke-width="1.05" />
+      <g transform="translate(58 18) scale(5.3)">
+        <path d="M0-1.15Q.14-.13 1 0Q.14.13 0 1.15Q-.14.13-1 0Q-.14-.13 0-1.15Z" fill="#fff" stroke="#ff303b" stroke-width="0.13" />
+      </g>
+      <g transform="translate(67 12) scale(2.3)">
+        <path d="M0-1.15Q.14-.13 1 0Q.14.13 0 1.15Q-.14.13-1 0Q-.14-.13 0-1.15Z" fill="#fff" stroke="#ff303b" stroke-width="0.13" />
+      </g>
+    </g>
+    <g id="crack-guina-cuerpo">
+      <path d="M21 43Q20 52 15 56Q12 61 20 60Q27 59 31 54L40 55Q49 61 55 57Q57 54 52 52L47 41Z" fill="url(#crack-guina-tinta-rubi)" stroke="#fff" stroke-width="1.05" />
+      <g transform="translate(1 0) rotate(-10 34 32)">
+        <path d="M34 20L54 3Q56 2 56 6L52 27L39 27Z" fill="url(#crack-guina-tinta-rubi)" stroke="#fff" stroke-width="1.05" />
+        <path d="M53.5 7L49 23L40 19Z" fill="#fff" />
+        <path d="M13 37Q10 31 13 25L8 10Q8 8 11 9L28 18L37 17L51 22Q58 30 56 37L60 36Q54 47 36 50Q22 52 10 41L15 40Z" fill="url(#crack-guina-tinta-rubi)" />
+        <path d="M37 17L28 18L11 9Q8 8 8 10L13 25Q10 31 13 37L15 40L10 41Q22 52 36 50Q54 47 60 36L56 37Q58 30 52 23" fill="none" stroke="#fff" stroke-width="1.05" />
+        <path d="M12 13L25 20L17 26Z" fill="#fff" />
+      </g>
+    </g>
+    <g id="crack-guina-cara" transform="translate(1 0) rotate(-10 34 32)">
+      <path d="M17 32Q18 25 29 25L36 20Q36 24 44 23.5C59 25 56 41 43 44Q27 50 19 42L15 37L20 38Z" fill="url(#crack-guina-tinta-cara)" />
+      <ellipse cx="27" cy="35.5" rx="9.9" ry="9.9" fill="url(#crack-guina-tinta-halo)" opacity="0.73" />
+      <ellipse cx="27" cy="35.5" rx="4.55" ry="5.9" fill="#fff" transform="rotate(-12 27 35.5)" />
+      <ellipse cx="44.5" cy="33" rx="9" ry="9" fill="url(#crack-guina-tinta-halo)" opacity="0.73" />
+      <path d="M38 35Q42.5 24.3 51 33" fill="none" stroke="#fff" stroke-width="3.6" />
+    </g>
+    <g id="crack-guina-brazo-izq">
+      <path d="M19 45Q6 43 7 49C7 55 19 55 24 51Z" fill="url(#crack-guina-tinta-rubi)" stroke="#fff" stroke-width="1.05" />
+    </g>
+    <g id="crack-guina-brazo-der">
+      <path d="M44 46Q53 39 56 36L56 29Q56 25 60 26L62 32L67 27C72 24 73 30 70 33L65 38Q66 42 60 43Q54 54 47 54Q43 52 44 46Z" fill="url(#crack-guina-tinta-rubi)" stroke="#fff" stroke-width="1.05" />
+    </g>
+  </g>
+</svg>

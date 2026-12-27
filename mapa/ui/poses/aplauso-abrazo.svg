@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="aplauso-abrazo-tinta-luz" x1=".4" x2=".6" y1="0" y2="1">
+      <stop offset="0" stop-color="#fff" />
+      <stop offset="0.38" stop-color="#fff" />
+      <stop offset="0.7" stop-color="#fafafa" />
+      <stop offset="1" stop-color="#dcdcdc" />
+    </linearGradient>
+    <linearGradient id="aplauso-abrazo-tinta-cara" x1=".4" x2=".6" y1="0" y2="1">
+      <stop offset="0" stop-color="#520b13" />
+      <stop offset="0.38" stop-color="#200407" />
+      <stop offset="0.7" stop-color="#30060c" />
+      <stop offset="1" stop-color="#740f18" />
+    </linearGradient>
+    <radialGradient id="aplauso-abrazo-tinta-halo">
+      <stop stop-color="#fff" />
+      <stop offset=".44" stop-color="#fff" stop-opacity=".38" />
+      <stop offset="1" stop-color="#fff" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <g transform="translate(49.6490 61.5787) scale(6.44847)">
+    <g id="aplauso-abrazo-apoyo">
+      <path d="M24 37H38V49H24Z" fill="#fff" />
+    </g>
+    <g id="aplauso-abrazo-brazo-izq">
+      <path d="M10 44C2 42 -5 32 -3 20C-2 14 5 15 4 22Q4 32 13 34Z" fill="#fff" stroke="#ff303b" stroke-width="1.05" />
+    </g>
+    <g id="aplauso-abrazo-brazo-der">
+      <g transform="translate(64 0) scale(-1 1)">
+        <path d="M10 44C2 42 -5 32 -3 20C-2 14 5 15 4 22Q4 32 13 34Z" fill="#fff" stroke="#ff303b" stroke-width="1.05" />
+      </g>
+    </g>
+    <g id="aplauso-abrazo-cuerpo">
+      <g transform="translate(7.2 0) rotate(10 14 36)">
+        <path d="M2 41Q0 34 6 27Q9 24 7 18Q14 20 16 25Q23 24 25.5 32Q29 41 22 47Q17 51 11 50Q6 52 3 55L5 46Z" fill="url(#aplauso-abrazo-tinta-luz)" stroke="#ff303b" stroke-width="1.02" />
+      </g>
+      <g transform="translate(64 0) scale(-1 1)">
+        <g transform="translate(7.2 0) rotate(10 14 36)">
+          <path d="M2 41Q0 34 6 27Q9 24 7 18Q14 20 16 25Q23 24 25.5 32Q29 41 22 47Q17 51 11 50Q6 52 3 55L5 46Z" fill="url(#aplauso-abrazo-tinta-luz)" stroke="#ff303b" stroke-width="1.02" />
+        </g>
+      </g>
+    </g>
+    <g id="aplauso-abrazo-cara">
+      <g transform="translate(7.2 0) rotate(10 14 36)">
+        <path d="M4.7 37Q4 31 11 29Q15 29 16 26.5C29 31 24 45 14 45.5Q5 46 4.7 37Z" fill="url(#aplauso-abrazo-tinta-cara)" />
+        <ellipse cx="9.8" cy="36.3" rx="6" ry="6" fill="url(#aplauso-abrazo-tinta-halo)" opacity="0.73" />
+        <ellipse cx="19" cy="34" rx="5.5" ry="5.5" fill="url(#aplauso-abrazo-tinta-halo)" opacity="0.73" />
+        <path d="M7 38.7Q8.4 32 12.5 36.8M16.2 36Q17 29.6 21.2 34.4" fill="none" stroke="#fff" stroke-width="2.45" />
+      </g>
+      <g transform="translate(64 0) scale(-1 1)">
+        <g transform="translate(7.2 0) rotate(10 14 36)">
+          <path d="M4.7 37Q4 31 11 29Q15 29 16 26.5C29 31 24 45 14 45.5Q5 46 4.7 37Z" fill="url(#aplauso-abrazo-tinta-cara)" />
+          <ellipse cx="9.8" cy="36.3" rx="6" ry="6" fill="url(#aplauso-abrazo-tinta-halo)" opacity="0.73" />
+          <ellipse cx="19" cy="34" rx="5.5" ry="5.5" fill="url(#aplauso-abrazo-tinta-halo)" opacity="0.73" />
+          <path d="M7 38.7Q8.4 32 12.5 36.8M16.2 36Q17 29.6 21.2 34.4" fill="none" stroke="#fff" stroke-width="2.45" />
+        </g>
+      </g>
+    </g>
+    <g id="aplauso-abrazo-extra">
+      <path d="M23 47Q31 48 36 44C40 42 44 46 40 49Q33 55 23 51Q20 49 23 47Z" fill="#fff" stroke="#ff303b" stroke-width="1.05" />
+      <path d="M7 13L5 8M13 13L15 10" fill="none" stroke="#ff303b" stroke-width="1.9" />
+      <g transform="translate(64 0) scale(-1 1)">
+        <path d="M7 13L5 8M13 13L15 10" fill="none" stroke="#ff303b" stroke-width="1.9" />
+      </g>
+      <g transform="translate(32 14) scale(5.4)">
+        <path d="M0-1.15Q.14-.13 1 0Q.14.13 0 1.15Q-.14.13-1 0Q-.14-.13 0-1.15Z" fill="#fff" stroke="#ff303b" stroke-width="0.12" />
+      </g>
+    </g>
+  </g>
+</svg>

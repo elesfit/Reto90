@@ -15,7 +15,7 @@ test("curva: un solo valor o valores iguales no rompen el dibujo", () => {
   assert.ok(Number.isFinite(scale([80], 0)(80))); assert.ok(Number.isFinite(scale([80, 80], 0)(80)));
 });
 test("Progreso conserva peso semanal, controles, calendario, adherencia y marcas", () => {
-  for (const x of ["data-pw-week", "${controles}", "${activityCalendar()}", "${adher}", "${marcas}"]) assert.ok(summary.includes(x), x);
+  for (const x of ["data-pw-week", "${controles}", "Tus 90 días", "${adher}", "${marcas}"]) assert.ok(summary.includes(x), x);
   assert.match(html, /ui\/progreso\.css/);
   assert.doesNotMatch(html + app, /data-prog=/, "mapa y logros viven en Reto");
   assert.match(html, /id="v-reto"[\s\S]*data-reto="ranking"[\s\S]*data-reto="mapa"[\s\S]*data-reto="logros"/);

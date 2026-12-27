@@ -24,6 +24,11 @@ export function rafaga(dias, aire = 1.12) {
 }
 export const figura = (k, dias = 14, aire) => k === "rafaga" ? rafaga(dias, aire) : `<img src="${dibujo(tiene(PERSONAJES, k) ? k : "fuerza")}" alt="" decoding="async">`;
 
+/** Tres gestos por personaje, para lo que se ve grande. `n` elige cuál: el mismo número da siempre el mismo. */
+export const POSES = { rafaga: ["corre", "salta", "sienta"], fuerza: ["rompe", "empuja", "descansa"], fuego: ["despega", "vuelta", "frena"], aplauso: ["salta", "festeja", "abrazo"], crack: ["senala", "guina", "cruza"], abrazo: ["levanta", "abre", "duermen"], risa: ["panza", "lagrima", "rueda"] };
+export const poseSrc = (k, n = 0) => { const q = Object.hasOwn(POSES, k) ? k : "fuerza"; return `ui/poses/${q}-${POSES[q][Math.abs(Math.trunc(n)) % 3]}.svg`; };
+export const pose = (k, n = 0) => `<img class="pose" src="${poseSrc(k, n)}" alt="" decoding="async">`;
+
 /** Personaje elegido; si todavía no eligió, uno fijo que sale de su identificador, igual para todos. */
 export function aspecto(look, who = "") {
   if (tiene(PERSONAJES, look?.avatar) && tiene(COLORES, look?.color)) return look;
@@ -51,8 +56,8 @@ export function tarjeta({ kind, ref, color, detail }, { marco = "" } = {}) {
     return `${abre("cuerpo")}<h3>Entreno ${m[2]} hecho</h3><p>Semana ${m[1]} de 13</p>${cuerpo(mejorVista(g), g)}<div class="cm-dat">${!r ? `<div><b>${series}</b><span>${series === 1 ? "serie hecha" : "series hechas"}</span></div>`
       : r.kg ? `<div><b>${String(r.kg).replace(".", ",")} kg</b><span>Récord en ${esc(r.nombre.charAt(0).toLowerCase() + r.nombre.slice(1))}</span></div>` : `<div><b>${rec.length}</b><span>${rec.length === 1 ? `récord, en ${esc(r.nombre.charAt(0).toLowerCase() + r.nombre.slice(1))}` : "récords"}</span></div>`}<span class="ch">${n(l.length, "ejercicio", "ejercicios")}${r ? `, ${n(series, "serie", "series")}` : ""}</span></div></div>`;
   }
-  if (kind === "entreno" && (m = /^S(\d+)-E(\d+)$/.exec(ref || ""))) return `${abre("entreno")}<h3>Entreno ${m[2]} hecho</h3><span class="per">${figura("fuerza")}</span><div class="pie"><b>Semana ${m[1]} de 13</b><div class="cm-13" aria-hidden="true">${Array.from({ length: 13 }, (_, i) => `<i${i < m[1] - 1 ? ' class="ya"' : i === m[1] - 1 ? ' class="hoy"' : ""}></i>`).join("")}</div></div></div>`;
-  if (kind === "semana" && (m = /^S(\d+)$/.exec(ref || ""))) return `${abre("semana")}<h3>Semana ${m[1]} completa</h3><span class="per">${figura("aplauso")}</span><div class="pie cm-7" aria-hidden="true">${`<i>${TILDE}</i>`.repeat(7)}</div></div>`;
+  if (kind === "entreno" && (m = /^S(\d+)-E(\d+)$/.exec(ref || ""))) return `${abre("entreno")}<h3>Entreno ${m[2]} hecho</h3><span class="per">${pose("fuerza", m[1] * 3 + +m[2])}</span><div class="pie"><b>Semana ${m[1]} de 13</b><div class="cm-13" aria-hidden="true">${Array.from({ length: 13 }, (_, i) => `<i${i < m[1] - 1 ? ' class="ya"' : i === m[1] - 1 ? ' class="hoy"' : ""}></i>`).join("")}</div></div></div>`;
+  if (kind === "semana" && (m = /^S(\d+)$/.exec(ref || ""))) return `${abre("semana")}<h3>Semana ${m[1]} completa</h3><span class="per">${pose("aplauso", +m[1])}</span><div class="pie cm-7" aria-hidden="true">${`<i>${TILDE}</i>`.repeat(7)}</div></div>`;
   if (kind === "insignia") { const b = insigniaDe(ref); return `${abre("insignia")}<h3>${esc(b?.nombre || "Insignia nueva")}</h3>${b ? `<p>Insignia de ${b.nivel.toLowerCase()}</p>` : ""}<span class="per"><img src="${b?.src || "../assets/v/insignias/insignia-total.webp"}" alt="" decoding="async"></span></div>`; }
   return "";
 }

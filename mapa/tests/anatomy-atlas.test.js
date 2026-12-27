@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { ATLAS_GROUP_IDS, atlasGroupFor, unmappedLabel, musclesForOccurrence, findOccurrence, ATLAS_CATEGORIES, categoryOf, preferredSide } from "../atlas3d/muscle-map.js";
+import { ZONAS, ejerciciosDe, musculosDe } from "../ui/atlas.js";
+import { MUSCULO } from "../ui/cuerpo.js";
+import { RUTINA_MUSCULOS } from "../data/rutina-musculos.js";
 
 const file = (rel) => new URL(`../${rel}`, import.meta.url);
 const read = (rel) => readFileSync(file(rel), "utf8");
@@ -75,15 +78,21 @@ test("model, decoder and three.js are local, unmodified model, with credits and 
   for (const rel of ["atlas3d/atlas-viewer.js", "atlas3d/anatomy-screen.js"]) assert.doesNotMatch(read(rel), /import\s[^;]*https?:\/\//, rel);
 });
 
-test("the atlas loads only when Anatomía opens and never enters the app shell cache", () => {
+test("Atlas muscular usa el cuerpo por capas y la app ya no llama al modelo 3D", () => {
   const app = read("legacy-app.js");
-  assert.doesNotMatch(app, /^import[^;]*atlas3d/m, "no static import");
-  assert.match(app, /if\(v==="anatomia"\)openAnatomy\(\)/);
-  assert.match(app, /import\("\.\/atlas3d\/anatomy-screen\.js"\)/);
-  assert.doesNotMatch(read("sw.js"), /atlas3d|\.glb/);
-  assert.doesNotMatch(read("index.html"), /atlas3d\/|three\.module/);
-  // The original WebP stays in the page as the fallback.
-  assert.match(read("index.html"), /<img class="anatomy-atlas" src="\.\.\/assets\/v\/anatomia-muscular\.webp"/);
+  assert.match(app, /if\(v==="anatomia"\)openAnatomy\(\)/); assert.match(app, /montarAtlas\(/);
+  for (const f of ["legacy-app.js", "sw.js", "index.html", "ui/atlas.js"]) assert.doesNotMatch(read(f), /atlas3d|\.glb|three\.module/, f);
+});
+
+test("cada músculo del cuerpo está una vez en la lista, y los ejercicios salen de la rutina", () => {
+  const lista = ZONAS.flatMap(([, l]) => l);
+  assert.equal(new Set(lista).size, lista.length); assert.deepEqual([...lista].sort(), Object.keys(MUSCULO).sort());
+  const pecho = ejerciciosDe("chest"); assert.ok(pecho.length); assert.ok(pecho[0].a.includes("chest"));
+  assert.equal(new Set(pecho.map((x) => x.nombre)).size, pecho.length, "sin repetidos");
+  assert.ok(pecho.every((x, i) => !i || pecho[i - 1].directo >= x.directo), "primero los principales");
+  const [rutina, r] = Object.entries(RUTINA_MUSCULOS)[0];
+  assert.equal(musculosDe({ routine: rutina, slot: 0, context: "gym", label: r.gym[0][0] }).nombre, r.gym[0][0]);
+  assert.equal(musculosDe({ routine: rutina, slot: 0, context: "gym", label: "otro ejercicio" }), null, "no se adivina");
 });
 
 test("the Grupos panel splits the 17 groups into Torso, Core and Piernas without gaps or repeats", () => {

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="aplauso-salta-tinta-luz" x1=".4" y1="0" x2=".6" y2="1">
+      <stop offset="0" stop-color="#fff" />
+      <stop offset="0.38" stop-color="#fff" />
+      <stop offset="0.7" stop-color="#fafafa" />
+      <stop offset="1" stop-color="#dcdcdc" />
+    </linearGradient>
+    <linearGradient id="aplauso-salta-tinta-cara" x1=".4" y1="0" x2=".6" y2="1">
+      <stop offset="0" stop-color="#520b13" />
+      <stop offset="0.38" stop-color="#200407" />
+      <stop offset="0.7" stop-color="#30060c" />
+      <stop offset="1" stop-color="#740f18" />
+    </linearGradient>
+    <radialGradient id="aplauso-salta-tinta-halo">
+      <stop stop-color="#fff" />
+      <stop offset=".44" stop-color="#fff" stop-opacity=".38" />
+      <stop offset="1" stop-color="#fff" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <g transform="translate(54.1471 46.2623) scale(6.30790)">
+    <g id="aplauso-salta-extra">
+      <g transform="translate(32 3) scale(3.7)">
+        <path d="M0-1.15Q.14-.13 1 0Q.14.13 0 1.15Q-.14.13-1 0Q-.14-.13 0-1.15Z" fill="#fff" stroke="#ff303b" stroke-width="0.13" />
+      </g>
+      <path d="M24 7L20 3" fill="none" stroke="#ff303b" stroke-width="1.7" />
+      <path d="M10 43Q8 55 16 68Q5 58 10 43ZM17 42Q17 49 21 55Q15 52 17 42Z" fill="#ff303b" />
+      <g transform="translate(64 0) scale(-1 1)">
+        <path d="M24 7L20 3" fill="none" stroke="#ff303b" stroke-width="1.7" />
+        <path d="M10 43Q8 55 16 68Q5 58 10 43ZM17 42Q17 49 21 55Q15 52 17 42Z" fill="#ff303b" />
+      </g>
+    </g>
+    <g id="aplauso-salta-cuerpo">
+      <path d="M8 22Q4 25 1 22C-4 18 -6 25 -2 28Q1 31 11 28Z" fill="#fff" stroke="#ff303b" stroke-width="1.05" />
+      <g transform="translate(15 24) rotate(25) translate(-14 -36)">
+        <path d="M2 41Q0 34 6 27Q9 24 7 18Q14 20 16 25Q23 24 25.5 32Q29 41 22 47Q17 51 11 50Q6 52 3 55L5 46Z" fill="url(#aplauso-salta-tinta-luz)" stroke="#ff303b" stroke-width="1.02" />
+      </g>
+      <g transform="translate(64 0) scale(-1 1)">
+        <path d="M8 22Q4 25 1 22C-4 18 -6 25 -2 28Q1 31 11 28Z" fill="#fff" stroke="#ff303b" stroke-width="1.05" />
+        <g transform="translate(15 24) rotate(25) translate(-14 -36)">
+          <path d="M2 41Q0 34 6 27Q9 24 7 18Q14 20 16 25Q23 24 25.5 32Q29 41 22 47Q17 51 11 50Q6 52 3 55L5 46Z" fill="url(#aplauso-salta-tinta-luz)" stroke="#ff303b" stroke-width="1.02" />
+        </g>
+      </g>
+    </g>
+    <g id="aplauso-salta-brazo-izq">
+      <path d="M21 29C28 26 26 19 27 12Q28 7 31 9C33 10 31 22 31 24Q30 31 24 34Q20 35 21 29Z" fill="#fff" stroke="#ff303b" stroke-width="1.05" />
+    </g>
+    <g id="aplauso-salta-brazo-der">
+      <g transform="translate(64 0) scale(-1 1)">
+        <path d="M21 29C28 26 26 19 27 12Q28 7 31 9C33 10 31 22 31 24Q30 31 24 34Q20 35 21 29Z" fill="#fff" stroke="#ff303b" stroke-width="1.05" />
+      </g>
+    </g>
+    <g id="aplauso-salta-cara">
+      <g transform="translate(15 24) rotate(25) translate(-14 -36)">
+        <path d="M4.7 37Q4 31 11 29Q15 29 16 26.5C29 31 24 45 14 45.5Q5 46 4.7 37Z" fill="url(#aplauso-salta-tinta-cara)" />
+        <ellipse cx="9.8" cy="36.3" rx="6" ry="6" fill="url(#aplauso-salta-tinta-halo)" opacity="0.73" />
+        <ellipse cx="19" cy="34" rx="5.5" ry="5.5" fill="url(#aplauso-salta-tinta-halo)" opacity="0.73" />
+        <path d="M7 38.7Q8.4 32 12.5 36.8M16.2 36Q17 29.6 21.2 34.4" fill="none" stroke="#fff" stroke-width="2.45" />
+      </g>
+      <g transform="translate(64 0) scale(-1 1)">
+        <g transform="translate(15 24) rotate(25) translate(-14 -36)">
+          <path d="M4.7 37Q4 31 11 29Q15 29 16 26.5C29 31 24 45 14 45.5Q5 46 4.7 37Z" fill="url(#aplauso-salta-tinta-cara)" />
+          <ellipse cx="9.8" cy="36.3" rx="6" ry="6" fill="url(#aplauso-salta-tinta-halo)" opacity="0.73" />
+          <ellipse cx="19" cy="34" rx="5.5" ry="5.5" fill="url(#aplauso-salta-tinta-halo)" opacity="0.73" />
+          <path d="M7 38.7Q8.4 32 12.5 36.8M16.2 36Q17 29.6 21.2 34.4" fill="none" stroke="#fff" stroke-width="2.45" />
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,61 @@
+/* Atlas muscular: el mismo cuerpo por capas de las rutinas y las tarjetas. Tocás un músculo y ves qué
+   ejercicios del reto lo trabajan. Reemplaza al modelo 3D: abre al instante y no descarga nada pesado. */
+import { RUTINA_MUSCULOS } from "../data/rutina-musculos.js";
+import { MUSCULO, cuerpo, encender, nombres } from "./cuerpo.js";
+
+export const ZONAS = [["Torso", ["chest", "shoulders", "biceps", "triceps", "forearms", "traps", "lats", "middle back", "neck"]], ["Zona media", ["abdominals", "lower back"]], ["Piernas", ["glutes", "quadriceps", "hamstrings", "adductors", "abductors", "calves"]]];
+const mayus = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Ejercicios del reto que trabajan un músculo, sin repetir nombres: primero los que lo tienen como principal. */
+export function ejerciciosDe(musculo, lugar = "gym") {
+  const vistos = new Map();
+  for (const rutina of Object.values(RUTINA_MUSCULOS)) for (const [nombre, a, b] of rutina[lugar] || []) {
+    const directo = a.includes(musculo); if (!directo && !b.includes(musculo)) continue;
+    if (!vistos.has(nombre) || (directo && !vistos.get(nombre).directo)) vistos.set(nombre, { nombre, a, b, directo });
+  }
+  return [...vistos.values()].sort((x, y) => y.directo - x.directo);
+}
+export const musculosDe = ({ routine, slot, context, label }) => { const x = RUTINA_MUSCULOS[routine]?.[context]?.[slot]; return x && (!label || x[0] === label) ? { nombre: x[0], a: x[1], b: x[2] } : null; };
+
+const W = 122, H = 238; // las capas en chico alcanzan para saber qué músculo se tocó
+const alfas = new Map();
+async function alfa(img) {
+  if (!alfas.has(img.src)) alfas.set(img.src, (async () => { await img.decode(); const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, W, H); return x.getImageData(0, 0, W, H).data; })());
+  return alfas.get(img.src);
+}
+/** El músculo bajo el dedo; si cae al lado, el más cercano dentro de un margen chico. */
+async function tocado(vista, ev) {
+  const r = vista.getBoundingClientRect(), px = Math.round((ev.clientX - r.left) / r.width * W), py = Math.round((ev.clientY - r.top) / r.height * H);
+  const capas = await Promise.all([...vista.querySelectorAll("[data-g]")].map(async (i) => [i.dataset.g, await alfa(i)]));
+  for (let radio = 0; radio <= 9; radio += 1) for (let y = py - radio; y <= py + radio; y += 1) for (let x = px - radio; x <= px + radio; x += 1) {
+    if (Math.max(Math.abs(x - px), Math.abs(y - py)) !== radio || x < 0 || y < 0 || x >= W || y >= H) continue;
+    const hit = capas.find(([, d]) => d[(y * W + x) * 4 + 3] > 60); if (hit) return hit[0];
+  }
+  return null;
+}
+
+export function montarAtlas(box, { lugar = "gym", desde = null, alElegir = () => {} } = {}) {
+  const todos = Object.keys(MUSCULO); let lista = [];
+  box.innerHTML = `<h1 class="pf-title">Atlas muscular</h1>
+    <div class="at-cu">${[["front", "Frente"], ["back", "Espalda"]].map(([v, n]) => `<figure data-vista="${v}">${cuerpo(v, {}, todos)}<figcaption>${n}</figcaption></figure>`).join("")}</div>
+    <div class="at-in" role="status"></div>
+    <div class="at-zo">${ZONAS.map(([z, l]) => `<section><h2>${z}</h2><div>${l.map((g) => `<button type="button" class="at-ch" data-m="${g}" aria-pressed="false">${mayus(MUSCULO[g])}</button>`).join("")}</div></section>`).join("")}</div>`;
+  const info = box.querySelector(".at-in");
+  const marcar = (g, m = null) => { encender(box.querySelector(".at-cu"), g); box.querySelectorAll("[data-m]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.m === m))); };
+  function musculo(m) {
+    lista = ejerciciosDe(m, lugar); marcar({ a: [m], b: [] }, m);
+    const fila = (x, i) => `<button type="button" data-e="${i}">${x.nombre}</button>`, dir = lista.filter((x) => x.directo), ayuda = lista.filter((x) => !x.directo), grupo = (t, l) => l.length ? `<h3>${t}</h3><div class="at-ej">${l.map((x) => fila(x, lista.indexOf(x))).join("")}</div>` : "";
+    info.innerHTML = `<h2>${mayus(MUSCULO[m])}</h2>${lista.length ? `${grupo("Lo trabajás con", dir)}${grupo(dir.length ? "También ayuda en" : "Ayuda en", ayuda)}` : "<p>En tu rutina no hay un ejercicio que lo tenga como objetivo.</p>"}`;
+    alElegir(m);
+  }
+  function ejercicio(x) {
+    marcar(x); info.innerHTML = `<h2>${x.nombre}</h2><p>Trabaja <b>${nombres(x.a)}</b>.${x.b.length ? ` ${x.b.length === 1 ? "Ayuda" : "Ayudan"} ${nombres(x.b)}.` : ""}</p>`;
+  }
+  box.onclick = async (e) => {
+    const m = e.target.closest("[data-m]"), ej = e.target.closest("[data-e]"), v = e.target.closest("[data-vista]");
+    if (m) musculo(m.dataset.m); else if (ej) { ejercicio(lista[+ej.dataset.e]); box.querySelector(".at-cu").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
+    else if (v) { const g = await tocado(v.querySelector(".musc"), e).catch(() => null); if (g) musculo(g); }
+  };
+  const x = desde && musculosDe(desde);
+  if (x) ejercicio(x); else info.innerHTML = `<p>${desde ? "No tenemos los músculos de ese ejercicio. " : ""}Tocá un músculo en el cuerpo o elegilo de la lista.</p>`;
+}

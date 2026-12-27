@@ -1,5 +1,7 @@
 import { projectTrainingWeek, planWeeklyReconciliation, restoreTrainingWeek, normalizeTrainingWeek,recordDailySteps,challengeDayIndex,captureSessionModality,hasSessionRecord } from "./data/weekly-progress-sync.js";
-import {sonar} from "./ui/sonidos.js";
+import { sonar, sonidosActivos, ponerSonidos, prepararSonidos } from "./ui/sonidos.js";
+import { pintarNutricion, pintarReceta } from "./ui/nutricion.js";
+import { montarAtlas } from "./ui/atlas.js";
 import { PROFILE_GOALS } from "./prelaunch.js";
 import { createDevicePlatform } from "./device-platform.js";
 import { mountCommunity } from "./ui/comunidad.js";
@@ -703,7 +705,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (canTrain(n,i)) h += `<button type="button" class="btn tr-start">Empezar</button>`;
     h += `<p class="tr-auto-status${w.s[i]?" ok":""}" id="tr-auto-status">${w.s[i] ? "Sesión completada automáticamente ✓" : `Se marca hecha al cargar ${need} ejercicios (${loads}/${need})`}</p>`;
     h += `<div class="blk tr-notes"><h4>Notas de la sesión</h4><textarea data-sn="${sessionNoteKey(n,i)}" placeholder="Cómo te sentiste, molestias, ajustes de técnica...">${esc(S.sn[sessionNoteKey(n,i)]||"")}</textarea><p class="small tr-note-hint">Se guardan solo en este celular.</p></div>`;
-    h += `<div class="ac-fila una"><button type="button" class="f-rosa" data-go="anatomia"><b>Atlas muscular 3D</b>Mirá qué músculo trabaja cada ejercicio</button></div>`;
+    h += `<div class="ac-fila una"><button type="button" class="f-rosa" data-go="anatomia"><b>Atlas muscular</b>Mirá qué músculo trabaja cada ejercicio</button></div>`;
     h += `<div class="tr-done"><button type="button" class="btn ghost tr-share" data-act="share" data-i="${i}"${doneSets > 0 ? "" : " hidden"}><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Compartir mi entrenamiento</button></div>`;
     showSheet("train", (s.opt ? "Extra" : "Sesión " + pos) + " · " + s.t.replace(" · mitad de las series",""), "Semana " + n + " · " + weekRange(n), h);
     paintThumbs($("#s-body"));
@@ -1056,6 +1058,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (closeStudio() || community.closeSheet()) return;
     if (popping) { popping = false; syncTab(); return; }
     if ($("#sheet").classList.contains("on")) closeSheet(true);
+    else if (viewNow === "receta") go("nutricion");
+    else if (viewNow === "anatomia" && anatomyBack.rutina) { go(anatomyBack.v); go("semana"); }
     else if (viewNow !== "inicio" && !history.state?.tab) go("inicio");
   });
   $("#path").addEventListener("click", e => { const n = e.target.closest("[data-w]"); if (n) openWeek(+n.dataset.w); });
@@ -1312,23 +1316,6 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   
   /* ---------- progreso ---------- */
-  // Estados visibles del calendario. Solo leen registros y plazos que ya existen, sin cambiarlos:
-  // días = dayOk (pasos y alimentación) + dayState; sesiones = w.s + cargas anotadas + weekState (cierre semanal).
-  // Una fecha vacía que ya pasó queda en gris: nunca se marca en rojo por sí sola.
-  const CAL_NOTE={complete:"Pasos y alimentación completos",partial:"Parcial · todavía podés completarlo","partial closed":"Parcial · día cerrado",empty:"Pendiente · todavía podés registrarlo",past:"Sin registro · día cerrado",future:"Próximo"};
-  // Sesión iniciada = hay cargas o series anotadas con esa sesión exacta. Las claves antiguas sin
-  // número de sesión no se atribuyen a ninguna (no se adivina cuál era).
-  const slotStarted=(n,i)=>[...Object.entries(S.L||{}),...Object.entries(S.sets||{})].some(([key,v])=>{const k=key.split("|");return k.length===4&&+k[2]===n&&+k[3]===i&&(Array.isArray(v)?v.some(x=>x&&(x.kg||x.reps)):!!v);});
-  const DAYS_MARK="\u0001";
-  function sessionStrip(n){
-   const sl=slots(n),w=S.w[n]||{s:[]},st=weekState(n),must=sl.filter(s=>!s.opt).length;let done=0,boxes="";
-   sl.forEach((s,i)=>{const ok=!!(w.s||[])[i],started=!ok&&slotStarted(n,i),cls=ok?"done":started?"partial":s.opt?"extra":st==="closed"?"missed":"todo";if(ok&&!s.opt)done++;
-    const name=s.opt?"Sesión extra (opcional)":"Sesión "+(i+1),note=ok?"Completada":started?"Parcial · iniciada, no cuenta como completada":s.opt?"Sin hacer · es opcional, no se marca en rojo":st==="closed"?"No hecha · semana cerrada":st==="fut"?"Falta · la semana todavía no empezó":"Falta · la semana sigue abierta";
-    boxes+=(s.opt?'<i class="cal-sep" aria-hidden="true"></i>':'')+'<button type="button" class="cal-slot '+cls+'" aria-label="Semana '+n+', '+name+': '+note+'" data-cal-note="Semana '+n+' · '+name+' · '+note+'"></button>';});
-   const lbl=st==="closed"?"cerrada":st==="fut"?"próxima":"abierta";
-   const info='Semana '+n+' · '+done+'/'+must+' sesiones · '+lbl;
-   return '<button type="button" class="cal-wn'+(done>=must&&must?' ok':'')+'" aria-label="'+info+'" data-cal-note="'+info+'">S'+n+'</button>'+DAYS_MARK+'<div class="cal-ses" data-week="'+n+'"><span class="cal-ses-lbl"><b>Semana '+n+'</b> · '+done+'/'+must+' sesiones · '+lbl+'</span><span class="cal-ses-boxes">'+boxes+'</span></div>';
-  }
   /* ---------- Progreso · Resumen (una tarjeta por dato, sin repetir) ---------- */
   async function progSummary(){
     const c = currentWeek(), pos = dayPos(c), ks = [1,5,9,13], lab = {1:"Día 1",5:"Día 30",9:"Día 60",13:"Día 90"};
@@ -1380,31 +1367,23 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     // 3. Los 90 días: cada cuadrado se toca y cuenta qué pasó
     const cell = j => { const k = Math.floor(j/7)+1, i = j%7, wk = S.w[k], some = (wk && ((wk.p&&wk.p[i]>0)||(wk.h&&wk.h[i]))) || dayTrained(j);
       const cl = j > pos ? "fut" : dayDone(j) ? "ok" : some ? "part" : "miss"; return `<button type="button" class="${cl}${j===pos?" now":""}" data-dia="${j}" style="--c:${k}" aria-label="Día ${j+1}"></button>`; };
-    let okDays = 0, partDays = 0; for (let j = 0; j <= Math.min(89, pos); j++) { const t = cell(j); if (t.includes('"ok')) okDays++; else if (t.includes('"part')) partDays++; }
-    const cons = `<section class="pg-sec"><div class="pg-h"><h2>Tus 90 días</h2><small>${partDays ? `${partDays} ${partDays===1?"parcial":"parciales"}` : ""}</small></div><div class="pg-mapa"><div class="pg-dow" aria-hidden="true">${D.map(d => `<i>${d}</i>`).join("")}</div><div class="pg-90">${Array.from({length:90},(_,j) => cell(j)).join("")}</div><div class="pg-fases" aria-hidden="true">${[1,2,3].map(f => `<i class="${!c.before && phaseOf(n) === f ? "on" : ""}">Fase ${f}</i>`).join("")}</div></div><p class="pg-dia" id="pg-dia" role="status">${progDay(Math.min(89, Math.max(0, pos)))}</p>
-      <div class="ev-key" aria-hidden="true"><span><i class="ok"></i>Completo</span><span><i class="part"></i>Parcial</span><span><i class="miss"></i>Sin registro</span><span><i class="now"></i>Hoy</span></div>
-      <details class="ev-fold"><summary>Ver calendario y sesiones</summary><div class="ev-fold-body">${activityCalendar()}</div></details></section>`;
+    let okDays = 0; for (let j = 0; j <= Math.min(89, pos); j++) { const t = cell(j); if (t.includes('"ok')) okDays++; }
+    const cons = `<section class="pg-sec"><div class="pg-h"><h2>Tus 90 días</h2></div><div class="pg-mapa"><div class="pg-dow" aria-hidden="true">${D.map(d => `<i>${d}</i>`).join("")}</div><div class="pg-90">${Array.from({length:90},(_,j) => cell(j)).join("")}</div><div class="pg-fases" aria-hidden="true">${[1,2,3].map(f => `<i class="${!c.before && phaseOf(n) === f ? "on" : ""}">Fase ${f}</i>`).join("")}</div></div><p class="pg-dia" id="pg-dia" role="status">${progDay(Math.min(89, Math.max(0, pos)))}</p>
+      <div class="ev-key" aria-hidden="true"><span><i class="ok"></i>Completo</span><span><i class="part"></i>Parcial</span><span><i class="miss"></i>Sin registro</span><span><i class="now"></i>Hoy</span></div></section>`;
     // 6. Adherencia a los entrenamientos
     const upTo = c.before ? 0 : Math.min(13, c.n);
     let due = 0, done = 0; for (let k=1;k<=upTo;k++){ const req = routineSlots(k).filter(x=>!x.opt); due += req.length; done += req.filter(x => S.w[k] && S.w[k].s && S.w[k].s[x.i]).length; }
     const adh = due ? Math.round(done/due*100) : 0;
-    const stat = (big, of, txt) => `<div><b><span data-roll="${txt.replace(/^días? /, "")}">${big}</span>${of ? `<small>/${of}</small>` : ""}</b><span>${txt}</span></div>`, st = c.before ? 0 : streakDays(c);
-    const adher = `<section class="pg-top"><p>${!due ? "Tu avance aparece acá cuando arranque el reto." : `<b>${adh>=80?"Muy bien.":adh>=50?"Vas bien.":"Podés mejorar."}</b> Hiciste el ${adh}% de tus entrenamientos hasta hoy.`}</p><div class="pg-stats">${stat(done, due, "entrenamientos")}${stat(okDays, 0, okDays===1?"día completo":"días completos")}${stat(st, 0, st===1?"día de racha":"días de racha")}</div><button type="button" class="pg-share" data-share="progreso">Compartir mi progreso</button></section>`;
+    const stat = (big, of, txt) => `<div><b><span data-roll="${txt.replace(/^días? /, "")}">${big}</span>${of ? `<small>/${of}</small>` : ""}</b><span>${txt}</span></div>`;
+    const adher = `<section class="pg-top"><p>${!due ? "Tu avance aparece acá cuando arranque el reto." : `<b>${adh>=80?"Muy bien.":adh>=50?"Vas bien.":"Podés mejorar."}</b> Hiciste el ${adh}% de tus entrenamientos hasta hoy.`}</p><div class="pg-stats">${stat(done, due, "entrenamientos")}${stat(okDays, 0, okDays===1?"día completo":"días completos")}</div><button type="button" class="pg-share" data-share="progreso">Compartir mi progreso</button></section>`;
     // 7. Marcas
     const best = {};
     for (const [key, arr] of Object.entries(S.sets || {})) { const [r, j] = key.split("|"); if (!R[r] || !R[r][+j] || !Array.isArray(arr)) continue;
       for (const z of arr) { const kgv = parseFloat(String(z && z.kg || "").replace(",", ".")); if (!(kgv > 0)) continue; const name = R[r][+j][S.lugar === "casa" ? 1 : 0];
         if (!best[name] || kgv > best[name].kg) best[name] = {kg: kgv, reps: z.reps || ""}; } }
     const top = Object.entries(best).sort((a,b) => b[1].kg - a[1].kg).slice(0, 4);
-    const marcas = `<div class="pg-h"><h2>Tus marcas</h2>${top.length?`<small>${Object.keys(best).length} ${Object.keys(best).length===1?"ejercicio":"ejercicios"}</small>`:""}</div><div class="ev-card">${top.length ? `<div class="ev-marks">${top.map(([nm,v]) => `<div><span>${esc(nm)}</span><b>${kg(v.kg)}<small>kg${v.reps?" × "+esc(v.reps):""}</small></b></div>`).join("")}</div>` : `<p class="ev-empty">Cuando cargues pesos en tus series, acá aparecen tus marcas.</p>`}</div>`;
-    return `${adher}${cons}<section class="pg-sec pg-evo"><div class="pg-h"><h2>Tu evolución</h2></div><div class="pg-hero" id="pg-hero"></div></section><section class="pg-sec"><div class="pg-h"><h2>Controles</h2><small>Peso, medidas y fotos</small></div>${controles}</section><section class="pg-sec">${marcas}</section>`;
-  }
-  function activityCalendar(){
-   let cells="";
-   for(let n=1;n<=13;n++){const ws=weekStart(n),[wn,ses]=sessionStrip(n).split(DAYS_MARK);cells+=wn;for(let i=0;i<7;i++){if(n===13&&i===6){cells+='<i class="cal-pad" aria-hidden="true"></i>';continue;}const w=S.w[n]||{p:[],h:[]},ok=dayOk(w,i,n),partial=!!((w.p||[])[i]||((w.h||[])[i])),st=dayState(n,i),future=st==="fut",d=new Date(ws.getTime()+i*864e5),cls=ok?"complete":partial?(st==="past"?"partial closed":"partial"):future?"future":st==="past"?"past":"empty",note=CAL_NOTE[cls],when=d.toLocaleDateString("es-AR",{day:"numeric",month:"short"});cells+='<button type="button" class="cal-day '+cls+'" aria-label="'+when+': '+note+'" data-cal-note="'+when+' · '+note+'">'+d.getDate()+'</button>';}cells+=ses;}
-   return '<div class="pcard calendar-card"><div class="cal-head"><div><small>VISTA GENERAL</small><h3>90 días de constancia</h3></div><b>13 semanas</b></div><div class="cal-weekdays"><span></span><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span><span></span></div><div class="cal-grid">'+cells+'</div><p class="cal-note" role="status" aria-live="polite">Tocá un día, una semana o una sesión para ver su estado.</p>'
-    +'<div class="cal-legend"><b>Días · pasos y alimentación</b><span><i class="complete" aria-hidden="true"></i>Completado</span><span><i class="partial" aria-hidden="true"></i>Parcial</span><span><i class="pending" aria-hidden="true"></i>Pendiente</span></div>'
-    +'<div class="cal-legend"><b>Sesiones · 3 obligatorias por semana · extra en semanas 9 a 12</b><span><i class="cal-slot done" aria-hidden="true"></i>Completada</span><span><i class="cal-slot partial" aria-hidden="true"></i>Parcial</span><span><i class="cal-slot todo" aria-hidden="true"></i>Falta</span><span><i class="cal-slot missed" aria-hidden="true"></i>No hecha (semana cerrada)</span><span><i class="cal-slot extra" aria-hidden="true"></i>Extra</span></div></div>';
+    const marcas = `<div class="pg-h"><h2>Tus marcas</h2></div><div class="ev-card"><div class="ev-marks">${top.map(([nm,v]) => `<div><span>${esc(nm)}</span><b>${kg(v.kg)}<small>kg${v.reps?" × "+esc(v.reps):""}</small></b></div>`).join("")}</div></div>`;
+    return `${adher}${cons}<section class="pg-sec pg-evo"><div class="pg-h"><h2>Tu evolución</h2></div><div class="pg-hero" id="pg-hero"></div></section><section class="pg-sec"><div class="pg-h"><h2>Controles</h2><small>Peso, medidas y fotos</small></div>${controles}</section>${top.length ? `<section class="pg-sec">${marcas}</section>` : ""}`;
   }
   // Qué pasó un día del reto, en una frase.
   function progDay(j){
@@ -1414,10 +1393,10 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const steps = +((wk.p||[])[i]) || 0, out = [];
     out.push(dayTrained(j) ? "Entrenaste" : planDay(j) ? "Sin entreno cargado" : "Día de descanso");
     out.push(steps ? `${nf(steps)} pasos` : "sin pasos"); out.push((wk.h||[])[i] ? "comida cumplida" : "comida sin marcar");
-    return `${when}<br>${out.join(", ")}.`;
+    const req = routineSlots(k).filter(x => !x.opt), hechos = req.filter(x => (wk.s||[])[x.i]).length;
+    return `${when}<br>${out.join(", ")}.<br>Semana ${k}: ${hechos} de ${req.length} entrenamientos.`;
   }
   let progSerie = "peso", progSeries = [];
-  document.addEventListener("click",e=>{const c=e.target.closest(".calendar-card [data-cal-note]");if(!c)return;const card=c.closest(".calendar-card");card.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel"));c.classList.add("sel");card.querySelector(".cal-note").textContent=c.dataset.calNote;});
   /* ---------- Reto: ranking, mapa y logros ---------- */
   let retoTab = "ranking";
   $("#v-reto").addEventListener("click", e => { const t = e.target.closest("[data-reto]"); if (t) { retoTab = t.dataset.reto; renderReto(); } });
@@ -1448,14 +1427,6 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     el.querySelectorAll("[data-roll]").forEach(x => rollNumber(x, x.textContent, "prog-" + x.dataset.roll));
     const hero = $("#pg-hero"); if (hero) mountProgressChart(hero, {series:progSeries, selected:progSerie, onSelect:id => { progSerie = id; }});
   }
-  
-  /* ---------- compras ---------- */
-  function renderShop(){
-    S.shop ||= {};
-    $("#shop").innerHTML = Object.entries(SHOP).map(([g,its]) => `<h4>${g}</h4>` + its.map(it => `<button class="it ${S.shop[it]?"on":""}" data-it="${esc(it)}"><span class="chk ${S.shop[it]?"on":""}">${ICK}</span><span>${esc(it)}</span></button>`).join("")).join("");
-  }
-  $("#shop").addEventListener("click", e => { const b = e.target.closest("[data-it]"); if (!b) return; const k = b.dataset.it; S.shop[k] = S.shop[k]?0:1; save(); b.classList.toggle("on"); b.querySelector(".chk").classList.toggle("on"); $("#shop-count").textContent=Object.values(S.shop).filter(Boolean).length+" productos marcados"; });
-  $("#shop-reset").onclick = () => { S.shop = {}; save(); renderShop(); };
   
   /* ---------- perfil ---------- */
   function fillGrupos(el){
@@ -1727,17 +1698,17 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
    if(v==="semana"){if(meBtn)meBtn.classList.remove("on");openTraining(currentWeek().n);return}
    closeSheet();viewNow=v;
    $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
-   const navKey=v==="nutricion"||v==="compras"||v==="todo"?"inicio":v==="racha"?"inicio":v==="perfil"||v==="anatomia"?"":v;
+   const navKey=v==="nutricion"||v==="receta"||v==="todo"?"inicio":v==="racha"?"inicio":v==="perfil"||v==="anatomia"?"":v;
    $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===navKey));
    if(meBtn)meBtn.classList.toggle("on",v==="perfil"||v==="anatomia");
-   paintTopStreak();if(v==="inicio")renderHome();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();renderReto();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.refresh();scrollTo(0,0);syncTab();
+   paintTopStreak();if(v==="inicio")renderHome();if(v==="progreso")renderProg();if(v==="nutricion")pintarNutricion($("#nu-box"));if(v==="perfil")renderPerfil();renderReto();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.refresh();scrollTo(0,0);syncTab();
   }
-  // Atlas muscular 3D: se importa solo al abrir Anatomía. Si falla, queda el WebP.
-  let atlasModule=null,atlasFrom=null,anatomyBack={v:"perfil"};
+  // Atlas muscular: el cuerpo por capas. Desde un ejercicio de la rutina abre con sus músculos encendidos.
+  let atlasFrom=null,anatomyBack={v:"perfil"};
   document.addEventListener("click",e=>{if(!e.target.closest("#an-back"))return;const {v,rutina}=anatomyBack;go(v);if(rutina)go("semana");});
-  function openAnatomy(){const from=atlasFrom;atlasFrom=null;(atlasModule||=import("./atlas3d/anatomy-screen.js")).then(m=>m.showAnatomy($("#v-anatomia"),{from})).catch(error=>{atlasModule=null;console.warn("Atlas 3D no disponible",error);});}
+  function openAnatomy(){const f=atlasFrom;atlasFrom=null;montarAtlas($("#at-box"),{lugar:S.lugar==="casa"?"casa":"gym",desde:f&&{routine:f.routine,slot:f.slot-1,context:f.context==="home"?"casa":"gym",label:f.label}});}
   $$(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
-  $("#go-map").onclick=()=>go("mapa");$("#go-shop").onclick=()=>go("compras");$$("[data-open-shop]").forEach(b=>b.onclick=()=>go("compras"));
+  $("#go-map").onclick=()=>go("mapa");document.addEventListener("click",e=>{const b=e.target.closest("[data-receta]");if(b&&pintarReceta($("#nu-receta"),b.dataset.receta))go("receta");});
   document.addEventListener("click",e=>{
     const bd=e.target.closest("[data-bd]");if(bd){const c=bd.closest(".bd-cat");c.classList.toggle("open");bd.lastChild.textContent=c.classList.contains("open")?"Ocultar":"Mostrar todo";return;}
     const rk=e.target.closest("[data-rk]");if(rk){streakMonth+=+rk.dataset.rk;renderStreak();return;}
@@ -1784,6 +1755,10 @@ const card = $("#welcome"), name = $("#w-name");
     const P = Array.from({length:90}, () => ({x:innerWidth/2, y:innerHeight*.55, vx:(Math.random()-.5)*14, vy:-Math.random()*15-6, s:Math.random()*7+4, r:Math.random()*6, c:["#E6454D","#ffffff","#8C8C8C","#ffffff","#A13036"][Math.floor(Math.random()*4)]}));
     let f = 0; (function loop(){ x.clearRect(0,0,c.width,c.height); P.forEach(p => { p.x+=p.vx; p.y+=p.vy; p.vy+=.45; p.r+=.1; x.save(); x.translate(p.x,p.y); x.rotate(p.r); x.fillStyle=p.c; x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); x.restore(); }); if (++f < 110) requestAnimationFrame(loop); else x.clearRect(0,0,c.width,c.height); })();
   }
+  const snd = $("#snd"); snd.setAttribute("aria-checked", String(sonidosActivos()));
+  snd.onclick = () => { const si = !sonidosActivos(); ponerSonidos(si); snd.setAttribute("aria-checked", String(si)); if (si) sonar("confirmar"); };
+  document.addEventListener("pointerdown", prepararSonidos, { once: true });
+  document.addEventListener("descanso-listo", () => sonar("aviso"));
   $("#thm").onclick = () => { const r = document.documentElement, n = r.getAttribute("data-theme") === "light" ? "dark" : "light"; r.setAttribute("data-theme", n); try { localStorage.setItem("elesfit-theme", n); } catch(e){} renderHome(); };
   let dp; addEventListener("beforeinstallprompt", e => { e.preventDefault(); dp = e; $("#inst-btn").hidden = false; });
   $("#inst-btn").onclick = async () => { if (!dp) return; dp.prompt(); dp = null; $("#inst-btn").hidden = true; };

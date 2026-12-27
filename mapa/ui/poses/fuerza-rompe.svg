@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="fuerza-rompe-tinta-roca" x1=".4" x2=".6" y1="0" y2="1">
+      <stop offset="0" stop-color="#bcbcbc" />
+      <stop offset="0.38" stop-color="#808080" />
+      <stop offset="0.7" stop-color="#484848" />
+      <stop offset="1" stop-color="#212121" />
+    </linearGradient>
+    <linearGradient id="fuerza-rompe-tinta-filo" x1=".4" x2=".6" y1="0" y2="1">
+      <stop offset="0" stop-color="#fff" />
+      <stop offset="0.38" stop-color="#eee" />
+      <stop offset="0.7" stop-color="#ccc" />
+      <stop offset="1" stop-color="#888" />
+    </linearGradient>
+    <linearGradient id="fuerza-rompe-tinta-luz" x1=".4" x2=".6" y1="0" y2="1">
+      <stop offset="0" stop-color="#fff" />
+      <stop offset="0.38" stop-color="#fff" />
+      <stop offset="0.7" stop-color="#fafafa" />
+      <stop offset="1" stop-color="#dcdcdc" />
+    </linearGradient>
+    <linearGradient id="fuerza-rompe-tinta-cara" x1=".4" x2=".6" y1="0" y2="1">
+      <stop offset="0" stop-color="#520b13" />
+      <stop offset="0.38" stop-color="#200407" />
+      <stop offset="0.7" stop-color="#30060c" />
+      <stop offset="1" stop-color="#740f18" />
+    </linearGradient>
+    <radialGradient id="fuerza-rompe-tinta-halo">
+      <stop stop-color="#fff" />
+      <stop offset=".44" stop-color="#fff" stop-opacity=".38" />
+      <stop offset="1" stop-color="#fff" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <g transform="translate(57.3541 71.0434) scale(6.08410)">
+    <g id="fuerza-rompe-extra">
+      <g id="fuerza-rompe-mitad-izq" transform="translate(-8 4) rotate(-21 15 20)">
+        <path d="M3 18L8 9L22 7L28 2L31 11L25 16L28 21L23 26L6 23Z" fill="url(#fuerza-rompe-tinta-roca)" stroke="url(#fuerza-rompe-tinta-filo)" stroke-width="0.85" />
+        <path d="M4 18L9 10L22 8L16 14Z" fill="#ccc" />
+        <path d="M22 8L28 3L30 11L25 16L16 14Z" fill="#888" />
+        <path d="M4 18L16 14L25 16L28 21L23 25L7 22.5Z" fill="#212121" />
+        <path d="M28 2L32 11L26 16L29 21L23 26L8 23L22 23L26 21L23 16L29 11Z" fill="#ff303b" />
+      </g>
+      <g id="fuerza-rompe-mitad-der" transform="translate(9 4) rotate(22 49 20)">
+        <path d="M29 2L39 5L43 11L52 9L61 17L58 25L44 24L30 22L27 16L33 11Z" fill="url(#fuerza-rompe-tinta-roca)" stroke="url(#fuerza-rompe-tinta-filo)" stroke-width="0.85" />
+        <path d="M39 6L42 12L36 20L32 14Z" fill="#484848" />
+        <path d="M43 12L52 10L60 17L49 16Z" fill="#bcbcbc" />
+        <path d="M28 16L38 20L50 16L60 17L57.6 24L44 23L31 22Z" fill="#212121" />
+        <path d="M29 2L34 11L29 16L32 20L48 23L30 22L26 16L32 11Z" fill="#ff303b" />
+      </g>
+      <path d="M25 11L28 3L34 5L31 12L29 13Z" fill="url(#fuerza-rompe-tinta-roca)" stroke="url(#fuerza-rompe-tinta-filo)" stroke-width="0.75" />
+      <path d="M33 14L35 11L37 15L34 16Z" fill="url(#fuerza-rompe-tinta-roca)" stroke="url(#fuerza-rompe-tinta-filo)" stroke-width="0.75" />
+      <path d="M28 19L30 23M35 24L37 20M24 26L21 23" fill="none" stroke="#ff303b" stroke-width="1.8" />
+    </g>
+    <g id="fuerza-rompe-brazo-izq">
+      <path d="M19 45L5 34Q2 32 2 27L1 23Q0 19 5 20L10 22Q12 24 9 27L10 30L23 37Z" fill="url(#fuerza-rompe-tinta-luz)" stroke="#850c16" stroke-width="0.7" />
+    </g>
+    <g id="fuerza-rompe-brazo-der">
+      <g transform="translate(64 0) scale(-1 1)">
+        <path d="M19 45L5 34Q2 32 2 27L1 23Q0 19 5 20L10 22Q12 24 9 27L10 30L23 37Z" fill="url(#fuerza-rompe-tinta-luz)" stroke="#850c16" stroke-width="0.7" />
+      </g>
+    </g>
+    <g id="fuerza-rompe-cuerpo">
+      <path d="M16 44Q16 35 28 34L34 32L38 34Q48 35 48 44Q46 50 51 56Q54 61 46 61H41Q38 61 35 56Q32 53 29 56Q26 61 23 61H18Q10 61 13 56Q18 50 16 44Z" fill="url(#fuerza-rompe-tinta-luz)" stroke="#850c16" stroke-width="0.65" />
+    </g>
+    <g id="fuerza-rompe-cara">
+      <path d="M18 44Q18 38 25 38Q31 38 34 34Q36 38 41 38Q47 40 46 46Q45 53 32 53Q19 53 18 44Z" fill="url(#fuerza-rompe-tinta-cara)" />
+      <ellipse cx="26.4" cy="45" rx="8.2" ry="8.2" fill="url(#fuerza-rompe-tinta-halo)" opacity="0.73" />
+      <ellipse cx="26.4" cy="45" rx="3.4" ry="4.2" fill="#fff" transform="rotate(-6 26.4 45)" />
+      <g transform="translate(64 0) scale(-1 1)">
+        <ellipse cx="26.4" cy="45" rx="8.2" ry="8.2" fill="url(#fuerza-rompe-tinta-halo)" opacity="0.73" />
+        <ellipse cx="26.4" cy="45" rx="3.4" ry="4.2" fill="#fff" transform="rotate(-6 26.4 45)" />
+      </g>
+    </g>
+  </g>
+</svg>

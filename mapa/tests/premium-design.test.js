@@ -26,7 +26,6 @@ test("carga: respeta prefers-reduced-motion", () => {
 test("calendario: lo completado no usa rojo y tiene leyenda con texto", () => {
   assert.match(css, /\.ev-dots i\.ok\{background:var\(--pm-done\)\}/);
   assert.match(css, /\.v2-day\.ok i\{background:var\(--pm-done\)\}/);
-  assert.match(css, /html \.cal-day\.complete[^{]*\{[^}]*border-color:var\(--pm-done\)/);
   const app = readFileSync(new URL("../legacy-app.js", import.meta.url), "utf8");
   assert.match(app, /class="ev-key"[^`]*Completo[^`]*Parcial[^`]*Sin registro[^`]*Hoy/);
 });

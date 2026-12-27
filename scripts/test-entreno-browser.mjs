@@ -149,12 +149,12 @@ async function hoy(width, height, tema) {
   if (tema) await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, tema);
   await page.waitForTimeout(900); await page.waitForTimeout(1200); await page.locator("#h-name").click({ trial: true }); await fits(page); await shot(page, `hoy-${width}${tema || ""}`);
   assert.match(await page.evaluate(() => getComputedStyle(document.querySelector("#v-inicio>.athlete"), "::before").backgroundImage), /hoy-gimnasio/, "la portada lleva la foto con las dos vistas");
-  assert.deepEqual(await page.locator(".acc button").evaluateAll((l) => l.map((b) => b.innerText.trim())), ["Nutrición", "Compras", "Atlas", "Leandro", "Ver todo"]);
+  assert.deepEqual(await page.locator(".acc button").evaluateAll((l) => l.map((b) => b.innerText.trim())), ["Nutrición", "Atlas", "Logros", "Leandro", "Ver todo"]);
   assert.ok(await page.locator(".acc button,.rings button,.top button:visible,#go-week").evaluateAll((l) => l.every((b) => { const r = b.getBoundingClientRect(); return !r.width || (r.width >= 44 && r.height >= 44); })), "todo se puede tocar cómodo");
   assert.equal(await page.locator("#h-week-n").innerText(), "0 de 3");
   await page.locator(".acc").evaluate((e) => e.scrollIntoView({ block: "start", behavior: "instant" })); await page.evaluate(() => scrollBy({ top: -120, behavior: "instant" })); await shot(page, `hoy-${width}${tema || ""}-b`);
   await page.locator('.acc [data-ir="canal"]').click(); await en("v-comunidad"); await page.waitForFunction(() => document.querySelector('[data-tab="canal"]')?.getAttribute("aria-selected") === "true"); await page.goBack(); await en("v-inicio");
-  await page.locator('.acc [data-go="todo"]').click(); await en("v-todo"); await page.waitForTimeout(500); await fits(page); await shot(page, `todo-${width}${tema || ""}`); assert.equal(await page.locator(".todo>*").count(), 11);
+  await page.locator('.acc [data-go="todo"]').click(); await en("v-todo"); await page.waitForTimeout(500); await fits(page); await shot(page, `todo-${width}${tema || ""}`); assert.equal(await page.locator(".todo>*").count(), 9);
   assert.match(await page.locator("#todo-wa").getAttribute("href"), /^https:\/\/wa\.me\//);
   await page.locator('.todo [data-ir="perfil"]').click(); await page.locator(".cm-perfil h2", { hasText: "Ana" }).waitFor(); assert.match(await page.locator(".cm-cif").innerText(), /días de racha/); await shot(page, `perfil-${width}${tema || ""}`); await page.goBack(); await page.goBack(); await en("v-inicio");
   await page.locator('.acc [data-go="todo"]').click(); await page.locator('.todo [data-ir="respaldo"]').click(); await en("v-perfil"); await page.waitForTimeout(600); assert.ok(await page.evaluate(() => [...document.querySelectorAll("#backup-card,#bk-card")].some((x) => { const r = x.getBoundingClientRect(); return r.height && r.top < innerHeight && r.bottom > 0; })), "el respaldo queda a la vista");

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="fuerza-empuja-tinta-roca" x1=".4" x2=".6" y1="0" y2="1">
+      <stop offset="0" stop-color="#bcbcbc" />
+      <stop offset="0.38" stop-color="#808080" />
+      <stop offset="0.7" stop-color="#484848" />
+      <stop offset="1" stop-color="#212121" />
+    </linearGradient>
+    <linearGradient id="fuerza-empuja-tinta-filo" x1=".4" x2=".6" y1="0" y2="1">
+      <stop offset="0" stop-color="#fff" />
+      <stop offset="0.38" stop-color="#eee" />
+      <stop offset="0.7" stop-color="#ccc" />
+      <stop offset="1" stop-color="#888" />
+    </linearGradient>
+    <linearGradient id="fuerza-empuja-tinta-luz" x1=".4" x2=".6" y1="0" y2="1">
+      <stop offset="0" stop-color="#fff" />
+      <stop offset="0.38" stop-color="#fff" />
+      <stop offset="0.7" stop-color="#fafafa" />
+      <stop offset="1" stop-color="#dcdcdc" />
+    </linearGradient>
+    <linearGradient id="fuerza-empuja-tinta-cara" x1=".4" x2=".6" y1="0" y2="1">
+      <stop offset="0" stop-color="#520b13" />
+      <stop offset="0.38" stop-color="#200407" />
+      <stop offset="0.7" stop-color="#30060c" />
+      <stop offset="1" stop-color="#740f18" />
+    </linearGradient>
+    <radialGradient id="fuerza-empuja-tinta-halo">
+      <stop stop-color="#fff" />
+      <stop offset=".44" stop-color="#fff" stop-opacity=".38" />
+      <stop offset="1" stop-color="#fff" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <g transform="translate(6.0368 32.3113) scale(7.10123)">
+    <g id="fuerza-empuja-extra" transform="translate(8 -1) rotate(-12 32 22)">
+      <path d="M3 18L8 9L22 7L28 2L39 5L43 11L52 9L61 17L58 25L44 24L36 22L23 26L6 23Z" fill="url(#fuerza-empuja-tinta-roca)" stroke="url(#fuerza-empuja-tinta-filo)" stroke-width="0.85" />
+      <path d="M4 18L9 10L22 8L16 14Z" fill="#ccc" />
+      <path d="M22 8L28 3L38 5.5L31 13L16 14Z" fill="#888" />
+      <path d="M39 6L42 12L36 20L32 14Z" fill="#484848" />
+      <path d="M43 12L52 10L60 17L49 16Z" fill="#bcbcbc" />
+      <path d="M4 18L16 14L30 16L38 20L50 16L60 17L57.6 24L44 23L36 21L23 25L7 22.5Z" fill="#212121" />
+      <path d="M28 2.4L32 12L27 16L30 21L46 22.5L30 23L23 25L9 23L22 23L28 21L24 16L30 11Z" fill="#ff303b" />
+    </g>
+    <g id="fuerza-empuja-brazo-der">
+      <path d="M38 40L42 28Q41 26 37 24Q34 20 39 19L47 18Q50 18 49 24L47 36Q46 41 40 44Z" fill="url(#fuerza-empuja-tinta-luz)" stroke="#850c16" stroke-width="0.7" />
+    </g>
+    <g id="fuerza-empuja-cuerpo" transform="rotate(-11 32 54)">
+      <path d="M16 44Q16 35 28 34L34 32L38 34Q48 35 48 44Q47 49 51 55Q56 61 50 62L43 63Q40 63 36 57Q32 54 28 57L23 59L13 57Q9 55 14 52Q17 49 16 44Z" fill="url(#fuerza-empuja-tinta-luz)" stroke="#850c16" stroke-width="0.7" />
+    </g>
+    <g id="fuerza-empuja-cara" transform="rotate(-11 32 54)">
+      <path d="M18 44Q18 38 25 38Q31 38 34 34Q36 38 41 38Q47 40 46 46Q45 53 32 53Q19 53 18 44Z" fill="url(#fuerza-empuja-tinta-cara)" />
+      <ellipse cx="26.4" cy="45" rx="8.2" ry="8.2" fill="url(#fuerza-empuja-tinta-halo)" opacity="0.73" />
+      <ellipse cx="26.4" cy="45" rx="3.4" ry="4.2" fill="#fff" transform="rotate(-6 26.4 45)" />
+      <g transform="translate(64 0) scale(-1 1)">
+        <ellipse cx="26.4" cy="45" rx="8.2" ry="8.2" fill="url(#fuerza-empuja-tinta-halo)" opacity="0.73" />
+        <ellipse cx="26.4" cy="45" rx="3.4" ry="4.2" fill="#fff" transform="rotate(-6 26.4 45)" />
+      </g>
+    </g>
+    <g id="fuerza-empuja-brazo-izq">
+      <path d="M14 40Q8 38 4 44Q1 48 7 52L13 56C19 58 22 48 15 49L12 49L10 47L14 46Q16 43 14 40Z" fill="url(#fuerza-empuja-tinta-luz)" stroke="#850c16" stroke-width="0.7" />
+    </g>
+  </g>
+</svg>
