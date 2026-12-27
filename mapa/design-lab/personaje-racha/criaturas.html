@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="es-AR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>El mundo de Ráfaga · Reacciones</title>
+<style>
+  * {box-sizing:border-box}
+  body {margin:0;background:#090909;color:white;font:16px/1.3 'OpenAI Sans',system-ui,sans-serif}
+  main {max-width:1392px;margin:auto;padding:24px 42px 38px}
+  header,aside {display:flex;align-items:center;justify-content:space-between}
+  header {margin:0 0 14px;overflow:clip}
+  header p {margin:0 0 6px;color:#ff646c;font-weight:650;letter-spacing:2.4px;font-size:14px;text-transform:uppercase}
+  h1,h2,h3,p {margin:0}
+  h1 {font-size:48px;line-height:1.04;letter-spacing:-2.1px}
+  aside {gap:6px;text-align:right;font-size:17px;font-weight:600}
+  aside small {display:block;color:#bcbcbc;font-size:14px;font-weight:400;margin-top:4px}
+  aside div {width:144px;height:142px;position:relative}
+  aside img {width:220px;position:absolute;left:-38px;top:-66px}
+  .linea,section {display:grid;grid-template-columns:180px repeat(3,minmax(0,1fr));align-items:center}
+  .linea {color:#ededed;text-align:center;font-size:17px;font-weight:600;padding:14px 0;background:#191919;border-radius:12px}
+  .linea b {color:#ff6971;font-size:16px;margin-right:10px}
+  .linea span:first-child {font-size:14px;font-weight:500;color:#c7c7c7;text-align:left;padding-left:20px}
+  section {padding:26px 0 27px}
+  section+section {border-top:1px solid #303030}
+  .grupo {align-self:start;padding:52px 0 0 8px}
+  .grupo em {font-style:normal;color:#ff626b;font-weight:650;letter-spacing:1.5px;font-size:15px}
+  h2 {font-size:33px;letter-spacing:-1.3px;margin:5px 0 4px}
+  .grupo p {color:#bbb;font-size:17px;max-width:155px;line-height:1.35}
+  article {text-align:center;align-self:start;padding:0 10px}
+  article+article {border-left:1px solid #232323}
+  .figuras {display:flex;align-items:center;justify-content:center;gap:22px}
+  svg {display:block}
+  .grande {width:176px;overflow:visible}
+  .mini {width:28px;margin:auto}
+  .pruebas {display:grid;justify-items:center;gap:20px}
+  .negro {width:64px;border-radius:12px;padding:6px;background:#f1f1f1}
+  .negro .luz {display:none}
+  .negro path:not(.linea-ojo),.negro ellipse {fill:#000}
+  .negro [stroke] {stroke:#000}
+  h3 {font-size:23px;margin:10px 0 5px;letter-spacing:-.55px}
+  article p {font-size:16px;line-height:1.32;color:#cdcdcd;max-width:315px;margin:auto;text-wrap:balance}
+  .clave {display:none}
+  @media(max-width:1150px){
+    .linea,section {grid-template-columns:150px repeat(3,minmax(0,1fr))}
+    main {padding:14px 24px 24px}
+    .grande {width:min(15vw,166px)}
+    .figuras {gap:12px}
+    .negro {width:52px}
+    h2 {font-size:28px}
+  }
+  @media(max-width:900px){
+    .linea,section {grid-template-columns:repeat(3,minmax(0,1fr))}
+    .linea span:first-child {display:none}
+    .grupo {display:flex;align-items:baseline;gap:12px;grid-column:1/-1;padding:0 0 8px}
+    .grupo p {max-width:none}
+    h1 {font-size:36px}
+    header p {font-size:12px}
+    .grande {width:18vw}
+    .pruebas {gap:10px}
+    article {padding:0 5px}
+    article p {font-size:15px}
+    .figuras {gap:6px}
+  }
+  @media(max-width:650px){
+    main {padding:14px 16px}
+    header {margin:0;overflow:clip}
+    h1 {font-size:30px;letter-spacing:-1px}
+    header p {font-size:10px;letter-spacing:1px;max-width:200px}
+    aside span,.linea {display:none}
+    aside div {width:98px;height:118px}
+    aside img {width:160px;left:-30px;top:-35px}
+    section {display:block;padding:14px 0}
+    .grupo {gap:8px}
+    .grupo p {font-size:14px}
+    h2 {font-size:24px}
+    article {text-align:left;display:grid;grid-template-columns:46% 1fr;gap:12px;align-items:center;padding:10px 0}
+    article+article {border:0}
+    .grande {width:min(29vw,140px)}
+    .negro {width:42px;padding:4px;border-radius:8px}
+    .clave {display:block;color:#ff767d;font-size:12px;font-weight:600}
+    h3 {font-size:19px;margin:2px 0 4px}
+    article p {font-size:14px;margin:0;text-wrap:pretty}
+  }
+</style>
+<main>
+  <header>
+    <div><p>Reacciones de la comunidad</p><h1>El mundo de Ráfaga</h1></div>
+    <aside><span>Ráfaga<small>Día 30</small></span><div><img src="svg/dia-30.svg" alt="Ráfaga, día 30"></div></aside>
+  </header>
+  <div class="linea"><span>28 px y silueta</span><span><b>A</b>Segura</span><span><b>B</b>Jugada</span><span><b>C</b>Sorpresa</span></div>
+</main>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs id="tintas"></defs></svg>
+<script>
+const colores = {
+  roca:['#aeaeae','#616161','#343434','#191919'],
+  acero:['#f2f2f2','#a9a9a9','#565656','#262626'],
+  humo:['#747474','#434343','#222','#0d0d0d'],
+  nieve:['#fff','#fff','#f0e4e4','#df959b'],
+  perla:['#fff','#fdfdfd','#d2d2d2','#848484'],
+  vino:['#b52339','#751022','#390611','#841327'],
+  sombra:['#66101d','#300710','#1d040b','#540c1b'],
+  carbon:['#21060c','#160409','#320611','#761025'],
+  rojo:['#ff6a6e','#ff303b','#e60c29','#8c0219'],
+  brasa:['#ff3747','#ed0a25','#a10823','#510519'],
+  rubi:['#ff8b94','#de233f','#8a0a2b','#440515'],
+  filo:['#fff','#ffd6d8','#ff888e','#ff4854'],
+  plata:['#fff','#eee','#b3b3b3','#787878']
+};
+const tintas=document.querySelector('#tintas');
+tintas.innerHTML = Object.entries(colores).map(([id,c]) =>
+  '<linearGradient id="'+id+'" x1=".4" y1="0" x2=".56" y2="1">'+c.map((color,i)=>
+    '<stop offset="'+[0,.37,.7,1][i]+'" stop-color="'+color+'"/>').join('')+'</linearGradient>'
+).join('') + ['#fff','#ff303b','#bbb','#ffbbc1'].map((c,i)=>
+  '<radialGradient id="luz'+i+'"><stop stop-color="'+c+'"/><stop offset=".42" stop-color="'+c+'" stop-opacity=".45"/><stop offset="1" stop-color="'+c+'" stop-opacity="0"/></radialGradient>'
+).join('');
+const tinta = c => c.startsWith('#') || c==='none' ? c : 'url(#'+c+')';
+const borde = (c,w) => c ? ' stroke="'+tinta(c)+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"' : '';
+const p = (d,c='carbon',s,w=.55) => '<path d="'+d+'" fill="'+tinta(c)+'"'+borde(s,w)+'/>';
+const ovalo = (x,y,a,b,c,ang=0) => '<ellipse cx="'+x+'" cy="'+y+'" rx="'+a+'" ry="'+b+'" fill="'+tinta(c)+'" transform="rotate('+ang+' '+x+' '+y+')"/>';
+const grupo = (t,d) => '<g transform="'+t+'">'+d+'</g>';
+const espejo = d => d+grupo('translate(64 0) scale(-1 1)',d);
+const halo = (x,y,a,b,i=0,o=.65) => '<g class="luz" opacity="'+o+'">'+ovalo(x,y,a,b,'luz'+i)+'</g>';
+const ojo = (x,y,rx=3.7,ry=5,ang=0) => halo(x,y,rx+5,ry+5)+ovalo(x,y,rx,ry,'#fff',ang);
+const trazo = (d,w=2.6,c='#fff') => '<path class="linea-ojo" d="'+d+'" fill="none"'+borde(c,w)+'/>';
+const arco = (x,y,w=3.4,h=3.3,ang=0) => halo(x,y-1,w+4,h+4)+grupo('translate('+x+' '+y+') rotate('+ang+')',trazo('M-'+w+' 0 Q0 -'+(2*h)+' '+w+' 0',2.65));
+const brillo = (x,y,r) => halo(x,y,r*1.6,r*1.6,3)+grupo('translate('+x+' '+y+') scale('+r+')',p('M0 -1.15 Q.09 -.14 .89 0 Q.1 .11 0 1.15 Q-.13 .1 -.89 0 Q-.1 -.11 0 -1.15Z','#fff'));
+const suelo = (x=32,y=58,a=26,i=1)=>halo(x,y,a,4,i,.45)+halo(x,y,a*.62,1.6,i,.62);
+const reacciones = [
+  ['Fuerza','Vos podés con esto.',[
+    ['Toba','Es de basalto y se planta a tu lado hasta que sale la última.', ()=>
+      suelo(32,56,32,2)+halo(31,36,33,28,2,.15)
+      +p('M8 40L10 27Q11 22 16 20L21 18L24 13Q27 10 33 10L41 11Q45 12 47 17L50 22L56 25Q59 27 59 36L55 46L48 53L39 53L36 50H26L22 53L12 52Z','roca','plata')
+      +p('M14 29L19 21L24 20L28 13L38 12L32 17L30 21L43 18L49 26L44 35L17 39Z','humo')
+      +p('M13 36Q16 26 27 26Q34 26 41 21Q43 28 50 29L52 38Q48 49 32 49Q19 49 13 36Z','carbon')
+      +espejo(p('M19 35Q19 31 22 32L28 33Q30 33 29 36Q28 41 24 41Q19 41 19 35Z','#fff')+halo(24,36,9,9,0,.47))
+      +espejo(p('M7 34L11 29L15 33L19 45L22 48L21 54L18 56L6 55L2 51L3 42Z','roca','plata')
+        +p('M4 46L10 34L13 35L8 45L12 49L8 54L4 51Z','humo')
+        +p('M11 30L15 33L18 43L14 40L15 45L12 41L13 37Z','#ff4554')+halo(15,39,6,9,1,.37))
+      +p('M24 17L26 13L35 11L29 14L27 18Z','#dcdcdc')
+    ],
+    ['Alza','Es de acero y se agacha como un resorte para darte envión.', ()=>
+      suelo(32,57,24,2)+halo(32,34,30,27,2,.2)
+      +p('M12 26Q15 32 22 29Q32 24 42 29Q51 33 53 24Q59 44 47 54Q44 58 38 57L34 52Q32 50 30 52L26 57Q20 58 16 53Q8 45 12 26Z','humo','plata')
+      +p('M13 27Q20 35 29 24Q33 20 35 16Q36 24 42 28Q46 31 51 27Q56 47 32 50Q10 47 13 27Z','sombra','filo',.42)
+      +espejo(p('M25 50C16 49 5 40 3 28Q1 17 8 10L14 5Q16 4 16 7L15 13Q14 16 17 15L21 12Q23 11 23 14Q23 19 18 24C11 31 15 42 25 50Z','acero','plata',.7)
+        +p('M4 21Q6 14 12 10C4 28 10 39 20 47Q5 40 4 21Z','humo')
+        +p('M7 31Q10 39 18 45L12 42L9 39Z','#ff4454')
+        +halo(24.8,36,8.3,9.2)+p('M20.7 34.4Q21.1 31.4 24.2 32.1L28.9 33.3Q29 40 25.2 40.6Q20.6 40.9 20.7 34.4Z','#fff'))
+    ],
+    ['Miga','Es diminuta y se mete bajo la montaña para levantarla con vos.', ()=>
+      suelo(32,60,24)+halo(32,28,28,26,1,.26)
+      +p('M4 25Q2 21 6 16L14 8L28 4L42 5L51 10L61 20Q63 26 57 29L42 31L28 28L12 32Z','roca','plata',.7)
+      +p('M4 23L19 19L31 23L44 17L58 18L61 24L57 28L42 30L28 27L12 31Z','humo')
+      +p('M6 17L16 9L27 6L20 13L18 17Z','#bcbcbc')
+      +p('M42 5L37 13L39 18L32 22L31 28L29 26L30 21L36 17L35 13Z','#ff505c')
+      +p('M14 31L27 26L42 29L57 27L42 31L28 28Z','#ff3847')
+      +halo(32,30,27,6,1,.7)
+      +p('M18 41C13 38 9 30 13 29Q15 28 17 31Q22 38 26 36Q32 33 38 36Q43 38 48 30Q52 26 53 31Q52 37 46 41Q44 48 49 54Q51 59 44 59L40 59Q36 57 35 54Q32 51 29 54Q28 57 24 59H20Q13 59 16 54Q20 47 18 41Z','nieve','filo')
+      +p('M19 44Q19 40 25 39Q31 39 34 36Q36 39 41 39Q46 41 45 46Q44 52 32 53Q20 53 19 44Z','carbon')
+      +espejo(ojo(26.65,45.3,3.25,3.95,-6))
+    ]
+  ]],
+  ['Fuego','Estás prendido.',[
+    ['Mecha','Es una brasa impaciente que te prende al pasar volando.', ()=>
+      suelo(40,59,19)+halo(36,36,34,32,1,.58)
+      +p('M44 58C34 60 25 55 20 49Q14 41 6 40Q12 37 20 40C17 30 3 28 2 6C11 20 22 14 31 24Q29 19 26 12Q31 13 38 20C44 25 58 24 61 37C64 46 55 56 44 58Z','rojo','filo',.68)
+      +p('M5 14C14 25 30 19 38 36C29 28 13 29 5 14Z','#ff939b')
+      +p('M13 25Q17 32 26 35L24 30Q31 36 46 33L53 35L33 52L24 45L29 46Q25 34 13 25Z','brasa')
+      +p('M28 36Q33 39 38 35Q42 32 41 28C49 34 56 30 59 39Q61 51 46 55C33 59 25 49 28 36Z','sombra')
+      +ojo(38.5,45,4.55,5.35,-20)+ojo(52.4,40.5,3.85,5.2,-19)
+      +p('M13 6Q22 6 23 14Q15 13 13 6Z','rojo','filo',.45)
+      +p('M9 30Q10 34 4 33Q5 29 9 30Z','#ff4454')
+    ],
+    ['Tizón','Te desafía a correr y enciende una brasa con cada coletazo.', ()=>
+      suelo(36,55,27)+halo(18,25,22,27,1,.5)
+      +p('M28 45C13 51 0 37 3 21Q4 10 18 4Q14 12 16 13Q20 8 26 10Q22 13 23 17C34 30 13 33 16 22Q10 28 17 34Q23 39 34 36Z','rojo','filo',.7)
+      +p('M12 17Q6 31 19 36L24 43Q2 34 12 17Z','brasa')
+      +p('M6 21Q8 12 15 9Q11 14 12 18L9 17Z','#ffadb4')
+      +p('M18 26Q14 22 20 16Q20 21 23 21Q23 25 18 26Z','#fff')
+      +p('M14 43Q24 41 27 34Q29 31 34 26Q43 18 54 23Q61 26 62 35Q62 43 48 44Q48 49 55 48Q59 49 57 52Q47 57 40 49Q34 45 28 48Q29 55 22 58Q14 60 18 54Q20 52 19 49Q15 48 12 45Q10 42 14 43Z','brasa','filo',.6)
+      +p('M9.5 40Q16 44 24 38L19 46Q13 46 9.5 40Z','#b1091e')
+      +p('M15 41Q24 44 32 36Q30 42 40 45Q27 43 22 53Q24 46 15 41Z','sombra')
+      +p('M32 36Q31 32 36 28Q40 25 44 26Q46 26 50 23Q50 26 54 27C63 31 63 42 48 43Q34 45 32 36Z','carbon')
+      +ojo(40.5,35,4,5,-10)+ojo(55,34,3.4,4.7,-9)
+      +p('M12 37Q23 41 25 32Q27 33 28 35L34 26Q31 44 14 42Z','rojo')
+    ],
+    ['Rumba','Se entusiasma, gira y salpica de chispas a toda la ronda.', ()=>
+      suelo(33,61,19)+halo(32,31,32,32,1,.76)
+      +[0,90,180,270].map(a=>grupo('rotate('+a+' 32 32)',
+        p('M14 29C10 15 24 1 44 2C37 5 34 8 33 11Q38 9 42 10C37 14 36 23 34 29L28 37Z','rojo','filo',.6)
+        +p('M15 25Q13 12 34 5Q19 15 23 26Z','brasa')
+        +p('M17 20Q20 12 29 9Q21 15 23 21Z','#ff9399')
+      )).join('')
+      +p('M14 34Q11 19 30 14Q48 12 50 29Q53 46 35 50Q19 52 14 34Z','rojo')
+      +p('M18 30Q20 22 32 21Q40 20 42 16Q41 21 44 24C53 38 35 50 26 44Q18 41 15 43Q18 40 18 30Z','carbon')
+      +grupo('rotate(-17 32 32)',ojo(25,33,4.6,5.7)+arco(39.1,34.5,4.2,4,6))
+    ]
+  ]],
+  ['Aplauso','Te vi, bien hecho.',[
+    ['Pipa','Es una foca de espuma que te aplaude desde la primera vuelta.', ()=>
+      suelo(33,57,26,2)+halo(31,34,31,26,2,.23)
+      +p('M40 47Q49 51 51 40Q53 35 58 35Q59 39 57 43Q60 41 63 43Q62 57 43 56Z','perla','plata')
+      +p('M6 43C5 28 10 10 23 9Q28 8 31 3Q34 4 34 8Q37 5 42 6L40 11Q51 17 51 33C51 42 56 47 50 53Q44 59 27 57Q7 57 6 43Z','perla','plata')
+      +p('M11 26C11 20 17 15 23 15Q30 15 32 11Q33 15 39 15C49 16 52 34 34 35Q11 38 11 26Z','sombra')
+      +arco(22,26,4.1,4.7,-8)+arco(38,25.5,4.1,4.7,6)
+      +p('M6 43Q7 33 18 35Q29 40 42 35Q51 33 53 43L48 54Q32 60 17 55Z','vino')
+      +grupo('translate(-2 0)',espejo(p('M9 35C3 37 1 48 6 54Q11 60 19 56Q29 51 30 45C31 38 26 37 22 41Q15 49 9 35Z','nieve','filo',.7)))
+      +halo(30,40,8,8,1,.7)+brillo(30,40,4.6)
+      +trazo('M22 38L18 36M38 38L42 36',2,'#ff4755')
+    ],
+    ['Mellis','Son dos gotas de luz que saltan a chocar las palmas por vos.', ()=>
+      suelo(32,58,29)+halo(32,26,29,24,1,.22)
+      +['nieve','rojo'].map((c,i)=>grupo(i?'translate(64 0) scale(-1 1)':'',
+        p('M3 41Q1 34 7 27Q10 24 9 19Q15 21 17 25Q24 24 27 32Q30 41 23 46Q18 51 12 50Q7 52 4 54L6 46Z',c,'filo',.66)
+        +p('M6 37Q5 31 13 29Q17 29 18 26C31 31 26 44 16 45Q7 46 6 37Z','sombra')
+        +arco(11.3,37,2.45,3,-22)+arco(21,35,2.5,3,-18)
+        +p('M20 45Q27 40 26 29Q24 19 29 18Q33 17 32 28Q33 41 24 48Q20 51 20 45Z',c,'filo',.66)
+      )).join('')
+      +brillo(32,14,5.6)+trazo('M23 16L19 13M41 16L45 13',2)
+    ],
+    ['Eco','Es una polilla de seda que aplaude con las alas sobre la cabeza.', ()=>
+      suelo(32,61,18)+halo(32,23,31,24,2,.2)
+      +espejo(p('M30 49C24 57 14 56 12 52Q9 48 16 43Q1 40 3 27C5 16 18 8 29 8Q33 8 31 15C28 22 15 25 16 32Q17 38 29 38Z','nieve','plata',.7)
+        +p('M30 44Q13 46 8 35Q5 28 10 21Q9 34 19 36L16 33L29 38Z','rubi')
+        +p('M30 44Q26 53 15 53Q17 46 30 44Z','brasa'))
+      +p('M32 60Q16 52 17 40Q18 30 29 30L26 24Q29 24 32 28Q36 24 38 24L35 30Q46 30 47 40Q48 52 32 60Z','vino','filo',.68)
+      +p('M19 42C19 34 27 35 32 32Q35 35 41 35Q45 37 45 42Q44 50 32 51Q19 50 19 42Z','carbon')
+      +arco(26,43,3.2,3.5,-4)+arco(38,43,3.2,3.5,4)
+      +brillo(32,9,4.4)+trazo('M24 6L22 3M40 6L42 3',1.9)
+    ]
+  ]],
+  ['Crack','Sos distinto.',[
+    ['Filo','Es de rubí y levanta una oreja para hacerte un guiño cómplice.', ()=>
+      suelo(32,58,23)+halo(34,29,27,27,1,.3)
+      +p('M28 50Q9 58 4 34Q11 39 18 36L29 40Z','vino','filo',.6)
+      +p('M19 44Q20 49 16 54Q14 58 20 58Q25 58 30 53L38 54Q43 60 49 58Q52 57 48 53L44 40Z','vino','filo')
+      +p('M13 37Q10 31 13 25L9 10Q9 8 12 9L28 18L36 17L54 3Q56 2 56 6L52 24Q58 30 56 37L60 36Q54 47 36 50Q22 52 10 41L15 40Z','rubi','filo',.72)
+      +p('M13 12L25 20L17 26Z','vino')
+      +p('M51 9L49 23L40 19Z','vino')
+      +p('M18 32Q19 25 29 25L36 20Q36 24 44 24C58 25 56 41 43 44Q27 50 19 42L15 37L20 38Z','carbon')
+      +p('M11 10L15 24L18 26Z','#ff8b96')
+      +p('M54 5L48 22L51 23Z','#ff99a0')
+      +ojo(28,35.5,4.2,5.5,-12)+arco(45,34.3,4.5,3.7,-7)
+      +brillo(56,18,4)
+    ],
+    ['Órbita','Es de polvo lunar y se asombra tanto que se le tuerce el anillo.', ()=>
+      halo(32,31,30,27,2,.16)+suelo(33,60,16,2)
+      +p('M4 50C-3 39 51 2 61 13Q66 20 50 30L46 27C71 6 47 16 28 27C8 39 7 43 7 47Z','acero','plata',.52)
+      +p('M11 32Q9 20 21 13Q32 6 44 15L52 18L49 23Q56 31 51 42Q48 48 40 49Q34 52 44 59Q31 60 28 51Q26 56 20 56L21 49Q11 44 11 32Z','humo','plata',.9)
+      +p('M12 29Q16 17 28 16Q42 14 48 29Q51 40 38 44Q23 51 13 36Z','sombra')
+      +ojo(20.5,34,4,5.1,-22)+ojo(34.8,26.4,5.15,6.25,-22)
+      +p('M4 43C10 55 59 24 61 14C68 30 10 62 4 50Q2 48 4 43Z','nieve','plata',.6)
+      +brillo(53,38,6)+ovalo(12,14,2.2,2.2,'#fff')
+    ],
+    ['Brecha','Es tan curiosa que rasga el aire para espiar cómo lo hiciste.', ()=>
+      halo(32,32,31,32,1,.36)
+      +p('M3 60L14 39L7 42L20 24L10 28L34 17L33 11L60 3L49 22L58 19L47 37L53 36L35 46L36 52Z','rubi','filo',.7)
+      +p('M7 57L23 33L17 35L28 23L57 5L43 27L52 23L36 43Z','carbon')
+      +p('M5 59L20 34L14 37L31 19L58 4L31 24L25 31L31 30Z','nieve')
+      +p('M58 5L45 27L51 25L37 43L11 56L36 39L41 31L35 33Z','filo')
+      +p('M13 39Q8 29 18 22Q25 16 37 18Q51 19 50 31Q50 43 34 47Q18 49 13 39Z','sombra','filo',.6)
+      +ojo(23,36,4.25,5.5,-24)+brillo(37,29,6.9)
+      +p('M8 31Q4 30 6 26Q7 23 11 24Q11 21 15 21Q20 21 19 25Q20 28 17 29Q19 33 15 34Q13 35 11 31Q10 33 8 31Z','nieve','filo',.6)
+      +p('M47 37Q47 32 51 33Q55 33 55 37Q60 40 55 43Q53 45 51 43Q50 47 46 46Q41 45 43 41Q43 39 47 37Z','nieve','filo',.6)
+      +p('M17 50L38 39L32 46L46 40L35 48L35 51L5 59Z','brasa','filo',.5)
+      +p('M16 52L36 41L31 47Z','#fff')
+    ]
+  ]]
+];
+const riesgo=['A · Segura','B · Jugada','C · Sorpresa'];
+const figura=(art,clase)=>'<svg class="'+clase+'" viewBox="0 0 64 64" aria-hidden="true">'+art+'</svg>';
+for(const [i,[nombre,lema,ideas]] of reacciones.entries()){
+  const fila=document.createElement('section');
+  fila.innerHTML='<div class="grupo"><em>0'+(i+1)+'</em><h2>'+nombre+'</h2><p>'+lema+'</p></div>';
+  for(const [j,[quien,frase,dibujo]] of ideas.entries()){
+    const art=dibujo();
+    const idea=document.createElement('article');
+    idea.innerHTML='<div class="figuras">'+figura(art,'grande')+'<div class="pruebas">'+figura(art,'mini')+figura(art,'negro')+'</div></div>'+
+      '<div><span class="clave">'+riesgo[j]+'</span><h3>'+quien+'</h3><p>'+frase+'</p></div>';
+    fila.append(idea);
+  }
+  document.querySelector('main').append(fila);
+}
+</script>
+</html>
