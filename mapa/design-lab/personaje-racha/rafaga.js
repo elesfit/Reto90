@@ -282,34 +282,62 @@
     return mezclar(1,proxima.escala/actual.escala,u*.65);
   }
 
+  // Encuadre del festejo. El zoom se aplica alrededor del piso del SVG original.
+  const escalaFiesta = [1.035, 1.12, 1.18, 1.23, 1.28, 1.34];
+  function protagonista(el,dia) {
+    const figura = crearFigura(el,dia,false);
+    const etapa = etapaDe(dia);
+    const i = hitos.indexOf(etapa.dia);
+    let escala = dia===0 ? .94 : escalaFiesta[i];
+    if (dia>0 && dia<90) {
+      const avance = (dia-etapa.dia)/(hitos[i+1]-etapa.dia);
+      escala = mezclar(escala,escalaFiesta[i+1],.65*avance);
+    }
+    figura.svg.style.transformOrigin = '50% '+(461/520*100)+'%';
+    figura.svg.style.transform = `scale(${escala/figura.escala})`;
+    // Girar en torno al centro de la silueta evita barrer el borde con la punta.
+    figura.centro = (461-(304-etapa.cima)*escala/2)/520;
+    return figura;
+  }
+
   const estilo = `
     dialog.rf-fiesta{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;
-      border:0;padding:0;overflow:hidden;background:#000;color:white;text-align:center;font:600 16px/1.25 system-ui,sans-serif}
+      --rf-piso:min(48dvh,calc(72dvh - 142px - env(safe-area-inset-bottom)));
+      border:0;padding:0;overflow:hidden;background:#000;color:white;text-align:center;font:600 16px/1.25 system-ui,sans-serif;
+      touch-action:manipulation;overscroll-behavior:contain}
     .rf-fiesta::backdrop{background:black}
     .rf-fiesta *{box-sizing:border-box}
-    .rf-fondo{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 34%,#e6454d,#a13036 50%,#65151a)}
-    .rf-aire{position:absolute;width:min(96vw,42dvh,500px);aspect-ratio:1;top:54%;left:50%;transform:translate(-50%,-88.65%)}
+    .rf-fondo{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 36%,#7d1a23,#4d0f16 52%,#26070b)}
+    .rf-aire{position:absolute;width:min(90vw,48dvh,500px);aspect-ratio:1;top:var(--rf-piso);left:50%;transform:translate(-50%,-88.653846%)}
     .rf-actor,.rf-destello,.rf-bola,.rf-onda,.rf-aire i{position:absolute;pointer-events:none}
-    .rf-actor{inset:0}
-    .rf-bola,.rf-onda,.rf-destello,.rf-aire i{top:34%;left:50%;border-radius:50%}
-    .rf-bola{width:20%;aspect-ratio:1;background:radial-gradient(circle,#520717,#8d0a1d 46%,#ff303b 65%,#ffb1b5 75%);box-shadow:0 0 27px #ff303b,0 0 50px #ff303b}
+    .rf-actor{inset:0;transform-origin:50% 88.653846%;z-index:1}
+    .rf-bola,.rf-destello{z-index:2}
+    .rf-bola,.rf-onda,.rf-destello,.rf-aire i{top:42%;left:50%;border-radius:50%}
+    .rf-bola{width:20%;aspect-ratio:1;background:radial-gradient(circle,#4d0f16,#7d1a23 46%,#ff303b 65%,#fff 75%);box-shadow:0 0 27px #ff303b,0 0 50px #ff303b}
     .rf-bola svg{width:100%}
     .rf-onda{width:100%;aspect-ratio:1;border:2px solid #fff}
     .rf-destello{width:165%;aspect-ratio:1;background:radial-gradient(circle,#fff 0%,#fff9 20%,#fff0 65%)}
     .rf-aire i{width:1.7%;height:1.7%;background:#fff}
-    .rf-num{position:absolute;top:56%;width:100%;font-size:clamp(48px,11dvh,108px);line-height:1;letter-spacing:-.045em}
-    .rf-texto{position:absolute;top:68%;width:100%;font-size:clamp(15px,2.65dvh,24px)}
-    .rf-semana{display:flex;justify-content:center;gap:3vw;margin-top:2.5dvh;font-size:clamp(12px,1.8dvh,16px)}
+    .rf-num{position:absolute;top:calc(var(--rf-piso) + 2.4dvh);width:100%;font-size:clamp(48px,11.5dvh,108px);line-height:1;letter-spacing:-.045em}
+    .rf-texto{position:absolute;top:calc(var(--rf-piso) + 14.7dvh);width:100%;font-size:clamp(15px,2.65dvh,24px)}
+    .rf-semana{display:flex;justify-content:center;gap:min(3vw,24px);margin-top:2.5dvh;font-size:clamp(12px,1.8dvh,16px)}
     .rf-semana span::after{content:"";display:block;width:min(7vw,3.5dvh,32px);aspect-ratio:1;border-radius:50%;margin-top:.7dvh;background:#0004}
     .rf-semana .hecho::after{background:white}
-    .rf-fin{position:absolute;left:50%;bottom:max(2.5dvh,env(safe-area-inset-bottom));width:min(90%,420px);transform:translateX(-50%)}
-    .rf-fin button{font:inherit;color:#77191e;border:0;background:white;cursor:pointer;min-height:46px;width:100%;border-radius:32px}
-    @media(max-height:530px){.rf-semana{display:none}.rf-num{font-size:10dvh}.rf-fin button{min-height:36px}}
+    .rf-fin{position:absolute;left:50%;bottom:max(3.5dvh,env(safe-area-inset-bottom));width:min(90%,420px);transform:translateX(-50%);
+      display:flex;flex-direction:column;gap:10px;min-height:102px}
+    .rf-fin button{font:inherit;color:#4d0f16;border:0;background:white;cursor:pointer;min-height:46px;width:100%;border-radius:32px}
+    .rf-fiesta[data-animando] .rf-fin,.rf-fiesta[data-animando] .rf-fin *{pointer-events:none}
+    @media(max-height:530px){
+      dialog.rf-fiesta{--rf-piso:45dvh}.rf-aire{width:min(90vw,44dvh)}
+      .rf-semana{display:none}.rf-num{font-size:10dvh}.rf-fin{min-height:0}.rf-fin button{min-height:36px}
+    }
   `;
 
   function fiesta(desde,corta,alCerrar) {
     const hasta = desde+1;
     const duracion = corta ? 2 : 4.4;
+    const efectos = corta ? '' : `<div class="rf-bola"><svg viewBox="0 0 100 100"><path d="M20 42L34 51L20 60M80 42L66 51L80 60" stroke="white" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+      <div class="rf-onda"></div><div class="rf-destello"></div>`;
     const dialog = document.createElement('dialog');
     dialog.className = 'rf-fiesta';
     dialog.setAttribute('aria-label',`Racha de ${hasta} ${hasta===1?'día':'días'}`);
@@ -317,12 +345,11 @@
       <div class="rf-fondo"></div>
       <div class="rf-aire">
         <div class="rf-actor"></div>
-        <div class="rf-bola"><svg viewBox="0 0 100 100"><path d="M20 42L34 51L20 60M80 42L66 51L80 60" stroke="white" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
-        <div class="rf-onda"></div><div class="rf-destello"></div>
+        ${efectos}
       </div>
       <div class="rf-num"></div>
       <div class="rf-texto">${hasta===1?'día':'días'} de racha<div class="rf-semana"></div></div>
-      <div class="rf-fin"><button type="button">Seguir</button></div>`;
+      <div class="rf-fin"><button type="button" disabled>Seguir</button></div>`;
     const ver = nombre => dialog.querySelector('.rf-'+nombre);
     const fondo=ver('fondo'), aire=ver('aire'), actor=ver('actor'), bola=ver('bola');
     const num=ver('num'), texto=ver('texto'), semana=ver('semana'), fin=ver('fin');
@@ -330,39 +357,98 @@
     const hoy = (new Date().getDay()+6)%7;
     semana.innerHTML = [...'LMMJVSD'].map((d,i)=>
       `<span class="${(hoy-i+7)%7<hasta?'hecho':''}">${d}</span>`).join('');
-    const particulas = Array.from({length:27},(_,i)=>{
+    const particulas = Array.from({length:corta ? 0 : 27},(_,i)=>{
       const n = document.createElement('i');
       aire.append(n);
       const a=i*2.4;
       return {n,dx:Math.cos(a),dy:Math.sin(a),v:.45+(i%7)*.085};
     });
-    const inicio = crearFigura(actor,Math.max(1,desde),false);
-    const destino = crearFigura(document.createElement('div'),hasta,false);
-    const dormida = desde===0 ? crearFigura(document.createElement('div'),0,false) : null;
+    const inicio = corta ? null : protagonista(actor,Math.max(1,desde));
+    const destino = protagonista(corta ? actor : document.createElement('div'),hasta);
+    const dormida = !corta && desde===0 ? protagonista(document.createElement('div'),0) : null;
     if (dormida) {
       dormida.svg.style.position='absolute';
       dormida.svg.style.inset='0';
       actor.append(dormida.svg);
     }
-    let nueva = false, final = false;
+    let final = false, tiempo = 0, inicioReposo = 0;
+    dialog.setAttribute('data-animando','');
+    fin.inert = true;
     document.body.append(dialog);
     dialog.addEventListener('cancel',e=>{e.preventDefault();alCerrar()});
+    // Consumir el clic completo en captura, incluso en la zona de los botones.
+    // Si se habilitara Seguir en pointerdown, ese mismo toque podría cerrarlo.
+    dialog.addEventListener('click',e=>{
+      if (final) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      terminar();
+    },true);
     boton.onclick = alCerrar;
     dialog.showModal();
+
+    function terminar() {
+      final = true;
+      // Al saltear, volver a los ojos abiertos. Al terminar, conservar la fase del fuego.
+      inicioReposo = tiempo<duracion ? tiempo : 0;
+      actor.replaceChildren(destino.svg);
+      aire.replaceChildren(actor);
+      actor.style.transform = 'none';
+      actor.style.opacity = 1;
+      destino.piso.style.opacity = 1;
+      destino.reposo(tiempo-inicioReposo);
+      fondo.style.clipPath = 'none';
+      num.textContent = hasta;
+      num.style.color = '#fff';
+      num.style.transform = semana.style.transform = 'none';
+      num.style.opacity = texto.style.opacity = semana.style.opacity = fin.style.opacity = 1;
+      dialog.removeAttribute('data-animando');
+      fin.inert = false;
+      boton.disabled = false;
+    }
+
+    function cuadro(segundos, quieta) {
+      tiempo = segundos;
+      if (quieta) {
+        if (!final) terminar();
+        destino.cuadro(0,{energia:0});
+      } else if (final) destino.reposo(tiempo-inicioReposo);
+      else if (tiempo>=duracion) terminar();
+      else if (corta) saltito(tiempo);
+      else hito(tiempo);
+    }
+
+    function saltito(t) {
+      // Un solo impulso, con el parpadeo en el despegue y la sonrisa al aterrizar.
+      const vuelo = limitar((t-.32)/.58);
+      const salto = 4*vuelo*(1-vuelo);
+      const grande = hasta>=90;
+      const carga = .19*pulso(.06,.31,.46,t);
+      const aterrizaje = .13*pulso(.84,.94,1.13,t)-.045*pulso(.97,1.12,1.36,t);
+      const aplaste = carga+aterrizaje-(grande ? .025 : .09)*pulso(.3,.46,.72,t);
+      destino.cuadro(t,{
+        ancho:1+aplaste*.65, alto:1-aplaste,
+        apertura:1-pulso(.19,.27,.38,t), gesto:pulso(.73,1.02,1.61,t),
+        energia:1+.28*salto
+      });
+      actor.style.transform = `translateY(${-salto*(grande ? 6 : 14)}%) rotate(${-5*salto}deg)`;
+      destino.piso.style.opacity = 1-salto;
+      const nuevo = t>=.84;
+      const numero = String(nuevo ? hasta : desde);
+      if (num.textContent!==numero) num.textContent = numero;
+      const cambio = nuevo ? paso(.84,1.17,t) : paso(.57,.84,t);
+      num.style.opacity = nuevo ? cambio : 1-cambio;
+      const y = nuevo ? 18*(1-cambio) : -22*cambio;
+      num.style.transform = `translateY(${y}%) scale(${1+.105*pulso(.96,1.18,1.43,t)})`;
+      texto.style.opacity = paso(1.13,1.39,t);
+      semana.style.opacity = paso(1.25,1.61,t);
+      fin.style.opacity = paso(1.64,2,t);
+    }
 
     function centro(el,s) {
       el.style.transform = `translate(-50%,-50%) scale(${s})`;
     }
-    function cuadro(segundos, quieta) {
-      // Misma secuencia en las dos duraciones. El cambio de dibujo sucede dentro
-      // de la esfera opaca, cuando ambas siluetas ya están recogidas.
-      if (final) {
-        if (quieta) destino.cuadro(0,{energia:0});
-        else destino.reposo(Math.max(0,segundos-duracion));
-        return;
-      }
-      const t = quieta ? 4.4 : segundos*4.4/duracion;
-      final = t>=4.4;
+    function hito(t) {
       const encendido = paso(.5,.94,t);
       const impulso = pulso(.38,.67,.81,t);
       const salto = 1-(1-limitar((t-.68)/.84))**2;
@@ -372,40 +458,33 @@
       const vuelo = salto*(1-caida);
       const golpe = Math.max(0,t-3);
       const rebote = t<3 ? 0 : .235*Math.exp(-golpe*8)*Math.sin(golpe*23);
-      if (!nueva && t>=1.78) {
-        nueva=true;
-        actor.replaceChildren(destino.svg);
-      }
+      // El cambio de etapa ocurre mientras la esfera tapa ambas siluetas.
+      const nueva = t>=1.78;
+      if (nueva && !destino.svg.isConnected) actor.replaceChildren(destino.svg);
       const figura = nueva ? destino : inicio;
-      const centroY = 461-(304-figura.y)*figura.escala;
-      // La punta del día 90 necesita aire extra al salir de la esfera.
-      const espacio = hasta>=90 ? .088*abrir : 0;
-      const altura = (centroY/520-.34-espacio)*vuelo;
+      const altura = (figura.centro-.42)*vuelo;
       const compacto = carga*(1-abrir);
-      const expandir = .19*pulso(2.19,2.41,2.7,t);
-      // Al girar, la altura de las etapas grandes pasa a ocupar el ancho del móvil.
-      const recoger = desde>=90 ? .36 : desde>=60 ? .26 : desde>=30 ? .1 : 0;
+      const expandir = (hasta>=90 ? .035 : hasta>=60 ? .115 : .19)*pulso(2.19,2.41,2.7,t);
+      const recoger = desde>=60 ? .18 : .08;
       const giroCompacto = recoger*paso(.7,.95,t)*(1-paso(1.1,1.52,t));
       const zoom = (1-compacto*.89)*(1+expandir)*(1-giroCompacto);
       const giro = 360*paso(.72,1.52,t);
-      actor.style.transformOrigin = '50% '+(centroY/5.2)+'%';
+      actor.style.transformOrigin = '50% '+figura.centro*100+'%';
       actor.style.transform = `translateY(${-altura*100}%) rotate(${giro}deg) scale(${zoom})`;
       actor.style.opacity = 1-paso(.79,.99,compacto);
       figura.piso.style.opacity = 1-paso(0,.25,vuelo);
-      if (t<4.4) {
-        const aplaste = .13*(1-encendido)+.27*impulso-.17*pulso(.68,.87,1.25,t)+rebote;
-        if (dormida && !nueva) {
-          dormida.cuadro(t,{alto:1-.27*impulso,ancho:1+.2*impulso});
-          const despertar = paso(.49,.76,t);
-          dormida.svg.style.opacity = 1-despertar;
-          inicio.svg.style.opacity = despertar;
-        }
-        figura.cuadro(t,{
-          alto:1-aplaste, ancho:1+aplaste*.82, energia:encendido*(1+expandir*5),
-          luz:encendido, apertura:encendido*(1+.22*pulso(.67,.91,1.13,t)),
-          gesto:encendido-1+pulso(2.9,3.12,4.4,t)
-        });
-      } else if (!quieta) figura.reposo(segundos-duracion);
+      const aplaste = .13*(1-encendido)+.27*impulso-.17*pulso(.68,.87,1.25,t)+rebote;
+      if (dormida && !nueva) {
+        dormida.cuadro(t,{alto:1-.27*impulso,ancho:1+.2*impulso});
+        const despertar = paso(.49,.76,t);
+        dormida.svg.style.opacity = 1-despertar;
+        inicio.svg.style.opacity = despertar;
+      }
+      figura.cuadro(t,{
+        alto:1-aplaste, ancho:1+aplaste*.82, energia:encendido*(1+expandir*5),
+        luz:encendido, apertura:encendido*(1+.22*pulso(.67,.91,1.13,t)),
+        gesto:encendido-1+pulso(2.9,3.12,4.4,t)
+      });
       bola.style.opacity = paso(.36,.88,compacto);
       centro(bola,.94+.19*compacto+.06*Math.sin(t*23)-.28*paso(1.63,2.04,t));
       const inundar = paso(1.96,2.38,t);
@@ -414,16 +493,17 @@
       flash.style.opacity = pulso(2,2.18,2.49,t);
       centro(flash,.2+estallido*2);
       onda.style.opacity = .75*pulso(2.09,2.2,2.8,t);
-      centro(onda,.1+1.4*(1-(1-estallido)**2));
+      // La onda se disipa dentro del escenario, por encima del contador.
+      centro(onda,.1+.86*(1-(1-estallido)**2));
       const conParticulas = t>=1.26 && t<2.87;
       if (conParticulas || aire.dataset.particulas !== 'inactivas') {
         aire.dataset.particulas = conParticulas ? 'activas' : 'inactivas';
         for (const {n,dx,dy,v} of particulas) {
           const juntando = t<2.09;
           const u = juntando ? limitar((t-1.26)/.83) : limitar(estallido/v);
-          const dist = juntando ? 2100*v*(1-u)+430 : 3800*v*(1-(1-u)**2);
+          const dist = juntando ? 2100*v*(1-u)+430 : 2620*v*(1-(1-u)**2);
           n.style.opacity = pulso(0,.25,1,u);
-          n.style.transform = `translate(${dx*dist}%,${dy*dist+(juntando?0:900*u*u)}%) scale(${v*(juntando ? .72 : 1.3)})`;
+          n.style.transform = `translate(${dx*dist}%,${dy*dist+(juntando?0:600*u*u)}%) scale(${v*(juntando ? .72 : 1.3)})`;
         }
       }
       const numero = String(t>=3.08 ? hasta : desde);
@@ -435,9 +515,8 @@
       semana.style.opacity = paso(3.54,3.98,t);
       semana.style.transform = `translateY(${14*(1-paso(3.54,3.98,t))}px)`;
       fin.style.opacity = paso(3.98,4.4,t);
-      boton.disabled = t<3.98;
     }
-    return {duracion, cuadro, cerrar(){dialog.close();dialog.remove()}};
+    return {duracion, cuadro, get animando(){return !final}, cerrar(){dialog.close();dialog.remove()}};
   }
 
   // celebrar() suma uno al valor actual. También acepta celebrar(desde, {corta})
@@ -468,9 +547,14 @@
       figura=crearFigura(boton,dia,chica);
       boton.setAttribute('aria-label',dia ? `Tocar a Ráfaga, día ${dia}` : 'Ráfaga duerme sin racha');
     }
+    let proximo = 0;
     function ejecutar(ms) {
       raf=0;
-      if (anterior===null || ms-anterior>=1000/32) {
+      if (anterior===null || ms>=proximo-1) {
+        // Conservá la fase del refresco aunque el navegador redondee los tiempos.
+        const periodo=1000/(evento?.animando ? 60 : 30);
+        if (anterior===null || ms-proximo>=periodo) proximo=ms;
+        proximo+=periodo;
         if (anterior!==null) reloj+=(ms-anterior)/1000;
         anterior=ms;
         if (evento) evento.cuadro(reloj-inicio,false);
