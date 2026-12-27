@@ -262,7 +262,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   /* ---------- Avisos de logros: racha que sube e insignias nuevas ----------
      Se revisa después de cada guardado y al abrir la app, sin importar qué día
      se haya cargado. Espera a que la persona termine de escribir o de entrenar. */
-  var winTimer = null, winQueue = [];
+  var winTimer = null, winQueue = [], communityWins = [];
   const winKey = () => `elesfit-streak-cel:${firebaseProjectId}:${uid}:${authorization.editionId}:avisos`;
   function maybeCelebrateStreak(wait = 450){ clearTimeout(winTimer); winTimer = setTimeout(checkWins, wait); }
   function winsBusy(){
@@ -274,7 +274,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function checkWins(){
     if (disposed || !isCurrentSession()) return;
     if (winsBusy()) { maybeCelebrateStreak(700); return; }
-    const c = currentWeek(), won = badgeData(c).flatMap(x => x.items.map((b, lvl) => ({...b, cat:x.id, lvl, key:x.id + "-" + lvl}))).filter(b => b.on);
+    const c = currentWeek(), won = badgeData(c).flatMap(x => x.items.map((b, lvl) => ({...b, cat:x.id, lvl, key:x.id + "-" + lvl}))).filter(b => b.on).concat(communityWins);
     const st = c.before ? 0 : streakDays(c), day = today(); let seen = null;
     try { seen = JSON.parse(localStorage.getItem(winKey()) || "null"); } catch {}
     const first = !seen || !Array.isArray(seen.badges), fresh = first ? won : won.filter(b => !seen.badges.includes(b.key));
@@ -295,15 +295,15 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     el.innerHTML = `<div class="sc-card"><span class="sc-kicker">${list.length === 1 ? "Insignia ganada" : first ? `Ya ganaste ${list.length} insignias` : `Ganaste ${list.length} insignias`}</span>
       <div class="bc-stage" aria-hidden="true"><i class="bc-rays"></i><div class="bc-img"></div></div>
       <div class="bc-txt" aria-live="polite"><h2 class="bc-t"></h2><p class="bc-x"></p></div>
-      ${few.length > 1 ? `<div class="bc-imgs">${few.map((b, i) => `<button type="button" data-bc="${i}" aria-label="${esc(b.name)}">${badgeImg(b.cat, b.lvl, true)}</button>`).join("")}</div>` : ""}
+      ${few.length > 1 ? `<div class="bc-imgs">${few.map((b, i) => `<button type="button" data-bc="${i}" aria-label="${esc(b.name)}">${winImg(b)}</button>`).join("")}</div>` : ""}
       <button type="button" class="sc-go" id="sc-share">Compartir</button><button type="button" class="sc-go bc-next" id="sc-continue">Seguir</button><button type="button" class="bc-all" id="sc-badges">Ver mis insignias</button></div>`;
     const show = b => {
-      cur = b; el.querySelector(".bc-img").innerHTML = badgeImg(b.cat, b.lvl, true); el.querySelector(".bc-t").textContent = b.name; el.querySelector(".bc-x").textContent = b.how;
+      cur = b; el.querySelector(".bc-img").innerHTML = winImg(b); el.querySelector(".bc-t").textContent = b.name; el.querySelector(".bc-x").textContent = b.how;
       el.querySelectorAll("[data-bc]").forEach(x => x.setAttribute("aria-pressed", String(few[+x.dataset.bc] === b)));
     };
     show(cur); openCelebration(el);
     el.addEventListener("click", e => { const t = e.target.closest("[data-bc]"); if (t && few[+t.dataset.bc] !== cur) { show(few[+t.dataset.bc]); vib(); } });
-    el.querySelector("#sc-badges").addEventListener("click", () => { closeStreakCelebration(); closeSheet(); go("insignias"); });
+    el.querySelector("#sc-badges").addEventListener("click", () => { closeStreakCelebration(); closeSheet(); if (cur.community) { community.showBadges(); go("comunidad"); } else go("insignias"); });
     el.querySelector("#sc-share").addEventListener("click", () => shareBadge(cur));
     vib(); setTimeout(() => { if (el.isConnected) confetti(); }, 520);
   }
@@ -334,6 +334,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       {id:"fas", t:"Fases", items:M.map(m => ({name:m.k === "90" ? "Día 90" : m.t, how:MH[m.k], on:m.on, date:null, prog:""}))}
     ];
   }
+  const winImg = b => b.src ? `<img class="bd-img" src="${esc(b.src)}" alt="" decoding="async">` : badgeImg(b.cat, b.lvl, true);
   const badgeImg = (cat, lvl, on) => `<img class="bd-img ${on?"":"off"}" src="../assets/v/insignias/${cat ? `insignia-${BADGE_CAT[cat]}-${Math.min(3, lvl) + 1}` : "insignia-total"}.webp" alt="" decoding="async">`;
   function renderBadges(){
     const box = $("#bd-box"); if (!box) return;
@@ -403,7 +404,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   const studio = (type, make) => openStudio({type, make, share:shareFile, toast});
   function shareBadge(b){
     const o = shareBase();
-    return studio("insignia", () => ({...o, badge:`../assets/v/insignias/insignia-${BADGE_CAT[b.cat]}-${Math.min(3, b.lvl) + 1}.webp`, title:b.name, sub:"Insignia ganada", poster:["INSIGNIA", b.name.toUpperCase()],
+    return studio("insignia", () => ({...o, badge:b.src || `../assets/v/insignias/insignia-${BADGE_CAT[b.cat]}-${Math.min(3, b.lvl) + 1}.webp`, title:b.name, sub:"Insignia ganada", poster:["INSIGNIA", b.name.toUpperCase()],
       stats:[[o.sessions, plural(o.sessions,"entreno","entrenos")],[o.st, plural(o.st,"día de racha","días de racha")]], text:`Gané la insignia «${b.name}» en el Reto ELESFIT 90.`}));
   }
   function shareProgress(){
@@ -1651,7 +1652,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const st=c.before?0:streakDays(c);if(st>0)out.push({label:`Racha de ${Math.min(st,91)} ${st===1?"día":"días"}`,body:{kind:"racha",days:Math.min(st,91)}});
     return out;
   }
-  const community=mountCommunity({root:$("#v-comunidad"),client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",isCurrent:()=>!disposed&&isCurrentSession()});
+  const community=mountCommunity({root:$("#v-comunidad"),client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
 
   /* ---------- navegación ---------- */
   function go(v){
@@ -1748,6 +1749,7 @@ const card = $("#welcome"), name = $("#w-name");
     renderHome();
     startAccountBackup();
     maybeCelebrateStreak(1200);
+    setTimeout(() => { if (!disposed) void community.check(); }, 2500);
     if (LAST_CALL) { document.addEventListener("visibilitychange", lastCallEnd); lastCallTimer = setInterval(lastCallEnd, 30000); }
     if (!S.name) welcome();
     document.fonts && document.fonts.ready.then(() => drawLine($("#path")));

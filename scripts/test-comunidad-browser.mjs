@@ -49,8 +49,8 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox'] });
 try {
   const errors = [];
-  const open = async (uid, width = 360, height = 640) => {
-    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: shots ? 2 : 1 }); page.setDefaultTimeout(5000);
+  const open = async (uid, width = 360, height = 640, ctx) => {
+    const page = ctx ? await ctx.newPage() : await browser.newPage({ viewport: { width, height }, deviceScaleFactor: shots ? 2 : 1 }); page.setDefaultTimeout(5000);
     page.on('pageerror', (e) => errors.push(e.message)); page.on('dialog', (d) => d.accept());
     await page.exposeFunction('servicio', (a, o) => call(uid, a, o)); await page.goto(`http://127.0.0.1:${server.address().port}/mapa/prueba`);
     await page.evaluate(async () => { const { mountCommunity } = await import('/mapa/ui/comunidad.js');
@@ -69,14 +69,29 @@ try {
   // Un toque: Fuerza. Otro toque: la saca.
   await like.click(); await caro.waitForFunction(() => document.querySelector('.cm-post .cm-act.on b')?.textContent === '2'); assert.match(await like.innerText(), /Fuerza/);
   await like.click(); await caro.waitForFunction(() => !document.querySelector('.cm-post .cm-act.on'));
-  // Mantener apretado: abre las cuatro y no cuenta como toque.
+  // Mantener apretado: abre las seis y no cuenta como toque.
   await like.scrollIntoViewIfNeeded(); const r = await like.boundingBox(); await caro.mouse.move(r.x + 20, r.y + 20); await caro.mouse.down(); await caro.waitForTimeout(500); await caro.mouse.up();
-  assert.equal(await card.locator('.cm-tray button').count(), 4); assert.equal(await like.getAttribute('aria-pressed'), 'false');
+  assert.equal(await card.locator('.cm-rxb svg').count(), 6); assert.equal(await like.getAttribute('aria-pressed'), 'false');
   const t = await card.locator('.cm-tray').boundingBox(); assert.ok(t.x >= 0 && t.x + t.width <= 360, 'la bandeja entra en pantalla'); await shot(caro, 'reacciones');
   await card.locator('[data-kind="aplauso"]').click(); await caro.waitForFunction(() => /Aplauso/.test(document.querySelector('.cm-post .cm-act.on')?.textContent || ''));
   await caro.waitForTimeout(100); let feed = (await call('ana', 'feed')).posts[0]; assert.deepEqual(feed.reactions, { fuerza: 0, fuego: 1, aplauso: 1, crack: 0, abrazo: 0, risa: 0 });
+  // Con el dedo: apretar, deslizar y soltar elige sin levantar; soltar lejos no elige nada.
+  for (const [w, kind, name] of [[320, 4, 'Abrazo'], [393, 5, 'Risa']]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: 700 }, hasTouch: true, isMobile: true, deviceScaleFactor: shots ? 2 : 1 }), p = await open('caro', w, 700, ctx), cdp = await ctx.newCDPSession(p);
+    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }), hold = p.locator('.cm-post [data-act="fuerza"]');
+    await hold.evaluate((e) => e.scrollIntoView({ block: 'center' })); await p.waitForFunction(() => { const y = scrollY, same = window.y0 === y; window.y0 = y; return same; }, null, { polling: 200 }); const b = await hold.boundingBox(), y0 = await p.evaluate(() => scrollY), before = await hold.innerText();
+    await touch('touchStart', b.x + 25, b.y + 20); await p.waitForTimeout(450); const tb = await p.locator('.cm-tray').boundingBox(); assert.ok(tb.x >= 0 && tb.x + tb.width <= w, 'la bandeja entra');
+    await touch('touchMove', b.x + 40, b.y - 260); await touch('touchEnd'); await p.waitForTimeout(100); assert.equal(await hold.innerText(), before); await touch('touchStart', w - 5, 5); await touch('touchEnd'); await p.waitForFunction(() => !document.querySelector('.cm-tray'));
+    await touch('touchStart', b.x + 25, b.y + 20); await p.waitForTimeout(450);
+    for (let i = 0; i <= kind; i++) { await touch('touchMove', tb.x + 8 + (tb.width - 16) / 6 * (i + .5), tb.y + 30); await p.waitForTimeout(70); }
+    await p.waitForTimeout(250); assert.equal(await p.locator('.cm-tray-n').innerText(), name); await fits(p); await shot(p, `desliza-${w}`); await touch('touchEnd');
+    await p.waitForFunction((n) => document.querySelector('.cm-post .cm-act.on span')?.textContent === n, name); await p.waitForTimeout(700); if (shots) await p.screenshot({ path: `${shots}/com-festejo-${w}.png` }); assert.equal(await p.evaluate(() => scrollY), y0, 'la página no se mueve al deslizar');
+    await p.waitForFunction(() => !document.querySelector('.cm-vuela,.cm-burst,.cm-tray')); assert.equal(await hold.locator('.cm-rx svg').count(), 1); await ctx.close();
+  }
+  assert.equal((await call('ana', 'feed')).posts[0].reactions.risa, 1); await call('caro', 'fuerza', { query: { post: feed.id }, body: { on: true, kind: 'aplauso' } });
   // Con el botón, sin gesto, y cerrando al tocar afuera.
-  await card.locator('[data-act="pick"]').click(); assert.equal(await card.locator('.cm-tray').count(), 1); await card.locator('.cm-who').click(); assert.equal(await card.locator('.cm-tray').count(), 0);
+  await card.locator('[data-act="pick"]').click(); assert.equal(await card.locator('.cm-tray').count(), 1); await card.locator('.cm-who').click(); await caro.waitForFunction(() => !document.querySelector('.cm-tray'));
+  await card.locator('[data-act="pick"]').focus(); await caro.keyboard.press('Enter'); await caro.keyboard.press('ArrowRight'); assert.equal(await caro.evaluate(() => document.activeElement.dataset.kind), 'fuego'); await caro.keyboard.press('Escape'); await caro.waitForFunction(() => !document.querySelector('.cm-tray') && document.activeElement.dataset.act === 'pick');
   // Si el servicio falla, la reacción vuelve atrás.
   down = true; await like.click(); await caro.waitForFunction(() => /No se pudo/.test(document.querySelector('#cm-status').textContent)); assert.match(await like.innerText(), /Aplauso/); assert.equal(await like.getAttribute('aria-pressed'), 'true'); down = false;
 

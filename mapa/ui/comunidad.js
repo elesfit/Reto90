@@ -3,6 +3,9 @@
    Toda la información pasa por el Worker (client.community). Si el servicio no
    está disponible, se muestra un ejemplo marcado como tal y no se envía nada. */
 
+import { REACCIONES_CHICAS as DIBUJO_CHICO, montarReaccion } from "./reacciones.js";
+import { bandejaDeReacciones, volarReaccion } from "./deslizar.js";
+
 const ICON = {
   fuerza: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>',
   com: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
@@ -15,26 +18,36 @@ const ICON = {
   trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8 20h8"/></svg>',
 };
 /** Reacciones: una por persona. El total es el mismo «fuerza» de siempre. */
-export const REACCIONES = [["fuerza", "Fuerza"], ["fuego", "Fuego"], ["aplauso", "Aplauso"], ["crack", "Crack"]];
-const RX_ICON = {
-  fuerza: ICON.fuerza,
-  fuego: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2.500-7 1.500 1 2 2 2 3.500C12 8.500 12.500 6 12 3z"/></svg>',
-  aplauso: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13l-3-3M10 11L6 7M12.500 9.500L9 6M8 13c-1 4 2 7 5.500 7S20 17 19 13l-1-5-2 1 .3 3-3.800-2.500M15 3v2M19 4l-1 1.500"/></svg>',
-  crack: ICON.star,
-};
+export const REACCIONES = [["fuerza", "Fuerza"], ["fuego", "Fuego"], ["aplauso", "Aplauso"], ["crack", "Crack"], ["abrazo", "Abrazo"], ["risa", "Risa"]];
+// Cada copia lleva identificadores propios: si no, dos dibujos iguales comparten degradados.
+let copia = 0;
+const rxSvg = (k) => DIBUJO_CHICO[k].replaceAll(`rx-${k}-`, `rx-s${++copia}-${k}-`);
 const RX_NAME = Object.fromEntries(REACCIONES);
 const smile = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 1-7-7.900M8.500 14a4 4 0 0 0 7 0M9 9.500v.1M15 9.500v.1M19 2v6M16 5h6"/></svg>';
-/** Botón de reacción: un toque manda «Fuerza»; mantener apretado o el botón de al lado abre las cuatro. */
+/** Botón de reacción: un toque manda «Fuerza»; mantener apretado o el botón de al lado deja deslizar entre las seis. */
 export function reactionBar(x, { disabled = false } = {}) {
   const mine = x.myReaction || (x.myFuerza ? "fuerza" : null), k = RX_NAME[mine] ? mine : "fuerza";
   const others = REACCIONES.filter(([id]) => (x.reactions?.[id] || 0) > 0);
   const mix = others.length > 1 || (others.length === 1 && others[0][0] !== k);
-  return `<div class="cm-react"><button type="button" class="cm-act${mine ? " on" : ""}" data-act="fuerza" data-hold aria-pressed="${mine ? "true" : "false"}"${disabled ? " disabled" : ""}>${RX_ICON[k]}<span>${RX_NAME[k]}</span><b>${Number(x.fuerza) || ""}</b></button>${disabled ? "" : `<button type="button" class="cm-act cm-pick" data-act="pick" aria-label="Elegir otra reacción" aria-expanded="false">${smile}</button>`}${mix ? `<span class="cm-mix" role="img" aria-label="${others.map(([id, n]) => `${n}: ${Number(x.reactions[id])}`).join(", ")}">${others.map(([id]) => `<i>${RX_ICON[id]}</i>`).join("")}</span>` : ""}</div>`;
+  return `<div class="cm-react"><button type="button" class="cm-act${mine ? " on" : ""}" data-act="fuerza" data-hold data-mine="${mine ? k : ""}" aria-pressed="${mine ? "true" : "false"}"${disabled ? " disabled" : ""}><i class="cm-rx">${rxSvg(k)}</i><span>${RX_NAME[k]}</span><b>${Number(x.fuerza) || ""}</b></button>${disabled ? "" : `<button type="button" class="cm-act cm-pick" data-act="pick" aria-label="Elegir otra reacción" aria-expanded="false">${smile}</button>`}${mix ? `<span class="cm-mix" role="img" aria-label="${others.map(([id, n]) => `${n}: ${Number(x.reactions[id])}`).join(", ")}">${others.map(([id]) => `<i>${rxSvg(id)}</i>`).join("")}</span>` : ""}</div>`;
 }
 const BADGE_ICON = { primera: ICON.flag, voz: ICON.com, alentador: ICON.fuerza, comentario: ICON.star, semana: ICON.trophy, conexion: ICON.fuerza, foto: ICON.camera };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const initial = (n) => esc((String(n || "?").trim()[0] || "?").toUpperCase());
+
+// Dibujo de cada insignia. El servidor nuevo lo manda en `art`; el anterior no, y sin esto quedaba un ícono genérico.
+const BADGE_ART = { primera: "publicar", voz: "voz", alentador: "alentador", comentario: "comentario", semana: "semana", conexion: "conexion", foto: "foto" };
+export const BADGE_TIER = ["Sin ganar", "Bronce", "Plata", "Oro", "Rubí"];
+export const badgeLevel = (b) => Math.max(0, Math.min(4, Number(b?.level ?? (b?.earned ? 1 : 0)) || 0));
+export const badgeSrc = (b, level = badgeLevel(b)) => {
+  const art = Object.hasOwn(BADGE_ART, b?.id) ? BADGE_ART[b.id] : /^[a-z]+$/.test(b?.art || "") ? b.art : "";
+  return art ? `../assets/v/insignias/comunidad/insignia-${art}-${Math.max(1, Math.min(4, level))}.webp` : "";
+};
+/** Una entrada por nivel ganado, con la forma que usa el aviso de insignias. */
+export const badgeWins = (list) => (Array.isArray(list) ? list : []).flatMap((b) => Array.from({ length: badgeSrc(b) ? badgeLevel(b) : 0 }, (_, i) => ({
+  key: `com-${b.id}-${i}`, src: badgeSrc(b, i + 1), name: b.name, community: true, lvl: i,
+  how: `${BADGE_TIER[i + 1]} · ${b.detail}${Array.isArray(b.tiers) ? `: ${b.tiers[i]}` : ""}` })));
 
 export function kindLine(kind, ref, badgeName = (id) => "") {
   let m;
@@ -122,8 +135,8 @@ const EXAMPLE = (() => {
   };
 })();
 
-export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", isCurrent = ()=>true }) {
-  if (!root || root.dataset.cm) return { refresh() {}, closeSheet: () => false };
+export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", isCurrent = ()=>true, onBadges = () => {} }) {
+  if (!root || root.dataset.cm) return { refresh() {}, check() {}, showBadges() {}, closeSheet: () => false };
   root.dataset.cm = "1";
   const box = root.querySelector("#cm-box");
   const st = { profile: null, channel: [], sheet: null, reply: null, posts: [], featured: null, people: [], tab: "muro", example: false, comments: new Map(),
@@ -158,13 +171,11 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   function badgesView() {
     const list = st.profile?.badges || [];
     if (!list.length) return "";
-    const TIER = ["Sin ganar", "Bronce", "Plata", "Oro", "Rubí"];
     const card = (b) => {
-      const lvl = Math.max(0, Math.min(4, Number(b.level ?? (b.earned ? 1 : 0)) || 0));
-      const art = /^[a-z]+$/.test(b.art || "") ? b.art : "";
-      const img = art ? `<img class="cm-bimg" src="../assets/v/insignias/comunidad/insignia-${art}-${Math.max(1, lvl)}.webp" alt="" decoding="async" loading="lazy">` : `<span class="cm-bic">${BADGE_ICON[b.id] || ICON.star}</span>`;
-      const next = lvl >= 4 ? "Nivel máximo" : `${b.progress}/${b.goal}${lvl ? " para el próximo" : ""}`;
-      return `<div class="cm-bdg${lvl ? " on" : ""}" title="${esc(b.detail)}">${img}<b>${esc(b.name)}</b><em>${TIER[lvl]}</em><small>${next}</small></div>`;
+      const lvl = badgeLevel(b), src = badgeSrc(b);
+      const img = src ? `<img class="cm-bimg" src="${src}" alt="" decoding="async" loading="lazy">` : `<span class="cm-bic">${BADGE_ICON[b.id] || ICON.star}</span>`;
+      const next = lvl >= 4 ? "Nivel máximo" : lvl && !b.tiers ? "Ganada" : `${b.progress}/${b.goal}${lvl ? " para el próximo" : ""}`;
+      return `<div class="cm-bdg${lvl ? " on" : ""}" title="${esc(b.detail)}">${img}<b>${esc(b.name)}</b><em>${BADGE_TIER[lvl]}</em><small>${next}</small></div>`;
     };
     return `<section class="cm-badges" aria-label="Tus insignias de comunidad"><h3 class="cm-h">Insignias de comunidad <small>no suman puntos al ranking</small></h3>
       <div class="cm-brow">${list.map(card).join("")}</div></section>`;
@@ -308,9 +319,9 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       ${st.tab === "canal" && (member || st.example) ? channelView() : ""}
       ${st.tab === "muro" && (member || st.example) ? (head ? channelCard(head) : "") + (!readOnly ? composer() : "") + (st.posts.length ? ordered().map(postCard).join("") : '<div class="pcard cm-empty"><b>Todavía no hay publicaciones</b><p>Compartí tu primer entreno o una foto y arrancá el muro.</p></div>') : ""}
       ${st.tab === "amigos" && (member || st.example) ? friendsView() : ""}
-      ${st.tab === "ajustes" && member ? joinCard() + badgesView() : ""}
+      ${st.tab === "ajustes" && member ? badgesView() + joinCard() : ""}
       <p class="small cm-status" id="cm-status" role="status"></p>`;
-    hydratePhotos();
+    hydratePhotos(); tray.preparar(box);
   }
 
   /** Las fotos se piden con la sesión y se muestran como imagen local; nunca hay una URL pública. */
@@ -330,6 +341,20 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     }
   }
 
+  // Avisa las insignias ganadas. Quien monta la comunidad recuerda cuáles ya mostró.
+  const tellBadges = () => { if (live() && !st.example && st.profile?.consent) onBadges(badgeWins(st.profile.badges)); };
+  async function checkBadges() {
+    if (!live()) return;
+    try { const p = await api("profile"); if (!live()) return; st.profile = p; st.example = false; tellBadges(); } catch { /* se revisa al volver a entrar */ }
+  }
+  // Suma localmente y consulta el perfil solo cuando esa insignia puede haber subido.
+  function counted(id) {
+    const b = (st.profile?.badges || []).find((x) => x.id === id);
+    if (!b || (badgeLevel(b) >= 4) || (b.earned && !b.tiers)) return;
+    b.progress = (Number(b.progress) || 0) + 1;
+    if (b.progress >= b.goal) void checkBadges();
+  }
+
   async function load() {
     if(!live())return;
     try {
@@ -346,7 +371,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       st.example = true; st.profile = { consent: false, badges: EXAMPLE.badges };
       st.posts = EXAMPLE.posts.map((x) => ({ ...x })); st.featured = EXAMPLE.featured; st.people = []; st.channel = EXAMPLE.channel.map((x) => ({ ...x }));
     }
-    paint();
+    paint(); tellBadges();
   }
 
   const guard = async (fn, ok, bad = "Revisá el texto: no se permiten enlaces, teléfonos ni correos.") => {
@@ -358,46 +383,45 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     catch (e) { toast(e?.status === 429 ? "Demasiados intentos. Esperá un momento." : e?.status === 400 ? bad : e?.status === 409 ? "Algo cambió mientras tanto. Probá de nuevo." : "No se pudo completar. Intentá de nuevo."); }
     finally { st.busy = false; }
   };
-  function burst(id, kind = "fuerza") {
-    const hero = root.querySelector(`.cm-post[data-id="${CSS.escape(id)}"] [data-hero]`), btn = root.querySelector(`.cm-post[data-id="${CSS.escape(id)}"] [data-act="fuerza"]`);
-    btn?.classList.add("pop");
+  /** Anima el dibujo del botón y, si la publicación tiene portada, lo muestra en grande. */
+  function celebrate(sel, kind, hero = true) {
     try { navigator.vibrate?.(14); } catch { /* sin vibración */ }
-    if (!hero) return;
-    const x = document.createElement("span"); x.className = "cm-burst"; x.innerHTML = RX_ICON[kind]; hero.append(x); setTimeout(() => x.remove(), 850);
+    root.querySelectorAll(`${sel} [data-act="fuerza"]`).forEach((b) => {
+      const ic = b.querySelector(".cm-rx"); if (!ic || ic.dataset.vivo) return;
+      ic.dataset.vivo = "1"; ic.replaceChildren(); const m = montarReaccion(ic, kind, { chica: true, automatico: false }); b.classList.add("pop"); m.elegida();
+      setTimeout(() => { m.destroy(); if (ic.isConnected) { ic.innerHTML = rxSvg(kind); delete ic.dataset.vivo; } }, 1500);
+    });
+    const place = hero && root.querySelector(`${sel} [data-hero]`); if (!place) return;
+    place.querySelector(".cm-burst")?.remove(); const x = document.createElement("span"); x.className = "cm-burst"; x.setAttribute("aria-hidden", "true"); place.append(x);
+    const m = montarReaccion(x, kind, { automatico: false }); setTimeout(m.elegida, 260); setTimeout(() => { m.destroy(); x.remove(); }, 1500);
   }
+  const burst = (id, kind = "fuerza") => celebrate(`.cm-post[data-id="${CSS.escape(id)}"]`, kind);
   const put = (x, r) => { x.fuerza = r.fuerza; x.myFuerza = r.on; x.myReaction = r.reaction ?? (r.on ? "fuerza" : null); x.reactions = r.reactions || x.reactions; };
   /** Reacciona al instante y, si el servicio falla, vuelve atrás. */
-  function react(x, kind, channel) {
+  function react(x, kind, channel, from) {
     return guard(async () => {
       const was = { on: !!(x.myReaction || x.myFuerza), reaction: x.myReaction || (x.myFuerza ? "fuerza" : null), fuerza: x.fuerza || 0, reactions: { ...x.reactions } };
       const on = was.reaction !== kind, reactions = { ...was.reactions };
       if (was.reaction) reactions[was.reaction] = Math.max(0, (reactions[was.reaction] || 0) - 1);
       if (on) reactions[kind] = (reactions[kind] || 0) + 1;
       put(x, { on, reaction: on ? kind : null, fuerza: Math.max(0, was.fuerza + (on ? 1 : 0) - (was.on ? 1 : 0)), reactions }); paint();
-      if (on) channel ? root.querySelectorAll(`[data-mid="${CSS.escape(x.id)}"] [data-act="fuerza"]`).forEach((b) => b.classList.add("pop")) : burst(x.id, kind);
-      const body = on ? { on, kind } : { on };
-      try { put(x, await (channel ? api("channel/react", { query: { message: x.id }, body }) : api("fuerza", { query: { post: x.id }, body }))); paint(); }
+      const sel = channel ? `[data-mid="${CSS.escape(x.id)}"]` : `.cm-post[data-id="${CSS.escape(x.id)}"]`;
+      if (on) volarReaccion(kind, from, root.querySelector(`${sel} .cm-rx`), () => { if (live()) celebrate(sel, kind); });
+      const body = on ? { on, kind } : { on }, shown = JSON.stringify([x.fuerza, x.myReaction, x.reactions]);
+      try {
+        put(x, await (channel ? api("channel/react", { query: { message: x.id }, body }) : api("fuerza", { query: { post: x.id }, body })));
+        // Si el servidor confirma lo mismo no se vuelve a dibujar: cortaría la animación.
+        if (JSON.stringify([x.fuerza, x.myReaction, x.reactions]) !== shown) paint();
+        if (on && !was.on && !channel) counted("alentador");
+      }
       catch (e) { put(x, was); paint(); throw e; }
     });
   }
-  // Mantener apretado abre las cuatro reacciones; el botón de al lado hace lo mismo sin gesto.
-  let holdTimer = null, held = false;
-  const closeTray = () => root.querySelectorAll(".cm-tray").forEach((t) => { t.parentElement.querySelector('[data-act="pick"]')?.setAttribute("aria-expanded", "false"); t.remove(); });
-  function openTray(bar, focus) {
-    closeTray(); const x = findMessage(bar) || findPost(bar); if (!x) return;
-    const mine = x.myReaction || (x.myFuerza ? "fuerza" : null), t = document.createElement("div");
-    t.className = "cm-tray"; t.setAttribute("role", "group"); t.setAttribute("aria-label", "Reacciones");
-    t.innerHTML = REACCIONES.map(([k, n]) => `<button type="button" data-act="rx" data-kind="${k}" aria-pressed="${mine === k}">${RX_ICON[k]}<span>${n}</span></button>`).join("");
-    bar.append(t); bar.querySelector('[data-act="pick"]')?.setAttribute("aria-expanded", "true");
-    if (focus) t.querySelector("button").focus({ preventScroll: true });
-  }
-  root.addEventListener("pointerdown", (e) => {
-    const b = e.target.closest("[data-hold]"); held = false; clearTimeout(holdTimer);
-    if (!b || b.disabled) return;
-    holdTimer = setTimeout(() => { held = true; try { navigator.vibrate?.(10); } catch { /* sin vibración */ } openTray(b.closest(".cm-react")); }, 380);
-  });
-  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) root.addEventListener(ev, () => clearTimeout(holdTimer));
-  root.addEventListener("contextmenu", (e) => { if (e.target.closest("[data-hold]")) e.preventDefault(); });
+  const target = (bar) => findMessage(bar) || findPost(bar);
+  const mineOf = (x) => x.myReaction || (x.myFuerza ? "fuerza" : null);
+  const tray = bandejaDeReacciones({ root, tipos: REACCIONES, onPick(bar, kind, from) {
+    const x = target(bar); if (x && mineOf(x) !== kind) void react(x, kind, !!findMessage(bar), from);
+  } });
   let tapAt = 0, tapId = "";
   root.addEventListener("click", (e) => {
     const hero = e.target.closest("[data-hero]"); if (!hero) return;
@@ -412,10 +436,10 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   const resetDraft = () => { if (st.draft.photo) URL.revokeObjectURL(st.draft.photo.url); st.draft = { text: "", share: -1, audience: st.draft.audience, photo: null }; };
 
   const onClick = async (e) => {
-    const t = e.target.closest("button"), wasHeld = held; held = false;
-    // El toque que termina el «mantener apretado» no cuenta como reacción.
-    if (wasHeld && t?.matches("[data-hold]")) return;
-    if (!e.target.closest(".cm-tray,[data-act=pick]")) closeTray();
+    const t = e.target.closest("button"), held = tray.consumir();
+    if (held && t?.matches("[data-hold]")) return;
+    if (t?.matches(".cm-rxb")) { tray.clic(t); return; }
+    if (!t?.matches("[data-act=pick]")) tray.cerrar();
     if (!t) return;
     if (!t.closest(".cm-menu")) root.querySelectorAll(".cm-menu").forEach((m) => m.remove());
     if (t.dataset.tab) { st.tab = t.dataset.tab; paint(); return; }
@@ -445,14 +469,14 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       return guard(async () => {
         const r = await api("post", { body });
         if (hadPhoto) { st.photos.set(r.post.id, d.photo.url); st.draft.photo = null; }
-        resetDraft(); st.composing = false; st.posts.unshift(r.post); paint();
+        resetDraft(); st.composing = false; st.posts.unshift(r.post); paint(); counted("primera");
       }, hadPhoto ? "Publicado. Tu foto se va a ver cuando ELESFIT la apruebe." : "Publicado.", hadPhoto ? "No se pudo usar esa foto o el texto tiene enlaces, teléfonos o correos." : undefined);
     }
     const p = findPost(t), act = t.dataset.act;
     if (act === "menu" && p) { const m = document.createRange().createContextualFragment(menu(p)); t.closest("header").append(m); t.setAttribute("aria-expanded", "true"); return; }
     const x = findMessage(t) || p;
-    if (act === "pick" && x) { const bar = t.closest(".cm-react"); if (bar.querySelector(".cm-tray")) closeTray(); else openTray(bar, true); return; }
-    if ((act === "fuerza" || act === "rx") && x) return react(x, act === "rx" ? t.dataset.kind : x.myReaction || "fuerza", x !== p);
+    if (act === "pick" && x) { const bar = t.closest(".cm-react"); if (tray.abiertaEn(bar)) tray.cerrar(); else tray.abrir(bar, { mia: mineOf(x), teclado: e.detail === 0 }); return; }
+    if (act === "fuerza" && x) return react(x, x.myReaction || "fuerza", x !== p);
     if (act === "closesheet") { history.back(); return; }
     if (act === "unreply") { st.reply = null; paintSheet(); return; }
     if (act === "comments" && p) {
@@ -468,7 +492,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       const r = await api("fuerza", { query: { post: p.id }, body: { on: !k.myFuerza, comment: k.id } }); k.myFuerza = r.on; k.fuerza = r.fuerza;
       const list = st.comments.get(p.id) || [], top = list.filter((x) => !x.hidden && x.fuerza >= 2).sort((a, b) => b.fuerza - a.fuerza)[0];
       list.forEach((x) => { x.featured = x === top; }); if (top) { list.splice(list.indexOf(top), 1); list.unshift(top); }
-      paint();
+      paint(); if (r.on) counted("alentador");
     });
     if (act === "creply" && k) { st.reply = { id: k.id, name: k.name }; paintSheet(); sheet.querySelector(".cm-cform input")?.focus(); return; }
     if (act === "cedit" && k) { st.editing = { post: p.id, cid: k.id }; paintSheet(); sheet.querySelector(".cm-eform input")?.focus(); return; }
@@ -512,7 +536,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     guard(async () => {
       const r = await api("comments", { query: { post: p.id }, body: { text, ...(reply ? { reply } : {}) } });
       st.comments.set(p.id, [...(st.comments.get(p.id) || []), r.comment]); p.comments = (p.comments || 0) + 1;
-      if (input.value.trim() === text) input.value = ""; st.reply = null; paint();
+      if (input.value.trim() === text) input.value = ""; st.reply = null; paint(); if (!p.mine) counted("voz");
       const list = sheet.querySelector(".cm-comments"); if (list) list.scrollTop = list.scrollHeight;
     });
   };
@@ -520,5 +544,5 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   for (const host of [root, sheet]) { host.addEventListener("click", onClick); host.addEventListener("submit", onSubmit); }
   document.addEventListener("keydown", onKey); window.visualViewport?.addEventListener("resize", fitSheet); window.visualViewport?.addEventListener("scroll", fitSheet);
 
-  return { refresh: load, closeSheet, dispose(){disposed=true;st.sheet=null;clearTimeout(holdTimer);sheet.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();box.replaceChildren();} };
+  return { refresh: load, check: checkBadges, showBadges() { closeSheet(); st.tab = "ajustes"; }, closeSheet, dispose(){disposed=true;tray.destruir();st.sheet=null;sheet.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();box.replaceChildren();} };
 }

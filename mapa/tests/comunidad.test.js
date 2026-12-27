@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { kindLine, ago, editionLabel } from "../ui/comunidad.js";
+import { kindLine, ago, editionLabel, badgeSrc, badgeWins } from "../ui/comunidad.js";
 
 test("comunidad: textos de lo compartido", () => {
   assert.equal(kindLine("entreno", "S3-E2"), "Completó el entreno 2 de la semana 3");
@@ -66,4 +66,32 @@ test("canal: el texto se escapa y solo los enlaces https se pueden tocar", async
   assert.equal(linkify("Vivo: https://a.com/x?y=1&z=2."), 'Vivo: <a href="https://a.com/x?y=1&amp;z=2" target="_blank" rel="noopener noreferrer">https://a.com/x?y=1&amp;z=2</a>.');
   assert.equal(linkify("<b>javascript:alert(1)</b> http://a.com"), "&lt;b&gt;javascript:alert(1)&lt;/b&gt; http://a.com");
   assert.doesNotMatch(linkify('https://a.com/"onmouseover="alert(1)'), /"onmouseover="/);
+});
+
+test("comunidad: cada acción que usa la pantalla está habilitada en el cliente y en el servidor", () => {
+  const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+  const used = new Set([...read("../ui/comunidad.js").matchAll(/\bapi\("([a-z/]+)"/g)].map((m) => m[1]));
+  const allowed = read("../auth-client.js").match(/const routes = \{([^}]*profile: 1[^}]*)\}/)[1], server = read("../../backend/routes.js");
+  assert.ok(used.has("photo") && used.has("comments/edit"));
+  for (const a of used) { assert.match(allowed, new RegExp(`(?:^|[ "])${a}"?: 1`), `cliente: ${a}`); assert.match(server, new RegExp(`"${a}:(?:GET|POST)"`), `servidor: ${a}`); }
+});
+
+test("comunidad: insignias con dibujo y un aviso por nivel, con el servidor anterior y el nuevo", () => {
+  const old = { id: "primera", name: "Primer paso", detail: "Tu primera publicación", goal: 1, progress: 1, earned: true };
+  assert.equal(badgeSrc(old), "../assets/v/insignias/comunidad/insignia-publicar-1.webp");
+  assert.deepEqual(badgeWins([old, { ...old, id: "voz", earned: false }]).map((x) => [x.key, x.how]), [["com-primera-0", "Bronce · Tu primera publicación"]]);
+  const wins = badgeWins([{ id: "voz", art: "voz", name: "Voz del grupo", detail: "Comentarios", level: 2, tiers: [3, 10, 25, 50], earned: true }]);
+  assert.deepEqual(wins.map((x) => [x.key, x.how]), [["com-voz-0", "Bronce · Comentarios: 3"], ["com-voz-1", "Plata · Comentarios: 10"]]);
+  assert.deepEqual(badgeWins([{ id: "x", art: "../otro", name: "?", level: 9 }]), []);
+  assert.deepEqual(badgeWins(undefined), []);
+  for (const id of ["primera", "voz", "alentador", "comentario", "semana", "conexion", "foto"]) for (let n = 1; n <= 4; n++) readFileSync(new URL(badgeSrc({ id }, n), new URL("../", import.meta.url)));
+});
+
+test("reacciones: las seis tienen dibujo propio y dos copias no comparten identificadores", async () => {
+  const { reactionBar, REACCIONES } = await import("../ui/comunidad.js"), { REACCIONES_CHICAS } = await import("../ui/reacciones.js"), { REACTIONS } = await import("../../backend/lib/community-policy.js");
+  assert.deepEqual(REACCIONES.map(([id]) => id), Object.keys(REACCIONES_CHICAS));
+  assert.deepEqual(REACCIONES.map(([id]) => id), [...REACTIONS]);
+  const html = REACCIONES.map(([id]) => reactionBar({ fuerza: 2, myReaction: id, reactions: { [id]: 1, fuerza: 1 } })).join("");
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]); assert.ok(ids.length > 12); assert.equal(new Set(ids).size, ids.length);
+  for (const [, ref] of html.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(ref), ref);
 });
