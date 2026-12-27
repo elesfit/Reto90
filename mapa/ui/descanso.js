@@ -5,7 +5,7 @@
   "use strict";
   var DEF = 90, MAX = 300, R = 26, CIRC = 2 * Math.PI * R;
   var el, tEl, subEl, ring, pauseBtn, live;
-  var end = 0, total = DEF, rem = DEF, paused = false, tick = 0, doneT = 0;
+  var end = 0, total = DEF, rem = DEF, paused = false, tick = 0, doneT = 0, conto = 0;
 
   function mmss(s) {
     s = Math.max(0, Math.ceil(s));
@@ -70,6 +70,10 @@
     if (!paused && left <= 0) { finish(); return; }
     rem = Math.max(0, left);
     tEl.textContent = mmss(rem);
+    // Últimos tres segundos: un aviso por segundo.
+    var seg = Math.ceil(rem);
+    if (seg > 3) conto = 0;
+    else if (!paused && seg !== conto) { conto = seg; document.dispatchEvent(new CustomEvent("descanso-cuenta")); }
     var ratio = total > 0 ? Math.min(1, Math.max(0, rem / total)) : 0;
     ring.style.strokeDashoffset = (CIRC * (1 - ratio)).toFixed(2);
     if (paused) {
@@ -131,7 +135,7 @@
     clearTimeout(doneT); clearInterval(tick);
     total = typeof seconds === "number" && seconds >= 5 && seconds <= MAX ? seconds : DEF;
     rem = total;
-    paused = false;
+    paused = false; conto = 0;
     end = Date.now() + total * 1000;
     el.classList.remove("done", "paused");
     live.textContent = "Descanso iniciado: " + total + " segundos.";

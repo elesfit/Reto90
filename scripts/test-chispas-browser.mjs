@@ -1,4 +1,5 @@
 // Chispas y silueta en navegador: la pantalla real contra el servicio real, con Firestore en memoria y personas ficticias.
+import { oirSonidos, oyo } from './oir-sonidos.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -54,7 +55,7 @@ try {
   const open = async (uid, width = 393, height = 800, extra = {}) => {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: shots ? 2 : 1, ...extra }); page.setDefaultTimeout(5000);
     page.on('pageerror', (e) => errors.push(e.message)); page.on('dialog', (d) => d.accept());
-    await page.exposeFunction('servicio', (a, o) => call(uid, a, o)); await page.goto(`http://127.0.0.1:${server.address().port}/mapa/prueba`);
+    await page.addInitScript(oirSonidos); await page.exposeFunction('servicio', (a, o) => call(uid, a, o)); await page.goto(`http://127.0.0.1:${server.address().port}/mapa/prueba`);
     await page.evaluate(async (OPCIONES) => { const { mountCommunity } = await import('/mapa/ui/comunidad.js');
       const c = window.com = mountCommunity({ root: document.querySelector('#v-comunidad'), shareables: () => OPCIONES, vistas: { leer: () => JSON.parse(localStorage.vistas || '[]'), guardar: (l) => { localStorage.vistas = JSON.stringify(l); } },
         client: { community: async (a, o) => { const r = await window.servicio(a, o); if (!r.ok) throw Object.assign(new Error('x'), { status: r.status }); return r; } } });
@@ -71,7 +72,7 @@ try {
   await ana.locator('[data-act="chispa"]').click(); assert.equal(await ana.locator('[data-donde="chispa"]').getAttribute('aria-checked'), 'true'); assert.equal(await ana.locator('.cm-chip').count(), 4);
   await ana.locator('#cm-file').setInputFiles(FOTO); await ana.locator('.cm-prev .sil').waitFor(); await capas(ana, '.cm-prev'); assert.match(await ana.locator('.sil').innerText(), /Entreno 2\s*Semana 7 de 13[\s\S]*52\s*minutos[\s\S]*3\s*ejercicios[\s\S]*10\s*series/); assert.doesNotMatch(await ana.locator('.sil').innerText(), /kg/);
   await ana.locator('[data-act="pesos"]').click(); assert.match(await ana.locator('.sil').innerText(), /52\s*minutos[\s\S]*10\s*series[\s\S]*4\.380\s*kg movidos/); await fits(ana); await ana.waitForTimeout(500); await ana.locator('.cm-prev').scrollIntoViewIfNeeded(); await shot(ana, 'subir');
-  await ana.locator('#cm-text').fill('Piernas listas'); assert.match(await ana.locator('#cm-count').innerText(), /14\/120/); await ana.locator('#cm-pub').click(); await dice(ana, /cuando ELESFIT apruebe la foto/);
+  await ana.locator('#cm-text').fill('Piernas listas'); assert.match(await ana.locator('#cm-count').innerText(), /14\/120/); await ana.locator('#cm-pub').click(); await dice(ana, /cuando ELESFIT apruebe la foto/); await oyo(ana, ['chispa'], assert);
   assert.equal((await suyas('beto', 'Ana')).length, 0, 'nadie la ve antes de aprobarla'); await ana.locator('[aria-label^="Tu chispa"]').click(); assert.match(await ana.locator('.ver-mia').innerText(), /En revisión/); await ana.goBack(); assert.equal(await ana.locator('.ver').count(), 0);
   await aprobarTodo(); const [x] = await suyas('beto', 'Ana'); assert.deepEqual([x.minutes, x.volume, x.detail, x.text], [52, 4380, DETALLE, 'Piernas listas']); assert.equal(await ana.locator('.cm-post').count(), 0, 'no aparece en el muro');
   // Un récord, sin foto: se ve al instante.
@@ -86,7 +87,7 @@ try {
   const zona = await caro.locator('.ver-z').nth(1).boundingBox(); await caro.mouse.move(zona.x + 60, zona.y + 200); await caro.mouse.down(); await caro.waitForTimeout(150); const antes = await segs(caro); await caro.waitForTimeout(600); assert.deepEqual(await segs(caro), antes, 'apretado se frena'); await caro.mouse.up(); await caro.waitForTimeout(80); assert.match(await caro.locator('.ver').innerText(), /Piernas listas/, 'soltar no pasa a la otra');
   await caro.waitForFunction((a) => Number(getComputedStyle(document.querySelector('.ver-seg i')).getPropertyValue('--p')) > a, Number(antes[0])); 
   await caro.locator('[data-rea="fuego"]').click(); await caro.locator('.ver .cm-burst').waitFor(); assert.equal(await caro.locator('[data-rea="fuego"]').getAttribute('aria-pressed'), 'true'); await caro.waitForTimeout(150); assert.equal((await suyas('ana', 'Ana'))[0].reactions.fuego, 1);
-  down = true; await caro.locator('[data-rea="risa"]').click(); await dice(caro, /No se pudo/); assert.equal(await caro.locator('[data-rea="fuego"]').getAttribute('aria-pressed'), 'true', 'si falla vuelve atrás'); down = false;
+  down = true; await caro.locator('[data-rea="risa"]').click(); await dice(caro, /No se pudo/); assert.equal(await caro.locator('[data-rea="fuego"]').getAttribute('aria-pressed'), 'true', 'si falla vuelve atrás'); down = false; await oyo(caro, ['like', 'like', 'error'], assert);
   await caro.locator('.ver-z').nth(1).click(); await caro.waitForFunction(() => /42,5 kg/.test(document.querySelector('.ver').innerText)); assert.match(await caro.locator('.ver').innerText(), /Récord en/); await caro.waitForFunction(() => document.querySelector('.ver .cm-photo img')?.naturalWidth > 0); await shot(caro, 'record');
   await caro.keyboard.press('ArrowRight'); await caro.locator('.ver .t-racha').waitFor({ timeout: 1000 }); await shot(caro, 'racha'); await caro.locator('.ver-z').first().click(); await caro.waitForFunction(() => /42,5 kg/.test(document.querySelector('.ver').innerText)); await caro.locator('.ver-z').nth(1).click();
   await caro.locator('.ver-z').nth(1).click(); await caro.waitForFunction(() => /Beto/.test(document.querySelector('.ver header').innerText)); assert.match(await caro.locator('.ver-tx').innerText(), /<b>seguidos<\/b>/, 'el texto se muestra tal cual');

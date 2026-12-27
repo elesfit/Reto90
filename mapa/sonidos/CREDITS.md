@@ -1,8 +1,16 @@
 # Sonidos de la app
 
-Generados con earshot (MIT para el código; lo renderizado es libre para cualquier uso). Las grabaciones de referencia
-son CC0 o se sintetizan en código. Ver el repositorio Leonxlnx/earshot.
+Los diez los eligió Leandro. Se recortaron los silencios y se emparejó el volumen; no se les cambió nada más.
 
-- `confirmar.mp3`: earshot, `success/rise` (sintetizado en código, `earshot/sounds/ui.py`), recortado a 0,8 s.
-- `cambio.mp3`: earshot, `switch/small` (CC0, `earshot/data/resyn/CREDITS.md`).
-- `aviso.mp3`: earshot, `notify/single` (sintetizado en código).
+**Origen y licencia:** Pixabay (https://pixabay.com/es/), con la licencia de contenido de Pixabay. Se usan en la app sin dar crédito; no se redistribuyen como biblioteca de sonidos.
+
+- `serie.mp3`: serie hecha.
+- `cuenta.mp3`: últimos tres segundos del descanso.
+- `descanso.mp3`: terminó el descanso.
+- `meta.mp3`: meta del día (comida o pasos).
+- `entreno.mp3`: entrenamiento completo.
+- `record.mp3`: récord.
+- `insignia.mp3`: insignia ganada.
+- `like.mp3`: me gusta y reacciones.
+- `chispa.mp3`: chispa publicada.
+- `error.mp3`: algo no se pudo hacer.

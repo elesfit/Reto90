@@ -56,7 +56,7 @@ try {
   if (shots) await mkdir(shots, { recursive: true });
   browser = await chromium.launch({ args: ["--no-sandbox", "--autoplay-policy=user-gesture-required"] });
   const ctx = await browser.newContext({ ...devices["Pixel 7"], serviceWorkers: "block" });
-  await ctx.addInitScript(() => { window.sonaron = 0; const s = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { if (this.buffer?.duration > .2 && this.context.state === "running") window.sonaron += 1; return s.apply(this, a); }; });
+  await ctx.addInitScript(() => { window.sonaron = 0; const s = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { if (this.buffer?.duration > .02 && this.context.state === "running") window.sonaron += 1; return s.apply(this, a); }; });
   const { page, errors } = await openApp(ctx);
 
   // 1. Abre con los dos lados y sin nada encendido.

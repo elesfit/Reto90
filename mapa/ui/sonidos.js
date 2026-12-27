@@ -1,7 +1,9 @@
 /* Sonidos cortos de la app. Van por Web Audio y no por <audio>: así suenan al instante, no cortan la
    música que la persona está escuchando y en iPhone respetan el modo silencio. Si algo falla, no pasa nada. */
-const NOMBRES = ["confirmar", "cambio", "aviso"], CLAVE = "elesfit-sonidos", VOLUMEN = .8;
-let ctx = null, listos = new Map();
+// De menor a mayor: si un mismo toque dispara varios (la serie que es récord y cierra el entrenamiento), suena solo el último.
+export const NOMBRES = ["like", "cuenta", "serie", "chispa", "error", "meta", "descanso", "entreno", "record", "insignia"];
+const CLAVE = "elesfit-sonidos", VOLUMEN = .8;
+let ctx = null, listos = new Map(), pedido = null, fin = 0;
 const guardado = () => { try { return localStorage.getItem(CLAVE); } catch { return null; } };
 
 export const sonidosActivos = () => guardado() !== "no";
@@ -18,11 +20,18 @@ export function prepararSonidos() {
 }
 /** Devuelve si llegó a sonar. */
 export async function sonar(nombre) {
-  if (!NOMBRES.includes(nombre) || !sonidosActivos()) return false;
+  // Sin un toque previo el navegador lo guardaría y sonaría más tarde, fuera de lugar.
+  if (!NOMBRES.includes(nombre) || !sonidosActivos() || globalThis.navigator?.userActivation?.hasBeenActive === false) return false;
+  const mio = pedido = { n: Math.max(NOMBRES.indexOf(nombre), pedido?.n ?? -1) };
+  await null; if (pedido !== mio) return false;
+  pedido = null; nombre = NOMBRES[mio.n];
   prepararSonidos(); if (!ctx) return false;
   try {
     if (ctx.state !== "running") await ctx.resume();
     const audio = await listos.get(nombre); if (!audio) return false;
-    const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = VOLUMEN; s.buffer = audio; s.connect(g).connect(ctx.destination); s.start(); return true;
+    const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = VOLUMEN; s.buffer = audio; s.connect(g).connect(ctx.destination); 
+    // La insignia aparece sola después de otro festejo: espera a que termine.
+    const ya = ctx.currentTime || 0, cuando = nombre === "insignia" ? Math.max(ya, fin) : ya;
+    s.start(cuando); fin = cuando + (audio.duration || 0); return true;
   } catch { return false; }
 }

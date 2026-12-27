@@ -305,7 +305,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   // La insignia ocupa la pantalla. Si ganó varias, las chiquitas de abajo cambian la grande.
   function showBadgeCelebration({list, first}){
-    closeStreakCelebration();
+    closeStreakCelebration(); sonar("insignia");
     const el = document.createElement("div"), few = list.slice(-6); let cur = few.at(-1);
     el.className = "streak-cel badge-cel"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Insignia ganada");
     el.innerHTML = `<div class="sc-card"><span class="sc-kicker">${list.length === 1 ? "Insignia ganada" : first ? `Ya ganaste ${list.length} insignias` : `Ganaste ${list.length} insignias`}</span>
@@ -500,7 +500,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const w = W(t.n);
     if (SESSION_RECORDS) { w.habitRecorded ??= w.h.map(Boolean); w.habitRecorded[t.i] = true; }
     w.h[t.i] = w.h[t.i] ? 0 : 1;
-    if (w.h[t.i]) vib();
+    if (w.h[t.i]) { vib(); sonar("meta"); }
     save(); renderHome();
     if (w.h[t.i]) maybeCelebrateStreak();
   });
@@ -659,7 +659,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
         const tab = $(`#s-body .tr-switch [data-i="${i}"]`);
         if (tab) { tab.classList.toggle("done", nowDone); tab.firstChild.textContent = (nowDone ? "✓ " : "") + tab.firstChild.textContent.replace(/^✓ /, ""); }
         if (nowDone) {
-          vib();
+          vib(); sonar("entreno");
           const after = medals().filter(m => m.on).length;
           if (after === before && weekPct(n) === 100 && wpBefore < 100) { confetti(); toast("¡Semana " + n + " completa!"); }
           else toast("¡Sesión completada!");
@@ -951,17 +951,17 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
         if (SESSION_RECORDS&&!sessionEditable(openW,i)) { toast("Esta sesión todavía no está disponible."); return; }
         if (sl.r && loadsOf(sl.r,openW,i) < needLoads(sl.r)) { const ses = $("#s-body .ses"); toast("Anotá al menos " + needLoads(sl.r) + " cargas para marcarlo"); const f = ses && [...ses.querySelectorAll("input")].find(x => !x.value); if (f) f.focus(); return; }
       }
-      w.s[i] = w.s[i]?0:1; (b.querySelector(".chk") || b).classList.toggle("on", !!w.s[i]); if (w.s[i]) vib();
+      w.s[i] = w.s[i]?0:1; (b.querySelector(".chk") || b).classList.toggle("on", !!w.s[i]); if (w.s[i]) { vib(); sonar("entreno"); }
       if (sheetMode() === "train") { const tab = $(`#s-body .tr-switch [data-i="${i}"]`); if (tab) { tab.classList.toggle("done", !!w.s[i]); tab.firstChild.textContent = (w.s[i] ? "✓ " : "") + tab.firstChild.textContent.replace(/^✓ /, ""); } }
     }
     if (a === "day") { dayEditor(+b.dataset.i); return; }
-    if (a === "setdone" && b.dataset.setDone) { const slotIdx=Number(b.closest(".ses").dataset.i); if(!sessionEditable(openW,slotIdx)){toast(weekState(openW)==="closed"?"Esta semana ya cerró":"Esta sesión todavía no está disponible.");return;}const k=b.dataset.setDone,i=+b.dataset.si,row=b.closest(".set-row"); if(!S.sets[k]?.[i]){if(!row?.dataset.ureps&&!(i>0&&S.sets[k]?.[i-1]?.done)){toast(b.dataset.kind==="time"?"Completá los segundos":"Completá las repeticiones");return;}if(SESSION_RECORDS)captureSessionModality(S,openW,slotIdx,b.closest(".ses").dataset.mode);} S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; const z=S.sets[k][i], lm={kind:b.dataset.kind||"load",perSide:b.dataset.side||""};
+    if (a === "setdone" && b.dataset.setDone) { const slotIdx=Number(b.closest(".ses").dataset.i); if(!sessionEditable(openW,slotIdx)){toast(weekState(openW)==="closed"?"Esta semana ya cerró":"Esta sesión todavía no está disponible.");return;}const k=b.dataset.setDone,i=+b.dataset.si,row=b.closest(".set-row"); if(!S.sets[k]?.[i]){if(!row?.dataset.ureps&&!(i>0&&S.sets[k]?.[i-1]?.done)){sonar("error");toast(b.dataset.kind==="time"?"Completá los segundos":"Completá las repeticiones");return;}if(SESSION_RECORDS)captureSessionModality(S,openW,slotIdx,b.closest(".ses").dataset.mode);} S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; const z=S.sets[k][i], lm={kind:b.dataset.kind||"load",perSide:b.dataset.side||""};
       // Serie vacía: el tick carga lo que se ve en gris (la última vez). Si hoy cambiaste la anterior, repite esa.
       const vieja=r=>r&&r.dataset.ureps?{kg:r.dataset.ukg||"",reps:r.dataset.ureps}:null, igual=(q,u)=>!!q&&!!u&&kilos(q.kg)===kilos(u.kg)&&+q.reps===+u.reps;
       if(!z.done&&!setIsComplete(lm,z)){const p=i>0?S.sets[k][i-1]:null,pr=row&&row.previousElementSibling,hoy=p&&p.done&&setIsComplete(lm,p)?p:null,u=vieja(row),usar=hoy&&!(u&&igual(hoy,vieja(pr)))?hoy:u;
         if(usar){if(!String(z.kg??"").trim())z.kg=String(usar.kg??"");z.reps=String(usar.reps??"");}}
-      if(!z.done&&!setIsComplete(lm,z)){toast(lm.kind==="time"?"Completá los segundos":"Completá las repeticiones");return;}
-      z.done=z.done?0:1; if(z.done){marcarHora(S,openW,slotIdx);sonar("confirmar");} b.classList.toggle("on",!!z.done); b.setAttribute("aria-pressed",String(!!z.done));
+      if(!z.done&&!setIsComplete(lm,z)){sonar("error");toast(lm.kind==="time"?"Completá los segundos":"Completá las repeticiones");return;}
+      z.done=z.done?0:1; if(z.done){marcarHora(S,openW,slotIdx);sonar("serie");} b.classList.toggle("on",!!z.done); b.setAttribute("aria-pressed",String(!!z.done));
       if(z.done){b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");b.addEventListener("animationend",()=>b.classList.remove("pop"),{once:true});try{navigator.vibrate&&navigator.vibrate(10);}catch(err){}}
       if(row){const kgIn=row.querySelector('[data-field="kg"]'),repIn=row.querySelector('[data-field="reps"]');if(kgIn)kgIn.value=z.kg||"";if(repIn)repIn.value=z.reps||"";}
       if(z.done){const nr0=row&&row.nextElementSibling,nx=nr0&&vieja(nr0)&&igual(z,vieja(row))?null:prefillNextSet(S.sets[k],i);if(nx){S.sets[k][i+1]=nx;const nr=row&&row.nextElementSibling;if(nr&&nr.matches(".set-row")){const a2=nr.querySelector('[data-field="kg"]'),b2=nr.querySelector('[data-field="reps"]');if(a2)a2.value=nx.kg;if(b2)b2.value=nx.reps;row.classList.remove("cur");nr.classList.add("cur");}}}
@@ -971,7 +971,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       save(); foldHead(exFold, !!z.done); if(z.done)festejarRecord(row); syncAutoSession(openW, slotIdx); if(window.ElesfitRest){if(z.done&&!allDone)window.ElesfitRest.start();else window.ElesfitRest.stop();} return; }
     if (a === "step-start") { startPedometer(+b.dataset.i); return; }
     if (a === "step-stop") { stopPedometer(); if (S.stepAuto) { S.stepAuto = 0; save(); } paintHomeSteps(); return; }
-    if (a === "food") { const i = +b.dataset.i;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;if(SESSION_RECORDS){w.habitRecorded??=w.h.map(Boolean);w.habitRecorded[i]=true;}w.h[i] = w.h[i]?0:1; b.querySelector(".chk").classList.toggle("on", !!w.h[i]); b.setAttribute("aria-pressed", String(!!w.h[i])); if (w.h[i]) vib(); paintDays(); }
+    if (a === "food") { const i = +b.dataset.i;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;if(SESSION_RECORDS){w.habitRecorded??=w.h.map(Boolean);w.habitRecorded[i]=true;}w.h[i] = w.h[i]?0:1; b.querySelector(".chk").classList.toggle("on", !!w.h[i]); b.setAttribute("aria-pressed", String(!!w.h[i])); if (w.h[i]) { vib(); sonar("meta"); } paintDays(); }
     if (a === "ci") { if (!w.ci) { toast("Se marca al tocar «Mandar mi semana a Leandro»"); return; } w.ci = 0; b.classList.remove("on"); }
     save(); updSheet();
     if (a === "ses" || a === "food") maybeCelebrateStreak();
@@ -987,7 +987,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (t.dataset.sn) { if (READ_ONLY) return; const v = t.value; if (v.trim()) S.sn[t.dataset.sn] = v.slice(0, 2000); else delete S.sn[t.dataset.sn]; save(); }
     if (t.dataset.pw) { W(openW).pw = t.value.replace(",", ".").trim(); save(); }
     if (t.dataset.c) { const v = t.value.replace(",", ".").trim(); const c = C(openW); if (v) c[t.dataset.c] = v; else delete c[t.dataset.c]; save(); ctStatus(); savedMark(t.closest(".fld")); }
-    if (t.dataset.steps !== undefined) { const i = +t.dataset.steps;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;const raw=t.value.trim();if(raw!==""&&!/^\d{1,5}$/.test(raw)){t.value=W(openW).p[i]||"";return;}const count=raw===""?0:Number(raw);if(SESSION_RECORDS){recordDailySteps(W(openW),i,count,raw===""?null:"manual");void stopPedometer(false);}else W(openW).p[i]=count;save();paintDays();updSheet();maybeCelebrateStreak(); }
+    if (t.dataset.steps !== undefined) { const i = +t.dataset.steps;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;const raw=t.value.trim();if(raw!==""&&!/^\d{1,5}$/.test(raw)){t.value=W(openW).p[i]||"";return;}const count=raw===""?0:Number(raw);metaPasos(openW,i,W(openW).p[i],count);if(SESSION_RECORDS){recordDailySteps(W(openW),i,count,raw===""?null:"manual");void stopPedometer(false);}else W(openW).p[i]=count;save();paintDays();updSheet();maybeCelebrateStreak(); }
   });
   // Corregir una serie ya hecha también puede ser un récord.
   $("#s-body").addEventListener("change", e => { const r = e.target.dataset.field && e.target.closest(".exr-fold .set-row"); if (r) { marcarRecord(r.closest(".exr-fold")); festejarRecord(r); } });
@@ -1001,7 +1001,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       const m = k.match(/^c(\d+)-(\w+)$/); if (m) { (S.f[m[1]] = S.f[m[1]] || {})[m[2]] = 1; } else S.sc = Object.assign(S.sc || {}, {[k]:1});
       save(); ctStatus(); updSheet(); toast("Foto guardada");
       // No se envían fotos a endpoints heredados sin autorización por UID.
-    } catch(err) { toast("No se pudo guardar la foto"); }
+    } catch(err) { sonar("error"); toast("No se pudo guardar la foto"); }
   });
   $("#s-body").addEventListener("toggle", e => { if (e.target.matches?.("details.tech") && e.target.open) void paintTechnique(e.target); }, true);
   function ctStatus(){
@@ -1159,10 +1159,18 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     box.dataset.state=state||(plugin?(S.stepAuto?"on":"off"):"web");
     st.textContent={on:"Contando ●",off:"Activar",web:"Cargar ›",busy:"Activando…",conflict:"Manual ›"}[box.dataset.state]||"";
   }
+  // Suena una vez por día, cuando los pasos cruzan la meta.
+  const metasOidas = new Set();
+  function metaPasos(n,i,antes,ahora){
+    const meta=PASOS[phaseOf(n)-1],k=`${n}|${i}`;
+    if((+antes||0)>=meta||ahora<meta||metasOidas.has(k))return;
+    metasOidas.add(k);sonar("meta");
+  }
   function storeTodaySteps(count){
     const t=todaySlot();if(!t||READ_ONLY||!isCurrentSession())return false;
     if(!Number.isInteger(count)||count<0||count>99999)return false;
     const w=W(t.n),prev=w.p[t.i],prevSrc=w.stepSources?.[t.i];
+    metaPasos(t.n,t.i,prev,count);
     if(SESSION_RECORDS){if(!recordDailySteps(w,t.i,count,"android-sensor"))return null;if(count!==prev||prevSrc!=="android-sensor"){save();maybeCelebrateStreak();}return true;}
     if(prevSrc&&prevSrc!=="android-sensor")return null;
     // Sin registro por fuente: nunca bajar lo que ya estaba cargado (el sensor arranca de cero al activarse).
@@ -1758,9 +1766,10 @@ const card = $("#welcome"), name = $("#w-name");
     let f = 0; (function loop(){ x.clearRect(0,0,c.width,c.height); P.forEach(p => { p.x+=p.vx; p.y+=p.vy; p.vy+=.45; p.r+=.1; x.save(); x.translate(p.x,p.y); x.rotate(p.r); x.fillStyle=p.c; x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); x.restore(); }); if (++f < 110) requestAnimationFrame(loop); else x.clearRect(0,0,c.width,c.height); })();
   }
   const snd = $("#snd"); snd.setAttribute("aria-checked", String(sonidosActivos()));
-  snd.onclick = () => { const si = !sonidosActivos(); ponerSonidos(si); snd.setAttribute("aria-checked", String(si)); if (si) sonar("confirmar"); };
+  snd.onclick = () => { const si = !sonidosActivos(); ponerSonidos(si); snd.setAttribute("aria-checked", String(si)); if (si) sonar("serie"); };
   document.addEventListener("pointerdown", prepararSonidos, { once: true });
-  document.addEventListener("descanso-listo", () => sonar("aviso"));
+  document.addEventListener("descanso-listo", () => sonar("descanso"));
+  document.addEventListener("descanso-cuenta", () => sonar("cuenta"));
   $("#thm").onclick = () => { const r = document.documentElement, n = r.getAttribute("data-theme") === "light" ? "dark" : "light"; r.setAttribute("data-theme", n); try { localStorage.setItem("elesfit-theme", n); } catch(e){} renderHome(); };
   let dp; addEventListener("beforeinstallprompt", e => { e.preventDefault(); dp = e; $("#inst-btn").hidden = false; });
   $("#inst-btn").onclick = async () => { if (!dp) return; dp.prompt(); dp = null; $("#inst-btn").hidden = true; };

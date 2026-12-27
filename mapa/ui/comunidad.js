@@ -515,7 +515,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const x = v.item, pie = () => { if (layers.includes(v.l) && v.l.visor.en.item === x) v.l.el.querySelectorAll("[data-rea]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.rea === x.myReaction))); };
     return guard(async () => {
       const was = previo(x), on = adelantar(x, was, kind); pie();
-      if (on) estallar(v.l.el.querySelector(".ver"), kind);
+      if (on) { sonar("like"); estallar(v.l.el.querySelector(".ver"), kind); }
       try { put(x, await api("fuerza", { query: { post: x.id }, body: on ? { on, kind } : { on } })); if (on && !was.on) counted("alentador"); } catch (e) { put(x, was); throw e; } finally { pie(); }
     });
   }
@@ -614,7 +614,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (readOnly) { toast("Esta edición está cerrada y no admite cambios."); return; }
     if (st.busy) return; st.busy = true;
     try { await fn(); if (ok) toast(ok); }
-    catch (e) { toast(e?.texto ? e.texto : e?.status === 429 ? "Demasiados intentos. Esperá un momento." : e?.status === 400 ? bad : e?.status === 409 ? "Algo cambió mientras tanto. Probá de nuevo." : "No se pudo completar. Intentá de nuevo."); }
+    catch (e) { sonar("error"); toast(e?.texto ? e.texto : e?.status === 429 ? "Demasiados intentos. Esperá un momento." : e?.status === 400 ? bad : e?.status === 409 ? "Algo cambió mientras tanto. Probá de nuevo." : "No se pudo completar. Intentá de nuevo."); }
     finally { st.busy = false; }
   };
   /** El botón gira mientras guarda y termina en una tilde. */
@@ -631,18 +631,18 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       for (const z of [root, host]) z.querySelectorAll(`[data-cid="${CSS.escape(k.id)}"] .cm-cor`).forEach((b) => { b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); b.querySelector("b").textContent = n || ""; if (salta) chispear(b); });
     };
     const antes = [!!k.myFuerza, Math.max(0, Number(k.fuerza) || 0)], on = !antes[0];
-    poner(on, Math.max(0, antes[1] + (on ? 1 : -1)), on); if (on) try { navigator.vibrate?.(12); } catch { /* sin vibración */ }
+    poner(on, Math.max(0, antes[1] + (on ? 1 : -1)), on); if (on) sonar("like"); if (on) try { navigator.vibrate?.(12); } catch { /* sin vibración */ }
     try {
       const r = await api("fuerza", { query: { post: p.id }, body: { on, comment: k.id } }); if (!live()) return; poner(r.on, r.fuerza);
       // El mejor comentario del muro se actualiza; la lista abierta no se reordena mientras la estás leyendo.
       const lista = st.comments.get(p.id); if (lista) { const m = [...lista].filter((x) => !x.hidden && x.fuerza >= 2).sort((a, b) => b.fuerza - a.fuerza)[0]; for (const x of lista) x.featured = x === m; p.top = m ? { id: m.id, who: m.who, name: m.name, text: m.text, fuerza: m.fuerza, mine: m.mine, myFuerza: m.myFuerza } : null; }
       if (r.on) counted("alentador");
-    } catch (e) { poner(...antes); toast(e?.status === 429 ? "Demasiados intentos. Esperá un momento." : "No se pudo completar. Intentá de nuevo."); }
+    } catch (e) { poner(...antes); sonar("error"); toast(e?.status === 429 ? "Demasiados intentos. Esperá un momento." : "No se pudo completar. Intentá de nuevo."); }
     finally { gustando.delete(k.id); }
   }
   /** Anima el dibujo del botón y, si la publicación tiene portada, lo muestra en grande. */
   function celebrate(sel, kind, hero = true) {
-    try { navigator.vibrate?.(14); } catch { /* sin vibración */ } sonar("cambio");
+    try { navigator.vibrate?.(14); } catch { /* sin vibración */ } sonar("like");
     root.querySelectorAll(`${sel} [data-act="fuerza"]`).forEach((b) => {
       const ic = b.querySelector(".cm-rx"); if (!ic || ic.dataset.vivo) return;
       ic.dataset.vivo = "1"; ic.replaceChildren(); const m = montarReaccion(ic, kind, { chica: true, automatico: false }); b.classList.add("pop"); m.elegida();
@@ -746,8 +746,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       const d = st.draft; d.chispa = t.dataset.act === "chispa"; if (!d.text && !d.photo && d.share === null) { const o = opciones().find((x) => !x.soloChispa && !(d.chispa ? st.chispas.filter((g) => g.mine).flatMap((g) => g.items) : st.posts).some((p) => p.mine && p.kind === x.body.kind && p.ref === refDe(x.body))); d.share = o ? claveDe(o) : null; }
       abrir("publicar", "Compartir"); return;
     }
-    if (t.dataset.act === "gesto") { const n = Number(t.dataset.n || 0); t.dataset.n = n + 1; t.innerHTML = pose(t.dataset.k, n); return sonar("cambio"); }
-    if (t.dataset.act === "pesos") { st.draft.pesos = !st.draft.pesos; sonar("cambio"); dibujar(capa("publicar")); capa("publicar").el.querySelector("[data-act=pesos]")?.focus({ preventScroll: true }); return; }
+    if (t.dataset.act === "gesto") { const n = Number(t.dataset.n || 0); t.dataset.n = n + 1; t.innerHTML = pose(t.dataset.k, n); return; }
+    if (t.dataset.act === "pesos") { st.draft.pesos = !st.draft.pesos; dibujar(capa("publicar")); capa("publicar").el.querySelector("[data-act=pesos]")?.focus({ preventScroll: true }); return; }
     if (t.dataset.act === "ejercicios") { const ab = t.getAttribute("aria-expanded") !== "true"; t.setAttribute("aria-expanded", String(ab)); t.nextElementSibling.hidden = !ab; t.textContent = ab ? "Ocultar los ejercicios" : t.dataset.t; return; }
     if (t.dataset.act === "amigos") { abrir("amigos", "Amigos"); return; }
     if (t.dataset.act === "yo") { openPerson(st.profile?.handle); return; }
@@ -767,7 +767,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
         const r = await conBoton(t, () => api("post", { body }).catch((e) => { throw esChispa && e?.status === 429 ? Object.assign(e, { texto: "Ya tenés varias chispas prendidas. Esperá a que se apague una o borrala." }) : e; }));
         if (hadPhoto) { st.photos.set(r.post.id, d.photo.url); st.draft.photo = null; }
         resetDraft();
-        if (esChispa) { sonar("aviso"); const g = st.chispas.find((x) => x.mine); if (g) g.items.push(r.post); else st.chispas.unshift({ ...yo(), mine: true, relation: null, items: [r.post] }); cerrarCapa("publicar"); paint(); scrollTo({ top: 0 }); return; }
+        if (esChispa) { sonar("chispa"); const g = st.chispas.find((x) => x.mine); if (g) g.items.push(r.post); else st.chispas.unshift({ ...yo(), mine: true, relation: null, items: [r.post] }); cerrarCapa("publicar"); paint(); scrollTo({ top: 0 }); return; }
         st.posts.unshift(r.post); st.tab = "muro"; cerrarCapa("publicar"); paint(); scrollTo({ top: 0 }); counted("primera");
       }, esChispa ? (hadPhoto ? "Listo. Tu chispa se va a ver cuando ELESFIT apruebe la foto." : "Listo. Tu chispa se ve por 24 horas.") : hadPhoto ? "Publicado. Tu foto se va a ver cuando ELESFIT la apruebe." : "Publicado.", hadPhoto ? "No se pudo usar esa foto o el texto tiene enlaces, teléfonos o correos." : undefined);
     }
@@ -824,7 +824,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (st.example) { toast("Es un ejemplo: la comunidad todavía no está conectada."); return; }
     toast("Preparando la foto…");
     try { const photo = await shrinkPhoto(file); if (st.draft.photo) URL.revokeObjectURL(st.draft.photo.url); st.draft.photo = photo; if (capa("publicar")) dibujar(capa("publicar")); }
-    catch { toast("No se pudo usar esa foto. Probá con otra."); }
+    catch { sonar("error"); toast("No se pudo usar esa foto. Probá con otra."); }
   };
   const onSubmit = (e) => {
     e.preventDefault();
