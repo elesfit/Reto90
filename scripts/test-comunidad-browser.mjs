@@ -24,7 +24,7 @@ let down = false;
 async function call(uid, action, { query: q = {}, body } = {}) {
   if (down) return { ok: false, status: 503 };
   const o = as(uid), w = body !== undefined;
-  try { return await { profile: () => (w ? svc.setCommunityProfile({}, 't', body, o) : svc.getCommunityProfile({}, 't', o)), feed: () => svc.readCommunityFeed({}, 't', o), friends: () => svc.readCommunityFriends({}, 't', o), person: () => svc.readCommunityPerson({}, 't', q.who, o), relation: () => svc.changeCommunityRelation({}, 't', body, o), photo: () => svc.readCommunityPhoto({}, 't', q.post, o),
+  try { return await { profile: () => (w ? svc.setCommunityProfile({}, 't', body, o) : svc.getCommunityProfile({}, 't', o)), feed: () => svc.readCommunityFeed({}, 't', o), chispas: () => svc.readCommunityChispas({}, 't', o), 'post/delete': () => svc.deleteCommunityPost({}, 't', q.post, o), friends: () => svc.readCommunityFriends({}, 't', o), person: () => svc.readCommunityPerson({}, 't', q.who, o), relation: () => svc.changeCommunityRelation({}, 't', body, o), photo: () => svc.readCommunityPhoto({}, 't', q.post, o),
     channel: () => readCommunityChannel({}, 't', o), 'channel/react': () => svc.setChannelReaction({}, 't', q.message, body, o), post: () => svc.createCommunityPost({}, 't', body, o),
     fuerza: () => svc.setCommunityFuerza({}, 't', q.post, body, o), comments: () => (w ? svc.addCommunityComment({}, 't', q.post, body, o) : svc.readCommunityComments({}, 't', q.post, o)),
     'comments/edit': () => svc.editCommunityComment({}, 't', q.post, q.comment, body, o), 'comments/delete': () => svc.deleteCommunityComment({}, 't', q.post, q.comment, o), report: () => svc.reportCommunityContent({}, 't', body, o) }[action](); }
@@ -148,7 +148,7 @@ try {
   const suyo = await call('ana', 'profile'); assert.deepEqual(suyo.look, { avatar: 'crack', color: 'rosa' }); assert.equal(suyo.displayName, 'Ana'); await shot(ana, 'personaje');
   down = true; await ana.locator('[data-pj="risa"]').click(); await ana.waitForFunction(() => document.querySelector('[data-pj="crack"]').getAttribute('aria-pressed') === 'true'); down = false; await ana.goBack(); await ana.goBack(); await ana.goBack();
   // Publicar un logro con tarjeta y color elegido.
-  await ana.locator('.cm-gente [data-act="compose"]').click(); await ana.locator('.cm-chip', { hasText: 'Insignia Publicar' }).click(); await ana.locator('[data-color="palo"]').click(); await ana.locator('#cm-text').fill('Mi primera'); await shot(ana, 'publicar'); await ana.locator('#cm-pub').click();
+  await ana.locator('.cm-escribir').click(); await ana.locator('.cm-chip', { hasText: 'Insignia Publicar' }).click(); await ana.locator('[data-color="palo"]').click(); await ana.locator('#cm-text').fill('Mi primera'); await shot(ana, 'publicar'); await ana.locator('#cm-pub').click();
   await ana.locator('.cm-post .t-insignia.f-palo').waitFor(); assert.equal(await ana.locator('.cm-panel').count(), 0); assert.deepEqual((({ kind, ref, color }) => [kind, ref, color])((await call('ana', 'feed')).posts.find((x) => x.kind === 'insignia')), ['insignia', 'com-primera-1', 'palo']);
   // Con varias respuestas se ve una; el resto se abre y se vuelve a cerrar.
   const raiz = (await call('ana', 'comments', { query: { post }, body: { text: 'Gracias' } })).comment.id; for (const u of ['caro', 'beto', 'caro']) await call(u, 'comments', { query: { post }, body: { text: `Respuesta de ${u}`, reply: raiz } });

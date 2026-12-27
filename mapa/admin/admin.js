@@ -320,7 +320,7 @@ const photoUrls = new Set();
 function renderCommunityPhoto(item) {
   const card = make("article", "item");
   const head = make("div", "item-head"), info = document.createElement("div"), chips = document.createElement("div");
-  chips.append(make("span", "chip on", "Pendiente"), make("span", "chip", item.audience === "amigos" ? "Solo amigos" : "Toda la comunidad"),
+  chips.append(make("span", "chip on", "Pendiente"), make("span", "chip", item.audience === "amigos" ? "Solo amigos" : "Toda la comunidad"), ...(item.chispa ? [make("span", "chip", "Chispa: 24 horas desde que la aprobás")] : []),
     ...(editionName(item.groupId) ? [make("span", "chip", editionName(item.groupId))] : []));
   info.append(chips, make("h3", "", item.author?.name || "Participante"));
   info.append(make("small", "", (item.author?.username ? "@" + item.author.username + " · " : "") + (item.createdAt ? ago(item.createdAt) : "")));
@@ -345,7 +345,7 @@ function renderCommunityPhoto(item) {
     try {
       await admin.decideCommunityPhoto(item.post, decision, text);
       if (img.src) URL.revokeObjectURL(img.src);
-      card.remove(); cpStatus(decision === "aprobar" ? "Aprobada. Ya se ve en el muro." : "Rechazada. La foto se borró.", "success");
+      card.remove(); cpStatus(decision === "aprobar" ? item.chispa ? "Aprobada. Se ve por 24 horas." : "Aprobada. Ya se ve en el muro." : "Rechazada. La foto se borró.", "success");
       if (!$("#cm-photos-items").children.length) $("#cm-photos-items").append(make("div", "empty", "No hay fotos pendientes."));
       loadAudit(true);
     } catch { note.textContent = "No se pudo guardar. Puede que otra persona ya la haya revisado: actualizá la lista."; note.className = "status error"; actions.querySelectorAll("button").forEach((b) => { b.disabled = false; }); }

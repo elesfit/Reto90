@@ -44,6 +44,24 @@ export function resumenSesion(S, { rutina, semana, sesion, modo, porSesion, clav
   }).filter(Boolean);
 }
 
+/* Duración: del primer tilde al último de la sesión. Vive solo en este teléfono (S.dur) y no entra en el respaldo.
+   Un tilde después de un corte largo no cuenta, así corregir algo al otro día no suma horas. */
+const CORTE = 90 * 60_000, MINIMO = 5;
+export function marcarHora(S, semana, sesion, ahora = Date.now()) {
+  const d = (S.dur ??= {}), k = `${semana}|${sesion}`, t = d[k];
+  if (!Array.isArray(t) || (ahora - t[1] > CORTE && t[1] - t[0] < MINIMO * 60_000)) d[k] = [ahora, ahora];
+  else if (ahora >= t[1] && ahora - t[1] <= CORTE) t[1] = ahora;
+}
+/** Minutos, o 0 si no se pudo medir: tildar todo junto al final no es una duración. */
+export function minutosDe(S, semana, sesion) {
+  const t = S.dur?.[`${semana}|${sesion}`], n = Array.isArray(t) ? Math.round((t[1] - t[0]) / 60_000) : 0;
+  return n >= MINIMO && n <= 300 ? n : 0;
+}
+/** Kilos × repeticiones de las series hechas. «Por lado» se hace dos veces; por tiempo no se suma. */
+export function kilosMovidos(series, { kind, perSide } = {}) {
+  return kind !== "load" ? 0 : hechas(series).filter(Boolean).reduce((n, z) => n + kilos(z.kg) * Math.floor(kilos(z.reps)) * (perSide ? 2 : 1), 0);
+}
+
 /* Lo que viaja al compartir: «f2a.gym.0x3@42.5!,1x3» = ejercicio × series @ kilos ! récord.
    Es un dato acotado, nunca texto libre; los kilos van solo si la persona elige mostrarlos. */
 export function escribirDetalle(rutina, modo, resumen, conPesos) {

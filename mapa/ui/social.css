@@ -145,3 +145,31 @@ html[data-theme="light"] #v-mapa :is(.route-caption,.route-phase-label) b{color:
 .nav .nav-pill,html:not([data-theme="light"]) .nav .nav-pill,html[data-theme="light"] .nav .nav-pill{top:5px!important;bottom:5px!important;border:0!important;border-radius:30px!important;background:#fff!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
 @media (max-width:340px){.nav button{font-size:11px}.nav,html[data-theme="light"] .nav,html:not([data-theme="light"]) .nav{left:6px;right:6px}.cm-post .cm-ami{padding:0 11px}}
 @media (prefers-reduced-motion:reduce){.cm-burst,.cm-tray-bg,.cm-rxb>span,.cm-tray.cierra,.cm-shade,.cm-panel,.cm-perfil,.rk-p .ba{animation:none}.cm-rxb,.cm-tray-bg,.cm-act,.cm-tar .per,.nav button,.cm-cor svg{transition:none}.cm-cor.chispea svg,.chispea .chispa{animation:none}}
+
+/* Silueta: el entreno dibujado encima de la foto, como el recorrido en las apps de running */
+.cm-hero.con-sil{min-height:0;aspect-ratio:4/5}
+.sil{position:absolute;inset:0;color:#fff;pointer-events:none;background:linear-gradient(#0c0405a6,#0c040500 34%,#0c04051f 56%,#0c0405d6)}
+.sil .musc{position:absolute;top:7%;right:3%;width:auto;height:70%}.sil .musc img:not([data-g]){opacity:.36}.sil .musc .b{opacity:.5}
+.sil .sil-t{position:absolute;left:20px;top:18px;margin:0;font:600 22px/1.2 Oswald,sans-serif}.sil-t small{display:block;font:500 14px/1.4 Poppins,sans-serif}
+.sil-n{position:absolute;left:20px;right:20px;bottom:18px;display:flex;justify-content:space-between;gap:12px}.sil-n p{position:static!important;margin:0!important;padding:0!important;background:none!important;font:500 14px/1.35 Poppins,sans-serif!important}.sil-n b{display:block;font:600 30px/1.1 Oswald,sans-serif}
+.cm-prev.con-sil img:first-child{height:auto;max-height:none;aspect-ratio:4/5}.cm-prev.con-sil .cm-x{top:auto;right:12px;bottom:84px}.cm-prev .sil-t{right:auto!important;bottom:auto!important;padding:0!important;background:none!important}
+.cm-donde{margin-bottom:14px}
+/* Chispas: la fila de caras y el visor a pantalla completa */
+.cm-gente-i{align-self:center;margin:0 0 18px;font-size:14px;line-height:1.4;color:var(--pm-muted)}.cm-gente-i b{display:block;color:var(--fg);font-size:16px;font-weight:600}
+.cm-escribir{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:54px;margin:0 0 18px;padding:0 20px;border-radius:27px;background:var(--sup);color:var(--pm-muted);font-size:16px;text-align:left}.cm-escribir svg{width:24px;height:24px;color:var(--fg)}
+.cm-visor{background:#000;color:#fff}.ver{position:relative;width:100%;max-width:560px;height:100%;overflow:hidden;animation:ver-abre .3s cubic-bezier(.2,.9,.3,1);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}.ver:focus{outline:none}
+.ver-f,.ver-som{position:absolute;inset:0}.ver-som{background:linear-gradient(#0c0405b8,#0c040500 26%,#0c040500 52%,#0c0405e0)}.ver .cm-photo.ancha img{object-fit:contain}
+.ver-f.sin-foto{display:grid;align-content:center;padding:70px 0 96px}.ver-f .cm-tar{height:min(66vh,520px);min-height:0!important;margin:0;border-radius:0;background:none!important}
+.ver .sil{background:none}.ver .sil .musc{top:13%;right:2%;height:56%}.ver .sil .sil-t{top:calc(92px + env(safe-area-inset-top));font-size:26px}.ver .sil-n{bottom:calc(112px + env(safe-area-inset-bottom))}
+.ver-c{position:absolute;left:20px;right:20px;bottom:calc(112px + env(safe-area-inset-bottom));pointer-events:none}.ver-c>b{display:block;font:700 clamp(46px,15vw,64px)/1 Oswald,sans-serif}.ver-c>span{display:block;margin-top:6px;font-size:17px;font-weight:500}
+.ver-tx{margin:12px 0 0;font-size:17px;line-height:1.4;overflow-wrap:anywhere}.ver .sil:has(.sil-n)+.ver-c{bottom:calc(184px + env(safe-area-inset-bottom))}.sin-foto+.ver-c{bottom:calc(92px + env(safe-area-inset-bottom))}.sin-foto+.ver-c .ver-tx{padding:12px 18px;border-radius:20px;background:#170a0c}
+.ver-z{position:absolute;left:35%;right:0;top:86px;bottom:96px;-webkit-touch-callout:none}.ver-z.ant{left:0;right:65%}.ver-z:focus-visible{outline:3px solid #FF9C9C;outline-offset:-6px;border-radius:24px}
+.ver-seg{position:absolute;left:14px;right:14px;top:calc(12px + env(safe-area-inset-top));display:flex;gap:5px}.ver-seg i{flex:1;height:3px;border-radius:3px;background:#ffffff57;overflow:hidden}.ver-seg i::after{content:"";display:block;height:100%;background:#fff;transform:scaleX(var(--p,0));transform-origin:0 0}
+.ver header{position:absolute;left:14px;right:6px;top:calc(24px + env(safe-area-inset-top));display:flex;align-items:center}.ver header .cm-quien{color:#fff}.ver header :is(.cm-who small,.cm-more){color:#fff}.ver header .cm-more{width:46px;height:46px;font-size:30px;line-height:1}
+.ver footer{position:absolute;left:14px;right:14px;bottom:calc(20px + env(safe-area-inset-bottom))}.ver-rea{display:flex;justify-content:space-between;max-width:420px;margin:0 auto}.ver-rea button{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#190c0dc7;transition:scale .4s cubic-bezier(.3,1.9,.5,1),background .2s}.ver-rea button:active{scale:.82}.ver-rea [aria-pressed="true"]{background:#FF9C9C;scale:1.12}.ver-rea img{width:38px;height:38px}
+.ver-mia{display:flex;align-items:center;gap:10px;width:fit-content;max-width:100%;margin:0 auto;padding:12px 18px;border-radius:24px;background:#190c0de0;font-size:15px;line-height:1.4}
+.sin-foto~header :is(.cm-quien,.cm-more,.cm-who small){color:#170a0c}.sin-foto:has(.f-bordo)~header :is(.cm-quien,.cm-more,.cm-who small){color:#fff}.sin-foto:not(:has(.f-bordo))~.ver-seg i{background:#170a0c40}.sin-foto:not(:has(.f-bordo))~.ver-seg i::after{background:#170a0c}
+.ver :is(header,footer,.ver-seg,.ver-c,.sil-t,.sil-n){transition:opacity .2s}.ver.quieta :is(header,footer,.ver-seg){opacity:0;transition-delay:.25s}
+.cm-visor .cm-status:not(:empty){top:calc(86px + env(safe-area-inset-top));bottom:auto}
+@keyframes ver-abre{from{opacity:0;transform:scale(.9)}}
+@media (prefers-reduced-motion:reduce){.ver{animation:none}.ver-rea button,.ver :is(header,footer,.ver-seg){transition:none}}

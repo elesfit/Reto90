@@ -10,6 +10,14 @@ export const COMMUNITY_RETENTION_DAYS = 30;
 export const COMMUNITY_AUDIENCES = Object.freeze(["comunidad", "amigos"]);
 /** Fotos: JPEG ya achicado en el teléfono; se guarda sin metadatos y se publica con aprobación. */
 export const COMMUNITY_PHOTO_MAX = 350 * 1024;
+/**
+ * Chispas: publicaciones que se ven 24 horas. Sin foto, cuentan desde que se suben;
+ * con foto, desde que ELESFIT la aprueba. Si en 48 horas nadie la revisó, vence sola.
+ */
+export const CHISPA_MS = 24 * 3600_000, CHISPA_WAIT_MS = 48 * 3600_000;
+export const CHISPA_TEXT_MAX = 120, CHISPAS_ACTIVE_MAX = 10;
+/** Días que una Chispa reportada y vencida espera la revisión antes de borrarse igual. */
+export const CHISPA_REVIEW_DAYS = 30;
 /** Likes mínimos para que un comentario quede destacado y para la insignia de comentario destacado. */
 export const FEATURED_COMMENT_MIN = 2;
 export const FEATURED_COMMENT_BADGE = 3;
@@ -136,7 +144,7 @@ const DETAIL = new RegExp(`^[a-z0-9]{2,8}\\.(?:gym|casa)\\.${DETAIL_ITEM}(?:,${D
 /** Valida lo que se comparte. `ref` es un dato chico y acotado, nunca texto libre. */
 export function cleanPost(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Publicación inválida");
-  const allowed = new Set(["kind", "week", "session", "days", "badge", "text", "audience", "photo", "color", "detail"]);
+  const allowed = new Set(["kind", "week", "session", "days", "badge", "text", "audience", "photo", "color", "detail", "minutes", "volume", "chispa"]);
   if (Object.keys(input).some((key) => !allowed.has(key))) throw new Error("Campo no permitido");
   const kind = input.kind;
   if (!COMMUNITY_KINDS.includes(kind)) throw new Error("Tipo inválido");
@@ -158,9 +166,14 @@ export function cleanPost(input) {
   if (input.photo !== undefined && (typeof input.photo !== "string" || !input.photo)) throw new Error("Foto inválida");
   if (input.color !== undefined && !COMMUNITY_COLORS.includes(input.color)) throw new Error("Color inválido");
   if (input.detail !== undefined && (kind !== "entreno" || typeof input.detail !== "string" || !DETAIL.test(input.detail))) throw new Error("Detalle inválido");
-  const text = cleanText(input.text, { required: kind === "mensaje" && input.photo === undefined });
+  // Duración y kilos movidos: solo acompañan a un entreno, dentro de lo posible para una persona.
+  if (input.minutes !== undefined && (kind !== "entreno" || !int(input.minutes, 1, 300))) throw new Error("Duración inválida");
+  if (input.volume !== undefined && (kind !== "entreno" || !int(input.volume, 1, 200_000))) throw new Error("Kilos inválidos");
+  if (input.chispa !== undefined && input.chispa !== true) throw new Error("Chispa inválida");
+  if (input.chispa && kind === "mensaje" && input.photo === undefined) throw new Error("Foto requerida en una chispa, dato inválido");
+  const text = cleanText(input.text, { required: kind === "mensaje" && input.photo === undefined, ...(input.chispa ? { max: CHISPA_TEXT_MAX } : {}) });
   const audience = input.audience === undefined ? undefined : cleanAudience(input.audience);
-  return { kind, ref, text, ...(audience ? { audience } : {}), ...(input.color ? { color: input.color } : {}), ...(input.detail ? { detail: input.detail } : {}), ...(input.photo !== undefined ? { photo: input.photo } : {}) };
+  return { kind, ref, text, ...(audience ? { audience } : {}), ...(input.color ? { color: input.color } : {}), ...(input.detail ? { detail: input.detail } : {}), ...(input.minutes ? { minutes: input.minutes } : {}), ...(input.volume ? { volume: input.volume } : {}), ...(input.chispa ? { chispa: true } : {}), ...(input.photo !== undefined ? { photo: input.photo } : {}) };
 }
 
 /** Identificador público opaco: no deriva del uid y no permite reconstruirlo. */
@@ -180,6 +193,11 @@ const MAX_MS = 9_999_999_999_999;
 export function postId(nowMs, random) {
   return String(MAX_MS - nowMs).padStart(13, "0") + "-" + random;
 }
+/** Las Chispas llevan «ch» adelante: el identificador alcanza para saber dónde están guardadas y cuándo se crearon. */
+export const chispaId = (nowMs, random) => `ch${postId(nowMs, random)}`;
+export const isChispaId = (id) => typeof id === "string" && /^ch\d{13}-/.test(id);
+export const chispaCreatedAt = (id) => MAX_MS - Number(id.slice(2, 15));
+export const chispaLive = (post, now) => Date.parse(post?.until || "") > now;
 export function commentId(nowMs, random) {
   return String(nowMs).padStart(13, "0") + "-" + random;
 }
@@ -187,7 +205,9 @@ export function commentId(nowMs, random) {
 /** Estado de la relación entre dos personas, visto desde `mine`. */
 export const LINK_STATES = Object.freeze(["amigo", "enviada", "recibida", "bloqueaste", "te-bloqueo"]);
 
-export function canSee({ post, viewerUid, link, authorActive }) {
+export function canSee({ post, viewerUid, link, authorActive, now }) {
+  // Vencida, una Chispa no la ve nadie, tampoco quien la subió, aunque todavía no se haya borrado.
+  if (post.chispa === true && !chispaLive(post, now)) return false;
   if (post.uid === viewerUid) return true;
   if (!authorActive || post.hidden === true) return false;
   // Una publicación con foto no se ve hasta que ELESFIT aprueba la foto.

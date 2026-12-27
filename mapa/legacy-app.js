@@ -7,7 +7,7 @@ import { mountProgressChart } from "./ui/progreso.js";
 import { rollNumber } from "./ui/numeros.js";
 import { openStudio, closeStudio, studioOpen } from "./ui/compartir.js";
 import { etapa, festejarRafaga, montarRafaga, rafagaCard, rafagaImg } from "./ui/racha.js";
-import { historial, resumenSesion, escribirDetalle, esRecord, kilos } from "./data/entreno-historial.js";
+import { marcarHora, minutosDe, kilosMovidos, historial, resumenSesion, escribirDetalle, esRecord, kilos } from "./data/entreno-historial.js";
 import { avisarRecord, cerrarRecord, recordAbierto } from "./ui/record.js";
 import { cuerpo, encender, juntar, nombres } from "./ui/cuerpo.js";
 import { exerciseLogMode, setIsComplete, setSummary, prefillNextSet } from "./data/exercise-log-mode.js";
@@ -958,7 +958,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       if(!z.done&&!setIsComplete(lm,z)){const p=i>0?S.sets[k][i-1]:null,pr=row&&row.previousElementSibling,hoy=p&&p.done&&setIsComplete(lm,p)?p:null,u=vieja(row),usar=hoy&&!(u&&igual(hoy,vieja(pr)))?hoy:u;
         if(usar){if(!String(z.kg??"").trim())z.kg=String(usar.kg??"");z.reps=String(usar.reps??"");}}
       if(!z.done&&!setIsComplete(lm,z)){toast(lm.kind==="time"?"Completá los segundos":"Completá las repeticiones");return;}
-      z.done=z.done?0:1; b.classList.toggle("on",!!z.done); b.setAttribute("aria-pressed",String(!!z.done));
+      z.done=z.done?0:1; if(z.done)marcarHora(S,openW,slotIdx); b.classList.toggle("on",!!z.done); b.setAttribute("aria-pressed",String(!!z.done));
       if(z.done){b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");b.addEventListener("animationend",()=>b.classList.remove("pop"),{once:true});try{navigator.vibrate&&navigator.vibrate(10);}catch(err){}}
       if(row){const kgIn=row.querySelector('[data-field="kg"]'),repIn=row.querySelector('[data-field="reps"]');if(kgIn)kgIn.value=z.kg||"";if(repIn)repIn.value=z.reps||"";}
       if(z.done){const nr0=row&&row.nextElementSibling,nx=nr0&&vieja(nr0)&&igual(z,vieja(row))?null:prefillNextSet(S.sets[k],i);if(nx){S.sets[k][i+1]=nx;const nr=row&&row.nextElementSibling;if(nr&&nr.matches(".set-row")){const a2=nr.querySelector('[data-field="kg"]'),b2=nr.querySelector('[data-field="reps"]');if(a2)a2.value=nx.kg;if(b2)b2.value=nx.reps;row.classList.remove("cur");nr.classList.add("cur");}}}
@@ -1688,7 +1688,9 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function resumenDe(n,i){
     const s=slots(n)[i],{mode}=sessionMode(n,i);if(!s||!s.r)return null;
     const lista=resumenSesion(S,{rutina:s.r,semana:n,sesion:i,modo:mode,porSesion:SESSION_RECORDS,clave:j=>trainingKey(s.r,j,n,i)});
-    return lista.length?{rutina:s.r,modo:mode,lista}:null;
+    if(!lista.length)return null;
+    const kg=lista.reduce((a,x)=>{const e=R[s.r][x.ejercicio];return a+kilosMovidos(S.sets[trainingKey(s.r,x.ejercicio,n,i)],exerciseLogMode(mode==="casa"?e[1]:e[0],e[2]));},0);
+    return {rutina:s.r,modo:mode,lista,minutos:minutosDe(S,n,i),kilos:Math.min(200000,Math.round(kg))};
   }
   // Lo que necesita la pantalla completa al terminar (reproductor.js no es un módulo).
   window.ElesfitEntreno={
@@ -1706,12 +1708,14 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function communityShareables(){
     const out=[],c=currentWeek();
     for(let n=13;n>=1&&!out.length;n--){const w=S.w[n];if(!w||!w.s)continue;const slots=routineSlots(n);
-      for(let k=slots.length-1;k>=0;k--){if(w.s[slots[k].i]){if(k<7){const x={label:`Entreno ${k+1} · semana ${n}`,body:{kind:"entreno",week:n,session:k+1}},r=resumenDe(n,slots[k].i);if(r)Object.assign(x,{detalle:escribirDetalle(r.rutina,r.modo,r.lista,false),conPesos:escribirDetalle(r.rutina,r.modo,r.lista,true)});out.push(x);}break;}}}
+      for(let k=slots.length-1;k>=0;k--){if(w.s[slots[k].i]){if(k<7){const x={label:`Entreno ${k+1} · semana ${n}`,body:{kind:"entreno",week:n,session:k+1}},r=resumenDe(n,slots[k].i);if(r)Object.assign(x,{detalle:escribirDetalle(r.rutina,r.modo,r.lista,false),conPesos:escribirDetalle(r.rutina,r.modo,r.lista,true),minutos:r.minutos,kilos:r.kilos});out.push(x);
+      // Un récord suelto se ofrece solo para una chispa: lo que se cuenta es ese peso.
+      if(r)for(const z of r.lista.filter(z=>z.record).slice(0,2)){const d=escribirDetalle(r.rutina,r.modo,[z],true);out.push({id:`record|${z.ejercicio}`,soloChispa:true,label:`Récord en ${z.nombre.charAt(0).toLowerCase()+z.nombre.slice(1)}`,body:x.body,detalle:d,conPesos:d});}}break;}}}
     for(let n=13;n>=1;n--){if(S.w[n]&&weekPct(n)===100){out.push({label:`Semana ${n} completa`,body:{kind:"semana",week:n}});break;}}
     const st=c.before?0:streakDays(c);if(st>0)out.push({label:`Racha de ${Math.min(st,91)} ${st===1?"día":"días"}`,body:{kind:"racha",days:Math.min(st,91)}});
     return out;
   }
-  const community=mountCommunity({root:$("#v-comunidad"),client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",racha:()=>{const c=currentWeek();return c.before?null:streakDays(c);},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
+  const community=mountCommunity({root:$("#v-comunidad"),client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",racha:()=>{const c=currentWeek();return c.before?null:streakDays(c);},vistas:{leer(){try{return JSON.parse(localStorage.getItem(`${KEY}:chispas-vistas`)||"[]");}catch{return[];}},guardar(l){try{localStorage.setItem(`${KEY}:chispas-vistas`,JSON.stringify(l));}catch{/* sin lugar: vuelven a aparecer como nuevas */}}},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
 
   /* ---------- navegación ---------- */
   function go(v){

@@ -4,11 +4,11 @@ import { firestoreFields } from "../lib/firestore-rest.js";
 import {
   getCommunityProfile, setCommunityProfile, readCommunityFeed, createCommunityPost, deleteCommunityPost,
   readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, readCommunityPhoto,
-  reportCommunityContent, readCommunityFriends, readCommunityPerson, changeCommunityRelation,
+  reportCommunityContent, readCommunityFriends, readCommunityPerson, changeCommunityRelation, readCommunityChispas,
 } from "../lib/community-service.js";
 import { cleanText, cleanPost, canSee, postId, commentId, encodeBase64 } from "../lib/community-policy.js";
-import { listCommunityPhotos, decideCommunityPhoto, readCommunityPhotoForReview } from "../lib/community-admin-service.js";
-import { purgeExpiredCommunityMembers, drainCommunityCleanup } from "../lib/community-purge.js";
+import { listCommunityPhotos, decideCommunityPhoto, readCommunityPhotoForReview, listCommunityReports, resolveCommunityReport } from "../lib/community-admin-service.js";
+import { purgeExpiredCommunityMembers, drainCommunityCleanup, purgeExpiredChispas } from "../lib/community-purge.js";
 
 const JPEG = new Uint8Array(Buffer.from("/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAQABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABQf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCCAGqA/9k=", "base64"));
 
@@ -440,4 +440,59 @@ test("entreno con ejercicios: se guarda y se ve tal cual; nada de texto libre ni
   for (const malo of ["", "hola", "f2a.gym.0x3 <b>", "f2a.parque.0x3", "f2a.gym.0x3@1000", "f2a.gym.0x0", `f2a.gym.${Array(13).fill("0x3").join(",")}`, 3, ["f2a.gym.0x3"]])
     await assert.rejects(createCommunityPost({}, "ok", { ...base, detail: malo }, as("ana")), undefined, String(malo));
   await assert.rejects(createCommunityPost({}, "ok", { kind: "racha", days: 3, detail }, as("ana")));
+});
+
+const HORA = 3600_000;
+const chispa = async (as, uid, body) => (await createCommunityPost({}, "ok", { chispa: true, ...body }, as(uid))).post;
+const chispasDe = async (as, uid) => (await readCommunityChispas({}, "ok", as(uid))).people;
+
+test("chispas: datos acotados, y la duración y los kilos solo en un entreno", () => {
+  const ok = { kind: "entreno", week: 2, session: 1, detail: "f2a.gym.0x3@42.5!", minutes: 52, volume: 4380 };
+  assert.deepEqual((({ minutes, volume, chispa }) => [minutes, volume, chispa])(cleanPost({ ...ok, chispa: true })), [52, 4380, true]);
+  for (const bad of [{ ...ok, minutes: 0 }, { ...ok, minutes: 301 }, { ...ok, minutes: 5.5 }, { ...ok, volume: "9" }, { ...ok, volume: 200_001 }, { ...ok, chispa: "sí" }, { ...ok, chispa: false },
+    { kind: "racha", days: 3, minutes: 20 }, { kind: "semana", week: 2, volume: 9 }, { kind: "mensaje", text: "Solo texto", chispa: true }, { kind: "racha", days: 3, chispa: true, text: "a".repeat(121) }]) assert.throws(() => cleanPost(bad), undefined, JSON.stringify(bad));
+});
+
+test("chispas: se ven 24 horas, no tocan el muro ni la insignia y después no las ve nadie", async () => {
+  const { db, as, advance } = world(); await join(as, "ana", "Ana"); await join(as, "beto", "Beto"); await join(as, "caro", "Caro", "amigos");
+  const uno = await chispa(as, "ana", { kind: "racha", days: 12, text: "Doce" }); await chispa(as, "ana", { kind: "semana", week: 1 }); await chispa(as, "caro", { kind: "racha", days: 2 });
+  assert.match(uno.id, /^ch\d{13}-/); assert.equal(Date.parse(uno.until) - Date.parse(uno.createdAt), 24 * HORA);
+  const ve = await chispasDe(as, "beto"); assert.deepEqual(ve.map((g) => [g.name, g.items.map((x) => x.kind)]), [["Ana", ["racha", "semana"]]], "de la más vieja a la más nueva; la de amigos no");
+  assert.ok(!JSON.stringify(ve).includes('"uid"')); assert.equal((await readCommunityFeed({}, "ok", as("beto"))).posts.length, 0);
+  assert.equal((await getCommunityProfile({}, "ok", as("ana"))).badges.find((b) => b.id === "primera").progress, 0);
+  assert.equal((await getCommunityProfile({}, "ok", as("ana"))).chispas, true);
+  // Reacciones sí; comentarios no.
+  const r = await setCommunityFuerza({}, "ok", uno.id, { on: true, kind: "fuego" }, as("beto")); assert.deepEqual([r.reaction, r.reactions.fuego], ["fuego", 1]); assert.equal((await chispasDe(as, "beto"))[0].items[0].myReaction, "fuego");
+  assert.equal((await addCommunityComment({}, "ok", uno.id, { text: "Hola" }, as("beto"))).status, 400); assert.equal((await readCommunityComments({}, "ok", uno.id, as("beto"))).status, 400);
+  assert.equal((await setCommunityFuerza({}, "ok", uno.id, { on: true }, as("ana"))).status, 400, "no a la propia");
+  assert.equal((await deleteCommunityPost({}, "ok", uno.id, as("beto"))).status, 404);
+  // Bloqueo en las dos direcciones.
+  await changeCommunityRelation({}, "ok", { who: ve[0].who, action: "bloquear" }, as("beto")); assert.deepEqual(await chispasDe(as, "beto"), []); await changeCommunityRelation({}, "ok", { who: ve[0].who, action: "desbloquear" }, as("beto"));
+  advance(24 * HORA); assert.deepEqual(await chispasDe(as, "ana"), [], "vencida no la ve ni quien la subió"); assert.equal((await setCommunityFuerza({}, "ok", uno.id, { on: false }, as("beto"))).status, 404);
+  // La limpieza borra la chispa con todo lo que colgaba, incluidos los índices.
+  assert.deepEqual(await purgeExpiredChispas({}, as("ana")), { expired: 3, deleted: 3 }); assert.deepEqual([...db.docs.keys()].filter((k) => k.includes("ch9") || k.includes("chispas")), []);
+});
+
+test("chispas: con foto, las 24 horas empiezan al aprobarla; sin revisar vence a las 48", async () => {
+  const { db, as, admin, advance } = world(); await join(as, "ana", "Ana"); await join(as, "beto", "Beto"); const photo = encodeBase64(JPEG);
+  const p = await chispa(as, "ana", { kind: "mensaje", photo }), otra = await chispa(as, "ana", { kind: "mensaje", photo });
+  assert.equal(p.photoStatus, "pendiente"); assert.deepEqual(await chispasDe(as, "beto"), []); assert.equal((await chispasDe(as, "ana"))[0].items.length, 2);
+  advance(30 * HORA); const cola = (await listCommunityPhotos({}, "ok", admin())).items; assert.deepEqual(cola.map((x) => x.chispa), [true, true]);
+  assert.equal((await decideCommunityPhoto({}, "ok", { post: p.id, decision: "aprobar", reason: "Entreno" }, admin())).ok, true);
+  advance(23 * HORA); assert.equal((await chispasDe(as, "beto"))[0].items.length, 1); assert.equal((await readCommunityPhoto({}, "ok", p.id, as("beto"))).ok, true);
+  assert.deepEqual((await listCommunityPhotos({}, "ok", admin())).items, [], "la que nadie revisó en 48 horas ya no se ofrece"); assert.equal((await readCommunityPhoto({}, "ok", otra.id, as("ana"))).status, 404);
+  advance(HORA + 5000); assert.deepEqual(await chispasDe(as, "beto"), []); await purgeExpiredChispas({}, as("ana")); assert.deepEqual([...db.docs.keys()].filter((k) => k.includes(p.id) || k.includes(otra.id)), []);
+});
+
+test("chispas: tope por persona, reporte que espera la revisión y borrado propio", async () => {
+  const { db, as, admin, advance } = world(); for (const [u, n] of [["ana", "Ana"], ["beto", "Beto"], ["caro", "Caro"], ["dani", "Dani"]]) await join(as, u, n);
+  const mala = await chispa(as, "ana", { kind: "racha", days: 1, text: "Algo feo" }); for (const u of ["beto", "caro", "dani"]) await reportCommunityContent({}, "ok", { post: mala.id, reason: "ofensivo" }, as(u));
+  assert.deepEqual(await chispasDe(as, "beto"), []); advance(25 * HORA); assert.equal((await purgeExpiredChispas({}, as("ana"))).expired, 0, "reportada: espera la revisión");
+  const [item] = (await listCommunityReports({}, "ok", admin())).items; assert.deepEqual([item.chispa, item.text, item.hidden], [true, "Algo feo", true]);
+  assert.equal((await resolveCommunityReport({}, "ok", { key: item.key, decision: "borrar", reason: "Ofensivo" }, admin())).ok, true); await drainCommunityCleanup({}, as("ana")); assert.deepEqual([...db.docs.keys()].filter((k) => k.includes(mala.id)), []);
+  let ultima; for (let i = 0; i < 10; i++) ultima = await chispa(as, "ana", { kind: "racha", days: 1 }); assert.equal((await createCommunityPost({}, "ok", { kind: "racha", days: 1, chispa: true }, as("ana"))).status, 429);
+  assert.equal((await deleteCommunityPost({}, "ok", ultima.id, as("ana"))).ok, true); assert.equal((await chispasDe(as, "ana"))[0].items.length, 9);
+  // Salir de la comunidad también las borra a los 30 días.
+  await setCommunityProfile({}, "ok", { consent: false }, as("ana")); assert.deepEqual(await chispasDe(as, "beto"), []); advance(31 * 24 * HORA); await purgeExpiredCommunityMembers({}, as("ana")); await drainCommunityCleanup({}, as("ana"));
+  assert.deepEqual([...db.docs.keys()].filter((k) => k.includes("/chispas/")), []);
 });

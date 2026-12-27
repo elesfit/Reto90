@@ -6,8 +6,8 @@
 import { authorizeAdministrator } from "./admin-service.js";
 import { getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
-import { isDocId, isHandle } from "./community-policy.js";
-import { REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, SPACE_PATH, photoPath, reviewKey, fieldsOf, trailPath, cleanupWrite, counterWrite, memberPath, handlePath, profileReviewKey } from "./community-service.js";
+import { isDocId, isHandle, isChispaId, chispaLive, CHISPA_MS } from "./community-policy.js";
+import { REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, SPACE_PATH, photoPath, reviewKey, fieldsOf, trailPath, cleanupWrite, counterWrite, contentPath, memberPath, handlePath, profileReviewKey } from "./community-service.js";
 
 const EDITION_ID = "ELESFIT_90";
 const DECISIONS = { restaurar: "visible", ocultar: "oculta", borrar: "borrada" };
@@ -25,7 +25,7 @@ export function parseReviewKey(key) {
   const [space, post, comment, extra] = key.split(".");
   if (space === COMMUNITY_SPACE && post === "perfil") return extra === undefined && isHandle(comment) ? { key: profileReviewKey(comment), who: comment } : null;
   if (extra !== undefined || space !== COMMUNITY_SPACE || !isDocId(post) || (comment !== undefined && !isDocId(comment))) return null;
-  const postPath = `${SPACE_PATH}/posts/${post}`;
+  const postPath = contentPath(post);
   return { key: reviewKey(space, post, comment), post, comment: comment || null, postPath,
     targetPath: comment ? `${postPath}/comments/${comment}` : postPath };
 }
@@ -107,7 +107,7 @@ export async function listCommunityReports(env, idToken, { dependencies = defaul
       const reasons = Object.fromEntries(REASONS.map((r) => [r, 0]));
       for (const d of reportDocs) { const r = fieldsOf(d).reason; reasons[REASONS.includes(r) ? r : "otro"] += 1; }
       return {
-        key: ref.key, type: ref.comment ? "comentario" : "publicacion", groupId: editionOf(post.edition || meta.edition),
+        key: ref.key, type: ref.comment ? "comentario" : "publicacion", ...(isChispaId(ref.post) ? { chispa: true } : {}), groupId: editionOf(post.edition || meta.edition),
         exists: Boolean(targetDocument), author: await person(target.uid),
         text: target.text || "", kind: post.kind || "", ref: post.ref || "",
         postText: ref.comment ? (post.text || "") : "",
@@ -182,8 +182,10 @@ export async function listCommunityPhotos(env, idToken, { dependencies = default
     const batch = await Promise.all(queue.slice(offset, offset + 20).map(async (q) => {
       const post = idOf(q);
       if (!isDocId(post)) return null;
-      const document = await deps.getPrivateDocument(env, `${SPACE_PATH}/posts/${post}`), p = fieldsOf(document);
-      return { post, exists: Boolean(document), author: await person(p.uid), text: p.text || "", kind: p.kind || "", ref: p.ref || "",
+      const chispa = isChispaId(post), document = await deps.getPrivateDocument(env, contentPath(post)), p = fieldsOf(document);
+      // Una Chispa que venció sin revisarse ya no se ofrece para aprobar.
+      if (chispa && !chispaLive(p, new Date(deps.now()).getTime())) return null;
+      return { post, ...(chispa ? { chispa: true, until: p.until } : {}), exists: Boolean(document), author: await person(p.uid), text: p.text || "", kind: p.kind || "", ref: p.ref || "",
         audience: p.audience || "", groupId: editionOf(p.edition), createdAt: p.createdAt || fieldsOf(q).createdAt || null };
     }));
     items.push(...batch.filter(Boolean));
@@ -208,14 +210,14 @@ export async function decideCommunityPhoto(env, idToken, input, { dependencies =
   const reason = cleanReason(input.reason);
   const actorUid = await deps.authorizeAdmin(env, idToken);
   if (!actorUid) return { ok: false, status: 403 };
-  const queuePath = `${PHOTO_REVIEW_PATH}/${input.post}`, postPath = `${SPACE_PATH}/posts/${input.post}`;
+  const queuePath = `${PHOTO_REVIEW_PATH}/${input.post}`, postPath = contentPath(input.post);
   const [queueDocument, postDocument] = await Promise.all([deps.getPrivateDocument(env, queuePath), deps.getPrivateDocument(env, postPath)]);
   if (!queueDocument) return { ok: false, status: 404 };
   const post = fieldsOf(postDocument), now = deps.now(), to = PHOTO_DECISIONS[input.decision];
   const writes = [{ mode: "delete", path: queuePath }];
   if (postDocument?.updateTime) {
     writes.push({ mode: "update", path: postPath, updateTime: postDocument.updateTime, fields: deps.firestoreFields(
-      to === "aprobada" ? { photoStatus: to, photoReviewedAt: now } : { photoStatus: to, photoReason: reason, photoReviewedAt: now }) });
+      to === "aprobada" ? { photoStatus: to, photoReviewedAt: now, ...(isChispaId(input.post) ? { until: new Date(new Date(now).getTime() + CHISPA_MS) } : {}) } : { photoStatus: to, photoReason: reason, photoReviewedAt: now }) });
   }
   // Una foto rechazada no se guarda.
   if (to === "rechazada" || !postDocument) writes.push({ mode: "delete", path: photoPath(input.post) });

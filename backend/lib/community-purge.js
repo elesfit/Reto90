@@ -8,8 +8,8 @@
  * mitad, la próxima corrida sigue desde lo que quedó en el índice.
  */
 import { getPrivateDocument, commitPrivateWrites, listPrivateDocuments, firestoreFields } from "./firestore-rest.js";
-import { COMMUNITY_RETENTION_DAYS, FEATURED_COMMENT_MIN, isHandle, isDocId, reactionOf, shiftReaction } from "./community-policy.js";
-import { SPACE_PATH, LEAVING_PATH, REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, CLEANUP_PATH, channelPath, photoPath, reviewKey, memberPath, fieldsOf, trailPath, handlePath, profileReviewKey } from "./community-service.js";
+import { COMMUNITY_RETENTION_DAYS, CHISPA_REVIEW_DAYS, isChispaId, chispaLive, FEATURED_COMMENT_MIN, isHandle, isDocId, reactionOf, shiftReaction } from "./community-policy.js";
+import { SPACE_PATH, CHISPAS_PATH, contentPath, LEAVING_PATH, REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, CLEANUP_PATH, channelPath, photoPath, reviewKey, memberPath, fieldsOf, trailPath, handlePath, profileReviewKey } from "./community-service.js";
 
 const DAY = 86_400_000;
 const defaults = { getPrivateDocument, commitPrivateWrites, listPrivateDocuments, firestoreFields, now: () => Date.now() };
@@ -63,6 +63,28 @@ async function deletePostTree(env, deps, postPath) {
   await deleteAll(env, deps, paths);
 }
 
+/**
+ * Tarea programada: borra las Chispas vencidas con su foto y sus reacciones. Primero
+ * saca todas las fotos y después el resto, de a pocas. Una reportada espera la revisión.
+ */
+export async function purgeExpiredChispas(env, { dependencies = defaults, max = 10 } = {}) {
+  const deps = { ...defaults, ...dependencies }, now = deps.now(), expired = [];
+  for (const d of await listAll(env, deps, CHISPAS_PATH)) {
+    const id = idOf(d), p = fieldsOf(d);
+    if (!isChispaId(id) || chispaLive(p, now)) continue;
+    if (p.needsReview === true && now - Date.parse(p.until || "") < CHISPA_REVIEW_DAYS * DAY) continue;
+    expired.push({ id, uid: p.uid });
+  }
+  await deleteAll(env, deps, expired.flatMap(({ id }) => [photoPath(id), `${PHOTO_REVIEW_PATH}/${id}`]));
+  // Las más viejas primero: vienen al final del listado.
+  const lote = expired.reverse().slice(0, max);
+  for (const { id, uid } of lote) {
+    await deletePostTree(env, deps, contentPath(id));
+    if (typeof uid === "string") await deleteAll(env, deps, [trailPath(uid, contentPath(id))]);
+  }
+  return { expired: expired.length, deleted: lote.length };
+}
+
 export async function drainCommunityCleanup(env,{dependencies=defaults,max=5}={}){
   const deps={...defaults,...dependencies};
   const queue=await deps.listPrivateDocuments(env,CLEANUP_PATH,Math.min(100,max),"");
@@ -77,7 +99,7 @@ export async function drainCommunityCleanup(env,{dependencies=defaults,max=5}={}
       cleaned++;continue;
     }
     if(!isDocId(post)||(comment&&!isDocId(comment))||idOf(entry)!==reviewKey(COMMUNITY_SPACE,post,comment))continue;
-    const parent=`${SPACE_PATH}/posts/${post}`;
+    const parent=contentPath(post);
     if(comment){
       const path=`${parent}/comments/${comment}`;
       if(await deps.getPrivateDocument(env,path))continue;
@@ -97,7 +119,7 @@ export async function drainCommunityCleanup(env,{dependencies=defaults,max=5}={}
 async function purgeEntry(env, deps, { path, type }) {
   if (!inSpace(path)) return;
   const parts = path.slice(SPACE_PATH.length + 1).split("/");
-  if (type === "post" && parts.length === 2 && parts[0] === "posts") return deletePostTree(env, deps, path);
+  if (type === "post" && parts.length === 2 && path === contentPath(parts[1])) return deletePostTree(env, deps, path);
   if (type === "comment" && parts.length === 4 && parts[2] === "comments") {
     if (!await deps.getPrivateDocument(env, path)) return;
     const postPath = `${SPACE_PATH}/posts/${parts[1]}`, cid = parts[3];

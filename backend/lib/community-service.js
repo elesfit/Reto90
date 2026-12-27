@@ -14,7 +14,7 @@ import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
 import { sanitizeInitialJpeg } from "./initial-photo-service.js";
 import {
   cleanText, cleanDisplayName, cleanAudience, cleanPost, isHandle, isDocId, decodePhoto,
-  postId as makePostId, commentId as makeCommentId, canSee, COMMUNITY_REPORTS_TO_HIDE, COMMUNITY_BADGES, badgeFlag, cleanLook, lookOf, cleanBio, cleanInstagram, INSTAGRAM_VIEWERS, instagramViewers,
+  postId as makePostId, chispaId, isChispaId, chispaCreatedAt, chispaLive, CHISPA_MS, CHISPA_WAIT_MS, CHISPAS_ACTIVE_MAX, commentId as makeCommentId, canSee, COMMUNITY_REPORTS_TO_HIDE, COMMUNITY_BADGES, badgeFlag, cleanLook, lookOf, cleanBio, cleanInstagram, INSTAGRAM_VIEWERS, instagramViewers,
   FEATURED_COMMENT_MIN, FEATURED_COMMENT_BADGE, FEATURED_WEEK_MIN, REACTIONS, QUOTE_MAX, reactionCounts, reactionOf, shiftReaction, weekStart, weekKey, WEEK_MS,
 } from "./community-policy.js";
 
@@ -25,6 +25,9 @@ export const SPACE_PATH = `editions/${EDITION_ID}/communityGroups/${COMMUNITY_SP
 export const REVIEW_PATH = `editions/${EDITION_ID}/communityReview`;
 export const PHOTO_REVIEW_PATH = `editions/${EDITION_ID}/communityPhotoReview`;
 export const photoPath = (post) => `${SPACE_PATH}/photos/${post}`;
+/** Dónde vive una publicación: las del muro y las Chispas van separadas, así las de 24 horas no tapan el muro. */
+export const CHISPAS_PATH = `${SPACE_PATH}/chispas`;
+export const contentPath = (id) => (isChispaId(id) ? `${CHISPAS_PATH}/${id}` : `${SPACE_PATH}/posts/${id}`);
 /** Quien sale de la comunidad queda acá; a los 30 días se borra todo lo suyo. */
 export const LEAVING_PATH = `editions/${EDITION_ID}/communityLeaving`;
 export const CLEANUP_PATH = `editions/${EDITION_ID}/communityCleanup`;
@@ -181,18 +184,18 @@ async function readMany(env, deps, paths) {
   return paths.map((path) => found.get(path) || null);
 }
 /** Reacción propia en cada publicación, en el mismo orden. */
-const myReactions = async (env, deps, c, ids) => (await readMany(env, deps, ids.map((id) => `${G}/posts/${id}/fuerza/${c.uid}`))).map((d) => reactionOf(d && fieldsOf(d)));
+const myReactions = async (env, deps, c, ids) => (await readMany(env, deps, ids.map((id) => `${contentPath(id)}/fuerza/${c.uid}`))).map((d) => reactionOf(d && fieldsOf(d)));
 
 async function visiblePost(env, deps, c, id) {
   if (!isDocId(id)) return { error: fail(400) };
-  const path = `${G}/posts/${id}`;
+  const path = contentPath(id);
   const document = await deps.getPrivateDocument(env, path);
   if (!document?.updateTime) return { error: fail(404) };
   const post = fieldsOf(document);
   const link = post.uid === c.uid ? null
     : fieldsOf(await deps.getPrivateDocument(env, `${G}/links/${c.uid}/with/${post.uid}`)).state;
   const authorActive = await authorCheck(env, deps)(post.uid);
-  if (!canSee({ post, viewerUid: c.uid, link, authorActive: Boolean(authorActive) })) return { error: fail(404) };
+  if (!canSee({ post, viewerUid: c.uid, link, authorActive: Boolean(authorActive), now: deps.now() })) return { error: fail(404) };
   return { path, document, post, link };
 }
 
@@ -201,7 +204,7 @@ function publicPost(id, p, c, extra = {}) {
   const photo = p.photo === true && (p.photoStatus === "aprobada" || mine);
   return {
     id, who: p.who, name: p.displayName, kind: p.kind, ref: p.ref || "", text: p.text || "",
-    audience: p.audience, edition: p.edition || "", color: p.color || "", ...(p.detail ? { detail: p.detail } : {}), createdAt: p.createdAt || null,
+    audience: p.audience, edition: p.edition || "", color: p.color || "", ...(p.detail ? { detail: p.detail } : {}), ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.volume ? { volume: p.volume } : {}), ...(p.chispa ? { chispa: true, until: p.until } : {}), createdAt: p.createdAt || null,
     fuerza: Math.max(0, p.fuerza || 0), reactions: reactionCounts(p), comments: Math.max(0, p.comments || 0), photo,
     mine, ...(mine ? { hidden: p.hidden === true } : {}),
     ...(mine && p.photo === true ? { photoStatus: p.photoStatus || "pendiente", ...(p.photoStatus === "rechazada" ? { photoNote: p.photoReason || "" } : {}) } : {}),
@@ -239,7 +242,7 @@ export async function getCommunityProfile(env, idToken, { dependencies = default
   if (!c.ok) return c;
   return c.active
     ? { ok: true, consent: true, handle: c.profile.communityHandle, displayName: c.profile.communityDisplayName,
-      audience: c.profile.communityAudience === "amigos" ? "amigos" : "comunidad", badges: badgesOf(c.profile), look: lookOf(c.profile), detail: true, ...ownIntro(c.profile) }
+      audience: c.profile.communityAudience === "amigos" ? "amigos" : "comunidad", badges: badgesOf(c.profile), look: lookOf(c.profile), detail: true, chispas: true, ...ownIntro(c.profile) }
     : { ok: true, consent: false };
 }
 
@@ -275,7 +278,7 @@ export async function setCommunityProfile(env, idToken, input, { dependencies = 
   }
   writes.push({ mode: "delete", path: `${LEAVING_PATH}/${c.uid}` });
   const committed = await deps.commitPrivateWrites(env, writes);
-  return committed.committed ? { ok: true, consent: true, handle, displayName, audience, badges: badgesOf(c.profile), look: lookOf({ ...c.profile, ...look }), detail: true, ...ownIntro({ ...c.profile, ...intro }) } : fail(409);
+  return committed.committed ? { ok: true, consent: true, handle, displayName, audience, badges: badgesOf(c.profile), look: lookOf({ ...c.profile, ...look }), detail: true, chispas: true, ...ownIntro({ ...c.profile, ...intro }) } : fail(409);
 }
 
 /* ---------- Muro ---------- */
@@ -352,23 +355,26 @@ export async function createCommunityPost(env, idToken, input, { dependencies = 
   // Una insignia de comunidad se comparte solo si está ganada.
   const badge = clean.kind === "insignia" && /^com-([a-z]+)-([1-4])$/.exec(clean.ref);
   if (badge && c.profile[badgeFlag(badge[1], Number(badge[2]))] !== true) return fail(400);
-  const now = deps.now(), id = makePostId(now, deps.random(8));
+  const now = deps.now(), id = (clean.chispa ? chispaId : makePostId)(now, deps.random(8)), path = contentPath(id);
+  if (clean.chispa && (await recentChispas(env, deps, now)).filter(({ p }) => p.uid === c.uid && chispaLive(p, now)).length >= CHISPAS_ACTIVE_MAX) return fail(429);
   const fields = {
     uid: c.uid, who: c.profile.communityHandle, displayName: c.profile.communityDisplayName,
     audience: clean.audience || (c.profile.communityAudience === "amigos" ? "amigos" : "comunidad"),
-    edition: c.groupId, kind: clean.kind, ref: clean.ref, text: clean.text, ...(clean.color ? { color: clean.color } : {}), ...(clean.detail ? { detail: clean.detail } : {}),
+    edition: c.groupId, kind: clean.kind, ref: clean.ref, text: clean.text, ...(clean.color ? { color: clean.color } : {}), ...(clean.detail ? { detail: clean.detail } : {}), ...(clean.minutes ? { minutes: clean.minutes } : {}), ...(clean.volume ? { volume: clean.volume } : {}),
+    ...(clean.chispa ? { chispa: true, until: new Date(now + (image ? CHISPA_WAIT_MS : CHISPA_MS)) } : {}),
     fuerza: 0, comments: 0, reports: 0, hidden: false, createdAt: new Date(now),
     ...(image ? { photo: true, photoStatus: "pendiente" } : {}),
   };
-  const writes = [{ mode: "create", path: `${G}/posts/${id}`, fields: deps.firestoreFields(fields) }, trail(deps, c.uid, `${G}/posts/${id}`, "post")];
+  const writes = [{ mode: "create", path, fields: deps.firestoreFields(fields) }, trail(deps, c.uid, path, "post")];
   if (image) {
     writes.push({ mode: "create", path: photoPath(id), fields: deps.firestoreFields({ uid: c.uid, image, createdAt: new Date(now) }) });
     writes.push({ mode: "create", path: `${PHOTO_REVIEW_PATH}/${id}`, fields: deps.firestoreFields({ post: id, createdAt: new Date(now) }) });
   }
-  writes.push(counterWrite(deps, c.profilePath, c.profileDocument, { postsCount: 1 }));
+  // La insignia «Publicar» es del muro: una Chispa no la suma.
+  if (!clean.chispa) writes.push(counterWrite(deps, c.profilePath, c.profileDocument, { postsCount: 1 }));
   const committed = await deps.commitPrivateWrites(env, writes);
   if (!committed.committed) return fail(409);
-  return { ok: true, post: publicPost(id, { ...fields, createdAt: new Date(now).toISOString() }, c, { myFuerza: false, myReaction: null, relation: null, top: null, look: lookOf(c.profile) }) };
+  return { ok: true, post: publicPost(id, { ...fields, createdAt: new Date(now).toISOString(), ...(fields.until ? { until: fields.until.toISOString() } : {}) }, c, { myFuerza: false, myReaction: null, relation: null, top: null, look: lookOf(c.profile) }) };
 }
 
 export async function deleteCommunityPost(env, idToken, id, { dependencies = defaults } = {}) {
@@ -376,12 +382,56 @@ export async function deleteCommunityPost(env, idToken, id, { dependencies = def
   const c = await context(env, idToken, deps, { write: true, member: false });
   if (!c.ok) return c;
   if (!isDocId(id)) return fail(400);
-  const path = `${G}/posts/${id}`;
+  const path = contentPath(id);
   const post = fieldsOf(await deps.getPrivateDocument(env, path));
   if (post.uid !== c.uid) return fail(404);
   const committed = await deps.commitPrivateWrites(env, [{ mode: "delete", path }, cleanupWrite(deps,id), untrail(c.uid, path), { mode: "delete", path: photoPath(id) },
     { mode: "delete", path: `${PHOTO_REVIEW_PATH}/${id}` }, { mode: "delete", path: `${REVIEW_PATH}/${reviewKey(COMMUNITY_SPACE, id)}` }]);
   return committed.committed ? { ok: true } : fail(409);
+}
+
+/* ---------- Chispas: 24 horas ---------- */
+
+/** Las que todavía pueden estar vigentes. Vienen de la más nueva a la más vieja, así que corta apenas pasa el plazo máximo. */
+async function recentChispas(env, deps, now) {
+  const out = [], oldest = now - CHISPA_WAIT_MS - CHISPA_MS;
+  let token = "";
+  for (let i = 0; i < 3; i++) {
+    const page = await deps.listPrivateDocuments(env, CHISPAS_PATH, SCAN_SIZE, token);
+    for (const d of page.documents || []) {
+      const id = idOf(d), p = fieldsOf(d);
+      if (!isChispaId(id)) continue;
+      if (chispaCreatedAt(id) < oldest) return out;
+      if (typeof p.uid === "string") out.push({ id, p });
+    }
+    token = typeof page.nextPageToken === "string" ? page.nextPageToken : "";
+    if (!token) break;
+  }
+  return out;
+}
+
+/** Chispas vigentes agrupadas por persona: primero las propias, después las de amigos y el resto por la más nueva. */
+export async function readCommunityChispas(env, idToken, { dependencies = defaults } = {}) {
+  const deps = { ...defaults, ...dependencies };
+  const c = await context(env, idToken, deps);
+  if (!c.ok) return c;
+  const now = deps.now();
+  const [all, links] = await Promise.all([recentChispas(env, deps, now), linksOf(env, deps, c)]);
+  const live = all.filter(({ p }) => chispaLive(p, now)), active = authorCheck(env, deps);
+  await active.load(live.map(({ p }) => p.uid).filter((uid) => uid !== c.uid));
+  const seen = [];
+  for (const { id, p } of live) {
+    const link = links.get(p.uid)?.state;
+    if (canSee({ post: p, viewerUid: c.uid, link, authorActive: p.uid === c.uid || await active(p.uid), now })) seen.push({ id, p, link });
+  }
+  const reactions = await myReactions(env, deps, c, seen.map(({ id }) => id)), people = new Map();
+  for (const [i, { id, p, link }] of seen.entries()) {
+    const mine = p.uid === c.uid, profile = mine ? c.profile : await active(p.uid);
+    if (!people.has(p.uid)) people.set(p.uid, { who: p.who, name: profile.communityDisplayName || p.displayName, look: lookOf(profile), mine, relation: mine ? null : link || null, items: [] });
+    people.get(p.uid).items.unshift(publicPost(id, p, c, { myFuerza: Boolean(reactions[i]), myReaction: reactions[i] }));
+  }
+  const rank = (g) => (g.mine ? 0 : g.relation === "amigo" ? 1 : 2);
+  return { ok: true, people: [...people.values()].sort((a, b) => rank(a) - rank(b)) };
 }
 
 /** Foto de una publicación que la persona puede ver. */
@@ -400,6 +450,7 @@ export async function readCommunityPhoto(env, idToken, id, { dependencies = defa
 
 export async function readCommunityComments(env, idToken, id, { dependencies = defaults } = {}) {
   const deps = { ...defaults, ...dependencies };
+  if (isChispaId(id)) return fail(400);
   const c = await context(env, idToken, deps);
   if (!c.ok) return c;
   const seen = await visiblePost(env, deps, c, id);
@@ -440,6 +491,7 @@ export async function addCommunityComment(env, idToken, id, input, { dependencie
   if (!input || typeof input !== "object" || Object.keys(input).some((k) => !["text", "reply"].includes(k))) throw new Error("Comentario inválido");
   if (input.reply !== undefined && !isDocId(input.reply)) throw new Error("Respuesta inválida");
   const text = cleanText(input.text);
+  if (isChispaId(id)) return fail(400);
   const c = await context(env, idToken, deps, { write: true });
   if (!c.ok) return c;
   const seen = await visiblePost(env, deps, c, id);

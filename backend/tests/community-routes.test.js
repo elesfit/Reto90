@@ -22,6 +22,8 @@ test("comunidad: rutas, métodos y parámetros acotados", async () => {
   assert.equal((await handleApiRequest(req("/v1/reto90/community/otra"), staging)).status, 404);
   assert.equal((await handleApiRequest(req("/v1/reto90/community/feed", { method: "POST", body: {} }), staging)).status, 404);
   assert.equal((await handleApiRequest(req("/v1/reto90/community/feed?x=12345678"), staging)).status, 400);
+  assert.equal((await handleApiRequest(req("/v1/reto90/community/chispas", { method: "POST", body: {} }), staging)).status, 404);
+  assert.equal((await handleApiRequest(req("/v1/reto90/community/chispas?x=12345678"), staging)).status, 400);
   assert.equal((await handleApiRequest(req("/v1/reto90/community/comments"), staging)).status, 400, "falta post");
   assert.equal((await handleApiRequest(req("/v1/reto90/community/comments?post=../../x"), staging)).status, 400);
   assert.equal((await handleApiRequest(req("/v1/reto90/community/comments?post=abcdefgh&post=abcdefgh"), staging)).status, 400);

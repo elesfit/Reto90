@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { esRecord, historial, resumenSesion, escribirDetalle, leerDetalle } from "../data/entreno-historial.js";
+import { esRecord, historial, resumenSesion, escribirDetalle, leerDetalle, marcarHora, minutosDe, kilosMovidos } from "../data/entreno-historial.js";
 import { RUTINA_MUSCULOS } from "../data/rutina-musculos.js";
 import { cuerpo, juntar, mejorVista, nombres } from "../ui/cuerpo.js";
 import { tarjeta } from "../ui/personajes.js";
@@ -59,4 +59,16 @@ test("cada rutina tiene sus músculos y cada capa existe", () => {
   for (const vista of ["front", "back"]) for (const [, f] of cuerpo(vista, {}, todas.flatMap(([, a, b]) => [...a, ...b]).concat("neck")).matchAll(/src="([^"]+)"/g)) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), f);
   const g = juntar([{ a: ["chest"], b: ["shoulders"] }, { a: ["shoulders"], b: ["traps"] }]);
   assert.deepEqual(g, { a: ["chest", "shoulders"], b: ["traps"] }); assert.equal(nombres(g.a), "pecho y hombros"); assert.equal(mejorVista(g), "front");
+});
+
+test("duración: del primer tilde al último; un corte largo o tildar todo junto no cuentan", () => {
+  const min = 60_000, S = {}, t0 = 1_800_000_000_000, pasa = (m, s = 0) => marcarHora(S, 7, s, t0 + m * min);
+  assert.equal(minutosDe({}, 7, 0), 0); pasa(0); assert.equal(minutosDe(S, 7, 0), 0); pasa(3); assert.equal(minutosDe(S, 7, 0), 0, "tres minutos: tildó todo al final"); pasa(52); assert.equal(minutosDe(S, 7, 0), 52);
+  pasa(60 * 24); assert.equal(minutosDe(S, 7, 0), 52, "corregir al otro día no suma horas"); pasa(10); assert.equal(minutosDe(S, 7, 0), 52, "el reloj no vuelve atrás");
+  pasa(0, 1); pasa(60 * 5, 1); pasa(60 * 5 + 40, 1); assert.equal(minutosDe(S, 7, 1), 40, "un tilde suelto de antes no estira la sesión");
+});
+test("kilos movidos: solo series hechas con carga; por lado cuenta dos veces", () => {
+  const l = [s("40", "10"), s("42,5", "8"), s("99", "9", 0)];
+  assert.equal(kilosMovidos(l, { kind: "load", perSide: "" }), 740); assert.equal(kilosMovidos(l, { kind: "load", perSide: "lado" }), 1480);
+  for (const kind of ["time", "bodyweight"]) assert.equal(kilosMovidos(l, { kind }), 0); assert.equal(kilosMovidos(undefined, { kind: "load" }), 0);
 });
