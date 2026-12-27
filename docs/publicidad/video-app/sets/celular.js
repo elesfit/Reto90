@@ -82,9 +82,9 @@ export async function celular(IMG, g, g2) {
     w.renderOrder = q === pared ? 5 : 1; t.renderOrder = q === pared ? 6 : 1; b.renderOrder = q === pared ? 7 : 1;
   }
 
-  // --- entrenar: el atleta de la app, parado sobre la pantalla (4 poses reales)
+  // --- entrenar: el atleta de la app, parado sobre la pantalla (4 poses reales de la app y las intermedias calculadas entre ellas)
   const parado = (mat, alto2, x, y) => { const q = new THREE.Group(); for (const s2 of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(alto2, alto2), mat); m.rotation.x = Math.PI / 2; m.position.z = (s2 * alto2) / 2; m.scale.y = s2; m.renderOrder = s2 > 0 ? 8 : 1; q.add(m); } q.position.set(x, y, 0); scene.add(q); return q; };
-  const poses = [1, 2, 3, 4].map((i) => tex(IMG['f' + i]));
+  const poses = Array.from({ length: 18 }, (_, i) => tex(IMG['f' + i])), EN = [0, 1 / 6, 1 / 3, 1 / 2, 2 / 3, 5 / 6, 1, 7 / 6, 3 / 2, 5 / 3, 11 / 6, 2, 13 / 6, 7 / 3, 5 / 2, 8 / 3, 17 / 6, 3];
   const ma = new THREE.ShaderMaterial({ uniforms: { A: { value: poses[0] }, B: { value: poses[1] }, k: { value: 0 }, c: { value: 0 } }, side: THREE.DoubleSide, transparent: true, depthWrite: false,
     vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     // el fondo de las fotos es casi negro: se vuelve transparente según la luz
@@ -100,7 +100,7 @@ export async function celular(IMG, g, g2) {
   const NT = 61, regla = new THREE.InstancedMesh(new THREE.BoxGeometry(0.035, 1, 1), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.3, clearcoat: 0.6 }), NT * 2); regla.frustumCulled = false; scene.add(regla);
   const guia = new THREE.Group(); for (const s2 of [1, -1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.4, 0.24), new THREE.MeshStandardMaterial({ color: 0xe6303c, emissive: 0xe6303c, emissiveIntensity: 0.45, roughness: 0.35 })); m.position.z = s2 * 0.12; guia.add(m); } guia.position.set(0, Y(629), 0); scene.add(guia);
   const mk = new THREE.MeshPhysicalMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.3, clearcoat: 0.6 }), kilos = {};
-  for (let v = 30; v <= 40; v++) { const q = new THREE.Group(); for (const s2 of [1, -1]) { const m = new THREE.Mesh(G.text3D(String(v), 0.62, 0.2, 0.014), mk); m.rotation.x = Math.PI / 2; m.scale.y = s2; m.position.z = s2 * 0.34; q.add(m); } q.position.set(0, Y(577), 0); scene.add(q); kilos[v] = q; }
+  for (let v = 40; v <= 50; v++) { const q = new THREE.Group(); for (const s2 of [1, -1]) { const m = new THREE.Mesh(G.text3D(String(v), 0.62, 0.2, 0.014), mk); m.rotation.x = Math.PI / 2; m.scale.y = s2; m.position.z = s2 * 0.34; q.add(m); } q.position.set(0, Y(577), 0); scene.add(q); kilos[v] = q; }
 
   // --- la racha: Ráfaga parada sobre su tarjeta, y el número
   const mr = [1, 7, 14].map((i) => new THREE.MeshBasicMaterial({ map: tex(IMG['r' + i]), transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }));
@@ -131,7 +131,7 @@ export async function celular(IMG, g, g2) {
       boton.visible = enD; atleta.visible = o.modo === 'e'; regla.visible = guia.visible = o.modo === 'd';
       for (const v in kilos) kilos[v].visible = o.modo === 'd' && +v === Math.round(o.kg);
       if (enD) {
-        const f = clamp(o.pose, 0, 2.999), i = Math.floor(f); ma.uniforms.A.value = poses[i]; ma.uniforms.B.value = poses[i + 1]; ma.uniforms.k.value = E.inOutCubic(prog(f - i, 0.4, 0.6)); atleta.scale.z = Math.max(0.001, o.atleta);
+        const f = clamp(o.pose, 0, 2.999); let i = 0; while (EN[i + 1] <= f) i++; ma.uniforms.A.value = poses[i]; ma.uniforms.B.value = poses[i + 1]; ma.uniforms.k.value = prog(f, EN[i], EN[i + 1]); atleta.scale.z = Math.max(0.001, o.atleta);
         boton.position.z = -0.315 + 0.2 * o.boton;
         for (let n = 0; n < NT; n++) { const v = n + 5, x = (v - o.kg) * 0.14, may = v % 5 === 0, luz2 = Math.exp(-((x / 1.35) ** 2)); const h = (may ? 0.3 : 0.14) * o.regla * (0.35 + 0.65 * luz2) * clamp((Math.abs(x) - 0.03) / 0.05); const c = new THREE.Color(may ? 0xffffff : 0x7a7a7a).multiplyScalar(Math.abs(x) > 1.9 ? 0 : 0.15 + 0.85 * luz2);
           for (const s2 of [0, 1]) { mtx.makeScale(1, may ? 0.28 : 0.16, Math.abs(x) > 1.9 ? 0 : Math.max(h, 0.001)); mtx.setPosition(x, Y(may ? 622 : 616), (s2 ? -1 : 1) * h / 2); regla.setMatrixAt(n * 2 + s2, mtx); regla.setColorAt(n * 2 + s2, c); } }
