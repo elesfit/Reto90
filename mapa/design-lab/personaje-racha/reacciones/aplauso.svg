@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Aplauso">
+  <defs>
+    <linearGradient id="palma" x1=".5" y1=".3" x2=".5" y2="1">
+      <stop stop-color="#fff"/><stop offset=".46" stop-color="#fffafa"/>
+      <stop offset=".86" stop-color="#ffe4e6"/><stop offset="1" stop-color="#ffb7bd"/>
+    </linearGradient>
+    <linearGradient id="canto" x2="0" y2="1">
+      <stop stop-color="#f44a56"/><stop offset=".5" stop-color="#dc2338"/><stop offset="1" stop-color="#9a1126"/>
+    </linearGradient>
+    <linearGradient id="aplauso-cara" x2="0" y2="1">
+      <stop stop-color="#791124"/><stop offset=".4" stop-color="#300610"/>
+      <stop offset=".65" stop-color="#370611"/><stop offset="1" stop-color="#810d21"/>
+    </linearGradient>
+    <radialGradient id="aplauso-luz">
+      <stop stop-color="#fff" stop-opacity=".72"/><stop offset=".47" stop-color="#ffcacf" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#ffcccf" stop-opacity="0"/>
+    </radialGradient>
+    <path id="palma-silueta" d="M-12.6 2.5V-17.5C-12.6-22.6-6.8-22.6-6.8-17.5V-23.2C-6.8-28.5-.7-28.5-.7-23.2V-26C-.7-31.6 5.6-31.6 5.6-26V-21.5C5.6-26.5 11.5-26.5 11.5-21.5V-5.4L12.3-6.3C14.9-9.1 18.2-6.9 16.2-2.8L11.8 6.8C9.3 12.1 5.3 15-.7 15C-7.3 15-12.6 10.6-12.6 2.5Z"/>
+    <g id="mano">
+      <use href="#palma-silueta" fill="url(#palma)" stroke="url(#canto)" stroke-width="1.4" stroke-linejoin="round" class="borde"/>
+      <path d="M-6.8-17.6V-9.4M-.7-23.1V-11M5.6-21.5V-10.3" stroke="#e6454d" stroke-width="1.25" stroke-linecap="round" fill="none" class="dedos"/>
+      <path d="M-10.8 3.3C-10.8.2-9.9-2.4-8.2-4.3Q-5.8-2.5-4-5.6Q-1.6-2.4 1.2-7.2C2.6-3 9.9-3.6 9.9 3.9C9.9 9.4 5.1 13-.5 13S-10.8 9.3-10.8 3.3Z" fill="url(#aplauso-cara)"/>
+      <g fill="url(#aplauso-luz)">
+        <circle cx="-5.15" cy="4" r="5.8"/><circle cx="4.35" cy="4" r="5.8"/>
+      </g>
+      <path d="M-8.1 5.65Q-5.3-1.45-2.5 5.65M1.7 5.65Q4.45-1.45 7.3 5.65" stroke="#fff" stroke-width="2.55" stroke-linecap="round" fill="none" class="arcos"/>
+    </g>
+  </defs>
+  <style>
+    @media(max-width:40px){
+      .borde{stroke-width:2.25}.dedos{stroke-width:1.9}
+      .par{transform:translateY(-8px) scaleY(1.12)}
+      .arcos{stroke-width:2.95}.destello{display:none}
+    }
+  </style>
+  <g class="destello" stroke-linecap="round" fill="none">
+    <path d="M32 2V7M23.8 4.4L25.6 8.1M40.2 4.4L38.4 8.1" stroke="#e6454d" stroke-width="3.25"/>
+    <path d="M32 2V7M23.8 4.4L25.6 8.1M40.2 4.4L38.4 8.1" stroke="#fff" stroke-width="1.95"/>
+  </g>
+  <g class="par">
+    <use href="#mano" transform="translate(14.5 44) rotate(9)"/>
+    <use href="#mano" transform="translate(49.5 44) rotate(-9) scale(-1 1)"/>
+  </g>
+</svg>

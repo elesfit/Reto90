@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Crack">
+  <defs>
+    <linearGradient id="estrella" x1=".2" y1="0" x2=".7" y2="1">
+      <stop stop-color="#bc3340"/><stop offset=".48" stop-color="#891329"/>
+      <stop offset=".8" stop-color="#650f20"/><stop offset="1" stop-color="#941c2a"/>
+    </linearGradient>
+    <linearGradient id="crack-cara" x2="0" y2="1">
+      <stop stop-color="#26040b"/><stop offset=".48" stop-color="#23040d"/>
+      <stop offset=".8" stop-color="#390611"/><stop offset="1" stop-color="#5c0919"/>
+    </linearGradient>
+    <radialGradient id="crack-luz">
+      <stop stop-color="#fff" stop-opacity=".92"/><stop offset=".46" stop-color="#ffcccf" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#ffcccf" stop-opacity="0"/>
+    </radialGradient>
+    <path id="estrella-forma" d="M28.9 5.8Q32 .3 35.1 5.8L42 18.7Q43 20.6 45.6 21L58.2 23.2Q64.4 24.2 60 29.1L50.5 39.1Q48.9 40.8 49.4 43.5L51.5 56.3Q52.5 62.3 46.9 59.7L34.3 53.5Q32 52.3 29.7 53.5L17.1 59.7Q11.5 62.3 12.5 56.3L14.6 43.5Q15.1 40.8 13.5 39.1L4 29.1Q-.4 24.2 5.8 23.2L18.4 21Q21 20.6 22 18.7Z"/>
+  </defs>
+  <style>
+    @media(max-width:40px){
+      .guiño{stroke-width:4.2}
+      .ojos{transform:translate(32px,36px) scale(1.11) translate(-32px,-36px)}
+      .filo{stroke-width:3}.exterior{stroke-width:5.1}
+    }
+  </style>
+  <use class="exterior" href="#estrella-forma" fill="none" stroke="#6a0c1d" stroke-width="4.1" stroke-opacity=".84"/>
+  <use class="filo" href="#estrella-forma" fill="url(#estrella)" stroke="#fff" stroke-width="2.6"/>
+  <path fill="url(#crack-cara)" d="M15.6 36.2C15.6 29 22 27.9 26.8 24Q30.5 21.2 32.8 15.4C35.7 27 48.4 24.1 48.4 36.6C48.4 44.8 41.2 48.8 32 48.8S15.6 44.3 15.6 36.2Z"/>
+  <g class="ojos">
+    <ellipse cx="24.35" cy="36.1" rx="9" ry="10.8" fill="url(#crack-luz)"/>
+    <ellipse cx="39.25" cy="36.4" rx="9.5" ry="8.1" fill="url(#crack-luz)" opacity=".72"/>
+    <ellipse cx="24.35" cy="36.1" rx="4.35" ry="5.95" fill="#fff" transform="rotate(-6 24.35 36.1)"/>
+    <path class="guiño" d="M34.6 38.1Q38.3 29.9 44 37.5" fill="none" stroke="#fff" stroke-width="3.35" stroke-linecap="round"/>
+  </g>
+</svg>

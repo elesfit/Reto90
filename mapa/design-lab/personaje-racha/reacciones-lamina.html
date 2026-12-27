@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Reacciones de la comunidad · Ráfaga</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#000;color:white;font:16px/1.2 system-ui,sans-serif}
+    main{max-width:1104px;margin:0 auto;padding:36px 32px 28px}
+    header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:32px}
+    h1{font-size:34px;margin:0;letter-spacing:-1.3px;line-height:1.1}
+    header span{color:#c7c7c7;font-size:16px;font-variant-numeric:tabular-nums}
+    .fila{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));text-align:center;align-items:center}
+    .nombres{font-weight:650;font-size:21px;letter-spacing:-.4px}
+    .nombres span:last-child{color:#ccc}
+    .fondo{overflow:hidden;border-radius:22px;padding:17px 0 19px}
+    .fondo + .fondo{margin-top:10px}
+    .fondo div{display:grid;justify-items:center;align-content:center;gap:14px}
+    .fondo div:last-child,.nombres span:last-child{border-left:1px solid #ffffff40}
+    .blanco div:last-child{border-color:#0003}
+    img{display:block;width:var(--lado);height:var(--lado)}
+    .grande{--lado:min(12vw,128px)}
+    .chica{--lado:28px}
+    .referencia{position:relative;display:block;width:var(--lado);height:var(--lado)}
+    .referencia.grande img{position:absolute;width:170%;height:170%;top:-55%;left:-35%}
+    .negro{background:#000}
+    .gris{background:#1d1d1d}
+    .blanco{background:#fff}
+    .rojo{background:#e6454d}
+    @media(max-width:800px){
+      main{padding:22px 12px}
+      h1{font-size:25px;letter-spacing:-.7px}
+      header{display:grid;margin-bottom:22px}
+      header span{font-size:14px}
+      .nombres{font-size:clamp(11px,3vw,18px);letter-spacing:0}
+      .grande{--lado:15vw}
+      .fondo{padding:16px 0;border-radius:14px}
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header><h1>Reacciones de la comunidad</h1><span>En grande y a 28 px</span></header>
+  <div class="fila nombres">
+    <span>Fuerza</span><span>Fuego</span><span>Aplauso</span><span>Crack</span><span>Ráfaga</span>
+  </div>
+</main>
+<script>
+  const fondos = ['negro','gris','blanco','rojo'];
+  const reacciones = ['fuerza','fuego','aplauso','crack'];
+  for (const color of fondos) {
+    const fila = document.createElement('section');
+    fila.className = 'fila fondo '+color;
+    fila.setAttribute('aria-label', 'Fondo '+color);
+    fila.innerHTML = reacciones.map(nombre => `
+      <div>
+        <img class="grande" src="reacciones/${nombre}.svg" alt="${nombre}">
+        <img class="chica" src="reacciones/${nombre}.svg" alt="${nombre} a 28 px">
+      </div>`).join('') + `
+      <div>
+        <span class="referencia grande"><img src="svg/dia-30.svg" alt="Ráfaga del día 30"></span>
+        <img class="chica" src="svg/dia-30-chica.svg" alt="Ráfaga a 28 px">
+      </div>`;
+    document.querySelector('main').append(fila);
+  }
+</script>
+</body>
+</html>
