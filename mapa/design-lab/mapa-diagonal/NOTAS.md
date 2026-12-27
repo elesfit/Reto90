@@ -1,4 +1,6 @@
-# Mapa diagonal · Tanda 1
+# Mapa diagonal
+
+## Tanda 1 · Referencia en `52bddcc`
 
 Rama `codex/mapa-diagonal`, creada desde `claude/w1-pulido` en `0e3747e`. La referencia de cámara, luz, escala y estilo es la lámina aprobada en `5427fa6`. En [la lámina de referencia](lamina-prueba.png) se corrigió la tela del espectro a bordó y negro, con `#4D0F16` como referencia de tono. Se verificó que los píxeles fuera de la zona del espectro siguen iguales.
 
@@ -32,3 +34,23 @@ Las [medidas](medidas.json) corresponden a los WebP decodificados. En cada cuadr
 - El menor margen de los recursos transparentes es de 11 px. Los siete archivos cumplen los límites de peso.
 - Las dos plataformas tienen canales alfa idénticos. La primera y la última fila del suelo coinciden píxel por píxel y el suelo es opaco.
 - Revisé las secuencias cuadro por cuadro y comparé el paso del último al primero. Falta comprobar la cadencia de la caminata con el desplazamiento real del mapa y la lectura en un teléfono físico. La integración en la app y las demás tandas quedan fuera de esta entrega.
+
+## Tanda 2
+
+[La segunda prueba](prueba-tanda2.png) muestra los ocho cuadros de cada tira sobre hueso y negro a escala 1:1. Las marcas rojas indican el apoyo. A la derecha, las flechas marcan dónde empieza la segunda copia de cada suelo. Abajo se comparan las tres paradas y los cuatro retratos a **72 px**. Para ver esas medidas, abrir el PNG al 100 %.
+
+### Dibujo y movimiento
+
+- En `hombre-camina.webp` suavicé las uniones de los codos y el lateral del short. Se conservan la pose, la secuencia y el apoyo. Tras recomprimir la tira pesa 109 726 bytes. La prueba y la tabla de la primera tanda documentan la versión anterior.
+- La atleta usa el mismo dibujo de la lámina en todos los cuadros. Separé cabeza, coleta, tronco, brazos y zapatillas. La mirada se orienta hacia la derecha al caminar y la coleta acompaña el paso con un pequeño retraso.
+- En el espectro se mueven la tela, las garras y los colgantes. Los relojes y carteles son de hueso y gris. El gigante respira con el pecho y sube los puños con las cadenas. Para el atleta oscuro conservé la cara, el pelo y la ropa de la lámina y animé el aura en otra capa.
+- Los tres retratos nuevos son ilustraciones frontales hechas con ImageGen a partir de la referencia. También usé ImageGen para los ambientes. Para separar las piezas, animar, componer las paradas, ajustar los empalmes y medir los archivos usé JavaScript, Canvas y Sharp.
+- Las semanas superada e incompleta comparten la geometría de la pendiente. La plataforma del jefe tiene un segundo nivel y un aro rojo. El centro superior de cada parada está en [medidas.json](medidas.json).
+
+### Verificación
+
+Revisé las filas claras y oscuras y la lectura de los retratos a tamaño de uso. Medí los 21 WebP de ambas tandas después de decodificarlos.
+
+- Los 32 cuadros de atletas apoyan a 232 px. Los 32 de jefes apoyan a 290 px, tomando en el espectro la punta inferior de la tela. El margen mínimo contando las sombras es de 9 px. Todos cumplen los límites de dimensiones y peso.
+- El canal alfa de las cuatro semanas coincide píxel por píxel. Los cuatro suelos son opacos y la primera y última fila de cada uno son idénticas. En los tres nuevos, los 648 px centrales quedan lisos en toda la altura.
+- Falta probar la cadencia con el desplazamiento de la app y revisar los detalles más finos de las cadenas y del aura en un teléfono físico. Los golpes, festejos y derrotas quedan para la tanda 3.

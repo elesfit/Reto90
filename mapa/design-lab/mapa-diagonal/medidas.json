@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "tanda": 1,
+  "tanda": 2,
   "unidad": "px",
-  "linea_apoyo": "Coordenada desde arriba hasta el borde inferior de la suela o pata. Se excluye la sombra. En la caminata se mide el pie que apoya.",
+  "linea_apoyo": "Borde inferior de la suela, la pata o la tela del espectro, medido desde arriba sin la sombra (alfa ≥ 128/255). En la caminata se mide el pie que apoya.",
   "archivos": {
     "hombre-quieto.webp": {
       "cuadros": 8,
@@ -53,7 +53,7 @@
       "alto": 256,
       "linea_apoyo": 232,
       "transparencia": true,
-      "bytes": 103210,
+      "bytes": 109726,
       "margen_minimo": 11,
       "apoyos": [
         232,
@@ -168,6 +168,275 @@
       "transparencia": false,
       "bytes": 138158,
       "bordes_verticales_coinciden": true
+    },
+    "jefe-final-quieto.webp": {
+      "cuadros": 8,
+      "ancho_cuadro": 320,
+      "alto_cuadro": 320,
+      "ancho": 2560,
+      "alto": 320,
+      "linea_apoyo": 290,
+      "transparencia": true,
+      "bytes": 157630,
+      "margen_minimo": 17,
+      "apoyos": [
+        290,
+        290,
+        290,
+        290,
+        290,
+        290,
+        290,
+        290
+      ],
+      "borde_superior": [
+        17,
+        18,
+        21,
+        24,
+        26,
+        24,
+        21,
+        18
+      ]
+    },
+    "jefe-final-retrato.webp": {
+      "cuadros": 1,
+      "ancho_cuadro": 512,
+      "alto_cuadro": 512,
+      "ancho": 512,
+      "alto": 512,
+      "linea_apoyo": null,
+      "transparencia": true,
+      "bytes": 39298,
+      "margen_minimo": 19
+    },
+    "jefe2-quieto.webp": {
+      "cuadros": 8,
+      "ancho_cuadro": 320,
+      "alto_cuadro": 320,
+      "ancho": 2560,
+      "alto": 320,
+      "linea_apoyo": 290,
+      "transparencia": true,
+      "bytes": 158960,
+      "margen_minimo": 17,
+      "apoyos": [
+        290,
+        290,
+        290,
+        290,
+        290,
+        290,
+        290,
+        290
+      ],
+      "borde_superior": [
+        23,
+        23,
+        22,
+        22,
+        21,
+        22,
+        22,
+        23
+      ]
+    },
+    "jefe2-retrato.webp": {
+      "cuadros": 1,
+      "ancho_cuadro": 512,
+      "alto_cuadro": 512,
+      "ancho": 512,
+      "alto": 512,
+      "linea_apoyo": null,
+      "transparencia": true,
+      "bytes": 39442,
+      "margen_minimo": 19
+    },
+    "jefe3-quieto.webp": {
+      "cuadros": 8,
+      "ancho_cuadro": 320,
+      "alto_cuadro": 320,
+      "ancho": 2560,
+      "alto": 320,
+      "linea_apoyo": 290,
+      "transparencia": true,
+      "bytes": 157764,
+      "margen_minimo": 16,
+      "apoyos": [
+        290,
+        290,
+        290,
+        290,
+        290,
+        290,
+        290,
+        290
+      ],
+      "borde_superior": [
+        22,
+        21,
+        19,
+        17,
+        16,
+        17,
+        19,
+        21
+      ]
+    },
+    "jefe3-retrato.webp": {
+      "cuadros": 1,
+      "ancho_cuadro": 512,
+      "alto_cuadro": 512,
+      "ancho": 512,
+      "alto": 512,
+      "linea_apoyo": null,
+      "transparencia": true,
+      "bytes": 39664,
+      "margen_minimo": 21
+    },
+    "mujer-camina.webp": {
+      "cuadros": 8,
+      "ancho_cuadro": 256,
+      "alto_cuadro": 256,
+      "ancho": 2048,
+      "alto": 256,
+      "linea_apoyo": 232,
+      "transparencia": true,
+      "bytes": 104052,
+      "margen_minimo": 10,
+      "apoyos": [
+        232,
+        232,
+        232,
+        232,
+        232,
+        232,
+        232,
+        232
+      ],
+      "borde_superior": [
+        13,
+        11,
+        10,
+        11,
+        13,
+        11,
+        10,
+        11
+      ]
+    },
+    "mujer-quieto.webp": {
+      "cuadros": 8,
+      "ancho_cuadro": 256,
+      "alto_cuadro": 256,
+      "ancho": 2048,
+      "alto": 256,
+      "linea_apoyo": 232,
+      "transparencia": true,
+      "bytes": 98036,
+      "margen_minimo": 9,
+      "apoyos": [
+        232,
+        232,
+        232,
+        232,
+        232,
+        232,
+        232,
+        232
+      ],
+      "borde_superior": [
+        14,
+        13,
+        12,
+        10,
+        9,
+        10,
+        12,
+        13
+      ]
+    },
+    "plataforma-jefe.webp": {
+      "cuadros": 1,
+      "ancho_cuadro": 384,
+      "alto_cuadro": 384,
+      "ancho": 384,
+      "alto": 384,
+      "linea_apoyo": null,
+      "transparencia": true,
+      "bytes": 14898,
+      "margen_minimo": 15,
+      "centro_superficie": [
+        192,
+        153
+      ]
+    },
+    "semana-incompleta.webp": {
+      "cuadros": 1,
+      "ancho_cuadro": 256,
+      "alto_cuadro": 256,
+      "ancho": 256,
+      "alto": 256,
+      "linea_apoyo": null,
+      "transparencia": true,
+      "bytes": 13390,
+      "margen_minimo": 13,
+      "centro_superficie": [
+        128,
+        107
+      ]
+    },
+    "semana-superada.webp": {
+      "cuadros": 1,
+      "ancho_cuadro": 256,
+      "alto_cuadro": 256,
+      "ancho": 256,
+      "alto": 256,
+      "linea_apoyo": null,
+      "transparencia": true,
+      "bytes": 14634,
+      "margen_minimo": 13,
+      "centro_superficie": [
+        128,
+        107
+      ]
+    },
+    "suelo-fase2.webp": {
+      "cuadros": 1,
+      "ancho_cuadro": 1080,
+      "alto_cuadro": 1920,
+      "ancho": 1080,
+      "alto": 1920,
+      "linea_apoyo": null,
+      "transparencia": false,
+      "bytes": 123446,
+      "bordes_verticales_coinciden": true,
+      "centro_liso_px": 648
+    },
+    "suelo-fase3.webp": {
+      "cuadros": 1,
+      "ancho_cuadro": 1080,
+      "alto_cuadro": 1920,
+      "ancho": 1080,
+      "alto": 1920,
+      "linea_apoyo": null,
+      "transparencia": false,
+      "bytes": 125780,
+      "bordes_verticales_coinciden": true,
+      "centro_liso_px": 648
+    },
+    "suelo-final.webp": {
+      "cuadros": 1,
+      "ancho_cuadro": 1080,
+      "alto_cuadro": 1920,
+      "ancho": 1080,
+      "alto": 1920,
+      "linea_apoyo": null,
+      "transparencia": false,
+      "bytes": 142930,
+      "bordes_verticales_coinciden": true,
+      "centro_liso_px": 648
     }
   }
 }
