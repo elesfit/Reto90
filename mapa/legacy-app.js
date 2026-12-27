@@ -1045,6 +1045,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   $("#s-close").onclick = () => closeSheet(); $("#sbg").onclick = () => closeSheet();
   /* Botón Atrás: cierra la hoja abierta; desde otra pestaña vuelve a Hoy; recién en Hoy sale.
      `popping` marca los retrocesos que hace la propia app, para no tomarlos como un Atrás de la persona. */
+  // Cada pantalla abre desde arriba: sin esto, al cerrar una hoja el navegador repone tarde la posición anterior.
+  history.scrollRestoration = "manual";
   if (history.state && (history.state.sheet || history.state.tab)) history.replaceState(null, "");
   function syncTab(){
     if (popping) return;

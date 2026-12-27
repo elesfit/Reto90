@@ -171,15 +171,6 @@ html[data-theme="light"] .ev-dots i.now{background:var(--fg)}
 /* Inicio: las tarjetas de resumen ya no se montan sobre la racha */
 .score-strip{margin:12px 0 14px}
 
-/* Atlas 3D: la barra Frente/Espalda/Grupos flota por encima de la nav */
-.atlas3d{--atlas-nav-h:calc(88px + env(safe-area-inset-bottom))}
-.atlas3d-bar{left:12px;right:12px;max-width:600px;margin-inline:auto;border:1px solid var(--glass-ln);border-radius:22px;background:var(--glass);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);box-shadow:0 12px 30px -16px rgba(0,0,0,.8)}
-.atlas3d-bar>div{padding:6px 8px}
-.atlas3d-bar button{border-radius:16px}
-.atlas3d-panel{left:12px;right:12px;max-width:600px;margin-inline:auto;bottom:calc(var(--atlas-nav-h) + var(--atlas-bar-h) + 6px);border:1px solid var(--glass-ln);border-radius:22px}
-#v-anatomia.atlas3d-on{padding-bottom:calc(var(--atlas-bar-h) + 40px)}
-/* con el 3D funcionando, sobra la portada vieja y la lista de texto (los grupos se eligen en «Grupos») */
-#v-anatomia.atlas3d-on>.feature-hero{display:none}
 
 /* Recorte de foto */
 .me-big img,.me-btn img{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none;object-fit:cover;border-radius:50%}
@@ -277,8 +268,6 @@ html[data-theme="light"] .ev-dots i.now{background:var(--fg)}
 .rank-meta{margin:6px 0}
 .rank-empty{padding:12px 14px!important}
 .rank-empty p{font-size:12px;margin:4px 0 0}
-.atlas3d-bar{bottom:calc(var(--atlas-nav-h) + 6px)}
-.atlas3d-panel{bottom:calc(var(--atlas-nav-h) + var(--atlas-bar-h) + 12px)}
 .rank-meta{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .rank-meta .btn{width:auto;min-height:34px;padding:6px 14px;font-size:11px}
 

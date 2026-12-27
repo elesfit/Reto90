@@ -1,9 +1,9 @@
 // Equivalencias entre el vocabulario del catálogo de ejercicios
-// (mapa/data/exercise-catalog.json) y los 17 grupos del Atlas muscular 3D
-// (grupos-musculares.json). Solo lógica pura: sin DOM ni red.
+// (mapa/data/exercise-catalog.json) y los 17 grupos del cuerpo por capas
+// (mapa/ui/cuerpo.js). Lo usa build-rutina-musculos.mjs. Solo lógica pura.
 //
 // Regla: un término del catálogo se resalta solo si corresponde sin dudas a
-// un grupo del modelo. Los términos sin equivalente (por ejemplo, flexores de
+// un grupo del cuerpo. Los términos sin equivalente (por ejemplo, flexores de
 // cadera o serrato) se muestran como texto, nunca como un grupo inventado.
 
 export const ATLAS_GROUP_IDS = Object.freeze([
@@ -30,7 +30,7 @@ const TO_ATLAS = Object.freeze({
   "levator scapulae": "neck", sternocleidomastoid: "neck",
 });
 
-// Etiquetas en español para lo que no tiene grupo en el modelo.
+// Etiquetas en español para lo que no tiene grupo en el cuerpo.
 const UNMAPPED_ES = Object.freeze({
   "hip flexors": "Flexores de cadera", "serratus anterior": "Serrato anterior", core: "Core",
   back: "Espalda (sin detalle)", "rotator cuff": "Manguito rotador", brachialis: "Braquial",
@@ -79,16 +79,3 @@ export function musclesForOccurrence(occurrence, catalogById) {
 export function findOccurrence(inventory, { routine, slot, context, label }) {
   return (inventory?.occurrences || []).find((row) => row.routine === routine && row.slot === slot && row.context === context && row.label === label) ?? null;
 }
-
-// Categorías del panel «Grupos» (mismas tres de la pantalla Anatomía).
-export const ATLAS_CATEGORIES = Object.freeze([
-  Object.freeze({ id: "torso", nombre: "Torso", groups: Object.freeze(["chest", "shoulders", "traps", "lats", "middle back", "biceps", "triceps", "forearms", "neck"]) }),
-  Object.freeze({ id: "core", nombre: "Core", groups: Object.freeze(["abdominals", "lower back"]) }),
-  Object.freeze({ id: "piernas", nombre: "Piernas", groups: Object.freeze(["glutes", "quadriceps", "hamstrings", "adductors", "abductors", "calves"]) }),
-]);
-export const categoryOf = (group) => ATLAS_CATEGORIES.find((c) => c.groups.includes(group))?.id || null;
-
-// Vista que muestra mejor cada grupo al elegirlo desde el panel (el resto no cambia la vista).
-const BACK_VIEW = new Set(["lats", "middle back", "traps", "lower back", "glutes", "hamstrings", "triceps"]);
-const FRONT_VIEW = new Set(["chest", "abdominals", "biceps", "quadriceps", "adductors"]);
-export const preferredSide = (group) => (BACK_VIEW.has(group) ? "back" : FRONT_VIEW.has(group) ? "front" : null);

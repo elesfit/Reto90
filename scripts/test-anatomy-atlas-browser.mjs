@@ -65,13 +65,14 @@ try {
   assert.deepEqual(await encendidos(page, "a"), []);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "sin desplazamiento horizontal");
 
+  const espera = (g) => page.waitForFunction((x) => document.querySelector(`#v-anatomia [data-g="${x}"].a`), g);
   // 2. Tocar el cuerpo: pecho de frente y glúteos de espalda. Al lado del cuerpo no elige nada.
   const tocar = async (v, x, y) => { await page.evaluate(() => scrollTo(0, 0)); const b = await page.locator(`[data-vista=${v}] .musc`).boundingBox(); await page.touchscreen.tap(b.x + b.width * x, b.y + b.height * y); await page.waitForTimeout(500); };
   await tocar("front", .03, .03); assert.deepEqual(await encendidos(page, "a"), []);
-  await tocar("front", .4, .25); assert.deepEqual(await encendidos(page, "a"), ["chest"]);
+  await tocar("front", .4, .25); await espera("chest"); assert.deepEqual(await encendidos(page, "a"), ["chest"]);
   assert.equal(await page.locator(".at-in h2").innerText(), "Pecho"); assert.equal(await page.locator('[data-m="chest"]').getAttribute("aria-pressed"), "true");
   await shot(page, "1-pecho.png");
-  await tocar("back", .42, .5); assert.deepEqual(await encendidos(page, "a"), ["glutes"]);
+  await tocar("back", .42, .5); await espera("glutes"); assert.deepEqual(await encendidos(page, "a"), ["glutes"]);
 
   // 3. De la lista, y un ejercicio de ese músculo.
   await page.locator('[data-m="lats"]').click(); assert.deepEqual(await encendidos(page, "a"), ["lats"]);

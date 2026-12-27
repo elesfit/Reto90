@@ -1,7 +1,7 @@
 // Genera mapa/data/rutina-musculos.js: nombre y músculos de cada ejercicio de las rutinas.
 // Sale del catálogo; lo que el catálogo no trae está en PROPUESTA y lo confirma Leandro.
 import { readFileSync, writeFileSync } from "node:fs";
-import { musclesForOccurrence, ATLAS_GROUP_IDS } from "../mapa/atlas3d/muscle-map.js";
+import { musclesForOccurrence, ATLAS_GROUP_IDS } from "./muscle-map.mjs";
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const inventory = JSON.parse(read("mapa/data/reto-production-inventory.json"));
 const catalog = new Map(JSON.parse(read("mapa/data/exercise-catalog.json")).exercises.map((x) => [x.id, x]));
