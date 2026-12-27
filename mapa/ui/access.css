@@ -1,0 +1,41 @@
+/* Protected shell only. The authorization boundary remains in auth-entry.js
+   and the Worker. Styles never grant a module permission. */
+body:not(.authorized) > *:not(#access-root){display:none!important}
+#access-root{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:auto;padding:24px 18px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 0%,rgba(230,69,77,.19),transparent 48%),var(--ef-surface);color:var(--ef-text)}
+#access-root[hidden],body.authorized #access-root{display:none!important}
+.auth-card{width:min(440px,100%);min-width:0;margin:auto;padding:28px 22px;border:1px solid var(--ef-border-soft);border-radius:var(--ef-radius-panel);background:linear-gradient(155deg,var(--ef-panel-raised),var(--ef-panel));box-shadow:0 24px 80px rgba(0,0,0,.45)}
+.auth-brand{font:600 13px var(--ef-font-title);letter-spacing:.18em;color:var(--ef-text-secondary);text-transform:uppercase;display:flex;gap:10px;align-items:center}
+.auth-brand img{width:64px;max-width:35%;height:40px;object-fit:contain;flex:none}
+.platform-symbol{width:52px;min-width:52px;text-align:center;font:600 40px var(--ef-font-number);color:var(--ef-text-muted)}
+.product-cover{display:block;width:min(200px,100%);height:auto;margin:12px auto 20px}
+.auth-card .auth-links a,.auth-card .auth-legal a{color:var(--ef-text-secondary);text-decoration:underline;text-underline-offset:3px}
+.auth-card .auth-legal{font:400 11px var(--ef-font-body);color:var(--ef-text-secondary);text-align:center;margin-top:20px}
+.remote-baseline{border:1px solid var(--ef-border);padding:12px;border-radius:var(--ef-radius-control);margin-top:16px}
+.remote-baseline label{display:flex;align-items:flex-start;gap:8px;color:var(--ef-text-secondary);font:400 12px/1.5 var(--ef-font-body)}
+.remote-baseline button{margin-top:8px}
+.platform-grid{display:grid;gap:var(--ef-space-3);margin:24px 0}
+.platform-module{display:flex;align-items:center;gap:14px;padding:18px;text-align:left;color:var(--ef-text);background:var(--ef-panel);border:1px solid var(--ef-red-deep);border-radius:var(--ef-radius-card);width:100%;min-width:0;min-height:var(--ef-touch)}
+.platform-module img{width:52px;height:52px;object-fit:contain;flex:none}
+.platform-module span{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.platform-module small{font:500 11px var(--ef-font-title);letter-spacing:.1em;color:var(--ef-accent)}
+.platform-module b{font:600 22px var(--ef-font-title)}
+.platform-module em{font:400 11px/1.5 var(--ef-font-body);color:var(--ef-text);font-style:normal}
+.platform-module:disabled,.platform-disabled{border-color:var(--ef-border);color:var(--ef-text-muted);cursor:not-allowed}
+.platform-module:disabled :is(small,em){color:var(--ef-text-secondary)}
+.platform-module:disabled img{filter:grayscale(1);opacity:.75}
+.platform-countdown{font:500 clamp(24px,7vw,38px) var(--ef-font-number);font-variant-numeric:tabular-nums;color:var(--ef-accent);margin:20px 0;overflow-wrap:anywhere}
+.platform-card h2{font:600 22px var(--ef-font-title);margin:24px 0 8px;color:var(--ef-text)}
+.platform-card input[type=file]{padding:10px;font-size:12px}
+.auth-card h1{font:600 clamp(30px,8vw,42px)/1.02 var(--ef-font-title);text-transform:uppercase;margin:12px 0 8px;overflow-wrap:anywhere}
+.auth-card p{font:400 13px/1.6 var(--ef-font-body);color:var(--ef-text-secondary);margin:0 0 18px;overflow-wrap:anywhere}
+.auth-field{margin:13px 0}
+.auth-primary{width:100%;min-height:50px;margin-top:10px;border-radius:13px}
+.auth-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin-top:18px}
+.auth-links :is(button,a){display:inline-flex;align-items:center;min-height:var(--ef-touch);font:500 12px/1.4 var(--ef-font-body);color:var(--ef-text-secondary);text-decoration:underline;text-underline-offset:3px}
+.auth-error{min-height:20px;margin:12px 0 0!important;color:var(--ef-error)!important;font-size:12px!important}
+.auth-error[data-state="loading"],.auth-error[data-state="notice"]{color:var(--ef-text-secondary)!important}
+.auth-status{min-height:55vh;display:grid;place-content:center;text-align:center}
+.auth-status strong{font:600 25px var(--ef-font-title);text-transform:uppercase}
+.auth-status span{font:400 12px var(--ef-font-body);color:var(--ef-text-secondary);margin-top:10px}
+.auth-note{font:400 10px var(--ef-font-body);color:var(--ef-text-muted);text-align:center;margin-top:18px}
+@media(max-width:360px){#access-root{padding-inline:12px}.auth-card{padding:22px 16px}.platform-module{padding:14px;gap:10px}.platform-module b{font-size:20px}}

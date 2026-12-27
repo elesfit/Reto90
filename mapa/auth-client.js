@@ -1,0 +1,190 @@
+/**
+ * Browser-side client for the ELESFIT 90 authentication API.
+ *
+ * This module deliberately does not persist credentials or tokens itself.
+ * Firebase Auth owns the session persistence; the Worker remains the
+ * authority for username lookup, account state, enrollment and edition access.
+ */
+const API_BASE = "https://api.elesfit.com.ar";
+const EDITION_ID = "ELESFIT_90";
+
+function normalizeApiBase(value) {
+  const url = new URL(value || API_BASE);
+  if (url.protocol !== "https:" || !["api.elesfit.com.ar", "api-staging.elesfit.com.ar"].includes(url.hostname) || url.pathname !== "/" || url.search || url.hash || url.username || url.password) {
+    throw new Error("Invalid authentication API origin");
+  }
+  return url.origin;
+}
+
+async function parseResponse(response) {
+  let data;
+  try { data = await response.json(); } catch { data = null; }
+  if (!response.ok || !data || data.ok !== true) {
+    const error = new Error("No se pudo completar la operación. Revisá los datos e intentá nuevamente.");
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+export function createAuthClient({
+  firebaseAuth,
+  signInWithCustomToken,
+  fetchImpl = globalThis.fetch,
+  apiBase = API_BASE,
+} = {}) {
+  const base = normalizeApiBase(apiBase);
+  if (typeof fetchImpl !== "function") throw new Error("Fetch is unavailable");
+
+  async function post(path, body, token) {
+    const headers = { "Content-Type": "application/json" };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const response = await fetchImpl(`${base}${path}`, {
+      method: "POST", mode: "cors", credentials: "omit", cache: "no-store",
+      redirect: "error", headers, body: JSON.stringify(body),
+    });
+    return parseResponse(response);
+  }
+
+  async function currentIdToken() {
+    const user = firebaseAuth?.currentUser;
+    if (!user || typeof user.getIdToken !== "function") throw new Error("Necesitás iniciar sesión.");
+    return user.getIdToken();
+  }
+
+  async function orderRequest(uid,action){
+    if(base!=="https://api-staging.elesfit.com.ar"||!uid||firebaseAuth?.currentUser?.uid!==uid)throw Error("Pago de prueba no disponible.");
+    const token=await currentIdToken();if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+    const path="/v1/reto90/payment/order"+(action==="reconcile"?"/reconcile":"");
+    const result=action==="status"?await parseResponse(await fetchImpl(`${base}${path}`,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:`Bearer ${token}`}})):await post(path,{},token);
+    if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+    if(result.checkoutUrl){const url=new URL(result.checkoutUrl);if(url.origin!=="https://www.mercadopago.com.ar"||url.pathname!=="/checkout/v1/redirect"||!/^ORDTST[A-Z0-9]{10,64}$/.test(url.searchParams.get("order_id")||"")||url.hash||url.username||url.password)throw Error("Enlace de prueba no válido.");}
+    return result;
+  }
+
+  async function weeklyRequest(week, uid, body) {
+    if(base!=="https://api-staging.elesfit.com.ar"||!Number.isInteger(week)||week<1||week>13||typeof uid!=="string"||!uid)throw Error("Sincronización no disponible.");
+    const user=firebaseAuth?.currentUser;
+    if(user?.uid!==uid)throw Error("La sesión cambió.");
+    const token=await user.getIdToken();
+    if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+    const url=`/v1/reto90/weekly-progress?week=${week}`;
+    const result=body===undefined?await parseResponse(await fetchImpl(`${base}${url}`,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:`Bearer ${token}`}})):await post(url,body,token);
+    if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+    return result;
+  }
+
+  return Object.freeze({
+    async getSandboxOrder(uid){return orderRequest(uid,"status");},
+    async createSandboxOrder(uid){return orderRequest(uid,"create");},
+    async reconcileSandboxOrder(uid){return orderRequest(uid,"reconcile");},
+    async register({ username, email, password }) {
+      if (typeof username !== "string" || typeof email !== "string" || typeof password !== "string") {
+        throw new Error("Completá usuario, correo y contraseña.");
+      }
+      return post("/auth/register", { username, email, password });
+    },
+
+    async login({ username, password }) {
+      if (!firebaseAuth || typeof signInWithCustomToken !== "function") {
+        throw new Error("La autenticación de Firebase no está inicializada.");
+      }
+      const result = await post("/auth/login", { username, password });
+      if (typeof result.customToken !== "string" || !result.customToken) {
+        throw new Error("No se pudo iniciar sesión.");
+      }
+      // Firebase Auth persists the session according to its configured
+      // persistence. The custom token is never written to local/session storage.
+      await signInWithCustomToken(firebaseAuth, result.customToken);
+      return { ok: true };
+    },
+
+    async recover(username) {
+      if (typeof username !== "string") throw new Error("Ingresá tu usuario.");
+      const result = await post("/auth/recovery", { username });
+      return { ok: true, message: result.message };
+    },
+
+    async authorizeEdition({ write = false } = {}) {
+      const user = firebaseAuth?.currentUser;
+      if (!user || typeof user.getIdToken !== "function") {
+        throw new Error("Necesitás iniciar sesión.");
+      }
+      const idToken = await user.getIdToken();
+      const result = await post("/edition/authorize", {}, idToken);
+      if (result.authorized !== true || result.editionId !== EDITION_ID ||
+          !["read-write", "read-only"].includes(result.access) ||
+          !["ene27", "abr27"].includes(result.groupId)) {
+        throw new Error("No se pudo validar el acceso a esta edición.");
+      }
+      if (write && result.access !== "read-write") {
+        return { ok: false, access: "read-only", editionId: result.editionId, groupId: result.groupId };
+      }
+      return { ok: true, access: result.access, editionId: result.editionId, groupId: result.groupId };
+    },
+
+    async getPlatformAccess() {
+      const token = await currentIdToken();
+      const response = await fetchImpl(`${base}/v1/platform/access`, {
+        method: "GET", mode: "cors", credentials: "omit", cache: "no-store", redirect: "error",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return parseResponse(response);
+    },
+
+    async getInitialControl(){
+      const token=await currentIdToken();
+      return parseResponse(await fetchImpl(`${base}/v1/reto90/initial-control`,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:`Bearer ${token}`}}));
+    },
+    async saveInitialControl(data){
+      return post("/v1/reto90/initial-control",data,await currentIdToken());
+    },
+    async getWeeklyProgress(week,uid){return weeklyRequest(week,uid);},
+    async saveWeeklyProgress(week,uid,{data,revision}){return weeklyRequest(week,uid,{data,revision});},
+    async shareInitialPhoto(pose,blob){
+      if(!["fr","pe","es"].includes(pose)||blob?.type!=="image/jpeg"||blob.size>2*1024*1024)throw Error("La foto supera el límite de 2 MB o no es JPEG.");
+      const token=await currentIdToken();return parseResponse(await fetchImpl(`${base}/v1/reto90/initial-photo?${new URLSearchParams({pose,consent:"true"})}`,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:`Bearer ${token}`,"Content-Type":"image/jpeg"},body:blob}));
+    },
+    async removeInitialPhoto(pose,expectedUid){if(!["fr","pe","es"].includes(pose))throw Error("Foto no válida.");if(expectedUid!==undefined&&firebaseAuth?.currentUser?.uid!==expectedUid)throw Error("La sesión cambió.");const token=await currentIdToken();if(expectedUid!==undefined&&firebaseAuth?.currentUser?.uid!==expectedUid)throw Error("La sesión cambió.");const result=await post(`/v1/reto90/initial-photo/remove?${new URLSearchParams({pose})}`,{},token);if(expectedUid!==undefined&&firebaseAuth?.currentUser?.uid!==expectedUid)throw Error("La sesión cambió.");return result;},
+    async getInitialPhoto(pose){const res=await fetchImpl(`${base}/v1/reto90/initial-photo?${new URLSearchParams({pose})}`,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:`Bearer ${await currentIdToken()}`}});if(!res.ok||res.headers.get("Content-Type")!=="image/jpeg")throw Error("No se encontró una foto compartida.");return res.blob();},
+
+    async setRankingConsent({ consent, displayName } = {}) {
+      if (typeof consent !== "boolean") throw new Error("Consentimiento inválido.");
+      const token = await currentIdToken();
+      return post("/v1/ranking/consent", { consent, displayName }, token);
+    },
+
+    async syncRankingProgress(progress) {
+      if (!progress || typeof progress !== "object" || Array.isArray(progress)) {
+        throw new Error("Progreso inválido.");
+      }
+      const token = await currentIdToken();
+      return post("/v1/ranking/progress", progress, token);
+    },
+
+    async getRankingConsent() {
+      const token = await currentIdToken();
+      const response = await fetchImpl(`${base}/v1/ranking/consent`, {
+        method: "GET", mode: "cors", credentials: "omit", cache: "no-store", redirect: "error",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return parseResponse(response);
+    },
+
+    async getRankingLeaderboard() {
+      const token = await currentIdToken();
+      const response = await fetchImpl(`${base}/v1/ranking/leaderboard`, {
+        method: "GET", mode: "cors", credentials: "omit", cache: "no-store", redirect: "error",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return parseResponse(response);
+    },
+
+    async signOut(signOutFunction) {
+      if (!firebaseAuth || typeof signOutFunction !== "function") {
+        throw new Error("La autenticación de Firebase no está inicializada.");
+      }
+      await signOutFunction(firebaseAuth);
+    },
+  });
+}

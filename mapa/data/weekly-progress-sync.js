@@ -1,0 +1,104 @@
+import { validateProgress } from "./progress-repository.js";
+
+// Training-only projection of the CURRENT authenticated map's data. This is a
+// pure preparation step, not an importer, ranking source, or cloud write.
+const ROUTINES = Object.freeze({ f1a: 5, f1b: 5, f2a: 6, f2b: 6, f3a: 6, f3b: 6, fc: 4 });
+const record = value => value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype;
+const flag = value => value === 0 || value === 1 || typeof value === "boolean";
+const strings = value => typeof value === "string" && value.length <= 200;
+function requireValid(condition) { if (!condition) throw new Error("El progreso semanal requiere revisión."); }
+function weekNumber(week) { requireValid(Number.isInteger(week) && week >= 1 && week <= 13); return week; }
+export function weeklyProgressId(week) { return `week-${String(weekNumber(week)).padStart(2, "0")}`; }
+
+export function projectTrainingWeek(state, week) {
+  weekNumber(week);
+  requireValid(record(state) && record(state.w ?? {}) && record(state.L ?? {}) && record(state.sets ?? {}));
+  const source = state.w?.[week];
+  const loads = {};
+  for (const key of new Set([...Object.keys(state.L ?? {}), ...Object.keys(state.sets ?? {})])) {
+    const [routine, exercise, number, ...extra] = key.split("|");
+    requireValid(!extra.length && Object.hasOwn(ROUTINES, routine) && /^\d$/.test(exercise) && Number(exercise) < ROUTINES[routine] && /^(?:[1-9]|1[0-3])$/.test(number));
+    if (Number(number) !== week) continue;
+    const load = state.L?.[key];
+    const sets = state.sets?.[key];
+    requireValid(load === undefined || strings(load));
+    // Sparse set arrays serialized as null are preserved, not invented or reordered.
+    requireValid(sets === undefined || (Array.isArray(sets) && sets.length <= 12 && Array.from(sets).every(set => set == null || (record(set) && Object.keys(set).length === 3 && strings(set.kg) && strings(set.reps) && flag(set.done)))));
+    loads[key] = { ...(load === undefined ? {} : { load }), ...(sets === undefined ? {} : { sets: Array.from(sets, set => set == null ? null : { ...set }) }) };
+  }
+  if (source == null && Object.keys(loads).length === 0) return null;
+  requireValid(source == null || record(source));
+  const s = source?.s ?? [0,0,0,0], h = source?.h ?? [0,0,0,0,0,0,0], p = source?.p ?? [0,0,0,0,0,0,0];
+  requireValid(Array.isArray(s) && s.length === 4 && Array.from(s).every(flag));
+  requireValid(Array.isArray(h) && h.length === 7 && Array.from(h).every(flag));
+  requireValid(Array.isArray(p) && p.length === 7 && Array.from(p).every(steps => Number.isInteger(steps) && steps >= 0 && steps <= 99999));
+  requireValid(flag(source?.ci ?? 0));
+  // The calendar has only 90 days: the seventh day of week 13 is outside it.
+  requireValid(week !== 13 || (!h[6] && p[6] === 0));
+  return validateProgress({ day: (week-1)*7+1, sessions: [...s], habits: { daily: [...h], steps: [...p], checkIn: source?.ci ?? 0 }, loads });
+}
+
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (!record(value)) return value;
+  return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])]));
+}
+function snapshot(value) {
+  if (value === null) return null;
+  requireValid(record(value));
+  const { updatedAt, ...data } = value;
+  requireValid(Object.keys(data).length === 4 && ["day", "sessions", "habits", "loads"].every(key => Object.hasOwn(data,key)) && Number.isInteger(data.day) && data.day >= 1 && data.day <= 85 && (data.day-1)%7 === 0);
+  return canonical(validateProgress(data));
+}
+
+// Validate the exact wire contract by reconstructing the projection; no
+// extra fields, measurements, notes, private records or implicit defaults.
+export function normalizeTrainingWeek(data, week) {
+  weekNumber(week);
+  requireValid(record(data) && Object.keys(data).length===4 && data.day===(week-1)*7+1 && record(data.habits) && Object.keys(data.habits).length===3 && record(data.loads));
+  const {daily,steps,checkIn}=data.habits;
+  const state={w:{[week]:{s:data.sessions,h:daily,p:steps,ci:checkIn}},L:{},sets:{}};
+  requireValid(data.sessions!==undefined && daily!==undefined && steps!==undefined && checkIn!==undefined);
+  for(const [key,value] of Object.entries(data.loads)){
+    requireValid(record(value) && Object.keys(value).length>0 && Object.keys(value).every(k=>k==="load"||k==="sets"));
+    requireValid(key.split("|")[2]===String(week));
+    if(Object.hasOwn(value,"load"))state.L[key]=value.load;
+    if(Object.hasOwn(value,"sets"))state.sets[key]=value.sets;
+  }
+  const normalized=projectTrainingWeek(state,week);
+  requireValid(equal(canonical(normalized),canonical(data)));
+  return canonical(normalized);
+}
+
+// Apply only projected training fields; preserve local controls, photos,
+// profile, notes and unrelated weeks. Caller must confirm version/conflicts.
+export function restoreTrainingWeek(state, week, wire) {
+  const data=normalizeTrainingWeek(wire,week);
+  const next=structuredClone(state);
+  next.w??={}; next.L??={}; next.sets??={};
+  next.w[week]={...(next.w[week]??{}),s:data.sessions,h:data.habits.daily,p:data.habits.steps,ci:data.habits.checkIn};
+  for(const map of [next.L,next.sets])for(const key of Object.keys(map))if(key.split("|")[2]===String(week))delete map[key];
+  for(const [key,value] of Object.entries(data.loads)){if(Object.hasOwn(value,"load"))next.L[key]=value.load;if(Object.hasOwn(value,"sets"))next.sets[key]=value.sets;}
+  return next;
+}
+const equal = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+
+// Three-way reconciliation against an explicitly retained last synchronized
+// snapshot. A future caller must write with atomic version preconditions; the
+// result NEVER authorizes a write or delete and is never used for prizes.
+export function planWeeklyReconciliation({ local = null, remote = null, base = null } = {}) {
+  const l = snapshot(local), r = snapshot(remote), b = snapshot(base);
+  if (new Set([l,r,b].filter(Boolean).map(data=>data.day)).size > 1) return { action: "conflict" };
+  if (equal(l,r)) return { action: "none" };
+  if (b === null) {
+    if (r === null) return { action: "propose-upload", value: l, requireRemoteAbsent: true };
+    if (l === null) return { action: "propose-restore", value: r };
+    return { action: "conflict" };
+  }
+  // Missing state can represent an unsynchronized device or an accidental
+  // deletion. Preserve both sides; never treat absence as an explicit delete.
+  if (l === null || r === null) return { action: "conflict" };
+  if (equal(r,b)) return { action: "propose-upload", value: l, requireRemoteMatch: r };
+  if (equal(l,b)) return { action: "propose-restore", value: r };
+  return { action: "conflict" };
+}

@@ -1,0 +1,134 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function emailIsVerified() {
+      return signedIn() && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function participantIsActive(uid) {
+      return exists(/databases/$(database)/documents/participants/$(uid))
+        && get(/databases/$(database)/documents/participants/$(uid)).data.accountStatus == 'active';
+    }
+
+    // Defense in depth for direct Firestore admin access: a claim alone is
+    // insufficient. Require verified email, active participant profile and a
+    // server-managed adminAccess/{uid} registry document. The Worker separately
+    // enforces ADMIN_UID_ALLOWLIST for every administrative API request.
+    function isAdmin() {
+      return emailIsVerified()
+        && participantIsActive(request.auth.uid)
+        && request.auth.token.get('admin', false) == true
+        && exists(/databases/$(database)/documents/adminAccess/$(request.auth.uid))
+        && get(/databases/$(database)/documents/adminAccess/$(request.auth.uid)).data.enabled == true;
+    }
+
+    function enrollmentIsApproved(uid, editionId) {
+      return exists(/databases/$(database)/documents/enrollments/$(editionId + '_' + uid))
+        && get(/databases/$(database)/documents/enrollments/$(editionId + '_' + uid)).data.status == 'approved'
+        && get(/databases/$(database)/documents/enrollments/$(editionId + '_' + uid)).data.uid == uid
+        && get(/databases/$(database)/documents/enrollments/$(editionId + '_' + uid)).data.editionId == editionId;
+    }
+
+    function cohortStarts(uid, editionId) {
+      let group = get(/databases/$(database)/documents/enrollments/$(editionId + '_' + uid)).data.groupId;
+      return group == 'ene27' ? timestamp.date(2027, 2, 1) + duration.value(3, 'h') : timestamp.date(2027, 5, 10) + duration.value(3, 'h');
+    }
+
+    function cohortValid(uid, editionId) {
+      return editionId == 'ELESFIT_90' && get(/databases/$(database)/documents/enrollments/$(editionId + '_' + uid)).data.groupId in ['ene27', 'abr27'];
+    }
+
+    function editionIsReadable(editionId) {
+      return exists(/databases/$(database)/documents/editions/$(editionId))
+        && (
+          get(/databases/$(database)/documents/editions/$(editionId)).data.status in ['finished', 'active', 'upcoming']
+            && request.time >= get(/databases/$(database)/documents/editions/$(editionId)).data.startAt
+            && get(/databases/$(database)/documents/editions/$(editionId)).data.endAt > get(/databases/$(database)/documents/editions/$(editionId)).data.startAt
+        );
+    }
+
+    function hasEditionAccess(uid, editionId) {
+      return emailIsVerified()
+        && request.auth.uid == uid
+        && participantIsActive(uid)
+        && enrollmentIsApproved(uid, editionId)
+        && cohortValid(uid, editionId)
+        && request.time >= cohortStarts(uid, editionId)
+        && get(/databases/$(database)/documents/editions/$(editionId)).data.endAt > cohortStarts(uid, editionId)
+        && get(/databases/$(database)/documents/editions/$(editionId)).data.startAt < cohortStarts(uid, editionId) + duration.value(90, 'd')
+        && editionIsReadable(editionId);
+    }
+
+    function editionIsWritable(uid, editionId) {
+      return exists(/databases/$(database)/documents/editions/$(editionId))
+        && get(/databases/$(database)/documents/editions/$(editionId)).data.status in ['active', 'upcoming']
+        && request.time < cohortStarts(uid, editionId) + duration.value(90, 'd')
+        && request.time >= get(/databases/$(database)/documents/editions/$(editionId)).data.startAt
+        && request.time < get(/databases/$(database)/documents/editions/$(editionId)).data.endAt;
+    }
+
+    match /editions/{editionId} {
+      // Public catalog documents may contain only these non-sensitive fields.
+      allow read: if resource.data.keys().hasOnly([
+        'title', 'startAt', 'endAt', 'status', 'description'
+      ]);
+      // Edition state transitions must go through the audited Worker.
+      allow create, update, delete: if false;
+
+      match /participants/{uid}/progress/{progressId} {
+        // Sensitive control and revisioned weekly backups are Worker-only.
+        allow read: if progressId != 'initial-control-v1' && !progressId.matches('week-(0[1-9]|1[0-3])') && (isAdmin() || hasEditionAccess(uid, editionId));
+        allow create, update, delete: if progressId != 'initial-control-v1' && !progressId.matches('week-(0[1-9]|1[0-3])') && (isAdmin()
+          || (hasEditionAccess(uid, editionId) && editionIsWritable(uid, editionId)));
+      }
+    }
+
+    // Safe participant profile: never store email or authentication secrets here.
+    match /participants/{uid} {
+      // A participant may read only the explicitly public/self-service profile fields.
+      // If a private field is accidentally added here, self-read fails closed.
+      allow read: if isAdmin() || (
+        signedIn()
+        && request.auth.uid == uid
+        && resource.data.keys().hasOnly([
+          'usernameLower', 'accountStatus', 'createdAt', 'updatedAt',
+          'rankingConsent', 'rankingDisplayName', 'rankingUpdatedAt'
+        ])
+      );
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Email and private account metadata are backend-only.
+    match /privateAccounts/{uid} {
+      allow read, write: if false;
+    }
+
+    // Username-to-UID lookup is backend-only.
+    match /usernames/{usernameLower} {
+      allow read, write: if false;
+    }
+
+    match /enrollments/{enrollmentId} {
+      // Participants may read only enrollment status and safe display metadata.
+      // Internal reviewer identity and future private fields remain server-only.
+      allow read: if isAdmin() || (
+        signedIn()
+        && resource.data.uid == request.auth.uid
+        && resource.data.keys().hasOnly([
+          'uid', 'editionId', 'status', 'groupId', 'createdAt',
+          'reviewedAt', 'rejectionReason'
+        ])
+      );
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
