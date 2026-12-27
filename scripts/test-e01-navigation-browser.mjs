@@ -30,7 +30,7 @@ const SEED = {
 };
 
 async function openApp(context, date, { manifest = null, mediaRequests = null } = {}) {
-  const page = await context.newPage();page.addLocatorHandler(page.locator('.streak-cel'),()=>page.locator('#sc-continue').click(),{noWaitAfter:true}); // el aviso de logros se cierra como lo haría la persona
+  const page = await context.newPage();page.addLocatorHandler(page.locator('.streak-cel,.rf-fiesta'),()=>page.locator('#sc-continue').click(),{noWaitAfter:true}); // el aviso de logros se cierra como lo haría la persona
 
   await page.clock.setFixedTime(new Date(date));
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));

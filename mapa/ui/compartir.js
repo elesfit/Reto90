@@ -58,13 +58,13 @@ const draw = {
     shade(g, 0, .72, 760, 0); shade(g, 1700, .92, 980, 0); shade(g, H, .96, 1700, .92); brand(g);
     const [a, b] = d.poster; const p1 = fit(g, a, IN, 400); put(g, a, M, (/[ÁÉÍÓÚÑ]/.test(a) ? 385 : 345) + p1 * .86);
     if (d.badge && s.badge) badge(g, s.badge, W / 2, 905, s.photo ? 380 : 560);
-    else if (!s.photo && d.flame) flame(g, W / 2, 1150, 460);
+    else if (!s.photo && s.flame) flame(g, s.flame, W / 2, 1090, 480);
     fit(g, b, IN, 330); put(g, b, M, 1425, RED); stats(g, d.stats, 1575);
   },
   // Lo mínimo: que mande la foto.
   simple(g, d, s) {
     shade(g, 0, .5, 380, 0); shade(g, 1680, .86, 1180, 0); shade(g, H, .92, 1680, .86); brand(g);
-    let x = M; if (d.badge && s.badge) { badge(g, s.badge, M + 100, 1500, 210); x = M + 230; } else if (!s.photo && !s.back) { if (d.flame) flame(g, W / 2, 1130, 560); else rays(g, W / 2, 860); }
+    let x = M; if (d.badge && s.badge) { badge(g, s.badge, M + 100, 1500, 210); x = M + 230; } else if (!s.photo && !s.back) { if (s.flame) flame(g, s.flame, W / 2, 1130, 620); else rays(g, W / 2, 860); }
     font(g, 700, 88); fit(g, d.title, W - M - x, 88); put(g, d.title, x, 1500); font(g, 400, 36, "Poppins"); put(g, cut(g, d.sub, W - M - x), x, 1560, SOFT);
   },
   // Los 90 días reales de la persona, sobre vidrio oscuro.
@@ -103,9 +103,8 @@ const draw = {
 };
 function badge(g, im, cx, cy, size) { const k = size / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; g.save(); g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 50; g.drawImage(im, cx - w / 2, cy - h / 2, w, h); g.restore(); }
 function rays(g, cx, cy) { g.save(); g.translate(cx, cy); const q = g.createRadialGradient(0, 0, 100, 0, 0, 780); q.addColorStop(0, "rgba(255,255,255,.17)"); q.addColorStop(1, "rgba(230,69,77,0)"); g.fillStyle = q; for (let k = 0; k < 16; k++) { g.rotate(Math.PI / 8); g.beginPath(); g.moveTo(0, 0); g.lineTo(-64, -780); g.lineTo(64, -780); g.fill(); } g.restore(); }
-// Misma silueta que la llama de la app.
-const FL = [["M35 2C37 17 54 26 56 47c1.6 18-10 31-24 31S6.5 66 8 49c1-11 8-17 10.500-28C22 25 24.500 30 24.500 35.500 32 28 36.500 15 35 2Z", DEEP], ["M35.500 27C37 37 48 43 48 57c0 11-7 18-16 18s-16.500-7-15.500-18c.8-8 5.500-11 7.500-18 2 3 3.500 6 3.500 9 5.500-6 8.500-13 8-21Z", RED], ["M33.500 48c1 6 7.500 9 7.500 17 0 6-4 10-9 10s-9-4-9-9.500c0-6.500 7.500-9.500 10.500-17.500Z", "#fff"]];
-function flame(g, cx, bottom, h) { const k = h / 80; g.save(); g.translate(cx - 32 * k, bottom - 80 * k); g.scale(k, k); FL.forEach(([p, c], i) => { if (!i) { g.shadowColor = "rgba(230,69,77,.9)"; g.shadowBlur = 90; } g.fillStyle = c; g.fill(new Path2D(p)); g.shadowBlur = 0; }); g.restore(); }
+// Ráfaga en la etapa de la persona, apoyada en `bottom` y con alto `h`.
+function flame(g, { im, alto }, cx, bottom, h) { const k = h / alto, l = 520 * k; g.drawImage(im, cx - l / 2, bottom - 461 * k, l, l); }
 
 export function paintCard(canvas, design, data, scene, scale = 1) {
   const w = Math.round(W * scale), h = Math.round(H * scale); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
@@ -123,7 +122,7 @@ export function openStudio({ type, make, share, toast = () => {} }) {
   closeStudio();
   const back = document.activeElement, el = document.createElement("div"), list = DISENOS[type];
   let design = list[0], kilos = true, data = make({ kilos }), raf = 0, dead = false;
-  const scene = { photo: null, back: null, badge: null, view: { zoom: 1, x: 0, y: 0 } };
+  const scene = { photo: null, back: null, badge: null, flame: null, view: { zoom: 1, x: 0, y: 0 } };
   el.className = "cs"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Compartir"); el.tabIndex = -1;
   el.innerHTML = `<header class="cs-top"><h2>Compartir</h2><button type="button" class="cs-x" data-cs="close" aria-label="Cerrar">×</button></header>
     <div class="cs-stage"><canvas class="cs-cv" role="img" aria-label="Vista previa de la imagen"></canvas></div>
@@ -186,5 +185,5 @@ export function openStudio({ type, make, share, toast = () => {} }) {
   document.addEventListener("keydown", key);
   current = () => { dead = true; current = null; cancelAnimationFrame(raf); document.removeEventListener("keydown", key); dropPhoto(); el.remove(); back?.isConnected && back.focus?.({ preventScroll: true }); };
   history.pushState({ ...(history.state || {}), compartir: 1 }, ""); el.focus();
-  return (async () => { try { await document.fonts?.ready; } catch { /* sigue con la letra del sistema */ } if (data.badge) { try { scene.badge = await load(data.badge); } catch { /* sin dibujo */ } } if (!dead) await setBack(lastBack); })();
+  return (async () => { try { await document.fonts?.ready; } catch { /* sigue con la letra del sistema */ } if (data.badge) { try { scene.badge = await load(data.badge); } catch { /* sin dibujo */ } } if (data.flame) { try { scene.flame = { im: await load(data.flame.src), alto: data.flame.alto }; } catch { /* sin dibujo */ } } if (!dead) await setBack(lastBack); })();
 }

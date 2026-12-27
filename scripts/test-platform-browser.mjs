@@ -18,7 +18,7 @@ const base=`http://127.0.0.1:${server.address().port}`;
 let browser;
 try{
   browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
-  const page=await browser.newPage({viewport:{width:360,height:780},serviceWorkers:'block'});page.addLocatorHandler(page.locator('.streak-cel'),()=>page.locator('#sc-continue').click(),{noWaitAfter:true}); // el aviso de logros se cierra como lo haría la persona
+  const page=await browser.newPage({viewport:{width:360,height:780},serviceWorkers:'block'});page.addLocatorHandler(page.locator('.streak-cel,.rf-fiesta'),()=>page.locator('#sc-continue').click(),{noWaitAfter:true}); // el aviso de logros se cierra como lo haría la persona
 
   let state='pending',savedBaseline=null,savedPhoto=null,weeklyCalls=0,savedGoal=null,savedAssessment=null,readinessCalls=0;const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const weeklyData={day:1,sessions:[1,0,0,0],habits:{daily:[1,0,0,0,0,0,0],steps:[8000,0,0,0,0,0,0],checkIn:0},loads:{"f1a|0|1|0":{sets:[{kg:"20",reps:"8",done:1}]},"f1a|0|1|2":{sets:[{kg:"22",reps:"9",done:1}]}}};
