@@ -7,7 +7,6 @@ import { REACCIONES_CHICAS as DIBUJO_CHICO, montarReaccion } from "./reacciones.
 import { bandejaDeReacciones, volarReaccion } from "./deslizar.js";
 import { PERSONAJES, COLORES, INSIGNIA_COM, aspecto, avatar, dibujo, figura, insigniaDe, tarjeta, tarjetita } from "./personajes.js";
 import { leerDetalle } from "../data/entreno-historial.js";
-import { CREDITO } from "./cuerpo.js";
 
 const ICON = {
   fuerza: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>',
@@ -236,7 +235,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   const portada = (p) => { const line = kindLine(p.kind, p.ref, badgeName);
     return p.photo ? `<div class="cm-hero has-photo" data-hero>${foto(p)}${line ? `<p class="cm-kind">${esc(line)}</p>` : ""}</div>` : tarjeta(p, { marco: "data-hero" }); };
   const ejercicios = (p) => { const l = p.kind === "entreno" && leerDetalle(p.detail); if (!l) return ""; const t = l.length === 1 ? "Ver el ejercicio" : `Ver los ${l.length} ejercicios`;
-    return `<button type="button" class="cm-verej" data-act="ejercicios" data-t="${t}" aria-expanded="false">${t}</button><ul class="cm-ej" hidden>${l.map((x) => `<li><span>${esc(x.nombre)}</span>${x.record ? '<em class="exf-re">Récord</em>' : ""}<b>${x.series} ${x.series === 1 ? "serie" : "series"}${x.kg ? `<br>${esc(String(x.kg).replace(".", ","))} kg` : ""}</b></li>`).join("")}<li class="cr">${CREDITO}</li></ul>`; };
+    return `<button type="button" class="cm-verej" data-act="ejercicios" data-t="${t}" aria-expanded="false">${t}</button><ul class="cm-ej" hidden>${l.map((x) => `<li><span>${esc(x.nombre)}</span>${x.record ? '<em class="exf-re">Récord</em>' : ""}<b>${x.series} ${x.series === 1 ? "serie" : "series"}${x.kg ? `<br>${esc(String(x.kg).replace(".", ","))} kg` : ""}</b></li>`).join("")}</ul>`; };
   const botonAmigo = (rel, largo) => rel === "amigo" ? (largo ? '<span class="cm-ya">Son amigos</span>' : "") : rel === "enviada" ? `<button type="button" class="cm-ami ya" data-act="unfriend" aria-label="Pedido enviado. Tocá para cancelarlo">Pedido enviado</button>`
     : rel === "recibida" ? '<button type="button" class="cm-ami" data-act="accept">Aceptar</button>' : `<button type="button" class="cm-ami" data-act="friend">${largo ? "Agregar a amigos" : "Agregar"}</button>`;
   const resumen = (p) => { const t = Number(p.fuerza) || 0, n = Number(p.comments) || 0;

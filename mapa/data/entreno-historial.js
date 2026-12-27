@@ -19,10 +19,19 @@ function anteriores(S, { rutina, ejercicio, semana, sesion, modo, porSesion }) {
   }
   return out.sort((a, b) => b.sem - a.sem || b.ses - a.ses);
 }
-/** `ultima`: series de la última vez, en orden. `mejor`: el peso más alto de antes; 0 si no hay historia. */
+/** `ultima`: series de la última vez, en orden. `marcas`: las repeticiones más altas de antes con cada peso; vacío si no hay historia. */
 export function historial(S, donde) {
-  const antes = anteriores(S, donde);
-  return { ultima: antes[0]?.l || [], mejor: Math.max(0, ...antes.flatMap((x) => x.l.filter(Boolean).map((z) => kilos(z.kg)))) };
+  const antes = anteriores(S, donde), marcas = {};
+  for (const z of antes.flatMap((x) => x.l.filter(Boolean))) { const kg = kilos(z.kg), reps = Math.floor(kilos(z.reps)); if (reps) marcas[kg] = Math.max(marcas[kg] || 0, reps); }
+  return { ultima: antes[0]?.l || [], marcas };
+}
+/** Récord: más peso que nunca, o más repeticiones que nunca con un peso que ya usaste (o uno mayor). Sin historia no hay récord. */
+export function esRecord(marcas, kg, reps) {
+  const k = kilos(kg), r = Math.floor(kilos(reps)), pesos = Object.keys(marcas || {}).map(Number); if (!r || !pesos.length) return null;
+  const tope = Math.max(...pesos); if (tope && k > tope) return { tipo: "kg", kg: k, reps: r, antes: tope };
+  if (!marcas[k]) return null;
+  const antes = Math.max(...pesos.filter((p) => p >= k).map((p) => marcas[p]));
+  return r > antes ? { tipo: "reps", kg: k, reps: r, antes } : null;
 }
 
 /** Resumen de una sesión: solo ejercicios con alguna serie hecha. */
@@ -30,8 +39,8 @@ export function resumenSesion(S, { rutina, semana, sesion, modo, porSesion, clav
   const lista = Object.hasOwn(RUTINA_MUSCULOS, rutina) ? RUTINA_MUSCULOS[rutina][modo] || [] : [];
   return lista.map(([nombre, a, b], ejercicio) => {
     const l = hechas(S.sets?.[clave(ejercicio)]).filter(Boolean); if (!l.length) return null;
-    const kg = Math.max(0, ...l.map((z) => kilos(z.kg))), { mejor } = historial(S, { rutina, ejercicio, semana, sesion, modo, porSesion });
-    return { ejercicio, nombre, a, b, series: l.length, kg, antes: mejor, record: mejor > 0 && kg > mejor };
+    const kg = Math.max(0, ...l.map((z) => kilos(z.kg))), { marcas } = historial(S, { rutina, ejercicio, semana, sesion, modo, porSesion });
+    return { ejercicio, nombre, a, b, series: l.length, kg, record: l.some((z) => esRecord(marcas, z.kg, z.reps)) };
   }).filter(Boolean);
 }
 

@@ -7,9 +7,9 @@ import { mountProgressChart } from "./ui/progreso.js";
 import { rollNumber } from "./ui/numeros.js";
 import { openStudio, closeStudio, studioOpen } from "./ui/compartir.js";
 import { etapa, festejarRafaga, montarRafaga, rafagaCard, rafagaImg } from "./ui/racha.js";
-import { historial, resumenSesion, escribirDetalle, kilos } from "./data/entreno-historial.js";
+import { historial, resumenSesion, escribirDetalle, esRecord, kilos } from "./data/entreno-historial.js";
 import { avisarRecord, cerrarRecord, recordAbierto } from "./ui/record.js";
-import { cuerpo, encender, juntar, nombres, CREDITO } from "./ui/cuerpo.js";
+import { cuerpo, encender, juntar, nombres } from "./ui/cuerpo.js";
 import { exerciseLogMode, setIsComplete, setSummary, prefillNextSet } from "./data/exercise-log-mode.js";
 import { createAccountBackup } from "./data/account-backup.js";
 import {createMonolitoController} from "./ui/eps-monolito-controller.js";
@@ -608,19 +608,29 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   const sessionNoteKey = (n,i) => n + "|" + i;
   // Resalta la primera serie sin completar (solo visual).
   function markCurSet(f){ let hit = false; f.querySelectorAll(".set-row").forEach(r => { const c = !hit && !r.querySelector(".set-done.on"); if (c) hit = true; r.classList.toggle("cur", c); }); }
-  // Un récord es más peso que en cualquier vez anterior de ese ejercicio. Sin historia no hay récord.
+  // Un récord es más peso que nunca, o más repeticiones con un peso que ya usaste. La primera vez queda anotada como primera marca.
   const conComa = v => String(Math.round(v * 100) / 100).replace(".", ",");
+  const recordDe = r => { const x = n => r.querySelector(`[data-field="${n}"]`)?.value; return r.querySelector(".set-done.on") ? esRecord(JSON.parse(r.closest(".exr-fold").dataset.marcas || "{}"), x("kg"), x("reps")) : null; };
+  const unidadDe = f => f.querySelector('.set-done[data-kind="time"]') ? "seg" : "reps";
   function marcarRecord(f){
-    const best = kilos(f.dataset.best); let top = 0;
-    f.querySelectorAll(".set-row").forEach(r => { const kg = r.querySelector(".set-done.on") ? kilos(r.querySelector('[data-field="kg"]')?.value) : 0, re = best > 0 && kg > best; r.classList.toggle("re", re); if (re && kg > top) top = kg; });
-    let tag = f.querySelector(".exf-re"); if (!top) { if (tag) tag.remove(); return; }
-    if (!tag) { tag = document.createElement("em"); tag.className = "exf-re"; f.querySelector(".exf-t").append(tag); }
-    tag.textContent = `Récord ${conComa(top)} kg`;
+    let top = null, hechas = 0;
+    f.querySelectorAll(".set-row").forEach(r => { const x = recordDe(r); r.classList.toggle("re", !!x); if (r.querySelector(".set-done.on")) hechas++;
+      if (x && (!top || (x.tipo === top.tipo ? x[x.tipo] > top[top.tipo] : x.tipo === "kg"))) top = x; });
+    const texto = top ? (top.tipo === "kg" ? `Récord ${conComa(top.kg)} kg` : `Récord ${top.reps} ${unidadDe(f)}`) : hechas && f.dataset.marcas === "{}" ? "Primera marca" : "";
+    let tag = f.querySelector(".exf-re"); if (!texto) { if (tag) tag.remove(); return; }
+    if (!tag) { tag = document.createElement("em"); f.querySelector(".exf-t").append(tag); }
+    tag.className = top ? "exf-re" : "exf-re uno"; tag.textContent = texto;
   }
-  function festejarRecord(f){
-    const best = kilos(f.dataset.best), top = Math.max(0, ...[...f.querySelectorAll(".set-row.re")].map(r => kilos(r.querySelector('[data-field="kg"]').value)));
-    if (!top || top <= kilos(f.dataset.fest)) return;
-    f.dataset.fest = top; avisarRecord({ ejercicio: f.querySelector(".exf-t b").textContent, kg: conComa(top), antes: conComa(best), dias: streakDays(currentWeek()) });
+  // Avisa una vez por marca: repetir el mismo récord en la serie siguiente no vuelve a festejar.
+  const avisados = new WeakMap();
+  function festejarRecord(r, callado){
+    const f = r?.closest(".exr-fold"), x = f && recordDe(r); if (!x) return;
+    const ya = avisados.get(f) || {kg:0, reps:{}}; avisados.set(f, ya);
+    if (x.tipo === "kg" ? x.kg <= ya.kg : x.reps <= (ya.reps[x.kg] || 0)) return;
+    if (x.tipo === "kg") ya.kg = x.kg; else ya.reps[x.kg] = x.reps;
+    if (callado) return;
+    const u = unidadDe(f), nombre = f.querySelector(".exf-t b").textContent;
+    avisarRecord({ ejercicio: x.tipo === "reps" && x.kg ? `${nombre}, con ${conComa(x.kg)} kg` : nombre, valor: x.tipo === "kg" ? conComa(x.kg) : x.reps, unidad: x.tipo === "kg" ? "kg" : u, antes: x.tipo === "kg" ? `${conComa(x.antes)} kg` : `${x.antes} ${u}`, dias: streakDays(currentWeek()) });
   }
   function foldHead(f, animate){ if (!f) return; markCurSet(f); marcarRecord(f); const n = +f.dataset.count, d = f.querySelectorAll(".set-done.on").length, ck = f.querySelector(".exf-ck"); if (!ck) return;
     const prev = f.dataset.prevDone !== undefined ? +f.dataset.prevDone : (animate ? Math.max(0, d - 1) : d); f.dataset.prevDone = String(d);
@@ -668,13 +678,13 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     let opened = false;
     return R[s.r].map((e,j) => {
       let pres = e[2]; if (s.half) pres = pres.replace(/^4 ×/,"2 ×").replace(/^3 ×/,"2 ×").replace(/^2 ×/,"1–2 ×");
-      const key = trainingKey(s.r,j,n,i), v = S.L[key] || "", hist = historicalUnknown?{ultima:[],mejor:0}:historial(S,{rutina:s.r,ejercicio:j,semana:n,sesion:i,modo:mode,porSesion:SESSION_RECORDS}), pv = historicalUnknown?"":prevLoad(s.r,j,n,i,mode), count = Math.max(1, +(pres.match(/^(\d+)/)||[0,3])[1]);
+      const key = trainingKey(s.r,j,n,i), v = S.L[key] || "", hist = historicalUnknown?{ultima:[],marcas:null}:historial(S,{rutina:s.r,ejercicio:j,semana:n,sesion:i,modo:mode,porSesion:SESSION_RECORDS}), pv = historicalUnknown?"":prevLoad(s.r,j,n,i,mode), count = Math.max(1, +(pres.match(/^(\d+)/)||[0,3])[1]);
       const label = casa ? e[1] : e[0], lm = exerciseLogMode(label, pres);
       const savedSets = S.sets[key] || (v ? [/kg/.test(v)?{kg:(v.match(/([\d.,]+)/)||[])[1]||"",reps:(v.match(/×\s*(\d+)/)||[])[1]||"",done:0}:{kg:"",reps:(v.match(/^(\d+)/)||[])[1]||"",done:0}] : []);
       const repsHead = lm.kind === "time" ? "SEGUNDOS" : "REPS", sideHead = lm.perSide ? ` POR ${lm.perSide.toUpperCase()}` : "", noKg = lm.kind !== "load";
       const doneN = Array.from({length:count},(_,si)=>!!(savedSets[si]&&savedSets[si].done)).filter(Boolean).length, all = doneN === count;
       const open = !opened && !all && !canTrain(n,i); if (open) opened = true;
-      return `<details class="exr exr-sets exr-fold" data-count="${count}" data-best="${hist.mejor}" ${open?"open":""}><summary><span class="exf-n" data-n="${String(j+1).padStart(2,"0")}">${String(j+1).padStart(2,"0")}</span><span class="exf-t"><b>${esc(label)}</b><small>${esc(pres)}${s.half?" · mitad":""}</small></span><button type="button" class="exf-play" data-act="play" aria-label="Ver técnica y músculos: ${esc(label)}"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button><span class="exf-ck ${all?"on":""}" role="img" aria-label="${doneN} de ${count} series hechas">${all?ICK:`<em>${doneN}/${count}</em>`}</span><i class="exf-chev" aria-hidden="true"></i></summary><div class="ex-title"><b>${String(j+1).padStart(2,"0")} · ${esc(label)}</b><span>${esc(pres)}</span>${pv?`<small>Última vez: ${esc(pv)}</small>`:""}</div><div class="set-head${noKg?" set-nokg":""}"><span>SERIE</span>${noKg?"":"<span>PESO (KG)</span><span></span>"}<span>${repsHead}${sideHead}</span><span>HECHA</span></div>${Array.from({length:count},(_,si)=>{const z=savedSets[si]||{},cur=!z.done&&!Array.from({length:si},(_,k)=>!(savedSets[k]&&savedSets[k].done)).some(Boolean);const unit=lm.kind==="time"?"seg":"reps",u=hist.ultima[si];return `<div class="set-row${cur?" cur":""}${noKg?" set-nokg":""}"${u?` data-ukg="${noKg?"":esc(u.kg)}" data-ureps="${esc(u.reps)}"`:""}><b>${String(si+1).padStart(2,"0")}</b>${noKg?"":`<input inputmode="decimal" type="number" min="0" step="0.5" data-set="${key}" data-si="${si}" data-field="kg" data-kind="${lm.kind}" data-side="${lm.perSide}" value="${esc(z.kg||"")}" placeholder="${u&&u.kg?esc(u.kg):"kg"}" aria-label="${esc(label)}, serie ${si+1}, peso (opcional)"><i class="set-x" aria-hidden="true">×</i>`}<input inputmode="numeric" type="number" min="0" step="1" data-set="${key}" data-si="${si}" data-field="reps" data-kind="${lm.kind}" data-side="${lm.perSide}" value="${esc(z.reps||"")}" placeholder="${u&&u.reps?esc(u.reps):unit}" aria-label="${esc(label)}, serie ${si+1}, ${lm.kind==="time"?"segundos":"repeticiones"}${lm.perSide?" por "+lm.perSide:""}"><button class="set-done ${z.done?"on":""}" data-act="setdone" data-set-done="${key}" data-si="${si}" data-kind="${lm.kind}" data-side="${lm.perSide}" aria-pressed="${!!z.done}" aria-label="Serie ${si+1} hecha">${ICK}</button></div>`}).join("")}<details class="tech" data-tech="${s.r}|${j}|${casa?"home":"gym"}"><summary class="tech-sum-hidden">Ver técnica</summary><div class="tech-body"><div class="tech-media"><p class="small">Buscando la demostración…</p></div><div class="tech-text"><b>${esc(label)}</b><p class="small">${esc(pres)}${s.half?" · mitad de las series":""}</p></div><button type="button" class="tech-muscles-btn" data-act="atlas" data-r="${esc(s.r)}" data-slot="${j+1}" data-ctx="${casa?"home":"gym"}" data-label="${esc(label)}">Músculos trabajados · Ver en el atlas ›</button></div></details></details>`;
+      return `<details class="exr exr-sets exr-fold" data-count="${count}" data-marcas="${esc(JSON.stringify(hist.marcas))}" ${open?"open":""}><summary><span class="exf-n" data-n="${String(j+1).padStart(2,"0")}">${String(j+1).padStart(2,"0")}</span><span class="exf-t"><b>${esc(label)}</b><small>${esc(pres)}${s.half?" · mitad":""}</small></span><button type="button" class="exf-play" data-act="play" aria-label="Ver técnica y músculos: ${esc(label)}"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button><span class="exf-ck ${all?"on":""}" role="img" aria-label="${doneN} de ${count} series hechas">${all?ICK:`<em>${doneN}/${count}</em>`}</span><i class="exf-chev" aria-hidden="true"></i></summary><div class="ex-title"><b>${String(j+1).padStart(2,"0")} · ${esc(label)}</b><span>${esc(pres)}</span>${pv?`<small>Última vez: ${esc(pv)}</small>`:""}</div><div class="set-head${noKg?" set-nokg":""}"><span>SERIE</span>${noKg?"":"<span>PESO (KG)</span><span></span>"}<span>${repsHead}${sideHead}</span><span>HECHA</span></div>${Array.from({length:count},(_,si)=>{const z=savedSets[si]||{},cur=!z.done&&!Array.from({length:si},(_,k)=>!(savedSets[k]&&savedSets[k].done)).some(Boolean);const unit=lm.kind==="time"?"seg":"reps",u=hist.ultima[si];return `<div class="set-row${cur?" cur":""}${noKg?" set-nokg":""}"${u?` data-ukg="${noKg?"":esc(u.kg)}" data-ureps="${esc(u.reps)}"`:""}><b>${String(si+1).padStart(2,"0")}</b>${noKg?"":`<input inputmode="decimal" type="number" min="0" step="0.5" data-set="${key}" data-si="${si}" data-field="kg" data-kind="${lm.kind}" data-side="${lm.perSide}" value="${esc(z.kg||"")}" placeholder="${u&&u.kg?esc(u.kg):"kg"}" aria-label="${esc(label)}, serie ${si+1}, peso (opcional)"><i class="set-x" aria-hidden="true">×</i>`}<input inputmode="numeric" type="number" min="0" step="1" data-set="${key}" data-si="${si}" data-field="reps" data-kind="${lm.kind}" data-side="${lm.perSide}" value="${esc(z.reps||"")}" placeholder="${u&&u.reps?esc(u.reps):unit}" aria-label="${esc(label)}, serie ${si+1}, ${lm.kind==="time"?"segundos":"repeticiones"}${lm.perSide?" por "+lm.perSide:""}"><button class="set-done ${z.done?"on":""}" data-act="setdone" data-set-done="${key}" data-si="${si}" data-kind="${lm.kind}" data-side="${lm.perSide}" aria-pressed="${!!z.done}" aria-label="Serie ${si+1} hecha">${ICK}</button></div>`}).join("")}<details class="tech" data-tech="${s.r}|${j}|${casa?"home":"gym"}"><summary class="tech-sum-hidden">Ver técnica</summary><div class="tech-body"><div class="tech-media"><p class="small">Buscando la demostración…</p></div><div class="tech-text"><b>${esc(label)}</b><p class="small">${esc(pres)}${s.half?" · mitad de las series":""}</p></div><button type="button" class="tech-muscles-btn" data-act="atlas" data-r="${esc(s.r)}" data-slot="${j+1}" data-ctx="${casa?"home":"gym"}" data-label="${esc(label)}">Músculos trabajados · Ver en el atlas ›</button></div></details></details>`;
     }).join("");
   }
   /* ---------- Entrenar: solo la rutina ---------- */
@@ -697,7 +707,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     showSheet("train", (s.opt ? "Extra" : "Sesión " + pos) + " · " + s.t.replace(" · mitad de las series",""), "Semana " + n + " · " + weekRange(n), h);
     paintThumbs($("#s-body"));
     // Lo que ya estaba cargado se marca, pero no se vuelve a festejar.
-    $$("#s-body .exr-fold").forEach(f => { marcarRecord(f); f.dataset.fest = Math.max(0, ...[...f.querySelectorAll('.set-row.re [data-field="kg"]')].map(x => kilos(x.value))); });
+    $$("#s-body .exr-fold").forEach(f => { marcarRecord(f); f.querySelectorAll(".set-row.re").forEach(x => festejarRecord(x, true)); });
     $$(".nav button").forEach(b => b.classList.toggle("on", b.dataset.v === "semana"));
   }
   /* ---------- Un día: pasos y comida, nada más ---------- */
@@ -942,7 +952,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       if (sheetMode() === "train") { const tab = $(`#s-body .tr-switch [data-i="${i}"]`); if (tab) { tab.classList.toggle("done", !!w.s[i]); tab.firstChild.textContent = (w.s[i] ? "✓ " : "") + tab.firstChild.textContent.replace(/^✓ /, ""); } }
     }
     if (a === "day") { dayEditor(+b.dataset.i); return; }
-    if (a === "setdone" && b.dataset.setDone) { const slotIdx=Number(b.closest(".ses").dataset.i); if(!sessionEditable(openW,slotIdx))return;const k=b.dataset.setDone,i=+b.dataset.si,row=b.closest(".set-row"); if(!S.sets[k]?.[i]){if(!row?.dataset.ureps&&!(i>0&&S.sets[k]?.[i-1]?.done)){toast(b.dataset.kind==="time"?"Completá los segundos":"Completá las repeticiones");return;}if(SESSION_RECORDS)captureSessionModality(S,openW,slotIdx,b.closest(".ses").dataset.mode);} S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; const z=S.sets[k][i], lm={kind:b.dataset.kind||"load",perSide:b.dataset.side||""};
+    if (a === "setdone" && b.dataset.setDone) { const slotIdx=Number(b.closest(".ses").dataset.i); if(!sessionEditable(openW,slotIdx)){toast(weekState(openW)==="closed"?"Esta semana ya cerró":"Esta sesión todavía no está disponible.");return;}const k=b.dataset.setDone,i=+b.dataset.si,row=b.closest(".set-row"); if(!S.sets[k]?.[i]){if(!row?.dataset.ureps&&!(i>0&&S.sets[k]?.[i-1]?.done)){toast(b.dataset.kind==="time"?"Completá los segundos":"Completá las repeticiones");return;}if(SESSION_RECORDS)captureSessionModality(S,openW,slotIdx,b.closest(".ses").dataset.mode);} S.sets[k]=S.sets[k]||[]; S.sets[k][i]=S.sets[k][i]||{kg:"",reps:"",done:0}; const z=S.sets[k][i], lm={kind:b.dataset.kind||"load",perSide:b.dataset.side||""};
       // Serie vacía: el tick carga lo que se ve en gris (la última vez). Si hoy cambiaste la anterior, repite esa.
       const vieja=r=>r&&r.dataset.ureps?{kg:r.dataset.ukg||"",reps:r.dataset.ureps}:null, igual=(q,u)=>!!q&&!!u&&kilos(q.kg)===kilos(u.kg)&&+q.reps===+u.reps;
       if(!z.done&&!setIsComplete(lm,z)){const p=i>0?S.sets[k][i-1]:null,pr=row&&row.previousElementSibling,hoy=p&&p.done&&setIsComplete(lm,p)?p:null,u=vieja(row),usar=hoy&&!(u&&igual(hoy,vieja(pr)))?hoy:u;
@@ -955,7 +965,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       const first=S.sets[k].find(q=>q&&setIsComplete(lm,q));if(first)S.L[k]=setSummary(lm,first);
       const exFold=b.closest(".exr-fold"),allDone=[...document.querySelectorAll(".exr-fold .set-done")].every(x=>x.classList.contains("on"));
       // Cada serie hecha reinicia el descanso; se cierra al desmarcar o al terminar todas las series de la sesión.
-      save(); foldHead(exFold, !!z.done); if(z.done)festejarRecord(exFold); syncAutoSession(openW, slotIdx); if(window.ElesfitRest){if(z.done&&!allDone)window.ElesfitRest.start();else window.ElesfitRest.stop();} return; }
+      save(); foldHead(exFold, !!z.done); if(z.done)festejarRecord(row); syncAutoSession(openW, slotIdx); if(window.ElesfitRest){if(z.done&&!allDone)window.ElesfitRest.start();else window.ElesfitRest.stop();} return; }
     if (a === "step-start") { startPedometer(+b.dataset.i); return; }
     if (a === "step-stop") { stopPedometer(); if (S.stepAuto) { S.stepAuto = 0; save(); } paintHomeSteps(); return; }
     if (a === "food") { const i = +b.dataset.i;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;if(SESSION_RECORDS){w.habitRecorded??=w.h.map(Boolean);w.habitRecorded[i]=true;}w.h[i] = w.h[i]?0:1; b.querySelector(".chk").classList.toggle("on", !!w.h[i]); b.setAttribute("aria-pressed", String(!!w.h[i])); if (w.h[i]) vib(); paintDays(); }
@@ -977,7 +987,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (t.dataset.steps !== undefined) { const i = +t.dataset.steps;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;const raw=t.value.trim();if(raw!==""&&!/^\d{1,5}$/.test(raw)){t.value=W(openW).p[i]||"";return;}const count=raw===""?0:Number(raw);if(SESSION_RECORDS){recordDailySteps(W(openW),i,count,raw===""?null:"manual");void stopPedometer(false);}else W(openW).p[i]=count;save();paintDays();updSheet();maybeCelebrateStreak(); }
   });
   // Corregir una serie ya hecha también puede ser un récord.
-  $("#s-body").addEventListener("change", e => { const f = e.target.dataset.field === "kg" && e.target.closest(".exr-fold"); if (f) { marcarRecord(f); festejarRecord(f); } });
+  $("#s-body").addEventListener("change", e => { const r = e.target.dataset.field && e.target.closest(".exr-fold .set-row"); if (r) { marcarRecord(r.closest(".exr-fold")); festejarRecord(r); } });
   $("#s-body").addEventListener("change", async e => {
     const t = e.target; if (!t.dataset.ph || !t.files || !t.files[0]) return;
     const k = t.dataset.ph, lab = t.closest("label");
@@ -1683,7 +1693,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   // Lo que necesita la pantalla completa al terminar (reproductor.js no es un módulo).
   window.ElesfitEntreno={
     resumen(){const s=$("#s-body .tr-ses");return s?resumenDe(openW,+s.dataset.i)?.lista||null:null;},
-    recordAbierto,cerrarRecord,cuerpo,encender,juntar,nombres,credito:CREDITO,
+    recordAbierto,cerrarRecord,cuerpo,encender,juntar,nombres,
     // Comunidad ofrece el último entreno completo: solo se muestra el botón si es este.
     puedePublicar(){const s=$("#s-body .tr-ses");if(!s||!W(openW).s[+s.dataset.i])return false;const k=routineSlots(openW).findIndex(x=>x.i===+s.dataset.i)+1;return community.puedePublicar(`S${openW}-E${k}`)&&communityShareables().some(x=>x.body.kind==="entreno"&&x.body.week===openW&&x.body.session===k);},
     publicar(cerrar){const s=$("#s-body .tr-ses"),k=routineSlots(openW).findIndex(x=>x.i===+s.dataset.i)+1,ref=`S${openW}-E${k}`;cerrar();

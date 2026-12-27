@@ -69,6 +69,8 @@ async function open(width, height, opts = {}) {
   });
   await page.addInitScript(([k, s]) => { try { if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(s)); } catch {} }, [STORE, SEED]);
   await page.goto(base + "/mapa/"); await page.waitForFunction(() => document.body.classList.contains("authorized"));
+  // Las insignias de los datos de prueba se festejan al abrir: se cierran antes de empezar, sin depender de la velocidad.
+  await page.locator(".streak-cel").waitFor({ timeout: 4000 }).catch(() => {}); for (let i = 0; i < 8 && await page.locator(".streak-cel").count(); i++) { await page.locator("#sc-continue").click(); await page.waitForTimeout(300); }
   await page.locator('.nav [data-v="semana"]').click(); await page.locator('#sheet.on[data-mode="train"] .tr-start').waitFor();
   return { page, errors };
 }
@@ -97,10 +99,18 @@ async function lista() {
   // Un ejercicio sin historia: no hay nada que cargar ni récord que avisar.
   const g = page.locator(".exr-fold").nth(3); await g.locator(".exf-chev").click(); await g.locator(".set-done").first().click(); assert.equal(await g.locator(".set-done.on").count(), 0); assert.equal(await sets(page, "f2a|3|7|0"), undefined);
   await g.locator('[data-field="kg"]').first().fill("60"); await g.locator('[data-field="reps"]').first().fill("10"); await g.locator(".set-done").first().click(); await page.waitForTimeout(150); assert.equal(await page.locator("#record.on").count(), 0);
+  assert.equal(await g.locator(".exf-re").innerText(), "Primera marca", "la primera vez se anota, sin festejo");
+  // Mismo peso y más repeticiones: también es récord.
+  const h = page.locator(".exr-fold").nth(1), hr = h.locator(".set-row"); if (!await hr.first().isVisible()) await h.locator(".exf-chev").click();
+  await hr.first().locator('[data-field="reps"]').fill("13"); await hr.first().locator('[data-field="kg"]').fill("14"); await hr.first().locator(".set-done").click();
+  await page.locator("#record.on").waitFor(); assert.match(await page.locator("#record").innerText(), /13\s*reps[\s\S]*con 14 kg\. Antes, 12 reps/); assert.equal(await h.locator(".exf-re").innerText(), "Récord 13 reps"); await shot(page, "2b-reps"); await page.locator("#record button").click();
+  await hr.nth(1).locator(".set-done").click(); await page.waitForTimeout(200); assert.equal(await page.locator("#record.on").count(), 0, "repetir la misma marca no vuelve a avisar");
   await fits(page); assert.deepEqual(errors, []); await page.close();
 }
 async function completa() {
   const { page, errors } = await open(390, 844); const big = page.locator('#player [data-pl="ok"]'), t = page.locator("#player");
+  // Deja una insignia sin festejar, como si la ganara con este entreno.
+  await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.endsWith(":avisos")) localStorage.removeItem(k); });
   await page.locator(".tr-start").click(); await big.waitFor(); assert.equal(await t.locator(".pl-last").innerText(), "La última vez: 40 kg × 10"); assert.equal(await t.locator("#pl-kg-v").inputValue(), "40");
   const skip = async () => { const s = t.locator('.pl-rest.on [data-pl="skip"]'); if (await s.count()) await s.click(); };
   await big.click(); await page.locator(".pl-rest.on").waitFor(); await skip();
@@ -111,7 +121,7 @@ async function completa() {
   for (let i = 0; i < 40 && !(await page.locator(".pl-fin.on").count()); i++) { if (await page.locator(".pl-rest.on").count()) await skip(); else if (await big.isVisible()) await big.click(); await page.waitForTimeout(480); }
   await page.locator(".pl-fin.on").waitFor(); await page.waitForTimeout(700 + 620 * 7);
   assert.match(await t.locator(".pl-fin .ft").innerText(), /17 series, 6 ejercicios y 1 récord/); assert.match(await t.locator(".pl-mu").innerText(), /Trabajaste 11 grupos/);
-  assert.ok(await t.locator(".musc img").evaluateAll((l) => l.every((i) => i.complete && i.naturalWidth === 318)), "todas las capas cargan"); await fits(page); await shot(page, "5-final");
+  assert.ok(await t.locator(".musc img").evaluateAll((l) => l.every((i) => i.complete && i.naturalWidth === 488)), "todas las capas cargan"); await fits(page); await shot(page, "5-final");
   await t.locator(".pl-li button").nth(1).click(); assert.match(await t.locator(".pl-mu").innerText(), /Pecho\. También tríceps y hombros/); assert.deepEqual([...new Set(await t.locator(".musc .a").evaluateAll((l) => l.map((x) => x.dataset.g)))], ["chest"]);
   await page.waitForTimeout(500); await shot(page, "6-ejercicio");
   // Publicar: los pesos arrancan ocultos.
@@ -121,7 +131,7 @@ async function completa() {
   await pan.locator(".t-cuerpo").waitFor(); assert.doesNotMatch(await pan.locator(".cm-tar").innerText(), /kg/);
   assert.equal(await page.locator(".streak-cel").count(), 0, "ningún festejo tapa la hoja de publicar");
   await page.waitForTimeout(700); await fits(page); await shot(page, "7-compartir"); await pan.locator("[data-act=pesos]").click(); assert.match(await pan.locator(".cm-tar").innerText(), /42,5 kg/); await pan.locator("[data-act=pesos]").click();
-  await pan.locator("#cm-pub").click(); const p = page.locator(".cm-post").first(); await p.locator(".t-cuerpo").waitFor(); await p.locator("[data-act=ejercicios]").evaluate((b) => b.scrollIntoView({ block: "center" })); await p.locator("[data-act=ejercicios]").click(); assert.equal(await p.locator(".cm-ej li").count(), 7); assert.doesNotMatch(await p.innerText(), /kg/);
+  await pan.locator("#cm-pub").click(); const p = page.locator(".cm-post").first(); await p.locator(".t-cuerpo").waitFor(); await p.locator("[data-act=ejercicios]").evaluate((b) => b.scrollIntoView({ block: "center" })); await p.locator("[data-act=ejercicios]").click(); assert.equal(await p.locator(".cm-ej li").count(), 6); assert.doesNotMatch(await p.innerText(), /kg/);
   const saved = [...docs].find(([k]) => /\/posts\//.test(k) && !k.includes("trail"))[1].fields.detail.stringValue; assert.equal(saved, "f2a.gym.0x3!,1x3,2x3,3x3,4x3,5x2", "el servidor nunca recibe los pesos ocultos");
   await page.waitForTimeout(700); await fits(page);
   for (let i = 0; i < 8; i++) { if (await cel.count()) await page.locator("#sc-continue").click(); await page.waitForTimeout(250); } await shot(page, "8-muro"); assert.deepEqual(errors, []); await page.close();

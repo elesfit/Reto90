@@ -233,7 +233,7 @@
     box.innerHTML = `<div class="ft"><h2>¡Entreno terminado!</h2><p>${[plural(sets, "serie", "series"), work.length ? plural(work.length, "ejercicio", "ejercicios") : "", rec ? plural(rec, "récord", "récords") : ""].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " y $1")}</p></div>
       ${g ? `<div class="pl-cu">${api.cuerpo("front", {}, all)}${api.cuerpo("back", {}, all)}</div><div class="pl-mu" role="status"></div>
       <div class="pl-li" role="group" aria-label="Ver los músculos de cada ejercicio">${work.map((x, i) => `<button type="button" data-pl="mus" data-k="${i}" aria-pressed="false"><span>${esc(x.nombre)}<small>${plural(x.series, "serie", "series")}${x.kg ? `, hasta ${show(x.kg)} kg` : ""}</small></span>${x.record ? '<em class="exf-re">Récord</em>' : ""}</button>`).join("")}</div>` : ""}
-      ${share ? '<button type="button" class="pl-share" data-pl="share">Compartir en mis redes</button>' : ""}${g ? `<p class="pl-cr">${api.credito}</p>` : ""}
+      ${share ? '<button type="button" class="pl-share" data-pl="share">Compartir en mis redes</button>' : ""}
       <div class="pl-ac"><button type="button" class="pl-big" data-pl="close">Listo</button>${g && api.puedePublicar() ? '<button type="button" class="pl-big w" data-pl="publish">Publicar</button>' : ""}</div>`;
     box.scrollTop = 0; box.inert = false; box.setAttribute("aria-hidden", "false"); box.classList.add("on"); vib([30, 60, 30]);
     if (!g) return;

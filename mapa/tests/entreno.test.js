@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { historial, resumenSesion, escribirDetalle, leerDetalle } from "../data/entreno-historial.js";
+import { esRecord, historial, resumenSesion, escribirDetalle, leerDetalle } from "../data/entreno-historial.js";
 import { RUTINA_MUSCULOS } from "../data/rutina-musculos.js";
 import { cuerpo, juntar, mejorVista, nombres } from "../ui/cuerpo.js";
 import { tarjeta } from "../ui/personajes.js";
@@ -19,14 +19,25 @@ const aca = { rutina: "f2a", ejercicio: 0, semana: 6, sesion: 0, modo: "gym", po
 test("la última vez y la mejor marca salen de sesiones anteriores del mismo lugar", () => {
   const h = historial(S, aca);
   assert.deepEqual(h.ultima, [s("40", "10"), s("40", "9"), null].map((x) => x && { kg: x.kg, reps: x.reps }), "una serie sin tildar no cuenta");
-  assert.equal(h.mejor, 45, "ni casa, ni una sesión sin lugar conocido, ni una posterior");
-  assert.deepEqual(historial({ sets: {}, w: {} }, aca), { ultima: [], mejor: 0 });
-  assert.equal(historial(S, { ...aca, rutina: "f3a", semana: 9 }).mejor, 47.5, "el mismo ejercicio en otra fase también cuenta");
+  assert.deepEqual(h.marcas, { 40: 10, 45: 8 }, "ni casa, ni una sesión sin lugar conocido, ni una posterior");
+  assert.deepEqual(historial({ sets: {}, w: {} }, aca), { ultima: [], marcas: {} });
+  assert.equal(historial(S, { ...aca, rutina: "f3a", semana: 9 }).marcas[47.5], 6, "el mismo ejercicio en otra fase también cuenta");
 });
-test("récord: solo con más peso que antes, y nunca sin historia", () => {
+test("récord: más peso, o más repeticiones con un peso ya usado", () => {
+  const m = { 40: 10, 45: 8 };
+  assert.deepEqual(esRecord(m, "47,5", "3"), { tipo: "kg", kg: 47.5, reps: 3, antes: 45 });
+  assert.deepEqual(esRecord(m, "40", "11"), { tipo: "reps", kg: 40, reps: 11, antes: 10 });
+  assert.deepEqual(esRecord(m, "45", "9"), { tipo: "reps", kg: 45, reps: 9, antes: 8 });
+  assert.equal(esRecord(m, "40", "10"), null, "igualar no es récord");
+  assert.equal(esRecord(m, "20", "30"), null, "con un peso más liviano que nunca usó, tampoco");
+  assert.equal(esRecord({ 40: 8, 45: 9 }, "40", "9"), null, "ya hizo esas repeticiones con más peso");
+  assert.deepEqual(esRecord({ 0: 12 }, "", "13"), { tipo: "reps", kg: 0, reps: 13, antes: 12 }, "sin peso cuentan las repeticiones o los segundos");
+  for (const nada of [{}, null]) assert.equal(esRecord(nada, "60", "10"), null, "sin historia no hay récord");
+});
+test("resumen: el récord sale de la historia y nunca sin ella", () => {
   const de = (x) => resumenSesion(x, { ...aca, clave: (j) => `f2a|${j}|6|0` });
   assert.deepEqual(de(S).map((x) => [x.nombre, x.series, x.kg, x.record]), [[RUTINA_MUSCULOS.f2a.gym[0][0], 2, 47.5, true]]);
-  assert.equal(de({ ...S, sets: { ...S.sets, "f2a|0|6|0": [s("45", "12")] } })[0].record, false);
+  assert.equal(de({ ...S, sets: { ...S.sets, "f2a|0|6|0": [s("45", "8")] } })[0].record, false);
   assert.equal(de({ ...S, sets: { "f2a|0|6|0": [s("45", "12")] } })[0].record, false);
 });
 test("lo que se comparte: los pesos van solo si se eligen y el servidor lo acepta", () => {
