@@ -137,84 +137,220 @@ function serie(chica) {
 export const REACCIONES = serie(false);
 export const REACCIONES_CHICAS = serie(true);
 
-// Transformaciones en coordenadas del viewBox. Los gestos no dejan estilos al terminar.
-const giro = a => `rotate(${a}deg)`;
-const mover = (x,y) => `translate(${x}px,${y}px)`;
-const escala = (x,y=x) => `scale(${x},${y})`;
-const pose = (offset,transform,opacity) => {
-  const cuadro={offset,transform,easing:'cubic-bezier(.35,0,.3,1)'};
-  if (opacity!==undefined) cuadro.opacity=opacity;
-  return cuadro;
+// Sólo se articulan las copias montadas. Los SVG exportados siguen siendo estáticos.
+const {sin,cos,PI}=Math;
+const limitar=x=>Math.max(0,Math.min(1,x));
+function paso(a,b,t) {
+  const u=limitar((t-a)/(b-a));
+  return u*u*(3-2*u);
+}
+const pulso=(t,a,b,c)=>paso(a,b,t)*(1-paso(b,c,t));
+const tramo=(t,a,b,c,d)=>paso(a,b,t)*(1-paso(c,d,t));
+const parte=(el,id)=>el.querySelector('[data-rx="'+id+'"]');
+
+function envolver(id,nodos) {
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+  g.dataset.rx=id;
+  nodos[0].before(g);
+  g.append(...nodos);
+  return g;
+}
+function agregar(el,id,contenido) {
+  el.insertAdjacentHTML('beforeend',grupo(id,contenido));
+  const g=parte(el,id);
+  g.setAttribute('opacity',0);
+  return g;
+}
+
+// Pivote fijo en unidades del viewBox. Sólo escribimos transform y opacity.
+function pivote(el,x,y) {
+  let anterior;
+  return (dx=0,dy=0,angulo=0,sx=1,sy=sx)=>{
+    const a=angulo*PI/180, c=cos(a), s=sin(a);
+    const m=c*sx,n=s*sx,p=-s*sy,q=c*sy;
+    const valor=`matrix(${m} ${n} ${p} ${q} ${x+dx-m*x-p*y} ${y+dy-n*x-q*y})`;
+    if (valor!==anterior) el.setAttribute('transform',valor);
+    anterior=valor;
+  };
+}
+function opacidad(el,v) {
+  const valor=String(limitar(v));
+  if(el.getAttribute('opacity')!==valor) el.setAttribute('opacity',valor);
+}
+
+// f es la fase continua del ciclo, a su intensidad, h la atención y t el gesto (0..1).
+function animarMiga(svg,chica) {
+  const base=parte(svg,'miga');
+  const ojos=envolver('ojos',[...base.children].slice(2));
+  const esfuerzo=agregar(base,'esfuerzo',ambos(trazo('M23 42L28 45L23 48',blanco,chica?3.4:2.5)));
+  const feliz=agregar(base,'feliz',ambos(trazo('M22 47Q25.6 39 29 47',blanco,chica?3.4:2.6)));
+  const cuerpo=pivote(base,32,61),mirar=pivote(ojos,32,45);
+  const peso=pivote(parte(svg,'roca'),32,22),brazos=pivote(parte(svg,'brazos'),32,43);
+  return (f,a,h,t)=>{
+    const respirar=a*sin(f),preparar=tramo(t,0,.18,.32,.44);
+    const tiritar=sin(2*PI*18*t)*tramo(t,.12,.19,.32,.38);
+    const alzar=tramo(t,.32,.46,.69,.825);
+    const arriba=pulso(t,.37,.46,.57);
+    const caer=pulso(t,.76,.835,.935)-.27*pulso(t,.855,.927,1);
+    const fuerza=paso(.08,.16,t)*(1-paso(.37,.43,t))+pulso(t,.76,.83,.9);
+    const alegria=tramo(t,.43,.49,.66,.75);
+    const flexion=preparar*.27+caer*.34-alzar*.13-arriba*.08-.04*respirar-.07*h;
+    const hombro=18*flexion, mano=8*preparar-10*alzar-3*arriba+10*caer-1.6*respirar-3*h+.64*tiritar;
+    const x=tiritar*1.1;
+    peso(x,mano,1.8*tiritar+1.7*arriba-1.8*caer);
+    brazos(x,hombro,0,1+.03*flexion,1+(hombro-mano)/21);
+    cuerpo(x,0,tiritar,1+flexion*.52,1-flexion);
+    mirar(0,-h,0,1+.09*h,1+.12*h-.84*(fuerza+alegria));
+    opacidad(ojos,1-fuerza-alegria);
+    opacidad(esfuerzo,fuerza);
+    opacidad(feliz,alegria);
+  };
+}
+
+function animarMecha(svg,chica) {
+  const base=parte(svg,'vuelo'),contenido=[...base.children];
+  const i=chica?0:1, j=chica?2:7;
+  const raya=pivote(envolver('raya',contenido.slice(i+1,j)),37,34);
+  const cola=pivote(envolver('estela',[contenido[i],parte(svg,'raya')]),43,43);
+  const ojos=pivote(envolver('ojos',contenido.slice(j+1)),43,43);
+  const volar=pivote(base,34,34);
+  const diagonal=envolver('diagonal',[...base.children]);
+  // Alinear un eje con la trayectoria permite estirar la brasa en el sentido del vuelo.
+  diagonal.setAttribute('transform','rotate(-45 34 34)');
+  const estirar=pivote(envolver('impulso',[diagonal]),34,34);
+  const chispas=[[18,26],[32,16],[34,43],[14,40]].map(([x,y],i)=>{
+    const g=agregar(svg,'chispa'+i,forma(`M${x-4} ${y-6}q10 4 7 9q-6 1-7-9Z`,rojo,blanco,.6));
+    svg.prepend(g);
+    return {g,mover:pivote(g,x,y)};
+  });
+  return (f,a,h,t)=>{
+    const juntar=pulso(t,0,.23,.43),salida=pulso(t,.21,.375,.52);
+    const freno=pulso(t,.48,.57,.72),rebote=pulso(t,.58,.72,.87);
+    const envion=paso(.235,.54,t)*(1-paso(.54,.77,t));
+    const x=-9*juntar+10*envion-4*rebote+1.6*pulso(t,.75,.86,1);
+    const y=-8*juntar+5*envion-4*rebote;
+    const onda=a*sin(f)+2*salida-1.8*freno+rebote;
+    volar(x+a*.9*cos(f)+h*2,y+a*1.9*sin(f)-h*2,-9*juntar+6*envion+a*2*cos(f));
+    const largo=.27*salida-.19*juntar-.23*freno+.1*rebote+.035*a*sin(f);
+    estirar(0,0,45,1+largo,1-largo*.61);
+    cola(0,0,6.3*onda,1+.035*onda,1-.025*onda);
+    raya(0,0,5*a*sin(f-.9)+6*salida-8*freno);
+    ojos(h*1.3,-h,0,1+.07*h,1+.13*h-.86*pulso(t,.1,.175,.28)-.74*freno);
+    chispas.forEach(({g,mover},i)=>{
+      const u=limitar((t-.27-i*.043)/.36);
+      opacidad(g,pulso(u,0,.23,1));
+      if(u>0&&u<1) mover(-14*u,-12*u+(i%2?5:-4)*sin(PI*u),25*u,1.2-.95*u);
+      else mover();
+    });
+  };
+}
+
+function animarMellis(svg,chica) {
+  const hermanas=['izq','der'].map((nombre,i)=>{
+    const base=parte(svg,nombre),mano=parte(base,'palma'),gota=mano.parentNode;
+    const arcos=envolver('arcos',[...gota.children].slice(2,-1));
+    const pupilas=agregar(gota,'mirada',ojo(9,38,2.55,3.4,-12,true)+ojo(17,35,2.35,3.4,-12,true));
+    return {dir:i?1:-1, cuerpo:pivote(base,i?49:15,43),palma:pivote(mano,21,43),
+      pupilas,arcos,mirar:pivote(pupilas,15,37),reir:pivote(arcos,15,37)};
+  });
+  const brillo=parte(svg,'choque'),chocar=pivote(brillo,32,14);
+  return (f,a,h,t)=>{
+    const miradas=tramo(t,0,.1,.27,.39);
+    const carga=pulso(t,.11,.25,.38),impulso=pulso(t,.23,.34,.45);
+    const u=limitar((t-.27)/.49),salto=4*u*(1-u);
+    const golpe=pulso(t,.42,.505,.61),separar=pulso(t,.5,.62,.79);
+    const apoyo=pulso(t,.69,.77,.87),bote=pulso(t,.79,.88,1);
+    const abrir=tramo(t,.035,.21,.36,.49);
+    for (const {dir,cuerpo,palma,pupilas,arcos,mirar,reir} of hermanas) {
+      const onda=sin(f+dir*.45)*a;
+      const alto=1+.047*onda-.21*carga+.14*impulso-.12*golpe-.2*apoyo+.065*bote;
+      const ancho=1-.55*(alto-1)-.14*golpe;
+      const x=dir*(abrir*2+separar*2.7-1.35*golpe+.44*onda);
+      const y=1.15*onda-1.9*h+2*carga-11*salto+2*apoyo-2.3*bote;
+      cuerpo(x,y,dir*(2*onda+7*abrir-2*golpe+9*separar),ancho,alto);
+      palma(0,0,-12*abrir-9*separar-4*h+2*onda);
+      const ver=paso(.18,.82,miradas+h);
+      opacidad(arcos,1-ver);
+      opacidad(pupilas,ver);
+      mirar(.45*ver,-.5*ver,0,1,1+.12*ver);
+      reir(0,0,0,1+.1*golpe,1+.23*golpe+.13*bote);
+    }
+    opacidad(brillo,1-tramo(t,0,.08,.43,.5)-.8*pulso(t,.54,.69,.95));
+    chocar(0,-11*salto-2*h,5*a*sin(f),1+.12*a*cos(f)+.5*golpe-.34*separar);
+  };
+}
+
+function animarFilo(svg,chica) {
+  const oreja=parte(svg,'oreja'),cola=oreja.previousElementSibling.previousElementSibling;
+  const patas=oreja.previousElementSibling;
+  const cabeza=envolver('cabeza',[...svg.children].slice([...svg.children].indexOf(oreja)));
+  const cuerpo=envolver('cuerpo',[cola,patas,cabeza]);
+  const guino=parte(cabeza,'guino');
+  const abierto=agregar(cabeza,'abierto',ojo(44,33,4.5,6,6,chica));
+  const reflejo=parte(cabeza,'reflejo')||agregar(cabeza,'reflejo',destello(57,16,6));
+  const girar=pivote(cuerpo,32,33),inclinar=pivote(cabeza,33,43);
+  const patear=pivote(patas,33,48),abanicar=pivote(cola,23,44);
+  const escuchar=pivote(oreja,45,22),picar=pivote(guino,44,33);
+  const mirar=pivote(abierto,44,33),chispa=pivote(reflejo,57,17);
+  return (f,a,h,t)=>{
+    const respirar=a*sin(f),agachar=pulso(t,0,.16,.26);
+    const u=limitar((t-.17)/.46),salto=4*u*(1-u);
+    const vuelta=paso(.19,.61,t);
+    const caer=pulso(t,.59,.655,.74),bote=pulso(t,.655,.73,.81);
+    const flexion=.24*agachar+.21*caer-.09*bote-.035*respirar;
+    const escala=1-.16*salto;
+    girar(0,25*flexion-10*salto-2*h,360*vuelta-10*agachar+5*caer,
+      escala*(1+.45*flexion),escala*(1-flexion));
+    const gesto=pulso(t,.65,.779,1);
+    inclinar(h*1.3,-h-.8*respirar,-2*respirar+6*h+12*gesto-5*salto);
+    patear(0,-1.7*salto,25*sin(2*PI*u)*salto,1+.24*salto,1-.25*salto);
+    abanicar(0,0,15*a*sin(f-.68)+19*agachar-38*pulso(t,.22,.42,.69)+30*pulso(t,.55,.72,.94));
+    escuchar(0,0,6*a*sin(f-.92)-9*h+14*agachar+18*salto-16*pulso(t,.67,.83,1));
+    const ver=tramo(t,.03,.13,.75,.82)+h;
+    opacidad(abierto,ver);
+    opacidad(guino,1-ver);
+    mirar(h,-h,0,1,1+.14*h-.8*pulso(t,.6,.65,.75));
+    const guiñar=pulso(t,.77,.85,.99);
+    picar(0,0,0,1+.11*guiñar,1+.43*guiñar-.74*ver);
+    opacidad(reflejo,chica?guiñar:1-tramo(t,0,.13,.774,.85));
+    chispa(0,0,80*guiñar,1+.62*guiñar+.17*respirar);
+  };
+}
+
+const gestos={
+  fuerza:{crear:animarMiga,ciclo:2.24,duracion:1.18},
+  fuego:{crear:animarMecha,ciclo:1.68,duracion:.98},
+  aplauso:{crear:animarMellis,ciclo:1.92,duracion:1.06},
+  crack:{crear:animarFilo,ciclo:2.12,duracion:1.16}
 };
-const normal = 'none';
-
-function levantar(animar) {
-  const pasos=[[0,0],[.19,4],[.39,-10],[.55,-8],[.69,-8],[.86,1.4],[1,0]];
-  animar('roca',32,24,pasos.map(([t,y])=>pose(t,mover(0,y))));
-  // El hombro queda fijo y la punta de cada brazo acompaña el peso.
-  animar('brazos',32,43,pasos.map(([t,y])=>pose(t,escala(1,1-y/21))));
-  animar('miga',32,60,pasos.map(([t,y])=>pose(t,escala(1+y*.01,1-y*.018))));
-}
-
-function volar(animar) {
-  animar('vuelo',32,32,[
-    pose(0,normal,1), pose(.17,mover(-5,-5)+escala(.9),1),
-    pose(.34,mover(7,7)+escala(.88),1), pose(.47,mover(19,19)+escala(.48),0),
-    pose(.48,mover(-20,-20)+escala(.45),0), pose(.69,mover(-6,-6)+escala(.86),1),
-    pose(.83,mover(2,2)+escala(1.04),1),pose(1,normal,1)
-  ]);
-  for (let i=0;i<3;i++) {
-    const t=.28+i*.08;
-    animar('chispa'+i,0,0,[
-      pose(0,normal,0),pose(t,escala(.3),0),pose(t+.12,escala(1.2),1),
-      pose(t+.42,mover(-10,-13)+escala(.3),0),pose(1,normal,0)
-    ]);
-  }
-}
-
-function aplaudir(animar) {
-  for (const [lado,dir] of [['izq',-1],['der',1]]) {
-    animar(lado,32+dir*16,52,[
-      pose(0,normal),pose(.2,mover(dir*2,3)+escala(1.04,.84)),
-      pose(.42,mover(dir*1,-8)+giro(dir*4)),pose(.51,mover(0,-9)),
-      pose(.66,mover(dir*2,-4)),pose(.83,mover(0,1)+escala(1.04,.94)),pose(1,normal)
-    ]);
-  }
-  // La segunda palma está dentro del reflejo de la primera.
-  animar('palma',21,44,[
-    pose(0,normal),pose(.22,giro(-21)),pose(.51,normal),pose(.68,giro(-11)),pose(1,normal)
-  ]);
-  animar('choque',32,14,[
-    pose(0,normal,1),pose(.15,escala(.1),0),pose(.46,mover(0,-9)+escala(.1),0),
-    pose(.54,mover(0,-9)+escala(1.5),1),pose(.74,mover(0,-5)+escala(.72),.3),pose(1,normal,1)
-  ]);
-}
-
-function guinar(animar) {
-  animar('oreja',45,22,[
-    pose(0,normal),pose(.16,giro(12)),pose(.41,giro(-16)+escala(1,1.1)),
-    pose(.6,giro(-11)),pose(.83,giro(4)),pose(1,normal)
-  ]);
-  animar('guino',44,33,[
-    pose(0,normal,1),pose(.10,escala(1,.36),1),pose(.15,escala(1,.36),0),
-    pose(.32,escala(1,.36),0),pose(.38,escala(1,.36),1),
-    pose(.49,escala(1.13,1.32),1),pose(.73,escala(.96,.9),1),pose(1,normal,1)
-  ]);
-  animar('abierto',44,33,[
-    pose(0,escala(1,.2),0),pose(.09,escala(1,.2),0),pose(.13,escala(1,.26),1),pose(.21,normal,1),
-    pose(.29,normal,1),pose(.36,escala(1,.23),1),pose(.4,escala(1,.2),0),pose(1,normal,0)
-  ]);
-  animar('reflejo',57,17,[
-    pose(0,normal,1),pose(.32,escala(.1),0),pose(.56,escala(1.5)+giro(90),1),pose(1,normal,1)
-  ]);
-}
-
-const gestos={fuerza:levantar,fuego:volar,aplauso:aplaudir,crack:guinar};
 let instancia=0;
 
-// Montar sobre un botón existente conserva su contador y sus eventos de la app.
-// El dueño del botón controla los votos. destroy() retira solo el dibujo y su gesto.
-export function montarReaccion(boton,tipo,{chica=false}={}) {
+// Todas las instancias visibles comparten un reloj. No se acumula tiempo a oscuras.
+const activos=new Set();
+let raf=0,anterior=null;
+function cuadro(ms) {
+  const dt=anterior===null?0:Math.min(.05,(ms-anterior)/1000);
+  anterior=ms;
+  for(const dibujar of activos) dibujar(dt);
+  raf=activos.size?requestAnimationFrame(cuadro):0;
+}
+function programar(dibujar,activar) {
+  if (activar) activos.add(dibujar);
+  else activos.delete(dibujar);
+  if (activos.size && !raf) {
+    anterior=null;
+    raf=requestAnimationFrame(cuadro);
+  } else if (!activos.size && raf) {
+    cancelAnimationFrame(raf);
+    raf=0;
+  }
+}
+
+// Por defecto respira y responde al puntero y al clic. En modo manual arranca
+// quieta y el dueño del botón decide cuándo pasar a reposo, encima o elegida.
+// El gesto se completa una vez y vuelve al último modo indicado. El contador
+// y los demás hijos del botón se conservan, incluso al llamar a destroy().
+export function montarReaccion(boton,tipo,{chica=false,automatico=true}={}) {
   if (!Object.hasOwn(gestos,tipo)) throw new RangeError('Reacción desconocida');
   const dibujo=(chica?REACCIONES_CHICAS:REACCIONES)[tipo];
   const plantilla=document.createElement('template');
@@ -223,40 +359,72 @@ export function montarReaccion(boton,tipo,{chica=false}={}) {
   svg.style.cssText='display:block;overflow:visible;pointer-events:none;flex:none';
   svg.setAttribute('width',chica?28:96);
   svg.setAttribute('height',chica?28:96);
-  if (tipo==='fuego') {
-    const punto=(i,x,y)=>`<g transform="translate(${x} ${y})"><g data-rx="chispa${i}" opacity="0">`+
-      forma('M-5-6Q6-3 3 3Q-2 5-5-6Z',rojo,blanco,.6)+'</g></g>';
-    svg.insertAdjacentHTML('afterbegin',punto(0,16,24)+punto(1,36,21)+punto(2,28,42));
-  }
-  if (tipo==='crack') {
-    svg.insertAdjacentHTML('beforeend','<g data-rx="abierto" opacity="0">'+ojo(44,33,4.5,6,6,chica)+'</g>');
-  }
+  const {crear,ciclo,duracion}=gestos[tipo];
+  const pintar=crear(svg,chica);
+  pintar(0,0,0,0);
   boton.prepend(svg);
   const menos=matchMedia('(prefers-reduced-motion: reduce)');
-  const activos=new Set();
-  function cancelar() {
-    for (const a of activos) a.cancel();
-    activos.clear();
-  }
-  function animar(parte,x,y,cuadros) {
-    for (const pieza of svg.querySelectorAll('[data-rx="'+parte+'"]')) {
-      pieza.style.transformBox='view-box';
-      pieza.style.transformOrigin=x+'px '+y+'px';
-      const a=pieza.animate(cuadros,{duration:680,easing:'linear'});
-      activos.add(a);
-      a.onfinish=()=>activos.delete(a);
+  const eventos=new AbortController();
+  const opciones={signal:eventos.signal};
+  let modo=automatico?'reposo':'quieta',visible=true,destruida=false;
+  let fase=0,actividad=0,atencion=0,tiempo=null;
+  function actualizar() {
+    if (destruida) return;
+    if (menos.matches) {
+      tiempo=null;
+      actividad=atencion=0;
+      pintar(0,0,0,0);
     }
+    const moviendo=modo!=='quieta'||actividad>0||tiempo!==null;
+    programar(avanzar,moviendo && visible && !menos.matches && !document.hidden);
   }
-  function tocar() {
-    cancelar();
-    if (!menos.matches && svg.isConnected && svg.animate) gestos[tipo](animar);
+  function avanzar(dt) {
+    // Interpolar la energía y no reiniciar la fase al pasar el dedo entre botones.
+    const k=1-Math.exp(-dt*18);
+    actividad+=((modo==='quieta'?0:1)-actividad)*k;
+    atencion+=((modo==='encima'?1:0)-atencion)*k;
+    if (modo==='quieta' && actividad<.01) actividad=atencion=0;
+    fase=(fase+2*PI*dt*(1+.58*atencion)/ciclo)%(2*PI);
+    if (tiempo!==null) {
+      tiempo+=dt;
+      if (tiempo>=duracion) tiempo=null;
+    }
+    const t=tiempo===null?0:tiempo/duracion;
+    const mezcla=1-tramo(t,0,.115,.9,1);
+    pintar(fase,actividad*(1+.55*atencion)*mezcla,atencion*mezcla,t);
+    if (!actividad && tiempo===null && modo==='quieta') actualizar();
   }
-  boton.addEventListener('click',tocar);
-  menos.addEventListener('change',cancelar);
-  return {destroy(){
-    cancelar();
-    boton.removeEventListener('click',tocar);
-    menos.removeEventListener('change',cancelar);
+  function cambiar(nuevo) {
+    modo=nuevo;
+    actualizar();
+  }
+  const reposo=()=>cambiar('reposo');
+  const encima=()=>cambiar('encima');
+  const quieta=()=>cambiar('quieta');
+  function elegida() {
+    // Un toque repetido no interrumpe el salto ni reinicia el giro a mitad de camino.
+    if (tiempo===null && !menos.matches) tiempo=0;
+    actualizar();
+  }
+  if (automatico) {
+    boton.addEventListener('pointerenter',encima,opciones);
+    boton.addEventListener('pointerleave',reposo,opciones);
+    boton.addEventListener('pointercancel',reposo,opciones);
+    boton.addEventListener('click',elegida,opciones);
+  }
+  const observador=new IntersectionObserver(([entrada])=>{
+    visible=entrada.isIntersecting;
+    actualizar();
+  });
+  observador.observe(boton);
+  document.addEventListener('visibilitychange',actualizar,opciones);
+  menos.addEventListener('change',actualizar,opciones);
+  actualizar();
+  return {reposo,encima,elegida,quieta,destroy(){
+    destruida=true;
+    programar(avanzar,false);
+    eventos.abort();
+    observador.disconnect();
     svg.remove();
   }};
 }
