@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#121212">
+  <title>Reacciones de la comunidad · Ráfaga</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;color:white;background:#121212;font:16px/1.35 'OpenAI Sans',system-ui,sans-serif}
+    main{max-width:1000px;margin:auto;padding:32px 24px}
+    header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    header{margin:0 4px 22px}
+    h1,p{margin:0}
+    h1{font-size:32px;line-height:1.2;letter-spacing:-1.2px}
+    p{color:#bcbcbc;margin-top:6px}
+    button{border:0;padding:0;color:inherit;background:transparent;font:inherit;font-weight:600;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+    button:focus-visible,a:focus-visible{outline:3px solid #e6454d;outline-offset:3px}
+    #reiniciar{padding:9px 16px;border:1px solid #555;border-radius:28px;font-size:14px}
+    #reiniciar:hover{background:#242424}
+    section{border-radius:24px;padding:24px 20px;--tinta:#999;--linea:#292929;background:#000}
+    section+section{margin-top:16px;background:white;color:black;--tinta:#555;--linea:#ddd}
+    .fila{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-items:center;align-items:center}
+    .grande button{display:grid;gap:7px;justify-items:center;width:100%;border-radius:16px}
+    .grande button svg{width:clamp(56px,16vw,140px);height:auto;aspect-ratio:1}
+    .grande span{padding:2px 6px;font-size:18px;letter-spacing:-.3px}
+    .grande b{font-weight:500;color:var(--tinta);margin-left:5px;font-size:.88em;font-variant-numeric:tabular-nums}
+    .chica{margin-top:20px;padding-top:20px;border-top:1px solid var(--linea)}
+    .chica button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;min-width:82px;border:1px solid var(--linea);border-radius:32px;font-variant-numeric:tabular-nums}
+    .chica svg{width:28px;height:28px}
+    .chica button:hover{border-color:var(--tinta)}
+    footer{margin:23px 4px 0;font-size:14px}
+    a{color:#ccc;text-underline-offset:4px}
+    @media(max-width:650px){
+      main{padding:22px 10px}
+      header{flex-wrap:wrap;position:relative;margin:0 6px 18px}
+      h1{font-size:24px;letter-spacing:-.8px;max-width:70%}
+      p{font-size:14px;margin-top:12px}
+      #reiniciar{position:absolute;top:2px;right:0;font-size:13px;padding:8px 11px}
+      section{padding:20px 6px 14px;border-radius:18px}
+      .grande button svg{width:20vw;max-width:104px}
+      .grande span{display:grid;gap:1px;font-size:14px;letter-spacing:0}
+      .grande b{margin:0;font-size:13px}
+      .chica{margin:12px 2px 0;padding-top:12px}
+      .chica button{font-size:14px;min-width:0;width:90%;gap:5px}
+      footer{font-size:13px;margin-top:18px}
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Reacciones de la comunidad</h1><p id="ayuda">Tocá cada personaje para verlo reaccionar y sumar un voto.</p></div>
+    <button id="reiniciar" type="button">Reiniciar</button>
+  </header>
+  <section aria-label="Fondo negro"></section>
+  <section aria-label="Fondo blanco"></section>
+  <footer><a href="reacciones-lamina.html">Comparar fondos</a><a href="criaturas.html">Las 12 criaturas</a></footer>
+</main>
+<script type="module">
+  import {montarReaccion} from './reacciones.js';
+  const nombres={fuerza:'Miga',fuego:'Mecha',aplauso:'Mellis',crack:'Filo'};
+  const etiquetas={fuerza:'Fuerza',fuego:'Fuego',aplauso:'Aplauso',crack:'Crack'};
+  const iniciales={fuerza:8,fuego:12,aplauso:6,crack:4};
+  const votos={...iniciales};
+  function mostrar(tipo) {
+    for(const boton of document.querySelectorAll('[data-tipo="'+tipo+'"]')){
+      boton.querySelector('b').textContent=votos[tipo];
+      boton.setAttribute('aria-label',etiquetas[tipo]+' con '+nombres[tipo]+', '+votos[tipo]+' votos');
+    }
+  }
+  for (const seccion of document.querySelectorAll('section')){
+    for (const chica of [false,true]){
+      const fila=document.createElement('div');
+      fila.className='fila '+(chica?'chica':'grande');
+      fila.setAttribute('role','group');
+      fila.setAttribute('aria-label',chica?'28 píxeles':'Tamaño grande');
+      for(const tipo of Object.keys(nombres)){
+        const boton=document.createElement('button');
+        boton.type='button';
+        boton.dataset.tipo=tipo;
+        boton.innerHTML=chica?'<b></b>':'<span>'+etiquetas[tipo]+' <b></b></span>';
+        montarReaccion(boton,tipo,{chica});
+        boton.addEventListener('click',()=>{votos[tipo]++;mostrar(tipo)});
+        fila.append(boton);
+      }
+      seccion.append(fila);
+    }
+  }
+  function reiniciar(){
+    Object.assign(votos,iniciales);
+    Object.keys(votos).forEach(mostrar);
+  }
+  reiniciar();
+  document.querySelector('#reiniciar').onclick=reiniciar;
+  const media=matchMedia('(prefers-reduced-motion: reduce)');
+  function ayuda(){
+    document.querySelector('#ayuda').textContent=media.matches?
+      'Tocá para sumar un voto. El movimiento está desactivado.':
+      'Tocá para reaccionar. En cada fondo, la segunda fila mide 28 px.';
+  }
+  media.addEventListener('change',ayuda);
+  ayuda();
+</script>
+</body>
+</html>
