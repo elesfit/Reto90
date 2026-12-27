@@ -8,22 +8,21 @@
     <radialGradient id="dia-60-chica-haloRojo"><stop offset="0" stop-color="#ff303b" stop-opacity="0.72"/><stop offset="0.5" stop-color="#ff303b" stop-opacity="0.36"/><stop offset="0.75" stop-color="#ff303b" stop-opacity="0.09"/><stop offset="1" stop-color="#ff303b" stop-opacity="0"/></radialGradient>
     <radialGradient id="dia-60-chica-haloOjo"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset="0.4" stop-color="#fff" stop-opacity="0.65"/><stop offset="0.6" stop-color="#ffcccf" stop-opacity="0.15"/><stop offset="1" stop-color="#ffcccf" stop-opacity="0"/></radialGradient>
     <radialGradient id="dia-60-chica-haloPiso"><stop offset="0" stop-color="#ff9399" stop-opacity="0.85"/><stop offset="0.4" stop-color="#ff303b" stop-opacity="0.38"/><stop offset="1" stop-color="#ff303b" stop-opacity="0"/></radialGradient>
-    <path id="dia-60-chica-forma" data-fuego="" d="M160 304 C96 304 60 267 60 218 C60 190 75 171 64 145 Q82 151 86 167 C94 134 141 121 127 65 Q153 86 148 113 C180 65 255 82 237 14 C301 96 174 109 199 169 C214 137 264 150 281 95 C293 154 251 165 259 213 C266 272 215 304 160 304Z"/>
+    <path id="dia-60-chica-forma" data-fuego="" d="M160 304 C93 304 55 267 55 218 C55 145 132 143 126 81 Q150 93 149 124 C178 82 241 98 238 40 C285 112 184 123 202 173 C216 151 253 165 278 121 C278 164 260 181 263 215 C267 272 216 304 160 304Z"/>
     <clipPath id="dia-60-chica-clip"><use href="#dia-60-chica-forma"/></clipPath>
   </defs>
-  <g transform="translate(17 32) scale(0.10344827586206896) translate(-160 -304)">
+  <g transform="translate(17 32) scale(0.11363636363636363) translate(-160 -304)">
     
     <g data-pose="">
       <g data-halo=""></g>
       <use href="#dia-60-chica-forma" fill="url(#dia-60-chica-fuego)"/>
       <g clip-path="url(#dia-60-chica-clip)">
-        <path data-interior="" d="M65 217 Q78 194 75 165 Q83 173 84 188 C101 141 129 152 143 97 Q149 113 144 131 C181 90 218 102 249 51 C239 110 160 125 189 180 C215 157 261 152 274 127 Q245 185 251 221 Q255 285 168 305 Q76 297 65 217Z" fill="url(#dia-60-chica-medio)"/>
-        <path data-frente="" d="M74 231 C73 182 160 174 179 119 C192 155 152 169 166 192 C186 173 218 190 241 157 Q234 186 216 196 C241 212 224 232 239 246 Q247 238 248 226 C250 269 206 294 159 294 C103 294 71 267 74 231Z" fill="url(#dia-60-chica-cara)"/>
+        <path data-interior="" d="M67 242 C64 197 89 173 125 152 Q148 139 153 125 Q155 136 151 144 C170 118 228 119 245 75 C227 122 186 128 192 188 C207 170 249 187 270 142 C262 180 247 187 247 222 C247 277 205 304 154 304 Q81 304 67 242Z" fill="url(#dia-60-chica-medio)"/>
+        <path data-frente="" d="M69 227 C69 173 149 175 175 125 Q188 149 165 184 Q214 167 234 150 Q234 173 226 184 C276 252 219 294 160 294 C90 294 69 254 69 227Z" fill="url(#dia-60-chica-cara)"/>
         <use href="#dia-60-chica-forma" fill="none" stroke="none" stroke-width="1.9"/>
       </g>
-      <g data-chispa=""><path d="M168 76 C159 46 193 46 187 16 C219 48 182 58 168 76Z" fill="url(#dia-60-chica-fuego)" stroke="none"/></g>
-      <g data-chispa=""><path d="M247 112 C241 94 264 93 262 74 C283 94 256 101 247 112Z" fill="url(#dia-60-chica-fuego)" stroke="none"/></g>
-      <g data-ojos=""><g transform="rotate(-6 118 224)"><ellipse cx="118" cy="224" rx="23.088" ry="28.676" fill="white"/></g><g transform="rotate(6 194 224)"><ellipse cx="194" cy="224" rx="23.088" ry="28.676" fill="white"/></g></g>
+      <g data-chispa=""><path d="M177 84 C171 56 197 63 199 36 C218 62 191 79 177 84Z" fill="url(#dia-60-chica-fuego)" stroke="none"/></g>
+      <g data-ojos=""><g transform="rotate(-6 117 224)"><ellipse cx="117" cy="224" rx="26.52" ry="29.48" fill="white"/></g><g transform="rotate(6 195 224)"><ellipse cx="195" cy="224" rx="26.52" ry="29.48" fill="white"/></g></g>
     </g>
   </g>
 </svg>
