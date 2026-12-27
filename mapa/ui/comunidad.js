@@ -9,6 +9,7 @@ import { PERSONAJES, COLORES, INSIGNIA_COM, aspecto, avatar, dibujo, figura, ins
 import { leerDetalle } from "../data/entreno-historial.js";
 import { CHISPAS, chispear, completar, viajar } from "./botones.js";
 import { escena, queda, silueta, visor } from "./chispas.js";
+import { sonar } from "./sonidos.js";
 
 const ICON = {
   fuerza: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>',
@@ -744,7 +745,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       const d = st.draft; d.chispa = t.dataset.act === "chispa"; if (!d.text && !d.photo && d.share === null) { const o = opciones().find((x) => !x.soloChispa && !(d.chispa ? st.chispas.filter((g) => g.mine).flatMap((g) => g.items) : st.posts).some((p) => p.mine && p.kind === x.body.kind && p.ref === refDe(x.body))); d.share = o ? claveDe(o) : null; }
       abrir("publicar", "Compartir"); return;
     }
-    if (t.dataset.act === "pesos") { st.draft.pesos = !st.draft.pesos; dibujar(capa("publicar")); capa("publicar").el.querySelector("[data-act=pesos]")?.focus({ preventScroll: true }); return; }
+    if (t.dataset.act === "pesos") { st.draft.pesos = !st.draft.pesos; sonar("cambio"); dibujar(capa("publicar")); capa("publicar").el.querySelector("[data-act=pesos]")?.focus({ preventScroll: true }); return; }
     if (t.dataset.act === "ejercicios") { const ab = t.getAttribute("aria-expanded") !== "true"; t.setAttribute("aria-expanded", String(ab)); t.nextElementSibling.hidden = !ab; t.textContent = ab ? "Ocultar los ejercicios" : t.dataset.t; return; }
     if (t.dataset.act === "amigos") { abrir("amigos", "Amigos"); return; }
     if (t.dataset.act === "yo") { openPerson(st.profile?.handle); return; }
@@ -764,7 +765,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
         const r = await conBoton(t, () => api("post", { body }).catch((e) => { throw esChispa && e?.status === 429 ? Object.assign(e, { texto: "Ya tenés varias chispas prendidas. Esperá a que se apague una o borrala." }) : e; }));
         if (hadPhoto) { st.photos.set(r.post.id, d.photo.url); st.draft.photo = null; }
         resetDraft();
-        if (esChispa) { const g = st.chispas.find((x) => x.mine); if (g) g.items.push(r.post); else st.chispas.unshift({ ...yo(), mine: true, relation: null, items: [r.post] }); cerrarCapa("publicar"); paint(); scrollTo({ top: 0 }); return; }
+        if (esChispa) { sonar("aviso"); const g = st.chispas.find((x) => x.mine); if (g) g.items.push(r.post); else st.chispas.unshift({ ...yo(), mine: true, relation: null, items: [r.post] }); cerrarCapa("publicar"); paint(); scrollTo({ top: 0 }); return; }
         st.posts.unshift(r.post); st.tab = "muro"; cerrarCapa("publicar"); paint(); scrollTo({ top: 0 }); counted("primera");
       }, esChispa ? (hadPhoto ? "Listo. Tu chispa se va a ver cuando ELESFIT apruebe la foto." : "Listo. Tu chispa se ve por 24 horas.") : hadPhoto ? "Publicado. Tu foto se va a ver cuando ELESFIT la apruebe." : "Publicado.", hadPhoto ? "No se pudo usar esa foto o el texto tiene enlaces, teléfonos o correos." : undefined);
     }
