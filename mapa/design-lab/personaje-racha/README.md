@@ -27,8 +27,10 @@
 ## Reacciones: Fuerza, Fuego, Aplauso y Crack
 
 **Ejemplo de base: `reacciones-ejemplo.html`** (27/12, falta que Leandro lo apruebe). Son las hermanas de Ráfaga: fuego rojo, cara bordó oscura, borde fino de luz y ojos blancos, sin boca. Fuerza es una pesa rusa decidida; Fuego, una Ráfaga chiquita; Aplauso, dos manos contentas; Crack, una estrella que guiña el ojo.
+
+**Pedido de Leandro (27/12): que cada una se distinga.** Comparten cara oscura y ojos de luz; cambia el material: Fuerza, hierro gris; Fuego, rojo vivo; Aplauso, blanco de luz; Crack, bordó con borde blanco. Las termina Codex a partir de este ejemplo, después de Ráfaga. Falta resolver Aplauso sobre fondo blanco, donde casi desaparece.
 Una propuesta anterior no gustó: objetos oscuros y realistas que a 28 px no se leían. Las nuevas tienen que parecer hechas de la misma luz que el personaje.
-- Una sola idea por ícono, silueta reconocible a 28 px y una carita mínima. Rojo vivo `#FF303B` por fuera, cara oscura y ojos de luz. Sin texto ni texturas.
+- Una sola idea por ícono, silueta reconocible a 28 px y una carita mínima. Un material distinto por fuera, cara oscura y ojos de luz. Sin texto ni texturas.
 - Cada una se mueve según su carácter: la pesa cae y rebota, la llama se estira, las manos chocan dos veces, la estrella gira.
 - SVG escrito a mano, `viewBox="0 0 64 64"`, sin filtros ni imágenes. Movimiento al tocar en CSS, menos de 700 ms.
 - Tienen que leerse sobre negro `#000`, gris `#1d1d1d`, rojo `#E6454D` (botón activo) y blanco (tema claro).
