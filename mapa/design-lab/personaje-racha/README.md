@@ -22,6 +22,8 @@
 4. Imagen quieta para cuando no hay WebGL.
 
 ## Reacciones: Fuerza, Fuego, Aplauso y Crack
+
+**Ejemplo de base: `reacciones-ejemplo.html`** (27/12, falta que Leandro lo apruebe). Las cuatro son de la familia de la llama: rojo vivo, centro de luz y carita. Fuerza es una pesa rusa decidida; Fuego, la llama; Aplauso, dos manos contentas; Crack, una estrella que guiña el ojo.
 Una propuesta anterior no gustó: objetos oscuros y realistas que a 28 px no se leían. Las nuevas tienen que parecer hechas de la misma luz que el personaje.
 - Formas claras (blanco y rosado con borde rojo suave), una sola idea por ícono, de 2 a 4 piezas, silueta reconocible a 28 px. Sin caras, texto ni texturas.
 - Fuerza: brazo flexionado con bíceps, o puño con barra. Fuego: esta misma llama, sin ojos. Aplauso: dos manos y tres rayitas de golpe. Crack: disco partido por un rayo.
