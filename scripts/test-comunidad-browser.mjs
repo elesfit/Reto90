@@ -15,6 +15,7 @@ const docs = new Map(); let tick = 0, n = 0, clock = Date.now() - 3600_000;
 const put = (p, fields) => docs.set(p, { name: `x/${p}`, updateTime: `t${++tick}`, fields });
 const base = { firestoreFields, now: () => (clock += 1000), random: (l) => `r${++n}`.padEnd(l, 'x'), auditId: () => `audit${++n}`, authorizeAdmin: async () => 'jefe',
   getPrivateDocument: async (_e, p) => (docs.get(p) ? structuredClone(docs.get(p)) : null),
+  batchGetPrivateDocuments: async (_e, ps) => new Map(ps.map((p) => [p, docs.get(p) ? structuredClone(docs.get(p)) : null])),
   commitPrivateWrites: async (_e, w) => { for (const x of w) { const c = docs.get(x.path); if ((x.mode === 'create' && c) || (x.mode === 'update' && c?.updateTime !== x.updateTime)) return { committed: false }; }
     for (const x of w) { if (x.mode === 'delete') docs.delete(x.path); else put(x.path, { ...(x.mode === 'update' ? docs.get(x.path).fields : {}), ...x.fields }); } return { committed: true }; },
   listPrivateDocuments: async (_e, col, size) => ({ documents: [...docs.keys()].filter((p) => p.startsWith(col + '/') && p.split('/').length === col.split('/').length + 1).sort().slice(0, size).map((p) => docs.get(p)) }) };
@@ -23,7 +24,7 @@ let down = false;
 async function call(uid, action, { query: q = {}, body } = {}) {
   if (down) return { ok: false, status: 503 };
   const o = as(uid), w = body !== undefined;
-  try { return await { profile: () => (w ? svc.setCommunityProfile({}, 't', body, o) : svc.getCommunityProfile({}, 't', o)), feed: () => svc.readCommunityFeed({}, 't', o), friends: () => svc.readCommunityFriends({}, 't', o),
+  try { return await { profile: () => (w ? svc.setCommunityProfile({}, 't', body, o) : svc.getCommunityProfile({}, 't', o)), feed: () => svc.readCommunityFeed({}, 't', o), friends: () => svc.readCommunityFriends({}, 't', o), person: () => svc.readCommunityPerson({}, 't', q.who, o), relation: () => svc.changeCommunityRelation({}, 't', body, o), photo: () => svc.readCommunityPhoto({}, 't', q.post, o),
     channel: () => readCommunityChannel({}, 't', o), 'channel/react': () => svc.setChannelReaction({}, 't', q.message, body, o), post: () => svc.createCommunityPost({}, 't', body, o),
     fuerza: () => svc.setCommunityFuerza({}, 't', q.post, body, o), comments: () => (w ? svc.addCommunityComment({}, 't', q.post, body, o) : svc.readCommunityComments({}, 't', q.post, o)),
     'comments/edit': () => svc.editCommunityComment({}, 't', q.post, q.comment, body, o), 'comments/delete': () => svc.deleteCommunityComment({}, 't', q.post, q.comment, o), report: () => svc.reportCommunityContent({}, 't', body, o) }[action](); }

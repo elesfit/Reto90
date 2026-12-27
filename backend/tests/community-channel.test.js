@@ -13,6 +13,7 @@ function world() {
   const put = (path, fields) => docs.set(path, { name: `x/${path}`, updateTime: `t${++tick}`, fields });
   const db = {
     getPrivateDocument: async (_e, path) => (docs.get(path) ? structuredClone(docs.get(path)) : null),
+    batchGetPrivateDocuments: async (_e, paths) => new Map(paths.map((p) => [p, docs.get(p) ? structuredClone(docs.get(p)) : null])),
     commitPrivateWrites: async (_e, writes) => {
       assert.equal(new Set(writes.map((w) => w.path)).size, writes.length, "Firestore no admite dos escrituras al mismo documento");
       for (const w of writes) { const cur = docs.get(w.path); if ((w.mode === "create" && cur) || (w.mode === "update" && cur?.updateTime !== w.updateTime)) return { committed: false }; }

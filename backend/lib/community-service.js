@@ -9,12 +9,12 @@
  * Las insignias de comunidad no suman puntos EPS ni tocan el ranking.
  */
 import { authorizeCurrentGoal } from "./account-service.js";
-import { getPrivateDocument, commitPrivateWrites, listPrivateDocuments, firestoreFields } from "./firestore-rest.js";
+import { batchGetPrivateDocuments, getPrivateDocument, commitPrivateWrites, listPrivateDocuments, firestoreFields } from "./firestore-rest.js";
 import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
 import { sanitizeInitialJpeg } from "./initial-photo-service.js";
 import {
   cleanText, cleanDisplayName, cleanAudience, cleanPost, isHandle, isDocId, decodePhoto,
-  postId as makePostId, commentId as makeCommentId, canSee, COMMUNITY_REPORTS_TO_HIDE, COMMUNITY_BADGES, badgeFlag,
+  postId as makePostId, commentId as makeCommentId, canSee, COMMUNITY_REPORTS_TO_HIDE, COMMUNITY_BADGES, badgeFlag, cleanLook, lookOf,
   FEATURED_COMMENT_MIN, FEATURED_COMMENT_BADGE, FEATURED_WEEK_MIN, REACTIONS, QUOTE_MAX, reactionCounts, reactionOf, shiftReaction, weekStart, weekKey, WEEK_MS,
 } from "./community-policy.js";
 
@@ -45,6 +45,7 @@ const untrail = (uid, path) => ({ mode: "delete", path: trailPath(uid, path) });
 export function reviewKey(space, post, comment) {
   return comment ? `${space}.${post}.${comment}` : `${space}.${post}`;
 }
+const PERSON_POSTS = 30;
 const FEED_SIZE = 40, SCAN_SIZE = 100, COMMENTS_SIZE = 100, LINKS_SIZE = 100;
 
 function randomId(length) {
@@ -54,7 +55,7 @@ function randomId(length) {
 }
 const defaults = {
   authorize: authorizeCurrentGoal,
-  getPrivateDocument, commitPrivateWrites, listPrivateDocuments, firestoreFields,
+  getPrivateDocument, batchGetPrivateDocuments, commitPrivateWrites, listPrivateDocuments, firestoreFields,
   now: () => Date.now(), random: randomId,
 };
 
@@ -142,17 +143,34 @@ async function linksOf(env, deps, c) {
   return map;
 }
 
-/** Autores activos con la comunidad prendida; se cachea por pedido. */
+/**
+ * Perfil de quien escribe si está activo y con la comunidad prendida; si no, `false`.
+ * Se cachea por pedido. `load` trae a muchas personas en una sola lectura: un muro lleno
+ * no puede gastar una consulta por autor (Workers limita las consultas por pedido).
+ */
 function authorCheck(env, deps) {
   const cache = new Map();
-  return (uid) => {
+  const author = (account, member) => { const profile = fieldsOf(member); return fieldsOf(account).accountStatus === "active" && profile.communityConsent === true && profile; };
+  const check = (uid) => {
     if (!cache.has(uid)) {
-      cache.set(uid, Promise.all([deps.getPrivateDocument(env, `participants/${uid}`), deps.getPrivateDocument(env, memberPath(uid))])
-        .then(([a, m]) => fieldsOf(a).accountStatus === "active" && fieldsOf(m).communityConsent === true));
+      cache.set(uid, Promise.all([deps.getPrivateDocument(env, `participants/${uid}`), deps.getPrivateDocument(env, memberPath(uid))]).then(([a, m]) => author(a, m)));
     }
     return cache.get(uid);
   };
+  check.load = async (uids) => {
+    const list = [...new Set(uids)].filter((uid) => typeof uid === "string" && !cache.has(uid));
+    const docs = await readMany(env, deps, list.flatMap((uid) => [`participants/${uid}`, memberPath(uid)]));
+    list.forEach((uid, i) => cache.set(uid, author(docs[i * 2], docs[i * 2 + 1])));
+  };
+  return check;
 }
+async function readMany(env, deps, paths) {
+  if (!paths.length) return [];
+  const found = await deps.batchGetPrivateDocuments(env, paths);
+  return paths.map((path) => found.get(path) || null);
+}
+/** Reacción propia en cada publicación, en el mismo orden. */
+const myReactions = async (env, deps, c, ids) => (await readMany(env, deps, ids.map((id) => `${G}/posts/${id}/fuerza/${c.uid}`))).map((d) => reactionOf(d && fieldsOf(d)));
 
 async function visiblePost(env, deps, c, id) {
   if (!isDocId(id)) return { error: fail(400) };
@@ -163,7 +181,7 @@ async function visiblePost(env, deps, c, id) {
   const link = post.uid === c.uid ? null
     : fieldsOf(await deps.getPrivateDocument(env, `${G}/links/${c.uid}/with/${post.uid}`)).state;
   const authorActive = await authorCheck(env, deps)(post.uid);
-  if (!canSee({ post, viewerUid: c.uid, link, authorActive })) return { error: fail(404) };
+  if (!canSee({ post, viewerUid: c.uid, link, authorActive: Boolean(authorActive) })) return { error: fail(404) };
   return { path, document, post, link };
 }
 
@@ -172,7 +190,7 @@ function publicPost(id, p, c, extra = {}) {
   const photo = p.photo === true && (p.photoStatus === "aprobada" || mine);
   return {
     id, who: p.who, name: p.displayName, kind: p.kind, ref: p.ref || "", text: p.text || "",
-    audience: p.audience, edition: p.edition || "", createdAt: p.createdAt || null,
+    audience: p.audience, edition: p.edition || "", color: p.color || "", createdAt: p.createdAt || null,
     fuerza: Math.max(0, p.fuerza || 0), reactions: reactionCounts(p), comments: Math.max(0, p.comments || 0), photo,
     mine, ...(mine ? { hidden: p.hidden === true } : {}),
     ...(mine && p.photo === true ? { photoStatus: p.photoStatus || "pendiente", ...(p.photoStatus === "rechazada" ? { photoNote: p.photoReason || "" } : {}) } : {}),
@@ -210,7 +228,7 @@ export async function getCommunityProfile(env, idToken, { dependencies = default
   if (!c.ok) return c;
   return c.active
     ? { ok: true, consent: true, handle: c.profile.communityHandle, displayName: c.profile.communityDisplayName,
-      audience: c.profile.communityAudience === "amigos" ? "amigos" : "comunidad", badges: badgesOf(c.profile) }
+      audience: c.profile.communityAudience === "amigos" ? "amigos" : "comunidad", badges: badgesOf(c.profile), look: lookOf(c.profile) }
     : { ok: true, consent: false };
 }
 
@@ -234,15 +252,16 @@ export async function setCommunityProfile(env, idToken, input, { dependencies = 
   }
   const displayName = cleanDisplayName(input.displayName);
   const audience = cleanAudience(input.audience ?? "comunidad");
+  const look = input.look === undefined ? {} : cleanLook(input.look);
   const handle = isHandle(c.profile.communityHandle) ? c.profile.communityHandle : deps.random(12);
   const writes = [save({ communityConsent: true, communityDisplayName: displayName, groupId: c.groupId,
-    communityAudience: audience, communityHandle: handle, communityUpdatedAt: new Date(deps.now()) })];
+    communityAudience: audience, communityHandle: handle, ...look, communityUpdatedAt: new Date(deps.now()) })];
   if (handle !== c.profile.communityHandle) {
     writes.push({ mode: "create", path: `${G}/handles/${handle}`, fields: deps.firestoreFields({ uid: c.uid }) });
   }
   writes.push({ mode: "delete", path: `${LEAVING_PATH}/${c.uid}` });
   const committed = await deps.commitPrivateWrites(env, writes);
-  return committed.committed ? { ok: true, consent: true, handle, displayName, audience, badges: badgesOf(c.profile) } : fail(409);
+  return committed.committed ? { ok: true, consent: true, handle, displayName, audience, badges: badgesOf(c.profile), look: lookOf({ ...c.profile, ...look }) } : fail(409);
 }
 
 /* ---------- Muro ---------- */
@@ -258,6 +277,7 @@ async function closeLastWeek(env, deps, items, complete, now) {
   const covered = complete || items.some(({ p }) => ms(p.createdAt) < previous);
   if (!covered) return;
   const active = authorCheck(env, deps);
+  await active.load(items.filter(({ p }) => ms(p.createdAt) >= previous && ms(p.createdAt) < current).map(({ p }) => p.uid));
   const candidates = [];
   for (const item of items) {
     const t = ms(item.p.createdAt);
@@ -282,6 +302,7 @@ export async function readCommunityFeed(env, idToken, { dependencies = defaults 
   const now = deps.now();
   await closeLastWeek(env, deps, all, !page.nextPageToken, now);
   const active = authorCheck(env, deps);
+  await active.load(all.flatMap(({ p }) => p.uid === c.uid ? [] : [p.uid, p.topUid]).filter(Boolean));
   const visible = [];
   for (const item of all) {
     const link = links.get(item.p.uid)?.state;
@@ -291,12 +312,13 @@ export async function readCommunityFeed(env, idToken, { dependencies = defaults 
   const featured = bestOf(visible.filter(({ p }) => featurable(p) && ms(p.createdAt) >= thisWeek));
   const shown = visible.slice(0, FEED_SIZE);
   if (featured && !shown.includes(featured)) shown.unshift(featured);
+  const looks = await Promise.all(shown.map(async ({ p }) => lookOf(p.uid === c.uid ? c.profile : await active(p.uid))));
   const [mineFuerza, tops] = await Promise.all([
-    Promise.all(shown.map(({ id }) => deps.getPrivateDocument(env, `${G}/posts/${id}/fuerza/${c.uid}`).then((d) => reactionOf(d && fieldsOf(d))))),
+    myReactions(env, deps, c, shown.map(({ id }) => id)),
     Promise.all(shown.map(({ p }) => topOf(p, c.uid, links, active))),
   ]);
   return { ok: true, featured: featured?.id || null, posts: shown.map(({ id, p, link }, i) =>
-    publicPost(id, p, c, { myFuerza: Boolean(mineFuerza[i]), myReaction: mineFuerza[i], relation: p.uid === c.uid ? null : link || null, top: tops[i] })) };
+    publicPost(id, p, c, { myFuerza: Boolean(mineFuerza[i]), myReaction: mineFuerza[i], relation: p.uid === c.uid ? null : link || null, top: tops[i], look: looks[i] })) };
 }
 
 export async function createCommunityPost(env, idToken, input, { dependencies = defaults } = {}) {
@@ -310,11 +332,14 @@ export async function createCommunityPost(env, idToken, input, { dependencies = 
   const c = await context(env, idToken, deps, { write: true });
   if (!c.ok) return c;
   if (!c.profileDocument?.updateTime) return fail(409);
+  // Una insignia de comunidad se comparte solo si está ganada.
+  const badge = clean.kind === "insignia" && /^com-([a-z]+)-([1-4])$/.exec(clean.ref);
+  if (badge && c.profile[badgeFlag(badge[1], Number(badge[2]))] !== true) return fail(400);
   const now = deps.now(), id = makePostId(now, deps.random(8));
   const fields = {
     uid: c.uid, who: c.profile.communityHandle, displayName: c.profile.communityDisplayName,
     audience: clean.audience || (c.profile.communityAudience === "amigos" ? "amigos" : "comunidad"),
-    edition: c.groupId, kind: clean.kind, ref: clean.ref, text: clean.text,
+    edition: c.groupId, kind: clean.kind, ref: clean.ref, text: clean.text, ...(clean.color ? { color: clean.color } : {}),
     fuerza: 0, comments: 0, reports: 0, hidden: false, createdAt: new Date(now),
     ...(image ? { photo: true, photoStatus: "pendiente" } : {}),
   };
@@ -326,7 +351,7 @@ export async function createCommunityPost(env, idToken, input, { dependencies = 
   writes.push(counterWrite(deps, c.profilePath, c.profileDocument, { postsCount: 1 }));
   const committed = await deps.commitPrivateWrites(env, writes);
   if (!committed.committed) return fail(409);
-  return { ok: true, post: publicPost(id, { ...fields, createdAt: new Date(now).toISOString() }, c, { myFuerza: false, myReaction: null, relation: null, top: null }) };
+  return { ok: true, post: publicPost(id, { ...fields, createdAt: new Date(now).toISOString() }, c, { myFuerza: false, myReaction: null, relation: null, top: null, look: lookOf(c.profile) }) };
 }
 
 export async function deleteCommunityPost(env, idToken, id, { dependencies = defaults } = {}) {
@@ -364,21 +389,22 @@ export async function readCommunityComments(env, idToken, id, { dependencies = d
   if (seen.error) return seen.error;
   const [docs, links] = await Promise.all([listAll(env, deps, `${seen.path}/comments`, COMMENTS_SIZE), linksOf(env, deps, c)]);
   const active = authorCheck(env, deps);
+  await active.load(docs.map((d) => fieldsOf(d).uid).filter((uid) => uid !== c.uid));
   const comments = [], replies = new Map();
   for (const d of docs) {
     const k = fieldsOf(d), cid = idOf(d), mine = k.uid === c.uid;
     if (!isDocId(cid) || typeof k.uid !== "string") continue;
     const link = links.get(k.uid)?.state;
     if (!mine && (k.hidden === true || link === "bloqueaste" || link === "te-bloqueo" || !await active(k.uid))) continue;
-    comments.push({ id: cid, who: k.who, name: k.displayName, text: k.text, createdAt: k.createdAt || null, mine,
+    comments.push({ id: cid, who: k.who, look: lookOf(mine ? c.profile : await active(k.uid)), name: k.displayName, text: k.text, createdAt: k.createdAt || null, mine,
       fuerza: Math.max(0, k.fuerza || 0), edited: Boolean(k.editedAt), ...(mine ? { hidden: k.hidden === true } : {}) });
     if (isDocId(k.replyTo)) replies.set(cid, k.replyTo);
   }
   // La cita se arma acá con lo que quien lee puede ver: si el original se borró, se ocultó o hay un bloqueo, no se muestra.
   const byId = new Map(comments.map((k) => [k.id, k]));
   for (const [cid, to] of replies) byId.get(cid).reply = quoteOf(byId.get(to));
-  const liked = await Promise.all(comments.map((k) => deps.getPrivateDocument(env, `${seen.path}/comments/${k.id}/fuerza/${c.uid}`).then(Boolean)));
-  comments.forEach((k, i) => { k.myFuerza = liked[i]; });
+  const liked = await readMany(env, deps, comments.map((k) => `${seen.path}/comments/${k.id}/fuerza/${c.uid}`));
+  comments.forEach((k, i) => { k.myFuerza = Boolean(liked[i]); });
   // Destacado: el de más «fuerza» (mínimo FEATURED_COMMENT_MIN); a igualdad, el más viejo. Va primero.
   let featured = null;
   for (const k of comments) if (!k.hidden && k.fuerza >= FEATURED_COMMENT_MIN && (!featured || k.fuerza > featured.fuerza)) featured = k;
@@ -425,7 +451,7 @@ export async function addCommunityComment(env, idToken, id, input, { dependencie
   if (seen.post.uid !== c.uid && c.profileDocument?.updateTime) writes.push(counterWrite(deps, c.profilePath, c.profileDocument, { commentsCount: 1 }));
   const committed = await deps.commitPrivateWrites(env, writes);
   if (!committed.committed) return fail(409);
-  return { ok: true, comment: { id: cid, who: fields.who, name: fields.displayName, text, createdAt: new Date(now).toISOString(),
+  return { ok: true, comment: { id: cid, who: fields.who, look: lookOf(c.profile), name: fields.displayName, text, createdAt: new Date(now).toISOString(),
     mine: true, hidden: false, fuerza: 0, myFuerza: false, edited: false, ...(quote ? { reply: quote } : {}) } };
 }
 
@@ -608,11 +634,39 @@ export async function readCommunityFriends(env, idToken, { dependencies = defaul
   const c = await context(env, idToken, deps);
   if (!c.ok) return c;
   const people = [];
-  for (const [, f] of await linksOf(env, deps, c)) {
+  for (const [uid, f] of await linksOf(env, deps, c)) {
     if (!isHandle(f.otherWho) || f.state === "te-bloqueo") continue;
-    people.push({ who: f.otherWho, name: f.otherName || "", state: f.state });
+    people.push({ uid, who: f.otherWho, name: f.otherName || "", state: f.state });
   }
-  return { ok: true, people };
+  const members = await readMany(env, deps, people.map(({ uid }) => memberPath(uid)));
+  return { ok: true, people: people.map(({ uid, ...x }, i) => ({ ...x, look: lookOf(fieldsOf(members[i])) })) };
+}
+
+/**
+ * Perfil de una persona de la comunidad: nombre, personaje, insignias y lo que publicó
+ * y quien mira puede ver. Nunca incluye peso, medidas, controles, objetivo ni el uid.
+ */
+export async function readCommunityPerson(env, idToken, who, { dependencies = defaults } = {}) {
+  const deps = { ...defaults, ...dependencies };
+  if (!isHandle(who)) return fail(400);
+  const c = await context(env, idToken, deps);
+  if (!c.ok) return c;
+  const mine = who === c.profile.communityHandle;
+  const uid = mine ? c.uid : fieldsOf(await deps.getPrivateDocument(env, `${G}/handles/${who}`)).uid;
+  if (typeof uid !== "string") return fail(404);
+  const [profile, linkDocument] = mine ? [c.profile, null]
+    : await Promise.all([authorCheck(env, deps)(uid), deps.getPrivateDocument(env, `${G}/links/${c.uid}/with/${uid}`)]);
+  const link = fieldsOf(linkDocument).state;
+  if (!profile || link === "bloqueaste" || link === "te-bloqueo") return fail(404);
+  const page = await deps.listPrivateDocuments(env, `${G}/posts`, SCAN_SIZE, "");
+  const own = (page.documents || []).map((d) => ({ id: idOf(d), p: fieldsOf(d) }))
+    .filter(({ id, p }) => isDocId(id) && p.uid === uid && canSee({ post: p, viewerUid: c.uid, link, authorActive: true })).slice(0, PERSON_POSTS);
+  const reactions = await myReactions(env, deps, c, own.map(({ id }) => id));
+  const look = lookOf(profile), relation = mine ? null : link || null;
+  return { ok: true, who, name: profile.communityDisplayName || "", edition: profile.groupId || "", look, mine, relation,
+    friends: Math.max(0, profile.friendsCount || 0),
+    badges: badgesOf(profile).filter((b) => b.earned).map(({ id, art, name, detail, level }) => ({ id, art, name, detail, level })),
+    posts: own.map(({ id, p }, i) => publicPost(id, p, c, { myFuerza: Boolean(reactions[i]), myReaction: reactions[i], relation, top: null, look })) };
 }
 
 const ACTIONS = { pedir: 1, aceptar: 1, quitar: 1, bloquear: 1, desbloquear: 1 };

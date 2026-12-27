@@ -19,7 +19,7 @@ import {readAdminEpsQueue} from "./lib/eps-admin-queue-service.js";
 import { submitWithdrawal, withdrawalEnabled } from "./lib/withdrawal-service.js";
 import { listAdminWithdrawals } from "./lib/admin-service.js";
 import { listCommunityReports, resolveCommunityReport, listCommunityPhotos, readCommunityPhotoForReview, decideCommunityPhoto } from "./lib/community-admin-service.js";
-import { getCommunityProfile, setCommunityProfile, readCommunityFeed, createCommunityPost, deleteCommunityPost, readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, setChannelReaction, readCommunityPhoto, reportCommunityContent, readCommunityFriends, changeCommunityRelation } from "./lib/community-service.js";
+import { getCommunityProfile, setCommunityProfile, readCommunityFeed, createCommunityPost, deleteCommunityPost, readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, setChannelReaction, readCommunityPhoto, reportCommunityContent, readCommunityFriends, readCommunityPerson, changeCommunityRelation } from "./lib/community-service.js";
 import { readCommunityChannel, listChannelMessages, publishChannelMessage, deleteChannelMessage } from "./lib/community-channel-service.js";
 
 // Comunidad: ruta → [método, parámetros de la URL permitidos, tamaño máximo del cuerpo].
@@ -29,7 +29,7 @@ const COMMUNITY_ROUTES = {
   "post:POST": [[], 480 * 1024], "post/delete:POST": [["post"], 64], "photo:GET": [["post"], 0],
   "comments:GET": [["post"], 0], "comments:POST": [["post"], 2048], "comments/delete:POST": [["post", "comment"], 64],
   "comments/edit:POST": [["post", "comment"], 2048],
-  "fuerza:POST": [["post"], 128], "channel:GET": [[], 0], "channel/react:POST": [["message"], 128], "report:POST": [[], 256], "friends:GET": [[], 0], "relation:POST": [[], 256],
+  "fuerza:POST": [["post"], 128], "channel:GET": [[], 0], "channel/react:POST": [["message"], 128], "report:POST": [[], 256], "friends:GET": [[], 0], "person:GET": [["who"], 0], "relation:POST": [[], 256],
 };
 async function communityAction(env, token, action, q, body) {
   switch (action) {
@@ -47,6 +47,7 @@ async function communityAction(env, token, action, q, body) {
     case "channel:GET": return readCommunityChannel(env, token);
     case "channel/react:POST": return setChannelReaction(env, token, q.message, body);
     case "report:POST": return reportCommunityContent(env, token, body);
+    case "person:GET": return readCommunityPerson(env, token, q.who);
     case "friends:GET": return readCommunityFriends(env, token);
     case "relation:POST": return changeCommunityRelation(env, token, body);
   }

@@ -9,6 +9,7 @@ function fakeStore() {
   const put = (path, fields) => docs.set(path, { name: `x/${path}`, updateTime: `t${++tick}`, fields });
   return { docs, put,
     getPrivateDocument: async (_e, p) => docs.get(p) ? structuredClone(docs.get(p)) : null,
+    batchGetPrivateDocuments: async (_e, paths) => new Map(paths.map((p) => [p, docs.get(p) ? structuredClone(docs.get(p)) : null])),
     commitPrivateWrites: async (_e, writes) => {
       for (const w of writes) { const cur = docs.get(w.path);
         if (w.mode === "create" && cur) return { committed: false };

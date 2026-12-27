@@ -58,6 +58,19 @@ export function shiftReaction(target, from, to) {
 }
 export const QUOTE_MAX = 90;
 export const CHANNEL_TEXT_MAX = 600;
+/** Personaje y colores: listas cerradas, así no hace falta revisar imágenes de perfil. */
+export const COMMUNITY_AVATARS = Object.freeze(["rafaga", ...REACTIONS]);
+export const COMMUNITY_COLORS = Object.freeze(["hueso", "rosa", "palo", "bordo"]);
+/** Lo que eligió la persona. `null` si todavía no eligió: la app muestra uno de partida. */
+export function lookOf(profile) {
+  return COMMUNITY_AVATARS.includes(profile?.communityAvatar) && COMMUNITY_COLORS.includes(profile?.communityColor)
+    ? { avatar: profile.communityAvatar, color: profile.communityColor } : null;
+}
+export function cleanLook(value) {
+  if (!value || typeof value !== "object" || Object.keys(value).length !== 2 ||
+    !COMMUNITY_AVATARS.includes(value.avatar) || !COMMUNITY_COLORS.includes(value.color)) throw new Error("Personaje inválido");
+  return { communityAvatar: value.avatar, communityColor: value.color };
+}
 export const COMMUNITY_KINDS = Object.freeze(["entreno", "racha", "insignia", "semana", "mensaje"]);
 
 const CONTROL = /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/;
@@ -103,7 +116,7 @@ export function cleanAudience(value) {
 /** Valida lo que se comparte. `ref` es un dato chico y acotado, nunca texto libre. */
 export function cleanPost(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Publicación inválida");
-  const allowed = new Set(["kind", "week", "session", "days", "badge", "text", "audience", "photo"]);
+  const allowed = new Set(["kind", "week", "session", "days", "badge", "text", "audience", "photo", "color"]);
   if (Object.keys(input).some((key) => !allowed.has(key))) throw new Error("Campo no permitido");
   const kind = input.kind;
   if (!COMMUNITY_KINDS.includes(kind)) throw new Error("Tipo inválido");
@@ -123,9 +136,10 @@ export function cleanPost(input) {
     ref = input.badge;
   }
   if (input.photo !== undefined && (typeof input.photo !== "string" || !input.photo)) throw new Error("Foto inválida");
+  if (input.color !== undefined && !COMMUNITY_COLORS.includes(input.color)) throw new Error("Color inválido");
   const text = cleanText(input.text, { required: kind === "mensaje" && input.photo === undefined });
   const audience = input.audience === undefined ? undefined : cleanAudience(input.audience);
-  return { kind, ref, text, ...(audience ? { audience } : {}), ...(input.photo !== undefined ? { photo: input.photo } : {}) };
+  return { kind, ref, text, ...(audience ? { audience } : {}), ...(input.color ? { color: input.color } : {}), ...(input.photo !== undefined ? { photo: input.photo } : {}) };
 }
 
 /** Identificador público opaco: no deriva del uid y no permite reconstruirlo. */

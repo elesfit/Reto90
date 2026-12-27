@@ -4,7 +4,7 @@ import { firestoreFields } from "../lib/firestore-rest.js";
 import {
   getCommunityProfile, setCommunityProfile, readCommunityFeed, createCommunityPost, deleteCommunityPost,
   readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, readCommunityPhoto,
-  reportCommunityContent, readCommunityFriends, changeCommunityRelation,
+  reportCommunityContent, readCommunityFriends, readCommunityPerson, changeCommunityRelation,
 } from "../lib/community-service.js";
 import { cleanText, cleanPost, canSee, postId, commentId, encodeBase64 } from "../lib/community-policy.js";
 import { listCommunityPhotos, decideCommunityPhoto, readCommunityPhotoForReview } from "../lib/community-admin-service.js";
@@ -21,6 +21,7 @@ function fakeStore() {
   return {
     docs, put,
     getPrivateDocument: async (_env, path) => docs.get(path) ? structuredClone(docs.get(path)) : null,
+    batchGetPrivateDocuments: async (_env, paths) => { assert.equal(new Set(paths).size, paths.length); return new Map(paths.map((p) => [p, docs.get(p) ? structuredClone(docs.get(p)) : null])); },
     commitPrivateWrites: async (_env, writes) => {
       for (const w of writes) {
         const cur = docs.get(w.path);
@@ -106,7 +107,7 @@ test("el muro es de toda la comunidad, respeta «solo amigos» y nunca expone ui
   assert.equal((await readCommunityFeed({}, "ok", as("ana"))).posts.length, 1);
   // Amistad: Ana pide, Beto acepta, y ahora Ana lo ve.
   assert.equal((await changeCommunityRelation({}, "ok", { who: beto, action: "pedir" }, as("ana"))).state, "enviada");
-  assert.deepEqual((await readCommunityFriends({}, "ok", as("beto"))).people, [{ who: ana, name: "Ana", state: "recibida" }]);
+  assert.deepEqual((await readCommunityFriends({}, "ok", as("beto"))).people, [{ who: ana, name: "Ana", state: "recibida", look: null }]);
   assert.equal((await changeCommunityRelation({}, "ok", { who: ana, action: "aceptar" }, as("beto"))).state, "amigo");
   assert.deepEqual((await readCommunityFeed({}, "ok", as("ana"))).posts.map((p) => p.name), ["Beto", "Ana"]);
   // La amistad suma a la insignia Conexión de los dos.
@@ -332,4 +333,75 @@ test("a los 30 días de salir se borra todo lo suyo; volver antes lo cancela", a
   assert.equal(beto.length, 12);
   // Otra corrida no hace nada.
   assert.deepEqual(await purge(), { purged: 0 });
+});
+
+test("personaje y color: listas cerradas, se ven en el muro, los comentarios y los amigos", async () => {
+  const { as } = world();
+  const ana = await join(as, "ana", "Ana"); await join(as, "beto", "Beto");
+  assert.equal((await getCommunityProfile({}, "ok", as("ana"))).look, null);
+  const base = { consent: true, displayName: "Ana", audience: "comunidad" };
+  for (const look of [{ avatar: "https://x", color: "rosa" }, { avatar: "crack", color: "#fff" }, { avatar: "crack" }, { avatar: "crack", color: "rosa", x: 1 }, null, "crack"]) {
+    await assert.rejects(setCommunityProfile({}, "ok", { ...base, look }, as("ana")));
+  }
+  const look = { avatar: "crack", color: "rosa" };
+  assert.deepEqual((await setCommunityProfile({}, "ok", { ...base, look }, as("ana"))).look, look);
+  // Guardar el nombre sin mandar el personaje no lo borra.
+  assert.deepEqual((await setCommunityProfile({}, "ok", base, as("ana"))).look, look);
+  const { post } = await createCommunityPost({}, "ok", { kind: "racha", days: 3, color: "palo" }, as("ana"));
+  assert.equal(post.color, "palo"); assert.deepEqual(post.look, look);
+  await assert.rejects(createCommunityPost({}, "ok", { kind: "racha", days: 3, color: "azul" }, as("ana")));
+  assert.deepEqual((await addCommunityComment({}, "ok", post.id, { text: "Gracias" }, as("ana"))).comment.look, look);
+  const seen = (await readCommunityFeed({}, "ok", as("beto"))).posts[0];
+  assert.deepEqual([seen.look, seen.color], [look, "palo"]);
+  assert.deepEqual((await readCommunityComments({}, "ok", post.id, as("beto"))).comments[0].look, look);
+  await changeCommunityRelation({}, "ok", { who: ana, action: "pedir" }, as("beto"));
+  assert.deepEqual((await readCommunityFriends({}, "ok", as("beto"))).people, [{ who: ana, name: "Ana", state: "enviada", look }]);
+});
+
+test("perfil ajeno: solo lo que quien mira puede ver, sin uid ni datos privados", async () => {
+  const { db, as } = world();
+  const ana = await join(as, "ana", "Ana"), beto = await join(as, "beto", "Beto"); await join(as, "caro", "Caro");
+  await createCommunityPost({}, "ok", { kind: "semana", week: 1 }, as("ana"));
+  await createCommunityPost({}, "ok", { kind: "mensaje", text: "Solo para amigos", audience: "amigos" }, as("ana"));
+  await createCommunityPost({}, "ok", { kind: "racha", days: 2 }, as("caro"));
+  const see = (uid, who = ana) => readCommunityPerson({}, "ok", who, as(uid));
+  let r = await see("beto");
+  assert.deepEqual(Object.keys(r).sort(), ["badges", "edition", "friends", "look", "mine", "name", "ok", "posts", "relation", "who"]);
+  assert.deepEqual([r.name, r.edition, r.mine, r.relation, r.friends, r.posts.map((p) => p.kind)], ["Ana", "ene27", false, null, 0, ["semana"]]);
+  assert.deepEqual(r.badges, [{ id: "primera", art: "publicar", name: "Publicar", detail: "Publicaciones en la comunidad", level: 1 }]);
+  assert.doesNotMatch(JSON.stringify(r), /"uid"|"ana"|participants/);
+  assert.equal((await see("ana")).posts.length, 2); assert.equal((await see("ana")).mine, true);
+  await changeCommunityRelation({}, "ok", { who: ana, action: "pedir" }, as("beto"));
+  assert.equal((await see("beto")).relation, "enviada"); assert.equal((await see("beto")).posts.length, 1);
+  await changeCommunityRelation({}, "ok", { who: beto, action: "aceptar" }, as("ana"));
+  r = await see("beto"); assert.deepEqual([r.relation, r.friends, r.posts.length], ["amigo", 1, 2]);
+  // Bloqueo, salida de la comunidad, cuenta inactiva e identificadores falsos: no existe.
+  await changeCommunityRelation({}, "ok", { who: beto, action: "bloquear" }, as("ana"));
+  assert.equal((await see("beto")).status, 404); assert.equal((await see("ana", beto)).status, 404);
+  await setCommunityProfile({}, "ok", { consent: false }, as("ana"));
+  assert.equal((await see("caro")).status, 404); assert.equal((await see("ana", beto)).status, 403);
+  db.put("participants/beto", firestoreFields({ accountStatus: "suspended" }));
+  assert.equal((await see("caro", beto)).status, 404);
+  assert.equal((await see("caro", "noexiste1234")).status, 404); assert.equal((await see("caro", "../x")).status, 400);
+});
+
+test("una insignia de comunidad se comparte solo si está ganada", async () => {
+  const { as } = world(); await join(as, "ana", "Ana");
+  const share = (badge) => createCommunityPost({}, "ok", { kind: "insignia", badge }, as("ana"));
+  assert.equal((await share("com-primera-1")).status, 400);
+  await createCommunityPost({}, "ok", { kind: "mensaje", text: "Hola" }, as("ana"));
+  assert.equal((await share("com-primera-1")).ok, true); assert.equal((await share("com-primera-2")).status, 400);
+});
+
+test("un muro lleno no gasta una consulta por publicación ni por autor", async () => {
+  const { db, as } = world(); let calls = 0;
+  const people = Array.from({ length: 45 }, (_, i) => `p${i}`);
+  for (const uid of ["mira", ...people]) { db.put(`participants/${uid}`, firestoreFields({ accountStatus: "active" })); await join(as, uid, `Nombre ${uid}`); }
+  let id = ""; for (const uid of people) id = (await createCommunityPost({}, "ok", { kind: "racha", days: 3 }, as(uid))).post.id;
+  for (const uid of people) await addCommunityComment({}, "ok", id, { text: "Vamos" }, as(uid));
+  const counted = as("mira");
+  for (const k of ["getPrivateDocument", "batchGetPrivateDocuments", "listPrivateDocuments", "commitPrivateWrites"]) { const f = counted.dependencies[k]; counted.dependencies[k] = (...a) => { calls++; return f(...a); }; }
+  const feed = await readCommunityFeed({}, "ok", counted); assert.equal(feed.posts.length, 40); assert.ok(calls <= 12, `muro: ${calls}`);
+  calls = 0; assert.equal((await readCommunityComments({}, "ok", id, counted)).comments.length, 45); assert.ok(calls <= 12, `comentarios: ${calls}`);
+  calls = 0; assert.equal((await readCommunityPerson({}, "ok", feed.posts[0].who, counted)).ok, true); assert.ok(calls <= 12, `perfil: ${calls}`);
 });
