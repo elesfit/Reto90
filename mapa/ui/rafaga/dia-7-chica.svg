@@ -1,0 +1,28 @@
+<svg width="34" height="34" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34" role="img" aria-label="Ráfaga, día 7">
+  <title>Ráfaga, día 7</title>
+  <defs>
+    <linearGradient id="dia-7-chica-fuego" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff535b" stop-opacity="1"/><stop offset="0.32" stop-color="#ff303b" stop-opacity="1"/><stop offset="0.63" stop-color="#fa1226" stop-opacity="1"/><stop offset="1" stop-color="#c80620" stop-opacity="1"/></linearGradient>
+    <linearGradient id="dia-7-chica-medio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff303b" stop-opacity="1"/><stop offset="0.42" stop-color="#e0081f" stop-opacity="1"/><stop offset="0.75" stop-color="#bd041e" stop-opacity="1"/><stop offset="1" stop-color="#ff303b" stop-opacity="1"/></linearGradient>
+    <linearGradient id="dia-7-chica-cara" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a60821" stop-opacity="1"/><stop offset="0.32" stop-color="#4a0717" stop-opacity="1"/><stop offset="0.55" stop-color="#310611" stop-opacity="1"/><stop offset="0.82" stop-color="#500919" stop-opacity="1"/><stop offset="1" stop-color="#861025" stop-opacity="1"/></linearGradient>
+    <linearGradient id="dia-7-chica-filo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffbfc3" stop-opacity="1"/><stop offset="0.45" stop-color="#ff6974" stop-opacity="1"/><stop offset="1" stop-color="#ff4855" stop-opacity="1"/></linearGradient>
+    <radialGradient id="dia-7-chica-haloRojo"><stop offset="0" stop-color="#ff303b" stop-opacity="0.72"/><stop offset="0.5" stop-color="#ff303b" stop-opacity="0.36"/><stop offset="0.75" stop-color="#ff303b" stop-opacity="0.09"/><stop offset="1" stop-color="#ff303b" stop-opacity="0"/></radialGradient>
+    <radialGradient id="dia-7-chica-haloOjo"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset="0.4" stop-color="#fff" stop-opacity="0.65"/><stop offset="0.6" stop-color="#ffcccf" stop-opacity="0.15"/><stop offset="1" stop-color="#ffcccf" stop-opacity="0"/></radialGradient>
+    <radialGradient id="dia-7-chica-haloPiso"><stop offset="0" stop-color="#ff9399" stop-opacity="0.85"/><stop offset="0.4" stop-color="#ff303b" stop-opacity="0.38"/><stop offset="1" stop-color="#ff303b" stop-opacity="0"/></radialGradient>
+    <path id="dia-7-chica-forma" data-fuego="" d="M160 304 C102 304 63 270 63 216 C63 166 102 148 136 138 C174 127 208 115 203 79 C246 125 197 152 213 178 Q237 175 249 144 C246 178 256 191 256 218 C256 270 215 304 160 304Z"/>
+    <clipPath id="dia-7-chica-clip"><use href="#dia-7-chica-forma"/></clipPath>
+  </defs>
+  <g transform="translate(17 32) scale(0.13333333333333333) translate(-160 -304)">
+    
+    <g data-pose="">
+      <g data-halo=""></g>
+      <use href="#dia-7-chica-forma" fill="url(#dia-7-chica-fuego)"/>
+      <g clip-path="url(#dia-7-chica-clip)">
+        <path data-interior="" d="M67 223 C76 165 180 165 211 115 C207 144 181 156 195 193 Q232 188 244 172 C237 192 259 244 221 288 L144 306 L90 273Z" fill="url(#dia-7-chica-medio)"/>
+        <path data-frente="" d="M80 233 C82 181 148 185 173 146 C184 165 164 179 169 189 C185 179 207 194 231 172 Q228 186 219 195 C231 204 241 221 234 238 Q240 235 243 227 C242 266 214 296 159 296 C103 296 74 267 80 233Z" fill="url(#dia-7-chica-cara)"/>
+        <use href="#dia-7-chica-forma" fill="none" stroke="none" stroke-width="1.9"/>
+      </g>
+      
+      <g data-ojos=""><g transform="rotate(-6 121 222)"><ellipse cx="121" cy="222" rx="23.552" ry="25.488" fill="white"/></g><g transform="rotate(6 195 222)"><ellipse cx="195" cy="222" rx="23.552" ry="25.488" fill="white"/></g></g>
+    </g>
+  </g>
+</svg>

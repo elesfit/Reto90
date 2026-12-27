@@ -5,6 +5,7 @@ import { mountCommunity } from "./ui/comunidad.js";
 import { mountProgressChart } from "./ui/progreso.js";
 import { rollNumber } from "./ui/numeros.js";
 import { openStudio, closeStudio, studioOpen } from "./ui/compartir.js";
+import { etapa, festejarRafaga, montarRafaga, rafagaCard, rafagaImg } from "./ui/racha.js";
 import { exerciseLogMode, setIsComplete, setSummary, prefillNextSet } from "./data/exercise-log-mode.js";
 import { createAccountBackup } from "./data/account-backup.js";
 import {createMonolitoController} from "./ui/eps-monolito-controller.js";
@@ -159,7 +160,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const st = streakDays(currentWeek()), lit = st > 0 ? "1" : "0";
     $("#top-racha-n").textContent = st;
     btn.setAttribute("aria-label", `Mi racha: ${st} ${st === 1 ? "día" : "días"}`);
-    if (btn.dataset.lit !== lit) { btn.dataset.lit = lit; $("#top-racha-ico").innerHTML = flame(st); }
+    btn.dataset.lit = lit;
+    if (btn.dataset.etapa !== String(etapa(st))) { btn.dataset.etapa = etapa(st); $("#top-racha-ico").innerHTML = flame(st); }
   }
   function renderHome(){
     const c = currentWeek(), tp = totalPct();
@@ -212,12 +214,12 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function streakDays(c){ return streakAt(dayPos(c)); }
   function bestStreak(pos){ let best = 0, cur = 0; for (let j = 0; j <= pos; j++) { if (dayHit(j)) cur++; else if (planDay(j) && j !== pos) cur = 0; best = Math.max(best, cur); } return best; }
   const RES = "../assets/v/recursos/";
-  // Llama de racha dibujada en vector: rojo profundo, rojo y corazón blanco. Sin racha queda solo el contorno.
-  const flame = (st = 1) => `<span class="ef-fire ${st > 0 ? "lit" : "off"}" aria-hidden="true"><svg viewBox="0 0 64 80"><path class="f1" d="M35 2C37 17 54 26 56 47c1.600 18-10 31-24 31S6.500 66 8 49c1-11 8-17 10.500-28C22 25 24.500 30 24.500 35.500 32 28 36.500 15 35 2Z"/><path class="f2" d="M35.500 27C37 37 48 43 48 57c0 11-7 18-16 18s-16.500-7-15.500-18c.8-8 5.500-11 7.500-18 2 3 3.500 6 3.500 9 5.500-6 8.500-13 8-21Z"/><path class="f3" d="M33.500 48c1 6 7.500 9 7.500 17 0 6-4 10-9 10s-9-4-9-9.500c0-6.500 7.500-9.500 10.500-17.500Z"/></svg></span>`;
+  // Ráfaga, la llama de la racha: crece con los días y duerme en gris cuando no hay racha.
+  const flame = (st = 1) => rafagaImg(st);
   const PERSON_ICO = '<svg class="me-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>';
   const profileInitial = () => (S.name || "").trim().charAt(0).toUpperCase();
   /* ---------- Festejo de racha: una vez por día cuando el día queda completo ---------- */
-  let streakCelEl = null, streakCelKeyDown = null;
+  let streakCelEl = null, streakCelKeyDown = null, streakCelClose = null;
   function isTodayComplete(){
     // El festejo sale cuando el día cuenta para la racha, con la misma regla.
     const t = todaySlot(); if (!t) return false;
@@ -226,10 +228,15 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function streakCelKey(){ return `elesfit-streak-cel:${firebaseProjectId}:${uid}:${authorization.editionId}:${stepDate()}`; }
   function closeStreakCelebration(){
     if (streakCelKeyDown) { document.removeEventListener("keydown", streakCelKeyDown); streakCelKeyDown = null; }
+    if (streakCelClose) { const close = streakCelClose; streakCelClose = null; close(); }
     if (streakCelEl) { streakCelEl.remove(); streakCelEl = null; }
   }
   function showStreakCelebration(st, prev, days, todayDone = true){
     closeStreakCelebration();
+    streakCelClose = festejarRafaga({st, days, alCerrar:() => { streakCelClose = null; nextWin(winQueue.shift()); },
+      alCompartir:() => { streakCelClose = null; const win = winQueue.shift(); shareStreak(); nextWin(win); }});
+    if (streakCelClose) return;
+    // Celulares sin ventanas nativas: el festejo simple.
     const el = document.createElement("div");
     el.className = "streak-cel";
     el.setAttribute("role", "dialog");
@@ -249,6 +256,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     openCelebration(el);
     el.querySelector("#sc-share").addEventListener("click", shareStreak);
   }
+  // Si hay una insignia esperando, sale cuando no tapa nada.
+  function nextWin(win){ if (!win || disposed || !isCurrentSession()) return; if (winsBusy()) { setTimeout(nextWin, 700, win); return; } showBadgeCelebration(win); }
   function openCelebration(el){
     document.body.appendChild(el);
     streakCelEl = el;
@@ -267,7 +276,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function maybeCelebrateStreak(wait = 450){ clearTimeout(winTimer); winTimer = setTimeout(checkWins, wait); }
   function winsBusy(){
     const a = document.activeElement, sheet = $("#sheet");
-    if (streakCelEl || studioOpen() || document.body.classList.contains("pl-on") || $("#welcome")?.classList.contains("on") || $("#share-dlg")?.classList.contains("on")) return true;
+    if (streakCelEl || streakCelClose || studioOpen() || document.body.classList.contains("pl-on") || $("#welcome")?.classList.contains("on") || $("#share-dlg")?.classList.contains("on")) return true;
     if (a && a.matches("input,textarea,select")) return true;
     return !!(sheet?.classList.contains("on") && sheetMode() === "train" && [...sheet.querySelectorAll(".set-done")].some(x => !x.classList.contains("on")));
   }
@@ -364,13 +373,14 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const chest = t => st >= t ? (t === 90 ? "premio-90-apertura" : `premio-${t}-abierto`) : `premio-${t}`;
     const track = R4.map(t => `<div class="rk-r ${st>=t?"on":""}"><span class="rk-chest"><img src="../assets/v/premios/${chest(t)}.webp" alt="${st>=t?"Premio abierto":"Premio cerrado"}" decoding="async"></span><small>${t} días</small></div>`).join("");
     const fill = Math.min(100, st/90*100);
-    box.innerHTML = `<div class="rk-hero"><div><b>${st}</b><span>${st===1?"día de racha":"días de racha"}</span><small>Mejor racha: ${best} ${best===1?"día":"días"}</small></div>${flame(st)}</div>
+    box.innerHTML = `<div class="rk-hero"><div><b>${st}</b><span>${st===1?"día de racha":"días de racha"}</span><small>Mejor racha: ${best} ${best===1?"día":"días"}</small></div><div class="rk-raf${st ? " lit" : ""}"></div></div>
       <p class="rk-rule">Los días de entreno suman si <b>entrenás</b>. Los de descanso suman si llegás a tu <b>meta de pasos</b>; si no llegás, no la cortan. Solo se corta si faltás a un entreno.</p>
       <div class="rk-card"><div class="rk-h"><b>Premios de racha</b><small>${nx ? "Te faltan " + (nx - st) + (nx-st===1?" día":" días") : "¡Completaste todos!"}</small></div><div class="rk-track"><i style="width:${fill}%"></i>${track}</div></div>
       <div class="rk-card"><div class="rk-h"><button type="button" class="rk-nav" data-rk="-1" ${mi<=0?"disabled":""} aria-label="Mes anterior">‹</button><b class="rk-m">${label}</b><button type="button" class="rk-nav" data-rk="1" ${mi>=months.length-1?"disabled":""} aria-label="Mes siguiente">›</button></div>
       <div class="rk-cal"><em>L</em><em>M</em><em>M</em><em>J</em><em>V</em><em>S</em><em>D</em>${cells}</div>
       <div class="rk-leg"><span><i class="hit"></i>Cumplido</span><span><i class="miss"></i>Sin cumplir</span><span><i class="rest"></i>Descanso</span></div></div>
       <button type="button" class="btn ghost rk-share" data-share="racha">Compartir mi racha</button>`;
+    montarRafaga(box.querySelector(".rk-raf"), st);
   }
   /* ---------- Perfil: estadísticas arriba ---------- */
   function renderPfStats(){
@@ -452,7 +462,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   function shareStreak(){
     const o = shareBase(), best = bestStreak(Math.max(0, o.pos));
-    studio("racha", () => ({...o, flame:true, big:String(o.st), unit:plural(o.st,"día de racha","días de racha"), title:`${o.st} ${plural(o.st,"día","días")} de racha`, sub:o.kicker, poster:[`${o.st} ${plural(o.st,"DÍA","DÍAS")}`,"DE RACHA"],
+    studio("racha", () => ({...o, flame:rafagaCard(o.st), big:String(o.st), unit:plural(o.st,"día de racha","días de racha"), title:`${o.st} ${plural(o.st,"día","días")} de racha`, sub:o.kicker, poster:[`${o.st} ${plural(o.st,"DÍA","DÍAS")}`,"DE RACHA"],
       stats:[[best,"mejor racha"],[o.sessions, plural(o.sessions,"entreno","entrenos")],[nf(o.steps),"pasos"]], text:`Llevo ${o.st} ${plural(o.st,"día","días")} de racha en el Reto ELESFIT 90.`}));
   }
   function renderV2(c){
@@ -1772,5 +1782,6 @@ const card = $("#welcome"), name = $("#w-name");
     dbp = null;
     document.body.classList.remove("read-only");
     closeStreakCelebration();
+    montarRafaga(null);
   };
 }

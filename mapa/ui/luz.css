@@ -44,33 +44,27 @@
 @keyframes luz-sube{from{opacity:0;translate:0 22px}to{opacity:1;translate:0}}
 @keyframes luz-barrido{to{translate:100%}}
 
-/* ---------- Llama ---------- */
-.ef-fire{position:relative;display:inline-grid;place-items:center;flex:none;width:24px;height:30px}
-.ef-fire svg{position:relative;width:100%;height:100%;overflow:visible;fill:none;stroke:none}
-.ef-fire path{transform-box:fill-box;transform-origin:50% 100%}
-.ef-fire .f1{fill:url(#fuego-1) #A13036}.ef-fire .f2{fill:url(#fuego-2) #E6454D}.ef-fire .f3{fill:#fff}
-.ef-fire.lit::before{content:"";position:absolute;inset:-45%;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--luz),.55),rgba(var(--luz),.16) 55%,transparent);pointer-events:none}
-.ef-fire.off .f1{fill:none;stroke:#8C8C8C;stroke-width:5;stroke-linejoin:round}.ef-fire.off :is(.f2,.f3){display:none}
-.top-racha .ef-fire{width:22px;height:27px;margin:0 4px 0 5px}
+/* ---------- Ráfaga ---------- */
+.raf-img{display:block;flex:none;object-fit:contain}
+.top-racha .raf-img{width:32px;height:32px;margin:-2px 1px 0 0}
+.pf-ic .raf-img{width:36px;height:36px;mix-blend-mode:normal!important}
+.sc-flame .raf-img{width:140px;height:140px}
+.rk-hero{position:relative}
+html[data-theme="light"] .rk-hero{background:linear-gradient(150deg,#7d1a23,#3a0b10)}
+.rk-raf{width:190px;margin:-34px -34px -26px -40px;flex:none;transform:scale(var(--cerca,1));transform-origin:50% 86%}
+.rk-raf button{border-radius:24px}
+.rk-raf button:focus-visible{outline:2px solid #fff;outline-offset:-8px}
+dialog.rf-fiesta{font-family:Poppins,system-ui,sans-serif!important}
+.rf-fiesta .rf-num{font-family:Oswald,system-ui,sans-serif;font-weight:700;letter-spacing:-.01em}
+.rf-fiesta .rf-fin .rf-compartir{min-height:44px;background:none;color:#fff;font-weight:500;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+.rf-fin button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .top-racha[data-lit="1"]{box-shadow:inset 0 0 0 1px rgba(var(--luz),.4),0 0 22px -6px rgba(var(--luz),.8)}
-.pf-ic .ef-fire{width:22px;height:28px}
-.rk-hero .ef-fire{width:104px;height:130px;margin:2px 10px 4px 0}
-.sc-flame .ef-fire{width:112px;height:140px}
 .sc-flame{width:150px;height:158px}
 .sc-spark{position:absolute;left:50%;bottom:44%;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 10px 3px rgba(var(--luz),.9);opacity:0}
 @media (prefers-reduced-motion:no-preference){
-  .ef-fire.lit .f1{animation:fuego-a 1.600s ease-in-out 5 alternate}
-  .ef-fire.lit .f2{animation:fuego-b 1.100s ease-in-out 7 alternate}
-  .ef-fire.lit .f3{animation:fuego-c .8s ease-in-out 10 alternate}
-  .ef-fire.lit::before{animation:fuego-halo 1.600s ease-in-out 5 alternate}
-  .sc-flame .ef-fire.lit :is(.f1,.f2,.f3),.sc-flame .ef-fire.lit::before{animation-iteration-count:infinite}
   .sc-spark{animation:chispa 1.900s ease-out infinite}
   .sc-spark:nth-of-type(1){--dx:-44px;animation-delay:.3s}.sc-spark:nth-of-type(2){--dx:38px;animation-delay:.75s;scale:.7}.sc-spark:nth-of-type(3){--dx:-16px;animation-delay:1.200s;scale:.55}.sc-spark:nth-of-type(4){--dx:58px;animation-delay:1.500s;scale:.5}.sc-spark:nth-of-type(5){--dx:-62px;animation-delay:1.800s;scale:.6}
 }
-@keyframes fuego-a{from{transform:scale(1,1) skewX(0)}to{transform:scale(.97,1.045) skewX(-3deg)}}
-@keyframes fuego-b{from{transform:scale(1,.97) skewX(-2deg)}to{transform:scale(.95,1.070) skewX(4deg)}}
-@keyframes fuego-c{from{transform:scale(1,.92) skewX(3deg)}to{transform:scale(.92,1.100) skewX(-5deg)}}
-@keyframes fuego-halo{from{opacity:.75;scale:.94}to{opacity:1;scale:1.080}}
 @keyframes chispa{0%{opacity:0;translate:0 0}18%{opacity:1}100%{opacity:0;translate:var(--dx) -118px}}
 
 /* Tarjeta de racha: la llama ilumina el cuadro, no al revés. */
@@ -92,7 +86,6 @@ html:not([data-theme="light"]) #sbg{backdrop-filter:blur(8px);-webkit-backdrop-f
 /* Luz bajo el dedo */
 .luz-tap{background-image:radial-gradient(circle 130px at var(--lx) var(--ly),rgba(255,255,255,.2),transparent),var(--vidrio)!important}
 @media (prefers-reduced-transparency:reduce){html:not([data-theme="light"]) .nav{background:#1b1b1b!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
-.fuego-defs{display:block!important}
 /* La barra de arriba deja pasar el halo. */
 html:not([data-theme="light"]) body.authorized .top{background:rgba(0,0,0,.28)!important;backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%)}
 html:not([data-theme="light"]) body.authorized:has(#v-inicio.on):not(.rd-scrolled) .top{background:none!important;backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -134,8 +127,7 @@ html:not([data-theme="light"]) #pg-hero .pw-row-inline,html:not([data-theme="lig
 .sc-flame::after{content:"";position:absolute;inset:14px;border-radius:50%;border:2px solid #E6454D;opacity:0;pointer-events:none}
 .sc-day.today i{position:relative}
 @media (prefers-reduced-motion:no-preference){
-  .sc-flame>.ef-fire{transform-origin:50% 100%;animation:prende 1.150s linear both}
-  .sc-flame>.ef-fire.lit::before{animation:prende-halo .5s ease-out .5s backwards,fuego-halo 1.600s ease-in-out 1s infinite alternate}
+  .sc-flame>.raf-img{transform-origin:50% 100%;animation:prende 1.150s linear both}
   .sc-flame::after{animation:onda .75s ease-out .56s}
   .sc-spark{animation-delay:calc(var(--sd,0s) + .7s)!important}
   .sc-spark:nth-of-type(2){--sd:.45s}.sc-spark:nth-of-type(3){--sd:.9s}.sc-spark:nth-of-type(4){--sd:1.200s}.sc-spark:nth-of-type(5){--sd:1.500s}
@@ -143,7 +135,6 @@ html:not([data-theme="light"]) #pg-hero .pw-row-inline,html:not([data-theme="lig
   .sc-day.on.today i{animation:sella .5s cubic-bezier(.34,1.56,.64,1) 1.050s backwards}.sc-day.on.today svg{animation:ef-sc-fade .4s ease-out 1.100s backwards}
 }
 @keyframes prende{0%{transform:scale(.86);filter:grayscale(1) brightness(.4)}30%{transform:scale(.86);filter:grayscale(1) brightness(.4)}44%{transform:scale(1.02,.68);filter:grayscale(.8) brightness(.8)}58%{transform:scale(.94,1.300);filter:brightness(1.700)}74%{transform:scale(1.05,.94);filter:brightness(1.100)}88%{transform:scale(.98,1.04);filter:none}100%{transform:none;filter:none}}
-@keyframes prende-halo{from{opacity:0;scale:.3}}
 @keyframes onda{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(2.100)}}
 @keyframes sella{0%{background:#1a1a1a;border-color:rgba(255,255,255,.16)}40%{transform:scale(.8)}100%{transform:none}}
 

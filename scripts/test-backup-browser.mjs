@@ -51,7 +51,7 @@ try{
     });
     return page;
   }
-  const open=async(page,wins=false)=>{if(!wins)await page.addLocatorHandler(page.locator('.streak-cel'),()=>page.locator('#sc-continue').click(),{noWaitAfter:true});await page.goto(base+'/mapa/');await page.waitForFunction(()=>document.body.classList.contains('authorized'));};
+  const open=async(page,wins=false)=>{if(!wins)await page.addLocatorHandler(page.locator('.streak-cel,.rf-fiesta'),()=>page.locator('#sc-continue').click(),{noWaitAfter:true});await page.goto(base+'/mapa/');await page.waitForFunction(()=>document.body.classList.contains('authorized'));};
   const seed=(page,state)=>page.addInitScript(([k,s])=>{if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(s));},[KEY,state]);
   const profile=page=>page.evaluate(()=>{(document.querySelector('[data-go="perfil"]')??document.querySelector('nav button[data-v="perfil"]')).click();});
   const state=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
@@ -90,13 +90,18 @@ try{
   // 6. Racha e insignias: hacer el sábado la sesión del viernes también se festeja.
   now='2027-02-06T21:00:00Z';docs.clear();const set={kg:'20',reps:'10',done:1},g=await phone();
   await seed(g,{v:1,name:'Ana',lugar:'gym',goal:'muscle',w:{1:{...week,s:[1,1,0,0],p:[0,0,0,0,0,0,0],stepSources:[null,null,null,null,null,null,null],sessionModalities:['gym','gym','gym',null]}},L:{'f1a|0|1|2':'20 × 10','f1a|1|1|2':'20 × 10'},sets:{'f1a|0|1|2':[set],'f1a|1|1|2':[set]},c:{1:{sent:'30',pla:'45',peso:'75.5',gob:'12',gkg:'20'}}});await open(g,true);
-  await g.locator('.badge-cel').getByText('Primer entrenamiento').waitFor();if(shot)await g.screenshot({path:shot+'/insignia.png'});await g.locator('#sc-continue').click();await g.waitForTimeout(700);assert.equal(await g.locator('.streak-cel').count(),0,'no se repite');
+  await g.locator('.badge-cel').getByText('Primer entrenamiento').waitFor();if(shot)await g.screenshot({path:shot+'/insignia.png'});await g.locator('#sc-continue').click();await g.waitForTimeout(700);assert.equal(await g.locator('.streak-cel,.rf-fiesta').count(),0,'no se repite');
   await g.locator('#h-week-ring').click();await g.locator('[data-set="f1a|2|1|2"][data-si="0"][data-field="kg"]').waitFor({state:'attached'});
   await g.evaluate(()=>{for(const [f,v] of [['kg','30'],['reps','10']]){const i=document.querySelector(`[data-set="f1a|2|1|2"][data-si="0"][data-field="${f}"]`);i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));}});
-  assert.equal((await state(g)).w[1].s[2],1);await g.waitForTimeout(900);assert.equal(await g.locator('.streak-cel').count(),0,'no interrumpe el entrenamiento');
-  await g.locator('#s-close').click();await g.getByText('TU RACHA SUBIÓ').waitFor();assert.equal(await g.locator('.sc-cur').textContent(),'3');if(shot)await g.screenshot({path:shot+'/racha.png'});
-  await g.locator('#sc-continue').click();await g.locator('.badge-cel').getByText('Semana 1',{exact:true}).waitFor();await g.locator('#sc-badges').click();await g.locator('#bd-box').getByText('2 de 24 insignias').waitFor();
-  await g.reload();await g.waitForTimeout(2200);assert.equal(await g.locator('.streak-cel').count(),0,'al volver a abrir no se repite');
+  assert.equal((await state(g)).w[1].s[2],1);await g.waitForTimeout(900);assert.equal(await g.locator('.streak-cel,.rf-fiesta').count(),0,'no interrumpe el entrenamiento');
+  await g.locator('#s-close').click();await g.locator('.rf-fiesta').waitFor();await g.waitForFunction(()=>document.querySelector('.rf-num')?.textContent==='3'&&!document.querySelector('#sc-continue').disabled);
+  assert.equal(await g.locator('.rf-semana span').evaluateAll(a=>a.map(x=>x.className?1:0).join('')),'1010100','marca los días reales, no los corridos');await g.waitForTimeout(500);if(shot)await g.screenshot({path:shot+'/racha.png'});
+  // Compartir cierra el festejo, abre el editor y la insignia espera su turno.
+  await g.locator('#sc-share').click();await g.locator('.cs-cv').waitFor();assert.equal(await g.locator('.rf-fiesta').count(),0);await g.waitForTimeout(900);assert.equal(await g.locator('.badge-cel').count(),0,'la insignia no tapa el editor');if(shot){await g.locator('[data-design=simple]').click();await g.waitForTimeout(200);await g.screenshot({path:shot+'/racha-compartir.png'});}
+  await g.locator('[data-cs=close]').click();await g.locator('.badge-cel').getByText('Semana 1',{exact:true}).waitFor();await g.locator('#sc-badges').click();await g.locator('#bd-box').getByText('2 de 24 insignias').waitFor();
+  // Ráfaga arriba y en «Mi racha», en la misma etapa.
+  assert.match(await g.locator('#top-racha-ico img').getAttribute('src'),/dia-1-chica\.svg$/);await g.evaluate(()=>document.querySelector('#top-racha').click());await g.getByRole('button',{name:'Tocar a Ráfaga, día 3'}).waitFor();await g.waitForTimeout(400);if(shot)await g.screenshot({path:shot+'/mi-racha.png'});
+  await g.reload();await g.waitForTimeout(2200);assert.equal(await g.locator('.streak-cel,.rf-fiesta').count(),0,'al volver a abrir no se repite');
   await profile(g);await g.getByRole('button',{name:'Activar respaldo'}).click();await g.getByText('Tu avance se guarda solo.').waitFor();assert.equal(docs.get('control-1').data.metrics.pla,'45');
   // 7. Atrás y recargar: nunca se cae a la pantalla de servicios.
   const tab=()=>g.evaluate(()=>document.querySelector('.view.on').id+(document.querySelector('#sheet.on')?'+hoja':'')),is=async(x,why)=>{await g.waitForTimeout(250);assert.equal(await tab(),x,why);};
