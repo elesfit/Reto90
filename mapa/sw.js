@@ -1,4 +1,4 @@
-const C = "reto90-shell-v49";
+const C = "reto90-shell-v50";
 const SHELL = [
   "./",
   "./index.html",
@@ -10,6 +10,7 @@ const SHELL = [
   ...["athlete","challenge","training","food","progress","welcome","store","coach"].map(name => "../assets/v/app/"+name+".webp"),
   "./ui/eps-monolito.css",
   "./ui/social.css",
+  "./ui/entreno.css",
   "./icon-192.png",
   "./icon-512.png",
   "../assets/logo-elesfit.png",

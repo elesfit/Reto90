@@ -405,3 +405,16 @@ test("un muro lleno no gasta una consulta por publicación ni por autor", async 
   calls = 0; assert.equal((await readCommunityComments({}, "ok", id, counted)).comments.length, 45); assert.ok(calls <= 12, `comentarios: ${calls}`);
   calls = 0; assert.equal((await readCommunityPerson({}, "ok", feed.posts[0].who, counted)).ok, true); assert.ok(calls <= 12, `perfil: ${calls}`);
 });
+
+test("entreno con ejercicios: se guarda y se ve tal cual; nada de texto libre ni en otros tipos", async () => {
+  const { as } = world();
+  await join(as, "ana", "Ana"); await join(as, "beto", "Beto");
+  const detail = "f2a.gym.0x3@42.5!,1x3", base = { kind: "entreno", week: 6, session: 1 };
+  const { post } = await createCommunityPost({}, "ok", { ...base, detail }, as("ana"));
+  assert.equal(post.detail, detail);
+  assert.equal((await readCommunityFeed({}, "ok", as("beto"))).posts.find((p) => p.id === post.id).detail, detail);
+  assert.equal("detail" in (await createCommunityPost({}, "ok", base, as("ana"))).post, false);
+  for (const malo of ["", "hola", "f2a.gym.0x3 <b>", "f2a.parque.0x3", "f2a.gym.0x3@1000", "f2a.gym.0x0", `f2a.gym.${Array(13).fill("0x3").join(",")}`, 3, ["f2a.gym.0x3"]])
+    await assert.rejects(createCommunityPost({}, "ok", { ...base, detail: malo }, as("ana")), undefined, String(malo));
+  await assert.rejects(createCommunityPost({}, "ok", { kind: "racha", days: 3, detail }, as("ana")));
+});

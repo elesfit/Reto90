@@ -24,7 +24,7 @@ test("el control muestra tres partes y cuánto falta", () => {
 test("el cierre muestra el resumen antes del festejo de la racha", () => {
   const f = player.slice(player.indexOf("function finish()"), player.indexOf("Abrir y cerrar"));
   assert.doesNotMatch(f, /streak-cel/);
-  assert.match(f, /Subiste el peso/);
+  assert.match(f, /"récord", "récords"/);
 });
 test("los colores nuevos son de la marca", () => {
   assert.doesNotMatch(css, /#5BC98A|#E8B04B|green|gold|yellow/i);

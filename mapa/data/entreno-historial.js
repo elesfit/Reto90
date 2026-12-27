@@ -1,0 +1,53 @@
+// Qué hizo la persona antes en cada ejercicio, para mostrar la última vez y avisar un récord.
+// Solo lectura y sin DOM: el formato guardado (S.sets → {kg, reps, done}) no cambia.
+import { RUTINA_MUSCULOS } from "./rutina-musculos.js";
+
+export const kilos = (v) => { const n = parseFloat(String(v ?? "").replace(",", ".")); return n > 0 ? n : 0; };
+const hechas = (l) => (Array.isArray(l) ? l : []).map((z) => (z && z.done ? { kg: String(z.kg ?? ""), reps: String(z.reps ?? "") } : null));
+const datos = (r, modo, j) => (Object.hasOwn(RUTINA_MUSCULOS, r) ? RUTINA_MUSCULOS[r][modo]?.[j] : null) || null;
+
+/** Sesiones anteriores del mismo ejercicio (por nombre y lugar), de la más nueva a la más vieja. */
+function anteriores(S, { rutina, ejercicio, semana, sesion, modo, porSesion }) {
+  const nombre = datos(rutina, modo, ejercicio)?.[0], out = [];
+  if (!nombre) return out;
+  for (const [clave, series] of Object.entries(S.sets || {})) {
+    const [r, j, n, s] = clave.split("|"), sem = +n, ses = s === undefined ? -1 : +s;
+    if (porSesion ? s === undefined || !(sem < semana || (sem === semana && ses < sesion)) : s !== undefined || sem >= semana) continue;
+    const lugar = porSesion ? S.w?.[sem]?.sessionModalities?.[ses] : modo;
+    if (lugar !== modo || datos(r, lugar, +j)?.[0] !== nombre) continue;
+    const l = hechas(series); if (l.some(Boolean)) out.push({ sem, ses, l });
+  }
+  return out.sort((a, b) => b.sem - a.sem || b.ses - a.ses);
+}
+/** `ultima`: series de la última vez, en orden. `mejor`: el peso más alto de antes; 0 si no hay historia. */
+export function historial(S, donde) {
+  const antes = anteriores(S, donde);
+  return { ultima: antes[0]?.l || [], mejor: Math.max(0, ...antes.flatMap((x) => x.l.filter(Boolean).map((z) => kilos(z.kg)))) };
+}
+
+/** Resumen de una sesión: solo ejercicios con alguna serie hecha. */
+export function resumenSesion(S, { rutina, semana, sesion, modo, porSesion, clave }) {
+  const lista = Object.hasOwn(RUTINA_MUSCULOS, rutina) ? RUTINA_MUSCULOS[rutina][modo] || [] : [];
+  return lista.map(([nombre, a, b], ejercicio) => {
+    const l = hechas(S.sets?.[clave(ejercicio)]).filter(Boolean); if (!l.length) return null;
+    const kg = Math.max(0, ...l.map((z) => kilos(z.kg))), { mejor } = historial(S, { rutina, ejercicio, semana, sesion, modo, porSesion });
+    return { ejercicio, nombre, a, b, series: l.length, kg, antes: mejor, record: mejor > 0 && kg > mejor };
+  }).filter(Boolean);
+}
+
+/* Lo que viaja al compartir: «f2a.gym.0x3@42.5!,1x3» = ejercicio × series @ kilos ! récord.
+   Es un dato acotado, nunca texto libre; los kilos van solo si la persona elige mostrarlos. */
+export function escribirDetalle(rutina, modo, resumen, conPesos) {
+  if (!resumen.length) return "";
+  return `${rutina}.${modo}.${resumen.map((x) => `${x.ejercicio}x${Math.min(9, x.series)}${conPesos && x.kg ? `@${Math.min(999, Math.round(x.kg * 100) / 100)}` : ""}${x.record ? "!" : ""}`).join(",")}`;
+}
+export function leerDetalle(texto) {
+  const m = /^([a-z0-9]{2,8})\.(gym|casa)\.([0-9x@.!,]{3,160})$/.exec(texto || ""); if (!m) return null;
+  const out = [];
+  for (const parte of m[3].split(",")) {
+    const p = /^(\d{1,2})x([1-9])(?:@(\d{1,3}(?:\.\d{1,2})?))?(!)?$/.exec(parte), d = p && datos(m[1], m[2], +p[1]);
+    if (!d) return null;
+    out.push({ ejercicio: +p[1], nombre: d[0], a: d[1], b: d[2], series: +p[2], kg: kilos(p[3]), record: !!p[4] });
+  }
+  return out;
+}

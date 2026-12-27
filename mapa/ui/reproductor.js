@@ -25,9 +25,16 @@
   const num = v => { const n = parseFloat(String(v ?? "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
   const show = v => String(v).replace(".", ",");
 
-  // Valor de arranque: lo cargado en la serie, si no la serie anterior, si no la última vez, si no el plan.
+  // Lo de la última vez, serie por serie. Si hoy cambiaste la anterior, manda lo de hoy (igual que en la lista).
+  const lastOf = (r, field) => r && r.dataset.ureps ? num(r.dataset[field === "kg" ? "ukg" : "ureps"]) || 0 : null;
+  function followsLast(rs, k) {
+    const p = rs[k - 1]; if (lastOf(rs[k], "reps") === null) return false;
+    return !p || !isDone(p) || ["kg", "reps"].every(x => { const i = $(`[data-field="${x}"]`, p); return !i || (num(i.value) || 0) === lastOf(p, x); });
+  }
+  // Valor de arranque: lo cargado en la serie, si no la última vez, si no la serie anterior, si no el plan.
   function startValue(f, k, field) {
-    const rs = rows(f);
+    const rs = rows(f), own = $(`[data-field="${field}"]`, rs[k]);
+    if (own && num(own.value) === null && followsLast(rs, k)) return lastOf(rs[k], field);
     for (let i = k; i >= 0; i--) {
       const input = $(`[data-field="${field}"]`, rs[i]), v = input && num(input.value);
       if (v !== null && v !== undefined && input) return v;
@@ -127,7 +134,7 @@
         <h2>${esc(nameOf(f))}</h2>
         <div class="pl-meta"><span>${esc(presOf(f))}</span><button type="button" data-pl="tech">Técnica ›</button></div>
         <div class="pl-sets" role="group" aria-label="Series">${rows(f).map((_, i) => `<button type="button" data-pl="set" data-k="${i}"></button>`).join("")}</div>
-        ${last ? `<p class="pl-last">${esc(last.textContent)}</p>` : ""}
+        <p class="pl-last"${last ? "" : " hidden"}>${last ? esc(last.textContent) : ""}</p>
         ${hasKg ? rulerHTML("kg", "kg", "Peso en kilos, opcional") : ""}${rulerHTML("reps", unit, time ? "Segundos" : "Repeticiones")}
         <div class="pl-act"><button type="button" class="pl-big" data-pl="ok"></button></div>
       </div>
@@ -140,6 +147,8 @@
     const f = folds()[cur], hasKg = !!$("#pl-kg", el);
     if (hasKg) resetRuler("kg", 250, startValue(f, sel, "kg"));
     resetRuler("reps", $('[data-field="reps"]', rows(f)[sel]).dataset.kind === "time" ? 180 : 60, startValue(f, sel, "reps"));
+    const r = rows(f)[sel], p = $(".pl-last", el);
+    if (r.dataset.ureps) { p.hidden = false; p.textContent = `La última vez: ${num(r.dataset.ukg) ? `${show(r.dataset.ukg)} kg × ` : ""}${r.dataset.ureps}${num(r.dataset.ukg) ? "" : $('[data-field="reps"]', r).dataset.kind === "time" ? " segundos" : " reps"}`; }
     paint();
   }
   // Se reemplaza el bloque para no acumular manejadores al cambiar de serie.
@@ -149,7 +158,7 @@
     $$(".pl-bar i", el).forEach((b, i) => { if (fs[i]) b.style.setProperty("--p", doneOf(fs[i]) / rows(fs[i]).length); });
     $$(".pl-sets button", el).forEach((b, i) => {
       const d = isDone(rows(f)[i]); b.className = (d ? "ok " : "") + (i === sel ? "on" : "");
-      b.textContent = (d ? "✓ " : "") + "Serie " + (i + 1); b.setAttribute("aria-pressed", String(i === sel));
+      b.innerHTML = `${d ? '<i class="pl-tk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>' : ""}Serie ${i + 1}`; b.setAttribute("aria-label", `Serie ${i + 1}${d ? ", hecha" : ""}`); b.setAttribute("aria-pressed", String(i === sel));
     });
     const all = firstPending(f) < 0, done = isDone(rows(f)[sel]);
     $('[data-pl="ok"]', el).textContent = done ? (all && !edited() ? (nextExercise(cur) < 0 ? "Terminar" : "Siguiente ejercicio") : "Guardar cambios") : `Serie ${sel + 1} lista`;
@@ -159,7 +168,7 @@
     return values.reps !== (num(p.value) ?? 0) || (!!k && values.kg !== (num(k.value) ?? 0));
   }
   function write(row) {
-    const put = (input, v) => { if (!input) return; input.value = v; input.dispatchEvent(new Event("input", { bubbles: true })); };
+    const put = (input, v) => { if (!input) return; input.value = v; input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true })); };
     put($('[data-field="reps"]', row), String(values.reps));
     const kg = $('[data-field="kg"]', row); if (kg) put(kg, values.kg > 0 ? String(values.kg) : "");
   }
@@ -174,7 +183,7 @@
     if (!isDone(row)) return;
     vib(18); paint();
     const pend = firstPending(f), n = pend < 0 ? nextExercise(cur) : -1;
-    if (pend < 0 && n < 0) { setTimeout(finish, 350); return; }
+    if (pend < 0 && n < 0) { setTimeout(finish, E() && E().recordAbierto() ? 2600 : 350); return; }
     rest(pend >= 0 ? `Sigue la serie ${pend + 1} de ${rows(f).length}` : `Ahora viene ${nameOf(folds()[n])}`, () => { if (pend >= 0) { sel = pend; loadSet(); } else go(n); });
   }
   function go(n) { cur = n; draw(true); const h = $(".pl-body", el); if (h) h.scrollTop = 0; }
@@ -204,25 +213,34 @@
     if (box.isConnected) { box.classList.remove("on"); box.inert = true; box.setAttribute("aria-hidden", "true"); }
   }
 
-  /* ---------- Final ---------- */
+  /* ---------- Final: qué hiciste y qué músculos trabajaste ---------- */
+  const E = () => window.ElesfitEntreno, plural = (n, a, b) => `${n} ${n === 1 ? a : b}`, May = t => t.charAt(0).toUpperCase() + t.slice(1);
+  let musTimer = 0, work = [];
+  function lightUp(k, upTo) {
+    const box = $(".pl-fin", el), mu = $(".pl-mu", box); if (!mu) return;
+    const g = E().juntar(k === null ? work : upTo ? work.slice(0, k + 1) : [work[k]]), one = k === null ? null : work[k];
+    E().encender(box, g);
+    mu.innerHTML = one ? `<h3>${esc(one.nombre)}</h3><p>${May(E().nombres(one.a))}${one.b.length && !upTo ? `. También ${E().nombres(one.b)}` : ""}.</p>`
+      : `<h3>Trabajaste ${plural(g.a.length + g.b.length, "grupo muscular", "grupos musculares")}</h3><p>Más fuerte: ${E().nombres(g.a)}.</p>`;
+    if (!upTo) $$(".pl-li button", box).forEach((b, i) => b.setAttribute("aria-pressed", String(i === k)));
+  }
   function finish() {
     if (!open) return;
     // Primero el resumen de lo hecho; si hoy sumó racha, ese festejo espera detrás y aparece al tocar «Listo».
-    const fs = folds(), sets = fs.reduce((a, f) => a + doneOf(f), 0), exs = fs.filter(f => doneOf(f)).length, box = $(".pl-fin", el);
-    const kgOf = r => { const k = $('[data-field="kg"]', r); return (k && num(k.value)) || 0; };
-    const top = Math.max(0, ...fs.flatMap(f => rows(f).filter(isDone).map(kgOf)));
-    // Mejora: primera serie de hoy contra la primera serie de la última vez, el mismo dato que muestra cada ejercicio.
-    const up = fs.map(f => {
-      const was = ((($(".ex-title small", f) || {}).textContent || "").match(/([\d.,]+)\s*kg/) || [])[1], r = rows(f).find(isDone), now = r ? kgOf(r) : 0;
-      return was && now > num(was) ? { name: nameOf(f), was: num(was), now } : null;
-    }).filter(Boolean);
-    const share = $("#s-body .tr-share:not([hidden])");
-    box.innerHTML = `<small>${esc(($("#s-title") || {}).textContent || "")}</small><b data-n="${sets}">${sets}</b><h2>${sets === 1 ? "serie hecha" : "series hechas"}</h2>
-      <div class="pl-sum"><span><b>${exs}</b>${exs === 1 ? "ejercicio" : "ejercicios"}</span>${top ? `<span><b>${show(top)} kg</b>peso más alto</span>` : ""}</div>
-      ${up.length ? `<ul class="pl-up"><li>Subiste el peso</li>${up.slice(0, 3).map(u => `<li><span>${esc(u.name)}</span><b>${show(u.was)} → ${show(u.now)} kg</b></li>`).join("")}</ul>` : ""}
-      <button type="button" class="pl-big" data-pl="close">Listo</button>${share ? '<button type="button" class="pl-share" data-pl="share">Compartir mi entrenamiento</button>' : ""}`;
-    if (!calm() && sets > 1) { const out = $("b[data-n]", box), t0 = performance.now(), tick = t => { const p = Math.min(1, Math.max(0, (t - t0) / 700)); out.textContent = Math.round(sets * (1 - (1 - p) ** 3)); if (p < 1 && open) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
-    box.inert = false; box.setAttribute("aria-hidden", "false"); box.classList.add("on"); vib([30, 60, 30]);
+    const box = $(".pl-fin", el), api = E(); if (api) api.cerrarRecord();
+    work = (api && api.resumen()) || [];
+    const sets = folds().reduce((a, f) => a + doneOf(f), 0), rec = work.filter(x => x.record).length, share = $("#s-body .tr-share:not([hidden])"), g = work.length ? api.juntar(work) : null, all = g && [...g.a, ...g.b];
+    box.innerHTML = `<div class="ft"><h2>¡Entreno terminado!</h2><p>${[plural(sets, "serie", "series"), work.length ? plural(work.length, "ejercicio", "ejercicios") : "", rec ? plural(rec, "récord", "récords") : ""].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " y $1")}</p></div>
+      ${g ? `<div class="pl-cu">${api.cuerpo("front", {}, all)}${api.cuerpo("back", {}, all)}</div><div class="pl-mu" role="status"></div>
+      <div class="pl-li" role="group" aria-label="Ver los músculos de cada ejercicio">${work.map((x, i) => `<button type="button" data-pl="mus" data-k="${i}" aria-pressed="false"><span>${esc(x.nombre)}<small>${plural(x.series, "serie", "series")}${x.kg ? `, hasta ${show(x.kg)} kg` : ""}</small></span>${x.record ? '<em class="exf-re">Récord</em>' : ""}</button>`).join("")}</div>` : ""}
+      ${share ? '<button type="button" class="pl-share" data-pl="share">Compartir en mis redes</button>' : ""}${g ? `<p class="pl-cr">${api.credito}</p>` : ""}
+      <div class="pl-ac"><button type="button" class="pl-big" data-pl="close">Listo</button>${g && api.puedePublicar() ? '<button type="button" class="pl-big w" data-pl="publish">Publicar</button>' : ""}</div>`;
+    box.scrollTop = 0; box.inert = false; box.setAttribute("aria-hidden", "false"); box.classList.add("on"); vib([30, 60, 30]);
+    if (!g) return;
+    if (calm()) { lightUp(null); return; }
+    // Se encienden de a un ejercicio, en el orden de la rutina.
+    let k = 0; const step = () => { if (!open) return; if (k < work.length) { lightUp(k++, true); musTimer = setTimeout(step, 620); } else lightUp(null); };
+    clearTimeout(musTimer); musTimer = setTimeout(step, 450);
   }
 
   /* ---------- Abrir y cerrar ---------- */
@@ -242,7 +260,7 @@
   }
   function hide() {
     if (!open) return; open = false; afterRest = null;
-    clearInterval(figTimer); cancelAnimationFrame(restRaf);
+    clearInterval(figTimer); clearTimeout(musTimer); cancelAnimationFrame(restRaf); if (E()) E().cerrarRecord();
     el.classList.remove("on"); el.inert = true; document.body.classList.remove("pl-on");
     label();
     const cel = $(".streak-cel button"); if (cel) cel.focus({ preventScroll: true }); else if (from && from.isConnected) from.focus({ preventScroll: true });
@@ -258,6 +276,8 @@
     const b = e.target.closest("[data-pl]"); if (!b) return;
     const a = b.dataset.pl, R = window.ElesfitRest;
     if (a === "close") close();
+    else if (a === "mus") { clearTimeout(musTimer); lightUp(b.getAttribute("aria-pressed") === "true" ? null : +b.dataset.k); $(".pl-fin", el).scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" }); }
+    else if (a === "publish") { const api = E(); api.publicar(close); }
     else if (a === "share") { const t = $("#s-body .tr-share"); if (t) t.click(); }
     else if (a === "ok") confirmSet();
     else if (a === "set") { sel = +b.dataset.k; loadSet(); }

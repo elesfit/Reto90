@@ -6,6 +6,8 @@
 import { REACCIONES_CHICAS as DIBUJO_CHICO, montarReaccion } from "./reacciones.js";
 import { bandejaDeReacciones, volarReaccion } from "./deslizar.js";
 import { PERSONAJES, COLORES, INSIGNIA_COM, aspecto, avatar, dibujo, figura, insigniaDe, tarjeta, tarjetita } from "./personajes.js";
+import { leerDetalle } from "../data/entreno-historial.js";
+import { CREDITO } from "./cuerpo.js";
 
 const ICON = {
   fuerza: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>',
@@ -151,7 +153,7 @@ const EXAMPLE = (() => {
 })();
 
 export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", isCurrent = ()=>true, onBadges = () => {} }) {
-  if (!root || root.dataset.cm) return { refresh() {}, check() {}, showBadges() {}, closeSheet: () => false };
+  if (!root || root.dataset.cm) return { refresh() {}, puedePublicar: () => false, publicar() {}, check() {}, showBadges() {}, closeSheet: () => false };
   root.dataset.cm = "1";
   const box = root.querySelector("#cm-box");
   const st = { profile: null, channel: [], reply: null, visto: new Set(), abiertos: new Set(), openMe: false, posts: [], featured: null, people: [], tab: "muro", example: false, comments: new Map(),
@@ -205,6 +207,9 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const ganadas = nuevo() && !st.example ? (st.profile?.badges || []).filter((b) => badgeLevel(b) && Object.hasOwn(INSIGNIA_COM, b.id)).map((b) => ({ label: `Insignia ${b.name}`, body: { kind: "insignia", badge: `com-${b.id}-${badgeLevel(b)}` } })) : [];
     return [...shareables(), ...ganadas];
   }
+  const conDetalle = () => st.profile?.detail === true;
+  // El detalle va solo si el servidor lo acepta; los pesos, solo si la persona los muestra.
+  const detalleDe = (o, d) => (o?.detalle && conDetalle() ? (d.pesos ? o.conPesos : o.detalle) : "");
   const elegida = (d) => (d.share === null ? null : opciones().find((o) => `${o.body.kind}|${refDe(o.body)}` === d.share)) || null;
   function composer() {
     const opts = opciones(), d = st.draft, o = elegida(d), kind = o?.body.kind, member = !!st.profile?.consent;
@@ -212,7 +217,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const color = d.color || { racha: "hueso", entreno: "rosa", semana: "palo", insignia: "bordo" }[kind];
     return `<div class="cm-chips" role="group" aria-label="Qué compartís">${opts.map((x) => { const id = `${x.body.kind}|${refDe(x.body)}`; return `<button type="button" class="cm-chip" data-share="${esc(id)}" aria-pressed="${x === o || d.share === id}">${esc(x.label)}</button>`; }).join("")}<button type="button" class="cm-chip" data-share="" aria-pressed="${!o}">Solo texto</button></div>
       ${d.photo ? `<div class="cm-prev"><img src="${esc(d.photo.url)}" alt="Foto elegida">${o ? `<p>${esc(kindLine(kind, refDe(o.body), badgeName))}</p>` : ""}<button type="button" class="cm-x" data-act="unphoto" aria-label="Quitar foto">×</button></div><p class="small">Tu foto se va a ver cuando ELESFIT la apruebe.</p>`
-        : o ? tarjeta({ kind, ref: refDe(o.body), color }) + (nuevo() ? `<div class="cm-colores" role="group" aria-label="Color de la tarjeta">${COLORES.map(([id, n]) => `<button type="button" class="f-${id}" data-color="${id}" aria-pressed="${color === id}" aria-label="${n}"></button>`).join("")}</div>` : "") : ""}
+        : o ? tarjeta({ kind, ref: refDe(o.body), color, detail: detalleDe(o, d) }) + (nuevo() ? `<div class="cm-colores" role="group" aria-label="Color de la tarjeta">${COLORES.map(([id, n]) => `<button type="button" class="f-${id}" data-color="${id}" aria-pressed="${color === id}" aria-label="${n}"></button>`).join("")}</div>` : "") : ""}
+      ${o && detalleDe(o, d) && o.conPesos !== o.detalle ? `<button type="button" class="cm-tog" role="switch" aria-checked="${!!d.pesos}" data-act="pesos"><span>Mostrar mis pesos<small>Si no, se ven solo los ejercicios y las series.</small></span><i></i></button>` : ""}
       <textarea class="inp cm-text" id="cm-text" maxlength="280" rows="3" aria-label="Mensaje" placeholder="${o || d.photo ? "Contá algo, si querés" : "Contale algo a la comunidad"}">${esc(d.text)}</textarea>
       <div class="cm-compose-ft"><label class="cm-cam">${ICON.camera}<span>${d.photo ? "Cambiar foto" : "Sumar foto"}</span><input type="file" id="cm-file" accept="image/*" hidden></label><span class="small" id="cm-count">${[...d.text].length}/280</span></div>
       <div class="seg cm-paud" role="radiogroup" aria-label="Quién lo ve">
@@ -229,6 +235,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   /** El logro es la imagen: tarjeta de color con personaje. Con foto, el texto va encima. */
   const portada = (p) => { const line = kindLine(p.kind, p.ref, badgeName);
     return p.photo ? `<div class="cm-hero has-photo" data-hero>${foto(p)}${line ? `<p class="cm-kind">${esc(line)}</p>` : ""}</div>` : tarjeta(p, { marco: "data-hero" }); };
+  const ejercicios = (p) => { const l = p.kind === "entreno" && leerDetalle(p.detail); if (!l) return ""; const t = l.length === 1 ? "Ver el ejercicio" : `Ver los ${l.length} ejercicios`;
+    return `<button type="button" class="cm-verej" data-act="ejercicios" data-t="${t}" aria-expanded="false">${t}</button><ul class="cm-ej" hidden>${l.map((x) => `<li><span>${esc(x.nombre)}</span>${x.record ? '<em class="exf-re">Récord</em>' : ""}<b>${x.series} ${x.series === 1 ? "serie" : "series"}${x.kg ? `<br>${esc(String(x.kg).replace(".", ","))} kg` : ""}</b></li>`).join("")}<li class="cr">${CREDITO}</li></ul>`; };
   const botonAmigo = (rel, largo) => rel === "amigo" ? (largo ? '<span class="cm-ya">Son amigos</span>' : "") : rel === "enviada" ? `<button type="button" class="cm-ami ya" data-act="unfriend" aria-label="Pedido enviado. Tocá para cancelarlo">Pedido enviado</button>`
     : rel === "recibida" ? '<button type="button" class="cm-ami" data-act="accept">Aceptar</button>' : `<button type="button" class="cm-ami" data-act="friend">${largo ? "Agregar a amigos" : "Agregar"}</button>`;
   const resumen = (p) => { const t = Number(p.fuerza) || 0, n = Number(p.comments) || 0;
@@ -244,7 +252,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       ${p.hidden ? '<p class="cm-flag">Oculta por reportes. Solo vos la ves hasta que Leandro la revise.</p>' : ""}
       ${p.photoStatus === "pendiente" ? '<p class="cm-flag soft">Foto en revisión: solo vos la ves hasta que ELESFIT la apruebe.</p>' : ""}
       ${p.photoStatus === "rechazada" ? `<p class="cm-flag">La foto no se aprobó${p.photoNote ? `: ${esc(p.photoNote)}` : ""}. Podés borrar la publicación y subir otra.</p>` : ""}
-      ${hero}${p.text ? `<p class="cm-txt">${esc(p.text)}</p>` : ""}
+      ${hero}${ejercicios(p)}${p.text ? `<p class="cm-txt">${esc(p.text)}</p>` : ""}
       <footer>${pieDe(p)}</footer>${resumen(p)}
       ${p.top ? `<button type="button" class="cm-top" data-act="comments"><span><b>${esc(p.top.name)}</b> ${esc(p.top.text)}</span><small aria-label="Comentario destacado">${ICON.heart}${Number(p.top.fuerza) || ""}</small></button>` : ""}
     </article>`;
@@ -568,6 +576,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       const d = st.draft; if (!d.text && !d.photo && d.share === null) { const o = opciones().find((x) => !st.posts.some((p) => p.mine && p.kind === x.body.kind && p.ref === refDe(x.body))); d.share = o ? `${o.body.kind}|${refDe(o.body)}` : null; }
       abrir("publicar", "Compartir"); return;
     }
+    if (t.dataset.act === "pesos") { st.draft.pesos = !st.draft.pesos; dibujar(capa("publicar")); capa("publicar").el.querySelector("[data-act=pesos]")?.focus({ preventScroll: true }); return; }
+    if (t.dataset.act === "ejercicios") { const ab = t.getAttribute("aria-expanded") !== "true"; t.setAttribute("aria-expanded", String(ab)); t.nextElementSibling.hidden = !ab; t.textContent = ab ? "Ocultar los ejercicios" : t.dataset.t; return; }
     if (t.dataset.act === "amigos") { abrir("amigos", "Amigos"); return; }
     if (t.dataset.act === "yo") { openPerson(st.profile?.handle); return; }
     if (t.dataset.act === "personaje") { abrir("personaje", "Tu personaje"); return; }
@@ -578,7 +588,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       const base = elegida(d)?.body;
       if (!base && !text && !d.photo) { toast("Elegí qué compartir, escribí un mensaje o sumá una foto."); return; }
       const audience = d.audience || (st.profile?.audience === "amigos" ? "amigos" : "comunidad");
-      const body = { ...(base || { kind: "mensaje" }), ...(text ? { text } : {}), audience, ...(base && d.color && !d.photo && nuevo() ? { color: d.color } : {}), ...(d.photo ? { photo: d.photo.b64 } : {}) };
+      const body = { ...(base || { kind: "mensaje" }), ...(text ? { text } : {}), audience, ...(base && d.color && !d.photo && nuevo() ? { color: d.color } : {}), ...(detalleDe(elegida(d), d) ? { detail: detalleDe(elegida(d), d) } : {}), ...(d.photo ? { photo: d.photo.b64 } : {}) };
       const hadPhoto = Boolean(d.photo);
       return guard(async () => {
         const r = await api("post", { body });
@@ -662,5 +672,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   for (const x of [root, host]) { x.addEventListener("click", onClick); x.addEventListener("submit", onSubmit); x.addEventListener("input", onInput); x.addEventListener("change", onChange); }
   document.addEventListener("keydown", onKey); window.visualViewport?.addEventListener("resize", fitSheet); window.visualViewport?.addEventListener("scroll", fitSheet);
 
-  return { refresh: load, check: checkBadges, showBadges() { st.openMe = true; }, closeSheet, dispose(){disposed=true;tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();box.replaceChildren();} };
+  const puedePublicar = () => !st.example && !readOnly && !!st.profile?.consent && conDetalle();
+  function publicar(ref) { if (!puedePublicar()) return; st.draft.share = `entreno|${ref}`; st.draft.pesos = false; abrir("publicar", "Compartir"); }
+  return { refresh: load, puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = true; }, closeSheet, dispose(){disposed=true;tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();box.replaceChildren();} };
 }

@@ -17,7 +17,7 @@
 .tr-ses[data-editable="1"] .exr-fold[open]>summary{min-height:72px}
 .tr-ses[data-editable="1"] .exr-fold[open] .exf-t b{font-size:17px!important}
 .tr-start{position:sticky;bottom:4px;z-index:2;width:100%;min-height:60px!important;margin:14px 0;border-radius:999px!important;font-size:18px!important;box-shadow:0 -10px 24px 8px var(--pm-bg)!important}
-.tr-start::after{content:"";position:absolute;z-index:-1;left:-20px;right:-20px;top:50%;height:calc(150px + env(safe-area-inset-bottom));background:var(--pm-bg);clip-path:inset(31px 0 0)}
+.tr-start::after{content:"";position:absolute;z-index:-1;left:-16px;right:-16px;top:50%;height:calc(150px + env(safe-area-inset-bottom));background:var(--pm-bg);clip-path:inset(31px 0 0)}
 .tr-start[hidden]{display:none}
 
 #player{position:fixed;inset:0;z-index:125;display:flex;flex-direction:column;overflow:hidden;background:#0f0f0f;color:#fff;font-family:Poppins,system-ui,sans-serif;padding-top:env(safe-area-inset-top);visibility:hidden;clip-path:circle(0 at var(--x,50%) var(--y,80%));transition:clip-path .5s cubic-bezier(.2,.8,.2,1),visibility 0s .5s}

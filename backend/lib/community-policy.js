@@ -113,10 +113,14 @@ export function cleanAudience(value) {
   return value;
 }
 
+/** Ejercicios de un entreno: «f2a.gym.0x3@42.5!» = rutina, lugar, ejercicio × series, kilos (si los muestra) y récord. */
+const DETAIL_ITEM = String.raw`\d{1,2}x[1-9](?:@\d{1,3}(?:\.\d{1,2})?)?!?`;
+const DETAIL = new RegExp(`^[a-z0-9]{2,8}\\.(?:gym|casa)\\.${DETAIL_ITEM}(?:,${DETAIL_ITEM}){0,11}$`);
+
 /** Valida lo que se comparte. `ref` es un dato chico y acotado, nunca texto libre. */
 export function cleanPost(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Publicación inválida");
-  const allowed = new Set(["kind", "week", "session", "days", "badge", "text", "audience", "photo", "color"]);
+  const allowed = new Set(["kind", "week", "session", "days", "badge", "text", "audience", "photo", "color", "detail"]);
   if (Object.keys(input).some((key) => !allowed.has(key))) throw new Error("Campo no permitido");
   const kind = input.kind;
   if (!COMMUNITY_KINDS.includes(kind)) throw new Error("Tipo inválido");
@@ -137,9 +141,10 @@ export function cleanPost(input) {
   }
   if (input.photo !== undefined && (typeof input.photo !== "string" || !input.photo)) throw new Error("Foto inválida");
   if (input.color !== undefined && !COMMUNITY_COLORS.includes(input.color)) throw new Error("Color inválido");
+  if (input.detail !== undefined && (kind !== "entreno" || typeof input.detail !== "string" || !DETAIL.test(input.detail))) throw new Error("Detalle inválido");
   const text = cleanText(input.text, { required: kind === "mensaje" && input.photo === undefined });
   const audience = input.audience === undefined ? undefined : cleanAudience(input.audience);
-  return { kind, ref, text, ...(audience ? { audience } : {}), ...(input.color ? { color: input.color } : {}), ...(input.photo !== undefined ? { photo: input.photo } : {}) };
+  return { kind, ref, text, ...(audience ? { audience } : {}), ...(input.color ? { color: input.color } : {}), ...(input.detail ? { detail: input.detail } : {}), ...(input.photo !== undefined ? { photo: input.photo } : {}) };
 }
 
 /** Identificador público opaco: no deriva del uid y no permite reconstruirlo. */

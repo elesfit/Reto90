@@ -1,6 +1,8 @@
 /* Personajes de la comunidad: quién representa a cada persona y la tarjeta de cada logro.
    Los dibujos van como imagen y no incrustados: así dos copias nunca comparten degradados. */
 import { REACCIONES } from "./reacciones.js";
+import { leerDetalle } from "../data/entreno-historial.js";
+import { cuerpo, juntar, mejorVista } from "./cuerpo.js";
 
 export const PERSONAJES = [["rafaga", "Ráfaga"], ["fuerza", "Fuerza"], ["fuego", "Fuego"], ["aplauso", "Aplauso"], ["crack", "Crack"], ["abrazo", "Abrazo"], ["risa", "Risa"]];
 /** Fondos de tarjeta. Los tres primeros también sirven de fondo del personaje. */
@@ -40,9 +42,15 @@ export function insigniaDe(ref) {
   return x ? { nombre: x[1], nivel: ["Bronce", "Plata", "Oro", "Rubí"][m[2] - 1], src: `../assets/v/insignias/comunidad/insignia-${x[0]}-${m[2]}.webp` } : null;
 }
 /** Tarjeta grande de un logro. Devuelve "" si no hay nada que dibujar. */
-export function tarjeta({ kind, ref, color }, { marco = "" } = {}) {
+export function tarjeta({ kind, ref, color, detail }, { marco = "" } = {}) {
   const f = tiene(COLORES, color) ? color : PROPIO[kind], abre = (c) => `<div class="cm-tar t-${c} f-${f}" ${marco}>`; let m;
   if (kind === "racha" && (m = /^R(\d+)$/.exec(ref || ""))) return `${abre("racha")}<h3>${m[1] === "1" ? "Día" : "Días"} de racha</h3><span class="num">${m[1]}</span><span class="per">${rafaga(+m[1], 1.9)}</span></div>`;
+  const l = kind === "entreno" ? leerDetalle(detail) : null;
+  if (l && (m = /^S(\d+)-E(\d+)$/.exec(ref || ""))) {
+    const g = juntar(l), rec = l.filter((x) => x.record).sort((x, y) => y.kg - x.kg), r = rec[0], series = l.reduce((n, x) => n + x.series, 0), n = (v, a, b) => `${v} ${v === 1 ? a : b}`;
+    return `${abre("cuerpo")}<h3>Entreno ${m[2]} hecho</h3><p>Semana ${m[1]} de 13</p>${cuerpo(mejorVista(g), g)}<div class="cm-dat">${!r ? `<div><b>${series}</b><span>${series === 1 ? "serie hecha" : "series hechas"}</span></div>`
+      : r.kg ? `<div><b>${String(r.kg).replace(".", ",")} kg</b><span>Récord en ${esc(r.nombre.charAt(0).toLowerCase() + r.nombre.slice(1))}</span></div>` : `<div><b>${rec.length}</b><span>${rec.length === 1 ? `récord, en ${esc(r.nombre.charAt(0).toLowerCase() + r.nombre.slice(1))}` : "récords"}</span></div>`}<span class="ch">${n(l.length, "ejercicio", "ejercicios")}${r ? `, ${n(series, "serie", "series")}` : ""}</span></div></div>`;
+  }
   if (kind === "entreno" && (m = /^S(\d+)-E(\d+)$/.exec(ref || ""))) return `${abre("entreno")}<h3>Entreno ${m[2]} hecho</h3><span class="per">${figura("fuerza")}</span><div class="pie"><b>Semana ${m[1]} de 13</b><div class="cm-13" aria-hidden="true">${Array.from({ length: 13 }, (_, i) => `<i${i < m[1] - 1 ? ' class="ya"' : i === m[1] - 1 ? ' class="hoy"' : ""}></i>`).join("")}</div></div></div>`;
   if (kind === "semana" && (m = /^S(\d+)$/.exec(ref || ""))) return `${abre("semana")}<h3>Semana ${m[1]} completa</h3><span class="per">${figura("aplauso")}</span><div class="pie cm-7" aria-hidden="true">${`<i>${TILDE}</i>`.repeat(7)}</div></div>`;
   if (kind === "insignia") { const b = insigniaDe(ref); return `${abre("insignia")}<h3>${esc(b?.nombre || "Insignia nueva")}</h3>${b ? `<p>Insignia de ${b.nivel.toLowerCase()}</p>` : ""}<span class="per"><img src="${b?.src || "../assets/v/insignias/insignia-total.webp"}" alt="" decoding="async"></span></div>`; }

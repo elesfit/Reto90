@@ -1,0 +1,135 @@
+// Entrenar con datos, en la app real: la última vez en gris, la palomita de hecho, el aviso de récord,
+// los músculos al terminar y la publicación en Comunidad con o sin pesos. Datos y API ficticios.
+// Uso: [SHOT_DIR=carpeta] node scripts/test-entreno-browser.mjs
+import { createServer } from "node:http";
+import { readFile, mkdir } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { firestoreFields } from "../backend/lib/firestore-rest.js";
+import * as svc from "../backend/lib/community-service.js";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const shots = process.env.SHOT_DIR;
+if (shots) await mkdir(shots, { recursive: true });
+const mime = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".webp": "image/webp", ".css": "text/css", ".svg": "image/svg+xml" };
+const server = createServer(async (req, res) => {
+  const file = path.join(root, new URL(req.url, "http://localhost").pathname.replace(/\/$/, "/index.html"));
+  try { if (!file.startsWith(root + path.sep)) throw Error(); res.setHeader("content-type", mime[path.extname(file)] || "application/octet-stream"); res.end(await readFile(file)); }
+  catch { res.statusCode = 404; res.end(); }
+});
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const base = `http://127.0.0.1:${server.address().port}`;
+const STORE = "elesfit-mapa-v1:elesfit-90-staging:test-user:ELESFIT_90";
+const docs = new Map(); let tick = 0, n = 0, clock = Date.parse("2027-03-15T14:00:00Z");
+const put = (p, fields) => docs.set(p, { name: `x/${p}`, updateTime: `t${++tick}`, fields });
+const mem = { firestoreFields, now: () => (clock += 1000), random: (l) => `r${++n}`.padEnd(l, 'x'), auditId: () => `audit${++n}`, authorizeAdmin: async () => 'jefe',
+  getPrivateDocument: async (_e, p) => (docs.get(p) ? structuredClone(docs.get(p)) : null),
+  batchGetPrivateDocuments: async (_e, ps) => new Map(ps.map((p) => [p, docs.get(p) ? structuredClone(docs.get(p)) : null])),
+  commitPrivateWrites: async (_e, w) => { for (const x of w) { const c = docs.get(x.path); if ((x.mode === 'create' && c) || (x.mode === 'update' && c?.updateTime !== x.updateTime)) return { committed: false }; }
+    for (const x of w) { if (x.mode === 'delete') docs.delete(x.path); else put(x.path, { ...(x.mode === 'update' ? docs.get(x.path).fields : {}), ...x.fields }); } return { committed: true }; },
+  listPrivateDocuments: async (_e, col, size) => ({ documents: [...docs.keys()].filter((p) => p.startsWith(col + '/') && p.split('/').length === col.split('/').length + 1).sort().slice(0, size).map((p) => docs.get(p)) }) };
+const opt = { dependencies: { ...mem, authorize: async () => ({ ok: true, uid: "test-user", groupId: "ene27" }) } };
+put("participants/test-user", firestoreFields({ accountStatus: "active" }));
+await svc.setCommunityProfile({}, "t", { consent: true, displayName: "Ana" }, opt);
+const DATE = "2027-03-15T15:00:00Z"; // lunes de la semana 7
+const wk = (s, m) => ({ s, ci: 0, ct: 0, nt: "", p: [0, 0, 0, 0, 0, 0, 0], h: [0, 0, 0, 0, 0, 0, 0], ...(m ? { sessionModalities: m } : {}) });
+const z = (kg, reps) => ({ kg, reps, done: 1 });
+const SEED = { v: 1, name: "Atleta de prueba", lugar: "gym", grupo: "ene27", shop: {}, bk: 0, c: {}, L: {},
+  sets: { "f2a|0|5|2": [z("40", "10"), z("40", "10"), z("40", "9")], "f2a|1|5|2": [z("14", "12"), z("14", "11"), z("14", "10")], "f2a|2|5|2": [z("35", "12"), z("35", "11"), z("35", "10")] },
+  w: Object.fromEntries(Array.from({ length: 13 }, (_, k) => [k + 1, k === 4 ? wk([1, 1, 1, 0], ["gym", "gym", "gym", null]) : wk(k < 6 ? [1, 1, 1, 0] : [0, 0, 0, 0])])) };
+let oldServer = false;
+
+const browser = await chromium.launch({ args: ["--no-sandbox"] });
+async function open(width, height, opts = {}) {
+  const page = await (await browser.newContext({ viewport: { width, height }, deviceScaleFactor: shots ? 2 : 1, hasTouch: true, isMobile: true, serviceWorkers: "block", ...opts })).newPage();
+  page.setDefaultTimeout(6000); await page.clock.install({ time: new Date(DATE) });
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("**/*", async (route) => {
+    const url = route.request().url(), date = DATE;
+    if (url === base + "/mapa/firebase-config.js") return route.fulfill({ contentType: "text/javascript", body: "export const firebaseConfig={projectId:'elesfit-90-staging'};export const apiBase='https://api-staging.elesfit.com.ar';" });
+    if (url.startsWith(base + "/")) return route.continue();
+    const cors = { "access-control-allow-origin": base, "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, OPTIONS" };
+    if (url.includes("gstatic.com/firebasejs/") && url.endsWith("firebase-app.js")) return route.fulfill({ headers: cors, contentType: "text/javascript", body: "export const initializeApp=x=>x;" });
+    if (url.includes("gstatic.com/firebasejs/") && url.endsWith("firebase-auth.js")) return route.fulfill({ headers: cors, contentType: "text/javascript", body: "const user={uid:'test-user',getIdToken:async()=> 'synthetic-token'};export const getAuth=()=>({currentUser:user});export const setPersistence=async()=>{};export const browserLocalPersistence={};export const onIdTokenChanged=(a,cb)=>{queueMicrotask(()=>cb(user));return ()=>{};};export const signInWithCustomToken=async()=>{};export const signOut=async()=>{};" });
+    if (route.request().method() === "OPTIONS") return route.fulfill({ headers: cors, status: 204 });
+    if (url.endsWith("/v1/platform/access")) return route.fulfill({ headers: cors, json: { ok: true, serverNow: new Date(date).toISOString(), modules: { reto90: { editionId: "ELESFIT_90", state: "read-write", groupId: "ene27", startAt: "2027-02-01T03:00:00Z", endAt: "2027-05-02T03:00:00Z" }, coaching: { state: "development", allowed: false } } } });
+    const m = /\/v1\/reto90\/community\/([a-z/-]+)/.exec(url);
+    if (m) {
+      const body = route.request().method() === "POST" ? route.request().postDataJSON() : undefined;
+      try {
+        const r = await { profile: () => svc.getCommunityProfile({}, "t", opt), feed: () => svc.readCommunityFeed({}, "t", opt), friends: () => svc.readCommunityFriends({}, "t", opt), post: () => svc.createCommunityPost({}, "t", body, opt), channel: async () => ({ ok: true, messages: [] }) }[m[1]]();
+        if (oldServer) delete r.detail;
+        return route.fulfill({ headers: cors, status: r.ok ? 200 : r.status || 400, json: r });
+      } catch { return route.fulfill({ headers: cors, status: 400, json: { ok: false } }); }
+    }
+    if (url.includes("api-staging.elesfit.com.ar")) return route.fulfill({ headers: cors, json: { ok: true, enabled: false } });
+    return route.abort();
+  });
+  await page.addInitScript(([k, s]) => { try { if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(s)); } catch {} }, [STORE, SEED]);
+  await page.goto(base + "/mapa/"); await page.waitForFunction(() => document.body.classList.contains("authorized"));
+  await page.locator('.nav [data-v="semana"]').click(); await page.locator('#sheet.on[data-mode="train"] .tr-start').waitFor();
+  return { page, errors };
+}
+const shot = async (page, n) => { if (shots) { await page.waitForTimeout(700); await page.screenshot({ path: `${shots}/ent-${n}.png` }); } };
+const sets = (page, k) => page.evaluate(([s, k]) => JSON.parse(localStorage.getItem(s)).sets[k], [STORE, k]);
+const look = (row) => row.evaluate((r) => { const b = r.querySelector(".set-done"), c = getComputedStyle(b); return { fondo: c.backgroundColor, palomita: getComputedStyle(b.firstElementChild).opacity, fila: getComputedStyle(r).backgroundColor }; });
+const fits = async (page) => assert.deepEqual(await page.evaluate(() => [document.documentElement, ...document.querySelectorAll("#sheet.on,.pl-fin.on,.cm-panel")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => [e.id || e.className, e.scrollWidth, e.clientWidth, [...e.querySelectorAll("*")].filter((x) => x.getBoundingClientRect().right > innerWidth + 1).slice(0, 5).map((x) => x.outerHTML.slice(0, 120))])), [], "nada desborda a lo ancho");
+
+async function lista() {
+  const { page, errors } = await open(360, 640), f = page.locator(".exr-fold").first(), rows = f.locator(".set-row");
+  await f.locator(".exf-chev").click(); await rows.first().waitFor();
+  assert.deepEqual(await rows.evaluateAll((l) => l.map((r) => [...r.querySelectorAll("input")].map((i) => i.placeholder).join("×"))), ["40×10", "40×10", "40×9"]);
+  let v = await look(rows.nth(0)); assert.equal(v.fondo, "rgba(0, 0, 0, 0)", "pendiente: aro vacío"); assert.equal(v.palomita, "0", "pendiente: sin palomita");
+  await shot(page, "1-lista");
+  // Tildar vacío carga lo que se ve en gris; no es récord.
+  await rows.nth(0).locator(".set-done").click(); await page.waitForTimeout(350);
+  v = await look(rows.nth(0)); assert.deepEqual(v, { fondo: "rgb(230, 69, 77)", palomita: "1", fila: "rgb(243, 233, 221)" }, "hecha: círculo rojo, palomita y fila clara");
+  assert.deepEqual(await sets(page, "f2a|0|7|0"), [{ kg: "40", reps: "10", done: 1 }]); assert.equal(await page.locator("#record.on").count(), 0);
+  assert.equal(await rows.nth(0).locator(".set-done").getAttribute("aria-pressed"), "true");
+  // Más peso que nunca: aviso en el momento, y no se repite con el mismo peso.
+  await rows.nth(1).locator('[data-field="kg"]').fill("42.5"); await rows.nth(1).locator('[data-field="reps"]').fill("8"); await rows.nth(1).locator(".set-done").click();
+  await page.locator("#record.on").waitFor(); assert.match(await page.locator("#record").innerText(), /42,5\s*kg[\s\S]*Antes, 40 kg/); assert.equal(await f.locator(".exf-re").innerText(), "Récord 42,5 kg");
+  await shot(page, "2-record"); await page.locator("#record button").click(); await page.waitForFunction(() => !document.querySelector("#record.on"));
+  assert.equal(await rows.nth(2).locator('[data-field="kg"]').inputValue(), "42.5", "si hoy cambiaste el peso, la que sigue arranca con ese");
+  await rows.nth(1).locator(".set-done").click(); assert.equal(await f.locator(".exf-re").count(), 0); await rows.nth(1).locator(".set-done").click(); await page.waitForTimeout(200); assert.equal(await page.locator("#record.on").count(), 0);
+  // Un ejercicio sin historia: no hay nada que cargar ni récord que avisar.
+  const g = page.locator(".exr-fold").nth(3); await g.locator(".exf-chev").click(); await g.locator(".set-done").first().click(); assert.equal(await g.locator(".set-done.on").count(), 0); assert.equal(await sets(page, "f2a|3|7|0"), undefined);
+  await g.locator('[data-field="kg"]').first().fill("60"); await g.locator('[data-field="reps"]').first().fill("10"); await g.locator(".set-done").first().click(); await page.waitForTimeout(150); assert.equal(await page.locator("#record.on").count(), 0);
+  await fits(page); assert.deepEqual(errors, []); await page.close();
+}
+async function completa() {
+  const { page, errors } = await open(390, 844); const big = page.locator('#player [data-pl="ok"]'), t = page.locator("#player");
+  await page.locator(".tr-start").click(); await big.waitFor(); assert.equal(await t.locator(".pl-last").innerText(), "La última vez: 40 kg × 10"); assert.equal(await t.locator("#pl-kg-v").inputValue(), "40");
+  const skip = async () => { const s = t.locator('.pl-rest.on [data-pl="skip"]'); if (await s.count()) await s.click(); };
+  await big.click(); await page.locator(".pl-rest.on").waitFor(); await skip();
+  await t.locator("#pl-kg-v").fill("42,5"); await t.locator("#pl-kg-v").blur(); await big.click(); await page.locator("#record.on").waitFor(); await shot(page, "3-record-descanso");
+  // El aviso no tapa los botones del descanso.
+  const [a, b] = await Promise.all([page.locator("#record").boundingBox(), t.locator('[data-pl="skip"]').boundingBox()]); assert.ok(a.y + a.height <= b.y);
+  await page.locator("#record button").click(); await skip(); await shot(page, "4-serie");
+  for (let i = 0; i < 40 && !(await page.locator(".pl-fin.on").count()); i++) { if (await page.locator(".pl-rest.on").count()) await skip(); else if (await big.isVisible()) await big.click(); await page.waitForTimeout(480); }
+  await page.locator(".pl-fin.on").waitFor(); await page.waitForTimeout(700 + 620 * 7);
+  assert.match(await t.locator(".pl-fin .ft").innerText(), /17 series, 6 ejercicios y 1 récord/); assert.match(await t.locator(".pl-mu").innerText(), /Trabajaste 11 grupos/);
+  assert.ok(await t.locator(".musc img").evaluateAll((l) => l.every((i) => i.complete && i.naturalWidth === 318)), "todas las capas cargan"); await fits(page); await shot(page, "5-final");
+  await t.locator(".pl-li button").nth(1).click(); assert.match(await t.locator(".pl-mu").innerText(), /Pecho\. También tríceps y hombros/); assert.deepEqual([...new Set(await t.locator(".musc .a").evaluateAll((l) => l.map((x) => x.dataset.g)))], ["chest"]);
+  await page.waitForTimeout(500); await shot(page, "6-ejercicio");
+  // Publicar: los pesos arrancan ocultos.
+  await t.locator('[data-pl="publish"]').click(); const pan = page.locator(".cm-panel"), cel = page.locator(".streak-cel");
+  // Primero se ve la insignia ganada; al cerrarla se abre la hoja.
+  await cel.waitFor(); assert.equal(await pan.count(), 0); for (let i = 0; i < 8 && await cel.count(); i++) { await page.locator("#sc-continue").click(); await page.waitForTimeout(400); }
+  await pan.locator(".t-cuerpo").waitFor(); assert.doesNotMatch(await pan.locator(".cm-tar").innerText(), /kg/);
+  assert.equal(await page.locator(".streak-cel").count(), 0, "ningún festejo tapa la hoja de publicar");
+  await page.waitForTimeout(700); await fits(page); await shot(page, "7-compartir"); await pan.locator("[data-act=pesos]").click(); assert.match(await pan.locator(".cm-tar").innerText(), /42,5 kg/); await pan.locator("[data-act=pesos]").click();
+  await pan.locator("#cm-pub").click(); const p = page.locator(".cm-post").first(); await p.locator(".t-cuerpo").waitFor(); await p.locator("[data-act=ejercicios]").evaluate((b) => b.scrollIntoView({ block: "center" })); await p.locator("[data-act=ejercicios]").click(); assert.equal(await p.locator(".cm-ej li").count(), 7); assert.doesNotMatch(await p.innerText(), /kg/);
+  const saved = [...docs].find(([k]) => /\/posts\//.test(k) && !k.includes("trail"))[1].fields.detail.stringValue; assert.equal(saved, "f2a.gym.0x3!,1x3,2x3,3x3,4x3,5x2", "el servidor nunca recibe los pesos ocultos");
+  await page.waitForTimeout(700); await fits(page);
+  for (let i = 0; i < 8; i++) { if (await cel.count()) await page.locator("#sc-continue").click(); await page.waitForTimeout(250); } await shot(page, "8-muro"); assert.deepEqual(errors, []); await page.close();
+}
+async function claroYServidorViejo() {
+  oldServer = true; const { page, errors } = await open(360, 740, { reducedMotion: "reduce" }); await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
+  const f = page.locator(".exr-fold").first(); await f.locator(".exf-chev").click(); await f.locator(".set-done").first().click(); await shot(page, "9-claro");
+  assert.equal(await page.evaluate(() => window.ElesfitEntreno.puedePublicar()), false, "con el servidor anterior no se ofrece publicar el detalle"); assert.deepEqual(errors, []); await page.close();
+}
+try { await Promise.all([lista(), completa()]); await claroYServidorViejo(); console.log("entreno: ok"); }
+finally { await browser.close(); server.close(); }

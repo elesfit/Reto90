@@ -190,7 +190,7 @@ function publicPost(id, p, c, extra = {}) {
   const photo = p.photo === true && (p.photoStatus === "aprobada" || mine);
   return {
     id, who: p.who, name: p.displayName, kind: p.kind, ref: p.ref || "", text: p.text || "",
-    audience: p.audience, edition: p.edition || "", color: p.color || "", createdAt: p.createdAt || null,
+    audience: p.audience, edition: p.edition || "", color: p.color || "", ...(p.detail ? { detail: p.detail } : {}), createdAt: p.createdAt || null,
     fuerza: Math.max(0, p.fuerza || 0), reactions: reactionCounts(p), comments: Math.max(0, p.comments || 0), photo,
     mine, ...(mine ? { hidden: p.hidden === true } : {}),
     ...(mine && p.photo === true ? { photoStatus: p.photoStatus || "pendiente", ...(p.photoStatus === "rechazada" ? { photoNote: p.photoReason || "" } : {}) } : {}),
@@ -228,7 +228,7 @@ export async function getCommunityProfile(env, idToken, { dependencies = default
   if (!c.ok) return c;
   return c.active
     ? { ok: true, consent: true, handle: c.profile.communityHandle, displayName: c.profile.communityDisplayName,
-      audience: c.profile.communityAudience === "amigos" ? "amigos" : "comunidad", badges: badgesOf(c.profile), look: lookOf(c.profile) }
+      audience: c.profile.communityAudience === "amigos" ? "amigos" : "comunidad", badges: badgesOf(c.profile), look: lookOf(c.profile), detail: true }
     : { ok: true, consent: false };
 }
 
@@ -261,7 +261,7 @@ export async function setCommunityProfile(env, idToken, input, { dependencies = 
   }
   writes.push({ mode: "delete", path: `${LEAVING_PATH}/${c.uid}` });
   const committed = await deps.commitPrivateWrites(env, writes);
-  return committed.committed ? { ok: true, consent: true, handle, displayName, audience, badges: badgesOf(c.profile), look: lookOf({ ...c.profile, ...look }) } : fail(409);
+  return committed.committed ? { ok: true, consent: true, handle, displayName, audience, badges: badgesOf(c.profile), look: lookOf({ ...c.profile, ...look }), detail: true } : fail(409);
 }
 
 /* ---------- Muro ---------- */
@@ -339,7 +339,7 @@ export async function createCommunityPost(env, idToken, input, { dependencies = 
   const fields = {
     uid: c.uid, who: c.profile.communityHandle, displayName: c.profile.communityDisplayName,
     audience: clean.audience || (c.profile.communityAudience === "amigos" ? "amigos" : "comunidad"),
-    edition: c.groupId, kind: clean.kind, ref: clean.ref, text: clean.text, ...(clean.color ? { color: clean.color } : {}),
+    edition: c.groupId, kind: clean.kind, ref: clean.ref, text: clean.text, ...(clean.color ? { color: clean.color } : {}), ...(clean.detail ? { detail: clean.detail } : {}),
     fuerza: 0, comments: 0, reports: 0, hidden: false, createdAt: new Date(now),
     ...(image ? { photo: true, photoStatus: "pendiente" } : {}),
   };
