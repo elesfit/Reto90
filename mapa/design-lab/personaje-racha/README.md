@@ -15,7 +15,7 @@
 - Tiene que parecer fuego: lenguas que suben, se doblan y sueltan llamitas.
 
 ## Lo que falta pulir
-0. **Personalidad (lo primero).** Que se note quién es por cómo mira, se mueve y reacciona, no por accesorios. Se puede sumar una boca mínima y un solo rasgo propio en la silueta. Nunca reta ni da culpa.
+0. **Apariencia (lo primero).** A Leandro le gusta el personaje; quiere que se vea mejor terminado y más propio: silueta, ojos, volumen, luz y calidad del fuego. No es un pedido de más comportamientos ni de accesorios. Primero van 3 propuestas quietas y él elige; recién después se anima.
 1. Fluidez en un celular Android común.
 2. Salto y explosión: transiciones más continuas.
 3. Versión corta del festejo, de unos 2 segundos, para los días comunes. La completa va el día 1, 7, 14, 30, 60 y 90.
