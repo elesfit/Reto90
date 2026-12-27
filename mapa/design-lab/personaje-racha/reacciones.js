@@ -118,7 +118,40 @@ function filo(chica) {
     grupo('guino',guino)+(chica?'':grupo('reflejo',halo(57,17,6)+destello(57,17,4.5)));
 }
 
-const dibujos={fuerza:miga,fuego:mecha,aplauso:mellis,crack:filo};
+function nido(chica) {
+  const w=chica?1.45:.85;
+  const grande=forma('M6 38C4 24 11 14 22 11Q29 9 32 4Q34 8 32 11C50 12 55 30 48 44C46 65 8 60 6 38Z','rubi',rojo,w)
+    +forma(chica?'M6 30Q6 19 20 18L28 14Q28 17 36 19C47 24 36 42 23 42Q7 42 6 30Z'
+      :'M9 30C10 18 25 21 30 14C30 18 44 17 44 30C44 46 7 48 9 30Z','cara')
+    +grupo('calma',(chica?'':halo(16,28,7)+halo(29,29,7))+
+      trazo('M12 25Q15 33 20 27M24 26Q27 34 32 28',blanco,chica?3.9:2.8));
+  const chico=forma('M32 39Q29 29 41 26Q48 24 49 19Q56 22 56 28C66 38 56 51 43 50Q35 49 32 39Z','luz',rojo,w)
+    +forma(chica?'M32 36Q31 29 44 28L49 25Q50 28 55 29C63 36 55 44 44 44Q32 44 32 36Z'
+      :'M34 36Q34 30 44 29L49 26Q50 29 54 30C61 37 53 43 45 43Q34 44 34 36Z','cara')
+    +grupo('ojitos',trazo('M37.5 36Q40 41 43 35M48 34.5Q51 39 53 33',blanco,chica?3.2:2.15));
+  const fondo=forma('M25 50Q53 46 62 29Q65 56 38 58Z','rubi',rojo,w);
+  const pliegue=forma('M3 30C14 45 27 38 41 44Q51 47 57 41C55 53 45 60 29 60Q2 60 3 30Z','rubi',rojo,w)
+    +(chica?'':forma('M5 35C18 47 32 39 48 48Q20 47 13 43Z',rojo))
+    +forma('M28 59Q48 53 56 43Q53 59 28 59Z','#970c15',rojo,w);
+  return (chica?'':piso(32,60,25))+grupo('nido',grupo('grande',grande)+grupo('fondo',fondo)+
+    grupo('chico',chico)+grupo('pliegue',pliegue));
+}
+
+function puf(chica) {
+  const w=chica?1.6:.9;
+  const cuerpo=forma('M11 36Q10 33 12 30L5 24Q7 20 15 21Q12 16 14 11L24 15Q27 7 36 5Q36 10 39 13Q45 10 51 12L48 19Q57 18 60 23L53 29Q55 33 53 36C59 50 48 57 37 56L30 60L28 56C13 58 6 48 11 36Z','brasa',rojo,w)
+    +forma(chica?'M9 36Q8 23 25 22L32 16Q34 20 43 21Q56 22 56 35Q56 53 32 54Q8 53 9 36Z'
+      :'M11 35Q11 25 23 24Q30 23 33 17Q35 21 42 22C59 24 58 52 32 53Q11 53 11 35Z','cara');
+  const ojos=ambos((chica?'':halo(22,31,8))+trazo('M18 27L26 31L17 35',blanco,chica?4.2:3.2));
+  const boca=forma('M20 37Q32 40 44 37Q42 51 32 51Q22 51 20 37Z','#100103')
+    +forma('M23.5 46Q32 41 40.5 46Q32 56 23.5 46Z',rojo)
+    +forma('M20 37Q32 40 44 37L42 41Q32 44 22 41Z',blanco);
+  const lagrima=forma('M9 32C8 36 8 42 4 42C-2 41 1 35 9 32Z',blanco,rojo,w);
+  return (chica?'':piso(32,59,25))+grupo('puf',cuerpo+grupo('apretados',ojos)+grupo('boca',boca))+
+    grupo('lagrimaI',lagrima)+grupo('lagrimaD',reflejo(lagrima));
+}
+
+const dibujos={fuerza:miga,fuego:mecha,aplauso:mellis,crack:filo,abrazo:nido,risa:puf};
 function serie(chica) {
   const archivos={};
   for (const [nombre,dibujar] of Object.entries(dibujos)) {
@@ -317,11 +350,74 @@ function animarFilo(svg,chica) {
   };
 }
 
+function animarNido(svg,chica) {
+  const base=parte(svg,'nido'),peque=parte(base,'chico');
+  const juntos=pivote(base,32,54),grande=pivote(parte(base,'grande'),23,44);
+  const abrir=pivote(parte(base,'fondo'),39,52),abrazar=pivote(parte(base,'pliegue'),10,42);
+  const saltar=pivote(peque,45,44),ojos=parte(peque,'ojitos');
+  const contento=agregar(peque,'contento',trazo('M37 39Q39 32 43 37M48 37Q50 30 54 35',blanco,chica?3.3:2.3));
+  const calma=parte(base,'calma');
+  const mirar=agregar(parte(base,'grande'),'mirar',ojo(16,27,3.1,4,-8,chica)+ojo(29,29,3.1,4,-8,chica));
+  return (f,a,h,t)=>{
+    const aire=a*sin(f),balanceo=a*sin(f-.65);
+    const recibir=tramo(t,0,.17,.33,.49);
+    const u=limitar((t-.16)/.28),salto=4*u*(1-u);
+    const apretar=tramo(t,.38,.51,.69,.83),golpe=pulso(t,.38,.47,.58);
+    const mecer=sin(2*PI*(t-.48)/.32)*tramo(t,.45,.53,.73,.87);
+    const asomar=pulso(t,.73,.85,1);
+    juntos(0,0,2.7*balanceo-5*recibir+10*mecer,1+.09*golpe,1+.034*aire+.055*h-.12*golpe);
+    grande(-3*recibir-1.2*apretar,-apretar,3*apretar-8*recibir+2*aire,1,1+.04*h);
+    abrir(0,0,24*recibir-5*apretar+2*aire);
+    abrazar(0,1.5*recibir,19*recibir-2.5*apretar-1.4*aire,1-.34*recibir,1-.35*recibir);
+    saltar(10*recibir-2.5*apretar+3*asomar,4*recibir-21*salto+1.2*apretar-7*asomar-2*h-.9*balanceo,
+      14*recibir-21*salto-8*apretar+3*balanceo,1+.12*golpe,1+.1*salto-.14*golpe+.1*asomar);
+    const ver=paso(.3,.7,h+recibir);
+    opacidad(mirar,ver);
+    opacidad(calma,1-ver);
+    const reir=limitar(tramo(t,.18,.24,.31,.41)+tramo(t,.72,.79,.93,1)+h);
+    opacidad(ojos,1-reir);
+    opacidad(contento,reir);
+  };
+}
+
+function animarPuf(svg) {
+  const cuerpo=pivote(parte(svg,'puf'),32,55);
+  const ojos=pivote(parte(svg,'apretados'),32,31),boca=pivote(parte(svg,'boca'),32,39);
+  const gotas=['lagrimaI','lagrimaD'].map((id,i)=>{
+    const g=parte(svg,id);
+    return {g,dir:i?1:-1,mover:pivote(g,i?54:10,36)};
+  });
+  return (f,a,h,t)=>{
+    const aire=a*sin(f),contener=tramo(t,0,.25,.3,.4);
+    const temblar=sin(2*PI*19*t)*tramo(t,.08,.19,.3,.37);
+    const risa=tramo(t,.29,.37,.7,.84);
+    const sacudir=sin(2*PI*(t-.32)/.15)*risa;
+    const soltar=pulso(t,.72,.83,1),giro=risa*sin(2*PI*(t-.3)/.3);
+    const alto=1+.038*aire+.07*h+.12*contener+.08*risa+.135*sacudir-.12*soltar;
+    cuerpo(1.2*temblar,-3*risa-2*sacudir,2*aire+1.3*temblar+9*giro-4*soltar,
+      1+.15*contener-.1*sacudir-.02*aire+.05*soltar,alto);
+    ojos(0,1.5*contener,0,1+.07*h,1-.48*contener+.1*sacudir);
+    boca(0,2*contener,0,1-.55*contener+.04*h,1-.91*contener+.13*aire+.17*risa-.62*soltar);
+    for(const {g,dir,mover} of gotas) {
+      // Dos disparos escalonados. Se reubican junto al ojo con opacidad cero.
+      const u=limitar((t-.29-(dir>0?.045:0))/.24);
+      const v=limitar((t-.54-(dir>0?.045:0))/.24);
+      const viaje=v>0?v:u;
+      const vuelo=viaje*(1-paso(.8,1,viaje));
+      opacidad(g,limitar(1-tramo(t,0,.13,.87,1)+tramo(viaje,0,.14,.57,.79)));
+      mover(dir*(17*vuelo+.45*aire),-17*sin(PI*vuelo)+9*vuelo+1.4*aire,
+        dir*(-45*vuelo+6*aire),1+.1*h-.43*vuelo);
+    }
+  };
+}
+
 const gestos={
   fuerza:{crear:animarMiga,ciclo:2.24,duracion:1.18},
   fuego:{crear:animarMecha,ciclo:1.68,duracion:.98},
   aplauso:{crear:animarMellis,ciclo:1.92,duracion:1.06},
-  crack:{crear:animarFilo,ciclo:2.12,duracion:1.16}
+  crack:{crear:animarFilo,ciclo:2.12,duracion:1.16},
+  abrazo:{crear:animarNido,ciclo:2.4,duracion:1.2},
+  risa:{crear:animarPuf,ciclo:1.72,duracion:1.14}
 };
 let instancia=0;
 

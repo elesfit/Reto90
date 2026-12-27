@@ -8,7 +8,7 @@
   <style>
     *{box-sizing:border-box}
     body{margin:0;color:white;background:#121212;font:16px/1.35 'OpenAI Sans',system-ui,sans-serif}
-    main{max-width:1000px;margin:auto;padding:32px 24px}
+    main{max-width:1180px;margin:auto;padding:32px 24px}
     header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
     header{margin:0 4px 22px}
     h1,p{margin:0}
@@ -25,9 +25,9 @@
     nav button:disabled{opacity:.55;cursor:default}
     section{border-radius:24px;padding:32px 20px 22px;--tinta:#999;--linea:#292929;background:#000}
     section+section{margin-top:16px;background:white;color:black;--tinta:#555;--linea:#ddd}
-    .fila{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-items:center;align-items:center}
+    .fila{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));justify-items:center;align-items:center}
     .grande button{display:grid;gap:13px;justify-items:center;width:100%;border-radius:16px}
-    .grande button svg{width:clamp(56px,16vw,140px);height:auto;aspect-ratio:1}
+    .grande button svg{width:clamp(56px,12vw,140px);height:auto;aspect-ratio:1}
     .grande span{padding:2px 6px;font-size:18px;letter-spacing:-.3px}
     .grande b{font-weight:500;color:var(--tinta);margin-left:5px;font-size:.88em;font-variant-numeric:tabular-nums}
     .chica{margin-top:20px;padding-top:20px;border-top:1px solid var(--linea)}
@@ -36,6 +36,9 @@
     .chica button:hover{border-color:var(--tinta)}
     footer{margin:23px 4px 0;font-size:14px}
     a{color:#ccc;text-underline-offset:4px}
+    @media(max-width:880px){
+      .grande span{font-size:15px;padding:0}
+    }
     @media(max-width:650px){
       main{padding:22px 10px}
       header{flex-wrap:wrap;position:relative;margin:0 6px 18px}
@@ -44,11 +47,11 @@
       #reiniciar{position:absolute;top:2px;right:0;font-size:13px;padding:8px 11px}
       nav{font-size:13px;gap:2px;margin-bottom:12px}
       section{padding:22px 6px 14px;border-radius:18px}
-      .grande button svg{width:20vw;max-width:104px}
-      .grande span{display:grid;gap:1px;font-size:14px;letter-spacing:0}
+      .grande button svg{width:14vw;max-width:94px}
+      .grande span{display:grid;gap:1px;font-size:clamp(11px,3.35vw,14px);letter-spacing:-.3px}
       .grande b{margin:0;font-size:13px}
       .chica{margin:12px 2px 0;padding-top:12px}
-      .chica button{font-size:14px;min-width:0;width:90%;gap:5px}
+      .chica button{font-size:12px;min-width:0;width:90%;gap:1px;flex-direction:column;padding:5px 0}
       footer{flex-wrap:wrap;font-size:13px;margin-top:18px}
     }
   </style>
@@ -67,13 +70,13 @@
   </nav>
   <section aria-label="Fondo negro"></section>
   <section aria-label="Fondo blanco"></section>
-  <footer><a href="reacciones-ideas.html">Me encanta y Jaja</a><a href="reacciones-lamina.html">Comparar fondos</a><a href="criaturas.html">Las 12 criaturas</a></footer>
+  <footer><a href="reacciones-ideas.html">Ideas de Abrazo y Risa</a><a href="reacciones-lamina.html">Comparar fondos</a><a href="criaturas.html">Las 12 criaturas</a></footer>
 </main>
 <script type="module">
   import {montarReaccion} from './reacciones.js';
-  const nombres={fuerza:'Miga',fuego:'Mecha',aplauso:'Mellis',crack:'Filo'};
-  const etiquetas={fuerza:'Fuerza',fuego:'Fuego',aplauso:'Aplauso',crack:'Crack'};
-  const iniciales={fuerza:8,fuego:12,aplauso:6,crack:4};
+  const nombres={fuerza:'Miga',fuego:'Mecha',aplauso:'Mellis',crack:'Filo',abrazo:'Nido',risa:'Puf'};
+  const etiquetas={fuerza:'Fuerza',fuego:'Fuego',aplauso:'Aplauso',crack:'Crack',abrazo:'Abrazo',risa:'Risa'};
+  const iniciales={fuerza:8,fuego:12,aplauso:6,crack:4,abrazo:5,risa:9};
   const votos={...iniciales};
   const figuras=[];
   let modo='reposo';

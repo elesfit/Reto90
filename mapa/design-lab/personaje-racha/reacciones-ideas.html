@@ -2,7 +2,7 @@
 <html lang="es-AR">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Me encanta y Jaja · Seis ideas</title>
+<title>Abrazo y Risa · Seis ideas</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;background:#151515;color:white;font:16px/1.35 system-ui,sans-serif}
@@ -71,7 +71,7 @@
 </svg>
 <main>
   <header>
-    <div><h1>Reacciones de la comunidad</h1><p>Seis ideas junto a Miga, Mecha, Mellis y Filo.</p></div>
+    <div><h1>Reacciones de la comunidad</h1><p>Bocetos de Nido, Puf y las cuatro alternativas.</p></div>
     <div class="familia" aria-label="Las cuatro aprobadas sobre negro y blanco"></div>
   </header>
 </main>
@@ -83,9 +83,6 @@ const grupo=(t,s)=>`<g transform="${t}">${s}</g>`;
 const par=s=>s+grupo('translate(64 0) scale(-1 1)',s);
 const ovalo=(x,y,w,h,c)=>`<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${h}" fill="${c}"/>`;
 const halo=(x,y,r)=>`<g class="halo">${ovalo(x,y,r,r,'url(#halo)')}</g>`;
-const brillo=(x,y,r)=>grupo(`translate(${x} ${y}) scale(${r})`,forma('M0-1Q.12-.12.85 0Q.12.12 0 1Q-.12.12-.85 0Q-.12-.12 0-1Z',blanco,rojo,.16));
-const corazon=(x,y,r,a)=>grupo(`translate(${x} ${y}) rotate(${a}) scale(${r})`,forma('M0 1C-2-.24-.65-1.6 0-.65C.65-1.6 2-.24 0 1Z',rojo,borde,.08));
-
 function nido(m){
   // El brazo largo recoge a la cría y vuelve por delante de las dos.
   return forma('M7 46C2 31 10 16 21 12Q28 10 32 5Q33 9 31 12C48 14 53 28 50 38L61 32C60 52 47 60 29 59Q12 58 7 46Z',piel,rojo)
@@ -95,18 +92,16 @@ function nido(m){
     +forma('M36 40Q35 34 44 33L49 30Q49 33 54 35Q60 45 48 46Q37 47 36 40Z',cara)
     +grupo('rotate(-18 46 38)',linea('M39 38Q41.5 42 44 38M48 38Q50.5 42 53 38',blanco,m?2.8:2))
     +forma('M4 32C12 45 25 42 35 46Q44 51 50 48C47 57 35 61 22 58Q2 54 4 32Z',piel,rojo)
-    +forma('M6 37Q15 48 35 48Q16 51 6 37Z',rojo)
-    +corazon(49,13,m?7:5.3,16);
+    +forma('M6 37Q15 48 35 48Q16 51 6 37Z',rojo);
 }
 function lazo(m){
-  // Las dos cintas se curvan para recibir un abrazo.
-  return par(forma('M30 35C7 28 10 9 19 6C27 3 32 10 29 16C26 9 19 12 21 18C23 23 27 23 32 24Z',piel,rojo))
-    +forma('M17 40C17 31 21 21 32 21C43 21 47 31 47 40C55 57 43 61 32 57C21 61 9 57 17 40Z',luz,borde)
-    +forma('M15 39Q15 28 25 28Q30 28 32 24Q34 28 39 28C54 28 53 51 32 52Q15 51 15 39Z',cara)
-    +par(halo(25,38,8)+ovalo(25,38,m?4.8:3.8,m?6:5.2,blanco)
-      +forma('M28 55C11 58 1 49 2 31Q10 33 15 39Q12 33 17 32Q21 35 20 43Q20 50 28 55Z',piel,rojo)
-      +forma('M3 33Q8 35 15 43Q9 40 6 41Z',rojo))
-    +brillo(32,14,m?5:3.6);
+  // Los brazos de cinta se abren hacia quien está mirando.
+  return forma('M14 32C14 20 18 14 28 12Q35 11 39 4Q43 9 40 14C51 17 52 29 49 37L51 49Q52 58 40 58L32 55Q18 63 13 55Q11 52 14 40Z',luz,borde)
+    +forma('M15 30C15 18 30 23 36 14Q36 19 41 20C55 25 50 42 32 42Q15 42 15 30Z',cara)
+    +par(halo(25,30,8)+ovalo(25,30,m?4.8:3.8,m?6:5.2,blanco)
+      +forma('M31 48C23 39 16 43 14 32Q12 24 8 28L8 33Q3 27 2 32C-1 45 11 56 22 53Z',piel,rojo)
+      +forma('M4 34Q7 41 16 44Q8 44 4 39Z',rojo)
+      +forma('M22 53Q28 52 31 48L27 45Q26 50 22 53Z',borde));
 }
 function mua(m){
   return grupo('rotate(-16 30 37)',
@@ -116,7 +111,7 @@ function mua(m){
     +halo(31,36,7)+halo(44,36,6)
     +linea('M27 35Q31 42 35 35M41 35Q44 41 47 35',blanco,m?3.7:2.7)
     +forma('M21 50Q22 45 30 42C37 39 40 46 36 50Q30 57 21 50Z',luz,borde))
-    +corazon(54,13,m?9:7.4,20)
+    +forma('M54 4Q55 12 62 13Q55 14 54 22Q53 14 46 13Q53 12 54 4Z',rojo,borde)
     +linea('M50 26L51 23M55 29L59 27',rojo,2.1);
 }
 
@@ -124,7 +119,8 @@ function hipo(m){
   // La risa sube de una a otra como un hipo.
   return forma('M18 55Q11 51 16 42Q23 36 31 39Q45 36 49 44C57 62 27 66 18 55Z',piel,rojo)
     +forma('M19 49Q20 42 32 42Q46 41 46 49Q43 57 31 57Q19 57 19 49Z',cara)
-    +par(halo(26,48,5)+linea('M23 50Q26 44 29 50',blanco,m?3.4:2.5))
+    +par(halo(26,48,5)+linea('M23 49Q26 43 29 49',blanco,m?3.4:2.5))
+    +par(forma('M20 56Q22 52 27 51Q31 50 31 54Q30 59 24 59Q21 59 20 56Z',luz,borde))
     +grupo('rotate(-10 32 24)',
       forma('M11 23C11 14 20 12 24 9L20 3Q29 3 32 9Q36 6 41 7L39 11C57 13 61 36 37 38C18 40 9 32 11 23Z',luz,borde)
       +forma('M14 24Q14 15 26 15L32 11Q35 14 43 15C58 19 49 36 33 36Q14 36 14 24Z',cara)
@@ -140,7 +136,7 @@ function rulo(m){
     +forma('M11 36Q9 26 16 22Q25 17 27 11L30 20Q43 23 42 34C41 52 10 51 11 36Z',luz,borde)
     +forma('M12 35C10 28 19 24 24 24L27 21Q28 24 33 25C47 36 28 49 15 41Z',cara)
     +risaDeRulo(m)
-    +forma('M27 54C31 42 43 38 48 42Q52 46 45 48Q37 50 34 56Z',luz,borde)
+    +forma('M26 51Q25 44 31 39C33 36 38 37 38 41Q37 45 34 47L34 53Q29 54 26 51Z',luz,borde)
     +forma('M42 36Q37 32 41 27Q43 25 46 28L51 32C58 39 49 43 42 36Z',luz,borde))
     +forma('M12 29Q1 33 3 26Q6 21 12 29Z',blanco,rojo)
     +linea('M47 9L50 3M53 12L59 9',rojo,2.4);
@@ -154,23 +150,24 @@ function puf(m){
   return forma('M16 52C4 52 0 40 10 33Q0 21 15 20C14 10 25 8 30 16C35 5 49 10 48 20Q62 17 55 33C66 39 59 53 49 51C45 60 35 60 31 55Q21 62 16 52Z',luz,borde)
     +forma('M9 39Q8 32 18 30Q15 20 29 24Q38 15 45 28Q59 31 54 42Q47 52 32 53Q13 52 9 39Z',piel,rojo)
     +forma('M12 37C13 29 25 33 31 25C33 31 49 25 52 36Q54 49 32 49Q12 49 12 37Z',cara)
-    +par(halo(23,36,8)+linea('M17 38Q21.5 27 28 36',blanco,m?4.5:3.4)
+    +par(halo(23,36,8)+linea('M17 36Q21.5 25 28 34',blanco,m?4.5:3.4)
       +forma('M14 40Q2 40 2 46C2 54 12 50 14 40Z',rojo,borde)
       +forma('M12 41.5Q5 42 5 46Q7 49 12 41.5Z',blanco)
       +linea('M6 32L2 30M10 15L6 10',rojo,m?3.2:2.4))
-    +forma('M24 41Q32 44 40 41C38 49 26 49 24 41Z',blanco);
+    +forma('M24 39Q32 42 40 39C38 48 26 48 24 39Z',blanco)
+    +par(forma('M16 48Q17 43 24 42Q32 40 31 46C30 54 19 56 16 48Z',piel,rojo));
 }
 
 const ideas=[
-  ['Me encanta',[
-    ['Nido','Te hace un lugarcito y te aprieta fuerte.',nido],
-    ['Lazo','Se le enroscan las cintas de ganas de abrazarte.',lazo],
-    ['Muá','Te manda un beso que sale volando.',mua]
+  ['abrazo','Abrazo',[
+    ['Nido','Te hace un lugarcito y te abraza hasta que aflojes.',nido],
+    ['Lazo','Te ve llegar y ya te espera con los brazos abiertos.',lazo],
+    ['Muá','Te manda una chispa de cariño.',mua]
   ]],
-  ['Jaja',[
-    ['Hipo','Una se ríe y la otra sale disparada.',hipo],
-    ['Rulo','Se agarra la panza y se va de espaldas.',rulo],
-    ['Puf','Se infla de risa hasta que le saltan las lágrimas.',puf]
+  ['risa','Risa',[
+    ['Hipo','Una se tapa la boca y la otra larga la carcajada.',hipo],
+    ['Rulo','Intenta parar y se vuelve a tentar patas arriba.',rulo],
+    ['Puf','Se aguanta la risa hasta que se le escapan las lágrimas.',puf]
   ]]
 ];
 const fondos=['negro','blanco'];
@@ -180,7 +177,7 @@ document.querySelector('.familia').innerHTML=fondos.map(f=>`<div class="${f}">`+
 function icono(dibujar,clase){
   return `<svg aria-hidden="true" class="${clase}" viewBox="0 0 64 64" stroke-linejoin="round" stroke-linecap="round">${dibujar(clase==='mini')}</svg>`;
 }
-for (const [i,[nombre,opciones]] of ideas.entries()){
+for (const [i,[id,nombre,opciones]] of ideas.entries()){
   const fila=opciones.map(([quien,frase,dibujar],j)=>{
     const par=fondos.map(f=>`<div class="${f}">${icono(dibujar,'modelo')}${icono(dibujar,'mini')}</div>`).join('');
     return `<article><div class="muestra">${par}</div>
@@ -188,7 +185,7 @@ for (const [i,[nombre,opciones]] of ideas.entries()){
       ${icono(dibujar,'sombra')}</div></article>`;
   }).join('');
   document.querySelector('main').insertAdjacentHTML('beforeend',`
-    <section><div class="titulo"><h2>${nombre}</h2><p>Grande · 28 px · Silueta</p></div>
+    <section id="${id}"><div class="titulo"><h2>${nombre}</h2><p>Grande · 28 px · Silueta</p></div>
     <div class="opciones">${fila}</div></section>`);
 }
 </script>
