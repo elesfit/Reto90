@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>El personaje de la racha</title><meta name="claude:search" content="Demostración animada de un personaje de luz para una racha de entrenamiento. Un control mueve los días de 0 a 90 y el personaje crece, gana músculo y levanta más peso. Un botón muestra la animación de sumar un día. Fondo negro con rojos y blanco.">
+<!DOCTYPE html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La llama de la racha</title><meta name="claude:search" content="Demostración animada de un llama con ojos para una racha de entrenamiento. Un control mueve los días de 0 a 90 y la llama crece. Un botón muestra la animación de sumar un día. Fondo negro con rojos y blanco.">
 <style>
 *{box-sizing:border-box}html{background:#000;color-scheme:dark}body{margin:0;background:#000;color:#fff;font:400 16px/1.5 Poppins,system-ui,sans-serif}
 main{max-width:560px;margin:auto;padding:22px 16px 48px}h1,h2,.num,.card b{font-family:Oswald,system-ui,sans-serif;font-weight:600}h1{margin:0 0 4px;font-size:28px;line-height:1.15}h2{margin:38px 0 4px;font-size:21px;line-height:1.2}p{margin:0 0 14px;color:#b9b9b9}
@@ -13,99 +13,71 @@ label{display:block;margin:14px 0 0;font-weight:600}input[type=range]{width:100%
 .txt small{display:block;font:600 20px/1.3 Poppins,system-ui,sans-serif}.wk{display:flex;justify-content:center;gap:9px;margin-top:20px;font-size:14px;font-weight:600}.wk i{display:block;width:30px;height:30px;margin-top:5px;border-radius:50%;background:rgba(0,0,0,.28)}.wk .on i{background:#fff}.wk .now i{animation:pop .5s .25s both cubic-bezier(.2,1.6,.4,1)}@keyframes pop{from{transform:scale(0)}}
 .end{position:absolute;left:20px;right:20px;bottom:max(18px,env(safe-area-inset-bottom))}.end .btn{background:#fff;color:#7d1f26}.end .btn+.btn{background:none;color:#fff;min-height:48px}
 </style></head><body><main>
-<h1>El personaje de la racha</h1><p>Está hecho de luz, sin bordes. Cada día crece un poco y levanta más peso.</p>
+<h1>La llama de la racha</h1><p>Una sola forma, simple. Cada día crece un poco y arde más.</p>
 <div class="stage"><canvas id="big"></canvas><b id="t"></b><span id="d"></span></div>
 <label for="day">Mové los días de racha</label><input type="range" id="day" min="0" max="90" value="29">
 <button class="btn" id="go" type="button">Sumar un día</button>
-<h2>Cómo se va poniendo fuerte</h2><p>Todos a la misma escala.</p><div class="row" id="row"></div>
-<h2>En la app</h2><p>En la barra de arriba va solo la cabeza, para que se entienda en chiquito.</p>
+<h2>Cómo crece</h2><p>Todos a la misma escala.</p><div class="row" id="row"></div>
+<h2>En la app</h2><p>La misma llama, en chiquito y en la tarjeta.</p>
 <div class="bar"><b>Hoy</b><span class="pill"><canvas id="mini"></canvas>30</span></div>
 <div class="card"><div><b>30</b>días de racha</div><canvas id="card"></canvas></div>
 </main>
 <div id="ov" role="dialog" aria-modal="true" aria-label="Racha" hidden><canvas></canvas><div class="txt"><div class="num"></div><small></small><div class="wk"></div></div><div class="end"><button class="btn" type="button" data-x>Compartir mi racha</button><button class="btn" type="button" data-x>Seguir</button></div></div>
 <script>{
-/* Un solo WebGL dibuja a todos: el cuerpo es una suma suave de cápsulas y el brillo sale de la distancia al cuerpo. */
-const N=20,M=6,gc=document.createElement("canvas"),gl=gc.getContext("webgl",{premultipliedAlpha:true,preserveDrawingBuffer:true,antialias:false});
-const FS=`precision highp float;uniform vec4 S[${N}];uniform vec2 R[${N}];uniform vec4 B[${M}];uniform vec2 Q[${M}];uniform vec2 res;uniform vec3 view;uniform float k,pw,grey,red;
-float cap(vec2 p,vec4 s,vec2 r){vec2 a=p-s.xy,b=s.zw-s.xy;float h=clamp(dot(a,b)/max(dot(b,b),1e-5),0.,1.);return length(a-b*h)-mix(r.x,r.y,h);}
-void main(){vec2 p=(gl_FragCoord.xy-.5*res)/res.y*view.z+view.xy;float d=9.,e=9.;
-for(int i=0;i<${N};i++){float c=cap(p,S[i],R[i]);float h=max(k-abs(d-c),0.)/k;d=min(d,c)-h*h*k*.25;}
-for(int i=0;i<${M};i++)e=min(e,cap(p,B[i],Q[i]));
-float x=-d;vec3 hot=mix(vec3(.93,.30,.33),vec3(1.,.80,.78),smoothstep(-.03,.075,x));hot=mix(hot,vec3(1.,.975,.965),smoothstep(.04,.25,x));
-hot=mix(hot,vec3(.95,.42,.44),.34*smoothstep(.42,0.,p.y)*(1.-red));
-vec3 gr=mix(vec3(.24),vec3(.62),smoothstep(-.02,.2,x));vec3 col=mix(hot,gr,grey);
-float a=smoothstep(.03,-.05,d),o=max(d,0.);vec3 gw=mix(mix(vec3(.90,.27,.30),vec3(1.,.78,.76),red),vec3(.5),grey);
-float g=(.60*exp(-o*10.)+.34*exp(-o*3.1))*pw;
-float ab=smoothstep(.014,-.014,e);vec3 bc=mix(mix(vec3(.63,.19,.21),vec3(.93,.33,.36),smoothstep(0.,-.09,e)),mix(vec3(.10,.02,.03),vec3(.26,.05,.07),smoothstep(0.,-.09,e)),red);
-g=max(g,.4*exp(-max(e,0.)*9.)*pw*step(e,8.));
-vec2 q=gl_FragCoord.xy/res;g*=smoothstep(0.,.10,q.x)*smoothstep(0.,.10,1.-q.x)*smoothstep(0.,.08,1.-q.y)*smoothstep(0.,.06,q.y);
-vec3 c=gw*g;float A=g;c=col*a+c*(1.-a);A=a+A*(1.-a);c=bc*ab+c*(1.-ab);A=ab+A*(1.-ab);gl_FragColor=vec4(c,A);}`;
+/* Una sola forma: una gota de fuego con lenguas. Todo el movimiento sale de una onda que sube. */
+const gc=document.createElement("canvas"),gl=gc.getContext("webgl",{premultipliedAlpha:true,preserveDrawingBuffer:true,antialias:false});
+const FS=`precision highp float;uniform vec2 res;uniform vec3 view;uniform float t,sz,tall,side,crown,curl,sx,sq,oy,pw,grey,red;
+float rc(vec2 p,vec2 a,vec2 b,float r1,float r2){vec2 q=p-a,e=b-a;float h=clamp(dot(q,e)/dot(e,e),0.,1.);return length(q-e*h)-mix(r1,r2,pow(h,.82));}
+float sm(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+void main(){vec2 p=(gl_FragCoord.xy-.5*res)/res.y*view.z+view.xy;p.y-=oy;vec2 q=vec2(p.x/(max(abs(sx),.2)*(1.+sq)),p.y/(1.-sq))/sz;
+float h=clamp(q.y-.30,0.,2.),live=1.-curl;vec2 w=q;w.x+=(sin(q.y*3.4-t*5.2)*.10+sin(q.y*6.6-t*8.1+1.)*.035)*h*live;
+float f1=.82+.18*sin(t*3.3),f2=.80+.20*sin(t*4.1+2.),f3=.84+.16*sin(t*3.7+4.),f4=.82+.18*sin(t*4.7+1.);
+float d=rc(w,vec2(0.,.48),vec2(.05,.48+tall*(1.+.05*sin(t*5.))),.48,.012);
+d=sm(d,rc(w,vec2(-.17,.45),vec2(-.17-.34*side,.55+.62*side*f1),.31,.012),.035);
+d=sm(d,rc(w,vec2(.18,.43),vec2(.18+.34*side,.50+.44*side*f2),.30,.012),.035);
+d=sm(d,rc(w,vec2(-.08,.62),vec2(-.08-.20*crown,.66+.66*crown*f3),.27,.012),.03);
+d=sm(d,rc(w,vec2(.12,.60),vec2(.12+.22*crown,.64+.60*crown*f4),.26,.012),.03);
+for(int i=0;i<3;i++){float n=float(i),k=fract(t*.55+n*.37);vec2 c=vec2((n-1.)*.26*side+.05+sin(k*5.+n)*.05,.48+tall*(.72+.62*k)-abs(n-1.)*.30);d=sm(d,(length((q-c)*vec2(1.25,.8))-.085*(1.-k)*smoothstep(0.,.25,k)*(.35+.65*side))+.9*smoothstep(.62,1.,k)+.25*smoothstep(.12,0.,k),.05);}
+d=mix(d,length(q-vec2(0.,.48))-.40,curl);
+vec2 z=q;z.x+=(sin(q.y*4.-t*5.2-.9)*.08)*clamp(q.y-.35,0.,2.)*live;float c=rc(z,vec2(0.,.37),vec2(.02,.42+tall*.52*(1.+.08*sin(t*6.))),.335,.01);c=mix(c,length(q-vec2(0.,.46))-.30,curl);
+float x=-d;vec3 col=mix(vec3(.90,.10,.15),vec3(1.,.19,.23),smoothstep(0.,.16,x));col=mix(col,vec3(1.,.30,.31),smoothstep(.55,.05,q.y)*.55);
+col=mix(col,vec3(1.,.50,.47),smoothstep(.045,-.035,c));col=mix(col,vec3(1.,.83,.79),smoothstep(-.02,-.17,c));col=mix(col,vec3(1.,.96,.94),smoothstep(-.13,-.30,c));
+float lum=dot(col,vec3(.3,.5,.2));col=mix(col,vec3(.18+.42*lum),grey);
+float dw=d*sz,a=smoothstep(.016,-.022,dw),o=max(dw,0.);vec3 gw=mix(mix(vec3(1.,.14,.19),vec3(1.,.55,.52),red),vec3(.45),grey);
+float g=(.62*exp(-o*8.)+.34*exp(-o*2.7))*pw;vec2 m=gl_FragCoord.xy/res;g*=smoothstep(0.,.14,m.x)*smoothstep(0.,.14,1.-m.x)*smoothstep(0.,.10,1.-m.y)*smoothstep(0.,.08,m.y);
+gl_FragColor=vec4(col*a+gw*g*(1.-a),a+g*(1.-a));}`;
 let U={};if(gl){const pr=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,"attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}"],[gl.FRAGMENT_SHADER,FS]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(h));gl.attachShader(pr,h)}
 gl.linkProgram(pr);gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.bindAttribLocation(pr,0,"a");gl.vertexAttribPointer(gl.getAttribLocation(pr,"a"),2,gl.FLOAT,false,0,0);
-for(const n of["S","R","B","Q","res","view","k","pw","grey","red"])U[n]=gl.getUniformLocation(pr,n)}
+for(const n of["res","view","t","sz","tall","side","crown","curl","sx","sq","oy","pw","grey","red"])U[n]=gl.getUniformLocation(pr,n)}
 const mix=(a,b,t)=>a+(b-a)*t,cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>{x=cl(x);return x*x*(3-2*x)},back=x=>{x=cl(x)-1;return 1+2.7*x**3+1.7*x*x};
-// día: pierna, torso, hombros, grosor de brazo, cabeza, cresta, disco, medio largo de barra
-const KEY=[[1,0,0,.06,.045,.40,.36,0],[7,.07,.10,.27,.078,.38,.38,0],[14,.10,.16,.34,.098,.37,.40,.10],[30,.15,.26,.45,.135,.35,.44,.17],[60,.19,.38,.56,.178,.335,.48,.25],[90,.24,.52,.66,.222,.33,.54,.34]];
+// día: tamaño, alto de la punta, lenguas de los costados, corona de lenguas, ojos
+const KEY=[[1,.60,.72,.10,0,.150],[7,.80,.84,.45,0,.175],[14,.94,.92,.75,.15,.190],[30,1.10,.98,.95,.55,.205],[60,1.30,1.04,1,.9,.225],[90,1.52,1.10,1.08,1.1,.245]];
 function body(day){day=cl(day,1,90);let i=0;while(i<KEY.length-2&&day>KEY[i+1][0])i++;const a=KEY[i],b=KEY[i+1],t=(day-a[0])/(b[0]-a[0]);return a.map((v,j)=>mix(v,b[j],t))}
-/* Arma el personaje. o: {t, lift 0-1, star, curl, sx giro, sleep, squash, y, size} */
-function build(day,o){
-  const[,leg,tor,sh,ar,hr,cr,pl]=body(day),t=o.t,S=[],R=[],B=[],Q=[],star=o.star||0,big=cl((day-1)/29);
-  const add=(x,y,X,Y,r,q=r)=>{S.push([x,y,X,Y]);R.push([r,q])};
-  const br=Math.sin(t*2.2)*.012,lr=ar*1.12,hip=leg+lr*.9,shY=hip+tor+br,hy=Math.max(hr*.94+br,shY+hr*.80+ar*.30),st=mix(.13,sh*.62,big),hand=sh*.95+ar*.25,bl=hand+ar*1.05+.16;
-  const hasBar=day>=5&&!star&&!o.noBar,over=cl((day-22)/16),reach=ar*1.1+sh*.62+.12;
-  const lift=o.lift??ease(.5+.95*Math.sin(t*mix(2.3,1.5,cl(day/90))));
-  const barY=hasBar?mix(shY-ar*.6-.03,mix(hy-hr*.62,hy+hr+.13,over),lift):0,tr=day<20&&hasBar?Math.sin(t*31)*.006*lift:0;
-  // piernas, torso, hombros
-  for(const s of[-1,1]){const fx=mix(st*s,s*(st+.30),star),fy=mix(lr*.8,-.02,star);add(s*Math.min(st*.55,.2),hip,fx,fy,lr*1.15,lr*.95)}
-  add(0,hip,0,shY-.04,mix(.15,.20,big)+ar*.35,mix(.15,.21,big)+ar*.55);
-  add(-sh*.62,shY-.02,sh*.62,shY-.02,ar*1.25);
-  for(const s of[-1,1])add(s*sh*.55,shY-ar*.9,s*.06,hip+.04,ar*1.35,ar*.9);
-  // cabeza y cresta de fuego
-  const w=(k,a)=>Math.sin(t*4.1-k)*a+Math.sin(t*6.7-k*1.6)*a*.4,tx=o.lean||0;
-  add(0,hy,0,hy+.01,hr);
-  add(0,hy+hr*.35,.05+w(.6,.03)+tx*.5,hy+hr*.8+cr*.36,hr*.80,hr*.42);add(.05+w(.6,.03)+tx*.5,hy+hr*.8+cr*.36,.17+w(1.5,.08)+tx,hy+hr*.8+cr,hr*.42,.022);
-  add(-hr*.5,hy+hr*.35,-hr*.74+w(1.2,.035)+tx*.6,hy+hr*.95+cr*.22,hr*.44,.02);
-  // brazos: el codo sale solo, según dónde está la mano
-  for(const s of[-1,1]){const X=s*sh*.94,Y=shY-.01;let hx,hY;
-    if(star){hx=s*(sh+reach*.8);hY=shY+reach*.62}else if(hasBar){hx=s*hand;hY=barY+s*tr}else{hx=s*(sh+ar*1.4+.05);hY=mix(hy-.16,shY-reach*.55,big)+Math.sin(t*2.2+s)*.02}
-    const dx=hx-X,dy=hY-Y,L=Math.max(reach*.5,Math.hypot(dx,dy)/1.97),D=Math.hypot(dx,dy)||.001,h=Math.sqrt(Math.max(0,L*L-D*D/4)),ux=dx/Math.hypot(dx,dy),uy=dy/Math.hypot(dx,dy);let ex=X+ux*D/2+uy*h*s*(uy>=0?1:-1)*(uy>=0?1:1),ey=Y+uy*D/2-Math.abs(ux)*h*.8;
-    if((ex-X)*s<0)ex=X+s*h*.9;
-    add(X,Y,X,Y,ar*1.4);add(X,Y,ex,ey,ar*1.3,ar*1.02);add(ex,ey,hx,hY,ar*1.05,ar*.98)}
-  if(hasBar){const hb=bl;B.push([-hb,barY-tr,hb,barY+tr]);Q.push([.022,.022]);
-    for(const s of[-1,1]){const x=s*(hb-.05),yy=barY+s*tr;if(pl<.05){B.push([x,yy-.035,x,yy+.035]);Q.push([.05,.05])}else{B.push([x,yy-pl+.05,x,yy+pl-.05]);Q.push([.052,.052]);if(day>=50){const z=pl*cl((day-50)/14)*.78;B.push([s*(hb+.075),yy-z+.05,s*(hb+.075),yy+z-.05]);Q.push([.045,.045])}}}}
-  // transformaciones: bolita, giro, aplaste, tamaño
-  const mid=hy*.72,c=o.curl||0,sq=o.squash||0,sx=o.sx??1,sz=o.size||1,oy=o.y||0;
-  const T=(x,y)=>{x=mix(x,x*.10,c);y=mix(y,mid+(y-mid)*.10,c);return[x*sx*(1+sq)*sz,(y*(1-sq))*sz+oy]};
-  const F=(L,W,g)=>L.forEach((s,i)=>{const a=T(s[0],s[1]),b=T(s[2],s[3]);L[i]=[...a,...b];W[i]=W[i].map(r=>g?mix(r,.30-.06*(i%3),c)*sz*(1-sq*.2)*mix(1,.9,1-Math.abs(sx)):r*sz)});
-  F(S,R,1);F(B,Q,0);const[fx,fy]=T(0,hy-.03);
-  return{S,R,B,Q,fx,fy,hr:hr*sz,sx,sq,c,lift,hasBar}}
 function paint(g,w,h,day,o,v){ // v: [centro x, centro y, alto visible]
-  const b=build(day,o);if(!gl)return b;if(gc.width!==w||gc.height!==h){gc.width=w;gc.height=h}gl.viewport(0,0,w,h);
-  const pad=(a,n,f)=>{a=a.slice(0,n);while(a.length<n)a.push(f);return a.flat()};
-  gl.uniform4fv(U.S,pad(b.S,N,[99,99,99,99]));gl.uniform2fv(U.R,pad(b.R,N,[0,0]));gl.uniform4fv(U.B,pad(b.B,M,[99,99,99,99]));gl.uniform2fv(U.Q,pad(b.Q,M,[0,0]));
-  gl.uniform2f(U.res,w,h);gl.uniform3f(U.view,...v);gl.uniform1f(U.k,.13);gl.uniform1f(U.pw,o.pw??1);gl.uniform1f(U.grey,o.grey||0);gl.uniform1f(U.red,o.red||0);gl.drawArrays(gl.TRIANGLES,0,3);
+  const[,S,tall,side,crown,eye]=body(day),sz=S*(o.size||1),sx=o.sx??1,sq=o.squash||0,oy=o.y||0,fl=o.star||0,curl=o.curl||0;if(!gl)return;
+  if(gc.width!==w||gc.height!==h){gc.width=w;gc.height=h}gl.viewport(0,0,w,h);gl.uniform2f(U.res,w,h);gl.uniform3f(U.view,...v);
+  for(const[k,x]of Object.entries({t:o.t%600,sz,tall:tall*(1+.28*fl),side:side+.35*fl,crown:Math.max(crown,fl)+.2*fl,curl,sx,sq,oy,pw:o.pw??1,grey:o.grey||0,red:o.red||0}))gl.uniform1f(U[k],x);gl.drawArrays(gl.TRIANGLES,0,3);
   g.drawImage(gc,0,0);
   // ojos: dos puntos de brasa
-  if(b.sx>.25){const u=h/v[2],X=x=>w/2+(x-v[0])*u,Y=y=>h/2-(y-v[1])*u,hr=b.hr,t=o.t,E=o.eyes||(o.grey>.5?"zzz":day<20&&b.hasBar&&b.lift>.6?"fuerza":"ok"),bl=t%3.7<.12,look=Math.sin(t*.6)>.6?.03:Math.sin(t*.6)<-.7?-.03:0;
-    g.save();g.fillStyle=g.strokeStyle=o.grey>.5?"#161616":"#6b1218";g.lineCap=g.lineJoin="round";g.lineWidth=hr*.10*u;
-    for(const s of[-1,1]){const x=X(b.fx+(s*hr*.36+look)*b.sx),y=Y(b.fy);g.beginPath();
-      if(E==="zzz"||(E==="ok"&&bl)){g.arc(x,y-hr*.08*u,hr*.13*u,.35,Math.PI-.35);g.stroke()}
-      else if(E==="feliz"){g.arc(x,y+hr*.07*u,hr*.15*u,Math.PI+.3,-.3);g.stroke()}
-      else if(E==="fuerza"){const q=hr*.12*u;g.moveTo(x+s*q,y-q);g.lineTo(x-s*q,y);g.lineTo(x+s*q,y+q);g.stroke()}
-      else{g.ellipse(x,y,hr*.11*u*b.sx,hr*.165*u,0,0,7);g.fill();g.save();g.fillStyle="#fff";g.beginPath();g.arc(x+hr*.035*u,y-hr*.06*u,hr*.04*u,0,7);g.fill();g.restore();if(day>=45||E==="poder"){g.beginPath();g.moveTo(x-s*hr*.15*u,y-hr*.2*u);g.lineTo(x+s*hr*.17*u,y-hr*.29*u);g.stroke()}}}
-    g.restore()}
-  return b}
+  if(sx>.5){const u=h/v[2],t=o.t,r=eye*(o.size||1)*u,E=o.eyes||(o.grey>.5?"zzz":"ok"),bl=t%3.9<.12,look=Math.sin(t*.6)>.6?.12:Math.sin(t*.6)<-.7?-.12:0,cy=h/2-((.385+.012*Math.sin(t*2.6))*sz*(1-sq)+oy-v[1])*u;
+    g.save();g.fillStyle=g.strokeStyle=o.grey>.5?"#151515":"#3d060b";g.lineCap=g.lineJoin="round";g.lineWidth=r*.26;
+    for(const s of[-1,1]){const x=w/2+((s*.80+look)*r*sx*(1+sq))-v[0]*u;g.beginPath();
+      if(E==="zzz"||(E==="ok"&&bl)){g.arc(x,cy-r*.12,r*.36,.35,Math.PI-.35);g.stroke()}
+      else if(E==="feliz"){g.arc(x,cy+r*.2,r*.42,Math.PI+.25,-.25);g.stroke()}
+      else if(E==="fuerza"){const q=r*.34;g.moveTo(x+s*q,cy-q);g.lineTo(x-s*q*.8,cy);g.lineTo(x+s*q,cy+q);g.stroke()}
+      else{g.ellipse(x,cy,r*.34*sx,r*.52,0,0,7);g.fill();g.fillStyle="#fff";g.beginPath();g.arc(x+r*.10,cy-r*.20,r*.13,0,7);g.fill();g.fillStyle="#3d060b"}}
+    g.restore()}}
 const still=matchMedia("(prefers-reduced-motion:reduce)").matches,live=new Map();
 const io=new IntersectionObserver(es=>es.forEach(e=>{const l=live.get(e.target);if(l)l.on=e.isIntersecting}));
 function mount(c,get,v){const r=c.getBoundingClientRect(),q=Math.min(devicePixelRatio||1,2);c.width=Math.round(r.width*q);c.height=Math.round(r.height*q);live.set(c,{get,v,g:c.getContext("2d"),ph:live.size*1.3,on:true});io.observe(c)}
-function frame(c,l,ms){const d=l.get(),t=(still?1000:ms)/1000+l.ph,w=c.width,h=c.height;l.g.clearRect(0,0,w,h);const z=d<1;paint(l.g,w,h,Math.max(1,d),{t:z?t*.5:t,grey:z?1:0,pw:z?.35:.9+.1*Math.sin(t*2.2),squash:z?.13+.02*Math.sin(t*1.4):0,noBar:l.noBar},l.v)}
-let last=0;const loop=ms=>{requestAnimationFrame(loop);if(document.hidden||!$("#ov").hidden)return;const half=ms-last<30;if(half)return;last=ms;for(const[c,l]of live)if(l.on)frame(c,l,ms)};
-const $=s=>document.querySelector(s),TXT=[[0,"Sin racha","Duerme. Se prende con tu próximo día."],[1,"Recién nace","Una chispa con ojos."],[5,"Primera barra","Le tiembla, pero la levanta."],[14,"Ya tiene brazos","Primeros discos."],[26,"Espalda y hombros","Pasa la barra arriba de la cabeza."],[50,"Muy fuerte","Suma un segundo disco por lado."],[90,"Los 90 días","Completó el reto."]];
+function frame(c,l,ms){const d=l.get(),t=(still?1000:ms)/1000+l.ph,w=c.width,h=c.height;l.g.clearRect(0,0,w,h);const z=d<1;paint(l.g,w,h,Math.max(1,d),{t:z?t*.35:t,grey:z?1:0,pw:z?.25:.92+.08*Math.sin(t*3.1),squash:z?.16+.02*Math.sin(t*1.4):.018*Math.sin(t*2.6)},l.v)}
+let last=0;const loop=ms=>{requestAnimationFrame(loop);if(document.hidden||!$("#ov").hidden)return;if(ms-last<30)return;last=ms;for(const[c,l]of live)if(l.on)frame(c,l,ms)};
+const $=s=>document.querySelector(s),TXT=[[0,"Sin racha","Duerme. Se prende con tu próximo día."],[1,"Recién prendida","Una llamita."],[7,"Una semana","Ya prendió bien."],[14,"Dos semanas","Le salen más lenguas de fuego."],[30,"Un mes","Fuego de verdad."],[60,"Dos meses","Una llamarada."],[90,"Los 90 días","Completó el reto."]];
 let day=29;const set=n=>{day=+n;$("#day").value=n;const x=TXT.filter(x=>x[0]<=day).pop();$("#t").textContent=day?`Día ${day} · ${x[1]}`:x[1];$("#d").textContent=x[2]};
 $("#day").oninput=e=>set(e.target.value);set(29);
-mount($("#big"),()=>day,[0,1.17,3.3]);
-for(const[n,s]of[[1,"Día 1"],[7,"7 días"],[14,"14 días"],[30,"30 días"],[60,"60 días"],[90,"90 días"]]){const c=document.createElement("div"),k=document.createElement("canvas"),b=document.createElement("b");b.textContent=s;c.append(k,b);$("#row").append(c);mount(k,()=>n,[0,1.17,3.3])}
-mount($("#mini"),()=>1,[0,.56,1.75]);mount($("#card"),()=>30,[0,.95,2.6]);requestAnimationFrame(loop);
+mount($("#big"),()=>day,[0,1.45,3.7]);
+for(const[n,s]of[[1,"Día 1"],[7,"7 días"],[14,"14 días"],[30,"30 días"],[60,"60 días"],[90,"90 días"]]){const c=document.createElement("div"),k=document.createElement("canvas"),b=document.createElement("b");b.textContent=s;c.append(k,b);$("#row").append(c);mount(k,()=>n,[0,1.45,3.7])}
+mount($("#mini"),()=>14,[0,.72,2.0]);mount($("#card"),()=>30,[0,.92,2.5]);requestAnimationFrame(loop);
 
 /* ---------- Sumar un día ---------- */
 let run=0;
@@ -115,7 +87,7 @@ function celebrate(from){
   num.textContent=from;num.style.cssText="color:#5c5c5c;opacity:1";sm.textContent=to===1?"día de racha":"días de racha";[sm,wk,end].forEach(x=>x.classList.remove("in"));
   const wd=(to-1)%7;wk.innerHTML=["L","M","M","J","V","S","D"].map((x,i)=>`<span class="${i<=wd?"on":""} ${i===wd?"now":""}">${x}<i></i></span>`).join("");
   // el dibujo ocupa un cuadrado arriba del número
-  const bw=Math.min(w,h*.62),bh=Math.round(bw*1.02),box=document.createElement("canvas");box.width=Math.round(w*.62);box.height=Math.round(h*.62);const bx=box.getContext("2d"),u=bh/3,VH=h/u,view=[0,VH/2-(h-h*.565)/u,VH],PX=x=>w/2+x*u,PY=y=>h/2-(y-view[1])*u;g.imageSmoothingQuality="high";
+  const bw=Math.min(w,h*.62),bh=Math.round(bw*1.02),box=document.createElement("canvas");box.width=Math.round(w*.62);box.height=Math.round(h*.62);const bx=box.getContext("2d"),u=bh/3.3,VH=h/u,view=[0,VH/2-(h-h*.565)/u,VH],PX=x=>w/2+x*u,PY=y=>h/2-(y-view[1])*u;g.imageSmoothingQuality="high";
   const P=[];let burst=0,landed=0,ticked=0,t00=0;const rnd=(a,b)=>a+Math.random()*(b-a);
   const step=ms=>{if(id!==run||ov.hidden)return;requestAnimationFrame(step);t00||=ms;const t=still?9:(ms-t00)/1000,o={t:ms/1000,noBar:true};
     let D=Math.max(1,from),flood=0,face="zzz";const hover=.75;
@@ -125,19 +97,19 @@ function celebrate(from){
     else if(t<2.15){const p=(t-1.45)/.7;o.y=hover+Math.sin(t*50)*.012*p;o.curl=1;o.size=mix(1,.84,p)*(1+.05*Math.sin(t*26));o.pw=mix(1,2.1,p);face="fuerza";const a=rnd(0,6.3);P.push({in:1,a,d:rnd(1,1.5),r:.022,l:.45,k:1})}
     else if(t<2.75){const p=(t-2.15)/.6;D=to;o.star=1;o.size=mix(.5,1.12,back(p*1.9));o.y=hover*mix(1,1.05,p)-.15;o.pw=1.7;face="poder"}
     else if(t<3){const p=(t-2.75)/.25;D=to;o.star=p<.55?1:0;o.size=mix(1.12,1,p);o.y=(hover*1.05-.15)*(1-p*p);face="poder";o.pw=1.4}
-    else{D=to;const p=t-3;o.squash=.24*Math.exp(-p*7)*Math.cos(p*17);face=p<.55?"poder":"feliz";o.noBar=p<.62;o.size=1;if(!o.noBar){const b=body(to);o.lift=ease((p-.62)/.55);if(p>1.9){o.lift=.5+.5*Math.cos((p-1.9)*1.8);face=p>3.2?undefined:"feliz"}}}
+    else{D=to;const p=t-3;o.squash=.24*Math.exp(-p*7)*Math.cos(p*17);face=p<.55?"poder":"feliz";o.noBar=p<.62;o.size=1;if(p>2.6)face=undefined}
     if(t>=2.15)flood=1-(1-cl((t-2.15)/.42))**3;o.red=flood;o.eyes=face;
     g.fillStyle="#000";g.fillRect(0,0,w,h);const cy=PY(hover+.45);
-    if(flood){g.fillStyle="#a13036";g.beginPath();g.arc(w/2,cy,flood*Math.hypot(w,h),0,7);g.fill();const G=g.createRadialGradient(w/2,cy,0,w/2,cy,h*.42);G.addColorStop(0,"rgba(230,69,77,.95)");G.addColorStop(1,"rgba(230,69,77,0)");g.fillStyle=G;g.fillRect(0,0,w,h)}
+    if(flood){g.fillStyle="#6d161d";g.beginPath();g.arc(w/2,cy,flood*Math.hypot(w,h),0,7);g.fill();const G=g.createRadialGradient(w/2,cy,0,w/2,cy,h*.42);G.addColorStop(0,"rgba(190,40,48,.95)");G.addColorStop(1,"rgba(190,40,48,0)");g.fillStyle=G;g.fillRect(0,0,w,h)}
     if(t>=2.15&&!burst){burst=t;if(navigator.vibrate)try{navigator.vibrate([12,30,40])}catch{}if(!still)for(let i=0;i<46;i++){const a=rnd(0,6.3),v=rnd(.9,3.2);P.push({x:0,y:hover+.45,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:rnd(.015,.05),l:rnd(.6,1.3),k:1,gr:1.6})}}
     if(burst&&t-burst<.7&&!still){const p=(t-burst)/.7;g.strokeStyle=`rgba(255,235,232,${(1-p)*.8})`;g.lineWidth=.05*u*(1-p);g.beginPath();g.arc(w/2,cy,(.3+p*1.7)*u,0,7);g.stroke()}
     if(t>=3&&!landed){landed=t;if(!still)for(let i=0;i<16;i++)P.push({x:rnd(-.3,.3),y:.03,vx:rnd(-1.8,1.8),vy:rnd(.1,.8),r:rnd(.015,.035),l:.6,k:1,gr:2})}
     if(landed&&t-landed<.5&&!still){const p=(t-landed)/.5;g.strokeStyle=`rgba(255,235,232,${(1-p)*.6})`;g.lineWidth=.03*u;g.beginPath();g.ellipse(w/2,PY(0),(.3+p*1.3)*u,(.05+p*.14)*u,0,0,7);g.stroke()}
     // sombra
     g.fillStyle=flood?"rgba(60,8,12,.45)":"rgba(230,69,77,.13)";const sh=.5*(1-cl((o.y||0)*.6,0,.7))*(D>40?1.3:1);g.beginPath();g.ellipse(w/2,PY(-.05),sh*u,sh*.11*u,0,0,7);g.fill();
-    bx.clearRect(0,0,box.width,box.height);paint(bx,box.width,box.height,D,o,view);g.drawImage(box,0,0,w,h);
     const dt=.0167;for(let i=P.length;i--;){const s=P[i];s.k-=dt/s.l;if(s.k<=0){P.splice(i,1);continue}let x,y;if(s.in){const d=s.d*s.k;x=Math.cos(s.a)*d;y=hover+.45+Math.sin(s.a)*d}else{s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy-=(s.gr||0)*dt;x=s.x;y=s.y}
       g.globalAlpha=Math.min(1,s.k*1.8);g.fillStyle=flood?"#fff0ee":"#ff9a9c";g.beginPath();g.arc(PX(x),PY(y),s.r*u*(.5+s.k*.5),0,7);g.fill()}g.globalAlpha=1;
+    bx.clearRect(0,0,box.width,box.height);paint(bx,box.width,box.height,D,o,view);g.drawImage(box,0,0,w,h);
     num.style.opacity=t>1.35&&t<2.9?0:1;if(t>2.15&&!ticked)num.style.color="rgba(255,255,255,.5)";
     if(t>=3.1&&!ticked){ticked=1;num.textContent=to;num.style.color="#fff";if(!still)num.animate([{transform:"scale(.3)"},{transform:"scale(1.18)",offset:.55},{transform:"none"}],{duration:420,easing:"ease-out"});setTimeout(()=>sm.classList.add("in"),260);setTimeout(()=>wk.classList.add("in"),700);setTimeout(()=>{end.classList.add("in");end.querySelector("button").focus({preventScroll:true})},1300)}
   };requestAnimationFrame(step);
