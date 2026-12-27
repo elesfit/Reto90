@@ -1,7 +1,7 @@
 # Personaje de la racha y reacciones: encargo para pulir
 
 > **Aprobado por Leandro el 27/12: el personaje es Ráfaga, versión «cara oscura».** Llama roja con cara bordó casi negra y ojos blancos de luz, sin pupila ni boca. Punta en S, base redonda, luz en el piso. Seis etapas (1, 7, 14, 30, 60 y 90) y racha en cero: gris, apagada, ojos cerrados. La apariencia está cerrada: no se rediseña.
-> Lo que más abajo contradiga esto (centro claro, ojos oscuros, dibujo en WebGL) quedó viejo. Del `index.html` de esta carpeta sirve el ritmo del festejo, no el dibujo. Las reacciones tienen que pasar a este mismo estilo.
+> Lo que más abajo contradiga esto (centro claro, ojos oscuros, dibujo en WebGL) quedó viejo. Del `index.html` de esta carpeta sirve el ritmo del festejo, no el dibujo. Las reacciones ya están rehechas en este estilo.
 
 `index.html` es un prototipo que funciona solo (abrirlo en el navegador). A Leandro le convence la idea, pero falta pulir. No está conectado a la app y no va en la versión del 3/1.
 
@@ -26,9 +26,9 @@
 
 ## Reacciones: Fuerza, Fuego, Aplauso y Crack
 
-**Ejemplo de base: `reacciones-ejemplo.html`** (27/12, falta que Leandro lo apruebe). Las cuatro son de la familia de la llama: rojo vivo, centro de luz y carita. Fuerza es una pesa rusa decidida; Fuego, la llama; Aplauso, dos manos contentas; Crack, una estrella que guiña el ojo.
+**Ejemplo de base: `reacciones-ejemplo.html`** (27/12, falta que Leandro lo apruebe). Son las hermanas de Ráfaga: fuego rojo, cara bordó oscura, borde fino de luz y ojos blancos, sin boca. Fuerza es una pesa rusa decidida; Fuego, una Ráfaga chiquita; Aplauso, dos manos contentas; Crack, una estrella que guiña el ojo.
 Una propuesta anterior no gustó: objetos oscuros y realistas que a 28 px no se leían. Las nuevas tienen que parecer hechas de la misma luz que el personaje.
-- Una sola idea por ícono, silueta reconocible a 28 px y una carita mínima. Rojo vivo `#FF303B` por fuera y luz en el centro. Sin texto ni texturas.
+- Una sola idea por ícono, silueta reconocible a 28 px y una carita mínima. Rojo vivo `#FF303B` por fuera, cara oscura y ojos de luz. Sin texto ni texturas.
 - Cada una se mueve según su carácter: la pesa cae y rebota, la llama se estira, las manos chocan dos veces, la estrella gira.
 - SVG escrito a mano, `viewBox="0 0 64 64"`, sin filtros ni imágenes. Movimiento al tocar en CSS, menos de 700 ms.
 - Tienen que leerse sobre negro `#000`, gris `#1d1d1d`, rojo `#E6454D` (botón activo) y blanco (tema claro).
