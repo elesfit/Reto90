@@ -37,18 +37,30 @@ async function group() {
 
 test("reacciones: una por persona, cambiar no duplica y el total sigue siendo «fuerza»", async () => {
   const w = await group(), go = (uid, body) => setCommunityFuerza(E, "ok", w.post, body, w.as(uid));
-  assert.deepEqual(await go("beto", { on: true, kind: "fuego" }), { ok: true, on: true, fuerza: 1, reaction: "fuego", reactions: { fuerza: 0, fuego: 1, aplauso: 0, crack: 0 } });
-  assert.deepEqual((await go("beto", { on: true, kind: "aplauso" })).reactions, { fuerza: 0, fuego: 0, aplauso: 1, crack: 0 });
+  assert.deepEqual(await go("beto", { on: true, kind: "fuego" }), { ok: true, on: true, fuerza: 1, reaction: "fuego", reactions: { fuerza: 0, fuego: 1, aplauso: 0, crack: 0, abrazo: 0, risa: 0 } });
+  assert.deepEqual((await go("beto", { on: true, kind: "aplauso" })).reactions, { fuerza: 0, fuego: 0, aplauso: 1, crack: 0, abrazo: 0, risa: 0 });
   assert.equal((await go("beto", { on: true })).reaction, "aplauso", "una app vieja que no manda el tipo no pisa la reacción");
-  assert.deepEqual((await go("caro", { on: true })).reactions, { fuerza: 1, fuego: 0, aplauso: 1, crack: 0 });
+  assert.deepEqual((await go("caro", { on: true })).reactions, { fuerza: 1, fuego: 0, aplauso: 1, crack: 0, abrazo: 0, risa: 0 });
   const seen = (await readCommunityFeed(E, "ok", w.as("beto"))).posts[0];
   assert.equal(seen.fuerza, 2); assert.equal(seen.myFuerza, true); assert.equal(seen.myReaction, "aplauso");
   const alentador = (await getCommunityProfile(E, "ok", w.as("beto"))).badges.find((b) => b.id === "alentador");
   assert.equal(alentador.progress, 1, "cambiar de reacción no suma otra vez");
-  assert.deepEqual(await go("beto", { on: false }), { ok: true, on: false, fuerza: 1, reaction: null, reactions: { fuerza: 1, fuego: 0, aplauso: 0, crack: 0 } });
+  assert.deepEqual(await go("beto", { on: false }), { ok: true, on: false, fuerza: 1, reaction: null, reactions: { fuerza: 1, fuego: 0, aplauso: 0, crack: 0, abrazo: 0, risa: 0 } });
   assert.equal((await go("ana", { on: true, kind: "fuego" })).status, 400, "no vale a lo propio");
   await assert.rejects(go("beto", { on: true, kind: "odio" }), /inválida/);
   await assert.rejects(go("beto", { on: true, kind: "fuego", comment: "abcdefgh" }), /inválida/);
+});
+
+test("reacciones: abrazo y risa se suman, se cambian y se sacan como las demás", async () => {
+  const w = await group(), go = (uid, body) => setCommunityFuerza(E, "ok", w.post, body, w.as(uid));
+  const none = { fuerza: 0, fuego: 0, aplauso: 0, crack: 0, abrazo: 0, risa: 0 };
+  assert.deepEqual(await go("beto", { on: true, kind: "abrazo" }), { ok: true, on: true, fuerza: 1, reaction: "abrazo", reactions: { ...none, abrazo: 1 } });
+  assert.deepEqual((await go("caro", { on: true, kind: "risa" })).reactions, { ...none, abrazo: 1, risa: 1 });
+  assert.equal((await readCommunityFeed(E, "ok", w.as("caro"))).posts[0].myReaction, "risa");
+  const changed = await go("beto", { on: true, kind: "risa" });
+  assert.equal(changed.fuerza, 2); assert.deepEqual(changed.reactions, { ...none, risa: 2 });
+  assert.deepEqual((await go("caro", { on: false })).reactions, { ...none, risa: 1 });
+  assert.deepEqual((await go("beto", { on: false })).reactions, none);
 });
 
 test("reacciones: los «fuerza» guardados antes, sin tipo, siguen contando", async () => {
@@ -56,7 +68,7 @@ test("reacciones: los «fuerza» guardados antes, sin tipo, siguen contando", as
   await setCommunityFuerza(E, "ok", w.post, { on: true }, w.as("beto"));
   delete w.docs.get(path).fields.kind;
   assert.equal((await readCommunityFeed(E, "ok", w.as("beto"))).posts[0].myReaction, "fuerza");
-  assert.deepEqual((await setCommunityFuerza(E, "ok", w.post, { on: true, kind: "crack" }, w.as("beto"))).reactions, { fuerza: 0, fuego: 0, aplauso: 0, crack: 1 });
+  assert.deepEqual((await setCommunityFuerza(E, "ok", w.post, { on: true, kind: "crack" }, w.as("beto"))).reactions, { fuerza: 0, fuego: 0, aplauso: 0, crack: 1, abrazo: 0, risa: 0 });
 });
 
 test("reacciones: si otra persona reacciona en el medio, reintenta y no pierde ninguna", async () => {
@@ -129,8 +141,8 @@ test("a los 30 días de salir también se borran las reacciones y el contador de
   await setCommunityProfile(E, "ok", { consent: false }, w.as("beto")); w.advance(31 * 86400000);
   assert.deepEqual(await purgeExpiredCommunityMembers(E, { dependencies: w.base }), { purged: 1 });
   const left = (await readCommunityFeed(E, "ok", w.as("ana"))).posts[0];
-  assert.equal(left.fuerza, 1); assert.deepEqual(left.reactions, { fuerza: 1, fuego: 0, aplauso: 0, crack: 0 });
-  assert.deepEqual((await readCommunityChannel(E, "ok", w.as("ana"))).messages[0].reactions, { fuerza: 0, fuego: 0, aplauso: 0, crack: 0 });
+  assert.equal(left.fuerza, 1); assert.deepEqual(left.reactions, { fuerza: 1, fuego: 0, aplauso: 0, crack: 0, abrazo: 0, risa: 0 });
+  assert.deepEqual((await readCommunityChannel(E, "ok", w.as("ana"))).messages[0].reactions, { fuerza: 0, fuego: 0, aplauso: 0, crack: 0, abrazo: 0, risa: 0 });
   assert.equal([...w.docs.keys()].filter((p) => p.includes("beto") && !p.startsWith("participants/")).length, 0);
   assert.equal(w.docs.has(memberPath("beto")), false);
 });

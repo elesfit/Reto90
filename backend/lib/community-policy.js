@@ -37,7 +37,7 @@ export const badgeFlag = (id, level) => (level === 1 ? `badge_${id}` : `badge_${
  * `fuerza` guarda el total (así destacados, insignias y datos viejos siguen igual)
  * y `r_<reacción>` las que no son «Fuerza».
  */
-export const REACTIONS = Object.freeze(["fuerza", "fuego", "aplauso", "crack"]);
+export const REACTIONS = Object.freeze(["fuerza", "fuego", "aplauso", "crack", "abrazo", "risa"]);
 const EXTRA_REACTIONS = REACTIONS.slice(1);
 export function reactionCounts(target) {
   const out = {};

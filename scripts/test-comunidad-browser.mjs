@@ -74,7 +74,7 @@ try {
   assert.equal(await card.locator('.cm-tray button').count(), 4); assert.equal(await like.getAttribute('aria-pressed'), 'false');
   const t = await card.locator('.cm-tray').boundingBox(); assert.ok(t.x >= 0 && t.x + t.width <= 360, 'la bandeja entra en pantalla'); await shot(caro, 'reacciones');
   await card.locator('[data-kind="aplauso"]').click(); await caro.waitForFunction(() => /Aplauso/.test(document.querySelector('.cm-post .cm-act.on')?.textContent || ''));
-  await caro.waitForTimeout(100); let feed = (await call('ana', 'feed')).posts[0]; assert.deepEqual(feed.reactions, { fuerza: 0, fuego: 1, aplauso: 1, crack: 0 });
+  await caro.waitForTimeout(100); let feed = (await call('ana', 'feed')).posts[0]; assert.deepEqual(feed.reactions, { fuerza: 0, fuego: 1, aplauso: 1, crack: 0, abrazo: 0, risa: 0 });
   // Con el botón, sin gesto, y cerrando al tocar afuera.
   await card.locator('[data-act="pick"]').click(); assert.equal(await card.locator('.cm-tray').count(), 1); await card.locator('.cm-who').click(); assert.equal(await card.locator('.cm-tray').count(), 0);
   // Si el servicio falla, la reacción vuelve atrás.
