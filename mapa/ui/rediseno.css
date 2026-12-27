@@ -39,8 +39,6 @@ html[data-theme="light"] body.rd-scrolled .top-hi{color:#000}
 #v-inicio{padding-top:0}
 #v-inicio>.athlete{margin:calc(-1 * (var(--rd-top) + env(safe-area-inset-top))) -16px 0;padding:calc(var(--rd-top) + env(safe-area-inset-top) + 8px) 20px 0;min-height:min(65dvh,560px);display:flex;flex-direction:column;justify-content:flex-end;border:0;border-radius:0;background:#000;color:#fff;overflow:hidden}
 #v-inicio>.athlete::before{content:none}
-#v-inicio .h-ph{position:absolute;inset:-4% 0 14%;z-index:-2;background:url(../../assets/v/app/stock-celular-gym.webp) 50% 30%/cover;filter:grayscale(1);will-change:transform}
-#v-inicio>.athlete::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.15) 26%,rgba(0,0,0,.62) 56%,#000 80%)}
 #v-inicio .h-big{position:static;transform:none;display:flex;align-items:flex-end;gap:12px}
 #v-inicio .h-big b{font:600 clamp(104px,31vw,136px)/.86 Oswald,sans-serif!important;letter-spacing:-.02em}
 #v-inicio .h-big small,#v-inicio .h-big:has(small:not(:empty)) b+small{max-width:none;padding-bottom:4px;font:400 16px/1.35 Poppins,sans-serif;color:#ddd}

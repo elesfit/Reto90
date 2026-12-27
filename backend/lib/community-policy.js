@@ -108,6 +108,22 @@ export function cleanDisplayName(value) {
   return name;
 }
 
+/** Presentación del perfil: una sola línea, con el mismo filtro que los comentarios. */
+export const BIO_MAX = 120;
+export function cleanBio(value) {
+  if (value !== "" && typeof value !== "string") throw new Error("Presentación inválida");
+  return cleanText(value.replace(/\s+/g, " "), { required: false, max: BIO_MAX });
+}
+/** Solo el usuario de Instagram, nunca un enlace. Vacío lo saca. */
+export function cleanInstagram(value) {
+  if (typeof value !== "string" || value.length > 40) throw new Error("Instagram inválido");
+  const user = value.normalize("NFKC").trim().replace(/^@/, "").toLowerCase();
+  if (user && (!/^[a-z0-9._]{1,30}$/.test(user) || /^\.|\.$|\.\./.test(user))) throw new Error("Instagram inválido");
+  return user;
+}
+export const INSTAGRAM_VIEWERS = Object.freeze(["nadie", "amigos", "comunidad"]);
+export const instagramViewers = (value) => (INSTAGRAM_VIEWERS.includes(value) ? value : "amigos");
+
 export function cleanAudience(value) {
   if (!COMMUNITY_AUDIENCES.includes(value)) throw new Error("Visibilidad inválida");
   return value;

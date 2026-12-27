@@ -9,7 +9,7 @@
 .fz-item{animation:fz-rise .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--fz-i,0) * 45ms + 60ms)}
 /* Respuesta al toque: todo lo que se toca se hunde un poco. */
 :is(button,.btn,[data-go],[data-act],.card[role=button],a.card){transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s,background-color .2s,border-color .2s,opacity .2s}
-:is(button,.btn,[data-go],[data-act]):active:not(:disabled){transform:scale(.96);filter:brightness(1.08)}
+:is(button,.btn,[data-go],[data-act]):active:not(:disabled){transform:scale(.96)}
 .nav button:active{transform:scale(.9)}
 /* Hoja que sigue al dedo. */
 .sheet.fz-drag{transition:none!important}

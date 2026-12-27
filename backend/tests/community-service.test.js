@@ -231,7 +231,8 @@ test("comentarios: se editan, reciben fuerza y el más fuerte queda destacado", 
   let list = (await readCommunityComments({}, "ok", post.id, as("dani"))).comments;
   assert.deepEqual(list.map((k) => [k.text, k.fuerza, Boolean(k.featured), k.edited]), [["Qué semana", 2, true, false], ["¡Vamos Ana!", 0, false, true]]);
   let feed = await readCommunityFeed({}, "ok", as("dani"));
-  assert.deepEqual(feed.posts[0].top, { id: c.id, who: feed.posts[0].top.who, name: "Caro", text: "Qué semana", fuerza: 2 });
+  assert.deepEqual(feed.posts[0].top, { id: c.id, who: feed.posts[0].top.who, name: "Caro", text: "Qué semana", fuerza: 2, mine: false, myFuerza: false });
+  assert.equal((await readCommunityFeed({}, "ok", as("ana"))).posts[0].top.myFuerza, true); assert.equal((await readCommunityFeed({}, "ok", as("caro"))).posts[0].top.mine, true);
   // Con 3 de fuerza Caro gana la insignia de comentario destacado (una sola vez).
   await setCommunityFuerza({}, "ok", post.id, { on: true, comment: c.id }, as("dani"));
   await setCommunityFuerza({}, "ok", post.id, { on: false, comment: c.id }, as("dani"));
@@ -358,6 +359,28 @@ test("personaje y color: listas cerradas, se ven en el muro, los comentarios y l
   assert.deepEqual((await readCommunityFriends({}, "ok", as("beto"))).people, [{ who: ana, name: "Ana", state: "enviada", look }]);
 });
 
+test("presentación e Instagram: filtro, quién los ve y borrado", async () => {
+  const { db, as, advance } = world();
+  const ana = await join(as, "ana", "Ana"), beto = await join(as, "beto", "Beto"); await join(as, "caro", "Caro");
+  const base = { consent: true, displayName: "Ana", audience: "comunidad" }, save = (x) => setCommunityProfile({}, "ok", { ...base, ...x }, as("ana"));
+  const see = async (uid) => { const r = await readCommunityPerson({}, "ok", ana, as(uid)); return [r.bio, r.instagram]; };
+  assert.deepEqual((({ bio, instagram, instagramViewers, introHidden }) => [bio, instagram, instagramViewers, introHidden])(await getCommunityProfile({}, "ok", as("ana"))), ["", "", "amigos", false]);
+  for (const bad of [{ bio: "x".repeat(121) }, { bio: "mirá www.algo.com" }, { bio: "llamame al 11 5555 4444" }, { bio: null }, { bio: 3 }, { instagram: "https://instagram.com/ana" }, { instagram: "a b" }, { instagram: "ana..fit" }, { instagram: ".ana" }, { instagram: "x".repeat(31) }, { instagram: null }, { instagramViewers: "todos" }]) await assert.rejects(save(bad), /./, JSON.stringify(bad));
+  assert.equal((await save({ bio: "  Entreno a la\nmañana  ", instagram: "@Ana.Fit" })).bio, "Entreno a la mañana");
+  // Sin elegir otra cosa, el Instagram lo ven solo los amigos. Una app anterior que no los manda no los borra.
+  await save({}); assert.deepEqual(await see("ana"), ["Entreno a la mañana", "ana.fit"]); assert.deepEqual(await see("beto"), ["Entreno a la mañana", ""]);
+  await changeCommunityRelation({}, "ok", { who: ana, action: "pedir" }, as("beto")); assert.equal((await see("beto"))[1], "");
+  await changeCommunityRelation({}, "ok", { who: beto, action: "aceptar" }, as("ana")); assert.equal((await see("beto"))[1], "ana.fit"); assert.equal((await see("caro"))[1], "");
+  await save({ instagramViewers: "comunidad" }); assert.equal((await see("caro"))[1], "ana.fit");
+  await save({ instagramViewers: "nadie" }); assert.equal((await see("beto"))[1], ""); assert.equal((await see("ana"))[1], "ana.fit");
+  await save({ bio: "", instagram: "" }); assert.deepEqual(await see("ana"), ["", ""]);
+  // Al salir y pasar los 30 días no queda nada, tampoco los reportes al perfil.
+  await save({ bio: "Hola", instagram: "ana.fit" }); await reportCommunityContent({}, "ok", { who: ana }, as("caro"));
+  await setCommunityProfile({}, "ok", { consent: false }, as("ana")); advance(31 * 86_400_000);
+  assert.deepEqual(await purgeExpiredCommunityMembers({}, as("ana")), { purged: 1 });
+  assert.doesNotMatch(JSON.stringify([...db.docs]), /ana\.fit|comunidad\.perfil/); assert.equal([...db.docs.keys()].some((p) => p.includes(`handles/${ana}`) || p.includes(`handles~${ana}`)), false);
+});
+
 test("perfil ajeno: solo lo que quien mira puede ver, sin uid ni datos privados", async () => {
   const { db, as } = world();
   const ana = await join(as, "ana", "Ana"), beto = await join(as, "beto", "Beto"); await join(as, "caro", "Caro");
@@ -366,7 +389,7 @@ test("perfil ajeno: solo lo que quien mira puede ver, sin uid ni datos privados"
   await createCommunityPost({}, "ok", { kind: "racha", days: 2 }, as("caro"));
   const see = (uid, who = ana) => readCommunityPerson({}, "ok", who, as(uid));
   let r = await see("beto");
-  assert.deepEqual(Object.keys(r).sort(), ["badges", "edition", "friends", "look", "mine", "name", "ok", "posts", "relation", "who"]);
+  assert.deepEqual(Object.keys(r).sort(), ["badges", "bio", "edition", "friends", "instagram", "look", "mine", "name", "ok", "posts", "relation", "who"]);
   assert.deepEqual([r.name, r.edition, r.mine, r.relation, r.friends, r.posts.map((p) => p.kind)], ["Ana", "ene27", false, null, 0, ["semana"]]);
   assert.deepEqual(r.badges, [{ id: "primera", art: "publicar", name: "Publicar", detail: "Publicaciones en la comunidad", level: 1 }]);
   assert.doesNotMatch(JSON.stringify(r), /"uid"|"ana"|participants/);

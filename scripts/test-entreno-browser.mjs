@@ -59,7 +59,7 @@ async function open(width, height, opts = {}) {
     if (m) {
       const body = route.request().method() === "POST" ? route.request().postDataJSON() : undefined;
       try {
-        const r = await { profile: () => svc.getCommunityProfile({}, "t", opt), feed: () => svc.readCommunityFeed({}, "t", opt), friends: () => svc.readCommunityFriends({}, "t", opt), post: () => svc.createCommunityPost({}, "t", body, opt), channel: async () => ({ ok: true, messages: [] }) }[m[1]]();
+        const r = await { profile: () => svc.getCommunityProfile({}, "t", opt), feed: () => svc.readCommunityFeed({}, "t", opt), friends: () => svc.readCommunityFriends({}, "t", opt), person: () => svc.readCommunityPerson({}, "t", new URL(url).searchParams.get("who"), opt), post: () => svc.createCommunityPost({}, "t", body, opt), channel: async () => ({ ok: true, messages: [] }) }[m[1]]();
         if (oldServer) delete r.detail;
         return route.fulfill({ headers: cors, status: r.ok ? 200 : r.status || 400, json: r });
       } catch { return route.fulfill({ headers: cors, status: 400, json: { ok: false } }); }
@@ -71,6 +71,7 @@ async function open(width, height, opts = {}) {
   await page.goto(base + "/mapa/"); await page.waitForFunction(() => document.body.classList.contains("authorized"));
   // Las insignias de los datos de prueba se festejan al abrir: se cierran antes de empezar, sin depender de la velocidad.
   await page.locator(".streak-cel").waitFor({ timeout: 4000 }).catch(() => {}); for (let i = 0; i < 8 && await page.locator(".streak-cel").count(); i++) { await page.locator("#sc-continue").click(); await page.waitForTimeout(300); }
+  if (opts.hoy) return { page, errors };
   await page.locator('.nav [data-v="semana"]').click(); await page.locator('#sheet.on[data-mode="train"] .tr-start').waitFor();
   return { page, errors };
 }
@@ -86,7 +87,7 @@ async function lista() {
   let v = await look(rows.nth(0)); assert.equal(v.fondo, "rgba(0, 0, 0, 0)", "pendiente: aro vacío"); assert.equal(v.palomita, "0", "pendiente: sin palomita");
   await shot(page, "1-lista");
   // Tildar vacío carga lo que se ve en gris; no es récord.
-  await rows.nth(0).locator(".set-done").click(); await page.waitForTimeout(350);
+  await rows.nth(0).locator(".set-done").click(); await page.waitForFunction((r) => !r.getAnimations({ subtree: true }).length, await rows.nth(0).elementHandle());
   v = await look(rows.nth(0)); assert.deepEqual(v, { fondo: "rgb(230, 69, 77)", palomita: "1", fila: "rgb(243, 233, 221)" }, "hecha: círculo rojo, palomita y fila clara");
   assert.deepEqual(await sets(page, "f2a|0|7|0"), [{ kg: "40", reps: "10", done: 1 }]); assert.equal(await page.locator("#record.on").count(), 0);
   assert.equal(await rows.nth(0).locator(".set-done").getAttribute("aria-pressed"), "true");
@@ -118,7 +119,11 @@ async function completa() {
   // El aviso no tapa los botones del descanso.
   const [a, b] = await Promise.all([page.locator("#record").boundingBox(), t.locator('[data-pl="skip"]').boundingBox()]); assert.ok(a.y + a.height <= b.y);
   await page.locator("#record button").click(); await skip(); await shot(page, "4-serie");
-  for (let i = 0; i < 40 && !(await page.locator(".pl-fin.on").count()); i++) { if (await page.locator(".pl-rest.on").count()) await skip(); else if (await big.isVisible()) await big.click(); await page.waitForTimeout(480); }
+  for (let i = 0; i < 40 && !(await t.locator("[data-mantener]").count()); i++) { if (await page.locator(".pl-rest.on").count()) await skip(); else if (await big.isVisible()) await big.click(); await page.waitForTimeout(480); }
+  // Terminar pide mantener apretado: un toque corto o soltar antes no lo cierra.
+  const fin = t.locator("[data-mantener]"); assert.equal(await fin.innerText(), "Mantené para terminar"); await page.locator("#record.on").waitFor({ state: "detached", timeout: 4000 }).catch(() => {}); await fin.click(); await page.waitForTimeout(300); assert.equal(await page.locator(".pl-fin.on").count(), 0);
+  const fb = await fin.boundingBox(); await page.mouse.move(fb.x + 60, fb.y + 20); await page.mouse.down(); await page.waitForTimeout(450); await page.mouse.up();
+  await page.waitForTimeout(700); assert.equal(await page.locator(".pl-fin.on").count(), 0); await page.mouse.down(); await page.waitForTimeout(shots ? 350 : 0); if (shots) await page.screenshot({ path: `${shots}/ent-4b-mantener.png` }); await page.waitForTimeout(1050); await page.mouse.up();
   await page.locator(".pl-fin.on").waitFor(); await page.waitForTimeout(700 + 620 * 7);
   assert.match(await t.locator(".pl-fin .ft").innerText(), /17 series, 6 ejercicios y 1 récord/); assert.match(await t.locator(".pl-mu").innerText(), /Trabajaste 11 grupos/);
   assert.ok(await t.locator(".musc img").evaluateAll((l) => l.every((i) => i.complete && i.naturalWidth === 488)), "todas las capas cargan"); await fits(page); await shot(page, "5-final");
@@ -136,10 +141,29 @@ async function completa() {
   await page.waitForTimeout(700); await fits(page);
   for (let i = 0; i < 8; i++) { if (await cel.count()) await page.locator("#sc-continue").click(); await page.waitForTimeout(250); } await shot(page, "8-muro"); assert.deepEqual(errors, []); await page.close();
 }
+// Hoy: foto y vidrio, accesos con nombre y la lista completa.
+async function hoy(width, height, tema) {
+  const { page, errors } = await open(width, height, { hoy: true }), en = (v) => page.waitForFunction((x) => document.querySelector(".view.on")?.id === x, v);
+  // Una insignia ganada en la otra prueba puede festejarse en cualquier momento: se cierra como lo haría una persona.
+  await page.addLocatorHandler(page.locator(".streak-cel"), () => page.locator("#sc-continue").click());
+  if (tema) await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, tema);
+  await page.waitForTimeout(900); await page.waitForTimeout(1200); await page.locator("#h-name").click({ trial: true }); await fits(page); await shot(page, `hoy-${width}${tema || ""}`);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgba(0, 0, 0, 0)", "la foto se ve con las dos vistas");
+  assert.deepEqual(await page.locator(".acc button").evaluateAll((l) => l.map((b) => b.innerText.trim())), ["Nutrición", "Compras", "Atlas", "Leandro", "Ver todo"]);
+  assert.ok(await page.locator(".acc button,.rings button,.top button:visible,#go-week").evaluateAll((l) => l.every((b) => { const r = b.getBoundingClientRect(); return !r.width || (r.width >= 44 && r.height >= 44); })), "todo se puede tocar cómodo");
+  assert.equal(await page.locator("#h-week-n").innerText(), "0 de 3");
+  await page.locator(".acc").evaluate((e) => e.scrollIntoView({ block: "start", behavior: "instant" })); await page.evaluate(() => scrollBy({ top: -120, behavior: "instant" })); await shot(page, `hoy-${width}${tema || ""}-b`);
+  await page.locator('.acc [data-ir="canal"]').click(); await en("v-comunidad"); await page.waitForFunction(() => document.querySelector('[data-tab="canal"]')?.getAttribute("aria-selected") === "true"); await page.goBack(); await en("v-inicio");
+  await page.locator('.acc [data-go="todo"]').click(); await en("v-todo"); await page.waitForTimeout(500); await fits(page); await shot(page, `todo-${width}${tema || ""}`); assert.equal(await page.locator(".todo>*").count(), 11);
+  assert.match(await page.locator("#todo-wa").getAttribute("href"), /^https:\/\/wa\.me\//);
+  await page.locator('.todo [data-ir="perfil"]').click(); await page.locator(".cm-perfil h2", { hasText: "Ana" }).waitFor(); assert.match(await page.locator(".cm-cif").innerText(), /días de racha/); await shot(page, `perfil-${width}${tema || ""}`); await page.goBack(); await page.goBack(); await en("v-inicio");
+  await page.locator('.acc [data-go="todo"]').click(); await page.locator('.todo [data-ir="respaldo"]').click(); await en("v-perfil"); await page.waitForTimeout(600); assert.ok(await page.evaluate(() => [...document.querySelectorAll("#backup-card,#bk-card")].some((x) => { const r = x.getBoundingClientRect(); return r.height && r.top < innerHeight && r.bottom > 0; })), "el respaldo queda a la vista");
+  assert.deepEqual(errors, []); await page.close();
+}
 async function claroYServidorViejo() {
   oldServer = true; const { page, errors } = await open(360, 740, { reducedMotion: "reduce" }); await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
   const f = page.locator(".exr-fold").first(); await f.locator(".exf-chev").click(); await f.locator(".set-done").first().click(); await shot(page, "9-claro");
   assert.equal(await page.evaluate(() => window.ElesfitEntreno.puedePublicar()), false, "con el servidor anterior no se ofrece publicar el detalle"); assert.deepEqual(errors, []); await page.close();
 }
-try { await Promise.all([lista(), completa()]); await claroYServidorViejo(); console.log("entreno: ok"); }
+try { await Promise.all([lista().then(() => hoy(360, 740)), completa()]); await Promise.all([claroYServidorViejo(), hoy(390, 844, "light")]); console.log("entreno: ok"); }
 finally { await browser.close(); server.close(); }

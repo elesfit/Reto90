@@ -14,7 +14,7 @@ import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
 import { sanitizeInitialJpeg } from "./initial-photo-service.js";
 import {
   cleanText, cleanDisplayName, cleanAudience, cleanPost, isHandle, isDocId, decodePhoto,
-  postId as makePostId, commentId as makeCommentId, canSee, COMMUNITY_REPORTS_TO_HIDE, COMMUNITY_BADGES, badgeFlag, cleanLook, lookOf,
+  postId as makePostId, commentId as makeCommentId, canSee, COMMUNITY_REPORTS_TO_HIDE, COMMUNITY_BADGES, badgeFlag, cleanLook, lookOf, cleanBio, cleanInstagram, INSTAGRAM_VIEWERS, instagramViewers,
   FEATURED_COMMENT_MIN, FEATURED_COMMENT_BADGE, FEATURED_WEEK_MIN, REACTIONS, QUOTE_MAX, reactionCounts, reactionOf, shiftReaction, weekStart, weekKey, WEEK_MS,
 } from "./community-policy.js";
 
@@ -44,6 +44,17 @@ const untrail = (uid, path) => ({ mode: "delete", path: trailPath(uid, path) });
 /** Clave de la cola: espacio.publicación[.comentario]; los ids ya están validados. */
 export function reviewKey(space, post, comment) {
   return comment ? `${space}.${post}.${comment}` : `${space}.${post}`;
+}
+/** Reportes al perfil (nombre y presentación): cuelgan del identificador público, no del uid. */
+export const handlePath = (who) => `${SPACE_PATH}/handles/${who}`;
+export const profileReviewKey = (who) => `${COMMUNITY_SPACE}.perfil.${who}`;
+/** Lo que la persona escribió de sí misma, para su propia pantalla. */
+const ownIntro = (p) => ({ bio: p.communityBio || "", instagram: p.communityInstagram || "", instagramViewers: instagramViewers(p.communityInstagramViewers), introHidden: p.introHidden === true });
+/** Lo mismo, visto por otra persona. Oculto por reportes, no lo ve nadie más. */
+function introFor(p, mine, link) {
+  if (p.introHidden === true && !mine) return { bio: "", instagram: "" };
+  const v = instagramViewers(p.communityInstagramViewers), ig = mine || v === "comunidad" || (v === "amigos" && link === "amigo");
+  return { bio: p.communityBio || "", instagram: ig ? p.communityInstagram || "" : "" };
 }
 const PERSON_POSTS = 30;
 const FEED_SIZE = 40, SCAN_SIZE = 100, COMMENTS_SIZE = 100, LINKS_SIZE = 100;
@@ -205,7 +216,7 @@ async function topOf(p, viewerUid, links, active) {
     const link = links.get(p.topUid)?.state;
     if (link === "bloqueaste" || link === "te-bloqueo" || !await active(p.topUid)) return null;
   }
-  return { id: p.topComment, who: p.topWho || "", name: p.topName || "", text: p.topText || "", fuerza: p.topFuerza };
+  return { id: p.topComment, who: p.topWho || "", name: p.topName || "", text: p.topText || "", fuerza: p.topFuerza, mine: p.topUid === viewerUid };
 }
 const score = (p) => Math.max(0, p.fuerza || 0) + Math.max(0, p.comments || 0);
 const featurable = (p) => p.audience === "comunidad" && p.hidden !== true && (p.photo !== true || p.photoStatus === "aprobada");
@@ -228,7 +239,7 @@ export async function getCommunityProfile(env, idToken, { dependencies = default
   if (!c.ok) return c;
   return c.active
     ? { ok: true, consent: true, handle: c.profile.communityHandle, displayName: c.profile.communityDisplayName,
-      audience: c.profile.communityAudience === "amigos" ? "amigos" : "comunidad", badges: badgesOf(c.profile), look: lookOf(c.profile), detail: true }
+      audience: c.profile.communityAudience === "amigos" ? "amigos" : "comunidad", badges: badgesOf(c.profile), look: lookOf(c.profile), detail: true, ...ownIntro(c.profile) }
     : { ok: true, consent: false };
 }
 
@@ -253,15 +264,18 @@ export async function setCommunityProfile(env, idToken, input, { dependencies = 
   const displayName = cleanDisplayName(input.displayName);
   const audience = cleanAudience(input.audience ?? "comunidad");
   const look = input.look === undefined ? {} : cleanLook(input.look);
+  if (input.instagramViewers !== undefined && !INSTAGRAM_VIEWERS.includes(input.instagramViewers)) throw new Error("Visibilidad inválida");
+  const intro = { ...(input.bio === undefined ? {} : { communityBio: cleanBio(input.bio) }), ...(input.instagram === undefined ? {} : { communityInstagram: cleanInstagram(input.instagram) }),
+    ...(input.instagramViewers === undefined ? {} : { communityInstagramViewers: input.instagramViewers }) };
   const handle = isHandle(c.profile.communityHandle) ? c.profile.communityHandle : deps.random(12);
   const writes = [save({ communityConsent: true, communityDisplayName: displayName, groupId: c.groupId,
-    communityAudience: audience, communityHandle: handle, ...look, communityUpdatedAt: new Date(deps.now()) })];
+    communityAudience: audience, communityHandle: handle, ...look, ...intro, communityUpdatedAt: new Date(deps.now()) })];
   if (handle !== c.profile.communityHandle) {
     writes.push({ mode: "create", path: `${G}/handles/${handle}`, fields: deps.firestoreFields({ uid: c.uid }) });
   }
   writes.push({ mode: "delete", path: `${LEAVING_PATH}/${c.uid}` });
   const committed = await deps.commitPrivateWrites(env, writes);
-  return committed.committed ? { ok: true, consent: true, handle, displayName, audience, badges: badgesOf(c.profile), look: lookOf({ ...c.profile, ...look }), detail: true } : fail(409);
+  return committed.committed ? { ok: true, consent: true, handle, displayName, audience, badges: badgesOf(c.profile), look: lookOf({ ...c.profile, ...look }), detail: true, ...ownIntro({ ...c.profile, ...intro }) } : fail(409);
 }
 
 /* ---------- Muro ---------- */
@@ -317,6 +331,9 @@ export async function readCommunityFeed(env, idToken, { dependencies = defaults 
     myReactions(env, deps, c, shown.map(({ id }) => id)),
     Promise.all(shown.map(({ p }) => topOf(p, c.uid, links, active))),
   ]);
+  // Si quien mira ya le dio me gusta al comentario destacado: una sola consulta para todos.
+  const withTop = shown.flatMap(({ id }, i) => (tops[i] && !tops[i].mine ? [{ i, path: `${G}/posts/${id}/comments/${tops[i].id}/fuerza/${c.uid}` }] : []));
+  if (withTop.length) (await readMany(env, deps, withTop.map((x) => x.path))).forEach((d, n) => { tops[withTop[n].i].myFuerza = Boolean(d); });
   return { ok: true, featured: featured?.id || null, posts: shown.map(({ id, p, link }, i) =>
     publicPost(id, p, c, { myFuerza: Boolean(mineFuerza[i]), myReaction: mineFuerza[i], relation: p.uid === c.uid ? null : link || null, top: tops[i], look: looks[i] })) };
 }
@@ -579,13 +596,35 @@ async function react(env, idToken, id, input, where, { dependencies = defaults }
   return committed.committed ? answer({ ...target, ...changed }, to) : { ...fail(409), busy: true };
 }
 
+/** Reporte de un perfil: con 3 se ocultan la presentación y el Instagram hasta que el admin los revise. */
+async function reportProfile(env, deps, c, who, reason) {
+  if (!isHandle(who)) return fail(400);
+  if (who === c.profile.communityHandle) return fail(400);
+  const uid = fieldsOf(await deps.getPrivateDocument(env, handlePath(who))).uid;
+  if (typeof uid !== "string" || uid === c.uid) return fail(404);
+  const path = memberPath(uid), queuePath = `${REVIEW_PATH}/${profileReviewKey(who)}`, own = `${handlePath(who)}/reports/${c.uid}`;
+  const [active, document, link, queueDocument] = await Promise.all([authorCheck(env, deps)(uid), deps.getPrivateDocument(env, path),
+    deps.getPrivateDocument(env, `${G}/links/${c.uid}/with/${uid}`), deps.getPrivateDocument(env, queuePath)]);
+  if (!active || !document?.updateTime || fieldsOf(link).state === "te-bloqueo") return fail(404);
+  const p = fieldsOf(document);
+  if (p.introModeration === "oculta") return { ok: true, hidden: true };
+  const reports = Math.max(0, p.introReports || 0) + 1, hide = reports >= COMMUNITY_REPORTS_TO_HIDE, now = new Date(deps.now());
+  const queue = deps.firestoreFields({ groupId: COMMUNITY_SPACE, who, edition: p.groupId || "", type: "perfil", reports, hidden: hide || p.introHidden === true, lastReason: reason, updatedAt: now });
+  const committed = await deps.commitPrivateWrites(env, [
+    { mode: "create", path: own, fields: deps.firestoreFields({ reason, createdAt: now }) }, trail(deps, c.uid, own, "report"),
+    { mode: "update", path, updateTime: document.updateTime, fields: deps.firestoreFields(hide ? { introReports: reports, introHidden: true } : { introReports: reports }) },
+    queueDocument?.updateTime ? { mode: "update", path: queuePath, updateTime: queueDocument.updateTime, fields: queue } : { mode: "create", path: queuePath, fields: queue }]);
+  return { ok: true, hidden: committed.committed ? hide : p.introHidden === true };
+}
+
 /** Un reporte por persona; con 3 se oculta solo hasta que el admin lo revise. */
 export async function reportCommunityContent(env, idToken, input, { dependencies = defaults } = {}) {
   const deps = { ...defaults, ...dependencies };
-  if (!input || typeof input !== "object" || Object.keys(input).some((k) => !["post", "comment", "reason"].includes(k))) throw new Error("Reporte inválido");
+  if (!input || typeof input !== "object" || Object.keys(input).some((k) => !["post", "comment", "who", "reason"].includes(k)) || (input.who !== undefined && (input.post !== undefined || input.comment !== undefined))) throw new Error("Reporte inválido");
   const reason = ["ofensivo", "spam", "privacidad", "otro"].includes(input.reason) ? input.reason : "otro";
   const c = await context(env, idToken, deps, { write: true });
   if (!c.ok) return c;
+  if (input.who !== undefined) return reportProfile(env, deps, c, input.who, reason);
   const seen = await visiblePost(env, deps, c, input.post);
   if (seen.error) return seen.error;
   let targetPath = seen.path, target = seen.post, targetDocument = seen.document;
@@ -663,7 +702,7 @@ export async function readCommunityPerson(env, idToken, who, { dependencies = de
     .filter(({ id, p }) => isDocId(id) && p.uid === uid && canSee({ post: p, viewerUid: c.uid, link, authorActive: true })).slice(0, PERSON_POSTS);
   const reactions = await myReactions(env, deps, c, own.map(({ id }) => id));
   const look = lookOf(profile), relation = mine ? null : link || null;
-  return { ok: true, who, name: profile.communityDisplayName || "", edition: profile.groupId || "", look, mine, relation,
+  return { ok: true, who, name: profile.communityDisplayName || "", edition: profile.groupId || "", look, mine, relation, ...introFor(profile, mine, link),
     friends: Math.max(0, profile.friendsCount || 0),
     badges: badgesOf(profile).filter((b) => b.earned).map(({ id, art, name, detail, level }) => ({ id, art, name, detail, level })),
     posts: own.map(({ id, p }, i) => publicPost(id, p, c, { myFuerza: Boolean(reactions[i]), myReaction: reactions[i], relation, top: null, look })) };

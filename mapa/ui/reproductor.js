@@ -57,7 +57,8 @@
     const place = v => { byHand = false; last = Math.round(v); track.scrollLeft = last * TICK; };
     const unit = $("span", out.parentElement);
     const zero = () => { if (id === "kg") unit.textContent = values.kg > 0 ? "kg" : "sin peso"; };
-    const set = v => { values[id] = v; out.value = show(v); zero(); };
+    const roll = () => window.ElesfitBotones?.rueda(out, show(values[id]));
+    const set = v => { values[id] = v; out.value = show(v); roll(); zero(); boton(); };
     set(value); place(value); requestAnimationFrame(() => { if (!byHand) place(values[id]); });
     const touch = () => { byHand = true; };
     track.addEventListener("pointerdown", touch); track.addEventListener("touchstart", touch, { passive: true }); track.addEventListener("wheel", touch, { passive: true });
@@ -72,9 +73,9 @@
     out.addEventListener("input", () => {
       let v = num(out.value); if (v === null || v < 0) v = 0;
       values[id] = id === "kg" ? Math.min(999, Math.round(v * 10) / 10) : Math.min(999, Math.round(v));
-      place(Math.min(max, values[id])); zero();
+      place(Math.min(max, values[id])); zero(); boton();
     });
-    out.addEventListener("blur", () => { out.value = show(values[id]); });
+    out.addEventListener("blur", () => { out.value = show(values[id]); roll(); });
     out.addEventListener("keydown", e => {
       if (e.key === "Enter") { out.blur(); return; }
       const d = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (!d) return;
@@ -160,8 +161,14 @@
       const d = isDone(rows(f)[i]); b.className = (d ? "ok " : "") + (i === sel ? "on" : "");
       b.innerHTML = `${d ? '<i class="pl-tk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>' : ""}Serie ${i + 1}`; b.setAttribute("aria-label", `Serie ${i + 1}${d ? ", hecha" : ""}`); b.setAttribute("aria-pressed", String(i === sel));
     });
-    const all = firstPending(f) < 0, done = isDone(rows(f)[sel]);
-    $('[data-pl="ok"]', el).textContent = done ? (all && !edited() ? (nextExercise(cur) < 0 ? "Terminar" : "Siguiente ejercicio") : "Guardar cambios") : `Serie ${sel + 1} lista`;
+    boton();
+  }
+  // Con todo hecho, el entreno se cierra manteniendo apretado: así no se termina sin querer.
+  function boton() {
+    const f = folds()[cur], b = $('[data-pl="ok"]', el), row = f && rows(f)[sel]; if (!b || !row) return;
+    const all = firstPending(f) < 0, done = isDone(row), fin = done && all && !edited() && nextExercise(cur) < 0;
+    b.toggleAttribute("data-mantener", fin);
+    b.innerHTML = `<span>${fin ? "Mantené para terminar" : done ? (all && !edited() ? "Siguiente ejercicio" : "Guardar cambios") : `Serie ${sel + 1} lista`}</span>`;
   }
   function edited() {
     const r = rows(folds()[cur])[sel], k = $('[data-field="kg"]', r), p = $('[data-field="reps"]', r);
@@ -183,7 +190,7 @@
     if (!isDone(row)) return;
     vib(18); paint();
     const pend = firstPending(f), n = pend < 0 ? nextExercise(cur) : -1;
-    if (pend < 0 && n < 0) { setTimeout(finish, E() && E().recordAbierto() ? 2600 : 350); return; }
+    if (pend < 0 && n < 0) return;
     rest(pend >= 0 ? `Sigue la serie ${pend + 1} de ${rows(f).length}` : `Ahora viene ${nameOf(folds()[n])}`, () => { if (pend >= 0) { sel = pend; loadSet(); } else go(n); });
   }
   function go(n) { cur = n; draw(true); const h = $(".pl-body", el); if (h) h.scrollTop = 0; }
@@ -292,6 +299,7 @@
     b.hidden = done >= total; b.textContent = done ? "Seguir entrenando" : "Empezar";
   }
 
+  addEventListener("mantenido", e => { if (open && el.contains(e.target)) finish(); });
   // En la lista: el botón grande arranca, tocar un ejercicio lo abre y la flecha muestra las series para corregir.
   addEventListener("click", e => {
     const s = e.target.closest && e.target.closest("#s-body .tr-start");

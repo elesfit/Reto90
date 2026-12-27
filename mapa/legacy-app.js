@@ -162,7 +162,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function paintTopStreak(){
     const btn = $("#top-racha"); if (!btn) return;
     const st = streakDays(currentWeek()), lit = st > 0 ? "1" : "0";
-    $("#top-racha-n").textContent = st;
+    $("#top-racha-n").textContent = st; $("#top-racha-u").textContent = st === 1 ? "día" : "días";
     btn.setAttribute("aria-label", `Mi racha: ${st} ${st === 1 ? "día" : "días"}`);
     btn.dataset.lit = lit;
     if (btn.dataset.etapa !== String(etapa(st))) { btn.dataset.etapa = etapa(st); $("#top-racha-ico").innerHTML = flame(st); }
@@ -185,7 +185,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       $("#ctl-card").innerHTML = nk ? `<div class="hoy-row hoy-ctl"><button type="button" class="hoy-main" data-ctl="${nk}"><span class="hoy-ck" aria-hidden="true">${ICK}</span><span class="hoy-tx"><b>Control del ${CONTROL[nk].toLowerCase()}</b><small>${ctMissing(nk).length < needT().length + 3 ? "Te falta: " + ctMissing(nk).length : "Peso, medidas, pruebas y fotos"}</small></span><span class="hoy-act">Cargar ›</span></button></div>` : "";
     }
     const waUrl = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent("Hola Leandro, tengo una duda del Reto ELESFIT 90")}`;
-    if ($("#top-help")) $("#top-help").href = waUrl;
+    for (const x of ["#top-help","#todo-wa"]) if ($(x)) $(x).href = waUrl;
     renderPath(c, M);
     const sessions=Object.values(S.w).reduce((a,w)=>a+(w.s||[]).filter(Boolean).length,0), habits=Object.values(S.w).reduce((a,w)=>a+(w.h||[]).filter(Boolean).length,0), steps=Object.values(S.w).reduce((a,w)=>a+(w.p||[]).reduce((x,y)=>x+(+y||0),0),0);
     if($("#home-workouts"))$("#home-workouts").textContent=sessions;
@@ -484,7 +484,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     else { $("#h-tr-chip").textContent = "Semana lista"; $("#h-tr-title").textContent = "¡" + dn + " de " + rs.filter(x=>!x.opt).length + " sesiones hechas!"; }
     const must = rs.filter(x => !x.opt), hechas = must.filter(x => w.s[x.i]).length;
     $("#h-tr-tags").innerHTML = tags.map(t => `<em>${esc(t)}</em>`).join("");
-    if ($("#h-week-n")) $("#h-week-n").textContent = `${hechas}/${must.length}`;
+    if ($("#h-week-n")) $("#h-week-n").textContent = `${hechas} de ${must.length}`;
     setRing($("#h-week-ring"), $("#h-week-arc"), must.length ? hechas / must.length * 100 : 0);
     if (!nx && !c.before) $("#go-week .week-action").textContent = "Ver mi semana";
     box.innerHTML = `<div class="v2-card"><div class="v2-h"><b>Semana ${n}</b><small>${c.before ? "Arranca en " + c.before + (c.before===1?" día":" días") : "Fase " + phaseOf(n)}</small></div><div class="v2-days">${days}</div></div>`;
@@ -1711,7 +1711,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const st=c.before?0:streakDays(c);if(st>0)out.push({label:`Racha de ${Math.min(st,91)} ${st===1?"día":"días"}`,body:{kind:"racha",days:Math.min(st,91)}});
     return out;
   }
-  const community=mountCommunity({root:$("#v-comunidad"),client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
+  const community=mountCommunity({root:$("#v-comunidad"),client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",racha:()=>{const c=currentWeek();return c.before?null:streakDays(c);},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
 
   /* ---------- navegación ---------- */
   function go(v){
@@ -1722,7 +1722,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
    if(v==="semana"){if(meBtn)meBtn.classList.remove("on");openTraining(currentWeek().n);return}
    closeSheet();viewNow=v;
    $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
-   const navKey=v==="nutricion"||v==="compras"?"inicio":v==="racha"?"inicio":v==="perfil"||v==="anatomia"?"":v;
+   const navKey=v==="nutricion"||v==="compras"||v==="todo"?"inicio":v==="racha"?"inicio":v==="perfil"||v==="anatomia"?"":v;
    $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===navKey));
    if(meBtn)meBtn.classList.toggle("on",v==="perfil"||v==="anatomia");
    paintTopStreak();if(v==="inicio")renderHome();if(v==="progreso")renderProg();if(v==="compras")renderShop();if(v==="perfil")renderPerfil();renderReto();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.refresh();scrollTo(0,0);syncTab();
@@ -1740,6 +1740,13 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if(e.target.closest("#pf-invite,[data-invite]")){shareInvite();return;}
   });
   document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b){const v=b.dataset.go;if(v==="semana")go("semana");else go(v);}});
+  // Accesos con nombre: el canal, el perfil de la comunidad y el respaldo se abren directo.
+  document.addEventListener("click",e=>{
+    const b=e.target.closest("[data-ir]");if(!b)return;const a=b.dataset.ir;
+    if(a==="canal"){community.canal();go("comunidad");}
+    else if(a==="perfil"){community.perfil();go("comunidad");}
+    else if(a==="respaldo"){go("perfil");const cuenta=$("#backup-card"),x=cuenta&&!cuenta.hidden?cuenta:$("#bk-card");const d=x.closest("details");if(d)d.open=true;requestAnimationFrame(()=>x.scrollIntoView({block:"center"}));}
+  });
   /* ---------- bienvenida ---------- */
   function welcome(){
     fillGrupos($("#w-grupo")); $$('[data-seg="lugar"] button').forEach(b => b.classList.toggle("on", b.dataset.v === S.lugar));

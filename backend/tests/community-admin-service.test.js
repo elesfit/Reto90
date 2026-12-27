@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { firestoreFields } from "../lib/firestore-rest.js";
-import { setCommunityProfile, createCommunityPost, readCommunityFeed, addCommunityComment, reportCommunityContent, readCommunityComments } from "../lib/community-service.js";
+import { setCommunityProfile, createCommunityPost, readCommunityFeed, addCommunityComment, reportCommunityContent, readCommunityComments, readCommunityPerson, getCommunityProfile } from "../lib/community-service.js";
 import { listCommunityReports, resolveCommunityReport, parseReviewKey } from "../lib/community-admin-service.js";
 
 function fakeStore() {
@@ -95,4 +95,30 @@ test("ocultar es definitivo: nuevos reportes no lo reabren; borrar un comentario
   assert.equal((await readCommunityComments({}, "ok", p2.id, as("ana"))).comments.length, 0);
   assert.equal((await readCommunityFeed({}, "ok", as("ana"))).posts.find((x) => x.id === p2.id).comments, 0);
   assert.deepEqual(audits(db).map((a) => a.action), ["community.report.ocultar", "community.report.borrar"]);
+});
+
+test("reportar un perfil: con tres se oculta la presentación; el panel decide y se puede volver a reportar", async () => {
+  const { db, as, admin } = world();
+  let who; for (const u of ["ana", "beto", "caro", "dani"]) { const r = await join(as, u); if (u === "ana") who = r.handle; }
+  const write = (bio) => setCommunityProfile({}, "ok", { consent: true, displayName: "ANA", audience: "comunidad", bio, instagram: "ana.fit", instagramViewers: "comunidad" }, as("ana"));
+  const report = (u, reason = "ofensivo") => reportCommunityContent({}, "ok", { who, reason }, as(u)), see = async (u) => (({ bio, instagram }) => [bio, instagram])(await readCommunityPerson({}, "ok", who, as(u)));
+  await write("Algo feo");
+  assert.equal((await report("ana")).status, 400); assert.equal((await reportCommunityContent({}, "ok", { who: "noexiste1234" }, as("beto"))).status, 404);
+  await assert.rejects(reportCommunityContent({}, "ok", { who, post: "abcdefgh" }, as("beto")));
+  assert.deepEqual(await report("beto"), { ok: true, hidden: false }); await report("beto"); await report("caro", "spam");
+  assert.deepEqual(await see("dani"), ["Algo feo", "ana.fit"], "dos personas no alcanzan, aunque una insista");
+  assert.deepEqual(await report("dani"), { ok: true, hidden: true });
+  assert.deepEqual(await see("beto"), ["", ""]); assert.deepEqual(await see("ana"), ["Algo feo", "ana.fit"]); assert.equal((await getCommunityProfile({}, "ok", as("ana"))).introHidden, true);
+  // Editarla no la destapa: la revisa el panel.
+  await write("Otra cosa"); assert.deepEqual(await see("beto"), ["", ""]);
+  const [it] = (await listCommunityReports({}, "t", admin())).items;
+  assert.deepEqual([it.key, it.type, it.text, it.instagram, it.reports, it.hidden, it.author.username, it.reasons.ofensivo, it.reasons.spam], [`comunidad.perfil.${who}`, "perfil", "Otra cosa", "ana.fit", 3, true, "ana.user", 2, 1]);
+  assert.ok(!JSON.stringify(it).includes('"uid"'));
+  assert.equal((await resolveCommunityReport({}, "t", { key: it.key, decision: "borrar", reason: "Ofensivo" }, admin())).ok, true);
+  assert.deepEqual(await see("ana"), ["", ""]); assert.equal((await listCommunityReports({}, "t", admin())).items.length, 0); assert.equal(audits(db)[0].action, "community.report.borrar");
+  // Escribe otra y la misma persona puede volver a reportar. «Ocultar» es definitivo hasta que el panel lo cambie.
+  await write("Nueva"); assert.deepEqual(await see("beto"), ["Nueva", "ana.fit"]); await report("beto");
+  assert.equal((await resolveCommunityReport({}, "t", { key: it.key, decision: "ocultar", reason: "Reincide" }, admin())).status, "oculta");
+  await write("Y otra"); assert.deepEqual(await see("beto"), ["", ""]); assert.deepEqual(await report("caro"), { ok: true, hidden: true });
+  assert.equal(parseReviewKey(`comunidad.perfil.${who}.x`), null); assert.equal(parseReviewKey("comunidad.perfil.../x"), null); assert.equal(parseReviewKey("comunidad.perfil"), null);
 });

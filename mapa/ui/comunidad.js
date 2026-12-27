@@ -7,6 +7,7 @@ import { REACCIONES_CHICAS as DIBUJO_CHICO, montarReaccion } from "./reacciones.
 import { bandejaDeReacciones, volarReaccion } from "./deslizar.js";
 import { PERSONAJES, COLORES, INSIGNIA_COM, aspecto, avatar, dibujo, figura, insigniaDe, tarjeta, tarjetita } from "./personajes.js";
 import { leerDetalle } from "../data/entreno-historial.js";
+import { CHISPAS, chispear, completar, viajar } from "./botones.js";
 
 const ICON = {
   fuerza: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>',
@@ -16,6 +17,7 @@ const ICON = {
   people: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg>',
   camera: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
   heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15 4 9.500A4 4 0 0 1 12 8a4 4 0 0 1 8 1.500C20 15 12 20 12 20z"/></svg>',
+  ig: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.600"/><path d="M16.500 7.500v.01" stroke-width="2.600"/></svg>',
   plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
   star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
@@ -29,14 +31,32 @@ let copia = 0;
 const rxSvg = (k) => DIBUJO_CHICO[k].replaceAll(`rx-${k}-`, `rx-s${++copia}-${k}-`);
 const RX_NAME = Object.fromEntries(REACCIONES);
 const smile = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 1-7-7.900M8.500 14a4 4 0 0 0 7 0M9 9.500v.1M15 9.500v.1M19 2v6M16 5h6"/></svg>';
-/** Botón de reacción: un toque manda «Fuerza»; mantener apretado o el botón de al lado deja deslizar entre las seis.
-    En las publicaciones (`conteo: false`) el total va en el renglón de abajo. */
-export function reactionBar(x, { disabled = false, conteo = true, extra = "" } = {}) {
-  const mine = x.myReaction || (x.myFuerza ? "fuerza" : null), k = RX_NAME[mine] ? mine : "fuerza";
+/** Reacciones de una publicación en un solo renglón: tu reacción con el total al lado y, a la derecha, las que ya puso
+    la gente (o la carita), que abren las seis. Un toque manda «Fuerza»; mantener apretado deja deslizar. */
+export function reactionBar(x, { disabled = false, extra = "" } = {}) {
+  const mine = x.myReaction || (x.myFuerza ? "fuerza" : null), k = RX_NAME[mine] ? mine : "fuerza", total = Math.max(0, Number(x.fuerza) || 0);
   const others = REACCIONES.filter(([id]) => (x.reactions?.[id] || 0) > 0);
-  const mix = others.length > 1 || (others.length === 1 && (!conteo || others[0][0] !== k));
-  const top = [...others].sort((a, b) => x.reactions[b[0]] - x.reactions[a[0]]).slice(0, conteo ? 6 : 3);
-  return `<div class="cm-react"><button type="button" class="cm-act${mine ? " on" : ""}" data-act="fuerza" data-hold data-mine="${mine ? k : ""}" aria-pressed="${mine ? "true" : "false"}"${disabled ? " disabled" : ""}><i class="cm-rx">${rxSvg(k)}</i><span>${RX_NAME[k]}</span>${conteo ? `<b>${Number(x.fuerza) || ""}</b>` : ""}</button>${disabled ? "" : `<button type="button" class="cm-act cm-pick" data-act="pick" aria-label="Elegir otra reacción" aria-expanded="false">${smile}</button>`}${extra}${mix ? `<span class="cm-mix" role="img" aria-label="${others.map(([id, n]) => `${n}: ${Number(x.reactions[id])}`).join(", ")}">${top.map(([id]) => `<i><img src="${dibujo(id)}" alt=""></i>`).join("")}</span>` : ""}</div>`;
+  const top = [...others].sort((a, b) => x.reactions[b[0]] - x.reactions[a[0]]).slice(0, 3), son = others.map(([id, n]) => `${n}: ${Number(x.reactions[id])}`).join(", ");
+  const caras = top.map(([id]) => `<i><img src="${dibujo(id)}" alt=""></i>`).join(""), cuantas = `${total} ${total === 1 ? "reacción" : "reacciones"}`;
+  const boton = disabled ? !total ? "" : `<span class="cm-act quieto" role="img" aria-label="${cuantas}"><i class="cm-rx">${rxSvg(top[0]?.[0] || "fuerza")}</i><b>${total || ""}</b></span>`
+    : `<button type="button" class="cm-act${mine ? " on" : ""}" data-act="fuerza" data-hold data-mine="${mine ? k : ""}" aria-pressed="${mine ? "true" : "false"}" aria-label="${RX_NAME[k]}. ${cuantas}"><i class="cm-rx">${rxSvg(k)}</i><b>${total || RX_NAME[k]}</b></button>`;
+  const mix = caras ? `<span class="cm-mix" role="img" aria-label="${son}">${caras}</span>` : "";
+  return `<div class="cm-react">${boton}${extra}${disabled ? mix : `<button type="button" class="cm-act cm-pick${caras ? " con-caras" : ""}" data-act="pick" aria-label="Elegir otra reacción${son ? `. ${son}` : ""}" aria-expanded="false">${mix || smile}</button>`}</div>`;
+}
+/** Corazón de un comentario: grande, a la derecha y con el número debajo. En los propios solo se ve el total. */
+function corazon(k) {
+  const n = Math.max(0, Number(k.fuerza) || 0) || "";
+  return k.mine ? (n ? `<span class="cm-cor mia" role="img" aria-label="${n} me gusta">${ICON.heart}<b>${n}</b></span>` : "")
+    : `<button type="button" class="cm-cor${k.myFuerza ? " on" : ""}" data-act="clike" aria-pressed="${k.myFuerza ? "true" : "false"}" aria-label="Me gusta el comentario de ${esc(k.name)}">${ICON.heart}${CHISPAS}<b>${n}</b></button>`;
+}
+/** De un enlace pegado o de «@usuario» queda solo el usuario. */
+export const usuarioDeInstagram = (v) => String(v || "").trim().replace(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/[/?#].*$/, "").toLowerCase();
+const IG_OK = /^(?!\.)(?!.*\.\.)[a-z0-9._]{1,30}(?<!\.)$/;
+/** El mejor peso de cada ejercicio, sacado solo de los entrenos publicados con los pesos a la vista. */
+export function marcasDe(posts) {
+  const m = new Map();
+  for (const p of posts) for (const x of (p.kind === "entreno" && leerDetalle(p.detail)) || []) if (x.kg > (m.get(x.nombre) || 0)) m.set(x.nombre, x.kg);
+  return [...m].sort((a, b) => b[1] - a[1]);
 }
 const BADGE_ICON = { primera: ICON.flag, voz: ICON.com, alentador: ICON.fuerza, comentario: ICON.star, semana: ICON.trophy, conexion: ICON.fuerza, foto: ICON.camera };
 
@@ -151,11 +171,11 @@ const EXAMPLE = (() => {
   };
 })();
 
-export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", isCurrent = ()=>true, onBadges = () => {} }) {
-  if (!root || root.dataset.cm) return { refresh() {}, puedePublicar: () => false, publicar() {}, check() {}, showBadges() {}, closeSheet: () => false };
+export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", racha = () => null, isCurrent = ()=>true, onBadges = () => {} }) {
+  if (!root || root.dataset.cm) return { refresh() {}, puedePublicar: () => false, publicar() {}, check() {}, showBadges() {}, canal() {}, perfil() {}, closeSheet: () => false };
   root.dataset.cm = "1";
   const box = root.querySelector("#cm-box");
-  const st = { profile: null, channel: [], reply: null, visto: new Set(), abiertos: new Set(), openMe: false, posts: [], featured: null, people: [], tab: "muro", example: false, comments: new Map(),
+  const st = { profile: null, channel: [], reply: null, visto: new Set(), abiertos: new Set(), openMe: "", posts: [], featured: null, people: [], tab: "muro", example: false, comments: new Map(),
     busy: false, photos: new Map(), editing: null, draft: { text: "", share: null, color: null, audience: null, photo: null } };
   let disposed=false;
   const live=()=>!disposed&&isCurrent();
@@ -174,7 +194,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       <label class="f" for="cm-name">Nombre que van a ver</label>
       <input class="inp" id="cm-name" maxlength="40" autocomplete="nickname" value="${esc(p.displayName || suggestedName)}" placeholder="Cómo querés aparecer">
       <label class="f">Quién ve lo que publicás (podés cambiarlo en cada publicación)</label>
-      <div class="seg cm-aud" role="radiogroup">
+      <div class="seg desliza cm-aud" role="radiogroup">
         <button type="button" role="radio" data-aud="comunidad" aria-checked="${aud === "comunidad"}">Toda la comunidad</button>
         <button type="button" role="radio" data-aud="amigos" aria-checked="${aud === "amigos"}">Solo amigos</button>
       </div>
@@ -220,7 +240,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       ${o && detalleDe(o, d) && o.conPesos !== o.detalle ? `<button type="button" class="cm-tog" role="switch" aria-checked="${!!d.pesos}" data-act="pesos"><span>Mostrar mis pesos<small>Si no, se ven solo los ejercicios y las series.</small></span><i></i></button>` : ""}
       <textarea class="inp cm-text" id="cm-text" maxlength="280" rows="3" aria-label="Mensaje" placeholder="${o || d.photo ? "Contá algo, si querés" : "Contale algo a la comunidad"}">${esc(d.text)}</textarea>
       <div class="cm-compose-ft"><label class="cm-cam">${ICON.camera}<span>${d.photo ? "Cambiar foto" : "Sumar foto"}</span><input type="file" id="cm-file" accept="image/*" hidden></label><span class="small" id="cm-count">${[...d.text].length}/280</span></div>
-      <div class="seg cm-paud" role="radiogroup" aria-label="Quién lo ve">
+      <div class="seg desliza cm-paud" role="radiogroup" aria-label="Quién lo ve">
         <button type="button" role="radio" data-paud="comunidad" aria-checked="${aud === "comunidad"}">Toda la comunidad</button>
         <button type="button" role="radio" data-paud="amigos" aria-checked="${aud === "amigos"}">${ICON.lock}Solo amigos</button>
       </div>
@@ -236,39 +256,38 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     return p.photo ? `<div class="cm-hero has-photo" data-hero>${foto(p)}${line ? `<p class="cm-kind">${esc(line)}</p>` : ""}</div>` : tarjeta(p, { marco: "data-hero" }); };
   const ejercicios = (p) => { const l = p.kind === "entreno" && leerDetalle(p.detail); if (!l) return ""; const t = l.length === 1 ? "Ver el ejercicio" : `Ver los ${l.length} ejercicios`;
     return `<button type="button" class="cm-verej" data-act="ejercicios" data-t="${t}" aria-expanded="false">${t}</button><ul class="cm-ej" hidden>${l.map((x) => `<li><span>${esc(x.nombre)}</span>${x.record ? '<em class="exf-re">Récord</em>' : ""}<b>${x.series} ${x.series === 1 ? "serie" : "series"}${x.kg ? `<br>${esc(String(x.kg).replace(".", ","))} kg` : ""}</b></li>`).join("")}</ul>`; };
-  const botonAmigo = (rel, largo) => rel === "amigo" ? (largo ? '<span class="cm-ya">Son amigos</span>' : "") : rel === "enviada" ? `<button type="button" class="cm-ami ya" data-act="unfriend" aria-label="Pedido enviado. Tocá para cancelarlo">Pedido enviado</button>`
-    : rel === "recibida" ? '<button type="button" class="cm-ami" data-act="accept">Aceptar</button>' : `<button type="button" class="cm-ami" data-act="friend">${largo ? "Agregar a amigos" : "Agregar"}</button>`;
-  const resumen = (p) => { const t = Number(p.fuerza) || 0, n = Number(p.comments) || 0;
-    return `<button type="button" class="cm-resp" data-act="comments">${t ? `<b>${t} ${t === 1 ? "reacción" : "reacciones"}</b>` : ""}${t && n ? " y " : ""}${n ? `${n} ${n === 1 ? "comentario" : "comentarios"}` : ""}${t || n ? "" : p.mine ? "Todavía sin reacciones" : "Sé la primera persona en reaccionar"}</button>`; };
-  const pieDe = (p) => reactionBar(p, { disabled: p.mine, conteo: false, extra: `<button type="button" class="cm-act cm-pick" data-act="comments" aria-haspopup="dialog" aria-label="Comentar">${ICON.com}</button>` });
+  const botonAmigo = (rel) => rel === "amigo" ? '<span class="cm-ya">Son amigos</span>' : rel === "enviada" ? `<button type="button" class="cm-ami ya" data-act="unfriend" aria-label="Pedido enviado. Tocá para cancelarlo">Pedido enviado</button>`
+    : rel === "recibida" ? '<button type="button" class="cm-ami" data-act="accept">Aceptar</button>' : `<button type="button" class="cm-ami" data-act="friend">Agregar</button>`;
+  const pieDe = (p) => { const n = Number(p.comments) || 0;
+    return reactionBar(p, { disabled: p.mine, extra: `<button type="button" class="cm-act cm-coms" data-act="comments" aria-haspopup="dialog" aria-label="${n ? `${n} ${n === 1 ? "comentario" : "comentarios"}` : "Comentar"}">${ICON.com}<b>${n || ""}</b></button>` }); };
+  /** El mejor comentario, con su propio corazón. */
+  const mejor = (p) => p.top ? `<div class="cm-top" data-cid="${esc(p.top.id)}"><button type="button" data-act="comments"><b>${esc(p.top.name)}</b> ${esc(p.top.text)}</button>${corazon(p.top)}</div>` : "";
   function postCard(p) {
     const feat = p.id === st.featured, hero = portada(p);
     const meta = [ago(p.createdAt), editionLabel(p.edition).replace(/^Edición (.)(..)\S*/, (_, a, b) => a.toUpperCase() + b), p.audience === "amigos" ? "solo amigos" : ""].filter(Boolean).join(" · ");
     return `<article class="cm-post${hero ? "" : " is-text"}${p.hidden ? " is-hidden" : ""}${feat ? " is-feat" : ""}" data-id="${esc(p.id)}" data-who="${esc(p.who)}">
       ${feat ? `<p class="cm-featlabel">${ICON.trophy}Destacada de la semana</p>` : ""}
       <header><button type="button" class="cm-quien" data-act="person">${avatar(p.look, p.who)}<span class="cm-who"><b>${esc(p.name)}</b><small>${esc(meta)}</small></span></button>
-      ${p.mine || readOnly ? "" : botonAmigo(p.relation)}<button type="button" class="cm-more" data-act="menu" aria-label="Más opciones" aria-expanded="false">${ICON.more}</button></header>
+      <button type="button" class="cm-more" data-act="menu" aria-label="Más opciones" aria-expanded="false">${ICON.more}</button></header>
       ${p.hidden ? '<p class="cm-flag">Oculta por reportes. Solo vos la ves hasta que Leandro la revise.</p>' : ""}
       ${p.photoStatus === "pendiente" ? '<p class="cm-flag soft">Foto en revisión: solo vos la ves hasta que ELESFIT la apruebe.</p>' : ""}
       ${p.photoStatus === "rechazada" ? `<p class="cm-flag">La foto no se aprobó${p.photoNote ? `: ${esc(p.photoNote)}` : ""}. Podés borrar la publicación y subir otra.</p>` : ""}
-      ${hero}${ejercicios(p)}${p.text ? `<p class="cm-txt">${esc(p.text)}</p>` : ""}
-      <footer>${pieDe(p)}</footer>${resumen(p)}
-      ${p.top ? `<button type="button" class="cm-top" data-act="comments"><span><b>${esc(p.top.name)}</b> ${esc(p.top.text)}</span><small aria-label="Comentario destacado">${ICON.heart}${Number(p.top.fuerza) || ""}</small></button>` : ""}
+      ${hero}${hero ? "" : `<p class="cm-txt">${esc(p.text)}</p>`}
+      <footer>${pieDe(p)}</footer>
+      ${hero && p.text ? `<p class="cm-txt">${esc(p.text)}</p>` : ""}${ejercicios(p)}
+      ${mejor(p)}
     </article>`;
   }
 
   function commentRow(p, k) {
-    const editing = st.editing && st.editing.post === p.id && st.editing.cid === k.id, n = Number(k.fuerza) || "";
-    const like = k.mine ? (n ? `<span class="cm-cl">${ICON.heart}<b>${n}</b></span>` : "")
-      : `<button type="button" class="cm-cl${k.myFuerza ? " on" : ""}" data-act="clike" aria-pressed="${k.myFuerza ? "true" : "false"}" aria-label="Me gusta este comentario">${ICON.heart}<b>${n}</b></button>`;
-    const acts = [readOnly || k.hidden ? "" : '<button type="button" data-act="creply">Responder</button>', k.mine ? '<button type="button" data-act="cedit">Editar</button>' : "",
-      k.mine || p.mine ? '<button type="button" data-act="cdel">Borrar</button>' : '<button type="button" data-act="crep">Reportar</button>'].join("");
+    const editing = st.editing && st.editing.post === p.id && st.editing.cid === k.id;
     return `<div class="cm-c" data-cid="${esc(k.id)}" data-who="${esc(k.who)}"><button type="button" class="cm-cav" data-act="person" aria-label="Ver el perfil de ${esc(k.name)}">${avatar(k.look, k.who, "sm")}</button>
       <div class="cm-cb"><p class="cm-cn"><b>${esc(k.name)}</b> <small>${esc(ago(k.createdAt))}${k.edited ? " · editado" : ""}${k.hidden ? " · oculto por reportes" : ""}</small></p>${editing
         ? `<form class="cm-eform"><input class="inp" maxlength="280" value="${esc(k.text)}" aria-label="Editar comentario"><button class="btn" type="submit">Guardar</button><button class="btn ghost" type="button" data-act="cancel">Cancelar</button></form>`
-        : `${k.featured ? `<i class="cm-tag">Comentario destacado</i>` : ""}${k.reply?.gone ? '<small class="cm-q">El comentario original ya no está.</small>' : ""}<p class="cm-ct">${k.reply && !k.reply.gone ? `<em>${esc(k.reply.name)}</em> ` : ""}${esc(k.text)}</p>`}
-      <div class="cm-cacts">${like}${editing ? "" : acts}</div></div></div>`;
+        : `${k.featured ? `<i class="cm-tag">Comentario destacado</i>` : ""}${k.reply?.gone ? '<small class="cm-q">El comentario original ya no está.</small>' : ""}<p class="cm-ct">${k.reply && !k.reply.gone ? `<em>${esc(k.reply.name)}</em> ` : ""}${esc(k.text)}</p>
+      <div class="cm-cacts">${readOnly || k.hidden ? "" : '<button type="button" data-act="creply">Responder</button>'}<button type="button" class="cm-more" data-act="cmenu" aria-label="Más opciones del comentario de ${esc(k.name)}" aria-expanded="false">${ICON.more}</button></div>`}</div>${editing ? "" : corazon(k)}</div>`;
   }
+  const menuComentario = (p, k) => `<div class="cm-menu" role="menu">${[...(k.mine ? [["cedit", "Editar"]] : []), ...(k.mine || p.mine ? [["cdel", "Borrar"]] : []), ...(k.mine ? [] : [["crep", "Reportar"]])].map(([a, t]) => `<button type="button" role="menuitem" data-act="${a}">${t}</button>`).join("")}</div>`;
   /** Un comentario y sus respuestas con sangría. Con varias, se ve la primera y el resto se abre. */
   function hilo(p, k, hijos) {
     const abierto = hijos.length < 2 || st.abiertos.has(k.id) || hijos.some((x) => x.id === st.editing?.cid), ver = abierto ? hijos : hijos.slice(0, 1), n = hijos.length - 1;
@@ -298,7 +317,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const des = l.el.querySelector(".cm-des");
     if (l.kind === "comentarios") paintSheet(l);
     else if (l.kind === "persona") paintPerson(l);
-    else if (des) des.innerHTML = { publicar: composer, amigos: friendsView, ajustes: joinCard, personaje: elegirPersonaje }[l.kind]();
+    else if (des) des.innerHTML = { publicar: composer, amigos: friendsView, ajustes: editarPerfil, personaje: elegirPersonaje }[l.kind]();
     hydratePhotos();
   }
   function paintSheet(l) {
@@ -330,8 +349,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   function conocida(who) {
     const p = st.posts.find((x) => x.who === who), f = st.people.find((x) => x.who === who), k = [...st.comments.values()].flat().find((x) => x.who === who), x = p || f || k || {};
     const posts = st.posts.filter((y) => y.who === who);
-    if (mia(who)) return { ...yo(), mine: true, edition: posts[0]?.edition || "", friends: st.people.filter((y) => y.state === "amigo").length, badges: st.profile?.badges || [], posts };
-    return { who, name: x.name || "", look: x.look || null, edition: p?.edition || "", relation: f ? f.state : p?.relation || null, posts, badges: null, friends: null };
+    if (mia(who)) return { ...yo(), mine: true, bio: st.profile?.bio || "", instagram: st.profile?.instagram || "", edition: posts[0]?.edition || "", friends: st.people.filter((y) => y.state === "amigo").length, badges: st.profile?.badges || [], posts };
+    return { who, name: x.name || "", bio: "", instagram: "", look: x.look || null, edition: p?.edition || "", relation: f ? f.state : p?.relation || null, posts, badges: null, friends: null };
   }
   function openPerson(who) {
     if (!who || capa("persona")?.who === who) return;
@@ -343,17 +362,48 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     catch (e) { if (e?.status === 404) l.gone = true; else if (layers.at(-1) === l) toast("No se pudo cargar todo el perfil."); }
     if (live() && layers.includes(l)) { paintPerson(l); hydratePhotos(); }
   }
-  function paintPerson(l) {
-    const x = l.data || conocida(l.who), box = l.el.querySelector(".cm-perfil"), a = aspecto(x.look, l.who), mine = mia(l.who), ganadas = (x.badges || []).filter((b) => badgeLevel(b));
-    const posts = x.posts || [], num = (n, uno, varios) => n === null || n === undefined ? "" : `<div><b>${n}</b><span>${n === 1 ? uno : varios}</span></div>`;
+  const PESTANAS = [["pub", "Publicado"], ["ins", "Insignias"], ["mar", "Marcas"]];
+  function panelPerfil(l, x) {
+    const mine = mia(l.who), posts = x.posts || [], vacia = (t) => `<p class="cm-ayuda cm-nada">${t}</p>`;
     const tile = (p) => { const t = tarjetita(p); return `<button type="button" class="${p.photo ? "f-gris con-foto" : t.clase}" data-act="tile" data-id="${esc(p.id)}" aria-label="${esc(kindLine(p.kind, p.ref, badgeName) || p.text || "Foto")}">${p.photo ? foto(p) : t.html}</button>`; };
+    if (l.tab === "ins") {
+      if (mine) return badgesView() || vacia("Todavía no hay insignias para mostrar.");
+      const g = (x.badges || []).filter((b) => badgeLevel(b));
+      return g.length ? `<div class="cm-ins">${g.map((b) => `<div><img src="${badgeSrc(b)}" alt="" decoding="async"><b>${esc(b.name)}</b><small>${BADGE_TIER[badgeLevel(b)]}</small></div>`).join("")}</div>` : vacia("Todavía no ganó insignias de comunidad.");
+    }
+    if (l.tab === "mar") {
+      const m = marcasDe(posts);
+      return m.length ? `<ul class="cm-mar">${m.map(([n, kg]) => `<li>${esc(n)}<b>${esc(String(kg).replace(".", ","))} kg</b></li>`).join("")}</ul><p class="small">El mayor peso de cada ejercicio en los entrenos que ${mine ? "publicaste" : "publicó"} mostrando los pesos.</p>`
+        : vacia(mine ? "Cuando publiques un entreno y prendas «Mostrar mis pesos», tus mejores marcas aparecen acá." : "No publicó entrenos con los pesos a la vista.");
+    }
+    return posts.length ? `<div class="cm-gri">${posts.map(tile).join("")}</div>` : vacia(mine ? "Todavía no publicaste nada." : "Todavía no publicó nada.");
+  }
+  function paintPerson(l) {
+    const x = l.data || conocida(l.who), box = l.el.querySelector(".cm-perfil"), a = aspecto(x.look, l.who), mine = mia(l.who), posts = x.posts || [], dias = mine ? racha() : null; l.tab ||= "pub";
+    const num = (n, uno, varios) => n === null || n === undefined ? "" : `<div><b>${n}</b><span>${n === 1 ? uno : varios}</span></div>`, ig = IG_OK.test(x.instagram || "") ? x.instagram : "";
     box.innerHTML = `<div class="tapa f-${a.color}"><span class="per">${figura(a.avatar, 14, 1.7)}</span><button type="button" data-act="closesheet" aria-label="Volver">${ICON.back}</button>${mine || l.gone || st.example ? "" : `<button type="button" class="mas" data-act="pmenu" aria-label="Más opciones" aria-expanded="false">${ICON.more}</button>`}</div>
-      <div class="cuerpo">${l.gone ? "<h2>Este perfil ya no está</h2><p>La persona salió de la comunidad o no podés verla.</p>" : `<h2>${esc(x.name)}</h2><p>${esc(editionLabel(x.edition) || "Comunidad ELESFIT")}</p>
-      <div class="cm-bts">${mine ? `${nuevo() ? '<button type="button" class="cm-ami" data-act="personaje">Cambiar mi personaje</button>' : ""}<button type="button" class="cm-ami ya" data-act="ajustes">Mis datos</button>` : readOnly ? "" : botonAmigo(x.relation, true)}</div>
-      <div class="cm-cif">${num(posts.length >= 30 ? "30+" : posts.length, "publicación", "publicaciones")}${num(x.friends, "amigo", "amigos")}${x.badges ? num(ganadas.length, "insignia", "insignias") : ""}</div>
-      ${mine ? badgesView() : ganadas.length ? `<h3>Insignias</h3><div class="cm-ins">${ganadas.map((b) => `<div><img src="${badgeSrc(b)}" alt="" decoding="async"><b>${esc(b.name)}</b><small>${BADGE_TIER[badgeLevel(b)]}</small></div>`).join("")}</div>` : ""}
-      ${posts.length ? `<h3>Lo que compartió</h3><div class="cm-gri">${posts.map(tile).join("")}</div>`.replace("compartió", mine ? "compartiste" : "compartió") : ""}
-      <p class="small cm-nota">Solo se ve lo que cada persona publicó. El peso, las medidas y las fotos de control nunca aparecen acá.</p>`}</div>`;
+      <div class="cuerpo">${l.gone ? "<h2>Este perfil ya no está</h2><p>La persona salió de la comunidad o no podés verla.</p>" : `<div class="cm-nom"><div><h2>${esc(x.name)}</h2><p>${esc(editionLabel(x.edition) || "Comunidad ELESFIT")}</p></div>${mine ? '<button type="button" class="cm-ami ya" data-act="ajustes">Editar perfil</button>' : readOnly ? "" : botonAmigo(x.relation)}</div>
+      ${x.bio ? `<p class="cm-bio">${esc(x.bio)}</p>` : mine && conBio() ? '<button type="button" class="cm-sumar" data-act="ajustes">Sumá una presentación</button>' : ""}
+      ${ig ? `<a class="cm-ig" href="https://www.instagram.com/${ig}/" target="_blank" rel="noopener noreferrer" aria-label="Instagram de ${esc(x.name)}: ${ig}">${ICON.ig}${ig}</a>` : ""}
+      ${mine && st.profile?.introHidden ? '<p class="cm-flag">Tu presentación está oculta por reportes. Solo vos la ves hasta que Leandro la revise.</p>' : ""}
+      <div class="cm-cif">${num(posts.length >= 30 ? "30+" : posts.length, "publicación", "publicaciones")}${num(x.friends, "amigo", "amigos")}${dias !== null && dias !== undefined ? num(dias, "día de racha", "días de racha") : x.badges ? num(x.badges.filter((b) => badgeLevel(b)).length, "insignia", "insignias") : ""}</div>
+      <div class="cm-tabs desliza" role="tablist" aria-label="Qué ver del perfil">${PESTANAS.map(([k, t]) => `<button type="button" role="tab" data-pf="${k}" aria-selected="${l.tab === k}">${t}</button>`).join("")}</div>
+      <div class="cm-pp" role="tabpanel">${panelPerfil(l, x)}</div>
+      <p class="small cm-nota">Solo se ve lo que cada persona publicó. El peso corporal, las medidas y las fotos de control nunca aparecen acá.</p>`}</div>`;
+  }
+  /** Un solo formulario para todo lo que se ve de vos en la comunidad. */
+  const conBio = () => !!(st.profile && "bio" in st.profile);
+  function editarPerfil() {
+    const p = st.profile || {}, aud = p.audience === "amigos" ? "amigos" : "comunidad", ve = p.instagramViewers || "amigos";
+    const opciones = (dato, sel, ops) => ops.map(([v, t]) => `<button type="button" role="radio" data-${dato}="${v}" aria-checked="${sel === v}">${t}</button>`).join("");
+    return `<div class="cm-join cm-editar">${nuevo() ? `<div class="cm-ed-pj">${avatar(yo().look, yo().who)}<button type="button" class="cm-ami ya" data-act="personaje">Cambiar mi personaje</button></div>` : ""}
+      <label class="f" for="cm-name">Nombre que van a ver</label><input class="inp" id="cm-name" maxlength="40" autocomplete="nickname" value="${esc(p.displayName || "")}">
+      ${conBio() ? `<label class="f" for="cm-bio">Presentación</label><textarea class="inp" id="cm-bio" maxlength="120" rows="2" placeholder="Contá algo de vos, si querés">${esc(p.bio)}</textarea><p class="small cm-der"><span id="cm-bio-n">${[...(p.bio || "")].length}</span>/120. Sin enlaces, teléfonos ni correos.</p>
+      <label class="f" for="cm-ig">Instagram, si querés compartirlo</label><div class="cm-ig-in">${ICON.ig}<input class="inp" id="cm-ig" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(p.instagram)}" placeholder="tu.usuario"></div>
+      <label class="f">Quién ve tu Instagram</label><div class="seg desliza cm-igv" role="radiogroup" aria-label="Quién ve tu Instagram">${opciones("igv", ve, [["nadie", "Nadie"], ["amigos", "Mis amigos"], ["comunidad", "Todos"]])}</div>
+      <p class="small">La presentación la ve cualquiera de la comunidad que abra tu perfil.</p>` : ""}
+      <label class="f">Quién ve lo que publicás</label><div class="seg desliza cm-aud" role="radiogroup" aria-label="Quién ve lo que publicás">${opciones("aud", aud, [["comunidad", "Toda la comunidad"], ["amigos", "Solo amigos"]])}</div>
+      <div class="stack"><button class="btn" type="button" id="cm-save">Guardar</button><button class="btn-text" type="button" id="cm-leave">Salir de la comunidad</button></div></div>`;
   }
   function elegirPersonaje() {
     const a = aspecto(yo().look, yo().who);
@@ -382,7 +432,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const items = p.mine ? [["del", "Borrar publicación"]] : [
       p.relation === "amigo" ? ["unfriend", "Quitar de amigos"] : p.relation === "enviada" ? ["unfriend", "Cancelar solicitud"]
         : p.relation === "recibida" ? ["accept", "Aceptar solicitud"] : ["friend", "Agregar a amigos"],
-      ...(p.persona ? [] : [["report", "Reportar"]]), ["block", "Bloquear"]];
+      ...(p.persona ? (conBio() ? [["prep", "Reportar perfil"]] : []) : [["report", "Reportar"]]), ["block", "Bloquear"]];
     return `<div class="cm-menu" role="menu">${items.map(([a, t]) => `<button type="button" role="menuitem" data-act="${a}">${t}</button>`).join("")}</div>`;
   }
 
@@ -394,7 +444,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       + sec("Tus amigos", g("amigo"), '<button class="cm-ami ya" data-act="unfriend" type="button">Quitar</button>')
       + sec("Pedidos que enviaste", g("enviada"), '<button class="cm-ami ya" data-act="unfriend" type="button">Cancelar</button>')
       + sec("Bloqueados", g("bloqueaste"), '<button class="cm-ami ya" data-act="unblock" type="button">Desbloquear</button>');
-    return (all || '<p class="cm-ayuda">Todavía no tenés amigos en la comunidad. Tocá «Agregar» en una publicación o en el perfil de alguien.</p>') + '<button type="button" class="cm-ami ya cm-inv" data-invite>Invitar a alguien al reto</button>';
+    return (all || '<p class="cm-ayuda">Todavía no tenés amigos en la comunidad. Tocá el nombre de alguien en el muro y después «Agregar».</p>') + '<button type="button" class="cm-ami ya cm-inv" data-invite>Invitar a alguien al reto</button>';
   }
 
   /** La destacada de la semana va primero; el resto, de la más nueva a la más vieja. */
@@ -410,23 +460,25 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     return `<div class="cm-gente" data-noswipe>${readOnly ? "" : `<button type="button" class="yo" data-act="compose"><span class="aro">${avatar(yo().look, yo().who)}<i>${ICON.plus}</i></span>Publicar</button>`}${[...m.values()].slice(0, 20).map((x) => `<button type="button" data-act="person" data-who="${esc(x.who)}"><span class="aro${con.has(x.who) && !st.visto.has(x.who) ? " nuevo" : ""}">${avatar(x.look, x.who)}</span><span class="nom">${esc(String(x.name).split(" ")[0])}</span></button>`).join("")}</div>`;
   }
   const vacio = (t, d, boton = "") => `<div class="cm-vacio f-palo"><h3>${t}</h3><p>${d}</p>${boton}<span class="per">${figura("abrazo")}</span></div>`;
+  let pintada = 0;
   function paint() {
     if(!live())return;
     const member = !!st.profile?.consent, ver = member || st.example, pend = st.people.filter((x) => x.state === "recibida").length;
     const head = fresh(), lista = st.tab === "amigos" ? ordered().filter((p) => p.relation === "amigo") : ordered(), x = root.querySelector(".cm-gente")?.scrollLeft || 0;
     box.innerHTML = `<div class="cm-cab"><h1>Comunidad</h1>${ver ? `<button type="button" data-act="amigos" aria-label="Amigos y pedidos${pend ? `: ${pend} sin responder` : ""}">${ICON.people}${pend ? `<em>${pend}</em>` : ""}</button>` : ""}${member ? `<button type="button" class="yo" data-act="yo" aria-label="Tu perfil">${avatar(yo().look, yo().who)}</button>` : ""}</div>
       ${st.example ? '<p class="cm-example">EJEMPLO · Así se va a ver. La comunidad se activa cuando el servicio esté disponible; no se envía nada.</p>' : ""}
-      ${ver ? "" : joinCard() + st.channel.slice(0, 3).map(channelCard).join("")}
-      ${ver ? `${gente()}<div class="cm-sol" role="tablist">${[["muro", "Todos"], ["amigos", "Amigos"], ["canal", "Leandro"]].map(([k, t]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${st.tab === k}">${t}</button>`).join("")}</div>
-      ${st.tab === "canal" ? channelView() : (st.tab === "muro" && head ? channelCard(head) : "") + (lista.length ? lista.map(postCard).join("") : st.tab === "amigos" ? vacio("Acá ves solo a tus amigos", "Tocá «Agregar» en una publicación o en el perfil de alguien.", '<button type="button" class="cm-ami" data-act="amigos">Ver mis pedidos</button>')
+      ${ver ? "" : st.tab === "canal" ? st.channel.slice(0, 3).map(channelCard).join("") + joinCard() : joinCard() + st.channel.slice(0, 3).map(channelCard).join("")}
+      ${ver ? `${gente()}<div class="cm-sol desliza" role="tablist" aria-label="Qué ver">${[["muro", "Todos"], ["amigos", "Amigos"], ["canal", "Leandro"]].map(([k, t]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${st.tab === k}">${t}</button>`).join("")}</div>
+      ${st.tab === "canal" ? channelView() : (st.tab === "muro" && head ? channelCard(head) : "") + (lista.length ? lista.map(postCard).join("") : st.tab === "amigos" ? vacio("Acá ves solo a tus amigos", "Tocá el nombre de alguien en el muro y después «Agregar».", '<button type="button" class="cm-ami" data-act="amigos">Ver mis pedidos</button>')
         : vacio("Todavía no hay publicaciones", "Compartí tu primer entreno y arrancá el muro.", readOnly ? "" : '<button type="button" class="cm-ami" data-act="compose">Publicar</button>'))}` : ""}
       <p class="small cm-status" id="cm-status" role="status"></p>`;
-    const g = root.querySelector(".cm-gente"); if (g) g.scrollLeft = x;
+    const g = root.querySelector(".cm-gente"), k = ["muro", "amigos", "canal"].indexOf(st.tab); if (g) g.scrollLeft = x;
+    if (k !== pintada) { viajar(box.querySelector(".cm-sol"), pintada); pintada = k; }
     hydratePhotos(); tray.preparar(box);
   }
   /** Redibuja solo las reacciones: el resto de la pantalla no parpadea. */
   function repaint(x) {
-    root.querySelectorAll(`.cm-post[data-id="${CSS.escape(x.id)}"]`).forEach((el) => { el.querySelector("footer").innerHTML = pieDe(x); el.querySelector(".cm-resp").outerHTML = resumen(x); });
+    root.querySelectorAll(`.cm-post[data-id="${CSS.escape(x.id)}"]`).forEach((el) => { el.querySelector("footer").innerHTML = pieDe(x); });
     root.querySelectorAll(`[data-mid="${CSS.escape(x.id)}"] .cm-react`).forEach((el) => { el.outerHTML = reactionBar(x); });
     tray.preparar(box);
   }
@@ -480,8 +532,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       st.posts = EXAMPLE.posts.map((x) => ({ ...x })); st.featured = EXAMPLE.featured; st.people = []; st.channel = EXAMPLE.channel.map((x) => ({ ...x }));
     }
     paint(); for (const l of layers) if (l.kind !== "publicar" && l.kind !== "ajustes") dibujar(l); tellBadges();
-    // Desde el aviso de una insignia ganada: abre el perfil propio, donde están todas.
-    if (st.openMe && live()) { st.openMe = false; if (st.profile?.handle && root.classList.contains("on")) { openPerson(st.profile.handle); capa("persona")?.el.querySelector(".cm-badges")?.scrollIntoView({ block: "start" }); } }
+    // Desde el aviso de una insignia ganada o desde «Mi perfil»: abre el perfil propio.
+    if (st.openMe && live()) { const tab = st.openMe; st.openMe = ""; if (st.profile?.handle && root.classList.contains("on")) { openPerson(st.profile.handle); const l = capa("persona"); if (l) { l.tab = tab; paintPerson(l); hydratePhotos(); if (tab === "ins") l.el.querySelector(".cm-tabs")?.scrollIntoView({ block: "start" }); } } }
   }
 
   const guard = async (fn, ok, bad = "Revisá el texto: no se permiten enlaces, teléfonos ni correos.") => {
@@ -493,6 +545,29 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     catch (e) { toast(e?.status === 429 ? "Demasiados intentos. Esperá un momento." : e?.status === 400 ? bad : e?.status === 409 ? "Algo cambió mientras tanto. Probá de nuevo." : "No se pudo completar. Intentá de nuevo."); }
     finally { st.busy = false; }
   };
+  /** El botón gira mientras guarda y termina en una tilde. */
+  const conBoton = async (t, fn) => { const b = completar(t); try { const r = await fn(); await b.hecho(); return r; } catch (e) { b.falla(); throw e; } };
+  /** Me gusta en un comentario: se marca al instante y, si el servicio falla, vuelve atrás. */
+  const gustando = new Set();
+  async function gustar(p, k) {
+    if (!live() || k.mine) return;
+    if (st.example || readOnly) return guard(async () => {});
+    if (gustando.has(k.id)) return; gustando.add(k.id);
+    const todos = () => [(st.comments.get(p.id) || []).find((x) => x.id === k.id), p.top?.id === k.id ? p.top : null].filter(Boolean);
+    const poner = (on, n, salta) => {
+      for (const x of new Set([k, ...todos()])) { x.myFuerza = on; x.fuerza = n; }
+      for (const z of [root, host]) z.querySelectorAll(`[data-cid="${CSS.escape(k.id)}"] .cm-cor`).forEach((b) => { b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); b.querySelector("b").textContent = n || ""; if (salta) chispear(b); });
+    };
+    const antes = [!!k.myFuerza, Math.max(0, Number(k.fuerza) || 0)], on = !antes[0];
+    poner(on, Math.max(0, antes[1] + (on ? 1 : -1)), on); if (on) try { navigator.vibrate?.(12); } catch { /* sin vibración */ }
+    try {
+      const r = await api("fuerza", { query: { post: p.id }, body: { on, comment: k.id } }); if (!live()) return; poner(r.on, r.fuerza);
+      // El mejor comentario del muro se actualiza; la lista abierta no se reordena mientras la estás leyendo.
+      const lista = st.comments.get(p.id); if (lista) { const m = [...lista].filter((x) => !x.hidden && x.fuerza >= 2).sort((a, b) => b.fuerza - a.fuerza)[0]; for (const x of lista) x.featured = x === m; p.top = m ? { id: m.id, who: m.who, name: m.name, text: m.text, fuerza: m.fuerza, mine: m.mine, myFuerza: m.myFuerza } : null; }
+      if (r.on) counted("alentador");
+    } catch (e) { poner(...antes); toast(e?.status === 429 ? "Demasiados intentos. Esperá un momento." : "No se pudo completar. Intentá de nuevo."); }
+    finally { gustando.delete(k.id); }
+  }
   /** Anima el dibujo del botón y, si la publicación tiene portada, lo muestra en grande. */
   function celebrate(sel, kind, hero = true) {
     try { navigator.vibrate?.(14); } catch { /* sin vibración */ }
@@ -543,7 +618,15 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   function postDe(id) { return st.posts.find((x) => x.id === id) || layers.flatMap((l) => l.data?.posts || []).find((x) => x.id === id); }
   const findPost = (el) => postDe(el.closest(".cm-post,.cm-panel,[data-act=tile]")?.dataset.id);
   const findMessage = (el) => st.channel.find((x) => x.id === el.closest("[data-mid]")?.dataset.mid);
-  const findComment = (p, el) => (st.comments.get(p.id) || []).find((k) => k.id === el.closest(".cm-c")?.dataset.cid);
+  const findComment = (p, el) => { const id = el.closest("[data-cid]")?.dataset.cid; return (st.comments.get(p.id) || []).find((k) => k.id === id) || (id && p.top?.id === id ? p.top : null); };
+  // Doble toque sobre un comentario: me gusta.
+  let tocadoEn = 0, tocado = "";
+  host.addEventListener("click", (e) => {
+    const c = !e.target.closest("button,input,form,a") && e.target.closest(".cm-c"); if (!c) return;
+    const ahora = Date.now(), doble = tocado === c.dataset.cid && ahora - tocadoEn < 320; tocadoEn = doble ? 0 : ahora; tocado = c.dataset.cid; if (!doble) return;
+    const p = findPost(c), k = p && findComment(p, c); if (!k || k.mine) return;
+    if (k.myFuerza) { const b = c.querySelector(".cm-cor"); if (b) chispear(b); } else void gustar(p, k);
+  });
   const resetDraft = () => { if (st.draft.photo) URL.revokeObjectURL(st.draft.photo.url); st.draft = { text: "", share: null, color: null, audience: st.draft.audience, photo: null }; };
 
   const onClick = async (e) => {
@@ -551,10 +634,12 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (held && t?.matches("[data-hold]")) return;
     if (t?.matches(".cm-rxb")) { tray.clic(t); return; }
     if (!t?.matches("[data-act=pick]")) tray.cerrar();
+    if (!t?.closest(".cm-menu")) for (const x of [root, host]) x.querySelectorAll(".cm-menu").forEach((m) => { m.parentElement.querySelector(".cm-more,.mas")?.setAttribute("aria-expanded", "false"); m.remove(); });
     if (!t) return;
-    if (!t.closest(".cm-menu")) for (const x of [root, host]) x.querySelectorAll(".cm-menu").forEach((m) => { m.parentElement.querySelector("[aria-expanded]")?.setAttribute("aria-expanded", "false"); m.remove(); });
     if (t.dataset.tab) { st.tab = t.dataset.tab; paint(); return; }
     if (t.dataset.aud) { t.parentElement.querySelectorAll("[data-aud]").forEach((b) => b.setAttribute("aria-checked", String(b === t))); return; }
+    if (t.dataset.igv) { t.parentElement.querySelectorAll("[data-igv]").forEach((b) => b.setAttribute("aria-checked", String(b === t))); return; }
+    if (t.dataset.pf) { const l = capa("persona"); if (l.tab === t.dataset.pf) return; l.tab = t.dataset.pf; t.parentElement.querySelectorAll("[data-pf]").forEach((b) => b.setAttribute("aria-selected", String(b === t))); l.el.querySelector(".cm-pp").innerHTML = panelPerfil(l, l.data || conocida(l.who)); hydratePhotos(); return; }
     if (t.dataset.paud) { st.draft.audience = t.dataset.paud; t.parentElement.querySelectorAll("[data-paud]").forEach((b) => b.setAttribute("aria-checked", String(b === t))); return; }
     if (t.dataset.share !== undefined) { st.draft.share = t.dataset.share || null; dibujar(capa("publicar")); return; }
     if (t.dataset.color) { st.draft.color = t.dataset.color; dibujar(capa("publicar")); return; }
@@ -565,7 +650,10 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       const form = t.closest(".cm-join"), eraMiembro = !!st.profile?.consent, displayName = form.querySelector("#cm-name").value.trim();
       const audience = form.querySelector('.cm-aud [aria-checked="true"]')?.dataset.aud || "comunidad";
       if (displayName.length < 2) { toast("Escribí el nombre que querés mostrar."); return; }
-      return guard(async () => { st.profile = await api("profile", { body: { consent: true, displayName, audience } }); st.tab = "muro"; if (capa("ajustes")) history.back(); await load(); if (!eraMiembro && live() && nuevo() && !st.profile.look) abrir("personaje", "Elegí tu personaje"); }, eraMiembro ? "Cambios guardados." : "Listo, ya sos parte de la comunidad.");
+      const bio = form.querySelector("#cm-bio"), instagram = usuarioDeInstagram(form.querySelector("#cm-ig")?.value);
+      if (instagram && !IG_OK.test(instagram)) { toast("Escribí solo tu usuario de Instagram, por ejemplo tu.usuario."); return; }
+      const intro = bio ? { bio: bio.value.trim(), instagram, instagramViewers: form.querySelector('.cm-igv [aria-checked="true"]')?.dataset.igv || "amigos" } : {};
+      return guard(async () => { st.profile = await conBoton(t, () => api("profile", { body: { consent: true, displayName, audience, ...intro } })); if (!eraMiembro) st.tab = "muro"; if (capa("ajustes")) history.back(); await load(); const l = capa("persona"); if (l && mia(l.who)) void traerPersona(l); if (!eraMiembro && live() && nuevo() && !st.profile.look) abrir("personaje", "Elegí tu personaje"); }, eraMiembro ? "Cambios guardados." : "Listo, ya sos parte de la comunidad.", "Revisá el texto: no se permiten enlaces, teléfonos ni correos.");
     }
     if (t.id === "cm-leave") {
       if (!confirm("¿Salir de la comunidad? Lo que publicaste deja de verse ya. Si no volvés en 30 días, se borra para siempre (publicaciones, fotos, comentarios y amigos).")) return;
@@ -580,7 +668,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (t.dataset.act === "amigos") { abrir("amigos", "Amigos"); return; }
     if (t.dataset.act === "yo") { openPerson(st.profile?.handle); return; }
     if (t.dataset.act === "personaje") { abrir("personaje", "Tu personaje"); return; }
-    if (t.dataset.act === "ajustes") { abrir("ajustes", "Mis datos en la comunidad"); return; }
+    if (t.dataset.act === "ajustes") { abrir("ajustes", "Editar perfil"); return; }
     if (t.dataset.act === "unphoto") { URL.revokeObjectURL(st.draft.photo.url); st.draft.photo = null; dibujar(capa("publicar")); return; }
     if (t.id === "cm-pub") {
       const d = st.draft, text = d.text.trim();
@@ -590,12 +678,13 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       const body = { ...(base || { kind: "mensaje" }), ...(text ? { text } : {}), audience, ...(base && d.color && !d.photo && nuevo() ? { color: d.color } : {}), ...(detalleDe(elegida(d), d) ? { detail: detalleDe(elegida(d), d) } : {}), ...(d.photo ? { photo: d.photo.b64 } : {}) };
       const hadPhoto = Boolean(d.photo);
       return guard(async () => {
-        const r = await api("post", { body });
+        const r = await conBoton(t, () => api("post", { body }));
         if (hadPhoto) { st.photos.set(r.post.id, d.photo.url); st.draft.photo = null; }
         resetDraft(); st.posts.unshift(r.post); st.tab = "muro"; if (capa("publicar")) history.back(); paint(); scrollTo({ top: 0 }); counted("primera");
       }, hadPhoto ? "Publicado. Tu foto se va a ver cuando ELESFIT la apruebe." : "Publicado.", hadPhoto ? "No se pudo usar esa foto o el texto tiene enlaces, teléfonos o correos." : undefined);
     }
     const p = findPost(t), act = t.dataset.act;
+    if (act === "cmenu" && p) { const k = findComment(p, t); if (!k) return; t.closest(".cm-c").append(document.createRange().createContextualFragment(menuComentario(p, k))); t.setAttribute("aria-expanded", "true"); return; }
     if (act === "menu" && p) { const m = document.createRange().createContextualFragment(menu(p)); t.closest("header").append(m); t.setAttribute("aria-expanded", "true"); return; }
     const x = findMessage(t) || p;
     if (act === "pick" && x) { const bar = t.closest(".cm-react"); if (tray.abiertaEn(bar)) tray.cerrar(); else tray.abrir(bar, { mia: mineOf(x), teclado: e.detail === 0 }); return; }
@@ -609,18 +698,14 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (act === "del" && p) { if (!confirm("¿Borrar esta publicación?")) return; return guard(async () => { await api("post/delete", { query: { post: p.id }, body: {} }); st.posts = st.posts.filter((x) => x !== p); paint(); }, "Publicación borrada."); }
     if (act === "report" && p) { if (!confirm("¿Reportar esta publicación? Leandro la va a revisar.")) return; return guard(async () => { const r = await api("report", { body: { post: p.id } }); if (r.hidden) { st.posts = st.posts.filter((x) => x !== p); paint(); } }, "Gracias. Lo vamos a revisar."); }
     const k = p ? findComment(p, t) : null;
-    if (act === "clike" && k) return guard(async () => {
-      const r = await api("fuerza", { query: { post: p.id }, body: { on: !k.myFuerza, comment: k.id } }); k.myFuerza = r.on; k.fuerza = r.fuerza;
-      const list = st.comments.get(p.id) || [], top = list.filter((x) => !x.hidden && x.fuerza >= 2).sort((a, b) => b.fuerza - a.fuerza)[0];
-      list.forEach((x) => { x.featured = x === top; }); if (top) { list.splice(list.indexOf(top), 1); list.unshift(top); }
-      if (p.top?.id === k.id) p.top.fuerza = k.fuerza; paintSheet(capa("comentarios")); if (r.on) counted("alentador");
-    });
+    if (act === "clike" && k) return gustar(p, k);
     if (act === "creply" && k) { st.reply = { id: k.id, name: k.name }; paintSheet(capa("comentarios")); capa("comentarios").el.querySelector(".cm-cform input")?.focus(); return; }
     if (act === "cedit" && k) { st.editing = { post: p.id, cid: k.id }; paintSheet(capa("comentarios")); capa("comentarios").el.querySelector(".cm-eform input")?.focus(); return; }
     if (act === "cancel") { st.editing = null; paintSheet(capa("comentarios")); return; }
     if (act === "cdel" && k) { if (!confirm("¿Borrar este comentario?")) return; return guard(async () => { await api("comments/delete", { query: { post: p.id, comment: k.id }, body: {} }); st.comments.set(p.id, (st.comments.get(p.id) || []).filter((x) => x !== k).map((x) => x.reply?.id === k.id ? { ...x, reply: { gone: true } } : x)); if (st.reply?.id === k.id) st.reply = null; p.comments = Math.max(0, (p.comments || 1) - 1); if (p.top?.id === k.id) p.top = null; paintSheet(capa("comentarios")); }, "Comentario borrado."); }
     if (act === "crep" && k) { if (!confirm("¿Reportar este comentario?")) return; return guard(async () => { await api("report", { body: { post: p.id, comment: k.id } }); }, "Gracias. Lo vamos a revisar."); }
     const who = t.closest("[data-who]")?.dataset.who;
+    if (act === "prep" && who) { if (!confirm("¿Reportar este perfil? Leandro va a revisar el nombre y la presentación.")) return; return guard(async () => { const r = await api("report", { body: { who } }); const l = capa("persona"); if (r.hidden && l) void traerPersona(l); }, "Gracias. Lo vamos a revisar."); }
     const rel = { friend: "pedir", accept: "aceptar", unfriend: "quitar", block: "bloquear", unblock: "desbloquear" }[act];
     if (rel && who) {
       if (rel === "bloquear" && !confirm("¿Bloquear a esta persona? No van a ver sus publicaciones entre ustedes.")) return;
@@ -635,6 +720,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   };
 
   const onInput = (e) => {
+    if (e.target.id === "cm-bio") { host.querySelector("#cm-bio-n").textContent = [...e.target.value].length; return; }
     if (e.target.id !== "cm-text") return;
     st.draft.text = e.target.value;
     const n = host.querySelector("#cm-count"); if (n) n.textContent = `${[...e.target.value].length}/280`;
@@ -673,5 +759,5 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
 
   const puedePublicar = () => !st.example && !readOnly && !!st.profile?.consent && conDetalle();
   function publicar(ref) { if (!puedePublicar()) return; st.draft.share = `entreno|${ref}`; st.draft.pesos = false; abrir("publicar", "Compartir"); }
-  return { refresh: load, puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = true; }, closeSheet, dispose(){disposed=true;tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();box.replaceChildren();} };
+  return { refresh: load, puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = "ins"; }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();box.replaceChildren();} };
 }

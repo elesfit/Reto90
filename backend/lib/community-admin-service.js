@@ -6,8 +6,8 @@
 import { authorizeAdministrator } from "./admin-service.js";
 import { getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
-import { isDocId } from "./community-policy.js";
-import { REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, SPACE_PATH, photoPath, reviewKey, fieldsOf, trailPath, cleanupWrite, counterWrite, memberPath } from "./community-service.js";
+import { isDocId, isHandle } from "./community-policy.js";
+import { REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, SPACE_PATH, photoPath, reviewKey, fieldsOf, trailPath, cleanupWrite, counterWrite, memberPath, handlePath, profileReviewKey } from "./community-service.js";
 
 const EDITION_ID = "ELESFIT_90";
 const DECISIONS = { restaurar: "visible", ocultar: "oculta", borrar: "borrada" };
@@ -23,6 +23,7 @@ const idOf = (document) => String(document?.name || "").split("/").pop();
 export function parseReviewKey(key) {
   if (typeof key !== "string" || key.length > 120) return null;
   const [space, post, comment, extra] = key.split(".");
+  if (space === COMMUNITY_SPACE && post === "perfil") return extra === undefined && isHandle(comment) ? { key: profileReviewKey(comment), who: comment } : null;
   if (extra !== undefined || space !== COMMUNITY_SPACE || !isDocId(post) || (comment !== undefined && !isDocId(comment))) return null;
   const postPath = `${SPACE_PATH}/posts/${post}`;
   return { key: reviewKey(space, post, comment), post, comment: comment || null, postPath,
@@ -51,6 +52,26 @@ async function listQueue(env, deps, path) {
   return queue;
 }
 
+const listProfileReports = (env, deps, who) => deps.listPrivateDocuments(env, `${handlePath(who)}/reports`, 100, "").then((p) => p.documents || []).catch(() => []);
+/** «Borrar» deja el perfil sin presentación ni Instagram; el nombre y las publicaciones siguen. */
+async function resolveProfile(env, deps, ref, input, reason, actorUid) {
+  const queuePath = `${REVIEW_PATH}/${ref.key}`, queueDocument = await deps.getPrivateDocument(env, queuePath);
+  if (!queueDocument) return { ok: false, status: 404 };
+  const uid = fieldsOf(await deps.getPrivateDocument(env, handlePath(ref.who))).uid, author = typeof uid === "string" ? uid : "";
+  const [member, account, reports] = await Promise.all([author ? deps.getPrivateDocument(env, memberPath(author)) : null, author ? deps.getPrivateDocument(env, `participants/${author}`) : null, listProfileReports(env, deps, ref.who)]);
+  const p = fieldsOf(member), now = deps.now(), to = member ? DECISIONS[input.decision] : "borrada", username = fieldsOf(account).usernameLower || "", edition = editionOf(p.groupId);
+  const writes = [{ mode: "delete", path: queuePath }];
+  if (member?.updateTime) writes.push({ mode: "update", path: memberPath(author), updateTime: member.updateTime, fields: deps.firestoreFields({
+    introReports: 0, introHidden: input.decision === "ocultar", introModeration: input.decision === "ocultar" ? "oculta" : "", introReviewedAt: now,
+    ...(input.decision === "borrar" ? { communityBio: "", communityInstagram: "" } : {}) }) });
+  // Decidido, se puede volver a reportar si la persona escribe otra cosa. Van aparte: cada commit admite 10 escrituras.
+  const old = reports.flatMap((d) => { const path = `${handlePath(ref.who)}/reports/${idOf(d)}`; return [path, trailPath(idOf(d), path)]; });
+  for (let i = 0; i < old.length; i += 10) if (!(await deps.commitPrivateWrites(env, old.slice(i, i + 10).map((path) => ({ mode: "delete", path })))).committed) return { ok: false, status: 409 };
+  writes.push({ mode: "create", path: `adminAudit/${deps.auditId()}`, fields: deps.firestoreFields({ actorUid, action: `community.report.${input.decision}`, editionId: EDITION_ID, ...(edition ? { groupId: edition } : {}),
+    fromStatus: !member ? "borrada" : p.introHidden === true ? "oculta" : "visible", toStatus: to, reason, createdAt: now, ...(author ? { targetUid: author } : {}), ...(username ? { targetUsername: username } : {}) }) });
+  return (await deps.commitPrivateWrites(env, writes)).committed ? { ok: true, key: ref.key, status: to } : { ok: false, status: 409 };
+}
+
 function cleanReason(value) {
   if (typeof value !== "string") throw new Error("Motivo inválido");
   const reason = value.normalize("NFKC").trim().replace(/\s+/g, " ");
@@ -69,6 +90,14 @@ export async function listCommunityReports(env, idToken, { dependencies = defaul
       const ref = parseReviewKey(idOf(q));
       if (!ref) return null;
       const meta = fieldsOf(q);
+      if (ref.who) {
+        const uid = fieldsOf(await deps.getPrivateDocument(env, handlePath(ref.who))).uid, known = typeof uid === "string";
+        const [member, docs] = await Promise.all([known ? deps.getPrivateDocument(env, memberPath(uid)) : null, listProfileReports(env, deps, ref.who)]);
+        const p = fieldsOf(member), reasons = Object.fromEntries(REASONS.map((r) => [r, 0]));
+        for (const d of docs) { const r = fieldsOf(d).reason; reasons[REASONS.includes(r) ? r : "otro"] += 1; }
+        return { key: ref.key, type: "perfil", groupId: editionOf(p.groupId || meta.edition), exists: Boolean(member), author: await person(uid), text: p.communityBio || "", instagram: p.communityInstagram || "",
+          kind: "", ref: "", postText: "", reports: p.introReports || meta.reports || 0, reasons, hidden: p.introHidden === true, createdAt: null, updatedAt: meta.updatedAt || null };
+      }
       const [targetDocument, postDocument, reportDocs] = await Promise.all([
         deps.getPrivateDocument(env, ref.targetPath),
         ref.comment ? deps.getPrivateDocument(env, ref.postPath) : null,
@@ -100,6 +129,7 @@ export async function resolveCommunityReport(env, idToken, input, { dependencies
   const reason = cleanReason(input.reason);
   const actorUid = await deps.authorizeAdmin(env, idToken);
   if (!actorUid) return { ok: false, status: 403 };
+  if (ref.who) return resolveProfile(env, deps, ref, input, reason, actorUid);
   const queuePath = `${REVIEW_PATH}/${ref.key}`;
   const [queueDocument, targetDocument] = await Promise.all([deps.getPrivateDocument(env, queuePath), deps.getPrivateDocument(env, ref.targetPath)]);
   if (!queueDocument) return { ok: false, status: 404 };

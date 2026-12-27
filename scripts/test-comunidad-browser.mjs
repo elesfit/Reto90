@@ -68,25 +68,25 @@ try {
   assert.equal(await caro.locator('.cm-msg a').getAttribute('href'), 'https://meet.example/abc-def');
   await fits(caro); await shot(caro, 'muro');
   // Un toque: Fuerza. Otro toque: la saca.
-  await like.click(); await caro.waitForFunction(() => document.querySelector('.cm-post .cm-act.on') && /2 reacciones y 1 comentario/.test(document.querySelector('.cm-resp').textContent)); assert.match(await like.innerText(), /Fuerza/);
+  await like.click(); await caro.waitForFunction(() => document.querySelector('.cm-post .cm-act.on') && document.querySelector('.cm-post .cm-act.on b').textContent === '2' && document.querySelector('.cm-post .cm-coms b').textContent === '1'); assert.match(await like.getAttribute('aria-label'), /^Fuerza\. 2 reacciones/); assert.equal(await card.locator('footer button').count(), 3, 'una sola fila de acciones'); assert.equal(await card.locator('[data-act="friend"]').count(), 0, 'agregar está en el perfil');
   await like.click(); await caro.waitForFunction(() => !document.querySelector('.cm-post .cm-act.on'));
   // Mantener apretado: abre las seis y no cuenta como toque.
   await like.scrollIntoViewIfNeeded(); const r = await like.boundingBox(); await caro.mouse.move(r.x + 20, r.y + 20); await caro.mouse.down(); await caro.waitForTimeout(500); await caro.mouse.up();
   assert.equal(await card.locator('.cm-rxb svg').count(), 6); assert.equal(await like.getAttribute('aria-pressed'), 'false');
   const t = await card.locator('.cm-tray').boundingBox(); assert.ok(t.x >= 0 && t.x + t.width <= 360, 'la bandeja entra en pantalla'); await shot(caro, 'reacciones');
-  await card.locator('[data-kind="aplauso"]').click(); await caro.waitForFunction(() => /Aplauso/.test(document.querySelector('.cm-post .cm-act.on')?.textContent || ''));
+  await card.locator('[data-kind="aplauso"]').click(); await caro.waitForFunction(() => /^Aplauso/.test(document.querySelector('.cm-post .cm-act.on')?.getAttribute('aria-label') || ''));
   await caro.waitForTimeout(100); let feed = (await call('ana', 'feed')).posts[0]; assert.deepEqual(feed.reactions, { fuerza: 0, fuego: 1, aplauso: 1, crack: 0, abrazo: 0, risa: 0 });
   // Con el dedo: apretar, deslizar y soltar elige sin levantar; soltar lejos no elige nada.
   for (const [w, kind, name] of [[320, 4, 'Abrazo'], [393, 5, 'Risa']]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: 700 }, hasTouch: true, isMobile: true, deviceScaleFactor: shots ? 2 : 1 }), p = await open('caro', w, 700, ctx), cdp = await ctx.newCDPSession(p);
     const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }), hold = p.locator('.cm-post [data-act="fuerza"]');
-    await hold.evaluate((e) => e.scrollIntoView({ block: 'center' })); await p.waitForFunction(() => { const y = scrollY, same = window.y0 === y; window.y0 = y; return same; }, null, { polling: 200 }); const b = await hold.boundingBox(), y0 = await p.evaluate(() => scrollY), before = await hold.innerText();
+    await hold.evaluate((e) => e.scrollIntoView({ block: 'center' })); await p.waitForFunction(() => { const y = scrollY, same = window.y0 === y; window.y0 = y; return same; }, null, { polling: 200 }); const b = await hold.boundingBox(), y0 = await p.evaluate(() => scrollY), before = await hold.getAttribute('aria-label');
     await touch('touchStart', b.x + 25, b.y + 20); await p.waitForTimeout(450); const tb = await p.locator('.cm-tray').boundingBox(); assert.ok(tb.x >= 0 && tb.x + tb.width <= w, 'la bandeja entra');
-    await touch('touchMove', b.x + 40, b.y - 260); await touch('touchEnd'); await p.waitForTimeout(100); assert.equal(await hold.innerText(), before); await touch('touchStart', w - 5, 5); await touch('touchEnd'); await p.waitForFunction(() => !document.querySelector('.cm-tray'));
+    await touch('touchMove', b.x + 40, b.y - 260); await touch('touchEnd'); await p.waitForTimeout(100); assert.equal(await hold.getAttribute('aria-label'), before); await touch('touchStart', w - 5, 5); await touch('touchEnd'); await p.waitForFunction(() => !document.querySelector('.cm-tray'));
     await touch('touchStart', b.x + 25, b.y + 20); await p.waitForTimeout(450);
     for (let i = 0; i <= kind; i++) { await touch('touchMove', tb.x + 8 + (tb.width - 16) / 6 * (i + .5), tb.y + 30); await p.waitForTimeout(70); }
     await p.waitForTimeout(250); assert.equal(await p.locator('.cm-tray-n').innerText(), name); await fits(p); await shot(p, `desliza-${w}`); await touch('touchEnd');
-    await p.waitForFunction((n) => document.querySelector('.cm-post .cm-act.on span')?.textContent === n, name); await p.waitForTimeout(700); if (shots) await p.screenshot({ path: `${shots}/com-festejo-${w}.png` }); assert.equal(await p.evaluate(() => scrollY), y0, 'la página no se mueve al deslizar');
+    await p.waitForFunction((n) => document.querySelector('.cm-post .cm-act.on')?.getAttribute('aria-label').startsWith(n + '.'), name); await p.waitForTimeout(700); if (shots) await p.screenshot({ path: `${shots}/com-festejo-${w}.png` }); assert.equal(await p.evaluate(() => scrollY), y0, 'la página no se mueve al deslizar');
     await p.waitForFunction(() => !document.querySelector('.cm-vuela,.cm-burst,.cm-tray')); assert.equal(await hold.locator('.cm-rx svg').count(), 1); await ctx.close();
   }
   assert.equal((await call('ana', 'feed')).posts[0].reactions.risa, 1); await call('caro', 'fuerza', { query: { post: feed.id }, body: { on: true, kind: 'aplauso' } });
@@ -94,26 +94,35 @@ try {
   await card.locator('[data-act="pick"]').click(); assert.equal(await card.locator('.cm-tray').count(), 1); await card.locator('.cm-txt').click(); await caro.waitForFunction(() => !document.querySelector('.cm-tray'));
   await caro.waitForTimeout(300); await card.locator('[data-act="pick"]').focus(); await caro.keyboard.press('Enter'); await caro.keyboard.press('ArrowRight'); assert.equal(await caro.evaluate(() => document.activeElement.dataset.kind), 'fuego'); await caro.keyboard.press('Escape'); await caro.waitForFunction(() => !document.querySelector('.cm-tray') && document.activeElement.dataset.act === 'pick');
   // Si el servicio falla, la reacción vuelve atrás.
-  down = true; await like.click(); await caro.waitForFunction(() => /No se pudo/.test(document.querySelector('#cm-status').textContent)); assert.match(await like.innerText(), /Aplauso/); assert.equal(await like.getAttribute('aria-pressed'), 'true'); down = false;
+  down = true; await like.click(); await caro.waitForFunction(() => /No se pudo/.test(document.querySelector('#cm-status').textContent)); assert.match(await like.getAttribute('aria-label'), /^Aplauso/); assert.equal(await like.getAttribute('aria-pressed'), 'true'); down = false;
 
   // Comentarios: hoja, respuesta citada, Atrás cierra solo la hoja.
   await card.locator('footer [data-act="comments"]').click(); const panel = caro.locator('.cm-panel'); await panel.locator('.cm-c').first().waitFor();
   await panel.locator('[data-act="creply"]').first().click(); assert.match(await panel.locator('.cm-replying').innerText(), /Respondés a Beto/);
   await panel.locator('.cm-cform input').fill('Yo hice la <i>B</i>'); await shot(caro, 'responder'); await panel.locator('.cm-cform button').click(); await panel.locator('.cm-c').nth(1).waitFor();
   assert.match(await panel.locator('.cm-c').nth(1).innerText(), /Caro[\s\S]*Beto Yo hice la <i>B<\/i>/); assert.equal(await panel.locator('.cm-hijos .cm-c').count(), 1, 'la respuesta va con sangría'); assert.ok((await panel.locator('.cm-c').nth(1).boundingBox()).x > (await panel.locator('.cm-c').first().boundingBox()).x + 40); assert.equal(await panel.locator('.cm-replying').isVisible(), false); assert.equal(await panel.locator('.cm-cform input').inputValue(), '');
+  // Corazón a la derecha: se marca al instante, con doble toque también, y vuelve atrás si falla. En el propio no hay botón.
+  const primero = panel.locator('.cm-c').first(), cor = primero.locator('.cm-cor'), estado = () => cor.evaluate((b) => [b.getAttribute('aria-pressed'), b.querySelector('b').textContent]);
+  const cb = await cor.boundingBox(); assert.ok(cb.width >= 44 && cb.height >= 44 && cb.x > 280, 'corazón grande y a la derecha'); assert.equal(await panel.locator('.cm-c').nth(1).locator('button.cm-cor').count(), 0);
+  await cor.click(); assert.deepEqual(await estado(), ['true', '1']); if (shots) await caro.screenshot({ path: `${shots}/com-chispa.png` }); await caro.waitForTimeout(150); 
+  assert.equal((await call('caro', 'comments', { query: { post: feed.id } })).comments[0].fuerza, 1); await cor.click(); await caro.waitForTimeout(150); assert.deepEqual(await estado(), ['false', '']);
+  await primero.locator('.cm-ct').dblclick(); await caro.waitForTimeout(150); assert.deepEqual(await estado(), ['true', '1']); await primero.locator('.cm-ct').dblclick(); await caro.waitForTimeout(150); assert.deepEqual(await estado(), ['true', '1'], 'el doble toque nunca lo saca');
+  down = true; await cor.click(); await caro.waitForFunction(() => /No se pudo/.test(document.querySelector('.cm-panel .cm-status').textContent)); assert.deepEqual(await estado(), ['true', '1']); down = false;
+  // Reportar vive en los tres puntos.
+  assert.equal(await primero.locator('[data-act="crep"]').count(), 0); await primero.locator('[data-act="cmenu"]').click(); assert.equal(await primero.locator('.cm-menu').innerText(), 'Reportar'); await shot(caro, 'comentarios'); await primero.locator('.cm-ct').click(); assert.equal(await primero.locator('.cm-menu').count(), 0);
   // Un texto que no se permite no se pierde.
   await panel.locator('.cm-cform input').fill('mirá www.algo.com'); await panel.locator('.cm-cform button').click(); await caro.waitForFunction(() => /no se permiten enlaces/.test(document.querySelector('.cm-panel .cm-status').textContent)); assert.equal(await panel.locator('.cm-cform input').inputValue(), 'mirá www.algo.com');
-  await panel.locator('.cm-c').nth(1).locator('[data-act="cedit"]').click(); await panel.locator('.cm-eform input').fill('Hice la B'); await panel.locator('.cm-eform [type="submit"]').click(); await caro.waitForFunction(() => /Hice la B/.test(document.querySelector('.cm-panel').innerText) && !document.querySelector('.cm-eform'));
+  await panel.locator('.cm-c').nth(1).locator('[data-act="cmenu"]').click(); await panel.locator('[data-act="cedit"]').click(); await panel.locator('.cm-eform input').fill('Hice la B'); await panel.locator('.cm-eform [type="submit"]').click(); await caro.waitForFunction(() => /Hice la B/.test(document.querySelector('.cm-panel').innerText) && !document.querySelector('.cm-eform'));
   await caro.waitForTimeout(350); const box = await panel.boundingBox(), send = await panel.locator('.cm-cform button').boundingBox(); assert.ok(box.y >= 0 && send.y + send.height <= 640, 'el botón de enviar queda a la vista'); await fits(caro);
-  await caro.goBack(); assert.equal(await panel.count(), 0); assert.equal(await card.count(), 1); assert.match(await card.locator('.cm-resp').innerText(), /2 comentarios/);
+  await caro.goBack(); assert.equal(await panel.count(), 0); assert.equal(await card.count(), 1); assert.equal(await card.locator('.cm-coms b').innerText(), '2');
   await card.locator('footer [data-act="comments"]').click(); await caro.keyboard.press('Escape'); await caro.waitForFunction(() => !document.querySelector('.cm-panel'));
 
   // Quien escribió el original lo borra: la respuesta queda, la cita no.
   const beto = await open('beto', 393, 800); await beto.locator('footer [data-act="comments"]').click(); await beto.locator('.cm-c').nth(1).waitFor(); await shot(beto, 'hoja');
-  await beto.locator('.cm-c').first().locator('[data-act="cdel"]').click(); await beto.waitForFunction(() => document.querySelectorAll('.cm-c').length === 1); assert.match(await beto.locator('.cm-c').innerText(), /ya no está/);
+  await beto.locator('.cm-c').first().locator('[data-act="cmenu"]').click(); await beto.locator('[data-act="cdel"]').click(); await beto.waitForFunction(() => document.querySelectorAll('.cm-c').length === 1); assert.match(await beto.locator('.cm-c').innerText(), /ya no está/);
 
   // Canal: reaccionar guarda; sin sumarse se lee, sin botones.
-  await caro.locator('[data-tab="canal"]').click(); await caro.locator('.cm-msg [data-act="pick"]').click(); await caro.locator('.cm-msg [data-kind="fuego"]').click(); await caro.waitForFunction(() => /Fuego/.test(document.querySelector('.cm-msg .cm-act.on')?.textContent || '')); await caro.waitForTimeout(100);
+  await caro.locator('[data-tab="canal"]').click(); await caro.locator('.cm-msg [data-act="pick"]').click(); await caro.locator('.cm-msg [data-kind="fuego"]').click(); await caro.waitForFunction(() => /^Fuego/.test(document.querySelector('.cm-msg .cm-act.on')?.getAttribute('aria-label') || '')); await caro.waitForTimeout(100);
   assert.equal((await listChannelMessages({}, 't', { dependencies: base })).items[0].reactions.fuego, 1); await fits(caro); await shot(caro, 'canal');
   const dani = await open('dani'); assert.equal(await dani.locator('.cm-msg').count(), 1); assert.equal(await dani.locator('.cm-msg [data-act="fuerza"]').count(), 0); assert.equal(await dani.locator('#cm-join').count(), 1); await shot(dani, 'sin-sumarse');
 
@@ -121,20 +130,35 @@ try {
   await caro.locator('[data-tab="muro"]').click(); await caro.locator('.cm-post [data-act="person"]').first().click(); const perfil = caro.locator('.cm-perfil');
   await perfil.getByRole('heading', { name: 'Ana' }).waitFor(); await caro.waitForFunction(() => /1\s*publicación[\s\S]*0\s*amigos/.test(document.querySelector('.cm-cif')?.innerText || '')); assert.match(await perfil.innerText(), /nunca aparecen acá/); assert.equal(await perfil.locator('.cm-gri button').count(), 1);
   await perfil.locator('[data-act="friend"]').click(); await perfil.locator('[data-act="unfriend"]').waitFor(); assert.equal((await call('ana', 'friends')).people[0].state, 'recibida'); await fits(caro); await caro.waitForTimeout(350); await shot(caro, 'perfil');
-  await perfil.locator('[data-act="tile"]').click(); await caro.locator('.cm-panel .cm-tar').waitFor(); await caro.goBack(); assert.equal(await perfil.count(), 1, 'Atrás cierra solo los comentarios'); await caro.goBack(); assert.equal(await perfil.count(), 0); assert.equal(await card.locator('[data-act="unfriend"]').count(), 1, 'el muro también muestra el pedido');
+  await perfil.locator('[data-act="tile"]').click(); await caro.locator('.cm-panel .cm-tar').waitFor(); await caro.goBack(); assert.equal(await perfil.count(), 1, 'Atrás cierra solo los comentarios'); await caro.goBack(); assert.equal(await perfil.count(), 0); 
   // Ana ve el pedido arriba del muro y lo acepta.
   const ana = await open('ana', 393, 800); assert.equal(await ana.locator('.cm-cab em').innerText(), '1'); await ana.locator('.cm-cab [data-act="amigos"]').click(); await ana.locator('.cm-des [data-act="accept"]').click(); await ana.locator('.cm-des').getByText('Tus amigos').waitFor(); assert.equal((await call('caro', 'friends')).people[0].state, 'amigo'); await ana.goBack();
+  // Editar perfil: presentación, Instagram (se acepta el enlace pegado y queda solo el usuario) y quién lo ve.
+  await ana.locator('.cm-cab [data-act="yo"]').click(); await ana.locator('[data-act="ajustes"]').first().click(); await ana.locator('#cm-bio').fill('Escribime a ana@correo.com'); assert.equal(await ana.locator('#cm-bio-n').innerText(), '26'); await ana.locator('#cm-save').click();
+  await ana.waitForFunction(() => /no se permiten enlaces/.test(document.querySelector('.cm-panel .cm-status').textContent)); assert.equal(await ana.locator('#cm-bio').inputValue(), 'Escribime a ana@correo.com', 'lo escrito no se pierde');
+  await ana.locator('#cm-bio').fill('Mamá de dos. Vuelvo a entrenar <b>después</b> de años.'); await ana.locator('#cm-ig').fill('https://www.instagram.com/Ana.Entrena/?hl=es'); await ana.waitForTimeout(300); await fits(ana); await shot(ana, 'editar'); await ana.locator('#cm-save').click(); await ana.locator('#cm-save').waitFor({ state: 'detached' });
+  assert.deepEqual((({ bio, instagram, instagramViewers }) => [bio, instagram, instagramViewers])(await call('ana', 'profile')), ['Mamá de dos. Vuelvo a entrenar <b>después</b> de años.', 'ana.entrena', 'amigos']);
+  assert.match(await ana.locator('.cm-bio').innerText(), /<b>después<\/b>/, 'se muestra como texto'); assert.equal(await ana.locator('.cm-ig').getAttribute('href'), 'https://www.instagram.com/ana.entrena/'); await ana.waitForTimeout(300); await shot(ana, 'mi-perfil');
+  await ana.locator('[data-pf="ins"]').click(); assert.equal(await ana.locator('.cm-bdg').count(), 7); await ana.waitForTimeout(500); await fits(ana); await shot(ana, 'insignias'); await ana.locator('[data-pf="mar"]').click(); assert.match(await ana.locator('.cm-pp').innerText(), /Mostrar mis pesos/); await ana.goBack();
+  // Caro es amiga y ve el Instagram; Beto no, y puede reportar el perfil.
+  await caro.locator('.cm-post [data-act="person"]').first().click(); await caro.locator('.cm-ig').waitFor(); await caro.waitForTimeout(300); await shot(caro, 'perfil-amiga'); await caro.goBack();
+  await beto.goBack(); await beto.locator('.cm-post [data-act="person"]').first().click(); await beto.locator('.cm-bio').waitFor(); assert.equal(await beto.locator('.cm-ig').count(), 0); await beto.locator('[data-act="pmenu"]').click(); await beto.locator('[data-act="prep"]').click(); await beto.waitForFunction(() => /Lo vamos a revisar/.test(document.body.innerText)); assert.ok([...docs.keys()].some((k) => /handles\/.+\/reports\/beto$/.test(k)));
   // Personaje y color: se guardan en la cuenta y no tocan los demás datos.
-  await ana.locator('.cm-cab [data-act="yo"]').click(); await ana.locator('[data-act="personaje"]').click(); await ana.locator('[data-pj="crack"]').click(); await ana.waitForFunction(() => document.querySelector('[data-pj="crack"]')?.getAttribute('aria-pressed') === 'true'); await ana.waitForTimeout(150); await ana.locator('[data-fondo="rosa"]').click(); await ana.waitForTimeout(150);
+  await ana.locator('.cm-cab [data-act="yo"]').click(); await ana.locator('[data-act="ajustes"]').first().click(); await ana.locator('[data-act="personaje"]').click(); await ana.locator('[data-pj="crack"]').click(); await ana.waitForFunction(() => document.querySelector('[data-pj="crack"]')?.getAttribute('aria-pressed') === 'true'); await ana.waitForTimeout(150); await ana.locator('[data-fondo="rosa"]').click(); await ana.waitForTimeout(150);
   const suyo = await call('ana', 'profile'); assert.deepEqual(suyo.look, { avatar: 'crack', color: 'rosa' }); assert.equal(suyo.displayName, 'Ana'); await shot(ana, 'personaje');
-  down = true; await ana.locator('[data-pj="risa"]').click(); await ana.waitForFunction(() => document.querySelector('[data-pj="crack"]').getAttribute('aria-pressed') === 'true'); down = false; await ana.goBack(); await ana.goBack();
+  down = true; await ana.locator('[data-pj="risa"]').click(); await ana.waitForFunction(() => document.querySelector('[data-pj="crack"]').getAttribute('aria-pressed') === 'true'); down = false; await ana.goBack(); await ana.goBack(); await ana.goBack();
   // Publicar un logro con tarjeta y color elegido.
   await ana.locator('.cm-gente [data-act="compose"]').click(); await ana.locator('.cm-chip', { hasText: 'Insignia Publicar' }).click(); await ana.locator('[data-color="palo"]').click(); await ana.locator('#cm-text').fill('Mi primera'); await shot(ana, 'publicar'); await ana.locator('#cm-pub').click();
   await ana.locator('.cm-post .t-insignia.f-palo').waitFor(); assert.equal(await ana.locator('.cm-panel').count(), 0); assert.deepEqual((({ kind, ref, color }) => [kind, ref, color])((await call('ana', 'feed')).posts.find((x) => x.kind === 'insignia')), ['insignia', 'com-primera-1', 'palo']);
   // Con varias respuestas se ve una; el resto se abre y se vuelve a cerrar.
   const raiz = (await call('ana', 'comments', { query: { post }, body: { text: 'Gracias' } })).comment.id; for (const u of ['caro', 'beto', 'caro']) await call(u, 'comments', { query: { post }, body: { text: `Respuesta de ${u}`, reply: raiz } });
-  await ana.locator(`.cm-post[data-id="${post}"] .cm-resp`).click(); const hilo = ana.locator('.cm-hilo', { hasText: 'Gracias' }); await hilo.waitFor(); assert.equal(await hilo.locator('.cm-hijos .cm-c').count(), 1); assert.match(await hilo.locator('.cm-vmas').innerText(), /Ver 2 respuestas más/);
+  await ana.locator(`.cm-post[data-id="${post}"] .cm-coms`).click(); const hilo = ana.locator('.cm-hilo', { hasText: 'Gracias' }); await hilo.waitFor(); assert.equal(await hilo.locator('.cm-hijos .cm-c').count(), 1); assert.match(await hilo.locator('.cm-vmas').innerText(), /Ver 2 respuestas más/);
   await hilo.locator('.cm-vmas').click(); assert.equal(await hilo.locator('.cm-hijos .cm-c').count(), 3); await fits(ana); await shot(ana, 'hilo'); await hilo.locator('.cm-vmas').click(); assert.equal(await hilo.locator('.cm-hijos .cm-c').count(), 1);
+
+  // El mejor comentario del muro también recibe me gusta, sin abrir la hoja.
+  for (const u of ['caro', 'beto']) await call(u, 'fuerza', { query: { post }, body: { on: true, comment: raiz } });
+  const otra = await open('beto', 393, 800), mejor = otra.locator(`.cm-post[data-id="${post}"] .cm-top`), corazon = mejor.locator('.cm-cor'); assert.match(await mejor.innerText(), /Ana Gracias/); assert.equal(await corazon.getAttribute('aria-pressed'), 'true'); await mejor.evaluate((e) => e.scrollIntoView({ block: 'end', behavior: 'instant' })); await otra.evaluate(() => scrollBy({ top: 40, behavior: 'instant' })); await shot(otra, 'mejor');
+  await corazon.click(); await otra.waitForTimeout(150); assert.equal(await corazon.getAttribute('aria-pressed'), 'false'); assert.equal((await call('ana', 'comments', { query: { post } })).comments.find((k) => k.id === raiz).fuerza, 1); assert.equal(await otra.locator('.cm-panel').count(), 0); await otra.close();
 
   // Panel: Leandro publica y borra. Firebase y la API están simulados; el canal es el servicio real.
   const panelPage = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: shots ? 2 : 1 }); panelPage.setDefaultTimeout(5000); let accept = true;

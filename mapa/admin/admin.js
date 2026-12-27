@@ -263,7 +263,7 @@ function renderCommunityReport(item) {
   const card = make("article", "item");
   const head = make("div", "item-head"), info = document.createElement("div");
   const chips = document.createElement("div");
-  chips.append(make("span", "chip", item.type === "comentario" ? "Comentario" : "Publicación"),
+  chips.append(make("span", "chip", item.type === "perfil" ? "Perfil" : item.type === "comentario" ? "Comentario" : "Publicación"),
     make("span", "chip" + (item.hidden ? " on" : ""), item.exists ? (item.hidden ? "Oculta" : "Visible") : "Ya no existe"),
     ...(editionName(item.groupId) ? [make("span", "chip", editionName(item.groupId))] : []));
   info.append(chips, make("h3", "", item.author?.name || "Participante"));
@@ -272,6 +272,7 @@ function renderCommunityReport(item) {
   const line = item.type === "publicacion" ? kindLine(item.kind, item.ref) : "";
   if (line) card.append(make("p", "cm-context", line));
   if (item.text) card.append(make("p", "cm-quote", item.text));
+  if (item.type === "perfil") card.append(make("p", "cm-context", item.instagram ? "Instagram: @" + item.instagram : "Sin Instagram"), make("p", "cm-context", "Ocultar o borrar afecta la presentación y el Instagram. El nombre y las publicaciones siguen."));
   if (item.type === "comentario" && (item.postText || item.kind)) card.append(make("p", "cm-context", "En la publicación: " + (item.postText || kindLine(item.kind, item.ref) || "")));
   const reasons = Object.entries(item.reasons || {}).filter(([, n]) => n > 0).map(([r, n]) => `${CM_REASONS[r] || r} ${n}`).join(" · ");
   card.append(make("p", "cm-context", `${item.reports} ${item.reports === 1 ? "reporte" : "reportes"}${reasons ? " · " + reasons : ""}`));

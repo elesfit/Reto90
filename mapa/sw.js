@@ -1,4 +1,4 @@
-const C = "reto90-shell-v51";
+const C = "reto90-shell-v52";
 const SHELL = [
   "./",
   "./index.html",
@@ -11,6 +11,8 @@ const SHELL = [
   "./ui/eps-monolito.css",
   "./ui/social.css",
   "./ui/entreno.css",
+  "./ui/vidrio.css",
+  "../assets/v/app/hoy-gimnasio.webp",
   "./icon-192.png",
   "./icon-512.png",
   "../assets/logo-elesfit.png",

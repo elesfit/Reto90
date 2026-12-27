@@ -68,7 +68,7 @@ try{
   const now2={voz:0},b=await phone('nuevo',now2);await open(b);await b.waitForTimeout(3000);await muro(b);await b.locator('.cm-post footer [data-act="comments"]').click();await b.locator('.cm-cform input').waitFor();
   const before=b.calls();await comment(b,'uno uno');await comment(b,'dos dos');await b.waitForTimeout(600);assert.equal(b.calls(),before,'no consulta el perfil en cada comentario');assert.equal(await cel(b).count(),0);
   await loaded(b,'[data-photo="post-otra-01"] img');
-  await b.locator('.cm-c [data-act="cedit"]').first().click();await b.locator('.cm-eform input').fill('uno cambiado');await b.locator('.cm-eform button[type=submit]').click();await b.locator('.cm-c').getByText('uno cambiado').waitFor();assert.equal(edited,'uno cambiado');
+  await b.locator('.cm-c [data-act="cmenu"]').first().click();await b.locator('[data-act="cedit"]').click();await b.locator('.cm-eform input').fill('uno cambiado');await b.locator('.cm-eform button[type=submit]').click();await b.locator('.cm-c').getByText('uno cambiado').waitFor();assert.equal(edited,'uno cambiado');
   await comment(b,'tres tres');await cel(b).getByText('Voz del grupo',{exact:true}).waitFor();assert.match(await b.locator('.bc-img img').getAttribute('src'),/insignia-voz-1/);assert.match(await b.locator('.bc-x').textContent(),/^Bronce/);
   await b.locator('#sc-share').click();await b.locator('canvas').first().waitFor();await b.waitForTimeout(900);if(shot)await b.screenshot({path:shot+'/compartir-comunidad.png'});
 

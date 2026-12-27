@@ -9,7 +9,7 @@
  */
 import { getPrivateDocument, commitPrivateWrites, listPrivateDocuments, firestoreFields } from "./firestore-rest.js";
 import { COMMUNITY_RETENTION_DAYS, FEATURED_COMMENT_MIN, isHandle, isDocId, reactionOf, shiftReaction } from "./community-policy.js";
-import { SPACE_PATH, LEAVING_PATH, REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, CLEANUP_PATH, channelPath, photoPath, reviewKey, memberPath, fieldsOf, trailPath } from "./community-service.js";
+import { SPACE_PATH, LEAVING_PATH, REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, CLEANUP_PATH, channelPath, photoPath, reviewKey, memberPath, fieldsOf, trailPath, handlePath, profileReviewKey } from "./community-service.js";
 
 const DAY = 86_400_000;
 const defaults = { getPrivateDocument, commitPrivateWrites, listPrivateDocuments, firestoreFields, now: () => Date.now() };
@@ -143,6 +143,11 @@ export async function purgeCommunityMember(env, uid, { dependencies = defaults }
   const linkPaths = links.flatMap((d) => [`${SPACE_PATH}/links/${uid}/with/${idOf(d)}`, `${SPACE_PATH}/links/${idOf(d)}/with/${uid}`]);
   await deleteAll(env, deps, linkPaths);
   if ((await deps.listPrivateDocuments(env, `${profilePath}/trail`, 1, "")).documents?.length) return false;
+  // Reportes que otras personas hicieron a este perfil.
+  if (isHandle(profile.communityHandle)) {
+    const who = profile.communityHandle, reports = await listAll(env, deps, `${handlePath(who)}/reports`);
+    await deleteAll(env, deps, [...reports.flatMap((d) => { const path = `${handlePath(who)}/reports/${idOf(d)}`; return [path, trailPath(idOf(d), path)]; }), `${REVIEW_PATH}/${profileReviewKey(who)}`]);
+  }
   await deleteAll(env, deps, [...(isHandle(profile.communityHandle) ? [`${SPACE_PATH}/handles/${profile.communityHandle}`] : []), profilePath, `${LEAVING_PATH}/${uid}`]);
   return true;
 }

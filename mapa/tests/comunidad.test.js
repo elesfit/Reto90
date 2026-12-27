@@ -54,10 +54,10 @@ test("comunidad v2: toda la comunidad, fotos privadas, destacados, edición e in
 test("reacciones: los datos viejos sin tipo se ven como Fuerza y lo propio no se puede tocar", async () => {
   const { reactionBar } = await import("../ui/comunidad.js");
   const old = reactionBar({ fuerza: 3, myFuerza: true });
-  assert.match(old, /aria-pressed="true"/); assert.match(old, /<span>Fuerza<\/span><b>3<\/b>/); assert.doesNotMatch(old, /cm-mix/);
-  assert.match(reactionBar({ fuerza: 3, reactions: { fuerza: 1, fuego: 2 }, myReaction: "fuego" }), /aria-label="Fuerza: 1, Fuego: 2"/);
+  assert.match(old, /aria-pressed="true"/); assert.match(old, /aria-label="Fuerza\. 3 reacciones"[\s\S]*<b>3<\/b>/); assert.doesNotMatch(old, /cm-mix/);
+  assert.match(reactionBar({ fuerza: 3, reactions: { fuerza: 1, fuego: 2 }, myReaction: "fuego" }), /Fuerza: 1, Fuego: 2"/);
   const own = reactionBar({ fuerza: 1, reactions: { crack: 1 } }, { disabled: true });
-  assert.match(own, / disabled/); assert.doesNotMatch(own, /data-act="pick"/);
+  assert.doesNotMatch(own, /<button/); assert.doesNotMatch(own, /data-act="pick"/);
   assert.doesNotMatch(reactionBar({ fuerza: '<img src=x>', myReaction: '"><script>' }), /<img|<script/);
 });
 
@@ -109,4 +109,12 @@ test("personajes y colores son los mismos que acepta el servidor, y quien no eli
   assert.deepEqual(Object.keys(m.INSIGNIA_COM), p.COMMUNITY_BADGES.map((b) => b.id)); for (const b of p.COMMUNITY_BADGES) assert.deepEqual(m.INSIGNIA_COM[b.id], [b.art, b.name]);
   assert.deepEqual(m.aspecto(null, "abc"), m.aspecto(null, "abc")); assert.deepEqual(m.aspecto({ avatar: "<x>", color: "rosa" }, "abc"), m.aspecto(null, "abc"));
   assert.doesNotMatch(m.tarjetita({ kind: "mensaje", text: "<img onerror=1>" }).html, /<img/);
+});
+
+test("perfil: Instagram solo como usuario y marcas solo de entrenos con los pesos a la vista", async () => {
+  const { usuarioDeInstagram, marcasDe } = await import("../ui/comunidad.js");
+  for (const v of ["@Caro.Entrena", "https://www.instagram.com/caro.entrena/?hl=es", "instagram.com/caro.entrena", " caro.entrena "]) assert.equal(usuarioDeInstagram(v), "caro.entrena");
+  assert.equal(usuarioDeInstagram("https://estafa.com/x"), "https:"); // no pasa la validación del usuario
+  const m = marcasDe([{ kind: "entreno", detail: "f2a.gym.0x3@40,1x3" }, { kind: "entreno", detail: "f2a.gym.0x3@42.5!,1x3" }, { kind: "racha", detail: "f2a.gym.0x3@90" }]);
+  assert.equal(m.length, 1); assert.equal(m[0][1], 42.5);
 });
