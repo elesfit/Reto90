@@ -6,7 +6,7 @@ import { montarCamino } from "./ui/camino.js";
 import { PROFILE_GOALS } from "./prelaunch.js";
 import { createDevicePlatform } from "./device-platform.js";
 import { mountCommunity } from "./ui/comunidad.js";
-import { figura } from "./ui/personajes.js";
+import { figura, aspecto, avatar, selector } from "./ui/personajes.js";
 import { mountProgressChart } from "./ui/progreso.js";
 import { rollNumber } from "./ui/numeros.js";
 import { openStudio, closeStudio, studioOpen } from "./ui/compartir.js";
@@ -1439,7 +1439,24 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     }
     el.setAttribute("aria-label", "Grupo asignado por ELESFIT");
   }
-  /* ---------- foto de perfil (queda en este celular) ---------- */
+  /* ---------- foto o personaje: uno solo para la app y la comunidad ----------
+     S.yo = { avatar, color, foto, v }. `v` es la versión que tiene la comunidad; `foto` es «si» cuando la elegida puede verse en la comunidad y
+     «no» cuando el control automático no la aprobó. Las fotos de antes no se comparten solas. */
+  const miLook = () => S.yo ? { avatar: S.yo.avatar, color: S.yo.color, ...(S.yo.foto === "si" ? { foto: "si", v: S.yo.v || "" } : {}) } : null;
+  const caraApp = {
+    look: miLook, foto: () => fget("perfil-foto"), elegir: () => { if (!READ_ONLY) $("#me-file").click(); },
+    guardar(look){ S.yo = { avatar: look.avatar, color: look.color }; save(); void sacarFoto(); pintarSelector(); },
+    async adoptar(look, blob){ const teniaSubida = !!S.yo?.v; S.yo = { avatar: look.avatar, color: look.color, ...(blob ? { foto: "si", v: look.v } : {}) }; if (blob) await fput("perfil-foto", blob); save(); if (!blob && teniaSubida) await sacarFoto(); else await paintMe(); pintarSelector(); },
+    subida(v){ if (S.yo) { S.yo.v = v; save(); } },
+    rechazada(){ if (S.yo) { S.yo.foto = "no"; save(); } }
+  };
+  async function sacarFoto(){ try { const d = await DB(); await new Promise(r => { const t = d.transaction("f","readwrite"); t.objectStore("f").delete("perfil-foto"); t.oncomplete = r; t.onerror = r; }); } catch(e){} await paintMe(); }
+  function pintarSelector(){ const a = aspecto(miLook(), S.id); $$("[data-selector]").forEach(x => { x.innerHTML = selector({ ...a, foto: meUrl }); }); $$("[data-mi-cara]").forEach(x => { x.innerHTML = avatar({ ...a, url: meUrl }, ""); }); }
+  function elegirPersonaje(cambio){
+    if (READ_ONLY) return; const a = { ...aspecto(miLook(), S.id), ...cambio };
+    caraApp.guardar(a); void community.aspecto(a);
+  }
+  $$("[data-selector]").forEach(x => x.addEventListener("click", e => { const b = e.target.closest("[data-pj],[data-fondo]"); if (b) elegirPersonaje(b.dataset.pj ? { avatar: b.dataset.pj } : { color: b.dataset.fondo }); }));
   let meUrl = null;
   // Recorte circular: arrastrar para mover, deslizar o pellizcar para acercar.
   function cropMe(file){
@@ -1468,12 +1485,12 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       if (b.dataset.c === "no") { close(); return; }
       const c = document.createElement("canvas"); c.width = c.height = OUT; const k = OUT / V, [w,h] = size(), ctx = c.getContext("2d");
       ctx.fillStyle = "#000"; ctx.fillRect(0, 0, OUT, OUT); ctx.drawImage(img, ((V-w)/2 + x) * k, ((V-h)/2 + y) * k, w * k, h * k);
-      c.toBlob(async blob => { try { if (!blob) throw new Error("vacía"); await fput("perfil-foto", blob); await paintMe(); toast("Foto de perfil actualizada."); } catch(err) { toast("No se pudo guardar la foto."); } close(); }, "image/jpeg", .88);
+      c.toBlob(async blob => { try { if (!blob) throw new Error("vacía"); await fput("perfil-foto", blob); S.yo = { ...aspecto(miLook(), S.id), foto: "si", v: "" }; save(); await paintMe(); pintarSelector(); toast(await community.foto() || "Foto de perfil actualizada."); } catch(err) { toast("No se pudo guardar la foto."); } close(); }, "image/jpeg", .88);
     });
   }
   function paintMeInitial(){
     const ini = profileInitial();
-    [["#me-img","#me-ini"],["#me-big-img","#me-big-ini"]].forEach(([i,t]) => { const img = $(i), tx = $(t); if (!img || !tx) return; img.hidden = !meUrl; if (meUrl) img.src = meUrl; tx.hidden = !!meUrl; if (ini) tx.textContent = ini; else tx.innerHTML = PERSON_ICO; });
+    [["#me-img","#me-ini"],["#me-big-img","#me-big-ini"]].forEach(([i,t]) => { const img = $(i), tx = $(t); if (!img || !tx) return; img.hidden = !meUrl; if (meUrl) img.src = meUrl; tx.hidden = !!meUrl; if (S.yo && !meUrl) tx.innerHTML = avatar(miLook()); else if (ini) tx.textContent = ini; else tx.innerHTML = PERSON_ICO; });
   }
   async function paintMe(){
     const blob = await fget("perfil-foto"); if (meUrl) URL.revokeObjectURL(meUrl); meUrl = blob ? URL.createObjectURL(blob) : null;
@@ -1486,14 +1503,14 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     $("#me-file").onchange = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f || READ_ONLY) return;
       if (!["image/jpeg","image/png","image/webp"].includes(f.type) || f.size > MAX_PHOTO_INPUT_BYTES) { toast("No pudimos usar esa foto. Probá con otra (JPG, PNG o WebP)."); return; }
       cropMe(f); };
-    $("#me-del").onclick = async () => { if (READ_ONLY) return; try { const d = await DB(); await new Promise(r => { const t = d.transaction("f","readwrite"); t.objectStore("f").delete("perfil-foto"); t.oncomplete = r; t.onerror = r; }); } catch(e){} await paintMe(); };
+    $("#me-del").onclick = async () => { if (READ_ONLY) return; elegirPersonaje({}); };
   }
   // Tocar la foto de arriba abre Mi perfil directamente.
   const meBtn = $("#me-btn");
   if (meBtn) meBtn.onclick = () => go("perfil");
   paintMe();
   function renderPerfil(){
-    void paintMe();
+    void paintMe().then(pintarSelector);
     $("#pf-name").value = S.name; fillGrupos($("#pf-grupo"));
     $("#pf-goal").value = Object.hasOwn(PROFILE_GOALS,S.goal)?S.goal:"";
     $$('[data-seg="lugar"] button').forEach(b => b.classList.toggle("on", b.dataset.v === S.lugar));
@@ -1687,7 +1704,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const st=c.before?0:streakDays(c);if(st>0)out.push({label:`Racha de ${Math.min(st,91)} ${st===1?"día":"días"}`,body:{kind:"racha",days:Math.min(st,91)}});
     return out;
   }
-  const community=mountCommunity({root:$("#v-comunidad"),client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",racha:()=>{const c=currentWeek();return c.before?null:streakDays(c);},vistas:{leer(){try{return JSON.parse(localStorage.getItem(`${KEY}:chispas-vistas`)||"[]");}catch{return[];}},guardar(l){try{localStorage.setItem(`${KEY}:chispas-vistas`,JSON.stringify(l));}catch{/* sin lugar: vuelven a aparecer como nuevas */}}},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
+  const community=mountCommunity({root:$("#v-comunidad"),cara:caraApp,client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",racha:()=>{const c=currentWeek();return c.before?null:streakDays(c);},vistas:{leer(){try{return JSON.parse(localStorage.getItem(`${KEY}:chispas-vistas`)||"[]");}catch{return[];}},guardar(l){try{localStorage.setItem(`${KEY}:chispas-vistas`,JSON.stringify(l));}catch{/* sin lugar: vuelven a aparecer como nuevas */}}},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
 
   /* ---------- navegación ---------- */
   function go(v){
@@ -1732,14 +1749,17 @@ const card = $("#welcome"), name = $("#w-name");
       card.dataset.step = n;
       $("#toast").classList.remove("on");
       $$("#welcome .w-step").forEach(x => { x.hidden = +x.dataset.s !== n; });
-      $("#w-count").textContent = `Paso ${n} de 3`; $("#w-back").hidden = n === 1;
-      if (n === 3) $("#w-hi").textContent = `Listo, ${name.value.trim()}`;
+      $("#w-count").textContent = `Paso ${n} de 4`; $("#w-back").hidden = n === 1;
+      if (n === 4) $("#w-hi").textContent = `Listo, ${name.value.trim()}`;
       card.scrollTop = 0; const h = $(`#welcome .w-step[data-s="${n}"] h1`); if (n > 1) h.focus({preventScroll:true});
     };
     const named = () => { if (name.value.trim()) return true; step(1); name.focus(); toast("Escribí tu nombre"); return false; };
     $("#w-n1").onclick = () => { if (named()) { name.blur(); step(2); } };
     name.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("#w-n1").click(); } };
-    $("#w-n2").onclick = () => step(3);
+    $("#w-nc").onclick = () => { if (!S.yo) S.yo = aspecto(null, S.id); step(3); };
+    $("#w-foto").onclick = () => caraApp.elegir();
+    $("#w-n2").onclick = () => step(4);
+    pintarSelector();
     $("#w-back").onclick = () => step(Math.max(1, +card.dataset.step - 1));
     $("#w-go").onclick = () => { if (!named()) return; S.name = name.value.trim(); S.grupo = authorization.groupId; save(); paintMeInitial(); card.classList.remove("on"); renderHome(); };
     step(1);

@@ -26,6 +26,7 @@ export const SPACE_PATH = `editions/${EDITION_ID}/communityGroups/${COMMUNITY_SP
 export const REVIEW_PATH = `editions/${EDITION_ID}/communityReview`;
 export const PHOTO_REVIEW_PATH = `editions/${EDITION_ID}/communityPhotoReview`;
 export const photoPath = (post) => `${SPACE_PATH}/photos/${post}`;
+export const facePath = (who) => `${SPACE_PATH}/faces/${who}`;
 /** Dónde vive una publicación: las del muro y las Chispas van separadas, así las de 24 horas no tapan el muro. */
 export const CHISPAS_PATH = `${SPACE_PATH}/chispas`;
 export const contentPath = (id) => (isChispaId(id) ? `${CHISPAS_PATH}/${id}` : `${SPACE_PATH}/posts/${id}`);
@@ -267,7 +268,8 @@ export async function setCommunityProfile(env, idToken, input, { dependencies = 
   }
   const displayName = cleanDisplayName(input.displayName);
   const audience = cleanAudience(input.audience ?? "comunidad");
-  const look = input.look === undefined ? {} : cleanLook(input.look);
+  // Personaje o foto, de a uno: elegir un personaje saca la foto.
+  const look = input.look === undefined ? {} : { ...cleanLook(input.look), communityFace: "" };
   if (input.instagramViewers !== undefined && !INSTAGRAM_VIEWERS.includes(input.instagramViewers)) throw new Error("Visibilidad inválida");
   const intro = { ...(input.bio === undefined ? {} : { communityBio: cleanBio(input.bio) }), ...(input.instagram === undefined ? {} : { communityInstagram: cleanInstagram(input.instagram) }),
     ...(input.instagramViewers === undefined ? {} : { communityInstagramViewers: input.instagramViewers }) };
@@ -277,9 +279,51 @@ export async function setCommunityProfile(env, idToken, input, { dependencies = 
   if (handle !== c.profile.communityHandle) {
     writes.push({ mode: "create", path: `${G}/handles/${handle}`, fields: deps.firestoreFields({ uid: c.uid }) });
   }
+  if (input.look !== undefined) writes.push({ mode: "delete", path: facePath(handle) });
   writes.push({ mode: "delete", path: `${LEAVING_PATH}/${c.uid}` });
   const committed = await deps.commitPrivateWrites(env, writes);
   return committed.committed ? { ok: true, consent: true, handle, displayName, audience, badges: badgesOf(c.profile), look: lookOf({ ...c.profile, ...look }), detail: true, chispas: true, respuestas: true, ...ownIntro({ ...c.profile, ...intro }) } : fail(409);
+}
+
+/**
+ * Foto de perfil: solo se guarda si el control automático la aprueba. Con dudas o sin
+ * control se sigue viendo el personaje, así nadie tiene que revisar fotos de perfil a mano.
+ */
+export async function setCommunityFace(env, idToken, input, { dependencies = defaults } = {}) {
+  const deps = { ...defaults, ...dependencies };
+  if (!input || typeof input !== "object" || Object.keys(input).length !== 1 || !Object.hasOwn(input, "photo")) throw new Error("Foto inválida");
+  let image = null;
+  if (input.photo !== null) { try { image = sanitizeInitialJpeg(decodePhoto(input.photo)); } catch { throw new Error("Foto inválida"); } }
+  const c = await context(env, idToken, deps, { write: true });
+  if (!c.ok) return c;
+  if (!c.profileDocument?.updateTime) return fail(409);
+  const path = facePath(c.profile.communityHandle), profile = (face) => ({ mode: "update", path: c.profilePath, updateTime: c.profileDocument.updateTime, fields: deps.firestoreFields({ communityFace: face }) });
+  if (!image) {
+    const committed = await deps.commitPrivateWrites(env, [profile(""), { mode: "delete", path }]);
+    return committed.committed ? { ok: true, look: lookOf({ ...c.profile, communityFace: "" }) } : fail(409);
+  }
+  if (c.profile.introHidden === true) return fail(403);
+  const verdict = await deps.reviewPhoto(env, image);
+  if (verdict !== "aprobar") return fail(verdict ? 422 : 503);
+  const version = deps.random(8), before = await deps.getPrivateDocument(env, path), fields = deps.firestoreFields({ uid: c.uid, image, createdAt: new Date(deps.now()) });
+  const committed = await deps.commitPrivateWrites(env, [profile(version),
+    before?.updateTime ? { mode: "update", path, updateTime: before.updateTime, fields } : { mode: "create", path, fields }]);
+  return committed.committed ? { ok: true, look: lookOf({ ...c.profile, communityFace: version }) } : fail(409);
+}
+/** La ve quien puede abrir ese perfil. */
+export async function readCommunityFace(env, idToken, who, { dependencies = defaults } = {}) {
+  const deps = { ...defaults, ...dependencies };
+  if (!isHandle(who)) throw new Error("Persona inválida");
+  const c = await context(env, idToken, deps);
+  if (!c.ok) return c;
+  const mine = who === c.profile.communityHandle;
+  const uid = mine ? c.uid : fieldsOf(await deps.getPrivateDocument(env, handlePath(who))).uid;
+  if (typeof uid !== "string") return fail(404);
+  const [profile, link] = mine ? [c.profile, null] : await Promise.all([authorCheck(env, deps)(uid), deps.getPrivateDocument(env, `${G}/links/${c.uid}/with/${uid}`)]);
+  const state = fieldsOf(link).state;
+  if (!profile || !lookOf(profile)?.foto || state === "bloqueaste" || state === "te-bloqueo") return fail(404);
+  const image = fieldsOf(await deps.getPrivateDocument(env, facePath(who))).image;
+  return typeof image === "string" ? { ok: true, image } : fail(404);
 }
 
 /* ---------- Muro ---------- */

@@ -31,14 +31,19 @@ export const pose = (k, n = 0) => `<img class="pose" src="${poseSrc(k, n)}" alt=
 
 /** Personaje elegido; si todavía no eligió, uno fijo que sale de su identificador, igual para todos. */
 export function aspecto(look, who = "") {
-  if (tiene(PERSONAJES, look?.avatar) && tiene(COLORES, look?.color)) return look;
+  if (tiene(PERSONAJES, look?.avatar) && tiene(COLORES, look?.color)) return { avatar: look.avatar, color: look.color };
   let h = 7; for (const c of String(who)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return { avatar: PERSONAJES[h % PERSONAJES.length][0], color: COLORES[(h >>> 5) % 3][0] };
 }
 export function avatar(look, who, clase = "") {
-  const a = aspecto(look, who);
-  return `<span class="cm-av f-${a.color}${clase ? ` ${clase}` : ""}" aria-hidden="true"><span>${figura(a.avatar)}</span></span>`;
+  const a = aspecto(look, who), k = look?.foto && who ? `${who}|${look.foto}` : "", url = look?.url || caras.get(k);
+  return `<span class="cm-av f-${a.color}${clase ? ` ${clase}` : ""}" aria-hidden="true"><span>${figura(a.avatar)}</span>${url ? `<img class="cara" src="${esc(url)}" alt="">` : k ? `<img class="cara" data-cara="${esc(k)}" alt="" hidden>` : ""}</span>`;
 }
+/** Fotos de perfil ya traídas en esta visita: «persona|versión» → imagen local. Mientras tanto se ve el personaje. */
+export const caras = new Map();
+/** Para elegir personaje y color; lo usan la bienvenida, «Mi cuenta» y la comunidad. */
+export const selector = (a) => `<div class="cm-eli">${PERSONAJES.map(([k, n]) => `<button type="button" data-pj="${k}" aria-pressed="${!a.foto && a.avatar === k}">${avatar({ avatar: k, color: a.color }, "", "gr")}<span>${n}</span></button>`).join("")}</div>
+  <div class="cm-colores"${a.foto ? " hidden" : ""} role="group" aria-label="Color de fondo">${COLORES.slice(0, 3).map(([id, n]) => `<button type="button" class="f-${id}" data-fondo="${id}" aria-pressed="${a.color === id}" aria-label="${n}"></button>`).join("")}</div>`;
 
 const TILDE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4.500 4.500L19 7"/></svg>';
 const PROPIO = { racha: "hueso", entreno: "rosa", semana: "palo", insignia: "bordo" };

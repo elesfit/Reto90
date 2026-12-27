@@ -178,3 +178,8 @@ html[data-theme="light"]{--sup:#f1eeec;--sup2:#e6e1de;--hilo:#cfc7c4}
 .cm-visor .cm-status:not(:empty){top:calc(86px + env(safe-area-inset-top));bottom:auto}
 @keyframes ver-abre{from{opacity:0;transform:scale(.9)}}
 @media (prefers-reduced-motion:reduce){.ver{animation:none}.ver-rea button,.ver :is(header,footer,.ver-seg){transition:none}}
+
+/* Foto de perfil: va encima del personaje, que se ve hasta que llega. */
+.cm-av .cara{z-index:1;object-fit:cover;border-radius:50%}.cm-av .cara[hidden]{display:none}
+.me-btn .cm-av,.me-big .cm-av{width:100%;height:100%}.me-btn .cm-av>span,.me-big .cm-av>span{display:block;width:auto;height:auto}.me-btn .cm-av img,.me-big .cm-av img{border-radius:0;object-fit:contain}
+.cm-colores[hidden]{display:none}.me-pj{grid-column:1/-1}.me-pj summary{min-height:44px;padding:10px 0;font-weight:500;cursor:pointer}.me-pj [data-selector]{padding-top:8px}

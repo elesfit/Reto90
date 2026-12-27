@@ -12,7 +12,8 @@
 .w-top small{font:400 13px/1 Poppins,sans-serif;color:#ddd}
 .w-dots{display:flex;gap:5px;flex:1}
 .w-dots i{height:4px;flex:1;border-radius:4px;background:rgba(255,255,255,.25);transition:background-color .3s}
-.welcome[data-step="1"] .w-dots i:first-child,.welcome[data-step="2"] .w-dots i:not(:last-child),.welcome[data-step="3"] .w-dots i{background:#E6454D}
+.welcome[data-step="1"] .w-dots i:first-child,.welcome[data-step="2"] .w-dots i:nth-child(-n+2),.welcome[data-step="3"] .w-dots i:not(:last-child),.welcome[data-step="4"] .w-dots i{background:#E6454D}
+.w-yo{display:flex;align-items:center;gap:16px;margin-bottom:18px}.w-yo .cm-av{width:84px;height:84px}.welcome .w-yo .btn{width:auto;min-height:48px;height:48px;margin:0;padding:0 22px;background:#121212;border:2px solid #333;color:#fff;font-size:16px}
 .w-step{position:relative;display:flex;flex-direction:column;justify-content:flex-end;flex:1;width:min(100%,560px);margin:0 auto;padding:24px 20px calc(28px + env(safe-area-inset-bottom));animation:w-in .4s cubic-bezier(.2,.8,.2,1)}
 .w-step[hidden]{display:none}
 @keyframes w-in{from{opacity:0;transform:translateX(28px)}}
@@ -138,3 +139,7 @@ html .sheet .wk-r.done em,html .sheet .tr-switch button.done{color:var(--fg)}
 @media (max-height:700px){.sheet .tech-anim .ta-stage{max-width:170px}}
 #s-body .exr-fold>details.tech{scroll-margin-top:84px}
 .tech-demos:has(>li:only-child)+.tech-steps>small{display:none}
+
+/* Avisos: siempre letra y fondo opuestos. */
+.toast{background:var(--fg)!important;color:var(--bg)!important;border:0!important}
+.welcome .cm-eli button{color:#fff}.welcome :is(.cm-eli,.cm-colores){--fg:#fff}

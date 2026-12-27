@@ -4,7 +4,7 @@ import { firestoreFields } from "../lib/firestore-rest.js";
 import {
   getCommunityProfile, setCommunityProfile, readCommunityFeed, createCommunityPost, deleteCommunityPost,
   readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, readCommunityPhoto,
-  reportCommunityContent, readCommunityFriends, readCommunityPerson, changeCommunityRelation, readCommunityChispas,
+  reportCommunityContent, readCommunityFriends, readCommunityPerson, changeCommunityRelation, readCommunityChispas, setCommunityFace, readCommunityFace,
 } from "../lib/community-service.js";
 import { cleanText, cleanPost, canSee, postId, commentId, encodeBase64 } from "../lib/community-policy.js";
 import { listCommunityPhotos, decideCommunityPhoto, readCommunityPhotoForReview, listCommunityReports, resolveCommunityReport } from "../lib/community-admin-service.js";
@@ -466,6 +466,37 @@ test("fotos con control automático: normal, dudosa, rechazada y sin respuesta",
   const ch = (await sube("aprobar", { chispa: true })).post; assert.equal(Date.parse(ch.until) - Date.parse(ch.createdAt), 24 * 3600_000); assert.equal((await chispasDe(as, "beto")).length, 1);
 });
 
+test("foto de perfil: solo la aprobada se guarda, la ve la comunidad y se va con el personaje, el reporte o la baja", async () => {
+  const { db, as, admin, advance } = world(), ana = await join(as, "ana", "Ana"), beto = await join(as, "beto", "Beto"), photo = encodeBase64(JPEG);
+  const con = (uid, verdict) => { const o = as(uid); o.dependencies.reviewPhoto = async () => verdict; return o; };
+  const look = { avatar: "fuego", color: "rosa" };
+  await setCommunityProfile({}, "ok", { consent: true, displayName: "Ana", look }, as("ana"));
+  for (const [v, status] of [["tapar", 422], ["rechazar", 422], [null, 503]]) assert.equal((await setCommunityFace({}, "ok", { photo }, con("ana", v))).status, status);
+  assert.equal([...db.docs.keys()].some((p) => p.includes("/faces/")), false, "nada guardado");
+  assert.equal((await readCommunityFace({}, "ok", ana, as("beto"))).status, 404);
+  const uno = await setCommunityFace({}, "ok", { photo }, con("ana", "aprobar")); assert.equal(uno.look.avatar, "fuego"); assert.ok(uno.look.foto);
+  assert.equal((await readCommunityPerson({}, "ok", ana, as("beto"))).look.foto, uno.look.foto);
+  assert.equal(typeof (await readCommunityFace({}, "ok", ana, as("beto"))).image, "string");
+  const dos = await setCommunityFace({}, "ok", { photo }, con("ana", "aprobar")); assert.notEqual(dos.look.foto, uno.look.foto);
+  await assert.rejects(setCommunityFace({}, "ok", { photo: "x" }, con("ana", "aprobar"))); await assert.rejects(setCommunityFace({}, "ok", { photo, who: beto }, con("ana", "aprobar")));
+  // Quien no es parte, o está bloqueado, no la ve.
+  assert.equal((await readCommunityFace({}, "ok", ana, as("eva"))).ok, false);
+  await changeCommunityRelation({}, "ok", { who: beto, action: "bloquear" }, as("ana")); assert.equal((await readCommunityFace({}, "ok", ana, as("beto"))).status, 404);
+  // Elegir un personaje la saca.
+  const pj = await setCommunityProfile({}, "ok", { consent: true, displayName: "Ana", look }, as("ana")); assert.deepEqual(pj.look, look);
+  assert.equal([...db.docs.keys()].some((p) => p.includes("/faces/")), false);
+  // Con tres reportes deja de verse; si ELESFIT la oculta, se borra y no se puede subir otra.
+  await setCommunityFace({}, "ok", { photo }, con("ana", "aprobar"));
+  for (const uid of ["caro", "dani", "eva"]) { await join(as, uid, uid + "x"); await reportCommunityContent({}, "ok", { who: ana, reason: "ofensivo" }, as(uid)); }
+  assert.equal((await readCommunityFace({}, "ok", ana, as("caro"))).status, 404);
+  const [caso] = (await listCommunityReports({}, "ok", admin())).items; assert.match(caso.text, /Con foto de perfil/);
+  assert.equal((await resolveCommunityReport({}, "ok", { key: caso.key, decision: "ocultar", reason: "foto indebida" }, admin())).ok, true);
+  assert.equal([...db.docs.keys()].some((p) => p.includes("/faces/")), false); assert.equal((await setCommunityFace({}, "ok", { photo }, con("ana", "aprobar"))).status, 403);
+  // La baja definitiva también la borra.
+  await setCommunityFace({}, "ok", { photo }, con("caro", "aprobar")); await setCommunityProfile({}, "ok", { consent: false }, as("caro"));
+  advance(31 * 86400000); await purgeExpiredCommunityMembers({}, as("caro"));
+  assert.equal([...db.docs.keys()].some((p) => p.includes("/faces/")), false);
+});
 test("chispas: se ven 24 horas, no tocan el muro ni la insignia y después no las ve nadie", async () => {
   const { db, as, advance } = world(); await join(as, "ana", "Ana"); await join(as, "beto", "Beto"); await join(as, "caro", "Caro", "amigos");
   const uno = await chispa(as, "ana", { kind: "racha", days: 12, text: "Doce" }); await chispa(as, "ana", { kind: "semana", week: 1 }); await chispa(as, "caro", { kind: "racha", days: 2 });

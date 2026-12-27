@@ -5,7 +5,7 @@
 
 import { REACCIONES_CHICAS as DIBUJO_CHICO, montarReaccion } from "./reacciones.js";
 import { bandejaDeReacciones, volarReaccion } from "./deslizar.js";
-import { PERSONAJES, COLORES, INSIGNIA_COM, aspecto, avatar, dibujo, figura, insigniaDe, pose, tarjeta, tarjetita } from "./personajes.js";
+import { COLORES, INSIGNIA_COM, aspecto, avatar, dibujo, figura, insigniaDe, pose, tarjeta, tarjetita, caras, selector } from "./personajes.js";
 import { leerDetalle } from "../data/entreno-historial.js";
 import { CHISPAS, chispear, completar, viajar } from "./botones.js";
 import { escena, queda, silueta, visor } from "./chispas.js";
@@ -173,8 +173,10 @@ const EXAMPLE = (() => {
   };
 })();
 
-export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", racha = () => null, vistas = { leer: () => [], guardar() {} }, isCurrent = ()=>true, onBadges = () => {} }) {
-  if (!root || root.dataset.cm) return { refresh() {}, puedePublicar: () => false, publicar() {}, check() {}, showBadges() {}, canal() {}, perfil() {}, closeSheet: () => false };
+export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", racha = () => null, vistas = { leer: () => [], guardar() {} }, isCurrent = ()=>true, onBadges = () => {},
+  // Foto o personaje de la app: es el mismo en los dos lados.
+  cara = { look: () => null, foto: async () => null, guardar() {}, adoptar() {}, elegir: null, rechazada() {}, subida() {} } }) {
+  if (!root || root.dataset.cm) return { refresh() {}, puedePublicar: () => false, publicar() {}, check() {}, showBadges() {}, canal() {}, perfil() {}, closeSheet: () => false, aspecto: async () => {}, foto: async () => {} };
   root.dataset.cm = "1";
   const box = root.querySelector("#cm-box");
   const st = { profile: null, channel: [], reply: null, visto: new Set(), abiertos: new Set(), openMe: "", posts: [], chispas: [], chispasVistas: new Set(vistas.leer()), featured: null, people: [], tab: "muro", example: false, comments: new Map(),
@@ -221,7 +223,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
 
   // El servidor nuevo manda `look` en el perfil. Con el anterior no hay personaje, color ni perfiles completos.
   const nuevo = () => st.example || !!(st.profile && "look" in st.profile);
-  const yo = () => ({ who: st.profile?.handle || "", name: st.profile?.displayName || suggestedName || "Vos", look: st.profile?.look || null });
+  const yo = () => ({ who: st.profile?.handle || "", name: st.profile?.displayName || suggestedName || "Vos", look: st.profile?.look || cara.look() });
   const mia = (who) => !!who && who === st.profile?.handle;
 
   /* ---------- Publicar ---------- */
@@ -421,15 +423,42 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   }
   function elegirPersonaje() {
     const a = aspecto(yo().look, yo().who);
-    return `<p class="cm-ayuda">Te representa en el muro y en los comentarios.</p><div class="cm-eli">${PERSONAJES.map(([k, n]) => `<button type="button" data-pj="${k}" aria-pressed="${a.avatar === k}">${avatar({ avatar: k, color: a.color }, "", "gr")}<span>${n}</span></button>`).join("")}</div>
-      <div class="cm-colores" role="group" aria-label="Color de fondo">${COLORES.slice(0, 3).map(([id, n]) => `<button type="button" class="f-${id}" data-fondo="${id}" aria-pressed="${a.color === id}" aria-label="${n}"></button>`).join("")}</div><button type="button" class="btn cm-pub" data-act="closesheet">Listo</button>`;
+    return `<p class="cm-ayuda">Te representa en toda la app: arriba en Hoy, en el muro y en los comentarios.</p>${cara.elegir ? `<div class="cm-ed-pj">${avatar(yo().look, yo().who)}<button type="button" class="cm-ami ya" data-act="mifoto">${yo().look?.foto ? "Cambiar mi foto" : "Usar una foto"}</button></div>` : ""}${selector({ ...a, foto: yo().look?.foto })}<button type="button" class="btn cm-pub" data-act="closesheet">Listo</button>`;
   }
   async function cambiarAspecto(cambio) {
     const a = { ...aspecto(yo().look, yo().who), ...cambio }, look = { avatar: a.avatar, color: a.color }, antes = st.profile.look;
-    const poner = (v) => { st.profile.look = v; for (const p of st.posts) if (mia(p.who)) p.look = v; for (const cs of st.comments.values()) for (const k of cs) if (mia(k.who)) k.look = v; for (const l of layers) if (l.data?.mine) l.data.look = v; layers.forEach(dibujar); paint(); };
     if (st.example || readOnly) return guard(async () => {});
     if (st.busy) return; poner(look);
-    return guard(async () => { try { await api("profile", { body: { consent: true, displayName: st.profile.displayName, audience: st.profile.audience === "amigos" ? "amigos" : "comunidad", look } }); } catch (e) { poner(antes); throw e; } }, "", "No se pudo guardar tu personaje.");
+    return guard(async () => { try { await api("profile", { body: { consent: true, displayName: st.profile.displayName, audience: st.profile.audience === "amigos" ? "amigos" : "comunidad", look } }); cara.guardar(look); } catch (e) { poner(antes); throw e; } }, "", "No se pudo guardar tu personaje.");
+  }
+  function poner(v) {
+    st.profile.look = v; for (const p of st.posts) if (mia(p.who)) p.look = v; for (const g of st.chispas) if (g.mine) g.look = v;
+    for (const cs of st.comments.values()) for (const k of cs) if (mia(k.who)) k.look = v; for (const l of layers) if (l.data?.mine) l.data.look = v; layers.forEach(dibujar); paint();
+  }
+  /** Sube la foto de la app a la comunidad. Devuelve qué pasó, para decirlo en la pantalla que la eligió. */
+  async function subirFoto() {
+    const blob = await cara.foto(); if (!blob || !esMiembro() || !live()) return "";
+    try {
+      const { look } = await api("face", { body: { photo: toBase64(new Uint8Array(await blob.arrayBuffer())) } }); if (!live()) return "";
+      caras.set(`${st.profile.handle}|${look.foto}`, URL.createObjectURL(blob)); cara.subida(look.foto); poner(look); return "Tu foto se ve en la app y en la comunidad.";
+    } catch (e) {
+      if (e?.status === 422) { cara.rechazada(); return "El control automático no aprobó esa foto para la comunidad: ahí se ve tu personaje."; }
+      return "Tu foto se ve en la app. En la comunidad, por ahora, se ve tu personaje.";
+    }
+  }
+  const esMiembro = () => !st.example && !readOnly && !!st.profile?.consent && nuevo();
+  const conPerfil = async () => { if (!st.profile && live()) st.profile = await api("profile").catch(() => null); return esMiembro(); };
+  /** Deja igual la app y la comunidad. Manda la cuenta, así lo que se quitó en un celular no vuelve desde otro. */
+  let probada = false;
+  async function emparejar() {
+    if (!esMiembro()) return;
+    const mio = cara.look(), suyo = st.profile.look, sinSubir = mio?.foto && !mio.v;
+    if (!suyo && !mio) return;
+    if (sinSubir && !suyo?.foto) { if (!probada) { probada = true; await subirFoto(); } return; }
+    if (!suyo || (mio && mio.avatar === suyo.avatar && mio.color === suyo.color && (mio.v || "") === (suyo.foto || ""))) return;
+    let blob = null;
+    if (suyo.foto) try { blob = new Blob([fromBase64((await api("face", { query: { who: st.profile.handle } })).image)], { type: "image/jpeg" }); } catch { return; }
+    if (live()) cara.adoptar({ ...aspecto(suyo, st.profile.handle), v: suyo.foto || "" }, blob);
   }
 
   /* ---------- Canal de Leandro ---------- */
@@ -549,6 +578,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     hydratePhotos(); tray.preparar(box);
   }
   /** Redibuja solo las reacciones: el resto de la pantalla no parpadea. */
+  const pedidas = new Set();
   function repaint(x) {
     root.querySelectorAll(`.cm-post[data-id="${CSS.escape(x.id)}"]`).forEach((el) => { el.querySelector("footer").innerHTML = pieDe(x); });
     root.querySelectorAll(`[data-mid="${CSS.escape(x.id)}"] .cm-react`).forEach((el) => { el.outerHTML = reactionBar(x); });
@@ -558,6 +588,13 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   /** Las fotos se piden con la sesión y se muestran como imagen local; nunca hay una URL pública. */
   function hydratePhotos() {
     const todas = (q) => [root, host].flatMap((x) => [...x.querySelectorAll(q)]);
+    for (const k of new Set(todas("img[data-cara]").map((i) => i.dataset.cara))) {
+      const poner = () => { for (const i of todas(`img[data-cara="${CSS.escape(k)}"]`)) { i.src = caras.get(k); i.hidden = false; i.removeAttribute("data-cara"); } };
+      if (caras.get(k)) { poner(); continue; }
+      if (pedidas.has(k) || st.example) continue;
+      pedidas.add(k);
+      api("face", { query: { who: k.split("|")[0] } }).then(({ image }) => { if (!live()) return; caras.set(k, URL.createObjectURL(new Blob([fromBase64(image)], { type: "image/jpeg" }))); poner(); }).catch(() => { /* queda el personaje */ });
+    }
     for (const holder of todas("[data-photo]")) {
       const id = holder.dataset.photo, img = holder.querySelector("img"), have = st.photos.get(id);
       if (typeof have === "string" && have !== "cargando" && have !== "error") { img.src = have; continue; }
@@ -604,6 +641,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       st.example = true; st.profile = { consent: false, badges: EXAMPLE.badges };
       st.posts = EXAMPLE.posts.map((x) => ({ ...x })); st.featured = EXAMPLE.featured; st.people = []; st.channel = EXAMPLE.channel.map((x) => ({ ...x }));
     }
+    void emparejar();
     paint(); for (const l of layers) if (l.kind !== "publicar" && l.kind !== "ajustes" && l.kind !== "chispas") dibujar(l); tellBadges();
     // Desde el aviso de una insignia ganada o desde «Mi perfil»: abre el perfil propio.
     if (st.openMe && live()) { const tab = st.openMe; st.openMe = ""; if (st.profile?.handle && root.classList.contains("on")) { openPerson(st.profile.handle); const l = capa("persona"); if (l) { l.tab = tab; paintPerson(l); hydratePhotos(); if (tab === "ins") l.el.querySelector(".cm-tabs")?.scrollIntoView({ block: "start" }); } } }
@@ -737,7 +775,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       const bio = form.querySelector("#cm-bio"), instagram = usuarioDeInstagram(form.querySelector("#cm-ig")?.value);
       if (instagram && !IG_OK.test(instagram)) { toast("Escribí solo tu usuario de Instagram, por ejemplo tu.usuario."); return; }
       const intro = bio ? { bio: bio.value.trim(), instagram, instagramViewers: form.querySelector('.cm-igv [aria-checked="true"]')?.dataset.igv || "amigos" } : {};
-      return guard(async () => { st.profile = await conBoton(t, () => api("profile", { body: { consent: true, displayName, audience, ...intro } })); if (!eraMiembro) st.tab = "muro"; cerrarCapa("ajustes"); await load(); const l = capa("persona"); if (l && mia(l.who)) void traerPersona(l); if (!eraMiembro && live() && nuevo() && !st.profile.look) abrir("personaje", "Elegí tu personaje"); }, eraMiembro ? "Cambios guardados." : "Listo, ya sos parte de la comunidad.", "Revisá el texto: no se permiten enlaces, teléfonos ni correos.");
+      return guard(async () => { st.profile = await conBoton(t, () => api("profile", { body: { consent: true, displayName, audience, ...intro, ...(!eraMiembro && nuevo() && cara.look() ? { look: { avatar: cara.look().avatar, color: cara.look().color } } : {}) } })); if (!eraMiembro) st.tab = "muro"; cerrarCapa("ajustes"); await load(); const l = capa("persona"); if (l && mia(l.who)) void traerPersona(l); if (!eraMiembro && live() && nuevo() && !st.profile.look) abrir("personaje", "Elegí tu personaje"); }, eraMiembro ? "Cambios guardados." : "Listo, ya sos parte de la comunidad.", "Revisá el texto: no se permiten enlaces, teléfonos ni correos.");
     }
     if (t.id === "cm-leave") {
       if (!confirm("¿Salir de la comunidad? Lo que publicaste deja de verse ya. Si no volvés en 30 días, se borra para siempre (publicaciones, fotos, comentarios y amigos).")) return;
@@ -753,6 +791,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (t.dataset.act === "destapar") { st.destapadas.add(t.dataset.foto); for (const f of document.querySelectorAll(`[data-photo="${CSS.escape(t.dataset.foto)}"]`)) { f.classList.remove("tapada"); f.querySelector("img").alt = "Foto"; f.querySelector("button")?.remove(); } return; }
     if (t.dataset.act === "amigos") { abrir("amigos", "Amigos"); return; }
     if (t.dataset.act === "yo") { openPerson(st.profile?.handle); return; }
+    if (t.dataset.act === "mifoto") { cara.elegir?.(); return; }
     if (t.dataset.act === "personaje") { abrir("personaje", "Tu personaje"); return; }
     if (t.dataset.act === "ajustes") { abrir("ajustes", "Editar perfil"); return; }
     if (t.dataset.act === "unphoto") { URL.revokeObjectURL(st.draft.photo.url); st.draft.photo = null; dibujar(capa("publicar")); return; }
@@ -860,5 +899,9 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
 
   const puedePublicar = () => !st.example && !readOnly && !!st.profile?.consent && conDetalle();
   function publicar(ref) { if (!puedePublicar()) return; st.draft.share = `entreno|${ref}`; st.draft.pesos = false; st.draft.chispa = false; abrir("publicar", "Compartir"); }
-  return { refresh: load, puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = "ins"; }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();box.replaceChildren();} };
+  return { refresh: load,
+    /** La app avisa que cambió el personaje o la foto. */
+    async aspecto(look) { if (await conPerfil()) { poner(look); try { await api("profile", { body: { consent: true, displayName: st.profile.displayName, audience: st.profile.audience === "amigos" ? "amigos" : "comunidad", look } }); } catch { toast("No se pudo cambiar en la comunidad."); } } },
+    async foto() { return await conPerfil() ? subirFoto() : ""; },
+    puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = "ins"; }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();box.replaceChildren();} };
 }

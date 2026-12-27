@@ -7,7 +7,7 @@ import { authorizeAdministrator } from "./admin-service.js";
 import { getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
 import { isDocId, isHandle, isChispaId, chispaLive, CHISPA_MS } from "./community-policy.js";
-import { REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, SPACE_PATH, photoPath, reviewKey, fieldsOf, trailPath, cleanupWrite, counterWrite, contentPath, memberPath, handlePath, profileReviewKey } from "./community-service.js";
+import { REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, SPACE_PATH, photoPath, facePath, reviewKey, fieldsOf, trailPath, cleanupWrite, counterWrite, contentPath, memberPath, handlePath, profileReviewKey } from "./community-service.js";
 
 const EDITION_ID = "ELESFIT_90";
 const DECISIONS = { restaurar: "visible", ocultar: "oculta", borrar: "borrada" };
@@ -53,7 +53,7 @@ async function listQueue(env, deps, path) {
 }
 
 const listProfileReports = (env, deps, who) => deps.listPrivateDocuments(env, `${handlePath(who)}/reports`, 100, "").then((p) => p.documents || []).catch(() => []);
-/** «Borrar» deja el perfil sin presentación ni Instagram; el nombre y las publicaciones siguen. */
+/** «Borrar» deja el perfil sin foto, presentación ni Instagram; el nombre y las publicaciones siguen. */
 async function resolveProfile(env, deps, ref, input, reason, actorUid) {
   const queuePath = `${REVIEW_PATH}/${ref.key}`, queueDocument = await deps.getPrivateDocument(env, queuePath);
   if (!queueDocument) return { ok: false, status: 404 };
@@ -61,8 +61,9 @@ async function resolveProfile(env, deps, ref, input, reason, actorUid) {
   const [member, account, reports] = await Promise.all([author ? deps.getPrivateDocument(env, memberPath(author)) : null, author ? deps.getPrivateDocument(env, `participants/${author}`) : null, listProfileReports(env, deps, ref.who)]);
   const p = fieldsOf(member), now = deps.now(), to = member ? DECISIONS[input.decision] : "borrada", username = fieldsOf(account).usernameLower || "", edition = editionOf(p.groupId);
   const writes = [{ mode: "delete", path: queuePath }];
+  if (input.decision !== "restaurar") writes.push({ mode: "delete", path: facePath(ref.who) });
   if (member?.updateTime) writes.push({ mode: "update", path: memberPath(author), updateTime: member.updateTime, fields: deps.firestoreFields({
-    introReports: 0, introHidden: input.decision === "ocultar", introModeration: input.decision === "ocultar" ? "oculta" : "", introReviewedAt: now,
+    introReports: 0, introHidden: input.decision === "ocultar", introModeration: input.decision === "ocultar" ? "oculta" : "", introReviewedAt: now, ...(input.decision === "restaurar" ? {} : { communityFace: "" }),
     ...(input.decision === "borrar" ? { communityBio: "", communityInstagram: "" } : {}) }) });
   // Decidido, se puede volver a reportar si la persona escribe otra cosa. Van aparte: cada commit admite 10 escrituras.
   const old = reports.flatMap((d) => { const path = `${handlePath(ref.who)}/reports/${idOf(d)}`; return [path, trailPath(idOf(d), path)]; });
@@ -95,7 +96,7 @@ export async function listCommunityReports(env, idToken, { dependencies = defaul
         const [member, docs] = await Promise.all([known ? deps.getPrivateDocument(env, memberPath(uid)) : null, listProfileReports(env, deps, ref.who)]);
         const p = fieldsOf(member), reasons = Object.fromEntries(REASONS.map((r) => [r, 0]));
         for (const d of docs) { const r = fieldsOf(d).reason; reasons[REASONS.includes(r) ? r : "otro"] += 1; }
-        return { key: ref.key, type: "perfil", groupId: editionOf(p.groupId || meta.edition), exists: Boolean(member), author: await person(uid), text: p.communityBio || "", instagram: p.communityInstagram || "",
+        return { key: ref.key, type: "perfil", groupId: editionOf(p.groupId || meta.edition), exists: Boolean(member), author: await person(uid), text: `${p.communityFace ? "[Con foto de perfil] " : ""}${p.communityBio || ""}`, instagram: p.communityInstagram || "",
           kind: "", ref: "", postText: "", reports: p.introReports || meta.reports || 0, reasons, hidden: p.introHidden === true, createdAt: null, updatedAt: meta.updatedAt || null };
       }
       const [targetDocument, postDocument, reportDocs] = await Promise.all([

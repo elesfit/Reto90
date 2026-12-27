@@ -9,7 +9,7 @@
  */
 import { getPrivateDocument, commitPrivateWrites, listPrivateDocuments, firestoreFields } from "./firestore-rest.js";
 import { COMMUNITY_RETENTION_DAYS, CHISPA_REVIEW_DAYS, isChispaId, chispaLive, FEATURED_COMMENT_MIN, isHandle, isDocId, reactionOf, shiftReaction } from "./community-policy.js";
-import { SPACE_PATH, CHISPAS_PATH, contentPath, LEAVING_PATH, REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, CLEANUP_PATH, channelPath, photoPath, reviewKey, memberPath, fieldsOf, trailPath, handlePath, profileReviewKey } from "./community-service.js";
+import { SPACE_PATH, CHISPAS_PATH, contentPath, LEAVING_PATH, REVIEW_PATH, PHOTO_REVIEW_PATH, COMMUNITY_SPACE, CLEANUP_PATH, channelPath, photoPath, facePath, reviewKey, memberPath, fieldsOf, trailPath, handlePath, profileReviewKey } from "./community-service.js";
 
 const DAY = 86_400_000;
 const defaults = { getPrivateDocument, commitPrivateWrites, listPrivateDocuments, firestoreFields, now: () => Date.now() };
@@ -170,7 +170,7 @@ export async function purgeCommunityMember(env, uid, { dependencies = defaults }
     const who = profile.communityHandle, reports = await listAll(env, deps, `${handlePath(who)}/reports`);
     await deleteAll(env, deps, [...reports.flatMap((d) => { const path = `${handlePath(who)}/reports/${idOf(d)}`; return [path, trailPath(idOf(d), path)]; }), `${REVIEW_PATH}/${profileReviewKey(who)}`]);
   }
-  await deleteAll(env, deps, [...(isHandle(profile.communityHandle) ? [`${SPACE_PATH}/handles/${profile.communityHandle}`] : []), profilePath, `${LEAVING_PATH}/${uid}`]);
+  await deleteAll(env, deps, [...(isHandle(profile.communityHandle) ? [`${SPACE_PATH}/handles/${profile.communityHandle}`, facePath(profile.communityHandle)] : []), profilePath, `${LEAVING_PATH}/${uid}`]);
   return true;
 }
 

@@ -19,14 +19,14 @@ import {readAdminEpsQueue} from "./lib/eps-admin-queue-service.js";
 import { submitWithdrawal, withdrawalEnabled } from "./lib/withdrawal-service.js";
 import { listAdminWithdrawals } from "./lib/admin-service.js";
 import { listCommunityReports, resolveCommunityReport, listCommunityPhotos, readCommunityPhotoForReview, decideCommunityPhoto } from "./lib/community-admin-service.js";
-import { getCommunityProfile, setCommunityProfile, readCommunityFeed, readCommunityChispas, createCommunityPost, deleteCommunityPost, readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, setChannelReaction, readCommunityPhoto, reportCommunityContent, readCommunityFriends, readCommunityPerson, changeCommunityRelation } from "./lib/community-service.js";
+import { getCommunityProfile, setCommunityProfile, setCommunityFace, readCommunityFace, readCommunityFeed, readCommunityChispas, createCommunityPost, deleteCommunityPost, readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, setChannelReaction, readCommunityPhoto, reportCommunityContent, readCommunityFriends, readCommunityPerson, changeCommunityRelation } from "./lib/community-service.js";
 import { readCommunityChannel, listChannelMessages, publishChannelMessage, deleteChannelMessage } from "./lib/community-channel-service.js";
 
 // Comunidad: ruta → [método, parámetros de la URL permitidos, tamaño máximo del cuerpo].
 const COMMUNITY_ROUTES = {
   "profile:GET": [[], 0], "profile:POST": [[], 1024], "feed:GET": [[], 0], "chispas:GET": [[], 0],
   // Una publicación puede traer una foto JPEG en base64 (máximo 350 KB de imagen).
-  "post:POST": [[], 480 * 1024], "post/delete:POST": [["post"], 64], "photo:GET": [["post"], 0],
+  "post:POST": [[], 480 * 1024], "post/delete:POST": [["post"], 64], "photo:GET": [["post"], 0], "face:POST": [[], 256 * 1024], "face:GET": [["who"], 0],
   "comments:GET": [["post"], 0], "comments:POST": [["post"], 2048], "comments/delete:POST": [["post", "comment"], 64],
   "comments/edit:POST": [["post", "comment"], 2048],
   "fuerza:POST": [["post"], 128], "channel:GET": [[], 0], "channel/react:POST": [["message"], 128], "report:POST": [[], 256], "friends:GET": [[], 0], "person:GET": [["who"], 0], "relation:POST": [[], 256],
@@ -35,6 +35,8 @@ async function communityAction(env, token, action, q, body) {
   switch (action) {
     case "profile:GET": return getCommunityProfile(env, token);
     case "profile:POST": return setCommunityProfile(env, token, body);
+    case "face:POST": return setCommunityFace(env, token, body);
+    case "face:GET": return readCommunityFace(env, token, q.who);
     case "feed:GET": return readCommunityFeed(env, token);
     case "chispas:GET": return readCommunityChispas(env, token);
     case "post:POST": return createCommunityPost(env, token, body);

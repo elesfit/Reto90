@@ -26,7 +26,7 @@ async function call(uid, action, { query: q = {}, body } = {}) {
   const o = { dependencies: { ...base, authorize: async () => ({ ok: true, uid, groupId: 'ene27' }) } }, w = body !== undefined;
   if (vieja.has(uid) && action === 'chispas') return { ok: false, status: 404 };
   try { const r = await { profile: () => (w ? svc.setCommunityProfile({}, 't', body, o) : svc.getCommunityProfile({}, 't', o)), feed: () => svc.readCommunityFeed({}, 't', o), chispas: () => svc.readCommunityChispas({}, 't', o), friends: () => svc.readCommunityFriends({}, 't', o), channel: async () => ({ ok: true, messages: [] }),
-    person: () => svc.readCommunityPerson({}, 't', q.who, o), photo: () => svc.readCommunityPhoto({}, 't', q.post, o), post: () => svc.createCommunityPost({}, 't', body, o), 'post/delete': () => svc.deleteCommunityPost({}, 't', q.post, o),
+    person: () => svc.readCommunityPerson({}, 't', q.who, o), photo: () => svc.readCommunityPhoto({}, 't', q.post, o), face: () => (w ? svc.setCommunityFace({}, 't', body, o) : svc.readCommunityFace({}, 't', q.who, o)), post: () => svc.createCommunityPost({}, 't', body, o), 'post/delete': () => svc.deleteCommunityPost({}, 't', q.post, o),
     comments: () => (w ? svc.addCommunityComment({}, 't', q.post, body, o) : svc.readCommunityComments({}, 't', q.post, o)), fuerza: () => svc.setCommunityFuerza({}, 't', q.post, body, o), report: () => svc.reportCommunityContent({}, 't', body, o) }[action]();
     if (vieja.has(uid) && action === 'profile') delete r.chispas; return r; }
   catch { return { ok: false, status: 400 }; }
@@ -49,7 +49,7 @@ const server = createServer(async (req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox'] });
 // Las capas del cuerpo van una sobre otra: todas miden y se recortan igual que su marco.
-const capas = async (p, donde) => { const mal = await p.locator(`${donde} .musc`).first().evaluate(async (m) => { const l = [...m.querySelectorAll('img')], r = m.getBoundingClientRect(); await Promise.all(l.map((x) => x.decode())); return l.filter((x) => { const q = x.getBoundingClientRect(); return Math.abs(q.width - r.width) > 1 || Math.abs(q.height - r.height) > 1 || Math.abs(q.top - r.top) > 1 || Math.abs(q.width / q.height - x.naturalWidth / x.naturalHeight) > .01; }).map((x) => x.src.split('/').pop()); }); assert.deepEqual(mal, [], `capas del cuerpo corridas en ${donde}`); };
+const capas = async (p, donde) => { const mal = await p.locator(`${donde} .musc`).first().evaluate(async (m) => { const l = [...m.querySelectorAll('img')]; await Promise.all(l.map((x) => x.decode())); const r = m.getBoundingClientRect(); return l.filter((x) => { const q = x.getBoundingClientRect(); return Math.abs(q.width - r.width) > 1 || Math.abs(q.height - r.height) > 1 || Math.abs(q.top - r.top) > 1 || Math.abs(q.width / q.height - x.naturalWidth / x.naturalHeight) > .01; }).map((x) => x.src.split('/').pop()); }); assert.deepEqual(mal, [], `capas del cuerpo corridas en ${donde}`); };
 try {
   const errors = [], FOTO = process.env.FOTO || path.join(root, 'assets/v/app/hoy-gimnasio.webp');
   const open = async (uid, width = 393, height = 800, extra = {}) => {
@@ -57,7 +57,7 @@ try {
     page.on('pageerror', (e) => errors.push(e.message)); page.on('dialog', (d) => d.accept());
     await page.addInitScript(oirSonidos); await page.exposeFunction('servicio', (a, o) => call(uid, a, o)); await page.goto(`http://127.0.0.1:${server.address().port}/mapa/prueba`);
     await page.evaluate(async (OPCIONES) => { const { mountCommunity } = await import('/mapa/ui/comunidad.js');
-      const c = window.com = mountCommunity({ root: document.querySelector('#v-comunidad'), shareables: () => OPCIONES, vistas: { leer: () => JSON.parse(localStorage.vistas || '[]'), guardar: (l) => { localStorage.vistas = JSON.stringify(l); } },
+      const c = window.com = mountCommunity({ root: document.querySelector('#v-comunidad'), ...(window.cara ? { cara: window.cara } : {}), shareables: () => OPCIONES, vistas: { leer: () => JSON.parse(localStorage.vistas || '[]'), guardar: (l) => { localStorage.vistas = JSON.stringify(l); } },
         client: { community: async (a, o) => { const r = await window.servicio(a, o); if (!r.ok) throw Object.assign(new Error('x'), { status: r.status }); return r; } } });
       addEventListener('popstate', () => c.closeSheet()); await c.refresh(); }, OPCIONES);
     return page;
@@ -115,6 +115,18 @@ try {
   await beto.evaluate(() => window.com.refresh()); const tapa = beto.locator('.cm-post .tapada'); await tapa.waitFor(); await tapa.scrollIntoViewIfNeeded(); assert.match(await tapa.locator('img').evaluate((i) => getComputedStyle(i).filter), /blur/); await shot(beto, 'tapada');
   await tapa.locator('button').click(); assert.equal(await beto.locator('.tapada').count(), 0); await beto.evaluate(() => window.com.refresh()); assert.equal(await beto.locator('.tapada').count(), 0, 'no se vuelve a tapar');
   base.reviewPhoto = async () => 'rechazar'; await sube(); await dice(ana, /no se puede publicar/); await ana.goBack(); delete base.reviewPhoto;
+
+  // La foto de la app es la de la comunidad: aprobada se ve en los dos lados; con dudas queda el personaje.
+  await ana.evaluate(async (url) => { const { mountCommunity } = await import('/mapa/ui/comunidad.js'); window.com.dispose(); const root = document.querySelector('#v-comunidad'); delete root.dataset.cm; const dicho = window.dicho = [];
+    window.yoApp = { avatar: 'fuego', color: 'rosa', foto: 'si', v: '' }; const im = new Image(); im.src = url; await im.decode(); const cv = Object.assign(document.createElement('canvas'), { width: 480, height: 480 }); cv.getContext('2d').drawImage(im, 0, 0, 480, 480); const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', .88));
+    window.com = mountCommunity({ root, cara: { look: () => window.yoApp, foto: async () => blob, guardar: (l) => { window.yoApp = { ...l }; }, adoptar: (l, b) => { dicho.push(['adoptar', l.avatar, !!b]); window.yoApp = { avatar: l.avatar, color: l.color, ...(b ? { foto: 'si', v: l.v } : {}) }; }, rechazada: () => { delete window.yoApp.foto; }, subida: (v) => { window.yoApp.v = v; }, elegir() {} },
+      client: { community: async (a, o) => { const r = await window.servicio(a, o); if (!r.ok) throw Object.assign(new Error('x'), { status: r.status }); return r; } } }); }, '/assets/v/app/hoy-gimnasio.webp');
+  base.reviewPhoto = async () => 'tapar'; assert.match(await ana.evaluate(() => window.com.foto()), /se ve tu personaje/); assert.equal(await ana.evaluate(() => window.yoApp.foto), undefined);
+  base.reviewPhoto = async () => 'aprobar'; await ana.evaluate(() => { window.yoApp.foto = 'si'; return window.com.refresh(); }); await ana.waitForFunction(() => window.yoApp.v); await ana.locator('.cm-gente .yo .cara').waitFor();
+  await beto.evaluate(() => window.com.refresh()); await beto.waitForFunction(() => document.querySelector('.cm-post .cm-quien .cara')?.naturalWidth > 0); await beto.evaluate(() => scrollTo(0, 0)); await shot(beto, 'cara');
+  // Se quita desde otro celular: este no la vuelve a subir, toma lo que dice la cuenta.
+  await call('ana', 'profile', { body: { consent: true, displayName: 'Ana', look: { avatar: 'crack', color: 'palo' } } }); await ana.evaluate(() => window.com.refresh()); await ana.waitForFunction(() => window.yoApp.avatar === 'crack'); assert.equal(await ana.evaluate(() => window.yoApp.foto), undefined); assert.ok(![...docs.keys()].some((k) => k.includes('/faces/')));
+  await beto.evaluate(() => window.com.refresh()); assert.equal(await beto.locator('.cara').count(), 0); delete base.reviewPhoto;
 
   // A las 24 horas no queda ninguna, ni para quien la subió. Con el servidor anterior todo sigue como antes.
   corrido = 24 * HORA + 60_000; await ana.evaluate(() => window.com.refresh()); assert.equal(await ana.locator('[data-chispa]').count(), 0); assert.match(await ana.locator('.cm-gente').innerText(), /por 24 horas/); await shot(ana, 'vacia'); corrido = 0;
