@@ -38,10 +38,12 @@ export function montarAtlas(box, { lugar = "gym", desde = null, alElegir = () =>
   const todos = Object.keys(MUSCULO); let lista = [];
   box.innerHTML = `<h1 class="pf-title">Atlas muscular</h1>
     <div class="at-cu">${[["front", "Frente"], ["back", "Espalda"]].map(([v, n]) => `<figure data-vista="${v}">${cuerpo(v, {}, todos)}<figcaption>${n}</figcaption></figure>`).join("")}</div>
-    <div class="at-in" role="status"></div>
-    <div class="at-zo">${ZONAS.map(([z, l]) => `<section><h2>${z}</h2><div>${l.map((g) => `<button type="button" class="at-ch" data-m="${g}" aria-pressed="false">${mayus(MUSCULO[g])}</button>`).join("")}</div></section>`).join("")}</div>`;
+    <div class="at-zo" data-noswipe role="group" aria-label="Músculos">${ZONAS.flatMap(([, l]) => l).map((g) => `<button type="button" class="at-ch" data-m="${g}" aria-pressed="false">${mayus(MUSCULO[g])}</button>`).join("")}</div>
+    <div class="at-in" role="status"></div>`;
   const info = box.querySelector(".at-in");
-  const marcar = (g, m = null) => { encender(box.querySelector(".at-cu"), g); box.querySelectorAll("[data-m]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.m === m))); };
+  const marcar = (g, m = null) => { encender(box.querySelector(".at-cu"), g); box.querySelectorAll("[data-m]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.m === m)));
+    // El nombre elegido queda a la vista en la fila, también cuando se tocó en el cuerpo.
+    const fila = box.querySelector(".at-zo"), b = m && fila.querySelector(`[data-m="${m}"]`); if (b) fila.scrollTo({ left: b.offsetLeft - (fila.clientWidth - b.offsetWidth) / 2, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); };
   function musculo(m) {
     lista = ejerciciosDe(m, lugar); marcar({ a: [m], b: [] }, m);
     const fila = (x, i) => `<button type="button" data-e="${i}">${x.nombre}</button>`, dir = lista.filter((x) => x.directo), ayuda = lista.filter((x) => !x.directo), grupo = (t, l) => l.length ? `<h3>${t}</h3><div class="at-ej">${l.map((x) => fila(x, lista.indexOf(x))).join("")}</div>` : "";
@@ -53,9 +55,9 @@ export function montarAtlas(box, { lugar = "gym", desde = null, alElegir = () =>
   }
   box.onclick = async (e) => {
     const m = e.target.closest("[data-m]"), ej = e.target.closest("[data-e]"), v = e.target.closest("[data-vista]");
-    if (m) musculo(m.dataset.m); else if (ej) { ejercicio(lista[+ej.dataset.e]); box.querySelector(".at-cu").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
+    if (m) musculo(m.dataset.m); else if (ej) { ejercicio(lista[+ej.dataset.e]); scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
     else if (v) { const g = await tocado(v.querySelector(".musc"), e).catch(() => null); if (g) musculo(g); }
   };
   const x = desde && musculosDe(desde);
-  if (x) ejercicio(x); else info.innerHTML = `<p>${desde ? "No tenemos los músculos de ese ejercicio. " : ""}Tocá un músculo en el cuerpo o elegilo de la lista.</p>`;
+  if (x) ejercicio(x); else info.innerHTML = `<p>${desde ? "No tenemos los músculos de ese ejercicio. " : ""}Tocá un músculo en el cuerpo o elegí su nombre.</p>`;
 }

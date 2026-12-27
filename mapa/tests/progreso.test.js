@@ -30,8 +30,8 @@ test("curva: medio kilo no ocupa toda la altura, y un cambio grande sí se nota"
   const y = scale([84.5, 84], 0, 5); assert.ok(Math.abs(y(84.5) - y(84)) < 20);
   const g = scale([90, 80], 0, 5); assert.ok(Math.abs(g(90) - g(80)) > 120);
 });
-test("Progreso abre con cómo venís, sigue con los 90 días y después la curva", () => {
+test("Progreso abre con cómo venís, los controles y la curva; después los 90 días", () => {
   const out = summary.slice(summary.lastIndexOf("return `"));
-  const at = ["${adher}", "${cons}", 'id="pg-hero"', "${controles}", "${marcas}"].map((x) => out.indexOf(x));
+  const at = ["${adher}", "${controles}", 'id="pg-hero"', "${cons}", "${marcas}"].map((x) => out.indexOf(x));
   assert.ok(at.every((v, i) => v >= 0 && (!i || v > at[i - 1])), String(at));
 });

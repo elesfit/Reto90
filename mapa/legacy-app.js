@@ -490,7 +490,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if ($("#h-week-n")) $("#h-week-n").textContent = `${hechas} de ${must.length}`;
     setRing($("#h-week-ring"), $("#h-week-arc"), must.length ? hechas / must.length * 100 : 0);
     if (!nx && !c.before) $("#go-week .week-action").textContent = "Ver mi semana";
-    box.innerHTML = `<div class="v2-card"><div class="v2-h"><b>Semana ${n}</b><small>${c.before ? "Arranca en " + c.before + (c.before===1?" día":" días") : "Fase " + phaseOf(n)}</small></div><div class="v2-days">${days}</div></div>`;
+    box.innerHTML = `<div class="v2-days" role="group" aria-label="Semana ${n}">${days}</div>`;
   }
   $("#v2-home")?.addEventListener("click", e => { const b = e.target.closest("[data-home-day]"); if (!b) return; const c = currentWeek(), n = c.before ? 1 : Math.min(13, c.n), i = +b.dataset.homeDay; openDay(n, i); });
   $("#h-food-btn")?.addEventListener("click", () => {
@@ -701,11 +701,10 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     let h = `<div class="tr-switch" role="tablist" aria-label="Cambiar de rutina">${rs.map((x,k) => `<button role="tab" data-act="pick" data-i="${x.i}" aria-selected="${x.i===i}" class="${x.i===i?"on":""} ${w.s[x.i]?"done":""}">${w.s[x.i]?"✓ ":""}${x.opt?"Extra":"Sesión " + (k+1)}<small>${esc(x.t.replace(" · mitad de las series",""))}</small></button>`).join("")}</div>`;
     h += weekLock(n, true);
     if (SESSION_RECORDS && weekState(n) === "open" && today() < dayAbs(n,[0,2,4,5][i])) h += `<div class="lockmsg slim">${LOCK_SVG}<span>Esta sesión se puede registrar desde el ${new Date(weekStart(n).getTime()+[0,2,4,5][i]*864e5).toLocaleDateString("es-AR",{weekday:"long"})}.</span></div>`;
-    h += `<div class="ses tr-ses open" data-i="${i}" data-mode="${mode}" data-editable="${canTrain(n,i)?1:0}"><div class="tr-meta"><span>${esc(s.d)} · ${modeLabel}${s.half?" · mitad de las series":""}</span><span>Tocá ▶ para técnica y músculos</span></div><div class="exl">${exerciseRows(n,i)}</div></div>`;
+    h += `<div class="ses tr-ses open" data-i="${i}" data-mode="${mode}" data-editable="${canTrain(n,i)?1:0}"><div class="tr-meta"><span>${esc(s.d)} · ${modeLabel}${s.half?" · mitad de las series":""}</span><button type="button" class="tr-atlas" data-go="anatomia"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2.3"/><path d="M4.5 10h15M9 10v11M15 10v11M9 16h6"/></svg>Atlas muscular</button></div><div class="exl">${exerciseRows(n,i)}</div></div>`;
     if (canTrain(n,i)) h += `<button type="button" class="btn tr-start">Empezar</button>`;
     h += `<p class="tr-auto-status${w.s[i]?" ok":""}" id="tr-auto-status">${w.s[i] ? "Sesión completada automáticamente ✓" : `Se marca hecha al cargar ${need} ejercicios (${loads}/${need})`}</p>`;
     h += `<div class="blk tr-notes"><h4>Notas de la sesión</h4><textarea data-sn="${sessionNoteKey(n,i)}" placeholder="Cómo te sentiste, molestias, ajustes de técnica...">${esc(S.sn[sessionNoteKey(n,i)]||"")}</textarea><p class="small tr-note-hint">Se guardan solo en este celular.</p></div>`;
-    h += `<div class="ac-fila una"><button type="button" class="f-rosa" data-go="anatomia"><b>Atlas muscular</b>Mirá qué músculo trabaja cada ejercicio</button></div>`;
     h += `<div class="tr-done"><button type="button" class="btn ghost tr-share" data-act="share" data-i="${i}"${doneSets > 0 ? "" : " hidden"}><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Compartir mi entrenamiento</button></div>`;
     showSheet("train", (s.opt ? "Extra" : "Sesión " + pos) + " · " + s.t.replace(" · mitad de las series",""), "Semana " + n + " · " + weekRange(n), h);
     paintThumbs($("#s-body"));
@@ -1379,13 +1378,13 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       const cl = j > pos ? "fut" : dayDone(j) ? "ok" : some ? "part" : "miss"; return `<button type="button" class="${cl}${j===pos?" now":""}" data-dia="${j}" style="--c:${k}" aria-label="Día ${j+1}"></button>`; };
     let okDays = 0; for (let j = 0; j <= Math.min(89, pos); j++) { const t = cell(j); if (t.includes('"ok')) okDays++; }
     const cons = `<section class="pg-sec"><div class="pg-h"><h2>Tus 90 días</h2></div><div class="pg-mapa"><div class="pg-dow" aria-hidden="true">${D.map(d => `<i>${d}</i>`).join("")}</div><div class="pg-90">${Array.from({length:90},(_,j) => cell(j)).join("")}</div><div class="pg-fases" aria-hidden="true">${[1,2,3].map(f => `<i class="${!c.before && phaseOf(n) === f ? "on" : ""}">Fase ${f}</i>`).join("")}</div></div><p class="pg-dia" id="pg-dia" role="status">${progDay(Math.min(89, Math.max(0, pos)))}</p>
-      <div class="ev-key" aria-hidden="true"><span><i class="ok"></i>Completo</span><span><i class="part"></i>Parcial</span><span><i class="miss"></i>Sin registro</span><span><i class="now"></i>Hoy</span></div></section>`;
+      <div class="ev-key" aria-hidden="true"><span><i class="ok"></i>Completo</span><span><i class="part"></i>Parcial</span><span><i class="miss"></i>Sin registro</span><span><i class="now"></i>Hoy</span></div><button type="button" class="pg-share" data-share="progreso">Compartir mi progreso</button></section>`;
     // 6. Adherencia a los entrenamientos
     const upTo = c.before ? 0 : Math.min(13, c.n);
     let due = 0, done = 0; for (let k=1;k<=upTo;k++){ const req = routineSlots(k).filter(x=>!x.opt); due += req.length; done += req.filter(x => S.w[k] && S.w[k].s && S.w[k].s[x.i]).length; }
     const adh = due ? Math.round(done/due*100) : 0;
     const stat = (big, of, txt) => `<div><b><span data-roll="${txt.replace(/^días? /, "")}">${big}</span>${of ? `<small>/${of}</small>` : ""}</b><span>${txt}</span></div>`;
-    const adher = `<section class="pg-top"><p>${!due ? "Tu avance aparece acá cuando arranque el reto." : `<b>${adh>=80?"Muy bien.":adh>=50?"Vas bien.":"Podés mejorar."}</b> Hiciste el ${adh}% de tus entrenamientos hasta hoy.`}</p><div class="pg-stats">${stat(done, due, "entrenamientos")}${stat(okDays, 0, okDays===1?"día completo":"días completos")}</div><button type="button" class="pg-share" data-share="progreso">Compartir mi progreso</button></section>`;
+    const adher = `<section class="pg-top"><p>${!due ? "Tu avance aparece acá cuando arranque el reto." : `<b>${adh>=80?"Muy bien.":adh>=50?"Vas bien.":"Podés mejorar."}</b> Hiciste el ${adh}% de tus entrenamientos hasta hoy.`}</p><div class="pg-stats">${stat(done, due, "entrenamientos")}${stat(okDays, 0, okDays===1?"día completo":"días completos")}</div></section>`;
     // 7. Marcas
     const best = {};
     for (const [key, arr] of Object.entries(S.sets || {})) { const [r, j] = key.split("|"); if (!R[r] || !R[r][+j] || !Array.isArray(arr)) continue;
@@ -1393,7 +1392,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
         if (!best[name] || kgv > best[name].kg) best[name] = {kg: kgv, reps: z.reps || ""}; } }
     const top = Object.entries(best).sort((a,b) => b[1].kg - a[1].kg).slice(0, 4);
     const marcas = `<div class="pg-h"><h2>Tus marcas</h2></div><div class="ev-card"><div class="ev-marks">${top.map(([nm,v]) => `<div><span>${esc(nm)}</span><b>${kg(v.kg)}<small>kg${v.reps?" × "+esc(v.reps):""}</small></b></div>`).join("")}</div></div>`;
-    return `${adher}${cons}<section class="pg-sec pg-evo"><div class="pg-h"><h2>Tu evolución</h2></div><div class="pg-hero" id="pg-hero"></div></section><section class="pg-sec"><div class="pg-h"><h2>Controles</h2><small>Peso, medidas y fotos</small></div>${controles}</section>${top.length ? `<section class="pg-sec">${marcas}</section>` : ""}`;
+    return `${adher}<section class="pg-sec"><div class="pg-h"><h2>Controles</h2><small>Peso, medidas y fotos</small></div>${controles}</section><section class="pg-sec pg-evo"><div class="pg-h"><h2>Tu evolución</h2></div><div class="pg-hero" id="pg-hero"></div></section>${cons}${top.length ? `<section class="pg-sec">${marcas}</section>` : ""}`;
   }
   // Qué pasó un día del reto, en una frase.
   function progDay(j){

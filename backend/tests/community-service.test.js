@@ -461,9 +461,15 @@ test("chispas: se ven 24 horas, no tocan el muro ni la insignia y después no la
   assert.ok(!JSON.stringify(ve).includes('"uid"')); assert.equal((await readCommunityFeed({}, "ok", as("beto"))).posts.length, 0);
   assert.equal((await getCommunityProfile({}, "ok", as("ana"))).badges.find((b) => b.id === "primera").progress, 0);
   assert.equal((await getCommunityProfile({}, "ok", as("ana"))).chispas, true);
-  // Reacciones sí; comentarios no.
+  // Reacciones y respuestas: la respuesta la ve solo quien la subió.
   const r = await setCommunityFuerza({}, "ok", uno.id, { on: true, kind: "fuego" }, as("beto")); assert.deepEqual([r.reaction, r.reactions.fuego], ["fuego", 1]); assert.equal((await chispasDe(as, "beto"))[0].items[0].myReaction, "fuego");
-  assert.equal((await addCommunityComment({}, "ok", uno.id, { text: "Hola" }, as("beto"))).status, 400); assert.equal((await readCommunityComments({}, "ok", uno.id, as("beto"))).status, 400);
+  await setCommunityProfile({}, "ok", { consent: true, displayName: "Caro", audience: "comunidad" }, as("caro"));
+  const res = (await addCommunityComment({}, "ok", uno.id, { text: "Hola" }, as("beto"))).comment, lee = async (uid) => (await readCommunityComments({}, "ok", uno.id, as(uid))).comments.map((k) => k.text);
+  assert.deepEqual([await lee("ana"), await lee("beto"), await lee("caro")], [["Hola"], ["Hola"], []]);
+  const cuenta = async (uid) => (await chispasDe(as, uid)).find((g) => g.name === "Ana").items[0].comments; assert.deepEqual([await cuenta("ana"), await cuenta("beto"), await cuenta("caro")], [1, 0, 0]);
+  assert.equal((await addCommunityComment({}, "ok", uno.id, { text: "Yo" }, as("ana"))).status, 400); assert.equal((await addCommunityComment({}, "ok", uno.id, { text: "Yo", reply: res.id }, as("caro"))).status, 400);
+  const dos = (await addCommunityComment({}, "ok", uno.id, { text: "Otra" }, as("beto"))).comment; assert.equal((await editCommunityComment({}, "ok", uno.id, dos.id, { text: "Otra más" }, as("beto"))).ok, true);
+  assert.equal((await deleteCommunityComment({}, "ok", uno.id, dos.id, as("caro"))).status, 404); assert.equal((await deleteCommunityComment({}, "ok", uno.id, dos.id, as("ana"))).ok, true); assert.equal(await cuenta("ana"), 1);
   assert.equal((await setCommunityFuerza({}, "ok", uno.id, { on: true }, as("ana"))).status, 400, "no a la propia");
   assert.equal((await deleteCommunityPost({}, "ok", uno.id, as("beto"))).status, 404);
   // Bloqueo en las dos direcciones.

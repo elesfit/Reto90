@@ -205,7 +205,7 @@ function publicPost(id, p, c, extra = {}) {
   return {
     id, who: p.who, name: p.displayName, kind: p.kind, ref: p.ref || "", text: p.text || "",
     audience: p.audience, edition: p.edition || "", color: p.color || "", ...(p.detail ? { detail: p.detail } : {}), ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.volume ? { volume: p.volume } : {}), ...(p.chispa ? { chispa: true, until: p.until } : {}), createdAt: p.createdAt || null,
-    fuerza: Math.max(0, p.fuerza || 0), reactions: reactionCounts(p), comments: Math.max(0, p.comments || 0), photo,
+    fuerza: Math.max(0, p.fuerza || 0), reactions: reactionCounts(p), comments: p.chispa && !mine ? 0 : Math.max(0, p.comments || 0), photo,
     mine, ...(mine ? { hidden: p.hidden === true } : {}),
     ...(mine && p.photo === true ? { photoStatus: p.photoStatus || "pendiente", ...(p.photoStatus === "rechazada" ? { photoNote: p.photoReason || "" } : {}) } : {}),
     ...extra,
@@ -242,7 +242,7 @@ export async function getCommunityProfile(env, idToken, { dependencies = default
   if (!c.ok) return c;
   return c.active
     ? { ok: true, consent: true, handle: c.profile.communityHandle, displayName: c.profile.communityDisplayName,
-      audience: c.profile.communityAudience === "amigos" ? "amigos" : "comunidad", badges: badgesOf(c.profile), look: lookOf(c.profile), detail: true, chispas: true, ...ownIntro(c.profile) }
+      audience: c.profile.communityAudience === "amigos" ? "amigos" : "comunidad", badges: badgesOf(c.profile), look: lookOf(c.profile), detail: true, chispas: true, respuestas: true, ...ownIntro(c.profile) }
     : { ok: true, consent: false };
 }
 
@@ -278,7 +278,7 @@ export async function setCommunityProfile(env, idToken, input, { dependencies = 
   }
   writes.push({ mode: "delete", path: `${LEAVING_PATH}/${c.uid}` });
   const committed = await deps.commitPrivateWrites(env, writes);
-  return committed.committed ? { ok: true, consent: true, handle, displayName, audience, badges: badgesOf(c.profile), look: lookOf({ ...c.profile, ...look }), detail: true, chispas: true, ...ownIntro({ ...c.profile, ...intro }) } : fail(409);
+  return committed.committed ? { ok: true, consent: true, handle, displayName, audience, badges: badgesOf(c.profile), look: lookOf({ ...c.profile, ...look }), detail: true, chispas: true, respuestas: true, ...ownIntro({ ...c.profile, ...intro }) } : fail(409);
 }
 
 /* ---------- Muro ---------- */
@@ -450,7 +450,6 @@ export async function readCommunityPhoto(env, idToken, id, { dependencies = defa
 
 export async function readCommunityComments(env, idToken, id, { dependencies = defaults } = {}) {
   const deps = { ...defaults, ...dependencies };
-  if (isChispaId(id)) return fail(400);
   const c = await context(env, idToken, deps);
   if (!c.ok) return c;
   const seen = await visiblePost(env, deps, c, id);
@@ -462,6 +461,8 @@ export async function readCommunityComments(env, idToken, id, { dependencies = d
   for (const d of docs) {
     const k = fieldsOf(d), cid = idOf(d), mine = k.uid === c.uid;
     if (!isDocId(cid) || typeof k.uid !== "string") continue;
+    // Lo que se le responde a una Chispa es para quien la subió: el resto ve solo lo suyo.
+    if (seen.post.chispa === true && !mine && seen.post.uid !== c.uid) continue;
     const link = links.get(k.uid)?.state;
     if (!mine && (k.hidden === true || link === "bloqueaste" || link === "te-bloqueo" || !await active(k.uid))) continue;
     comments.push({ id: cid, who: k.who, look: lookOf(mine ? c.profile : await active(k.uid)), name: k.displayName, text: k.text, createdAt: k.createdAt || null, mine,
@@ -491,12 +492,13 @@ export async function addCommunityComment(env, idToken, id, input, { dependencie
   if (!input || typeof input !== "object" || Object.keys(input).some((k) => !["text", "reply"].includes(k))) throw new Error("Comentario inválido");
   if (input.reply !== undefined && !isDocId(input.reply)) throw new Error("Respuesta inválida");
   const text = cleanText(input.text);
-  if (isChispaId(id)) return fail(400);
+  if (isChispaId(id) && input.reply !== undefined) return fail(400);
   const c = await context(env, idToken, deps, { write: true });
   if (!c.ok) return c;
   const seen = await visiblePost(env, deps, c, id);
   if (seen.error) return seen.error;
   if (seen.post.hidden === true) return fail(403);
+  if (seen.post.chispa === true && seen.post.uid === c.uid) return fail(400);
   let quote = null;
   if (input.reply !== undefined) {
     const original = fieldsOf(await deps.getPrivateDocument(env, `${seen.path}/comments/${input.reply}`));
@@ -526,7 +528,7 @@ export async function addCommunityComment(env, idToken, id, input, { dependencie
 
 async function ownComment(env, deps, c, id, commentId) {
   if (!isDocId(id) || !isDocId(commentId)) return { error: fail(400) };
-  const postPath = `${G}/posts/${id}`, path = `${postPath}/comments/${commentId}`;
+  const postPath = contentPath(id), path = `${postPath}/comments/${commentId}`;
   const [postDocument, commentDocument] = await Promise.all([deps.getPrivateDocument(env, postPath), deps.getPrivateDocument(env, path)]);
   if (!commentDocument?.updateTime) return { error: fail(404) };
   return { postPath, path, postDocument, commentDocument, post: fieldsOf(postDocument), comment: fieldsOf(commentDocument) };
@@ -709,6 +711,10 @@ export async function reportCommunityContent(env, idToken, input, { dependencies
     queueDocument?.updateTime ? { mode: "update", path: queuePath, updateTime: queueDocument.updateTime, fields: queueFields }
       : { mode: "create", path: queuePath, fields: queueFields },
   ];
+  // Una respuesta reportada retiene la Chispa hasta que se revise; si no, se iría a las 24 horas con la prueba.
+  if (seen.post.chispa === true && input.comment !== undefined && seen.post.needsReview !== true) {
+    writes.push({ mode: "update", path: seen.path, updateTime: seen.document.updateTime, fields: deps.firestoreFields({ needsReview: true }) });
+  }
   // Un comentario oculto deja de ser el destacado de la publicación.
   if (hide && input.comment !== undefined && seen.post.topComment === input.comment) {
     writes.push({ mode: "update", path: seen.path, updateTime: seen.document.updateTime, fields: deps.firestoreFields(CLEAR_TOP) });

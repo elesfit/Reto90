@@ -27,7 +27,7 @@ async function call(uid, action, { query: q = {}, body } = {}) {
   if (vieja.has(uid) && action === 'chispas') return { ok: false, status: 404 };
   try { const r = await { profile: () => (w ? svc.setCommunityProfile({}, 't', body, o) : svc.getCommunityProfile({}, 't', o)), feed: () => svc.readCommunityFeed({}, 't', o), chispas: () => svc.readCommunityChispas({}, 't', o), friends: () => svc.readCommunityFriends({}, 't', o), channel: async () => ({ ok: true, messages: [] }),
     person: () => svc.readCommunityPerson({}, 't', q.who, o), photo: () => svc.readCommunityPhoto({}, 't', q.post, o), post: () => svc.createCommunityPost({}, 't', body, o), 'post/delete': () => svc.deleteCommunityPost({}, 't', q.post, o),
-    fuerza: () => svc.setCommunityFuerza({}, 't', q.post, body, o), report: () => svc.reportCommunityContent({}, 't', body, o) }[action]();
+    comments: () => (w ? svc.addCommunityComment({}, 't', q.post, body, o) : svc.readCommunityComments({}, 't', q.post, o)), fuerza: () => svc.setCommunityFuerza({}, 't', q.post, body, o), report: () => svc.reportCommunityContent({}, 't', body, o) }[action]();
     if (vieja.has(uid) && action === 'profile') delete r.chispas; return r; }
   catch { return { ok: false, status: 400 }; }
 }
@@ -88,6 +88,9 @@ try {
   await caro.waitForFunction((a) => Number(getComputedStyle(document.querySelector('.ver-seg i')).getPropertyValue('--p')) > a, Number(antes[0])); 
   await caro.locator('[data-rea="fuego"]').click(); await caro.locator('.ver .cm-burst').waitFor(); assert.equal(await caro.locator('[data-rea="fuego"]').getAttribute('aria-pressed'), 'true'); await caro.waitForTimeout(150); assert.equal((await suyas('ana', 'Ana'))[0].reactions.fuego, 1);
   down = true; await caro.locator('[data-rea="risa"]').click(); await dice(caro, /No se pudo/); assert.equal(await caro.locator('[data-rea="fuego"]').getAttribute('aria-pressed'), 'true', 'si falla vuelve atrás'); down = false; await oyo(caro, ['like', 'like', 'error'], assert);
+  // Responder: escribiendo se frena, y solo le llega a quien la subió.
+  const res = caro.locator('.ver-res input'); await res.fill('¡Qué <i>entreno</i>!'); const fr = await segs(caro); await caro.waitForTimeout(500); assert.deepEqual(await segs(caro), fr, 'escribiendo no avanza'); await shot(caro, 'responder'); await res.press('Enter'); await dice(caro, /Se la mandamos a Ana/); assert.equal(await res.inputValue(), ''); await caro.evaluate(() => { window.oidos.length = 0; });
+  assert.equal((await call('beto', 'comments', { query: { post: (await suyas('beto', 'Ana'))[0].id } })).comments.length, 0, 'otra persona no la ve'); assert.equal((await suyas('beto', 'Ana'))[0].comments, 0);
   await caro.locator('.ver-z').nth(1).click(); await caro.waitForFunction(() => /42,5 kg/.test(document.querySelector('.ver').innerText)); assert.match(await caro.locator('.ver').innerText(), /Récord en/); await caro.waitForFunction(() => document.querySelector('.ver .cm-photo img')?.naturalWidth > 0); await shot(caro, 'record');
   await caro.keyboard.press('ArrowRight'); await caro.locator('.ver .t-racha').waitFor({ timeout: 1000 }); await shot(caro, 'racha'); await caro.locator('.ver-z').first().click(); await caro.waitForFunction(() => /42,5 kg/.test(document.querySelector('.ver').innerText)); await caro.locator('.ver-z').nth(1).click();
   await caro.locator('.ver-z').nth(1).click(); await caro.waitForFunction(() => /Beto/.test(document.querySelector('.ver header').innerText)); assert.match(await caro.locator('.ver-tx').innerText(), /<b>seguidos<\/b>/, 'el texto se muestra tal cual');
@@ -99,7 +102,7 @@ try {
   await caro.locator('[data-act="vermenu"]').click(); const quieta = await segs(caro); await caro.waitForTimeout(400); assert.deepEqual(await segs(caro), quieta); await caro.locator('[data-act="verrep"]').click(); await dice(caro, /Lo vamos a revisar/); await caro.keyboard.press('Escape'); await caro.waitForFunction(() => !document.querySelector('.ver'));
 
   // Ana ve qué recibió y borra una.
-  await ana.evaluate(() => window.com.refresh()); await ana.locator('[aria-label^="Tu chispa"]').click(); await ana.keyboard.press('ArrowLeft'); await ana.keyboard.press('ArrowLeft'); assert.match(await ana.locator('.ver-mia').innerText(), /1[\s\S]*Se apaga en 2[34] h/); await shot(ana, 'propia'); assert.equal(await ana.locator('[data-rea]').count(), 0);
+  await ana.evaluate(() => window.com.refresh()); await ana.locator('[aria-label^="Tu chispa"]').click(); await ana.keyboard.press('ArrowLeft'); await ana.keyboard.press('ArrowLeft'); assert.match(await ana.locator('.ver-mia').innerText(), /1[\s\S]*Se apaga en 2[34] h/); await shot(ana, 'propia'); await ana.locator('[data-act="verresp"]').click(); await ana.locator('.cm-c').waitFor(); assert.match(await ana.locator('.cm-panel').innerText(), /Respuestas[\s\S]*Caro[\s\S]*¡Qué <i>entreno<\/i>!/); assert.equal(await ana.locator('.cm-cform,[data-act=creply]').count(), 0); await shot(ana, 'respuestas'); await ana.goBack(); assert.equal(await ana.locator('[data-rea]').count(), 0);
   await ana.locator('[data-act="vermenu"]').click(); await ana.locator('[data-act="verdel"]').click(); await dice(ana, /Chispa borrada/); assert.equal(await ana.locator('.ver-seg i').count(), 2); await ana.goBack(); assert.equal((await suyas('caro', 'Ana')).length, 2);
 
   // En el muro, la foto de un entreno lleva la silueta.

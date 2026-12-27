@@ -122,7 +122,7 @@ async function purgeEntry(env, deps, { path, type }) {
   if (type === "post" && parts.length === 2 && path === contentPath(parts[1])) return deletePostTree(env, deps, path);
   if (type === "comment" && parts.length === 4 && parts[2] === "comments") {
     if (!await deps.getPrivateDocument(env, path)) return;
-    const postPath = `${SPACE_PATH}/posts/${parts[1]}`, cid = parts[3];
+    const postPath = contentPath(parts[1]), cid = parts[3];
     const subs = [];
     for (const sub of ["fuerza", "reports"]) for (const d of await listAll(env, deps, `${path}/${sub}`)) subs.push(`${path}/${sub}/${idOf(d)}`);
     await deleteAll(env, deps, [...subs, `${REVIEW_PATH}/${reviewKey(COMMUNITY_SPACE, parts[1], cid)}`, path]);
@@ -135,7 +135,7 @@ async function purgeEntry(env, deps, { path, type }) {
     const target = path.split("/").slice(0, -2).join("/");
     await adjust(env, deps, target, (t) => shiftReaction(t, reactionOf(fieldsOf(saved)), null));
     if (parts.length === 6) {
-      const cid = parts[3], postPath = `${SPACE_PATH}/posts/${parts[1]}`;
+      const cid = parts[3], postPath = contentPath(parts[1]);
       const left = fieldsOf(await deps.getPrivateDocument(env, target)).fuerza || 0;
       await adjust(env, deps, postPath, (p) => p.topComment !== cid ? null : left < FEATURED_COMMENT_MIN ? CLEAR_TOP : { topFuerza: left });
     }

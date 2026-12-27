@@ -294,7 +294,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       <div class="cm-cb"><p class="cm-cn"><b>${esc(k.name)}</b> <small>${esc(ago(k.createdAt))}${k.edited ? " · editado" : ""}${k.hidden ? " · oculto por reportes" : ""}</small></p>${editing
         ? `<form class="cm-eform"><input class="inp" maxlength="280" value="${esc(k.text)}" aria-label="Editar comentario"><button class="btn" type="submit">Guardar</button><button class="btn ghost" type="button" data-act="cancel">Cancelar</button></form>`
         : `${k.featured ? `<i class="cm-tag">Comentario destacado</i>` : ""}${k.reply?.gone ? '<small class="cm-q">El comentario original ya no está.</small>' : ""}<p class="cm-ct">${k.reply && !k.reply.gone ? `<em>${esc(k.reply.name)}</em> ` : ""}${esc(k.text)}</p>
-      <div class="cm-cacts">${readOnly || k.hidden ? "" : '<button type="button" data-act="creply">Responder</button>'}<button type="button" class="cm-more" data-act="cmenu" aria-label="Más opciones del comentario de ${esc(k.name)}" aria-expanded="false">${ICON.more}</button></div>`}</div>${editing ? "" : corazon(k)}</div>`;
+      <div class="cm-cacts">${readOnly || k.hidden || p.chispa ? "" : '<button type="button" data-act="creply">Responder</button>'}<button type="button" class="cm-more" data-act="cmenu" aria-label="Más opciones del comentario de ${esc(k.name)}" aria-expanded="false">${ICON.more}</button></div>`}</div>${editing ? "" : corazon(k)}</div>`;
   }
   const menuComentario = (p, k) => `<div class="cm-menu" role="menu">${[...(k.mine ? [["cedit", "Editar"]] : []), ...(k.mine || p.mine ? [["cdel", "Borrar"]] : []), ...(k.mine ? [] : [["crep", "Reportar"]])].map(([a, t]) => `<button type="button" role="menuitem" data-act="${a}">${t}</button>`).join("")}</div>`;
   /** Un comentario y sus respuestas con sangría. Con varias, se ve la primera y el resto se abre. */
@@ -318,7 +318,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       <section class="cm-panel${kind === "comentarios" ? " alta" : ""}" role="dialog" aria-modal="true" aria-label="${esc(titulo)}" tabindex="-1"${l.post ? ` data-id="${esc(l.post)}"` : ""}>
       <div class="cm-sheet-hd"><h3>${esc(titulo)}</h3><button type="button" data-act="closesheet" aria-label="Cerrar">×</button></div>
       <div class="${kind === "comentarios" ? "cm-comments" : "cm-des"}"></div><p class="small cm-status" role="status"></p>
-      ${kind !== "comentarios" || readOnly ? "" : `<div class="cm-replying" hidden><span></span><button type="button" data-act="unreply">Quitar</button></div>
+      ${kind !== "comentarios" || readOnly || l.sola ? "" : `<div class="cm-replying" hidden><span></span><button type="button" data-act="unreply">Quitar</button></div>
       <form class="cm-cform"><input class="inp" maxlength="280" autocomplete="off" placeholder="Escribí un comentario" aria-label="Comentario"><button class="btn" type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>`}</section>`; }
     layers.push(l); host.append(el); dibujar(l); fitSheet(); el.querySelector("section").focus({ preventScroll: true });
     history.pushState({ ...(history.state || {}), comentarios: layers.length }, "");
@@ -341,7 +341,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     bar.hidden = !st.reply; bar.querySelector("span").textContent = st.reply ? `Respondés a ${st.reply.name}` : "";
   }
   async function verComentarios(p, conPortada) {
-    st.reply = null; const l = abrir("comentarios", "Comentarios", { post: p.id, portada: conPortada });
+    st.reply = null; const l = abrir("comentarios", p.chispa ? "Respuestas" : "Comentarios", { post: p.id, portada: conPortada, sola: p.chispa === true });
     if (st.example) { st.comments.set(p.id, p.id === "ejemplo-001" ? EXAMPLE.comments.map((k) => ({ ...k })) : []); paintSheet(l); return; }
     try { st.comments.set(p.id, (await api("comments", { query: { post: p.id } })).comments || []); } catch { st.comments.set(p.id, []); toast("No se pudieron cargar los comentarios."); }
     if (live() && layers.includes(l)) paintSheet(l);
@@ -478,7 +478,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   function verChispas(desde) {
     if (!st.chispas[desde]) return;
     const l = abrir("chispas", "Chispas"), caja = l.el.querySelector(".ver"), lista = st.chispas.map((g) => ({ ...g, items: [...g.items] }));
-    const avanzable = () => { const f = l.visor.en.item, x = f?.photo ? st.photos.get(f.id) : "error"; return layers.at(-1) === l && !caja.querySelector(".cm-menu") && (x === "error" || String(x).startsWith("blob:")); };
+    const avanzable = () => { const f = l.visor.en.item, x = f?.photo ? st.photos.get(f.id) : "error"; return layers.at(-1) === l && !caja.querySelector(".cm-menu") && (x === "error" || String(x).startsWith("blob:")) && !caja.querySelector(".ver-res input:is(:focus,:not(:placeholder-shown))"); };
     const mostrar = (g, i) => {
       const x = g.items[i], sig = g.items[i + 1]; st.chispasVistas.add(x.id);
       const vivas = new Set(st.chispas.flatMap((y) => y.items.map((z) => z.id))); vistas.guardar([...st.chispasVistas].filter((id) => vivas.has(id)));
@@ -504,10 +504,10 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   }
   /** Abajo: las seis reacciones, o en la propia lo que recibió y cuánto le queda. */
   function pieChispa(g, x) {
-    if (!g.mine) return `<div class="ver-rea" role="group" aria-label="Reaccionar">${REACCIONES.map(([k, n]) => `<button type="button" data-rea="${k}" aria-label="${n}" aria-pressed="${x.myReaction === k}"><img src="${dibujo(k)}" alt=""></button>`).join("")}</div>`;
+    if (!g.mine) return `<div class="ver-rea" role="group" aria-label="Reaccionar">${REACCIONES.map(([k, n]) => `<button type="button" data-rea="${k}" aria-label="${n}" aria-pressed="${x.myReaction === k}"><img src="${dibujo(k)}" alt=""></button>`).join("")}</div>${readOnly || !st.profile?.respuestas ? "" : `<form class="ver-res"><input maxlength="280" autocomplete="off" enterkeyhint="send" placeholder="Respondele a ${esc(String(g.name).split(" ")[0])}" aria-label="Tu respuesta. Solo la ve ${esc(g.name)}"><button type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>`}`;
     const estado = x.photoStatus === "pendiente" ? "En revisión. Las 24 horas empiezan cuando ELESFIT la apruebe." : x.photoStatus === "rechazada" ? `La foto no se aprobó${x.photoNote ? `: ${esc(x.photoNote)}` : ""}.` : x.hidden ? "Oculta por reportes hasta que Leandro la revise." : queda(x.until);
     const r = REACCIONES.filter(([k]) => x.reactions?.[k] > 0);
-    return `<p class="ver-mia">${r.length ? `<span class="cm-mix" role="img" aria-label="${r.map(([k, n]) => `${n}: ${x.reactions[k]}`).join(", ")}">${r.map(([k]) => `<i><img src="${dibujo(k)}" alt=""></i>`).join("")}</span><b>${x.fuerza}</b>` : ""}<span>${estado}</span></p>`;
+    return `<p class="ver-mia">${r.length ? `<span class="cm-mix" role="img" aria-label="${r.map(([k, n]) => `${n}: ${x.reactions[k]}`).join(", ")}">${r.map(([k]) => `<i><img src="${dibujo(k)}" alt=""></i>`).join("")}</span><b>${x.fuerza}</b>` : ""}<span>${estado}</span></p>${x.comments ? `<button type="button" class="ver-leer" data-act="verresp">${x.comments === 1 ? "1 respuesta" : `${x.comments} respuestas`}</button>` : ""}`;
   }
   const deChispa = () => { const l = layers.at(-1); return l?.visor ? { l, ...l.visor.en } : null; };
   function reaccionarChispa(kind) {
@@ -695,7 +695,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (!twice || p.mine) return;
     if (p.myReaction || p.myFuerza) burst(p.id, p.myReaction || "fuerza"); else void react(p, "fuerza");
   });
-  function postDe(id) { return st.posts.find((x) => x.id === id) || layers.flatMap((l) => l.data?.posts || []).find((x) => x.id === id); }
+  function postDe(id) { return st.posts.find((x) => x.id === id) || layers.flatMap((l) => l.data?.posts || []).find((x) => x.id === id) || st.chispas.flatMap((g) => g.items).find((x) => x.id === id); }
   const findPost = (el) => postDe(el.closest(".cm-post,.cm-panel,[data-act=tile]")?.dataset.id);
   const findMessage = (el) => st.channel.find((x) => x.id === el.closest("[data-mid]")?.dataset.mid);
   const findComment = (p, el) => { const id = el.closest("[data-cid]")?.dataset.cid; return (st.comments.get(p.id) || []).find((k) => k.id === id) || (id && p.top?.id === id ? p.top : null); };
@@ -772,6 +772,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       }, esChispa ? (hadPhoto ? "Listo. Tu chispa se va a ver cuando ELESFIT apruebe la foto." : "Listo. Tu chispa se ve por 24 horas.") : hadPhoto ? "Publicado. Tu foto se va a ver cuando ELESFIT la apruebe." : "Publicado.", hadPhoto ? "No se pudo usar esa foto o el texto tiene enlaces, teléfonos o correos." : undefined);
     }
     const p = findPost(t), act = t.dataset.act, v = deChispa();
+    if (act === "verresp" && v) return void verComentarios(v.item);
     if (act === "vermenu" && v) { t.after(document.createRange().createContextualFragment(`<div class="cm-menu" role="menu"><button type="button" role="menuitem" data-act="${v.grupo.mine ? "verdel" : "verrep"}">${v.grupo.mine ? "Borrar chispa" : "Reportar"}</button></div>`)); t.setAttribute("aria-expanded", "true"); return; }
     if (act === "verdel" && v) { if (!confirm("¿Borrar esta chispa?")) return; return guard(async () => { await api("post/delete", { query: { post: v.item.id }, body: {} }); sacarChispa(v); }, "Chispa borrada."); }
     if (act === "verrep" && v) { if (!confirm("¿Reportar esta chispa? Leandro la va a revisar.")) return; return guard(async () => { const r = await api("report", { body: { post: v.item.id } }); if (r.hidden) sacarChispa(v); }, "Gracias. Lo vamos a revisar."); }
@@ -833,6 +834,11 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       const p = findPost(edit), k = p && findComment(p, edit), text = edit.querySelector("input").value.trim();
       if (!p || !k || !text) return;
       return guard(async () => { await api("comments/edit", { query: { post: p.id, comment: k.id }, body: { text } }); k.text = text; k.edited = true; (st.comments.get(p.id) || []).forEach((x) => { if (x.reply?.id === k.id) x.reply = { ...x.reply, text: [...text].length > 90 ? [...text].slice(0, 90).join("") + "…" : text }; }); if (p.top?.id === k.id) p.top.text = text; st.editing = null; paintSheet(capa("comentarios")); }, "Comentario editado.");
+    }
+    const res = e.target.closest(".ver-res"), v = res && deChispa();
+    if (v) {
+      const campo = res.querySelector("input"), text = campo.value.trim(); if (!text) return;
+      return guard(async () => { await api("comments", { query: { post: v.item.id }, body: { text } }); campo.value = ""; campo.blur(); sonar("like"); counted("voz"); }, `Se la mandamos a ${v.grupo.name}.`);
     }
     const f = e.target.closest(".cm-cform"); if (!f) return;
     const p = findPost(f), input = f.querySelector("input"), text = input.value.trim(); if (!p || !text) return;

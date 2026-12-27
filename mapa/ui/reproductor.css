@@ -1,7 +1,8 @@
 /* Entrenar: lista limpia y pantalla completa por ejercicio. Siempre en negro, también con el tema claro. */
 .sheet[data-mode="train"]{background:var(--pm-bg)}
 .tr-ses{padding:0!important;border:0!important;background:none!important}
-.tr-ses .tr-meta span+span{display:none}
+.tr-ses .tr-meta{align-items:center;margin-bottom:10px}
+.tr-atlas{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 16px 0 12px;border:0;border-radius:99px;background:var(--fg);color:var(--pm-bg);font:600 14px/1 Poppins,sans-serif;letter-spacing:0;text-transform:none}.tr-atlas svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .tr-ses[data-editable="1"] .exr-fold{margin:0!important;padding:0!important;border:0!important;background:none!important}
 .tr-ses[data-editable="1"] .exr-fold>summary{min-height:104px;padding:8px 0!important;gap:14px;display:flex;align-items:center}
 .tr-ses[data-editable="1"] .exf-n.has-th{width:88px!important;height:88px!important;flex:none;border-radius:22px!important;border:0!important;overflow:hidden}
