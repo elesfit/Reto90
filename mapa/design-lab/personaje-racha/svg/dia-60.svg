@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520" role="img" aria-label="Ráfaga, día 60">
+  <title>Ráfaga, día 60</title>
+  <defs>
+    <linearGradient id="dia-60-fuego" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff535b" stop-opacity="1"/><stop offset="0.32" stop-color="#ff303b" stop-opacity="1"/><stop offset="0.63" stop-color="#fa1226" stop-opacity="1"/><stop offset="1" stop-color="#c80620" stop-opacity="1"/></linearGradient>
+    <linearGradient id="dia-60-medio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff303b" stop-opacity="1"/><stop offset="0.42" stop-color="#e0081f" stop-opacity="1"/><stop offset="0.75" stop-color="#bd041e" stop-opacity="1"/><stop offset="1" stop-color="#ff303b" stop-opacity="1"/></linearGradient>
+    <linearGradient id="dia-60-cara" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a60821" stop-opacity="1"/><stop offset="0.32" stop-color="#4a0717" stop-opacity="1"/><stop offset="0.55" stop-color="#310611" stop-opacity="1"/><stop offset="0.82" stop-color="#500919" stop-opacity="1"/><stop offset="1" stop-color="#861025" stop-opacity="1"/></linearGradient>
+    <linearGradient id="dia-60-filo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffbfc3" stop-opacity="1"/><stop offset="0.45" stop-color="#ff6974" stop-opacity="1"/><stop offset="1" stop-color="#ff4855" stop-opacity="1"/></linearGradient>
+    <radialGradient id="dia-60-haloRojo"><stop offset="0" stop-color="#ff303b" stop-opacity="0.72"/><stop offset="0.5" stop-color="#ff303b" stop-opacity="0.36"/><stop offset="0.75" stop-color="#ff303b" stop-opacity="0.09"/><stop offset="1" stop-color="#ff303b" stop-opacity="0"/></radialGradient>
+    <radialGradient id="dia-60-haloOjo"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset="0.4" stop-color="#fff" stop-opacity="0.65"/><stop offset="0.6" stop-color="#ffcccf" stop-opacity="0.15"/><stop offset="1" stop-color="#ffcccf" stop-opacity="0"/></radialGradient>
+    <radialGradient id="dia-60-haloPiso"><stop offset="0" stop-color="#ff9399" stop-opacity="0.85"/><stop offset="0.4" stop-color="#ff303b" stop-opacity="0.38"/><stop offset="1" stop-color="#ff303b" stop-opacity="0"/></radialGradient>
+    <path id="dia-60-forma" data-fuego="" d="M160 304 C96 304 60 267 60 218 C60 190 75 171 64 145 Q82 151 86 167 C94 134 141 121 127 65 Q153 86 148 113 C180 65 255 82 237 14 C301 96 174 109 199 169 C214 137 264 150 281 95 C293 154 251 165 259 213 C266 272 215 304 160 304Z"/>
+    <clipPath id="dia-60-clip"><use href="#dia-60-forma"/></clipPath>
+  </defs>
+  <g transform="translate(260 461) scale(1.17) translate(-160 -304)">
+    <g data-piso=""><ellipse cx="160" cy="310" rx="180" ry="28" fill="url(#dia-60-haloRojo)"/><ellipse cx="160" cy="310" rx="126" ry="13" fill="url(#dia-60-haloPiso)"/></g>
+    <g data-pose="">
+      <g data-halo=""><ellipse cx="160" cy="178" rx="192" ry="174" fill="url(#dia-60-haloRojo)"/><ellipse cx="198" cy="79" rx="116" ry="85" fill="url(#dia-60-haloRojo)"/></g>
+      <use href="#dia-60-forma" fill="url(#dia-60-fuego)"/>
+      <g clip-path="url(#dia-60-clip)">
+        <path data-interior="" d="M65 217 Q78 194 75 165 Q83 173 84 188 C101 141 129 152 143 97 Q149 113 144 131 C181 90 218 102 249 51 C239 110 160 125 189 180 C215 157 261 152 274 127 Q245 185 251 221 Q255 285 168 305 Q76 297 65 217Z" fill="url(#dia-60-medio)"/>
+        <path data-frente="" d="M74 231 C73 182 160 174 179 119 C192 155 152 169 166 192 C186 173 218 190 241 157 Q234 186 216 196 C241 212 224 232 239 246 Q247 238 248 226 C250 269 206 294 159 294 C103 294 71 267 74 231Z" fill="url(#dia-60-cara)"/>
+        <use href="#dia-60-forma" fill="none" stroke="url(#dia-60-filo)" stroke-width="1.9"/>
+      </g>
+      <g data-chispa=""><ellipse cx="179" cy="46" rx="34" ry="48" fill="url(#dia-60-haloRojo)"/><path d="M168 76 C159 46 193 46 187 16 C219 48 182 58 168 76Z" fill="url(#dia-60-fuego)" stroke="url(#dia-60-filo)"/></g>
+      <g data-chispa=""><ellipse cx="258" cy="93" rx="34" ry="48" fill="url(#dia-60-haloRojo)"/><path d="M247 112 C241 94 264 93 262 74 C283 94 256 101 247 112Z" fill="url(#dia-60-fuego)" stroke="url(#dia-60-filo)"/></g>
+      <g data-ojos=""><g transform="rotate(-6 124 224)"><ellipse cx="124" cy="224" rx="34.8" ry="41.4" fill="url(#dia-60-haloOjo)"/><ellipse cx="124" cy="224" rx="14.8" ry="21.4" fill="white"/></g><g transform="rotate(6 188 224)"><ellipse cx="188" cy="224" rx="34.8" ry="41.4" fill="url(#dia-60-haloOjo)"/><ellipse cx="188" cy="224" rx="14.8" ry="21.4" fill="white"/></g></g>
+    </g>
+  </g>
+</svg>
