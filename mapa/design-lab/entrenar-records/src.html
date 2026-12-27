@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es-AR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entrenar con récords</title>
+<meta name="claude:search" content="Muestra interactiva de la app Reto ELESFIT 90 con cuatro ideas para entrenar: la última vez en cada serie, el aviso de récord en el momento, el cuerpo con los músculos trabajados al terminar y la tarjeta del entreno en Comunidad. Datos de ejemplo.">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--rojo:#E6454D;--sup:#1b1919;--sup2:#282525;--gris:#aaa3a1;--hueso:#F3E9DD;--rosa:#FF9C9C;--palo:#FFD6CF;--bordo:#4d0f16;--ink:#170a0c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:#fff;font:16px/1.5 Poppins,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;text-align:inherit}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+h1,h2,h3,p,ul{margin:0;padding:0;list-style:none}h1,h2,h3,.os{font-family:Oswald,Impact,sans-serif;font-weight:600;line-height:1.1}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#todo{height:100dvh;display:flex;flex-direction:column;max-width:460px;margin:auto}
+#prueba{flex:none;display:grid;grid-template-columns:repeat(4,auto) 44px;gap:2px;padding:5px 6px;background:#fff;color:#111}
+#prueba button{min-height:44px;border-radius:12px;font-size:14px;font-weight:500;text-align:center;padding:0 6px;display:grid;place-items:center}#prueba [aria-pressed=true]{background:#111;color:#fff}
+#app{position:relative;flex:1;overflow:hidden;background:#0c0b0b}
+.v{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:20px 14px 40px;scrollbar-width:none;visibility:hidden;opacity:0;transform:translateY(24px);transition:opacity .22s,transform .32s cubic-bezier(.2,.8,.3,1),visibility 0s .3s}
+.v.on{visibility:visible;opacity:1;transform:none;transition-delay:0s}
+/* entrenar */
+.cab{padding:0 6px 16px}.cab h1{font-size:34px}.cab p{color:var(--gris);font-size:15px}
+.ej{border-radius:26px;background:var(--sup);margin-bottom:12px;overflow:hidden}
+.ej>button{display:flex;align-items:center;gap:12px;width:100%;padding:12px}.ej>button img{width:64px;height:64px;border-radius:18px;background:#0e0d0d;object-fit:cover}
+.ej h2{font-size:19px;flex:1}.ej h2 small{display:block;font:400 14px/1.4 Poppins;color:var(--gris);margin-top:3px}
+.cta{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--sup2);font:600 16px Oswald}.cta.ya{background:var(--hueso);color:var(--ink)}
+.rc{display:inline-block;padding:3px 10px;border-radius:12px;background:var(--rosa);color:var(--ink);font:600 13px/1.4 Poppins}
+.ser{padding:0 12px 14px}
+.fila{display:grid;grid-template-columns:26px 1fr 1fr 52px;gap:8px;align-items:center;padding:6px 6px 6px 12px;border-radius:22px;transition:background .3s,color .3s}
+.fila+.fila{margin-top:6px}.fila>b{font:600 18px Oswald;color:var(--gris)}
+.fila label{position:relative;display:block}.fila input{width:100%;height:52px;border:0;border-radius:16px;background:#0e0d0d;text-align:center;font:600 24px Oswald;padding:0 34px 0 8px;appearance:textfield}
+.fila input::-webkit-inner-spin-button{appearance:none}.fila input::placeholder{color:#8f8785;opacity:1}
+.fila label span{position:absolute;right:10px;top:17px;font-size:13px;color:var(--gris);pointer-events:none}
+.ok{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--sup2);transition:background .2s,transform .16s}.ok:active{transform:scale(.88)}
+.fila.cur{background:#2b2626}.fila.cur .ok{background:var(--rojo)}
+.fila.ya{background:var(--hueso);color:var(--ink)}.fila.ya>b,.fila.ya label span{color:#6d5a55}.fila.ya input{background:#fff}.fila.ya .ok{background:var(--ink);color:#fff}
+.fila.re{background:var(--rosa)}.fila.re>b,.fila.re label span{color:#6b2329}
+.ok.pop{animation:pop .4s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{40%{transform:scale(1.25)}}
+.ayu{padding:10px 8px 0;color:var(--gris);font-size:14px}
+.gran{display:block;width:100%;min-height:58px;border-radius:29px;background:var(--rojo);text-align:center;font-weight:600;font-size:17px}.gran.b{background:var(--sup2)}.gran+.gran{margin-top:10px}
+/* récord */
+#rec{position:absolute;left:10px;right:10px;bottom:12px;z-index:9;min-height:164px;border-radius:32px;background:var(--rosa);color:var(--ink);padding:18px 20px;transform:translateY(125%);visibility:hidden;transition:transform .3s ease-in,visibility 0s .3s;display:block}
+#rec.on{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.2,1.35,.4,1)}
+#rec strong{display:block;font:600 22px/1.1 Oswald}#rec em{display:block;font:700 72px/1 Oswald;font-style:normal;color:#a3121f;letter-spacing:-.02em;margin:4px 0}#rec em small{font-size:26px;letter-spacing:0;margin-left:6px}#rec span{font-size:15px;font-weight:500;display:block;max-width:60%;text-wrap:balance}
+#rec img{position:absolute;right:-26px;bottom:-12px;width:250px;max-width:66%;filter:drop-shadow(0 12px 10px rgba(90,5,15,.35))}
+#rec.on img{animation:salto 1s .1s cubic-bezier(.3,1.5,.5,1) both,flota 1.5s 1.1s ease-in-out infinite alternate}
+@keyframes salto{0%{transform:translateY(120px) scale(.4) rotate(-14deg);opacity:0}45%{transform:translateY(-44px) scale(1.08) rotate(6deg);opacity:1}72%{transform:translateY(6px) scale(1.04,.95)}100%{transform:none}}@keyframes flota{to{transform:translateY(-8px) rotate(2deg)}}
+/* final */
+#fin{background:var(--bordo);padding:0 0 32px}
+.fin-t{padding:22px 20px 0}.fin-t h1{font-size:36px}.fin-t p{font-size:17px;color:#ffd6cf;min-height:26px}
+.cuer{position:relative;display:flex;justify-content:center;gap:4%;padding:14px 14px 0}
+.cp{position:relative;display:block;width:44%;aspect-ratio:318/795}.cp img{position:absolute;inset:0;width:100%;height:100%;transition:opacity .45s}.cp img[data-g]{opacity:0}.cp .base{filter:brightness(1.12) grayscale(1) sepia(.2)}
+.cp figcaption{position:absolute}
+.lado{display:flex;justify-content:center;gap:4%;color:#e4b8b4;font-size:14px;padding-top:4px}.lado span{width:44%;text-align:center}
+.mus{margin:16px 20px 0;min-height:76px}.mus h2{font-size:24px;margin-bottom:5px}.mus p{font-size:15px;color:#ffd6cf}
+.lis{margin:18px 10px 0;border-radius:28px;background:#0c0b0b;padding:8px}
+.lis button{display:flex;width:100%;align-items:center;gap:12px;padding:8px;border-radius:20px;min-height:64px;transition:background .2s}.lis button[aria-pressed=true]{background:var(--hueso);color:var(--ink)}
+.lis img{width:50px;height:50px;border-radius:15px;background:#111;flex:none}.lis div{flex:1;line-height:1.3;font-weight:500}.lis small{display:block;font-weight:400;font-size:14px;color:var(--gris)}[aria-pressed=true] small{color:#5e4c48!important}
+.acc{padding:18px 14px 0}
+/* tarjeta */
+.tar{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;text-align:left;width:100%;overflow:hidden;border-radius:30px;height:372px;padding:22px;background:var(--f);color:var(--ink)}.tar.osc{color:#fff}
+.tar h2{font-size:34px;max-width:54%}.tar p{font-size:15px;font-weight:500;margin-top:4px;max-width:52%}
+.tar .cp{position:absolute;right:-9%;top:20px;width:53%}.tar .cp img[data-g]{transition:none}
+.tar .dat{position:absolute;left:22px;bottom:20px;display:grid;gap:8px;max-width:58%}.dat b{font:700 50px/1.05 Oswald;color:#b31a28;display:block}.osc .dat b{color:var(--rosa)}.dat span{font-size:15px;font-weight:500;line-height:1.3}
+.dat .chip{justify-self:start;padding:7px 12px;border-radius:16px;background:var(--ink);color:#fff;font-size:14px;font-weight:600}.osc .chip{background:var(--hueso);color:var(--ink)}
+/* compartir */
+#cmp{background:#141212}.cab2{display:flex;align-items:center;justify-content:space-between;padding:0 6px 14px}.cab2 h1{font-size:30px}.cir{width:46px;height:46px;border-radius:50%;background:var(--sup2);display:grid;place-items:center}
+.cols{display:flex;gap:12px;padding:14px 6px}.cols button{width:46px;height:46px;border-radius:50%;background:var(--f);box-shadow:inset 0 0 0 1px #0003}.cols [aria-pressed=true]{box-shadow:0 0 0 3px #141212,0 0 0 6px #fff}
+.tog{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border-radius:22px;background:var(--sup);margin-bottom:12px}.tog div{flex:1;font-weight:600;line-height:1.35}.tog small{display:block;font-weight:400;font-size:14px;color:var(--gris)}
+.tog i{flex:none;width:56px;height:34px;border-radius:17px;background:#4a4545;padding:4px;transition:background .2s}.tog i::after{content:"";display:block;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .22s cubic-bezier(.2,1.4,.4,1)}.tog[aria-checked=true] i{background:var(--rojo)}.tog[aria-checked=true] i::after{transform:translateX(22px)}
+textarea{display:block;width:100%;height:84px;resize:none;border:0;border-radius:22px;background:var(--sup);padding:14px 16px;margin-bottom:14px}
+/* comunidad */
+#com h1{font-size:34px;padding:0 6px 16px}
+.po{margin-bottom:30px}.pq{display:flex;align-items:center;gap:11px;padding:0 6px 11px;line-height:1.3}.pq b{display:block;font-weight:600}.pq small{color:var(--gris);font-size:14px}
+.av{width:46px;height:46px;border-radius:50%;background:var(--f);display:grid;place-items:center;flex:none}.av img{width:38px;height:38px}
+.tx{padding:12px 6px 0}.pie{display:flex;gap:8px;padding:12px 2px 0}.pie button{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 16px 0 10px;border-radius:24px;background:var(--sup);font-weight:600;font-size:15px}.pie img{width:32px;height:32px;filter:grayscale(1);opacity:.75}.pie [aria-pressed=true]{background:var(--hueso);color:var(--ink)}.pie [aria-pressed=true] img{filter:none;opacity:1;animation:pop .45s}
+.det{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s cubic-bezier(.2,.8,.3,1)}.det.ab{grid-template-rows:1fr}.det ul{overflow:hidden}.det li{display:flex;align-items:center;gap:12px;padding:9px 6px;border-bottom:1px solid #262222;line-height:1.35}.det li:first-child{margin-top:10px}.det li b{margin-left:auto;text-align:right;font:600 19px Oswald;white-space:nowrap}.det li span{font-weight:500}.det .rc{margin-left:0}
+.nota{color:var(--gris);font-size:13px;padding:6px 6px 0}.nota a{color:#fff}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="todo">
+<div id="prueba" role="group" aria-label="Ideas para probar"></div>
+<div id="app">
+<section class="v" id="ent"></section>
+<section class="v" id="fin"></section>
+<section class="v" id="cmp"></section>
+<section class="v" id="com"></section>
+<button id="rec" aria-live="polite" aria-label="Cerrar aviso de récord"></button>
+</div></div>
+<script>
+{
+const I=/*IMG*/;
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const quieto=matchMedia("(prefers-reduced-motion: reduce)").matches,vib=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+const co=v=>String(v).replace(".",","),num=v=>{const n=parseFloat(String(v).replace(",","."));return n>0?n:0};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const svg={ok:'<svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',x:'<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',re:'<svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/></svg>'};
+const ES={quadriceps:"cuádriceps",glutes:"glúteos",hamstrings:"isquiotibiales",calves:"pantorrillas",chest:"pecho",triceps:"tríceps",shoulders:"hombros",middle_back:"espalda media",biceps:"bíceps",forearms:"antebrazos",traps:"trapecio"};
+// Músculos: los del catálogo de ejercicios de la app. Pesos: inventados.
+const EJ=[
+ {n:"Sentadilla con barra",f:"sentadilla-barra",p:"3 × 8–12",u:[[40,10],[40,10],[40,9]],a:["glutes"],b:["quadriceps","hamstrings","calves"]},
+ {n:"Press de banca con mancuernas",f:"press-banca-mancuernas",p:"3 × 8–12",u:[[14,12],[14,11],[14,10]],a:["chest"],b:["triceps","shoulders"]},
+ {n:"Remo con barra",f:"remo-barra",p:"3 × 8–12",u:[[35,12],[35,11],[35,10]],a:["middle_back"],b:["biceps","forearms"]},
+ {n:"Curl femoral en máquina",f:"curl-femoral-maquina",p:"3 × 10–12",u:[[25,12],[25,12],[25,10]],a:["hamstrings"],b:["calves"]},
+ {n:"Elevaciones laterales",f:"elevaciones-laterales",p:"3 × 12–15",u:[[6,15],[6,14],[6,12]],a:["shoulders"],b:["traps"]},
+ {n:"Curl de bíceps con mancuernas",f:"curl-biceps-mancuernas",p:"2 × 10–12",u:[[8,12],[8,11]],a:["biceps"],b:["forearms"]}];
+const COL=[["hueso","Hueso"],["rosa","Rosa"],["palo","Rosa claro"],["bordo","Bordó"]];
+let S,vista,paso,tRec=0,tMus=0;
+const nuevo=()=>{S={s:EJ.map(e=>e.u.map(()=>({kg:"",re:"",ok:0}))),ab:0,fest:{},color:"hueso",pesos:false,txt:"",pub:null,like:{},det:{}};S.s[0][0]={kg:"40",re:"10",ok:1}};
+const mejorU=e=>Math.max(...EJ[e].u.map(x=>x[0])),mejorH=e=>Math.max(0,...S.s[e].filter(x=>x.ok).map(x=>num(x.kg)));
+const esRec=e=>mejorH(e)>mejorU(e),recs=()=>EJ.map((_,e)=>e).filter(esRec),total=()=>S.s.flat().filter(x=>x.ok).length;
+const una=(n,a,b)=>`${n} ${n===1?a:b}`;
+function ver(v,p){vista=v;$$(".v").forEach(x=>{const on=x.id===v;x.classList.toggle("on",on);x.inert=!on});marca(p)}
+function marca(p){paso=p;$("#prueba").innerHTML=["Series","Récord","Músculos","Comunidad"].map((t,i)=>`<button data-paso="${i}" aria-pressed="${i===p}">${t}</button>`).join("")+`<button data-paso="r" aria-label="Empezar de nuevo">${svg.re}</button>`}
+
+/* 1 · series con la última vez */
+function ent(){
+ $("#ent").innerHTML=`<div class="cab"><h1>Rutina A</h1><p>Semana 6, sesión 1</p></div>`+EJ.map((e,i)=>{
+  const h=S.s[i].filter(x=>x.ok).length,t=e.u.length,ab=S.ab===i,cur=S.s[i].findIndex(x=>!x.ok);
+  return `<div class="ej" data-e="${i}"><button data-abre="${i}" aria-expanded="${ab}"><img src="${I[e.f]}" alt=""><h2>${e.n}<small>${e.p}${esRec(i)?` <span class="rc">Récord ${co(mejorH(i))} kg</span>`:""}</small></h2><span class="cta${h===t?" ya":""}">${h===t?svg.ok:h+"/"+t}</span></button>${ab?`<div class="ser">${S.s[i].map((x,k)=>`<div class="fila${x.ok?" ya":k===cur?" cur":""}${x.ok&&num(x.kg)>mejorU(i)?" re":""}" data-k="${k}"><b>${k+1}</b><label><input id="kg-${i}-${k}" inputmode="decimal" data-c="kg" value="${esc(x.kg)}" placeholder="${co(e.u[k][0])}" aria-label="Peso de la serie ${k+1}. La última vez ${co(e.u[k][0])} kilos"><span>kg</span></label><label><input id="re-${i}-${k}" inputmode="numeric" data-c="re" value="${esc(x.re)}" placeholder="${e.u[k][1]}" aria-label="Repeticiones de la serie ${k+1}. La última vez ${e.u[k][1]}"><span>reps</span></label><button class="ok" data-ok="${k}" aria-pressed="${!!x.ok}" aria-label="Serie ${k+1} hecha">${svg.ok}</button></div>`).join("")}<p class="ayu">En gris, lo que hiciste la última vez. Si repetís lo mismo, tocá la tilde y se carga solo.</p></div>`:""}</div>`}).join("")+`<button class="gran" data-fin>${total()===17?"Terminar":"Completar el resto y terminar"}</button><p class="nota">Pesos de ejemplo.</p>`}
+function tilde(i,k){
+ const x=S.s[i][k];
+ if(x.ok)x.ok=0;else{if(!num(x.kg))x.kg=co(EJ[i].u[k][0]);if(!num(x.re))x.re=String(EJ[i].u[k][1]);x.ok=1;vib(12)}
+ if(!esRec(i))delete S.fest[i];
+ const y=$("#ent").scrollTop;
+ const todo=S.s[i].every(z=>z.ok);
+ ent();$("#ent").scrollTop=y;const b=$(`[data-e="${i}"] [data-ok="${k}"]`);if(b){b.focus({preventScroll:true});if(x.ok)b.classList.add("pop")}
+ if(x.ok&&esRec(i)&&!(S.fest[i]>=mejorH(i))){S.fest[i]=mejorH(i);festejo(i)}
+ if(todo&&x.ok)setTimeout(()=>{if(vista!=="ent"||S.ab!==i||!S.s[i].every(z=>z.ok))return;const n=S.s.findIndex(q=>q.some(z=>!z.ok));S.ab=n<0?i:n;ent();const c=$(`[data-e="${S.ab}"]`);if(c)c.scrollIntoView({block:"nearest",behavior:quieto?"auto":"smooth"})},700)}
+
+/* 2 · récord */
+function festejo(i){clearTimeout(tRec);const r=$("#rec");r.classList.remove("on");r.innerHTML=`<strong>¡Récord en ${EJ[i].n.split(" ")[0].toLowerCase()}!</strong><em>${co(mejorH(i))}<small>kg</small></em><span>Antes, ${co(mejorU(i))} kg</span><img src="${I.rafaga}" alt="">`;void r.offsetWidth;r.classList.add("on");r.inert=false;vib([20,50,40]);marca(1);tRec=setTimeout(cierraRec,5200)}
+function cierraRec(){clearTimeout(tRec);const r=$("#rec");r.classList.remove("on");r.inert=true;if(paso===1&&vista==="ent")marca(0)}
+
+/* 3 · músculos */
+const cuerpo=s=>`<span class="cp"><img class="base" src="${I[s+"-base"]}" alt="">${Object.keys(ES).filter(g=>I[s+"-"+g]).map(g=>`<img data-g="${g}" src="${I[s+"-"+g]}" alt="">`).join("")}</span>`;
+const union=l=>{const a=new Set(l.flatMap(i=>EJ[i].a)),b=new Set(l.flatMap(i=>EJ[i].b).filter(g=>!a.has(g)));return[a,b]};
+function pinta(r,l){const[a,b]=union(l);$$("[data-g]",r).forEach(m=>m.style.opacity=a.has(m.dataset.g)?1:b.has(m.dataset.g)?.42:0);return[a,b]}
+const lista=s=>{const l=[...s].map(g=>ES[g]);return l.length>1?l.slice(0,-1).join(", ")+" y "+l.at(-1):l[0]||""};
+const May=t=>t.charAt(0).toUpperCase()+t.slice(1);
+function hechos(){return EJ.map((_,i)=>i).filter(i=>S.s[i].some(x=>x.ok))}
+function rotulo(i){const h=hechos(),[a,b]=pinta($("#fin"),i===null?h:[i]);$("#mus").innerHTML=i===null?`<h2>Trabajaste ${una(a.size+b.size,"grupo muscular","grupos musculares")}</h2><p>Más fuerte: ${lista(a)}.</p>`:`<h2>${EJ[i].n}</h2><p>${May(lista(a))}${b.size?`. También ${lista(b)}`:""}.</p>`;$$("#fin [data-m]").forEach(x=>x.setAttribute("aria-pressed",String(+x.dataset.m===i)))}
+function fin(){
+ const h=hechos(),r=recs();
+ $("#fin").innerHTML=`<div class="fin-t"><h1>¡Rutina A terminada!</h1><p>${una(total(),"serie","series")}, ${una(h.length,"ejercicio","ejercicios")}${r.length?` y ${una(r.length,"récord","récords")}`:""}</p></div><div class="cuer" role="img" aria-label="Cuerpo de frente y de espalda con los músculos trabajados en rojo">${cuerpo("front")}${cuerpo("back")}</div><div class="mus" id="mus" aria-live="polite"></div><div class="lis">${h.map(i=>`<button data-m="${i}" aria-pressed="false"><img src="${I[EJ[i].f]}" alt=""><div>${EJ[i].n}<small>${una(S.s[i].filter(x=>x.ok).length,"serie","series")}, hasta ${co(mejorH(i))} kg</small></div>${esRec(i)?'<span class="rc">Récord</span>':""}</button>`).join("")}</div><div class="acc"><button class="gran" data-comp>Compartir en Comunidad</button><button class="gran b" data-volver>Volver a la rutina</button></div><p class="nota" style="padding:14px 20px 0;color:#e4b8b4">Modelo 3D: Free Muscles, basado en Z-Anatomy y BodyParts3D (© DBCLS), adaptado por ELESFIT. Licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>`;
+ $("#fin").scrollTop=0;clearTimeout(tMus);
+ if(quieto){rotulo(null);return}
+ // Se enciende de a un ejercicio, en el orden en que se hicieron.
+ let k=0;const sig=()=>{if(vista!=="fin")return;if(k<h.length){pinta($("#fin"),h.slice(0,k+1));const[a]=union([h[k]]);$("#mus").innerHTML=`<h2>${EJ[h[k]].n}</h2><p>${May(lista(a))}.</p>`;k++;tMus=setTimeout(sig,620)}else rotulo(null)};tMus=setTimeout(sig,450)}
+
+/* 4 · comunidad */
+const lados=l=>{const[a,b]=union(l),n=s=>[...a].filter(g=>I[s+"-"+g]).length*3+[...b].filter(g=>I[s+"-"+g]).length;return n("back")>n("front")?"back":"front"};
+function tarjeta(d,attr=""){const r=d.recs[0];return `<${attr?"button":"div"} class="tar${d.color==="bordo"?" osc":""}" style="--f:var(--${d.color})" data-l="${d.l.join()}" ${attr}><h2>${d.t}</h2><p>${d.sub}</p>${cuerpo(d.lado)}<div class="dat">${r?(d.pesos?`<div><b>${co(r.kg)} kg</b><span>Récord en ${r.n}</span></div>`:`<div><b>${d.recs.length}</b><span>${d.recs.length===1?"récord":"récords"} en ${r.n}</span></div>`):`<div><b>${d.ser}</b><span>series hechas</span></div>`}<span class="chip">${una(d.l.length,"ejercicio","ejercicios")}${r?`, ${una(d.ser,"serie","series")}`:""}</span></div></${attr?"button":"div"}>`}
+const mio=()=>({t:"Rutina A completa",sub:"Semana 6",l:hechos(),lado:"front",color:S.color,pesos:S.pesos,ser:total(),recs:recs().map(i=>({n:EJ[i].n.split(" ")[0].toLowerCase(),kg:mejorH(i)}))});
+const pintaTar=r=>$$(".tar",r).forEach(t=>pinta(t,t.dataset.l.split(",").filter(Boolean).map(Number)));
+function cmp(){
+ $("#cmp").innerHTML=`<div class="cab2"><h1>Compartir</h1><button class="cir" data-volfin aria-label="Cerrar">${svg.x}</button></div><div id="prev">${tarjeta(mio())}</div><div class="cols" role="group" aria-label="Color de la tarjeta">${COL.map(([k,n])=>`<button data-col="${k}" style="--f:var(--${k})" aria-label="${n}" aria-pressed="${k===S.color}"></button>`).join("")}</div><button class="tog" role="switch" aria-checked="${S.pesos}" data-pesos><div>Mostrar mis pesos<small>Si no, se ven solo los ejercicios y las series.</small></div><i></i></button><textarea id="txt" maxlength="280" placeholder="Contá cómo te fue (opcional)" aria-label="Texto">${esc(S.txt)}</textarea><button class="gran" data-pub>Publicar</button>`;pintaTar($("#cmp"))}
+const post=(id,d,q)=>`<article class="po"><div class="pq"><span class="av" style="--f:var(--${q.f})"><img src="${I[q.i]}" alt=""></span><div><b>${q.n}</b><small>${q.h}</small></div></div>${tarjeta(d,`data-det="${id}" aria-expanded="${!!S.det[id]}" aria-label="Ver los ejercicios de ${q.n}"`)}<div class="det${S.det[id]?" ab":""}" ${S.det[id]?"":"inert"}><ul>${d.l.map(i=>`<li><span>${EJ[i].n}</span>${d.r2.includes(i)?'<span class="rc">Récord</span>':""}<b>${d.ns[i]} ${d.ns[i]===1?"serie":"series"}${d.pesos?`<br>${co(d.kg[i])} kg`:""}</b></li>`).join("")}</ul></div>${q.x?`<p class="tx">${esc(q.x)}</p>`:""}<div class="pie"><button data-like="${id}" aria-pressed="${!!S.like[id]}"><img src="${I.fuerza}" alt="">Fuerza ${q.c+(S.like[id]?1:0)||""}</button></div></article>`;
+const foto=()=>{const d=mio();d.r2=recs();d.ns=EJ.map((_,i)=>S.s[i].filter(x=>x.ok).length);d.kg=EJ.map((_,i)=>mejorH(i));return d};
+const otro={t:"Rutina A completa",sub:"Semana 6",l:[0,1,2,3,4,5],lado:"back",color:"rosa",pesos:true,ser:17,recs:[{n:"remo",kg:37.5}],r2:[2],ns:[3,3,3,3,3,2],kg:[50,16,37.5,30,7,9]};
+function com(){$("#com").innerHTML=`<h1>Comunidad</h1>`+(S.pub?post("yo",S.pub,{n:"Ana",h:"recién",f:"palo",i:"rafaga",c:0,x:S.pub.x}):"")+post("da",otro,{n:"Daniel",h:"hace 2 h",f:"hueso",i:"fuerza",c:6,x:"Al fin subí en remo."})+`<p class="nota">Personas y datos de ejemplo. Tocá una tarjeta para ver los ejercicios.</p>`;pintaTar($("#com"))}
+
+/* control */
+const llena=()=>S.s.forEach((e,i)=>e.forEach((x,k)=>{if(!x.ok){if(!num(x.kg))x.kg=co(EJ[i].u[k][0]);if(!num(x.re))x.re=String(EJ[i].u[k][1]);x.ok=1}}));
+const conRecord=()=>{if(!recs().length){S.s[0][1]={kg:"42,5",re:"8",ok:1};S.fest[0]=42.5}};
+addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;const d=b.dataset;
+ if(b.id==="rec"){cierraRec();return}
+ if(d.paso!==undefined){cierraRec();
+  if(d.paso==="r"){nuevo();ent();$("#ent").scrollTop=0;ver("ent",0)}
+  if(d.paso==="0"){ent();ver("ent",0)}
+  if(d.paso==="1"){S.ab=0;delete S.fest[0];S.s[0][1]={kg:"42,5",re:"8",ok:0};ent();$("#ent").scrollTop=0;ver("ent",1);setTimeout(()=>{if(vista==="ent"&&paso===1&&!S.s[0][1].ok){S.s[0][2].ok=0;tilde(0,1)}},quieto?0:650)}
+  if(d.paso==="2"){conRecord();llena();ver("fin",2);fin()}
+  if(d.paso==="3"){conRecord();llena();if(S.pub){com();ver("com",3)}else{cmp();ver("cmp",3)}}
+  return}
+ if(d.abre!==undefined){S.ab=S.ab===+d.abre?-1:+d.abre;ent();$(`[data-abre="${d.abre}"]`).focus({preventScroll:true});return}
+ if(d.ok!==undefined){tilde(+b.closest(".ej").dataset.e,+d.ok);return}
+ if("fin" in d){cierraRec();llena();ver("fin",2);fin();return}
+ if(d.m!==undefined){clearTimeout(tMus);const on=b.getAttribute("aria-pressed")==="true";rotulo(on?null:+d.m);$("#fin").scrollTo({top:0,behavior:quieto?"auto":"smooth"});return}
+ if("volver" in d){ent();ver("ent",0);return}
+ if("comp" in d){cmp();$("#cmp").scrollTop=0;ver("cmp",3);return}
+ if("volfin" in d){ver("fin",2);clearTimeout(tMus);if(!$("#fin").innerHTML)fin();else rotulo(null);return}
+ if(d.col){S.color=d.col;$("#prev").innerHTML=tarjeta(mio());pintaTar($("#prev"));$$("[data-col]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));return}
+ if("pesos" in d){S.pesos=!S.pesos;b.setAttribute("aria-checked",String(S.pesos));$("#prev").innerHTML=tarjeta(mio());pintaTar($("#prev"));return}
+ if("pub" in d){S.pub={...foto(),x:S.txt.trim()};S.like.yo=0;com();$("#com").scrollTop=0;ver("com",3);vib(14);return}
+ if(d.det){S.det[d.det]=!S.det[d.det];const x=b.nextElementSibling;x.classList.toggle("ab",S.det[d.det]);x.inert=!S.det[d.det];b.setAttribute("aria-expanded",String(S.det[d.det]));return}
+ if(d.like){S.like[d.like]=!S.like[d.like];b.setAttribute("aria-pressed",String(!!S.like[d.like]));const base=d.like==="da"?6:0;b.lastChild.textContent=`Fuerza ${base+(S.like[d.like]?1:0)||""}`;vib(10)}
+});
+addEventListener("input",e=>{const t=e.target;if(t.id==="txt"){S.txt=t.value;return}if(t.dataset.c){const i=+t.closest(".ej").dataset.e,k=+t.closest(".fila").dataset.k;S.s[i][k][t.dataset.c]=t.value}});
+// Si se corrige el peso de una serie ya hecha, el récord se vuelve a mirar al salir del campo.
+addEventListener("change",e=>{const t=e.target;if(!t.dataset.c)return;const i=+t.closest(".ej").dataset.e,k=+t.closest(".fila").dataset.k,x=S.s[i][k];if(!x.ok)return;if(!num(x.kg)||!num(x.re))x.ok=0;const y=$("#ent").scrollTop;setTimeout(()=>{ent();$("#ent").scrollTop=y;if(esRec(i)&&!(S.fest[i]>=mejorH(i))){S.fest[i]=mejorH(i);festejo(i)}},0)});
+addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.c){const f=e.target.closest(".fila");e.preventDefault();if(e.target.dataset.c==="kg")$('[data-c="re"]',f).focus();else e.target.blur()}});
+nuevo();ent();$("#rec").inert=true;ver("ent",0);
+}
+</script></body></html>
