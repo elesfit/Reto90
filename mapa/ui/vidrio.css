@@ -17,26 +17,20 @@
 #v-inicio .v2-tags em{color:#f3dcd8}
 #v-inicio .v2-hoy .week-action{background:#fff!important;color:#170a0c!important;box-shadow:none!important}
 #v-inicio .v2-hoy:active{transform:none}
-/* Fichas de hoy: número grande y un anillo chico que se cierra. */
-#v-inicio .rings{display:grid;grid-auto-flow:row;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 0}
-#v-inicio .ring{position:relative;display:flex;flex-flow:row wrap;align-content:flex-start;align-items:baseline;height:100%;min-height:104px;padding:16px;text-align:left}
-#v-inicio .rg{position:static;flex:0 0 calc(100% - 44px);width:auto;height:auto;margin:0 44px 4px 0}
-#v-inicio .rg svg{position:absolute;right:12px;top:11px;width:36px;height:36px}
-#v-inicio .rg b{position:static;display:block;font:600 25px/1.15 Oswald,sans-serif;white-space:nowrap}
-#v-inicio .rg circle{stroke-width:11}#v-inicio .rg .v{stroke:#E6454D;filter:none}#v-inicio .rg .ck{stroke:#E6454D;stroke-width:9}
-#v-inicio .ring.done .rg b{opacity:1}
-#v-inicio .ring strong{font-weight:500;font-size:14px}
-#v-inicio .ring .ring-act{display:block;flex:1 0 100%;min-height:0;padding:6px 0 0;text-align:left;font-weight:600;color:var(--fg)}
-#v-inicio #h-steps-row{display:block}#v-inicio #h-steps-row[hidden]{display:none}
-#v-inicio #h-week-st,#v-inicio #h-steps-meta{display:inline}
-#v-inicio .ring:has(#h-week-st) strong,#v-inicio #h-steps strong{display:inline;margin-right:4px}
-#v-inicio #h-steps #h-steps-st{display:block}
-#v-inicio #h-food-row{position:relative;grid-column:1/-1}
-#v-inicio #h-food-row[hidden]{display:none}
-#v-inicio #h-food-btn{flex-flow:row nowrap;align-content:center;align-items:center;gap:8px;min-height:64px;padding:10px 128px 10px 64px}
-#v-inicio #h-food-btn .rg{flex:none;margin:0 -8px 0 0}#v-inicio #h-food-btn .rg svg{left:14px;right:auto;top:50%;margin-top:-19px;width:38px;height:38px}#v-inicio #h-food-btn .rg b{display:none}
-#v-inicio #h-food-btn strong{font-size:16px;font-weight:600}
-#v-inicio #h-food-row>.ring-act{position:absolute;align-items:center;right:8px;top:50%;width:auto;min-height:44px;margin-top:-22px;padding:0 12px;color:var(--fg)}
+/* Fichas de hoy: cuatro iguales, con el avance alrededor del dibujo. */
+#v-inicio .rings{display:grid;grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 0;align-items:stretch}
+#v-inicio .ring-cell[hidden]{display:none}
+#v-inicio .ring{display:grid;grid-template-columns:46px minmax(0,1fr);align-content:center;gap:0 11px;height:100%;min-height:84px;padding:12px 12px 12px 14px;text-align:left}
+#v-inicio .ring[hidden]{display:none}
+#v-inicio .rg{position:relative;grid-row:1/4;align-self:center;width:46px;height:46px;margin:0}
+#v-inicio .rg circle{stroke-width:8}#v-inicio .rg .v{stroke:#E6454D;filter:none}#v-inicio .rg .ck{stroke:#fff;stroke-width:8}
+#v-inicio .rg .ic{position:absolute;inset:11px;width:24px;height:24px;animation:none;transition:opacity .2s}
+#v-inicio .rg .ic :is(path,circle){fill:none;stroke:var(--fg);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transform:none}
+#v-inicio .ring.done .rg circle{fill:#E6454D;stroke:#E6454D}#v-inicio .ring.done .rg .ic{opacity:0}
+#v-inicio #h-min .rg{border-radius:50%;background:var(--rd-track)}
+#v-inicio .ring>b{align-self:end;font:600 21px/1.2 Oswald,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+#v-inicio .ring>small{align-self:start;font:400 13px/1.3 Poppins,sans-serif;color:var(--pm-muted)}
+#v-inicio .ring>small.ring-act{display:block;grid-column:2;min-height:0;padding:2px 0 0;text-align:left;font-weight:600;color:var(--fg)}#v-inicio .ring>.ring-act:empty{display:none}
 /* Accesos */
 #v-inicio .acc-t{margin:24px 4px 12px;color:var(--fg);font:600 20px/1.2 Oswald,sans-serif}
 .acc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}

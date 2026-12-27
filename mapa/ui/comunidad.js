@@ -575,8 +575,13 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       <p class="small cm-status" id="cm-status" role="status">${esc(toast.muro || "")}</p>`;
     const g = root.querySelector(".cm-gente"), k = ["muro", "amigos", "canal"].indexOf(st.tab); if (g) g.scrollLeft = x;
     if (k !== pintada) { viajar(box.querySelector(".cm-sol"), pintada); pintada = k; }
-    hydratePhotos(); tray.preparar(box);
+    hydratePhotos(); tray.preparar(box); verMas();
   }
+  /** «+» para publicar desde cualquier parte: aparece cuando la barra de escribir quedó arriba, fuera de la pantalla. */
+  const mas = document.createElement("button");
+  mas.type = "button"; mas.className = "cm-mas"; mas.dataset.act = "mas"; mas.hidden = true; mas.setAttribute("aria-label", "Publicar en la comunidad"); mas.innerHTML = ICON.plus; root.append(mas);
+  function verMas() { const barra = box.querySelector(".cm-escribir"), r = barra?.getBoundingClientRect(); mas.hidden = !r?.height || r.bottom > 64; }
+  addEventListener("scroll", verMas, { passive: true });
   /** Redibuja solo las reacciones: el resto de la pantalla no parpadea. */
   const pedidas = new Set();
   function repaint(x) {
@@ -781,7 +786,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       if (!confirm("¿Salir de la comunidad? Lo que publicaste deja de verse ya. Si no volvés en 30 días, se borra para siempre (publicaciones, fotos, comentarios y amigos).")) return;
       return guard(async () => { await api("profile", { body: { consent: false } }); st.tab = "muro"; if (layers.length) history.go(-layers.length); while (closeSheet()); await load(); }, "Saliste. Si volvés antes de 30 días, recuperás todo; después se borra para siempre.");
     }
-    if (t.dataset.act === "compose" || t.dataset.act === "chispa") {
+    if (t.dataset.act === "compose" || t.dataset.act === "mas" || t.dataset.act === "chispa") {
       const d = st.draft; d.chispa = t.dataset.act === "chispa"; if (!d.text && !d.photo && d.share === null) { const o = opciones().find((x) => !x.soloChispa && !(d.chispa ? st.chispas.filter((g) => g.mine).flatMap((g) => g.items) : st.posts).some((p) => p.mine && p.kind === x.body.kind && p.ref === refDe(x.body))); d.share = o ? claveDe(o) : null; }
       abrir("publicar", "Compartir"); return;
     }
@@ -903,5 +908,5 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     /** La app avisa que cambió el personaje o la foto. */
     async aspecto(look) { if (await conPerfil()) { poner(look); try { await api("profile", { body: { consent: true, displayName: st.profile.displayName, audience: st.profile.audience === "amigos" ? "amigos" : "comunidad", look } }); } catch { toast("No se pudo cambiar en la comunidad."); } } },
     async foto() { return await conPerfil() ? subirFoto() : ""; },
-    puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = "ins"; }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();box.replaceChildren();} };
+    puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = "ins"; }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;removeEventListener("scroll",verMas);mas.remove();for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();box.replaceChildren();} };
 }

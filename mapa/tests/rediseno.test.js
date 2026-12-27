@@ -12,7 +12,7 @@ test("el rediseño se carga después de premium.css", () => {
 });
 
 test("Hoy conserva entreno, pasos, comida, control y semana", () => {
-  for (const id of ["go-week", "h-week-ring", "h-steps", "h-food-btn", "ctl-card", "v2-home", "bk-alert"]) {
+  for (const id of ["go-week", "h-week-ring", "h-steps", "h-min", "h-food-btn", "ctl-card", "v2-home", "bk-alert"]) {
     assert.equal(home.split(`id="${id}"`).length, 2, id);
   }
   assert.match(home, /data-go="nutricion"/);

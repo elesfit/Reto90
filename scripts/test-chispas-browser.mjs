@@ -116,6 +116,10 @@ try {
   await tapa.locator('button').click(); assert.equal(await beto.locator('.tapada').count(), 0); await beto.evaluate(() => window.com.refresh()); assert.equal(await beto.locator('.tapada').count(), 0, 'no se vuelve a tapar');
   base.reviewPhoto = async () => 'rechazar'; await sube(); await dice(ana, /no se puede publicar/); await ana.goBack(); delete base.reviewPhoto;
 
+  // «+»: solo cuando la barra de escribir ya no se ve, y abre lo mismo.
+  assert.equal(await beto.locator('.cm-mas:visible').count(), 0); await beto.evaluate(() => { document.body.style.minHeight = '3000px'; scrollTo({ top: 700, behavior: 'instant' }); }); await beto.locator('.cm-mas').waitFor(); await shot(beto, 'mas'); await beto.locator('.cm-mas').click(); await beto.locator('.cm-panel #cm-text').waitFor(); await beto.goBack();
+  await beto.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await beto.locator('.cm-mas').waitFor({ state: 'hidden' });
+
   // La foto de la app es la de la comunidad: aprobada se ve en los dos lados; con dudas queda el personaje.
   await ana.evaluate(async (url) => { const { mountCommunity } = await import('/mapa/ui/comunidad.js'); window.com.dispose(); const root = document.querySelector('#v-comunidad'); delete root.dataset.cm; const dicho = window.dicho = [];
     window.yoApp = { avatar: 'fuego', color: 'rosa', foto: 'si', v: '' }; const im = new Image(); im.src = url; await im.decode(); const cv = Object.assign(document.createElement('canvas'), { width: 480, height: 480 }); cv.getContext('2d').drawImage(im, 0, 0, 480, 480); const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', .88));

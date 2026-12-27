@@ -160,7 +160,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (!btn || !st) return;
     const t = todaySlot(), done = !!(t && S.w[t.n] && S.w[t.n].h && S.w[t.n].h[t.i]);
     btn.setAttribute("aria-pressed", String(done));
-    st.textContent = !t ? (currentWeek().before ? "Desde el día 1" : LAST_CALL ? "Cargar ›" : "Terminado") : done ? "Cumplida" : "Marcar";
+    st.textContent = !t ? (currentWeek().before ? "Desde el día 1" : LAST_CALL ? "Cargar ›" : "Terminado") : done ? "Cumplida hoy" : "Marcar";
     setRing(btn, $("#h-food-arc"), done ? 100 : 0);
   }
   function paintTopStreak(){
@@ -490,6 +490,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     $("#h-tr-tags").innerHTML = tags.map(t => `<em>${esc(t)}</em>`).join("");
     if ($("#h-week-n")) $("#h-week-n").textContent = `${hechas} de ${must.length}`;
     setRing($("#h-week-ring"), $("#h-week-arc"), must.length ? hechas / must.length * 100 : 0);
+    const minutos = [0,1,2,3].reduce((a, i) => a + minutosDe(S, n, i), 0);
+    $("#h-min-n").textContent = minutos ? `${minutos} min` : "– min"; $("#h-min").setAttribute("aria-label", minutos ? `${minutos} minutos entrenados esta semana` : "Todavía no hay minutos medidos esta semana");
     if (!nx && !c.before) $("#go-week .week-action").textContent = "Ver mi semana";
     box.innerHTML = `<div class="v2-days" role="group" aria-label="Semana ${n}">${days}</div>`;
   }
@@ -1141,12 +1143,13 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if(!t){if(row)row.hidden=true;box.hidden=true;return;}
     if(row)row.hidden=false;box.hidden=false;
     const v=+((S.w[t.n]&&S.w[t.n].p&&S.w[t.n].p[t.i])||0),meta=PASOS[phaseOf(t.n)-1],done=v>=meta;
-    rollNumber($("#h-steps-n"),nf(v),"hoy-pasos");$("#h-steps-meta").textContent="de "+nf(meta);
+    rollNumber($("#h-steps-n"),nf(v),"hoy-pasos");
     setRing(box,$("#h-steps-fill"),v/meta*100);
     box.classList.toggle("ok",done);
     const plugin=nativeStepCounter(),st=$("#h-steps-st");
     box.dataset.state=state||(plugin?(S.stepAuto?"on":"off"):"web");
-    st.textContent={on:"Contando ●",off:"Activar",web:"Cargar ›",busy:"Activando…",conflict:"Manual ›"}[box.dataset.state]||"";
+    $("#h-steps-meta").textContent=!v&&box.dataset.state==="web"?"Cargar pasos ›":`de ${nf(meta)} pasos`;
+    st.textContent={on:"Contando ●",off:"Activar",web:"",busy:"Activando…",conflict:"Manual ›"}[box.dataset.state]||"";
   }
   // Suena una vez por día, cuando los pasos cruzan la meta.
   const metasOidas = new Set();
