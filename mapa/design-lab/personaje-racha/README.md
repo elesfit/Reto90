@@ -25,9 +25,9 @@
 
 **Ejemplo de base: `reacciones-ejemplo.html`** (27/12, falta que Leandro lo apruebe). Las cuatro son de la familia de la llama: rojo vivo, centro de luz y carita. Fuerza es una pesa rusa decidida; Fuego, la llama; Aplauso, dos manos contentas; Crack, una estrella que guiña el ojo.
 Una propuesta anterior no gustó: objetos oscuros y realistas que a 28 px no se leían. Las nuevas tienen que parecer hechas de la misma luz que el personaje.
-- Formas claras (blanco y rosado con borde rojo suave), una sola idea por ícono, de 2 a 4 piezas, silueta reconocible a 28 px. Sin caras, texto ni texturas.
-- Fuerza: brazo flexionado con bíceps, o puño con barra. Fuego: esta misma llama, sin ojos. Aplauso: dos manos y tres rayitas de golpe. Crack: disco partido por un rayo.
-- SVG escrito a mano, `viewBox="0 0 64 64"`, sin filtros ni imágenes. Movimiento al tocar en CSS, menos de 500 ms.
+- Una sola idea por ícono, silueta reconocible a 28 px y una carita mínima. Rojo vivo `#FF303B` por fuera y luz en el centro. Sin texto ni texturas.
+- Cada una se mueve según su carácter: la pesa cae y rebota, la llama se estira, las manos chocan dos veces, la estrella gira.
+- SVG escrito a mano, `viewBox="0 0 64 64"`, sin filtros ni imágenes. Movimiento al tocar en CSS, menos de 700 ms.
 - Tienen que leerse sobre negro `#000`, gris `#1d1d1d`, rojo `#E6454D` (botón activo) y blanco (tema claro).
 - Hoy los íconos están en `RX_ICON`, en `mapa/ui/comunidad.js`. No cambiar ese archivo todavía.
 
