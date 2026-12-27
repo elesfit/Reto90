@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="risa-rueda-tinta-brasa" x1=".4" y1="0" x2=".6" y2="1">
+      <stop offset="0" stop-color="#ff303b" />
+      <stop offset="0.38" stop-color="#ff303b" />
+      <stop offset="0.7" stop-color="#e41520" />
+      <stop offset="1" stop-color="#9c0710" />
+    </linearGradient>
+    <linearGradient id="risa-rueda-tinta-cara" x1=".4" y1="0" x2=".6" y2="1">
+      <stop offset="0" stop-color="#520b13" />
+      <stop offset="0.38" stop-color="#200407" />
+      <stop offset="0.7" stop-color="#30060c" />
+      <stop offset="1" stop-color="#740f18" />
+    </linearGradient>
+    <radialGradient id="risa-rueda-tinta-halo">
+      <stop stop-color="#fff" />
+      <stop offset=".44" stop-color="#fff" stop-opacity=".38" />
+      <stop offset="1" stop-color="#fff" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <g transform="translate(57.1598 52.0367) scale(6.40387)">
+    <g id="risa-rueda-cuerpo" transform="rotate(112 32 32)">
+      <path d="M11 36Q10 33 12 30L5 24Q7 20 15 21Q12 16 14 11L24 15Q27 7 36 5Q36 10 39 13Q45 10 51 12L48 19Q57 18 60 23L53 29Q55 33 53 36C59 50 48 57 37 56L30 60L28 56C13 58 6 48 11 36Z" fill="url(#risa-rueda-tinta-brasa)" stroke="#ff303b" stroke-width="0.9" />
+    </g>
+    <g id="risa-rueda-cara" transform="rotate(112 32 32)">
+      <path d="M11 35Q11 25 23 24Q30 23 33 17Q35 21 42 22C59 24 58 52 32 53Q11 53 11 35Z" fill="url(#risa-rueda-tinta-cara)" />
+      <ellipse cx="22" cy="31" rx="8" ry="8" fill="url(#risa-rueda-tinta-halo)" opacity="0.73" />
+      <path d="M18 27L26 31L17 35" fill="none" stroke="#fff" stroke-width="3.2" />
+      <g transform="translate(64 0) scale(-1 1)">
+        <ellipse cx="22" cy="31" rx="8" ry="8" fill="url(#risa-rueda-tinta-halo)" opacity="0.73" />
+        <path d="M18 27L26 31L17 35" fill="none" stroke="#fff" stroke-width="3.2" />
+      </g>
+      <path d="M20 37Q32 40 44 37Q42 51 32 51Q22 51 20 37Z" fill="#200407" />
+      <path d="M23.5 46Q32 41 40.5 46Q32 56 23.5 46Z" fill="#ff303b" />
+      <path d="M20 37Q32 40 44 37L42 41Q32 44 22 41Z" fill="#fff" />
+    </g>
+    <g id="risa-rueda-brazo-izq" transform="rotate(112 32 32)">
+      <path d="M15 40Q4 44 2 36Q-5 37 -1 46Q5 57 21 48Z" fill="url(#risa-rueda-tinta-brasa)" stroke="#ff303b" stroke-width="0.9" />
+    </g>
+    <g id="risa-rueda-brazo-der" transform="rotate(112 32 32)">
+      <path d="M41 49Q52 47 54 35Q60 32 61 39Q62 54 48 56Z" fill="url(#risa-rueda-tinta-brasa)" stroke="#ff303b" stroke-width="0.9" />
+    </g>
+    <g id="risa-rueda-extra">
+      <g transform="rotate(112 32 32)">
+        <path d="M9 32C8 36 8 42 4 42C-2 41 1 35 9 32Z" fill="#fff" stroke="#ff303b" stroke-width="0.9" />
+      </g>
+      <path d="M-3 26C-5 48 6 61 29 65Q-9 66 -3 26ZM0 57Q6 64 20 68Q7 68 0 57ZM38 -4Q61 -3 66 20Q57 2 38 -4Z" fill="#ff303b" />
+    </g>
+  </g>
+</svg>

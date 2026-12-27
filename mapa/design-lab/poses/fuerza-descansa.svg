@@ -1,24 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" stroke-linejoin="round" stroke-linecap="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" stroke-linecap="round" stroke-linejoin="round">
   <defs>
-    <linearGradient id="fuerza-descansa-tinta-roca" x1=".4" x2=".6" y1="0" y2="1">
+    <linearGradient id="fuerza-descansa-tinta-roca" x1=".4" y1="0" x2=".6" y2="1">
       <stop offset="0" stop-color="#bcbcbc" />
       <stop offset="0.38" stop-color="#808080" />
       <stop offset="0.7" stop-color="#484848" />
       <stop offset="1" stop-color="#212121" />
     </linearGradient>
-    <linearGradient id="fuerza-descansa-tinta-filo" x1=".4" x2=".6" y1="0" y2="1">
+    <linearGradient id="fuerza-descansa-tinta-filo" x1=".4" y1="0" x2=".6" y2="1">
       <stop offset="0" stop-color="#fff" />
       <stop offset="0.38" stop-color="#eee" />
       <stop offset="0.7" stop-color="#ccc" />
       <stop offset="1" stop-color="#888" />
     </linearGradient>
-    <linearGradient id="fuerza-descansa-tinta-luz" x1=".4" x2=".6" y1="0" y2="1">
+    <linearGradient id="fuerza-descansa-tinta-luz" x1=".4" y1="0" x2=".6" y2="1">
       <stop offset="0" stop-color="#fff" />
       <stop offset="0.38" stop-color="#fff" />
       <stop offset="0.7" stop-color="#fafafa" />
       <stop offset="1" stop-color="#dcdcdc" />
     </linearGradient>
-    <linearGradient id="fuerza-descansa-tinta-cara" x1=".4" x2=".6" y1="0" y2="1">
+    <linearGradient id="fuerza-descansa-tinta-cara" x1=".4" y1="0" x2=".6" y2="1">
       <stop offset="0" stop-color="#520b13" />
       <stop offset="0.38" stop-color="#200407" />
       <stop offset="0.7" stop-color="#30060c" />
@@ -30,8 +30,8 @@
       <stop offset="1" stop-color="#fff" stop-opacity="0" />
     </radialGradient>
   </defs>
-  <g transform="translate(4.8814 20.1839) scale(7.84746)">
-    <g id="fuerza-descansa-extra" transform="translate(0 27)">
+  <g transform="translate(21.0083 28.6900) scale(6.98341)">
+    <g id="fuerza-descansa-extra" transform="translate(0 31)">
       <path d="M3 18L8 9L22 7L28 2L39 5L43 11L52 9L61 17L58 25L44 24L36 22L23 26L6 23Z" fill="url(#fuerza-descansa-tinta-roca)" stroke="url(#fuerza-descansa-tinta-filo)" stroke-width="0.85" />
       <path d="M4 18L9 10L22 8L16 14Z" fill="#ccc" />
       <path d="M22 8L28 3L38 5.5L31 13L16 14Z" fill="#888" />
@@ -40,14 +40,14 @@
       <path d="M4 18L16 14L30 16L38 20L50 16L60 17L57.6 24L44 23L36 21L23 25L7 22.5Z" fill="#212121" />
       <path d="M28 2.4L32 12L27 16L30 21L46 22.5L30 23L23 25L9 23L22 23L28 21L24 16L30 11Z" fill="#ff303b" />
     </g>
-    <g id="fuerza-descansa-cuerpo">
-      <path d="M16 19Q16 10 28 9L34 7L38 9Q48 10 48 19C50 29 44 35 32 35C20 35 14 30 16 19Z" fill="url(#fuerza-descansa-tinta-luz)" stroke="#850c16" stroke-width="0.7" />
-      <path d="M27 34C27 27 17 25 15 30Q14 32 16 37L18 40Q11 40 14 46Q18 49 25 47Q28 46 28 42Z" fill="url(#fuerza-descansa-tinta-luz)" stroke="#850c16" stroke-width="0.7" />
-      <g transform="translate(64 0) scale(-1 1)">
-        <path d="M27 34C27 27 17 25 15 30Q14 32 16 37L18 40Q11 40 14 46Q18 49 25 47Q28 46 28 42Z" fill="url(#fuerza-descansa-tinta-luz)" stroke="#850c16" stroke-width="0.7" />
-      </g>
+    <g id="fuerza-descansa-brazo-izq">
+      <path d="M16 26Q8 27 6 36Q0 37 1 40C2 43 10 43 12 40L20 32Z" fill="url(#fuerza-descansa-tinta-luz)" stroke="#850c16" stroke-width="0.7" />
     </g>
-    <g id="fuerza-descansa-cara" transform="translate(0 -25)">
+    <g id="fuerza-descansa-cuerpo">
+      <path d="M30 27L42 19Q47 15 50 20L56 29C61 26 64 33 59 35L53 37Q50 37 46 29L38 36Z" fill="url(#fuerza-descansa-tinta-luz)" stroke="#850c16" stroke-width="0.7" />
+      <path d="M9 29C6 22 9 16 15 13L20 8L25 9C35 8 38 16 40 22Q41 27 47 29L57 33C61 24 68 28 66 34L64 40C62 44 56 42 52 41C42 38 33 40 24 37Q12 36 9 29Z" fill="url(#fuerza-descansa-tinta-luz)" stroke="#850c16" stroke-width="0.7" />
+    </g>
+    <g id="fuerza-descansa-cara" transform="translate(24 23) rotate(-24) translate(-32 -45)">
       <path d="M18 44Q18 38 25 38Q31 38 34 34Q36 38 41 38Q47 40 46 46Q45 53 32 53Q19 53 18 44Z" fill="url(#fuerza-descansa-tinta-cara)" />
       <ellipse cx="26.4" cy="45" rx="8.2" ry="8.2" fill="url(#fuerza-descansa-tinta-halo)" opacity="0.73" />
       <ellipse cx="26.4" cy="45" rx="3.4" ry="4.2" fill="#fff" transform="rotate(-6 26.4 45)" />
@@ -56,13 +56,8 @@
         <ellipse cx="26.4" cy="45" rx="3.4" ry="4.2" fill="#fff" transform="rotate(-6 26.4 45)" />
       </g>
     </g>
-    <g id="fuerza-descansa-brazo-izq">
-      <path d="M17 19Q13 16 12 22Q11 27 15 32C17 36 21 35 22 32L24 26Q24 22 21 22Q18 22 18 26Z" fill="url(#fuerza-descansa-tinta-luz)" stroke="#850c16" stroke-width="0.7" />
-    </g>
     <g id="fuerza-descansa-brazo-der">
-      <g transform="translate(64 0) scale(-1 1)">
-        <path d="M17 19Q13 16 12 22Q11 27 15 32C17 36 21 35 22 32L24 26Q24 22 21 22Q18 22 18 26Z" fill="url(#fuerza-descansa-tinta-luz)" stroke="#850c16" stroke-width="0.7" />
-      </g>
+      <path d="M34 30Q39 31 40 37Q41 46 37 48C33 50 30 47 32 43Q34 39 30 35Q28 32 34 30Z" fill="url(#fuerza-descansa-tinta-luz)" stroke="#850c16" stroke-width="0.7" />
     </g>
   </g>
 </svg>

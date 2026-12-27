@@ -30,7 +30,7 @@
       <stop offset="1" stop-color="#fff" stop-opacity="0" />
     </radialGradient>
   </defs>
-  <g transform="translate(32.5522 44.6304) scale(6.71014)">
+  <g transform="translate(6.0368 32.3113) scale(7.10123)">
     <g id="fuerza-empuja-extra" transform="translate(8 -1) rotate(-12 32 22)">
       <path d="M3 18L8 9L22 7L28 2L39 5L43 11L52 9L61 17L58 25L44 24L36 22L23 26L6 23Z" fill="url(#fuerza-empuja-tinta-roca)" stroke="url(#fuerza-empuja-tinta-filo)" stroke-width="0.85" />
       <path d="M4 18L9 10L22 8L16 14Z" fill="#ccc" />
@@ -56,7 +56,7 @@
       </g>
     </g>
     <g id="fuerza-empuja-brazo-izq">
-      <path d="M15 40Q8 38 0 45Q-2 47 1 50L10 56Q16 57 17 52Q17 49 12 50L7 47Q9 45 13 46Q15 44 15 40Z" fill="url(#fuerza-empuja-tinta-luz)" stroke="#850c16" stroke-width="0.7" />
+      <path d="M14 40Q8 38 4 44Q1 48 7 52L13 56C19 58 22 48 15 49L12 49L10 47L14 46Q16 43 14 40Z" fill="url(#fuerza-empuja-tinta-luz)" stroke="#850c16" stroke-width="0.7" />
     </g>
   </g>
 </svg>
