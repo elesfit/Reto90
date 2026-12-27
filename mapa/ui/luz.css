@@ -51,16 +51,12 @@
 .sc-flame .raf-img{width:140px;height:140px}
 .rk-hero{position:relative}
 html[data-theme="light"] .rk-hero{background:linear-gradient(150deg,#7d1a23,#3a0b10)}
-@media(max-height:600px){.rf-fiesta .rf-semana{margin-top:1dvh}.rf-fiesta .rf-fin .rf-compartir{margin-top:0;min-height:38px}}
 .rk-raf{width:190px;margin:-34px -34px -26px -40px;flex:none;transform:scale(var(--cerca,1));transform-origin:50% 86%}
 .rk-raf button{border-radius:24px}
 .rk-raf button:focus-visible{outline:2px solid #fff;outline-offset:-8px}
-/* Festejo: fondo bordó profundo para que las puntas rojas se despeguen. */
 dialog.rf-fiesta{font-family:Poppins,system-ui,sans-serif!important}
-.rf-fiesta .rf-fondo{background:radial-gradient(60% 34% at 50% 38%,rgba(255,150,150,.3),transparent 72%),radial-gradient(ellipse at 50% 38%,#7d1a23,#4d0f16 58%,#26070b)}
 .rf-fiesta .rf-num{font-family:Oswald,system-ui,sans-serif;font-weight:700;letter-spacing:-.01em}
-.rf-fiesta .rf-fin .rf-compartir{margin-top:4px;min-height:44px;background:none;color:#fff;font-weight:500;font-size:15px;text-decoration:underline;text-underline-offset:4px}
-.rf-fin button:disabled~.rf-compartir{pointer-events:none}
+.rf-fiesta .rf-fin .rf-compartir{min-height:44px;background:none;color:#fff;font-weight:500;font-size:15px;text-decoration:underline;text-underline-offset:4px}
 .rf-fin button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .top-racha[data-lit="1"]{box-shadow:inset 0 0 0 1px rgba(var(--luz),.4),0 0 22px -6px rgba(var(--luz),.8)}
 .sc-flame{width:150px;height:158px}
