@@ -148,7 +148,7 @@ async function hoy(width, height, tema) {
   await page.addLocatorHandler(page.locator(".streak-cel"), () => page.locator("#sc-continue").click());
   if (tema) await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, tema);
   await page.waitForTimeout(900); await page.waitForTimeout(1200); await page.locator("#h-name").click({ trial: true }); await fits(page); await shot(page, `hoy-${width}${tema || ""}`);
-  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgba(0, 0, 0, 0)", "la foto se ve con las dos vistas");
+  assert.match(await page.evaluate(() => getComputedStyle(document.querySelector("#v-inicio>.athlete"), "::before").backgroundImage), /hoy-gimnasio/, "la portada lleva la foto con las dos vistas");
   assert.deepEqual(await page.locator(".acc button").evaluateAll((l) => l.map((b) => b.innerText.trim())), ["Nutrición", "Compras", "Atlas", "Leandro", "Ver todo"]);
   assert.ok(await page.locator(".acc button,.rings button,.top button:visible,#go-week").evaluateAll((l) => l.every((b) => { const r = b.getBoundingClientRect(); return !r.width || (r.width >= 44 && r.height >= 44); })), "todo se puede tocar cómodo");
   assert.equal(await page.locator("#h-week-n").innerText(), "0 de 3");
