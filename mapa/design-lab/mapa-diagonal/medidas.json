@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "tanda": 1,
+  "unidad": "px",
+  "linea_apoyo": "Coordenada desde arriba hasta el borde inferior de la suela o pata. Se excluye la sombra. En la caminata se mide el pie que apoya.",
+  "archivos": {
+    "hombre-quieto.webp": {
+      "cuadros": 8,
+      "ancho_cuadro": 256,
+      "alto_cuadro": 256,
+      "ancho": 2048,
+      "alto": 256,
+      "linea_apoyo": 232,
+      "transparencia": true,
+      "bytes": 97676,
+      "margen_minimo": 11,
+      "apoyos": [
+        232,
+        232,
+        232,
+        232,
+        232,
+        232,
+        232,
+        232
+      ],
+      "borde_superior": [
+        16,
+        15,
+        14,
+        12,
+        11,
+        12,
+        14,
+        15
+      ],
+      "ancho_cabeza": [
+        82,
+        82,
+        82,
+        82,
+        82,
+        82,
+        82,
+        82
+      ]
+    },
+    "hombre-camina.webp": {
+      "cuadros": 8,
+      "ancho_cuadro": 256,
+      "alto_cuadro": 256,
+      "ancho": 2048,
+      "alto": 256,
+      "linea_apoyo": 232,
+      "transparencia": true,
+      "bytes": 103210,
+      "margen_minimo": 11,
+      "apoyos": [
+        232,
+        232,
+        232,
+        232,
+        232,
+        232,
+        232,
+        232
+      ],
+      "borde_superior": [
+        15,
+        13,
+        11,
+        13,
+        15,
+        13,
+        11,
+        13
+      ],
+      "ancho_cabeza": [
+        82,
+        82,
+        82,
+        82,
+        82,
+        82,
+        82,
+        82
+      ]
+    },
+    "jefe1-quieto.webp": {
+      "cuadros": 8,
+      "ancho_cuadro": 320,
+      "alto_cuadro": 320,
+      "ancho": 2560,
+      "alto": 320,
+      "linea_apoyo": 290,
+      "transparencia": true,
+      "bytes": 147514,
+      "margen_minimo": 18,
+      "apoyos": [
+        290,
+        290,
+        290,
+        290,
+        290,
+        290,
+        290,
+        290
+      ],
+      "borde_superior": [
+        30,
+        29,
+        27,
+        26,
+        25,
+        26,
+        28,
+        29
+      ]
+    },
+    "jefe1-retrato.webp": {
+      "cuadros": 1,
+      "ancho_cuadro": 512,
+      "alto_cuadro": 512,
+      "ancho": 512,
+      "alto": 512,
+      "linea_apoyo": null,
+      "transparencia": true,
+      "bytes": 38956,
+      "margen_minimo": 12
+    },
+    "semana-pendiente.webp": {
+      "cuadros": 1,
+      "ancho_cuadro": 256,
+      "alto_cuadro": 256,
+      "ancho": 256,
+      "alto": 256,
+      "linea_apoyo": null,
+      "transparencia": true,
+      "bytes": 13394,
+      "margen_minimo": 13,
+      "centro_superficie": [
+        128,
+        107
+      ]
+    },
+    "semana-actual.webp": {
+      "cuadros": 1,
+      "ancho_cuadro": 256,
+      "alto_cuadro": 256,
+      "ancho": 256,
+      "alto": 256,
+      "linea_apoyo": null,
+      "transparencia": true,
+      "bytes": 14594,
+      "margen_minimo": 13,
+      "centro_superficie": [
+        128,
+        107
+      ]
+    },
+    "suelo-fase1.webp": {
+      "cuadros": 1,
+      "ancho_cuadro": 1080,
+      "alto_cuadro": 1920,
+      "ancho": 1080,
+      "alto": 1920,
+      "linea_apoyo": null,
+      "transparencia": false,
+      "bytes": 138158,
+      "bordes_verticales_coinciden": true
+    }
+  }
+}
