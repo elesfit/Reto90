@@ -31,8 +31,8 @@ a = a.replace(old, 'inicio:(globalThis.E90_PRUEBA_INICIO||"2027-02-01")}')
 pil = 'const TECHNIQUE_PILOT = ["elesfit-90-staging", "elesfit-preview"].includes(firebaseProjectId);'
 assert a.count(pil) == 1, "no se encontró TECHNIQUE_PILOT"
 app.write_text(a.replace(pil, "const TECHNIQUE_PILOT = true;"), encoding="utf-8")
-Path("www/index.html").write_text('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-  '<title>ELESFIT</title><body style="background:#000"><script>location.replace("mapa/index.html")</script></body>', encoding="utf-8")
+Path("www/index.html").write_text('<!doctype html><html style="background:#000"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+  '<title>ELESFIT</title><body style="background:#000"><script>location.replace("mapa/index.html")</script></body></html>', encoding="utf-8")
 PY
 grep -q 'prueba-entry.js' www/mapa/index.html
 test -f www/mapa/prototipos/mapa-sprites/sprites.json

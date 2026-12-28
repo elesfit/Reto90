@@ -9,8 +9,9 @@ const config: CapacitorConfig = {
   appId: staging ? 'com.elesfit.reto90.staging' : 'com.elesfit.reto90',
   appName: staging ? 'ELESFIT QA' : 'ELESFIT',
   webDir: 'www',
+  backgroundColor: '#000000',
   server: { url: webUrl, cleartext: false, androidScheme: 'https' },
-  plugins: { SplashScreen: { launchShowDuration: 0 } }
+  plugins: { SplashScreen: { launchShowDuration: 0, backgroundColor: '#000000' } }
 };
 
 // App de prueba (ELESFIT_ANDROID_DEMO=1): trae el mapa adentro (www), sin URL remota ni login.

@@ -71,6 +71,12 @@ if "import android.os.Bundle;" not in activity_source:
         "import com.getcapacitor.BridgeActivity;\nimport android.os.Bundle;",
         1,
     )
+if "import android.graphics.Color;" not in activity_source:
+    activity_source = activity_source.replace(
+        "import com.getcapacitor.BridgeActivity;",
+        "import com.getcapacitor.BridgeActivity;\nimport android.graphics.Color;",
+        1,
+    )
 if "import com.elesfit.reto90.steps.StepCounterPlugin;" not in activity_source:
     activity_source = activity_source.replace(
         "import com.getcapacitor.BridgeActivity;",
@@ -78,8 +84,8 @@ if "import com.elesfit.reto90.steps.StepCounterPlugin;" not in activity_source:
         1,
     )
 
+import re
 if "registerPlugin(StepCounterPlugin.class)" not in activity_source:
-    import re
     on_create = re.search(r"(public\s+void\s+onCreate\s*\(\s*Bundle\s+savedInstanceState\s*\)\s*\{)", activity_source)
     if on_create:
         insert_at = on_create.end()
@@ -92,27 +98,71 @@ if "registerPlugin(StepCounterPlugin.class)" not in activity_source:
         activity_source = activity_source[:insert_at] + """
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        getWindow().getDecorView().setBackgroundColor(Color.BLACK);
         registerPlugin(StepCounterPlugin.class);
         super.onCreate(savedInstanceState);
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().setBackgroundColor(Color.BLACK);
+        }
     }
 """ + activity_source[insert_at:]
 
+if "getDecorView().setBackgroundColor(Color.BLACK)" not in activity_source:
+    on_create = re.search(r"(public\s+void\s+onCreate\s*\(\s*Bundle\s+savedInstanceState\s*\)\s*\{)", activity_source)
+    if not on_create:
+        raise SystemExit("No se encontró onCreate en MainActivity para fijar el fondo negro")
+    insert_at = on_create.end()
+    activity_source = (
+        activity_source[:insert_at]
+        + "\n        getWindow().getDecorView().setBackgroundColor(Color.BLACK);"
+        + activity_source[insert_at:]
+    )
+
+if "getWebView().setBackgroundColor(Color.BLACK)" not in activity_source:
+    super_call = re.search(r"(super\.onCreate\s*\(\s*savedInstanceState\s*\)\s*;)", activity_source)
+    if not super_call:
+        raise SystemExit("No se encontró super.onCreate(savedInstanceState) en MainActivity")
+    insert_at = super_call.end()
+    activity_source = (
+        activity_source[:insert_at]
+        + "\n        if (getBridge() != null && getBridge().getWebView() != null) {"
+        + "\n            getBridge().getWebView().setBackgroundColor(Color.BLACK);"
+        + "\n        }"
+        + activity_source[insert_at:]
+    )
+
 if "registerPlugin(StepCounterPlugin.class)" not in activity_source:
     raise SystemExit("StepCounterPlugin no quedó registrado en MainActivity")
+if "getWebView().setBackgroundColor(Color.BLACK)" not in activity_source:
+    raise SystemExit("El fondo negro del WebView no quedó aplicado en MainActivity")
 main_activity.write_text(activity_source)
 PY
 
-# Ícono de la app: el 90 con el EF integrado (no el ícono por defecto)
+# Ícono y pantalla de carga de Android: 90 + EF sobre negro #000000 sin destello blanco
 python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow
 python3 scripts/android-icons.py
+python3 scripts/android-splash.py
 
 npx cap sync android
+
+test -f android/app/src/main/res/drawable/splash.png || {
+  echo "No se generó drawable/splash.png" >&2
+  exit 1
+}
+test -f android/app/src/main/res/values-v31/styles.xml || {
+  echo "No se generó values-v31/styles.xml" >&2
+  exit 1
+}
 
 capacitor_config="android/app/src/main/assets/capacitor.config.json"
 if [ ! -f "$capacitor_config" ]; then
   echo "No se generó capacitor.config.json" >&2
   exit 1
 fi
+grep -Fq '"backgroundColor"' "$capacitor_config" || {
+  echo "capacitor.config.json no fijó backgroundColor en negro" >&2
+  exit 1
+}
 if [ "${ELESFIT_ANDROID_DEMO:-}" = "1" ]; then
   # App de prueba: no debe apuntar a ninguna URL remota.
   if grep -Fq '"url"' "$capacitor_config"; then
