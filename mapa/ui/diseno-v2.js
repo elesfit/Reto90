@@ -18,7 +18,11 @@
       return;
     }
     const marco = wrap.getBoundingClientRect(), fin = on.getBoundingClientRect();
-    const x = fin.left - marco.left, ancho = fin.width;
+    // Al tocar el botón, :active lo achica un instante; medir la caja sin esa escala.
+    const tm = getComputedStyle(on).transform.match(/^matrix\(([^,]+),[^,]+,[^,]+,[^,]+,([^,]+),/);
+    const sx = tm && +tm[1] > 0 ? +tm[1] : 1, tx = tm ? +tm[2] || 0 : 0;
+    const ancho = fin.width / sx;
+    const x = fin.left - marco.left - (ancho - fin.width) / 2 - tx;
     const pose = (izq, w, alto = 1) => `translateX(${izq}px) scale(${w / 60}, ${alto})`;
     const final = pose(x, ancho);
     if (destino === final && !motion.matches) return;

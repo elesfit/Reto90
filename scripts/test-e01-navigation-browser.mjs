@@ -244,6 +244,22 @@ try {
     for (const [a, b] of [[viaje.desde, viaje.arranque], [viaje.llegada, viaje.destino]]) {
       assert.ok(a.every((n, i) => Math.abs(n - b[i]) < 0.1), "salto al cambiar de pestaña");
     }
+    // En toques táctiles reales, :active achica el botón un instante; la lente igual debe quedar clavada.
+    for (const tab of ["inicio", "reto", "progreso"]) {
+      await page.locator(`.nav [data-v="${tab}"]`).tap();
+    }
+    await page.locator('.nav [data-v="comunidad"]').tap();
+    await page.evaluate(async () => {
+      const pill = document.querySelector(".nav-pill");
+      await Promise.all(pill.getAnimations().map(a => a.finished.catch(() => {})));
+    });
+    const tactil = await page.evaluate(() => {
+      const p = document.querySelector(".nav-pill").getBoundingClientRect();
+      const b = document.querySelector(".nav button.on").getBoundingClientRect();
+      return { dx: Math.abs(p.x - b.x), dw: Math.abs(p.width - b.width), overflow: document.documentElement.scrollWidth > innerWidth };
+    });
+    assert.ok(tactil.dx < 0.2 && tactil.dw < 0.2, `lente desalineada tras toque táctil a ${width}px: ${JSON.stringify(tactil)}`);
+    assert.equal(tactil.overflow, false, `overflow horizontal tras toque táctil a ${width}px`);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.locator('.nav [data-v="reto"]').tap();
     assert.equal(await page.locator(".nav-pill").evaluate(el => el.getAnimations().length), 0);
