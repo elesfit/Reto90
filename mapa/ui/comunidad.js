@@ -461,7 +461,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const blob = await cara.foto(); if (!blob || !esMiembro() || !live()) return "";
     try {
       const { look } = await api("face", { body: { photo: toBase64(new Uint8Array(await blob.arrayBuffer())) } }); if (!live()) return "";
-      caras.set(`${st.profile.handle}|${look.foto}`, URL.createObjectURL(blob)); cara.subida(look.foto); poner(look); return "Tu foto se ve en la app y en la comunidad.";
+      const k = `${st.profile.handle}|${look.foto}`;
+      carasBlob.set(k, blob); caras.set(k, URL.createObjectURL(blob)); cara.subida(look.foto); poner(look); return "Tu foto se ve en la app y en la comunidad.";
     } catch (e) {
       if (e?.status === 422) { cara.rechazada(); return "El control automático no aprobó esa foto para la comunidad: ahí se ve tu personaje."; }
       return "Tu foto se ve en la app. En la comunidad, por ahora, se ve tu personaje.";
@@ -478,7 +479,10 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (sinSubir && !suyo?.foto) { if (!probada) { probada = true; await subirFoto(); } return; }
     if (!suyo || (mio && mio.avatar === suyo.avatar && mio.color === suyo.color && (mio.v || "") === (suyo.foto || ""))) return;
     let blob = null;
-    if (suyo.foto) try { blob = new Blob([fromBase64((await api("face", { query: { who: st.profile.handle } })).image)], { type: "image/jpeg" }); } catch { return; }
+    if (suyo.foto) {
+      blob = await pedirCara(st.profile.handle, suyo.foto);
+      if (!blob) try { blob = new Blob([fromBase64((await api("face", { query: { who: st.profile.handle } })).image)], { type: "image/jpeg" }); } catch { return; }
+    }
     if (live()) cara.adoptar({ ...aspecto(suyo, st.profile.handle), v: suyo.foto || "" }, blob);
   }
 
@@ -604,7 +608,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   function verMas() { const barra = box.querySelector(".cm-escribir"), r = barra?.getBoundingClientRect(); mas.hidden = !r?.height || r.bottom > 64; }
   addEventListener("scroll", verMas, { passive: true });
   /** Redibuja solo las reacciones: el resto de la pantalla no parpadea. */
-  const pedidas = new Set();
+  const pedidas = new Set(), carasEnVuelo = new Map(), carasBlob = new Map();
+  const todas = (q) => [root, host].flatMap((x) => [...x.querySelectorAll(q)]);
   function repaint(x) {
     root.querySelectorAll(`.cm-post[data-id="${CSS.escape(x.id)}"]`).forEach((el) => { el.querySelector("footer").innerHTML = pieDe(x); });
     root.querySelectorAll(`[data-mid="${CSS.escape(x.id)}"] .cm-react`).forEach((el) => { el.outerHTML = reactionBar(x); });
@@ -626,30 +631,56 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     }));
   }
 
+  const ponerCara = (k) => {
+    const url = caras.get(k); if (!url) return;
+    for (const i of todas(`img[data-cara="${CSS.escape(k)}"]`)) { i.src = url; i.hidden = false; i.removeAttribute("data-cara"); }
+  };
+  /** Pide una foto de perfil una sola vez por «persona|versión» y comparte el pedido entre avatares y sincronización. */
+  function pedirCara(who, foto) {
+    if (!who || !foto || st.example) return Promise.resolve(null);
+    const k = `${who}|${foto}`;
+    if (caras.get(k)) { ponerCara(k); return Promise.resolve(carasBlob.get(k) || null); }
+    if (carasEnVuelo.has(k)) return carasEnVuelo.get(k);
+    if (pedidas.has(k)) return Promise.resolve(null);
+    pedidas.add(k);
+    const p = api("face", { query: { who } }).then(({ image }) => {
+      if (!live()) return null;
+      const blob = new Blob([fromBase64(image)], { type: "image/jpeg" });
+      carasBlob.set(k, blob);
+      caras.set(k, URL.createObjectURL(blob));
+      ponerCara(k);
+      return blob;
+    }).catch(() => null).finally(() => { carasEnVuelo.delete(k); });
+    carasEnVuelo.set(k, p);
+    return p;
+  }
+  function pedirFoto(id) {
+    if (!id || st.example) return;
+    const have = st.photos.get(id);
+    if (typeof have === "string") return;
+    st.photos.set(id, "cargando");
+    api("photo", { query: { post: id } }).then(({ image }) => {
+      if (!live()) return;
+      const url = URL.createObjectURL(new Blob([fromBase64(image)], { type: "image/jpeg" }));
+      st.photos.set(id, url);
+      for (const target of todas(`[data-photo="${CSS.escape(id)}"] img`)) target.src = url;
+    }).catch(() => { if (!live()) return; st.photos.set(id, "error"); for (const x of todas(`[data-photo="${CSS.escape(id)}"]`)) falloFoto(x); });
+  }
+
   /** Las fotos se piden con la sesión y se muestran como imagen local; nunca hay una URL pública. */
   function hydratePhotos(scope) {
-    const todas = (q) => [root, host].flatMap((x) => [...x.querySelectorAll(q)]);
     const origen = scope ? [scope] : [root, host];
     const enOrigen = (q) => origen.flatMap((x) => [...x.querySelectorAll(q)]);
     for (const k of new Set(enOrigen("img[data-cara]").map((i) => i.dataset.cara))) {
-      const poner = () => { for (const i of todas(`img[data-cara="${CSS.escape(k)}"]`)) { i.src = caras.get(k); i.hidden = false; i.removeAttribute("data-cara"); } };
-      if (caras.get(k)) { poner(); continue; }
-      if (pedidas.has(k) || st.example) continue;
-      pedidas.add(k);
-      api("face", { query: { who: k.split("|")[0] } }).then(({ image }) => { if (!live()) return; caras.set(k, URL.createObjectURL(new Blob([fromBase64(image)], { type: "image/jpeg" }))); poner(); }).catch(() => { /* queda el personaje */ });
+      const [who, foto] = k.split("|");
+      void pedirCara(who, foto);
     }
     for (const holder of enOrigen("[data-photo]")) {
       const id = holder.dataset.photo, img = holder.querySelector("img"), have = st.photos.get(id);
       if (typeof have === "string" && have !== "cargando" && have !== "error") { img.src = have; continue; }
       if (have === "error") { falloFoto(holder); continue; }
       if (have === "cargando" || st.example) continue;
-      st.photos.set(id, "cargando");
-      api("photo", { query: { post: id } }).then(({ image }) => {
-        if(!live())return;
-        const url = URL.createObjectURL(new Blob([fromBase64(image)], { type: "image/jpeg" }));
-        st.photos.set(id, url);
-        for (const target of todas(`[data-photo="${CSS.escape(id)}"] img`)) target.src = url;
-      }).catch(() => { if (!live()) return; st.photos.set(id, "error"); for (const x of todas(`[data-photo="${CSS.escape(id)}"]`)) falloFoto(x); });
+      pedirFoto(id);
     }
   }
 
@@ -687,9 +718,36 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       const [muro, canal] = await Promise.allSettled([
         api("profile").then(async perfil => {
           if (!live() || turno !== cargaMuro) return;
-          const datos = perfil.consent ? await Promise.allSettled([
-            api("feed"), api("friends"), perfil.chispas === true ? api("chispas") : null
-          ]) : [];
+          if (!perfil.consent) return { perfil, datos: [] };
+          // Foto de perfil propia: ya sale de `profile` y corre en paralelo con el muro, sin esperar sus IDs.
+          if (perfil.handle && perfil.look?.foto) void pedirCara(perfil.handle, perfil.look.foto);
+          const conCh = perfil.chispas === true;
+          const datos = await Promise.allSettled([
+            api("feed").then(r => {
+              if (live() && turno === cargaMuro && st.tab !== "canal") {
+                for (const p of r.posts || []) {
+                  if (st.tab === "amigos" && p.relation !== "amigo") continue;
+                  if (p.photo) pedirFoto(p.id);
+                  if (p.who && p.look?.foto) void pedirCara(p.who, p.look.foto);
+                }
+              }
+              return r;
+            }),
+            api("friends").then(r => {
+              if (live() && turno === cargaMuro && !conCh) {
+                for (const x of (r.people || []).filter(y => y.state === "recibida" || y.state === "amigo").slice(0, 20)) {
+                  if (x.who && x.look?.foto) void pedirCara(x.who, x.look.foto);
+                }
+              }
+              return r;
+            }),
+            conCh ? api("chispas").then(r => {
+              if (live() && turno === cargaMuro) {
+                for (const g of r.people || []) if (g.who && g.look?.foto) void pedirCara(g.who, g.look.foto);
+              }
+              return r;
+            }) : null
+          ]);
           return { perfil, datos };
         }),
         api("channel")
@@ -980,5 +1038,5 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     /** La app avisa que cambió el personaje o la foto. */
     async aspecto(look) { if (await conPerfil()) { poner(look); try { await api("profile", { body: { consent: true, displayName: st.profile.displayName, audience: st.profile.audience === "amigos" ? "amigos" : "comunidad", look } }); } catch { toast("No se pudo cambiar en la comunidad."); } } },
     async foto() { return await conPerfil() ? subirFoto() : ""; },
-    puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = "ins"; }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;removeEventListener("scroll",verMas);mas.remove();for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();quitarAviso(box);box.removeAttribute("aria-busy");box.replaceChildren();} };
+    puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = "ins"; }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;removeEventListener("scroll",verMas);mas.remove();for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();carasEnVuelo.clear();carasBlob.clear();quitarAviso(box);box.removeAttribute("aria-busy");box.replaceChildren();} };
 }
