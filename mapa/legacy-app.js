@@ -508,16 +508,26 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     if (w.h[t.i]) maybeCelebrateStreak();
   });
   $("#ctl-card").addEventListener("click", e => { const b = e.target.closest("[data-ctl]"); if (b) openControl(+b.dataset.ctl); });
-  // Personaje del mapa: la misma preferencia que usaba el recorrido anterior.
+  // Preferencia de visualización local, separada del avance y del respaldo.
+  const visitaMapa = `${KEY}:mapa-visto:${authorization.groupId}`;
+  let ultimaVisita;
   const camino = montarCamino($("#path"), {
+    registrarVisita: semana => {
+      let previa = ultimaVisita;
+      try {
+        previa = Number(localStorage.getItem(visitaMapa)) || previa;
+        localStorage.setItem(visitaMapa, String(semana));
+      } catch {}
+      ultimaVisita = semana;
+      return previa;
+    },
     leerQuien: () => { try { return localStorage.getItem("e90-hero"); } catch { return null; } },
     guardarQuien: v => { try { localStorage.setItem("e90-hero", v); } catch {} }
   });
   function renderPath(c, centrar = false){
-    camino.pintar({ semanas: Array.from({length:13}, (_, i) => ({ n:i+1, pct:weekPct(i+1), fecha:fmt(weekStart(i+1)) })), actual:c.n, antes:!!c.before });
+    camino.pintar({ semanas: Array.from({length:13}, (_, i) => ({ n:i+1, pct:weekPct(i+1), fecha:fmt(weekStart(i+1)) })), actual:c.n, antes:!!c.before }, centrar);
     const hechas = Array.from({length:13}, (_, i) => weekPct(i+1) === 100).filter(Boolean).length;
     $("#map-count").textContent = `${hechas} de 13 semanas · ${totalPct()} %`;
-    if (centrar) camino.centrar();
   }
   $("#map-quien").addEventListener("click", () => camino.cambiarQuien());
   /* ---------- fotos (quedan en este celular) ---------- */

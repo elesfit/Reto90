@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { trazado, FASES, JEFES } from "../ui/camino.js";
+import { trazado, pasoEntre, FASES, JEFES } from "../ui/camino.js";
 
 const lee = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
 
@@ -28,4 +28,45 @@ test("el mapa solo dibuja: no guarda avance y la app ya no monta el recorrido an
   assert.doesNotMatch(app, /recorrido-sprites|E90_APP|createElement\("iframe"\)/);
   assert.match(app, /camino\.quitar\(\)/);
   assert.match(lee("../sw.js"), /ui\/camino\.css/);
+});
+
+test("las tiras diagonales tienen ocho cuadros y cada fase tiene suelo y retrato", () => {
+  const webp = nombre => readFileSync(new URL(`../assets/camino/${nombre}.webp`, import.meta.url));
+  function dimensiones(nombre, ancho, alto) {
+    const datos = webp(nombre);
+    assert.equal(datos.toString("ascii", 8, 12), "WEBP", nombre);
+    const tipo = datos.toString("ascii", 12, 16);
+    // VP8X lleva el tamaño del lienzo. VP8L empaqueta las dimensiones en 14 bits.
+    const bits = datos.readUInt32LE(21);
+    const medida = tipo === "VP8L" ? [1 + (bits & 16383), 1 + ((bits >>> 14) & 16383)]
+      : [1 + datos.readUIntLE(24, 3), 1 + datos.readUIntLE(27, 3)];
+    assert.deepEqual(medida, [ancho, alto], nombre);
+  }
+  for (const atleta of ["hombre", "mujer"]) {
+    for (const pose of ["quieto", "camina"]) dimensiones(`${atleta}-${pose}`, 8 * 256, 256);
+  }
+  for (const j of Object.values(JEFES)) {
+    const nombre = j.nivel === 4 ? "jefe-final" : "jefe" + j.nivel;
+    dimensiones(nombre + "-quieto", 8 * 320, 320);
+    dimensiones(nombre + "-retrato", 512, 512);
+    dimensiones("suelo-" + j.id, 1080, 1920);
+  }
+  for (const estado of ["pendiente", "actual", "incompleta", "superada"]) dimensiones("semana-" + estado, 256, 256);
+  dimensiones("plataforma-jefe", 384, 384);
+});
+
+test("la caminata baja de una parada a la siguiente sin salir del tramo", () => {
+  const { paradas } = trazado();
+  for (const [i, b] of paradas.slice(1).entries()) {
+    const a = paradas[i];
+    assert.deepEqual(pasoEntre(a, b, 0), { x: a.x, y: a.y });
+    assert.deepEqual(pasoEntre(a, b, 1), { x: b.x, y: b.y });
+    let anterior = a;
+    for (let cuadro = 1; cuadro <= 8; cuadro++) {
+      const p = pasoEntre(a, b, cuadro / 8);
+      assert.ok(p.y > anterior.y);
+      assert.equal(Math.sign(p.x - anterior.x), Math.sign(b.x - a.x));
+      anterior = p;
+    }
+  }
 });
