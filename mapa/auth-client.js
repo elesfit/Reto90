@@ -7,6 +7,7 @@
  */
 const API_BASE = "https://api.elesfit.com.ar";
 const EDITION_ID = "ELESFIT_90";
+export const CURRENT_LEGAL_VERSION = "2026-12-e01-v1";
 
 function normalizeApiBase(value) {
   const url = new URL(value || API_BASE);
@@ -94,11 +95,14 @@ export function createAuthClient({
     async getSandboxOrder(uid){return orderRequest(uid,"status");},
     async createSandboxOrder(uid){return orderRequest(uid,"create");},
     async reconcileSandboxOrder(uid){return orderRequest(uid,"reconcile");},
-    async register({ username, email, password }) {
+    async register({ username, email, password, legalAccepted, legalVersion = CURRENT_LEGAL_VERSION }) {
       if (typeof username !== "string" || typeof email !== "string" || typeof password !== "string") {
         throw new Error("Completá usuario, correo y contraseña.");
       }
-      return post("/auth/register", { username, email, password });
+      if (legalAccepted !== true || typeof legalVersion !== "string" || !legalVersion) {
+        throw new Error("Tenés que aceptar los Términos y condiciones y la Política de Privacidad.");
+      }
+      return post("/auth/register", { username, email, password, legalAccepted: true, legalVersion });
     },
 
     async login({ username, password }) {

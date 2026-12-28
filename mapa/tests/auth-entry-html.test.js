@@ -37,3 +37,9 @@ test("dynamic authentication notices are rendered as text, never HTML", () => {
   assert.doesNotMatch(authEntry, /id="auth-message"[^>]*>\$\{message\}/);
   assert.doesNotMatch(authEntry, /<p id="auth-gate-detail">\$\{detail/);
 });
+
+test("registration renders unchecked mandatory legal checkbox with exact text and links", () => {
+  assert.match(authEntry, /<input id="auth-legal-accept" name="legalAccepted" type="checkbox" required>/);
+  assert.doesNotMatch(authEntry, /id="auth-legal-accept"[^>]*\bchecked\b/);
+  assert.match(authEntry, /Leí y acepto los <a href="legal\.html#terminos"[^>]*>Términos y condiciones<\/a> y la <a href="legal\.html#privacidad"[^>]*>Política de Privacidad<\/a>\./);
+});

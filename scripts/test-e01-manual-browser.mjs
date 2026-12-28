@@ -162,10 +162,20 @@ async function registerAndLogin(context, username, email) {
   await page.getByRole("button", { name: "Crear cuenta" }).click();
   await page.fill("#auth-username", username); await page.fill("#auth-email", email);
   await page.fill("#auth-password", "Clave-ficticia-123"); await page.fill("#auth-confirm", "Clave-ficticia-123");
+  const legalBox = page.locator("#auth-legal-accept");
+  assert.equal(await legalBox.isChecked(), false, "casilla legal debe iniciar sin marcar");
+  await page.getByRole("button", { name: "Enviar solicitud" }).click();
+  await page.getByText(/Tenés que aceptar los Términos y condiciones/).waitFor();
+  assert.equal(byEmail.has(email), false, "sin casilla marcada no debe crear cuenta");
+  await legalBox.check();
   await page.getByRole("button", { name: "Enviar solicitud" }).click();
   await page.getByText("Cuenta creada.").waitFor();
+  const uid = byEmail.get(email);
+  const privDoc = docs.get(`privateAccounts/${uid}`);
+  assert.equal(privDoc?.fields?.legalVersion?.stringValue, "2026-12-e01-v1");
+  assert.ok(privDoc?.fields?.legalAcceptedAt?.timestampValue);
   // Simulates the participant opening the verification link (no real email).
-  users.get(byEmail.get(email)).emailVerified = true;
+  users.get(uid).emailVerified = true;
   await page.fill("#auth-username", username); await page.fill("#auth-password", "Clave-ficticia-123");
   await page.getByRole("button", { name: "Ingresar" }).click();
   await page.locator("#open-reto").waitFor();

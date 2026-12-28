@@ -61,9 +61,25 @@ test("requests from untrusted origins are rejected", async () => {
   assert.equal((await handleApiRequest(req, {})).status, 403);
 });
 
+test("registration requires explicit acceptance of the current legal version", async () => {
+  const resMissing = await handleApiRequest(post("/auth/register", {
+    username: "test.user", email: "test@example.com", password: "password123",
+  }), { FIREBASE_WEB_API_KEY: "test" });
+  assert.equal(resMissing.status, 400);
+  assert.equal((await resMissing.json()).reason, "legal-acceptance-required");
+
+  const resOld = await handleApiRequest(post("/auth/register", {
+    username: "test.user", email: "test@example.com", password: "password123",
+    legalAccepted: true, legalVersion: "version-vieja",
+  }), { FIREBASE_WEB_API_KEY: "test" });
+  assert.equal(resOld.status, 400);
+  assert.equal((await resOld.json()).reason, "legal-acceptance-required");
+});
+
 test("registration fails closed if shared rate limiting is not configured", async () => {
   const result = await handleApiRequest(post("/auth/register", {
     username: "test.user", email: "test@example.com", password: "password123",
+    legalAccepted: true, legalVersion: "2026-12-e01-v1",
   }), { FIREBASE_WEB_API_KEY: "test" });
   assert.equal(result.status, 503);
   assert.deepEqual(await result.json(), { ok: false, error: "Service temporarily unavailable" });
@@ -89,6 +105,7 @@ test("registration, login and recovery return 429 when a configured limiter reje
   };
   const registration = await handleApiRequest(post("/auth/register", {
     username: "test.user", email: "test@example.com", password: "password123",
+    legalAccepted: true, legalVersion: "2026-12-e01-v1",
   }), env);
   const login = await handleApiRequest(post("/auth/login", {
     username: "test.user", password: "password123",

@@ -53,11 +53,11 @@ function setup() {
   return {
     docs, deps, seed, get commits() { return commits; }, get lastWrites() { return lastWrites; },
     async registerOnly(n) {
-      await registerParticipant(env, { username: `devolucion${n}`, email: `devolucion${n}@example.invalid`, password: "Clave-ficticia-123" }, { editionId: "ELESFIT_90", dependencies: deps });
+      await registerParticipant(env, { username: `devolucion${n}`, email: `devolucion${n}@example.invalid`, password: "Clave-ficticia-123", legalAccepted: true, legalVersion: "2026-12-e01-v1" }, { editionId: "ELESFIT_90", dependencies: deps });
       return `ficticio-${users}`;
     },
     async approvedFounder(n) {
-      await registerParticipant(env, { username: `devolucion${n}`, email: `devolucion${n}@example.invalid`, password: "Clave-ficticia-123" }, { editionId: "ELESFIT_90", dependencies: deps });
+      await registerParticipant(env, { username: `devolucion${n}`, email: `devolucion${n}@example.invalid`, password: "Clave-ficticia-123", legalAccepted: true, legalVersion: "2026-12-e01-v1" }, { editionId: "ELESFIT_90", dependencies: deps });
       const uid = `ficticio-${users}`;
       assert.equal((await approveAdminEnrollmentWithCapacity(env, "admin-token", `ELESFIT_90_${uid}`, "ene27", "founder", { dependencies: deps })).ok, true);
       seed(HISTORY(uid), { uid, groupId: "ene27", displayName: "Devolución Ficticia", total: 12 });

@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import {
   registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess, authorizeInitialControl, authorizeCurrentGoal,
 } from "../lib/account-service.js";
+import { CURRENT_LEGAL_VERSION } from "../lib/account-policy.js";
 
+const legal = { legalAccepted: true, legalVersion: CURRENT_LEGAL_VERSION };
 const env = { FIREBASE_WEB_API_KEY: "public-test-key" };
 const doc = (fields) => ({ fields: Object.fromEntries(Object.entries(fields).map(([k,v]) => [k, typeof v === "string" ? { stringValue: v } : { booleanValue: v }])) });
 function baseDeps(overrides = {}) {
@@ -22,11 +24,11 @@ function baseDeps(overrides = {}) {
   };
 }
 
-test("registration creates a pending enrollment and never returns private identifiers", async () => {
+test("registration creates a pending enrollment, persists legal date/version and never returns private identifiers", async () => {
   const writes = [];
   const deps = baseDeps({ commitPrivateWrites: async (_env, batch) => { writes.push(...batch); return { committed: true }; } });
   const result = await registerParticipant(env, {
-    username: "Test.User", email: "PRIVATE@example.com", password: "password123",
+    username: "Test.User", email: "PRIVATE@example.com", password: "password123", ...legal,
     role: "admin", accountStatus: "suspended", status: "approved", uid: "attacker",
   }, { editionId: "ELESFIT_90", dependencies: deps });
   assert.deepEqual(result, { ok: true, enrollmentStatus: "pending" });
@@ -34,10 +36,22 @@ test("registration creates a pending enrollment and never returns private identi
     "usernames/test.user", "privateAccounts/uid-1", "participants/uid-1", "enrollments/ELESFIT_90_uid-1",
   ]);
   assert.equal(writes[1].fields.email, "private@example.com");
+  assert.equal(writes[1].fields.legalVersion, CURRENT_LEGAL_VERSION);
+  assert.ok(writes[1].fields.legalAcceptedAt instanceof Date);
   assert.equal(writes[2].fields.accountStatus, "active");
+  assert.equal("legalVersion" in writes[2].fields, false);
   assert.equal(writes[3].fields.status, "pending");
   assert.equal("role" in writes[2].fields, false);
   assert.ok(writes.every(write => write.mode === "create"));
+});
+
+test("registration without legal acceptance fails before creating an Auth user", async () => {
+  let called = false;
+  const deps = baseDeps({ createAuthUser: async () => { called = true; return { ok: true, data: { localId: "uid", idToken: "token" } }; } });
+  await assert.rejects(registerParticipant(env, {
+    username: "test.user", email: "test@example.com", password: "password123",
+  }, { editionId: "ELESFIT_90", dependencies: deps }), /Legal acceptance is required/);
+  assert.equal(called, false);
 });
 
 test("staging registration refuses the production Firebase API key before creating an Auth user", async () => {
@@ -49,7 +63,7 @@ test("staging registration refuses the production Firebase API key before creati
     FIREBASE_WEB_API_KEY: "AIzaSyDomvtDYTUvj4f6aowv85oWQHi9zkGjWBk",
   };
   await assert.rejects(registerParticipant(stagingEnv, {
-    username: "test.user", email: "test@example.com", password: "password123",
+    username: "test.user", email: "test@example.com", password: "password123", ...legal,
   }, { editionId: "ELESFIT_90", dependencies: deps }), /Authentication is not configured/);
   assert.equal(called, false);
 });
@@ -61,7 +75,7 @@ test("registration compensates Auth identity when username reservation collides"
     deleteAuthUser: async (_key, token) => { deleted.push(token); return { ok: true }; },
   });
   await assert.rejects(registerParticipant(env, {
-    username: "test.user", email: "test@example.com", password: "password123",
+    username: "test.user", email: "test@example.com", password: "password123", ...legal,
   }, { editionId: "ELESFIT_90", dependencies: deps }), /could not be completed/);
   assert.deepEqual(deleted, ["id-token"]);
 });
@@ -77,13 +91,13 @@ test("registration preserves Auth on an ambiguous atomic commit result for recon
     deleteAuthUser: async () => { deleted = true; },
   });
   await assert.rejects(registerParticipant(env, {
-    username: "test.user", email: "test@example.com", password: "password123",
+    username: "test.user", email: "test@example.com", password: "password123", ...legal,
   }, { editionId: "ELESFIT_90", dependencies: deps }), /could not be completed/);
   assert.equal(batch.length, 4);
   assert.equal(deleted, false);
 });
 
-test("login resolves username privately and returns only a custom token", async () => {
+test("login resolves username privately and returns only a custom token (existing accounts without legal fields still sign in)", async () => {
   const lookedUp = [];
   let signInEmail;
   const deps = baseDeps({
@@ -134,7 +148,7 @@ test("registration rejects and compensates if verification email cannot be sent"
     deleteAuthUser: async (_key, token) => { deleted.push(token); },
   });
   await assert.rejects(registerParticipant(env, {
-    username: "new.user", email: "new@example.com", password: "password123",
+    username: "new.user", email: "new@example.com", password: "password123", ...legal,
   }, { editionId: "ELESFIT_90", dependencies: deps }), /could not be completed/);
   assert.deepEqual(deleted, ["id-token"]);
 });
@@ -147,7 +161,7 @@ test("registration compensates Auth if verification email request throws before 
     commitPrivateWrites: async () => { committed = true; return { committed: true }; },
   });
   await assert.rejects(registerParticipant(env, {
-    username: "new.user", email: "new@example.com", password: "password123",
+    username: "new.user", email: "new@example.com", password: "password123", ...legal,
   }, { editionId: "ELESFIT_90", dependencies: deps }), /could not be completed/);
   assert.equal(deleted, true);
   assert.equal(committed, false);

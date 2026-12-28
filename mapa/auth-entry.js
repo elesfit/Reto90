@@ -4,7 +4,7 @@ import {
   signInWithCustomToken, signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { firebaseConfig, apiBase } from "./firebase-config.js";
-import { createAuthClient } from "./auth-client.js";
+import { createAuthClient, CURRENT_LEGAL_VERSION } from "./auth-client.js";
 import { validatePlatformAccess, secondEditionCardMarkup } from "./platform-access.js";
 import { mountPrelaunch, baselineKeys, mergeBaseline } from "./prelaunch.js";
 import { dashboardCardsMarkup, qaAdminLinkMarkup } from "./ui/platform-components.js";
@@ -61,6 +61,7 @@ function renderForm(mode = "login", message = "") {
     ${register ? '<div class="auth-field"><label for="auth-email">Correo electrónico</label><input id="auth-email" name="email" type="email" autocomplete="email" required></div>' : ""}
     ${login || register ? `<div class="auth-field"><label for="auth-password">Contraseña</label><input id="auth-password" name="password" type="password" autocomplete="${register ? "new-password" : "current-password"}" minlength="8" maxlength="128" required></div>` : ""}
     ${register ? '<div class="auth-field"><label for="auth-confirm">Repetí la contraseña</label><input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></div>' : ""}
+    ${register ? '<div class="auth-consent"><label for="auth-legal-accept"><input id="auth-legal-accept" name="legalAccepted" type="checkbox" required><span>Leí y acepto los <a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> y la <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Política de Privacidad</a>.</span></label></div>' : ""}
     <button class="auth-primary" type="submit">${login ? "Ingresar" : register ? "Enviar solicitud" : "Solicitar recuperación"}</button>
     <p class="auth-error" id="auth-message" role="status"></p></form>
     <nav class="auth-links" aria-label="Opciones de acceso">${login ? '<button type="button" data-mode="register">Crear cuenta</button><button type="button" data-mode="recover">Olvidé mi contraseña</button>' : '<button type="button" data-mode="login">Volver a ingresar</button>'}</nav>`);
@@ -84,7 +85,9 @@ async function submitForm(event) {
     } else if (formMode === "register") {
       const email = String(data.get("email") || "").trim(), confirm = String(data.get("confirm") || "");
       if (password !== confirm) throw new Error("Las contraseñas no coinciden.");
-      await client.register({ username, email, password });
+      const legalAccepted = form.querySelector("#auth-legal-accept")?.checked === true;
+      if (!legalAccepted) throw new Error("Tenés que aceptar los Términos y condiciones y la Política de Privacidad.");
+      await client.register({ username, email, password, legalAccepted: true, legalVersion: CURRENT_LEGAL_VERSION });
       if(form.isConnected)renderForm("login", "Cuenta creada. Verificá tu correo para ingresar a ELESFIT. El reto se habilita cuando Leandro apruebe tu inscripción.");
     } else {
       await client.recover(username);

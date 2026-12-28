@@ -52,7 +52,7 @@ function requiredApiKey(env) {
  */
 export async function registerParticipant(env, input, { editionId, dependencies = defaultDependencies }) {
   const deps = dependencies;
-  const { username, email, password } = validateRegistrationInput(input);
+  const { username, email, password, legalVersion } = validateRegistrationInput(input);
   const safeEditionId = assertEditionId(editionId);
   const apiKey = requiredApiKey(env);
   const auth = await deps.createAuthUser(apiKey, email, password);
@@ -85,7 +85,7 @@ export async function registerParticipant(env, input, { editionId, dependencies 
   try {
     committed = await deps.commitPrivateWrites(env, [
       { mode: "create", path: usernamePath, fields: deps.firestoreFields({ uid, createdAt: now }) },
-      { mode: "create", path: privatePath, fields: deps.firestoreFields({ email, usernameLower: username, createdAt: now }) },
+      { mode: "create", path: privatePath, fields: deps.firestoreFields({ email, usernameLower: username, createdAt: now, legalAcceptedAt: now, legalVersion }) },
       { mode: "create", path: participantPath, fields: deps.firestoreFields({ usernameLower: username, accountStatus: "active", createdAt: now, updatedAt: now }) },
       { mode: "create", path: enrollmentPath, fields: deps.firestoreFields({ uid, editionId: safeEditionId, status: "pending", createdAt: now }) },
     ]);

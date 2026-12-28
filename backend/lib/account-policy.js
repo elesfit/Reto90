@@ -12,6 +12,8 @@ export function normalizeUsername(value) {
   return username;
 }
 
+export const CURRENT_LEGAL_VERSION = "2026-12-e01-v1";
+
 export function validateRegistrationInput(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new Error("Invalid registration data");
@@ -25,8 +27,11 @@ export function validateRegistrationInput(input) {
   if (typeof password !== "string" || password.length < 8 || password.length > 128) {
     throw new Error("Invalid registration data");
   }
-  // Return only identity credentials. Never copy caller-supplied role/status/UID.
-  return { username, email, password };
+  if (input.legalAccepted !== true || input.legalVersion !== CURRENT_LEGAL_VERSION) {
+    throw new Error("Legal acceptance is required");
+  }
+  // Return only identity credentials and legal proof. Never copy caller-supplied role/status/UID.
+  return { username, email, password, legalAccepted: true, legalVersion: CURRENT_LEGAL_VERSION };
 }
 
 export function canAccessEdition({ account, enrollment, edition, now = Date.now() }) {

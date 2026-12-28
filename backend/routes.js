@@ -1,4 +1,5 @@
 import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess } from "./lib/account-service.js";
+import { CURRENT_LEGAL_VERSION } from "./lib/account-policy.js";
 import { setRankingConsent, getRankingConsent } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
 import { listAdminEnrollments, approveAdminEnrollmentWithCapacity, holdAdminEnrollmentLink, releaseAdminEnrollmentLink, findAdminEnrollmentByUsername, withdrawAdminEnrollment, reinstateAdminEnrollment, getAdminCapacity, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "./lib/admin-service.js";
@@ -431,12 +432,16 @@ export async function handleApiRequest(request, env, ctx) {
           !validString(body.password, 8, 128) || !USERNAME_RE.test(body.username.toLowerCase())) {
         return genericFailure(origin, 400);
       }
+      if (body.legalAccepted !== true || body.legalVersion !== CURRENT_LEGAL_VERSION) {
+        return response({ ok: false, error: "Request could not be completed", reason: "legal-acceptance-required" }, 400, origin);
+      }
       let allowed;
       try { allowed = await limitRequest(env, "REGISTER_LIMITER", "register", request, body.username); }
       catch { return rateLimitUnavailable(origin); }
       if (!allowed) return rateLimited(origin);
       const result = await registerParticipant(env, {
         username: body.username, email: body.email, password: body.password,
+        legalAccepted: body.legalAccepted, legalVersion: body.legalVersion,
       }, { editionId: EDITION_ID });
       return response(result, 201, origin);
     }

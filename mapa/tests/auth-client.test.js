@@ -168,3 +168,23 @@ test("ranking consent lookup uses the current Firebase bearer token", async () =
   assert.equal(calls[0].url, "https://api.elesfit.com.ar/v1/ranking/consent");
   assert.equal(calls[0].init.headers.Authorization, "Bearer firebase-id-token");
 });
+
+test("register requires explicit legal acceptance and sends current legalVersion", async () => {
+  const calls = [];
+  const client = createAuthClient({
+    fetchImpl: async (url, init) => {
+      calls.push({ url, body: JSON.parse(init.body) });
+      return ok({ ok: true, enrollmentStatus: "pending" }, 201);
+    },
+  });
+  await assert.rejects(client.register({ username: "athlete", email: "a@example.invalid", password: "password123" }), /Términos y condiciones/);
+  await assert.rejects(client.register({ username: "athlete", email: "a@example.invalid", password: "password123", legalAccepted: false }), /Términos y condiciones/);
+  assert.equal(calls.length, 0);
+
+  const res = await client.register({ username: "athlete", email: "a@example.invalid", password: "password123", legalAccepted: true });
+  assert.equal(res.ok, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "https://api.elesfit.com.ar/auth/register");
+  assert.equal(calls[0].body.legalAccepted, true);
+  assert.equal(calls[0].body.legalVersion, "2026-12-e01-v1");
+});

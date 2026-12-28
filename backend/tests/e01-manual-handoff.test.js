@@ -62,7 +62,7 @@ function harness() {
     db, deps,
     setClock(iso) { clock = Date.parse(iso); },
     async register(n) {
-      await registerParticipant(env, { username: `prueba${n}`, email: `prueba${n}@example.invalid`, password: "Clave-ficticia-123" }, { editionId: "ELESFIT_90", dependencies: deps });
+      await registerParticipant(env, { username: `prueba${n}`, email: `prueba${n}@example.invalid`, password: "Clave-ficticia-123", legalAccepted: true, legalVersion: "2026-12-e01-v1" }, { editionId: "ELESFIT_90", dependencies: deps });
       return `ficticio-${users}`;
     },
     access(uid) { return getPlatformAccess(env, `token-${uid}`, { dependencies: deps }); },

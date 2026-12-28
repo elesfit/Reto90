@@ -29,7 +29,13 @@ body:not(.authorized) > *:not(#access-root){display:none!important}
 .auth-card h1{font:600 clamp(30px,8vw,42px)/1.02 var(--ef-font-title);text-transform:uppercase;margin:12px 0 8px;overflow-wrap:anywhere}
 .auth-card p{font:400 13px/1.6 var(--ef-font-body);color:var(--ef-text-secondary);margin:0 0 18px;overflow-wrap:anywhere}
 .auth-field{margin:13px 0}
-.auth-primary{width:100%;min-height:50px;margin-top:10px;border-radius:13px}
+.auth-consent{margin:16px 0 12px}
+.auth-consent label{display:flex;align-items:flex-start;gap:10px;cursor:pointer;color:var(--ef-text-secondary);font:400 12.5px/1.5 var(--ef-font-body);letter-spacing:0;text-transform:none}
+.auth-consent input[type=checkbox]{flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:var(--ef-red-deep);cursor:pointer}
+.auth-consent a{color:var(--ef-text);text-decoration:underline;text-underline-offset:3px}
+.auth-consent a:hover{color:var(--ef-accent)}
+.auth-primary{width:100%;min-height:50px;margin-top:10px;border-radius:999px;background:#A13036;border:1px solid #A13036;color:#FFFFFF}
+.auth-primary:hover{background:#8c282e;border-color:#8c282e}
 .auth-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin-top:18px}
 .auth-links :is(button,a){display:inline-flex;align-items:center;min-height:var(--ef-touch);font:500 12px/1.4 var(--ef-font-body);color:var(--ef-text-secondary);text-decoration:underline;text-underline-offset:3px}
 .auth-error{min-height:20px;margin:12px 0 0!important;color:var(--ef-error)!important;font-size:12px!important}

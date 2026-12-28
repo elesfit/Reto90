@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  normalizeUsername, validateRegistrationInput, canAccessEdition, canWriteEdition
+  normalizeUsername, validateRegistrationInput, canAccessEdition, canWriteEdition, CURRENT_LEGAL_VERSION
 } from "../lib/account-policy.js";
 
 test("normalizes usernames and rejects unsafe or ambiguous forms", () => {
@@ -11,16 +11,27 @@ test("normalizes usernames and rejects unsafe or ambiguous forms", () => {
   }
 });
 
-test("registration accepts only required identity fields and ignores privilege fields", () => {
+test("registration accepts only required identity fields and legal proof, ignoring privilege fields", () => {
   const result = validateRegistrationInput({
     username: "NuevoAlumno", email: " PERSONA@example.com ", password: "12345678",
+    legalAccepted: true, legalVersion: CURRENT_LEGAL_VERSION,
     uid: "attacker", role: "admin", status: "active", approved: true, editionId: "fake"
   });
   assert.deepEqual(result, {
-    username: "nuevoalumno", email: "persona@example.com", password: "12345678"
+    username: "nuevoalumno", email: "persona@example.com", password: "12345678",
+    legalAccepted: true, legalVersion: CURRENT_LEGAL_VERSION,
   });
-  assert.throws(() => validateRegistrationInput({ username: "valid", email: "no-email", password: "12345678" }));
-  assert.throws(() => validateRegistrationInput({ username: "valid", email: "a@b.com", password: "short" }));
+  assert.throws(() => validateRegistrationInput({ username: "valid", email: "no-email", password: "12345678", legalAccepted: true, legalVersion: CURRENT_LEGAL_VERSION }));
+  assert.throws(() => validateRegistrationInput({ username: "valid", email: "a@b.com", password: "short", legalAccepted: true, legalVersion: CURRENT_LEGAL_VERSION }));
+  for (const badLegal of [
+    {},
+    { legalAccepted: false, legalVersion: CURRENT_LEGAL_VERSION },
+    { legalAccepted: "true", legalVersion: CURRENT_LEGAL_VERSION },
+    { legalAccepted: true },
+    { legalAccepted: true, legalVersion: "old-version" },
+  ]) {
+    assert.throws(() => validateRegistrationInput({ username: "valid", email: "a@b.com", password: "12345678", ...badLegal }), /Legal acceptance is required/);
+  }
 });
 
 const account = { accountStatus: "active" };
