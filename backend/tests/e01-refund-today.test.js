@@ -7,9 +7,9 @@ import { registerParticipant, getPlatformAccess } from "../lib/account-service.j
 import {
   approveAdminEnrollmentWithCapacity, rejectAdminEnrollment, holdAdminEnrollmentLink,
   changeAdminAccountStatus, getAdminCapacity, MANUAL_CAPACITY_PATH,
-  withdrawAdminEnrollment, findAdminEnrollmentByUsername, releaseAdminEnrollmentLink, listAdminAudit,
+  withdrawAdminEnrollment, reinstateAdminEnrollment, findAdminEnrollmentByUsername, releaseAdminEnrollmentLink, listAdminAudit,
 } from "../lib/admin-service.js";
-import { planEnrollmentApproval, planEnrollmentRejection, planEnrollmentWithdrawal } from "../lib/admin-policy.js";
+import { planEnrollmentApproval, planEnrollmentRejection, planEnrollmentWithdrawal, planEnrollmentReinstatement } from "../lib/admin-policy.js";
 import { firestoreFields } from "../lib/firestore-rest.js";
 import { COMMERCIAL_TERMS } from "../lib/commercial-capacity.js";
 
@@ -31,7 +31,11 @@ function setup() {
         if (w.mode === "create" && cur) return { committed: false };
         if (w.mode === "update" && (!cur || cur.updateTime !== w.updateTime)) return { committed: false };
       }
-      for (const w of writes) docs.set(w.path, { name: w.path, fields: w.mode === "update" ? { ...docs.get(w.path).fields, ...w.fields } : w.fields, updateTime: stamp() });
+      for (const w of writes) {
+        const fields = w.mode === "update" ? { ...docs.get(w.path).fields, ...w.fields } : w.fields;
+        for (const key of w.deleteFields ?? []) delete fields[key];
+        docs.set(w.path, { name: w.path, fields, updateTime: stamp() });
+      }
       commits++; lastWrites = writes.map((w) => `${w.mode} ${w.path.replace(/\/[0-9a-f-]{36}$/, "/<id>")}`); return { committed: true };
     },
     createAuthUser: async () => { const uid = `ficticio-${++users}`; tokens.set(`token-${uid}`, { ok: true, uid, emailVerified: true }); return { ok: true, data: { localId: uid, idToken: `token-${uid}` } }; },
@@ -131,7 +135,7 @@ test("withdrawal: E01 closes, the account stays active, history and seat are unt
   assert.equal(auditDoc.capacityTier.stringValue, "founder");
 });
 
-test("withdrawal is approved -> withdrawn only and is final: nothing reopens it or frees the seat", async () => {
+test("ordinary approval, rejection and holds cannot reopen a withdrawal or free its seat", async () => {
   const h = setup();
   const uid = await h.approvedFounder(1);
   assert.equal((await withdraw(h, uid)).ok, true);
@@ -201,4 +205,84 @@ test("lookup by username shows the enrollment in any state, admin only", async (
   assert.deepEqual(await find("devolucion1", `token-${uid}`), { ok: false, status: 403 });
   // Only the fields the operator needs: no email, no internal reviewer ids.
   assert.deepEqual(Object.keys(after).sort(), ["accountStatus", "capacityTier", "enrollmentId", "groupId", "ok", "reviewedAt", "status", "username", "withdrawalReason", "withdrawnAt"]);
+});
+
+test("reinstatement plan accepts only withdrawn E01 and a trimmed 3–120 character reason", () => {
+  const e = { uid: "fixture", editionId: "ELESFIT_90", status: "withdrawn" };
+  assert.deepEqual(planEnrollmentReinstatement(e, "  QA1  "), {
+    uid: e.uid, editionId: e.editionId, from: "withdrawn", to: "pending", reason: "QA1",
+  });
+  assert.equal(planEnrollmentReinstatement(e, "x".repeat(120)).reason.length, 120);
+  for (const status of ["approved", "pending", "rejected", "other", null, undefined]) {
+    assert.throws(() => planEnrollmentReinstatement({ ...e, status }, "Prueba"), /La inscripción no está retirada/);
+  }
+  assert.throws(() => planEnrollmentReinstatement({ ...e, editionId: "E02" }, "Prueba"), /edition/);
+  for (const reason of ["", "   ", undefined, null, 123]) assert.throws(() => planEnrollmentReinstatement(e, reason), /Falta el motivo/);
+  for (const reason of ["  ab ", "x".repeat(121), "a@example.invalid"]) assert.throws(() => planEnrollmentReinstatement(e, reason), /Invalid reason/);
+});
+
+const staging = { ...env, FIREBASE_PROJECT_ID: "elesfit-90-staging" };
+const reinstate = (h, uid, reason = "Revisión de prueba", token = "admin-token") =>
+  reinstateAdminEnrollment(staging, token, W(uid), reason, { dependencies: h.deps });
+
+test("staging reinstates once with audit and history, requiring a new approval with a seat", async () => {
+  const h = setup(), uid = await h.approvedFounder(1);
+  await withdraw(h, uid);
+  const prior = h.enrollment(uid).fields;
+  const capacity = h.docs.get(MANUAL_CAPACITY_PATH), history = h.docs.get(HISTORY(uid));
+  const profile = h.docs.get("participants/" + uid).fields;
+  const before = h.commits;
+  assert.deepEqual(await reinstate(h, uid), { ok: true, status: "pending" });
+  assert.equal(h.commits, before + 1);
+  const next = h.enrollment(uid).fields;
+  assert.equal(next.status.stringValue, "pending");
+  assert.deepEqual(next.previousWithdrawnAt, prior.withdrawnAt);
+  assert.deepEqual(next.previousWithdrawalReason, prior.withdrawalReason);
+  for (const key of ["withdrawnAt", "withdrawnBy", "withdrawalReason", "groupId", "capacityTier", "reviewedAt", "reviewedBy"]) {
+    assert.ok(!Object.hasOwn(next, key), key);
+  }
+  assert.deepEqual(h.docs.get("participants/" + uid).fields, profile);
+  assert.deepEqual(h.docs.get(HISTORY(uid)), history);
+  assert.deepEqual(h.docs.get(MANUAL_CAPACITY_PATH), capacity);
+  assert.equal((await h.access(uid)).modules.reto90.state, "pending");
+  const events = [...h.docs.entries()].filter(([k, d]) => k.startsWith("adminAudit/") && d.fields.action.stringValue === "enrollment.reinstated");
+  assert.equal(events.length, 1);
+  const audit = events[0][1].fields;
+  for (const [key, value] of Object.entries({ fromStatus: "withdrawn", toStatus: "pending", targetUid: uid, actorUid: "admin-uid", reason: "Revisión de prueba", groupId: "ene27", capacityTier: "founder" })) {
+    assert.equal(audit[key].stringValue, value);
+  }
+  assert.equal((await reinstate(h, uid)).reason, "not-withdrawn");
+  assert.equal(h.commits, before + 1);
+  h.seed(MANUAL_CAPACITY_PATH, { founderSold: 30, founderHeld: 0, normalSold: 0, normalHeld: 0 });
+  const approve = tier => approveAdminEnrollmentWithCapacity(env, "admin-token", W(uid), "abr27", tier, { dependencies: h.deps });
+  assert.equal((await approve("founder")).reason, "capacity-full");
+  assert.equal(h.enrollment(uid).fields.status.stringValue, "pending");
+  assert.equal((await approve("normal")).ok, true);
+  assert.equal(h.enrollment(uid).fields.groupId.stringValue, "abr27");
+  assert.equal(Number(h.docs.get(MANUAL_CAPACITY_PATH).fields.normalSold.integerValue), 1);
+  assert.equal(Number(h.docs.get(MANUAL_CAPACITY_PATH).fields.founderSold.integerValue), 30);
+});
+
+test("staging refuses unauthorized, invalid, suspended and concurrent changes without partial writes", async () => {
+  const h = setup(), uid = await h.approvedFounder(1);
+  await withdraw(h, uid);
+  const before = h.commits;
+  const options = { dependencies: h.deps };
+  assert.equal((await reinstateAdminEnrollment(env, "admin-token", W(uid), "Prueba", options)).status, 404);
+  assert.equal((await reinstate(h, uid, "Prueba", "token-" + uid)).status, 403);
+  assert.equal((await reinstate(h, uid, " ")).reason, "missing-reason");
+  assert.equal((await reinstate(h, uid, "xx")).reason, "invalid-reason");
+  const path = "participants/" + uid;
+  h.seed(path, { accountStatus: "suspended" });
+  assert.equal((await reinstate(h, uid)).reason, "account-suspended");
+  h.seed(path, { accountStatus: "active" });
+  const commit = h.deps.commitPrivateWrites;
+  h.deps.commitPrivateWrites = (...args) => {
+    h.seed(path, { accountStatus: "suspended" });
+    return commit(...args);
+  };
+  assert.equal((await reinstate(h, uid)).reason, "enrollment-changed");
+  assert.equal(h.docs.get(path).fields.accountStatus.stringValue, "suspended");
+  assert.equal(h.enrollment(uid).fields.status.stringValue, "withdrawn");
+  assert.equal(h.commits, before);
 });

@@ -1,4 +1,5 @@
 import { verifyFirebaseIdToken, getFirebaseAdminClaim } from "./firebase-auth-rest.js";
+import { deploymentOf } from "./deployment.js";
 import { normalizeUsername } from "./account-policy.js";
 import { calculateRankingScore, validateProgressInput, calculateProgressWindow, validateReviewedAdherence, calculateReviewedCandidate } from "./ranking-policy.js";
 import { getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
@@ -10,7 +11,7 @@ import { planCapacity, capacitySummary, COMMERCIAL_TERMS } from "./commercial-ca
 import { withdrawalEnabled, WITHDRAWAL_COLLECTION } from "./withdrawal-service.js";
 import {
   ALLOWED_GROUP_IDS, isAllowlistedAdministratorUid, isAuthorizedAdministrator,
-  planEnrollmentApproval, planEnrollmentRejection, planEnrollmentWithdrawal, planAccountStatusChange,
+  planEnrollmentApproval, planEnrollmentRejection, planEnrollmentWithdrawal, planEnrollmentReinstatement, planAccountStatusChange,
 } from "./admin-policy.js";
 
 const EDITION_ID = "ELESFIT_90";
@@ -316,6 +317,50 @@ export async function withdrawAdminEnrollment(env, idToken, enrollmentId, reason
   ]);
   return result.committed ? { ok: true, status: plan.to } : { ok: false, status: 409 };
 }
+export async function reinstateAdminEnrollment(env, idToken, enrollmentId, reason, { dependencies: deps = defaults } = {}) {
+  if (deploymentOf(env) !== "staging") return { ok: false, status: 404 };
+  const actorUid = await requireAdmin(env, idToken, deps);
+  if (!actorUid) return { ok: false, status: 403 };
+  const target = safeEnrollmentId(enrollmentId);
+  if (target.uid === actorUid) return { ok: false, status: 409 };
+  const document = await deps.getPrivateDocument(env, target.path);
+  const enrollment = fieldsOf(document);
+  if (!document?.updateTime || enrollment.uid !== target.uid || enrollment.editionId !== EDITION_ID) return { ok: false, status: 404 };
+  if (enrollment.status !== "withdrawn") return { ok: false, status: 409, reason: "not-withdrawn" };
+  let plan;
+  try { plan = planEnrollmentReinstatement(enrollment, reason); }
+  catch { return { ok: false, status: 400, reason: typeof reason === "string" && reason.trim() ? "invalid-reason" : "missing-reason" }; }
+
+  const profilePath = "participants/" + target.uid;
+  const profile = await deps.getPrivateDocument(env, profilePath);
+  const participant = fieldsOf(profile);
+  if (participant.accountStatus === "suspended") return { ok: false, status: 409, reason: "account-suspended" };
+  if (participant.accountStatus !== "active" || !profile?.updateTime) return { ok: false, status: 409, reason: "account-unavailable" };
+
+  const result = await deps.commitPrivateWrites(env, [
+    // Guard against suspension between the read and commit. The value stays unchanged.
+    { mode: "update", path: profilePath, updateTime: profile.updateTime, fields: deps.firestoreFields({ accountStatus: "active" }) },
+    {
+      mode: "update", path: target.path, updateTime: document.updateTime,
+      // A new approval must select a group and pass the usual capacity checks.
+      deleteFields: ["withdrawnAt", "withdrawnBy", "withdrawalReason", "groupId", "capacityTier", "reviewedAt", "reviewedBy"],
+      fields: {
+        ...deps.firestoreFields({ status: plan.to }),
+        previousWithdrawnAt: document.fields.withdrawnAt ?? { nullValue: null },
+        previousWithdrawalReason: document.fields.withdrawalReason ?? { nullValue: null },
+      },
+    },
+    { mode: "create", path: "adminAudit/" + crypto.randomUUID(), fields: deps.firestoreFields({
+      actorUid, action: "enrollment.reinstated", targetUid: target.uid, editionId: EDITION_ID,
+      ...(typeof participant.usernameLower === "string" ? { targetUsername: participant.usernameLower } : {}),
+      fromStatus: plan.from, toStatus: plan.to, reason: plan.reason, createdAt: new Date(deps.now()),
+      ...(typeof enrollment.groupId === "string" ? { groupId: enrollment.groupId } : {}),
+      ...(CAPACITY_TIERS.includes(enrollment.capacityTier) ? { capacityTier: enrollment.capacityTier } : {}),
+    }) },
+  ]);
+  return result.committed ? { ok: true, status: plan.to } : { ok: false, status: 409, reason: "enrollment-changed" };
+}
+
 export function rejectAdminEnrollment(env, idToken, enrollmentId, reason, options) {
   return decideEnrollment(env, idToken, enrollmentId, "reject", reason, options);
 }

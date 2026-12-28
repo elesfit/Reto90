@@ -25,7 +25,8 @@ async function loadWithdrawals(reset){
     withdrawalPage=r.nextPageToken||"";$("#withdrawal-more").hidden=!withdrawalPage;$("#withdrawal-status").textContent=`${$("#withdrawal-items").children.length} solicitudes de prueba consultadas${withdrawalPage?" (hay más)":""}. Revisá los trámites recibidos.`;
   }catch{if(generation===withdrawalGeneration&&auth.currentUser?.uid===uid&&document.visibilityState==="visible")$("#withdrawal-status").textContent="Bandeja no disponible.";}
 }
-$("#withdrawal-inbox").hidden=!(firebaseConfig.projectId==="elesfit-90-staging"&&apiBase==="https://api-staging.elesfit.com.ar");
+const isStaging = firebaseConfig.projectId === "elesfit-90-staging" && apiBase === "https://api-staging.elesfit.com.ar";
+$("#withdrawal-inbox").hidden = !isStaging;
 $("#withdrawal-refresh").addEventListener("click",()=>loadWithdrawals(true));$("#withdrawal-more").addEventListener("click",()=>loadWithdrawals(false));
 $("#logout").addEventListener("click",clearWithdrawals);
 let nextPageToken = "";
@@ -442,9 +443,16 @@ $("#audit-more").addEventListener("click", () => loadAudit(false));
 const ENROLLMENT_LABELS = Object.freeze({ pending: "Pendiente", approved: "Aprobada", rejected: "Rechazada", withdrawn: "Retirada de E01" });
 const TIER_LABELS = Object.freeze({ founder: "Fundador", normal: "General" });
 const GROUP_LABELS = Object.freeze({ ene27: "Febrero 2027", abr27: "Mayo 2027" });
-let withdrawTarget = null;
+if (isStaging) {
+  $("#withdraw-title").textContent = "Retiro y reincorporación a E01";
+  $("#withdraw-final").hidden = true;
+}
+let enrollmentTarget = null;
+let lookupGeneration = 0;
 function clearWithdraw({ keepUsername = false } = {}) {
-  withdrawTarget = null;
+  ++lookupGeneration;
+  enrollmentTarget = null;
+  $("#reinstate-form").hidden = true; $("#reinstate-form").reset();
   $("#withdraw-form").hidden = true; $("#withdraw-form").reset();
   $("#withdraw-result").textContent = ""; $("#withdraw-status").textContent = "";
   if (!keepUsername) $("#withdraw-username").value = "";
@@ -459,39 +467,75 @@ function describeEnrollment(found) {
     found.withdrawnAt ? `Retirada el ${new Date(found.withdrawnAt).toLocaleString("es-AR")} · ${found.withdrawalReason || ""}` : "",
   ].filter(Boolean).join(" · ");
 }
+function showEnrollment(found) {
+  enrollmentTarget = found;
+  $("#withdraw-result").textContent = describeEnrollment(found);
+  $("#withdraw-form").hidden = found.status !== "approved";
+  $("#reinstate-form").hidden = !isStaging || found.status !== "withdrawn";
+}
 $("#withdraw-username").addEventListener("input", () => clearWithdraw({ keepUsername: true }));
 $("#withdraw-lookup-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const username = $("#withdraw-username").value.trim();
   clearWithdraw({ keepUsername: true });
+  const generation = lookupGeneration;
   $("#withdraw-lookup").disabled = true;
   $("#withdraw-result").textContent = "Buscando inscripción…";
   try {
     const found = await admin.findEnrollment(username);
-    $("#withdraw-result").textContent = describeEnrollment(found);
-    if (found.status === "approved") { withdrawTarget = { enrollmentId: found.enrollmentId, username: found.username }; $("#withdraw-form").hidden = false; }
-    else $("#withdraw-status").textContent = "Solo se puede retirar una inscripción aprobada.";
+    if (generation !== lookupGeneration) return;
+    showEnrollment(found);
+    if (!isStaging && found.status !== "approved") $("#withdraw-status").textContent = "Solo se puede retirar una inscripción aprobada.";
   } catch (error) {
+    if (generation !== lookupGeneration) return;
     $("#withdraw-result").textContent = error.status === 404 ? "No hay una inscripción E01 para ese usuario." : error.message;
   } finally { $("#withdraw-lookup").disabled = false; }
 });
 $("#withdraw-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (!withdrawTarget) return;
+  if (enrollmentTarget?.status !== "approved" || $("#withdraw-submit").disabled) return;
   const reason = $("#withdraw-reason").value.trim();
   if (reason.length < 3) { $("#withdraw-status").textContent = "Ingresá el motivo del retiro (al menos 3 caracteres)."; return; }
   if (!$("#withdraw-confirm").checked) { $("#withdraw-status").textContent = "Marcá la confirmación antes de retirar."; return; }
-  const target = withdrawTarget;
+  const target = enrollmentTarget;
   $("#withdraw-submit").disabled = true;
   $("#withdraw-status").textContent = "Retirando de E01…";
   try {
     await admin.withdraw(target.enrollmentId, reason);
-    $("#withdraw-form").hidden = true; $("#withdraw-form").reset(); withdrawTarget = null;
-    $("#withdraw-result").textContent = describeEnrollment(await admin.findEnrollment(target.username));
+    if (target !== enrollmentTarget) return;
+    $("#withdraw-form").hidden = true; $("#withdraw-form").reset();
+    const found = await admin.findEnrollment(target.username);
+    if (target !== enrollmentTarget) return;
+    showEnrollment(found);
     $("#withdraw-status").textContent = `@${target.username} quedó retirada de E01. La cuenta sigue activa y el cupo sigue ocupado.`;
     await loadAudit(true);
-  } catch (error) { $("#withdraw-status").textContent = error.message; }
+  } catch (error) { if (target === enrollmentTarget) $("#withdraw-status").textContent = error.message; }
   finally { $("#withdraw-submit").disabled = false; }
+});
+$("#reinstate-reason").addEventListener("input", () => {
+  if (!$("#reinstate-submit").disabled) $("#withdraw-status").textContent = "";
+});
+$("#reinstate-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const target = enrollmentTarget;
+  const button = $("#reinstate-submit");
+  if (!isStaging || target?.status !== "withdrawn" || button.disabled) return;
+  button.disabled = true;
+  $("#withdraw-status").textContent = "Reincorporando a E01…";
+  try {
+    await admin.reinstate(target.enrollmentId, $("#reinstate-reason").value);
+    if (target === enrollmentTarget) {
+      clearWithdraw({ keepUsername: true });
+      showEnrollment({ username: target.username, accountStatus: "active", status: "pending" });
+      $("#withdraw-status").textContent = `@${target.username} volvió a E01. La inscripción quedó pendiente de aprobación. Elegí el grupo y verificá el cupo en Inscripciones.`;
+    }
+    if (auth.currentUser) await Promise.all([load(true), loadAudit(true)]);
+  } catch (error) {
+    if (target !== enrollmentTarget) return;
+    if (error.reason === "not-withdrawn" || error.reason === "enrollment-changed") clearWithdraw({ keepUsername: true });
+    $("#withdraw-status").textContent = error.message;
+    if (error.status === 400 || !error.status) $("#reinstate-reason").focus();
+  } finally { button.disabled = false; }
 });
 $("#account-form").addEventListener("submit", async (event) => {
   event.preventDefault();

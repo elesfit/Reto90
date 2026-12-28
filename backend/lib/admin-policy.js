@@ -41,12 +41,18 @@ export function planEnrollmentRejection(enrollment, reason) {
 /**
  * E01 refund decision (Leandro, 5/12/2026): an approved person loses access to
  * this edition only. The account stays active, history is kept and the seat is
- * not returned to sale. There is no way back from withdrawn.
+ * not returned to sale. Only staging allows a separate return to pending.
  */
 export function planEnrollmentWithdrawal(enrollment, reason) {
   requireCurrent(enrollment?.status, ENROLLMENT_STATES, "enrollment");
   if (enrollment.status !== "approved") throw new Error("Enrollment is not approved");
   return Object.freeze({ from: "approved", to: "withdrawn", uid: enrollment.uid, editionId: enrollment.editionId, reason: requireReason(reason) });
+}
+export function planEnrollmentReinstatement(enrollment, reason) {
+  if (enrollment?.editionId !== "ELESFIT_90") throw new Error("Invalid edition");
+  if (enrollment.status !== "withdrawn") throw new Error("La inscripción no está retirada");
+  if (typeof reason !== "string" || !reason.trim()) throw new Error("Falta el motivo");
+  return Object.freeze({ from: "withdrawn", to: "pending", uid: enrollment.uid, editionId: enrollment.editionId, reason: requireReason(reason) });
 }
 export function planAccountStatusChange(account, nextStatus, reason) {
   requireCurrent(account?.accountStatus, ACCOUNT_STATES, "account");

@@ -201,3 +201,26 @@ test("E01 withdrawal: lookup by username, mandatory reason, and a clear message 
   for (const reason of ["", "  ", "no", undefined]) await assert.rejects(client.withdraw("ELESFIT_90_uid-1", reason), /motivo del retiro/);
   assert.equal(calls.length, before, "no request without a reason");
 });
+
+test("reinstate is staging-only, requires a reason and reports specific errors", async () => {
+  const calls = [], firebaseAuth = { currentUser: { getIdToken: async () => "fixture" } };
+  const errors = ["not-withdrawn", "account-suspended", "missing-reason"];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, init });
+    return errors.length ? ok({ ok: false, reason: errors.shift() }, 409) : ok({ ok: true, status: "pending" });
+  };
+  const id = "ELESFIT_90_fixture";
+  await assert.rejects(createAdminClient({ firebaseAuth, fetchImpl }).reinstate(id, "Prueba"), /Solo disponible/);
+  const client = createAdminClient({ firebaseAuth, fetchImpl, apiBase: "https://api-staging.elesfit.com.ar" });
+  for (const reason of ["", "   ", "xx", "x".repeat(121)]) await assert.rejects(client.reinstate(id, reason), /motivo/);
+  assert.equal(calls.length, 0);
+  for (const message of ["La inscripción no está retirada", "La cuenta está suspendida", "Falta el motivo"]) {
+    await assert.rejects(client.reinstate(id, "Prueba"), { message });
+  }
+  assert.equal((await client.reinstate(id, "  Prueba  ")).status, "pending");
+  const { url, init } = calls.at(-1);
+  assert.equal(url, "https://api-staging.elesfit.com.ar/admin/enrollments/reinstate");
+  assert.equal(init.method, "POST");
+  assert.equal(init.headers.Authorization, "Bearer fixture");
+  assert.deepEqual(JSON.parse(init.body), { enrollmentId: id, reason: "Prueba" });
+});

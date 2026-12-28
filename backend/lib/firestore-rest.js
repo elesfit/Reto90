@@ -116,7 +116,10 @@ export async function commitPrivateWrites(env, writes) {
     const update = { name, fields: write.fields };
     if (write.mode === "create") return { update, currentDocument: { exists: false } };
     if (write.mode === "update" && typeof write.updateTime === "string" && write.updateTime.length <= 64) {
-      const fieldPaths = Object.keys(write.fields);
+      // Masked fields absent from the document are deleted by Firestore.
+      const removed = write.deleteFields ?? [];
+      if (!Array.isArray(removed) || removed.some(key => typeof key !== "string" || Object.hasOwn(write.fields, key))) throw new Error("Invalid Firestore field deletion");
+      const fieldPaths = [...Object.keys(write.fields), ...removed];
       if (!fieldPaths.length || fieldPaths.some((key) => !/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(key))) throw new Error("Invalid Firestore update mask");
       return { update, updateMask: { fieldPaths }, currentDocument: { updateTime: write.updateTime } };
     }

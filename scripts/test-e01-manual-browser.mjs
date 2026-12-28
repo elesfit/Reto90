@@ -80,7 +80,11 @@ globalThis.fetch = async (input, init = {}) => {
       }
       for (const w of writes) {
         const p = w.update.name.split("/documents/")[1];
-        const fields = w.updateMask ? { ...docs.get(p).fields, ...Object.fromEntries(w.updateMask.fieldPaths.map((k) => [k, w.update.fields[k]])) } : w.update.fields;
+        const fields = w.updateMask ? { ...docs.get(p).fields } : w.update.fields;
+        for (const key of w.updateMask?.fieldPaths ?? []) {
+          if (Object.hasOwn(w.update.fields, key)) fields[key] = w.update.fields[key];
+          else delete fields[key];
+        }
         putDoc(p, fields);
       }
       return json({ commitTime: stamp(), writeResults: writes.map(() => ({})) });
@@ -280,6 +284,8 @@ try {
   assert.equal(await admin.locator("#withdraw-form").isHidden(), true);
   await admin.fill("#withdraw-username", "prueba.fundador"); await admin.click("#withdraw-lookup");
   await admin.locator("#withdraw-result", { hasText: "Inscripción: Aprobada · Precio: Fundador · Grupo: Febrero 2027 · Cuenta: activa" }).waitFor();
+  const reinstate = admin.getByRole("button", { name: "Reincorporar a E01" });
+  assert.equal(await reinstate.isVisible(), false, "approved");
   // Reason and confirmation are both mandatory: nothing is sent without them.
   await admin.getByRole("button", { name: "Retirar de E01" }).click();
   await admin.fill("#withdraw-reason", "Devolución por arrepentimiento, reintegro por el mismo medio");
@@ -311,6 +317,69 @@ try {
   const b3 = await refresh(B.page);
   assert.match(b3.text, /Reto activo/, "others are unaffected"); assert.equal(b3.enabled, true);
   console.log("E01 withdrawal card text:", a3.text);
+
+  // Staging only: return to the pending queue, with a separate capacity decision.
+  await admin.bringToFront();
+  await admin.locator('[data-tab="participantes"]').click();
+  await reinstate.waitFor();
+  await admin.fill("#withdraw-username", "prueba.conorden");
+  assert.equal(await reinstate.isVisible(), false, "editing clears the previous target");
+  await admin.click("#withdraw-lookup");
+  await admin.locator("#withdraw-result", { hasText: "Inscripción: Pendiente" }).waitFor();
+  assert.equal(await reinstate.isVisible(), false, "pending");
+  await admin.fill("#withdraw-username", "prueba.fundador");
+  await admin.click("#withdraw-lookup");
+  await reinstate.waitFor();
+  const reinstatePath = "/admin/enrollments/reinstate";
+  const callReinstate = (uid, reason) => admin.evaluate(async ([url, token, enrollmentId, reason]) => {
+    const r = await fetch(url, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ enrollmentId, reason }) });
+    return [r.status, (await r.json()).error];
+  }, [API + reinstatePath, idTokenFor(uid), `ELESFIT_90_${uidA}`, reason]);
+  await reinstate.click();
+  await admin.getByText("Falta el motivo", { exact: true }).waitFor();
+  assert.equal(apiLog.some(l => l.path === reinstatePath), false);
+  assert.equal((await callReinstate(uidA, "Prueba sin permisos"))[0], 403);
+  assert.deepEqual(await callReinstate("admin-ficticio", "   "), [400, "Falta el motivo"]);
+  const profilePath = `participants/${uidA}`;
+  const active = docs.get(profilePath).fields;
+  putDoc(profilePath, { ...active, ...fieldsOf({ accountStatus: "suspended" }) });
+  assert.deepEqual(await callReinstate("admin-ficticio", "Prueba de bloqueo"), [409, "La cuenta está suspendida"]);
+  putDoc(profilePath, active);
+  const enrollmentPath = `enrollments/ELESFIT_90_${uidA}`;
+  const withdrawn = docs.get(enrollmentPath).fields;
+  assert.equal(withdrawn.status.stringValue, "withdrawn");
+  await admin.fill("#reinstate-reason", "Revisión de prueba en staging");
+  assert.equal(await admin.locator("#withdraw-status").innerText(), "");
+  await shot(admin, "9-panel-reincorporar.png");
+  for (const width of [360, 390]) {
+    await admin.setViewportSize({ width, height: 844 });
+    await admin.emulateMedia({ reducedMotion: "reduce" });
+    const box = await reinstate.boundingBox();
+    assert.ok(box && box.x >= 0 && box.x + box.width <= width);
+    if (shotsDir) await admin.locator("#withdraw-panel").screenshot({ path: path.join(shotsDir, `reincorporar-${width}.png`) });
+  }
+  await reinstate.click();
+  await admin.locator("#withdraw-status", { hasText: "@prueba.fundador volvió a E01. La inscripción quedó pendiente de aprobación." }).waitFor();
+  assert.equal(await reinstate.isVisible(), false);
+  if (shotsDir) await admin.locator("#withdraw-panel").screenshot({ path: path.join(shotsDir, "pendiente-390.png") });
+  await admin.setViewportSize({ width: 1100, height: 900 });
+  await admin.emulateMedia({ reducedMotion: "no-preference" });
+  await shot(admin, "10-panel-pendiente.png");
+  const pending = docs.get(enrollmentPath).fields;
+  assert.equal(pending.status.stringValue, "pending");
+  assert.deepEqual(pending.previousWithdrawnAt, withdrawn.withdrawnAt);
+  assert.deepEqual(pending.previousWithdrawalReason, withdrawn.withdrawalReason);
+  for (const key of ["withdrawnAt", "withdrawnBy", "withdrawalReason", "groupId", "capacityTier"]) assert.ok(!Object.hasOwn(pending, key));
+  assert.deepEqual(counter(), { founderHeld: 0, founderSold: 30, normalHeld: 0, normalSold: 1 });
+  assert.deepEqual(await callReinstate("admin-ficticio", "Repetición"), [409, "La inscripción no está retirada"]);
+  await admin.locator('[data-tab="registro"]').click();
+  await admin.locator("#audit-items", { hasText: "enrollment.reinstated" }).waitFor();
+  await admin.locator('[data-tab="inscripciones"]').click();
+  await card("prueba.fundador").waitFor();
+  assert.equal(await tierOf("prueba.fundador").inputValue(), "");
+  const pendingCard = await refresh(A.page);
+  assert.equal(pendingCard.enabled, false);
+  assert.match(pendingCard.text, /pendiente de aprobación/);
 
   // 8. Public withdrawal request is distinct from the operator's refund withdrawal.
   const ctxForm = await browser.newContext(vp);
@@ -346,7 +415,7 @@ try {
   assert.equal(outsideCalls, 0);
   assert.deepEqual([...A.errors, ...B.errors, ...C.errors, ...adminErrors], []);
   assert.match((await refresh(C.page)).text, /pendiente de aprobación/);
-  console.log("E01 manual browser walkthrough passed: register -> pending -> panel link hold -> approval (capacity view, founder link reserved, full with link in flight, converted without double count, general link released, duplicate guard, general) -> prelaunch -> active; counter init idempotent; tierless approval refused; refund withdrawal closes E01 only (account active, history and seat kept).");
+  console.log("E01 manual browser walkthrough passed: register -> pending -> panel link hold -> approval (capacity view, founder link reserved, full with link in flight, converted without double count, general link released, duplicate guard, general) -> prelaunch -> active; counter init idempotent; tierless approval refused; refund withdrawal closes E01 only (account active, history and seat kept) -> reinstated pending with audit and no access.");
 } finally {
   Date.now = realNow; globalThis.fetch = realFetch;
   await browser?.close();

@@ -1,7 +1,7 @@
 import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess } from "./lib/account-service.js";
 import { setRankingConsent, getRankingConsent } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
-import { listAdminEnrollments, approveAdminEnrollmentWithCapacity, holdAdminEnrollmentLink, releaseAdminEnrollmentLink, findAdminEnrollmentByUsername, withdrawAdminEnrollment, getAdminCapacity, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "./lib/admin-service.js";
+import { listAdminEnrollments, approveAdminEnrollmentWithCapacity, holdAdminEnrollmentLink, releaseAdminEnrollmentLink, findAdminEnrollmentByUsername, withdrawAdminEnrollment, reinstateAdminEnrollment, getAdminCapacity, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "./lib/admin-service.js";
 import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOrigin } from "./lib/http-boundary.js";
 import { getInitialControl, saveInitialControl } from "./lib/initial-control-service.js";
 import { participantPhoto, initialPhotosEnabled } from "./lib/initial-photo-service.js";
@@ -13,7 +13,16 @@ import { getAdminSandboxPaymentReadiness } from "./lib/admin-service.js";
 import { readPrivateEps } from "./lib/eps-private-service.js";
 import { servedByDeployment } from "./lib/deployment.js";
 import { prepareClosing, readClosing, saveClosingReview, publishClosing, readClosingTable } from "./lib/eps-closing-service.js";
-// Capacity outcomes the admin panel can explain; anything else stays generic.
+// Only known administrative errors may reach the panel.
+const REINSTATEMENT_PATH = "/admin/enrollments/reinstate";
+const REINSTATEMENT_ERRORS = Object.freeze({
+  "not-withdrawn": "La inscripción no está retirada",
+  "account-suspended": "La cuenta está suspendida",
+  "account-unavailable": "No se pudo verificar la cuenta",
+  "missing-reason": "Falta el motivo",
+  "invalid-reason": "Ingresá un motivo de 3 a 120 caracteres, sin datos de contacto.",
+  "enrollment-changed": "La cuenta o la inscripción cambió. Volvé a buscarla.",
+});
 const PUBLIC_CAPACITY_REASONS = Object.freeze(["capacity-full", "payment-order-exists", "link-hold-exists", "link-hold-tier-mismatch", "no-link-hold", "not-pending", "founder-closed", "not-approved"]);
 import {readAdminEpsQueue} from "./lib/eps-admin-queue-service.js";
 import { submitWithdrawal, withdrawalEnabled } from "./lib/withdrawal-service.js";
@@ -383,11 +392,14 @@ export async function handleApiRequest(request, env) {
   }
 
   if (request.method !== "POST") return response({ ok: false, error: "Not found" }, 404, origin);
+  if (path === REINSTATEMENT_PATH && (env?.ELESFIT_ENVIRONMENT !== "staging" || !servedByDeployment(env, requestUrl.hostname))) {
+    return response({ ok: false }, 404, origin);
+  }
   if (![
     "/auth/register", "/auth/login", "/auth/recovery", "/edition/authorize",
     "/v1/ranking/consent", "/v1/ranking/progress",
     "/admin/enrollments/approve", "/admin/enrollments/reject",
-    "/admin/enrollments/hold-link", "/admin/enrollments/release-link", "/admin/enrollments/withdraw",
+    "/admin/enrollments/hold-link", "/admin/enrollments/release-link", "/admin/enrollments/withdraw", REINSTATEMENT_PATH,
     "/admin/accounts/suspend", "/admin/accounts/activate", "/admin/ranking/review", "/admin/edition/status",
   ].includes(path)) return response({ ok: false, error: "Not found" }, 404, origin);
 
@@ -469,11 +481,18 @@ export async function handleApiRequest(request, env) {
       return result.ok ? response(result, 200, origin) : response({ ok: false, ...(PUBLIC_CAPACITY_REASONS.includes(result.reason) ? { reason: result.reason } : {}) }, result.status, origin);
     }
 
-    if (path === "/admin/enrollments/withdraw") {
+    if (path === "/admin/enrollments/withdraw" || path === REINSTATEMENT_PATH) {
       let allowed;
       try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-write", request); }
       catch { return rateLimitUnavailable(origin); }
       if (!allowed) return rateLimited(origin);
+      if (path === REINSTATEMENT_PATH) {
+        if (!validString(body.enrollmentId, 1, 180)) return genericFailure(origin, 400);
+        const result = await reinstateAdminEnrollment(env, token, body.enrollmentId, body.reason);
+        if (result.ok) return response(result, 200, origin);
+        const error = REINSTATEMENT_ERRORS[result.reason];
+        return response({ ok: false, ...(error ? { reason: result.reason, error } : {}) }, result.status, origin);
+      }
       if (!validString(body.enrollmentId, 1, 180) || !validString(body.reason, 3, 120)) return genericFailure(origin, 400);
       const result = await withdrawAdminEnrollment(env, token, body.enrollmentId, body.reason);
       return result.ok ? response(result, 200, origin) : response({ ok: false, ...(PUBLIC_CAPACITY_REASONS.includes(result.reason) ? { reason: result.reason } : {}) }, result.status, origin);

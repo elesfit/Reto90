@@ -330,3 +330,18 @@ test("manual approval or link hold without a valid price tier is refused before 
   } finally { globalThis.fetch = realFetch; }
   assert.equal(outbound, 0);
 });
+
+test("reinstate requires exact staging host, environment, project, bearer and admin limiter", async () => {
+  const staging = "api-staging.elesfit.com.ar";
+  const env = { ELESFIT_ENVIRONMENT: "staging", FIREBASE_PROJECT_ID: "elesfit-90-staging" };
+  const request = (host, auth = true) => new Request(`https://${host}/admin/enrollments/reinstate`, {
+    method: "POST", headers: { Origin: origin, "Content-Type": "application/json", ...(auth ? { Authorization: "Bearer " + "a".repeat(120) } : {}) },
+    body: JSON.stringify({ enrollmentId: "ELESFIT_90_fixture", reason: "Prueba" }),
+  });
+  assert.equal((await handleApiRequest(request("api.elesfit.com.ar"), env)).status, 404);
+  assert.equal((await handleApiRequest(request(staging), { ...env, ELESFIT_ENVIRONMENT: "production" })).status, 404);
+  assert.equal((await handleApiRequest(request(staging), { ...env, FIREBASE_PROJECT_ID: "elesfit-90" })).status, 404);
+  assert.equal((await handleApiRequest(request(staging, false), env)).status, 401);
+  assert.equal((await handleApiRequest(request(staging), env)).status, 503);
+  assert.equal((await handleApiRequest(request(staging), { ...env, ADMIN_LIMITER: { limit: async () => ({ success: false }) } })).status, 429);
+});

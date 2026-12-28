@@ -125,13 +125,19 @@ main:not([data-auth="1"]) .admin-only{display:none!important}
   <div class="kicker">Control de acceso</div><h1>Estado de cuenta</h1>
   <section id="withdraw-panel" aria-labelledby="withdraw-title">
     <h2 id="withdraw-title">Retirar de E01 (devolución aprobada)</h2>
-    <p>Para una devolución usá esto, no la suspensión. La persona pierde solo el acceso a ELESFIT 90 E01: la cuenta sigue activa, se conserva su historial y el cupo no vuelve a la venta. No se puede deshacer desde el panel.</p>
+    <p>Para una devolución usá esto, no la suspensión. La persona pierde solo el acceso a ELESFIT 90 E01: la cuenta sigue activa, se conserva su historial y el cupo no vuelve a la venta.<span id="withdraw-final"> No se puede deshacer desde el panel.</span></p>
     <form id="withdraw-lookup-form"><label for="withdraw-username">Usuario</label><input id="withdraw-username" minlength="3" maxlength="24" autocomplete="off" required><div class="actions"><button id="withdraw-lookup" type="submit" class="secondary">Buscar inscripción</button></div></form>
     <div id="withdraw-result" class="status" role="status" aria-live="polite"></div>
     <form id="withdraw-form" hidden>
       <label for="withdraw-reason">Motivo del retiro</label><input id="withdraw-reason" minlength="3" maxlength="120" required placeholder="Ej.: Devolución por arrepentimiento, reintegro hecho por el mismo medio">
       <label style="display:flex;gap:10px;align-items:flex-start;color:var(--fg);font-size:14px"><input id="withdraw-confirm" type="checkbox" required style="width:20px;min-height:20px;height:20px;flex:0 0 20px;margin:0"> Confirmo que la devolución ya se hizo por el mismo medio del pago y que quiero retirar a esta persona de E01.</label>
       <div class="actions"><button id="withdraw-submit" type="submit">Retirar de E01</button></div>
+    </form>
+    <form id="reinstate-form" hidden novalidate>
+      <p>La inscripción vuelve a pendiente. Para aprobarla, elegí el grupo y verificá el cupo en Inscripciones.</p>
+      <label for="reinstate-reason">Motivo de reincorporación</label>
+      <input id="reinstate-reason" minlength="3" maxlength="120" autocomplete="off" required aria-describedby="withdraw-status" placeholder="De 3 a 120 caracteres">
+      <div class="actions"><button id="reinstate-submit" type="submit">Reincorporar a E01</button></div>
     </form>
     <div id="withdraw-status" class="status" role="status"></div>
   </section>

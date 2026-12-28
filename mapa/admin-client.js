@@ -1,5 +1,11 @@
 const API_BASE = "https://api.elesfit.com.ar";
 const REASON_MESSAGES = Object.freeze({
+  "not-withdrawn": "La inscripción no está retirada",
+  "account-suspended": "La cuenta está suspendida",
+  "account-unavailable": "No se pudo verificar la cuenta",
+  "missing-reason": "Falta el motivo",
+  "invalid-reason": "Ingresá un motivo de 3 a 120 caracteres, sin datos de contacto.",
+  "enrollment-changed": "La cuenta o la inscripción cambió. Volvé a buscarla.",
   "capacity-full": "No quedan cupos en ese precio. No se guardó el cambio.",
   "payment-order-exists": "Esta persona tiene una orden de pago de prueba con cupo reservado. Resolvela por ese camino; no se guardó el cambio.",
   "link-hold-exists": "Esta persona ya tiene un cupo reservado por link. Liberalo antes de reservar otro.",
@@ -122,6 +128,13 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, 
     withdraw(enrollmentId, reason) {
       if (typeof reason !== "string" || reason.trim().length < 3) return Promise.reject(new Error("Ingresá el motivo del retiro (al menos 3 caracteres)."));
       return request("/admin/enrollments/withdraw", "POST", { enrollmentId, reason: reason.trim() });
+    },
+    async reinstate(enrollmentId, reason) {
+      if (base !== "https://api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
+      const trimmed = typeof reason === "string" ? reason.trim() : "";
+      if (!trimmed) throw new Error(REASON_MESSAGES["missing-reason"]);
+      if (trimmed.length < 3 || trimmed.length > 120) throw new Error(REASON_MESSAGES["invalid-reason"]);
+      return request("/admin/enrollments/reinstate", "POST", { enrollmentId, reason: trimmed });
     },
     reject(enrollmentId, reason) {
       return request("/admin/enrollments/reject", "POST", { enrollmentId, reason });
