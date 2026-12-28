@@ -4,6 +4,7 @@
  * shared Cloudflare rate-limit bindings are configured. No deployment here.
  */
 import { queueRegistrationNotice } from "./lib/registration-notice.js";
+import { buildServerErrorEvent, queueErrorAlert } from "./lib/error-notice.js";
 import { handleApiRequest } from "./routes.js";
 import { corsPreflight, jsonResponse } from "./lib/http-boundary.js";
 import { purgeExpiredCommunityMembers, drainCommunityCleanup, purgeExpiredChispas } from "./lib/community-purge.js";
@@ -20,7 +21,20 @@ export default {
         stage: "routes-implemented-not-configured",
       }, 200, origin);
     }
-    const result = await handleApiRequest(request, env);
+    let result;
+    try {
+      result = await handleApiRequest(request, env, ctx);
+    } catch (error) {
+      queueErrorAlert(env, ctx, buildServerErrorEvent({
+        kind: "uncaught", route: url.pathname, method: request.method, status: 500, errorName: error?.name,
+      }));
+      return jsonResponse({ ok: false, error: "Internal server error" }, 500, origin);
+    }
+    if (result.status >= 500 && url.pathname !== "/v1/errors/report" && url.pathname !== "/health") {
+      queueErrorAlert(env, ctx, buildServerErrorEvent({
+        kind: "http-5xx", route: url.pathname, method: request.method, status: result.status, errorName: "HttpError",
+      }));
+    }
     if (url.origin === "https://api-staging.elesfit.com.ar" && url.pathname === "/auth/register" &&
         request.method === "POST" && result.status === 201) {
       queueRegistrationNotice(env, ctx);

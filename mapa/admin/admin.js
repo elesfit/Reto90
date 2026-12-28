@@ -9,7 +9,9 @@ import { PROFILE_GOALS } from "../prelaunch.js";
 import { mountNavigation } from "./admin-tabs.js";
 import { mountClosing } from "./closing.js";
 import { kindLine, ago } from "../ui/comunidad.js";
+import { installErrorReporter } from "../error-reporter.js";
 
+installErrorReporter({ source: "panel", apiBase });
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const authClient = createAuthClient({ firebaseAuth: auth, signInWithCustomToken, apiBase });

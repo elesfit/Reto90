@@ -8,7 +8,9 @@ import { createAuthClient } from "./auth-client.js";
 import { validatePlatformAccess, secondEditionCardMarkup } from "./platform-access.js";
 import { mountPrelaunch, baselineKeys, mergeBaseline } from "./prelaunch.js";
 import { dashboardCardsMarkup, qaAdminLinkMarkup } from "./ui/platform-components.js";
+import { installErrorReporter } from "./error-reporter.js";
 
+const errorReporter = installErrorReporter({ source: "app", apiBase });
 const root = document.getElementById("access-root");
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -164,7 +166,7 @@ async function openReto(fresh=false){
     if(generation!==ticket||auth.currentUser?.uid!==uid||platformAccess!==ctx)return;
     legacyCleanup=module.mountLegacyApp({uid,authorization:{authorized:true,editionId:ctx.reto.editionId,groupId:ctx.reto.groupId,access:ctx.reto.state,serverNow:ctx.serverNow},getServerNow:()=>{const latest=platformAccess||ctx;return latest.serverNow+Math.max(0,performance.now()-latest.receivedAt);},isCurrentSession:()=>generation===ticket&&auth.currentUser?.uid===uid&&mountedUid===uid&&screen==="map"&&platformAccess?.reto.groupId===ctx.reto.groupId&&platformAccess?.reto.state===ctx.reto.state,authClient:client,firebaseProjectId:firebaseConfig.projectId});
     wantsServices(false);mountedUid=uid;screen="map";document.body.classList.add("authorized");root.hidden=true;
-  }catch{renderGate({state:"blocked",detail:"No se pudo abrir el reto."});}
+  }catch(error){errorReporter.report({kind:"error",errorName:error?.name,file:"auth-entry.js"});renderGate({state:"blocked",detail:"No se pudo abrir el reto."});}
 }
 async function refreshPlatform(forceRender=false){
   const uid=auth.currentUser?.uid,ticket=generation;if(!uid||refreshing)return;
@@ -196,4 +198,4 @@ try { await setPersistence(auth, browserLocalPersistence); onIdTokenChanged(auth
 setInterval(()=>void refreshPlatform(),60000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void refreshPlatform();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
-catch { renderGate({ state: "blocked", detail: "No se pudo inicializar la autenticación segura. Intentá recargar la página." }); }
+catch (error) { errorReporter.report({ kind: "error", errorName: error?.name, file: "auth-entry.js" }); renderGate({ state: "blocked", detail: "No se pudo inicializar la autenticación segura. Intentá recargar la página." }); }

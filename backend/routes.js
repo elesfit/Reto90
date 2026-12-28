@@ -30,6 +30,7 @@ import { listAdminWithdrawals } from "./lib/admin-service.js";
 import { listCommunityReports, resolveCommunityReport, listCommunityPhotos, readCommunityPhotoForReview, decideCommunityPhoto } from "./lib/community-admin-service.js";
 import { getCommunityProfile, setCommunityProfile, setCommunityFace, readCommunityFace, readCommunityFeed, readCommunityChispas, createCommunityPost, deleteCommunityPost, readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, setChannelReaction, readCommunityPhoto, reportCommunityContent, readCommunityFriends, readCommunityPerson, changeCommunityRelation } from "./lib/community-service.js";
 import { readCommunityChannel, listChannelMessages, publishChannelMessage, deleteChannelMessage } from "./lib/community-channel-service.js";
+import { validateClientErrorPayload, queueErrorAlert, recordAndAlertError } from "./lib/error-notice.js";
 
 // Comunidad: ruta → [método, parámetros de la URL permitidos, tamaño máximo del cuerpo].
 const COMMUNITY_ROUTES = {
@@ -98,7 +99,7 @@ function rateLimited(origin) {
   return response({ ok: false, error: "Too many requests" }, 429, origin);
 }
 
-export async function handleApiRequest(request, env) {
+export async function handleApiRequest(request, env, ctx) {
   const origin = request.headers.get("Origin") || "";
   const requestUrl = new URL(request.url);
   const path = requestUrl.pathname;
@@ -112,6 +113,23 @@ export async function handleApiRequest(request, env) {
   const preflight = corsPreflight(request);
   if (preflight) return preflight;
   if (!isAllowedOrigin(origin)) return response({ ok: false, error: "Forbidden" }, 403, origin);
+
+  if (path === "/v1/errors/report" && request.method === "POST") {
+    if (requestUrl.search) return genericFailure(origin, 400);
+    let allowed;
+    try { allowed = await limitRequest(env, "EDITION_LIMITER", "error-report", request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    let body;
+    try { body = await readJsonBody(request, 1024); }
+    catch { return genericFailure(origin, 400); }
+    let event;
+    try { event = validateClientErrorPayload(body); }
+    catch { return genericFailure(origin, 400); }
+    if (typeof ctx?.waitUntil === "function") queueErrorAlert(env, ctx, event);
+    else { try { await recordAndAlertError(env, event); } catch {} }
+    return response({ ok: true }, 202, origin);
+  }
 
   if(path==="/admin/eps/source-queue"&&request.method==="GET"){
     if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging"||env?.FIREBASE_PROJECT_ID!=="elesfit-90-staging")return response({ok:false},404,origin);
