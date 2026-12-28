@@ -57,6 +57,29 @@ button:hover:not(:disabled),summary:hover { filter:brightness(1.2) }
 #items .item { margin:0; padding:0; background:transparent; border-radius:0 }
 .pending-row { min-height:74px; padding:14px 18px; font-size:15px }
 .pending-row strong { flex:1 }
+.pill-primary { background:var(--ef-red-deep); border:1px solid var(--ef-red-deep); color:#fff; border-radius:999px; padding:9px 20px }
+.student-toolbar { background:#191919; border-radius:18px; padding:16px; margin:14px 0 }
+.filter-pills { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px }
+.filter-pills button { min-height:40px; padding:7px 14px; border-radius:999px; background:#101010; border:1px solid #484848; color:var(--bone); font-size:13px; font-weight:500 }
+.filter-pills button[aria-selected="true"] { background:var(--ef-red-deep); border-color:var(--ef-red-deep); color:#fff; font-weight:600 }
+.student-search-form label { margin:0 0 6px; color:#ccc; font-size:12px }
+.student-search-row { display:flex; flex-wrap:wrap; gap:8px; align-items:stretch }
+.student-search-row input { flex:1 1 180px; min-width:0 }
+.student-row { align-items:center; gap:12px }
+.student-row-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px }
+.student-row-top { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px }
+.student-row-top strong { flex:0 1 auto; color:var(--bone); font-size:15px; overflow-wrap:anywhere }
+.student-row-name { color:#fff; font-size:14px; font-weight:500; overflow-wrap:anywhere }
+.student-row-name.muted { color:#9c9c9c; font-weight:400 }
+.student-row-meta { color:#bcbcbc; font-size:12px; margin-top:2px }
+.student-badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:600; letter-spacing:.03em; line-height:1.3 }
+.student-badge.state-active { background:#262626; border:1px solid var(--bone); color:var(--bone) }
+.student-badge.state-pending { background:rgba(161,48,54,.24); border:1px solid var(--ef-red); color:#fff }
+.student-badge.state-withdrawn { background:#121212; border:1px solid #666; color:#ccc }
+.student-badge.state-suspended { background:var(--ef-red-deep); border:1px solid var(--ef-red-deep); color:#fff }
+.student-badge.state-rejected { background:#121212; border:1px solid #555; color:#999 }
+.student-error { background:#191919; border:1px solid var(--ef-red-deep); border-left:4px solid var(--ef-red); border-radius:16px; padding:16px; margin:12px 0; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px }
+.student-error p { margin:0; color:var(--bone); font-size:14px; font-weight:500 }
 #capacity { color:var(--bone) }
 .student-grid { align-items:start }
 .student-grid .panel { margin:0 0 14px }

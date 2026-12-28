@@ -111,6 +111,14 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, 
       if (pageToken) query.set("pageToken", pageToken);
       return request(`/admin/enrollments?${query}`);
     },
+    listEnrollments({ status = "all", q = "", pageSize = 25, pageToken = "" } = {}) {
+      const size = Math.min(50, Math.max(1, Number(pageSize) || 25));
+      const query = new URLSearchParams({ pageSize: String(size) });
+      if (typeof status === "string" && status.trim()) query.set("status", status.trim());
+      if (typeof q === "string" && q.trim()) query.set("q", q.trim());
+      if (typeof pageToken === "string" && pageToken) query.set("pageToken", pageToken);
+      return request(`/admin/enrollments/list?${query}`);
+    },
     approve(enrollmentId, groupId, tier) {
       if (!["founder", "normal"].includes(tier)) return Promise.reject(new Error("Elegí el precio pagado antes de aprobar."));
       return request("/admin/enrollments/approve", "POST", { enrollmentId, groupId, tier });

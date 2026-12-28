@@ -122,9 +122,32 @@ function renderHistory() {
 $("#history-more").onclick = () => loadAudit(false);
 
 let returnToList;
+const LIST_STATE_LABELS = Object.freeze({
+  active: "Activo",
+  pending: "Pendiente",
+  withdrawn: "Retirado",
+  suspended: "Suspendido",
+  rejected: "Rechazado",
+});
+const FILTER_TITLES = Object.freeze({
+  all: "Todos los alumnos",
+  active: "Alumnos activos",
+  pending: "Inscripciones pendientes",
+  withdrawn: "Alumnos retirados",
+  suspended: "Alumnos suspendidos",
+});
+let students = [];
+let studentsFilter = "pending";
+let studentsQuery = "";
+let studentsPageToken = "";
+let studentsGeneration = 0;
+let studentsError = false;
+let studentsLoaded = false;
+
 function pendingRow(item) {
   const card = make("article", "item");
   const open = make("button", "pending-row");
+  open.type = "button";
   const user = make("strong", "", "@" + item.username);
   const hold = item.linkHold;
   const expired = hold?.expiresAt && Date.parse(hold.expiresAt) <= Date.now();
@@ -142,13 +165,64 @@ function pendingRow(item) {
   card.append(open);
   return card;
 }
+function studentRow(item) {
+  const card = make("article", "item");
+  const open = make("button", "pending-row student-row");
+  open.type = "button";
+  const main = make("span", "student-row-main");
+  const top = make("span", "student-row-top");
+  const stateKey = item.listState || (item.accountStatus === "suspended" ? "suspended" : item.status === "approved" ? "active" : item.status || "pending");
+  top.append(
+    make("strong", "", "@" + item.username),
+    make("span", "student-badge state-" + stateKey, LIST_STATE_LABELS[stateKey] || "Sin dato"),
+  );
+  const visibleName = typeof item.displayName === "string" && item.displayName.trim() ? item.displayName.trim() : "";
+  const nameLine = make("span", "student-row-name" + (visibleName ? "" : " muted"), visibleName || "Sin nombre visible");
+  const hold = item.linkHold;
+  const expired = hold?.expiresAt && Date.parse(hold.expiresAt) <= Date.now();
+  const holdText = hold
+    ? [TIER_LABELS[hold.tier], expired ? "Reserva vencida" : "Reservado"].filter(Boolean).join(" · ")
+    : "";
+  const metaParts = [
+    editionName(item.groupId) || "Sin cohorte",
+    item.createdAt ? "Alta " + dateText(item.createdAt) : "Sin fecha",
+    holdText,
+  ].filter(Boolean);
+  main.append(top, nameLine, make("small", "student-row-meta", metaParts.join(" · ")));
+  open.append(main);
+  open.addEventListener("click", () => {
+    const source = { tab: "participantes", y: window.scrollY };
+    go("participantes");
+    returnToList = source;
+    $("#withdraw-username").value = item.username;
+    void lookupStudent(item.username, item.enrollmentId);
+  });
+  card.append(open);
+  return card;
+}
+function syncFilterTabs() {
+  for (const btn of document.querySelectorAll("#student-filters [data-filter]")) {
+    btn.setAttribute("aria-selected", String(btn.dataset.filter === studentsFilter));
+  }
+  const title = $("#student-list-title");
+  if (title) title.textContent = FILTER_TITLES[studentsFilter] || "Alumnos";
+}
+function renderStudents() {
+  syncFilterTabs();
+  $("#student-error").hidden = !studentsError;
+  $("#items").replaceChildren(...students.map(studentRow));
+  if (!students.length && !studentsError) {
+    $("#items").append(make("div", "empty", studentsPageToken
+      ? "Sin coincidencias en estas páginas. Tocá Cargar más."
+      : "No hay alumnos con ese filtro."));
+  }
+  $("#more").hidden = !studentsPageToken || studentsError;
+}
 function renderPending() {
-  $("#items").replaceChildren(...pending.map(pendingRow));
   const held = pending.filter(p => p.linkHold);
   $("#holds").replaceChildren(...held.map(pendingRow));
   if (!held.length) $("#holds").append(make("p","","Sin reservas en las páginas consultadas."));
   if (nextPageToken) $("#holds").append(make("p","","Hay más solicitudes. Cargalas desde Alumnos."));
-  if (!pending.length) $("#items").append(make("div", "empty", nextPageToken ? "Sin pendientes en esta página. Consultá la siguiente." : "No hay inscripciones pendientes."));
   updateCount("registros", pending.length, !!nextPageToken);
 }
 function seatCard(label, tier) {
@@ -318,30 +392,79 @@ async function loadCapacity() {
     node.textContent = `${line("Fundador", c.founder)} | ${line("General", c.normal)}`;
   } catch { if (generation === capacityGeneration) seatError("No se pudo consultar el cupo. No envíes links de pago hasta verlo."); }
 }
+async function loadStudents(reset = true) {
+  const generation = ++studentsGeneration;
+  if (reset) {
+    students = [];
+    studentsPageToken = "";
+  }
+  studentsError = false;
+  $("#student-error").hidden = true;
+  $("#refresh").disabled = $("#more").disabled = $("#student-retry").disabled = true;
+  syncFilterTabs();
+  status("Consultando alumnos…");
+  try {
+    const result = await admin.listEnrollments({
+      status: studentsFilter,
+      q: studentsQuery,
+      pageToken: reset ? "" : studentsPageToken,
+    });
+    if (generation !== studentsGeneration || !auth.currentUser || $("#dashboard").hidden) return;
+    const incoming = Array.isArray(result.items) ? result.items : [];
+    if (reset) {
+      students = incoming;
+    } else {
+      const seen = new Set(students.map((item) => item.enrollmentId));
+      for (const item of incoming) {
+        if (!seen.has(item.enrollmentId)) {
+          seen.add(item.enrollmentId);
+          students.push(item);
+        }
+      }
+    }
+    studentsPageToken = result.nextPageToken || "";
+    studentsLoaded = true;
+    renderStudents();
+    status("");
+  } catch (error) {
+    if (generation !== studentsGeneration) return;
+    if (error.status === 401 || error.status === 403) {
+      $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true;$("#community-reports").hidden=$("#community-photos").hidden=$("#community-channel").hidden=true; $("#login").hidden = false;
+      loginStatus(error.message, "error");
+      try { await signOut(auth); } catch {}
+      return;
+    }
+    studentsError = true;
+    renderStudents();
+    status("");
+  } finally {
+    if (generation === studentsGeneration) {
+      $("#refresh").disabled = $("#more").disabled = $("#student-retry").disabled = false;
+    }
+  }
+}
 async function load(reset = true) {
   if (loading) return;
   loading = true;
-  $("#refresh").disabled = $("#more").disabled = true;
+  $("#refresh").disabled = true;
   if (reset) updateCount("registros", undefined);
-  status("Consultando solicitudes…");
   void loadCapacity();
+  const listTask = reset ? loadStudents(true) : Promise.resolve();
   try {
     const result = await admin.listPending({ pageToken: reset ? "" : nextPageToken });
     pending = reset ? result.items : [...pending, ...result.items];
     nextPageToken = result.nextPageToken || "";
-    $("#more").hidden = !nextPageToken;
     renderPending();
-    status("");
   } catch (error) {
     updateCount("registros", null);
-    status(error.message, "error");
     if (error.status === 401 || error.status === 403) {
       $("#dashboard").hidden = $("#account-tools").hidden = $("#audit-panel").hidden = $("#ranking-review").hidden = true;$("#community-reports").hidden=$("#community-photos").hidden=$("#community-channel").hidden=true; $("#login").hidden = false;
       loginStatus(error.message, "error");
       try { await signOut(auth); } catch {}
     }
   } finally {
-    loading = false; $("#refresh").disabled = $("#more").disabled = false;
+    await listTask;
+    loading = false; $("#refresh").disabled = false;
   }
 }
 $("#login-form").addEventListener("submit", async (event) => {
@@ -360,6 +483,7 @@ const go = mountNavigation(destination => {
   if (destination === "buscar" || destination === "participantes") {
     if (destination === "buscar") $("#withdraw-username").focus();
     if (counts.get("registros") === null) void load(true);
+    else if (!studentsLoaded || studentsError) void loadStudents(true);
   }
   if (destination === "mensajes") void loadChannel();
   if (destination === "retiros" && !withdrawalPage && !$("#withdrawal-items").children.length) void loadWithdrawals(true);
@@ -393,7 +517,8 @@ async function showDashboard() {
 new MutationObserver(() => {
   if (!$("#login").hidden || $("#dashboard").hidden) {
     $("main").dataset.auth = "0";
-    audit = []; pending = []; capacityGeneration++;
+    audit = []; pending = []; students = []; studentsPageToken = ""; studentsQuery = ""; studentsFilter = "pending"; studentsError = false; studentsLoaded = false; ++studentsGeneration; capacityGeneration++;
+    $("#student-search").value = ""; $("#student-search-clear").hidden = true; $("#student-error").hidden = true;
     for (const id of ["items","holds","recent-list","audit-items","cm-photos-items","cm-reports-items","cc-items"]) $("#" + id).replaceChildren();
     clearWithdraw();
     clearPhotoUrls();
@@ -609,7 +734,46 @@ $("#payment-readiness-check").addEventListener("click", async () => {
   finally { button.disabled=false; }
 });
 $("#refresh").addEventListener("click", () => load(true));
-$("#more").addEventListener("click", () => load(false));
+$("#more").addEventListener("click", () => loadStudents(false));
+$("#student-retry").addEventListener("click", () => loadStudents(students.length === 0));
+$("#student-filters").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-filter]");
+  if (!button || !Object.hasOwn(FILTER_TITLES, button.dataset.filter)) return;
+  studentsFilter = button.dataset.filter;
+  void loadStudents(true);
+});
+$("#student-search-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  studentsQuery = $("#student-search").value.trim();
+  $("#student-search-clear").hidden = !studentsQuery;
+  void loadStudents(true);
+});
+$("#student-search").addEventListener("input", () => {
+  const value = $("#student-search").value.trim();
+  $("#student-search-clear").hidden = !value;
+  if (!value && studentsQuery) {
+    studentsQuery = "";
+    void loadStudents(true);
+  }
+});
+$("#student-search-clear").addEventListener("click", () => {
+  $("#student-search").value = "";
+  $("#student-search-clear").hidden = true;
+  if (studentsQuery) {
+    studentsQuery = "";
+    void loadStudents(true);
+  }
+  $("#student-search").focus();
+});
+$("#go-registros").addEventListener("click", () => {
+  if (studentsFilter !== "pending" || studentsQuery) {
+    studentsFilter = "pending";
+    studentsQuery = "";
+    $("#student-search").value = "";
+    $("#student-search-clear").hidden = true;
+    void loadStudents(true);
+  }
+});
 $("#audit-refresh").addEventListener("click", () => loadAudit(true));
 $("#audit-more").addEventListener("click", () => loadAudit(false));
 const ENROLLMENT_LABELS = Object.freeze({ pending: "Pendiente", approved: "Aprobada", rejected: "Rechazada", withdrawn: "Retirada de E01" });
@@ -724,7 +888,7 @@ $("#withdraw-form").addEventListener("submit", async (event) => {
     $("#private-tools").open = false;
     showEnrollment(found);
     $("#withdraw-status").textContent = `@${target.username} quedó retirada de E01. La cuenta sigue activa y el cupo sigue ocupado.`;
-    await loadAudit(true);
+    await Promise.all([loadStudents(true), loadAudit(true)]);
   } catch (error) { if (target === enrollmentTarget) $("#withdraw-status").textContent = error.message; }
   finally { $("#withdraw-submit").disabled = false; }
 });
@@ -773,7 +937,7 @@ $("#account-form").addEventListener("submit", async (event) => {
     showEnrollment({ ...target, accountStatus: submitter.value === "suspend" ? "suspended" : "active" });
     $("#account-status").textContent = submitter?.value === "suspend" ? "Cuenta suspendida." : "Cuenta reactivada.";
     $("#account-reason").value = "";
-    await loadAudit(true);
+    await Promise.all([loadStudents(true), loadAudit(true)]);
   } catch (error) { if (target === enrollmentTarget) $("#account-status").textContent = error.message; }
   finally { buttons.forEach(button => button.disabled = false); }
 });

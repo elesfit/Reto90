@@ -2,7 +2,7 @@ import { verifyFirebaseIdToken, getFirebaseAdminClaim } from "./firebase-auth-re
 import { deploymentOf } from "./deployment.js";
 import { normalizeUsername } from "./account-policy.js";
 import { calculateRankingScore, validateProgressInput, calculateProgressWindow, validateReviewedAdherence, calculateReviewedCandidate } from "./ranking-policy.js";
-import { getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
+import { getPrivateDocument, batchGetPrivateDocuments, listPrivateDocuments, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 import { initialControlPath, publicBaseline, initialControlEnabled } from "./initial-control-service.js";
 import { initialPhotosEnabled, photoKeyFor, POSES } from "./initial-photo-service.js";
 import { validateSandboxSeller } from "./mercadopago-orders.js";
@@ -20,7 +20,7 @@ const REVIEW_PATH = `editions/${EDITION_ID}/rankingReviews`;
 // keeps it closed to clients. It must be seeded with zeros before use.
 export const MANUAL_CAPACITY_PATH = `commercialCapacity/${EDITION_ID}`;
 const CAPACITY_TIERS = Object.freeze(["founder", "normal"]);
-const defaults = { verifyFirebaseIdToken, getFirebaseAdminClaim, getPrivateDocument, listPrivateDocuments, commitPrivateWrites, firestoreFields, now: () => new Date() };
+const defaults = { verifyFirebaseIdToken, getFirebaseAdminClaim, getPrivateDocument, batchGetPrivateDocuments, listPrivateDocuments, commitPrivateWrites, firestoreFields, now: () => new Date() };
 function fieldsOf(document) {
   const out = {};
   for (const [key, value] of Object.entries(document?.fields || {})) {
@@ -106,6 +106,179 @@ export async function listAdminEnrollments(env, idToken, { pageSize = 50, pageTo
     });
   }
   return { ok: true, items, nextPageToken: page.nextPageToken || null };
+}
+const LIST_STATUS_MAP = Object.freeze({
+  "": "all", all: "all", todos: "all",
+  active: "active", activos: "active", approved: "active",
+  pending: "pending", pendientes: "pending",
+  withdrawn: "withdrawn", retirados: "withdrawn",
+  suspended: "suspended", suspendidos: "suspended",
+});
+const LIST_SCAN_LIMIT = 5;
+const LIST_FS_PAGE_SIZE = 100;
+const UID_RE = /^[A-Za-z0-9_-]{1,128}$/;
+
+export function normalizeEnrollmentListStatus(value = "") {
+  if (typeof value !== "string") return null;
+  const key = value.trim().toLowerCase();
+  return Object.hasOwn(LIST_STATUS_MAP, key) ? LIST_STATUS_MAP[key] : null;
+}
+
+function encodeEnrollmentCursor(fsToken, offset) {
+  const bytes = new TextEncoder().encode(JSON.stringify({ t: fsToken, o: offset }));
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return "v1." + btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+export function decodeEnrollmentListCursor(pageToken = "") {
+  if (pageToken === "") return { fsToken: "", offset: 0 };
+  if (typeof pageToken !== "string" || pageToken.length > 2048 || !pageToken.startsWith("v1.")) return null;
+  try {
+    const raw = pageToken.slice(3).replace(/-/g, "+").replace(/_/g, "/");
+    const padded = raw + "=".repeat((4 - (raw.length % 4)) % 4);
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    const parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    if (typeof parsed.t !== "string" || parsed.t.length > 1500) return null;
+    if (!Number.isInteger(parsed.o) || parsed.o < 0 || parsed.o > LIST_FS_PAGE_SIZE) return null;
+    return { fsToken: parsed.t, offset: parsed.o };
+  } catch {
+    return null;
+  }
+}
+
+const foldSearch = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const cleanVisibleName = (value) => (typeof value === "string" && value.trim() ? value.trim() : null);
+
+function deriveListState(enrollmentStatus, accountStatus) {
+  if (accountStatus === "suspended") return "suspended";
+  if (enrollmentStatus === "approved") return "active";
+  if (enrollmentStatus === "pending") return "pending";
+  if (enrollmentStatus === "withdrawn") return "withdrawn";
+  if (enrollmentStatus === "rejected") return "rejected";
+  return null;
+}
+
+async function readDirectoryProfiles(env, deps, uids) {
+  if (!uids.length) return new Map();
+  const uniqueUids = [...new Set(uids)];
+  const paths = [
+    ...uniqueUids.map((uid) => "participants/" + uid),
+    ...uniqueUids.map((uid) => `editions/${EDITION_ID}/communityMembers/${uid}`),
+  ];
+  if (typeof deps.batchGetPrivateDocuments === "function") {
+    return deps.batchGetPrivateDocuments(env, paths);
+  }
+  const entries = await Promise.all(paths.map(async (path) => [path, await deps.getPrivateDocument(env, path)]));
+  return new Map(entries);
+}
+
+/**
+ * Read-only directory of current-edition enrollments for admins.
+ * Filters by derived status and username/visible name; never reads or exposes email.
+ */
+export async function listAdminEnrollmentsDirectory(
+  env,
+  idToken,
+  { status = "all", q = "", pageSize = 25, pageToken = "", dependencies = defaults } = {},
+) {
+  const deps = dependencies;
+  const actorUid = await requireAdmin(env, idToken, deps);
+  if (!actorUid) return { ok: false, status: 403 };
+
+  const statusFilter = normalizeEnrollmentListStatus(status);
+  if (!statusFilter) return { ok: false, status: 400 };
+  if (typeof q !== "string" || q.length > 60 || /[\u0000-\u001f]/.test(q)) return { ok: false, status: 400 };
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 50) return { ok: false, status: 400 };
+  const cursor = decodeEnrollmentListCursor(pageToken);
+  if (!cursor) return { ok: false, status: 400 };
+
+  const needle = foldSearch(q.trim().replace(/^@+/, ""));
+  const items = [];
+  let fsToken = cursor.fsToken;
+  let offset = cursor.offset;
+  let nextPageToken = null;
+
+  for (let scan = 0; scan < LIST_SCAN_LIMIT; scan++) {
+    const page = await deps.listPrivateDocuments(env, "enrollments", LIST_FS_PAGE_SIZE, fsToken);
+    const docs = Array.isArray(page?.documents) ? page.documents : [];
+    const pageNext = typeof page?.nextPageToken === "string" && page.nextPageToken ? page.nextPageToken : "";
+
+    const candidates = [];
+    for (let rawIndex = offset; rawIndex < docs.length; rawIndex++) {
+      const document = docs[rawIndex];
+      const fields = fieldsOf(document);
+      if (fields.editionId !== EDITION_ID || typeof fields.uid !== "string" || !UID_RE.test(fields.uid)) continue;
+      candidates.push({ rawIndex, document, fields });
+    }
+
+    const profiles = await readDirectoryProfiles(env, deps, candidates.map((c) => c.fields.uid));
+    const matched = [];
+    for (const { rawIndex, document, fields } of candidates) {
+      const profile = fieldsOf(profiles.get("participants/" + fields.uid));
+      const member = fieldsOf(profiles.get(`editions/${EDITION_ID}/communityMembers/${fields.uid}`));
+      const accountStatus = profile.accountStatus === "suspended" ? "suspended" : "active";
+      const listState = deriveListState(fields.status, accountStatus);
+      if (!listState) continue;
+      if (statusFilter !== "all" && listState !== statusFilter) continue;
+
+      const username = typeof profile.usernameLower === "string" && profile.usernameLower ? profile.usernameLower : "Participante";
+      const displayName = cleanVisibleName(member.communityDisplayName)
+        || cleanVisibleName(profile.rankingDisplayName)
+        || cleanVisibleName(profile.displayName)
+        || null;
+      if (needle) {
+        const hitUser = foldSearch(username).includes(needle);
+        const hitName = displayName !== null && foldSearch(displayName).includes(needle);
+        if (!hitUser && !hitName) continue;
+      }
+
+      matched.push({
+        rawIndex,
+        item: {
+          enrollmentId: document.name?.split("/").pop() || `${EDITION_ID}_${fields.uid}`,
+          username,
+          displayName,
+          groupId: ALLOWED_GROUP_IDS.includes(fields.groupId) ? fields.groupId : null,
+          status: fields.status,
+          accountStatus,
+          listState,
+          createdAt: typeof fields.createdAt === "string"
+            ? fields.createdAt
+            : (typeof profile.createdAt === "string" ? profile.createdAt : null),
+          ...(listState === "pending" && fields.linkHoldStatus === "active" && CAPACITY_TIERS.includes(fields.linkHoldTier)
+            ? { linkHold: { tier: fields.linkHoldTier, heldAt: fields.linkHoldAt || null, expiresAt: fields.linkHoldExpiresAt || null } }
+            : {}),
+        },
+      });
+    }
+
+    const need = pageSize - items.length;
+    if (matched.length > need) {
+      for (let i = 0; i < need; i++) items.push(matched[i].item);
+      nextPageToken = encodeEnrollmentCursor(fsToken, matched[need].rawIndex);
+      break;
+    }
+    for (const entry of matched) items.push(entry.item);
+
+    if (items.length >= pageSize) {
+      nextPageToken = pageNext ? encodeEnrollmentCursor(pageNext, 0) : null;
+      break;
+    }
+    if (!pageNext) {
+      nextPageToken = null;
+      break;
+    }
+    fsToken = pageNext;
+    offset = 0;
+    if (scan === LIST_SCAN_LIMIT - 1) {
+      nextPageToken = encodeEnrollmentCursor(fsToken, 0);
+    }
+  }
+
+  return { ok: true, items, nextPageToken };
 }
 async function decideEnrollment(env, idToken, enrollmentId, decision, value, { dependencies = defaults, capacityTier } = {}) {
   const deps = dependencies;

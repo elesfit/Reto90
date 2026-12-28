@@ -287,6 +287,7 @@ test("admin ranking review rejects out-of-range values at the HTTP boundary", as
 
 const ADMIN_ROUTE_CASES = [
   ["GET", "/admin/enrollments", null],
+  ["GET", "/admin/enrollments/list", null],
   ["GET", "/admin/audit", null],
   ["GET", "/admin/capacity", null],
   ["GET", "/admin/enrollments/lookup?username=test.user", null],

@@ -49,6 +49,25 @@ test("admin API client sends the Firebase bearer token and paginates pending req
   assert.equal(calls[0].init.credentials, "omit");
 });
 
+test("admin API client lists enrollments with status, search query and pagination token", async () => {
+  const calls = [];
+  const client = createAdminClient({
+    firebaseAuth: { currentUser: { getIdToken: async () => "firebase-id-token" } },
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init });
+      return ok({ ok: true, items: [], nextPageToken: "v1.next" });
+    },
+  });
+  const result = await client.listEnrollments({ status: "active", q: "lucia", pageSize: 25, pageToken: "v1.prev" });
+  assert.equal(result.nextPageToken, "v1.next");
+  assert.equal(calls[0].url, "https://api.elesfit.com.ar/admin/enrollments/list?pageSize=25&status=active&q=lucia&pageToken=v1.prev");
+  assert.equal(calls[0].init.method, "GET");
+  assert.equal(calls[0].init.cache, "no-store");
+  assert.equal(calls[0].init.credentials, "omit");
+  assert.equal(calls[0].init.headers.Authorization, "Bearer firebase-id-token");
+  assert.equal(calls[0].init.body, undefined);
+});
+
 test("admin decisions send only enrollment ID and selected cohort or reason", async () => {
   const calls = [];
   const client = createAdminClient({

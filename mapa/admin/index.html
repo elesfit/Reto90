@@ -137,9 +137,30 @@ footer{color:var(--ef-text-muted);text-align:center;font-size:10px;margin-top:28
   <div id="withdraw-result" class="status" role="status"></div>
   <div id="withdraw-status" class="status" role="status"></div>
   <div id="student-list">
-    <h2>Inscripciones pendientes</h2>
+    <div class="student-toolbar">
+      <div id="student-filters" class="filter-pills" role="tablist" aria-label="Filtrar alumnos por estado">
+        <button type="button" role="tab" data-filter="all" aria-selected="false">Todos</button>
+        <button type="button" role="tab" data-filter="active" aria-selected="false">Activos</button>
+        <button type="button" role="tab" data-filter="pending" aria-selected="true">Pendientes</button>
+        <button type="button" role="tab" data-filter="withdrawn" aria-selected="false">Retirados</button>
+        <button type="button" role="tab" data-filter="suspended" aria-selected="false">Suspendidos</button>
+      </div>
+      <form id="student-search-form" class="student-search-form">
+        <label for="student-search">Filtrar por usuario o nombre visible</label>
+        <div class="student-search-row">
+          <input id="student-search" type="search" maxlength="60" autocomplete="off" placeholder="Usuario o nombre">
+          <button id="student-search-submit" type="submit" class="pill-primary">Filtrar</button>
+          <button id="student-search-clear" type="button" class="secondary" hidden>Limpiar</button>
+        </div>
+      </form>
+    </div>
+    <h2 id="student-list-title">Inscripciones pendientes</h2>
+    <div id="student-error" class="student-error" role="alert" hidden>
+      <p>No se pudo cargar. Reintentá.</p>
+      <button id="student-retry" type="button" class="pill-primary">Reintentar</button>
+    </div>
     <div id="items"></div>
-    <div class="actions"><button id="more" class="secondary" type="button" hidden>Cargar más</button><button id="refresh" class="secondary" type="button">Actualizar lista</button></div>
+    <div class="actions"><button id="more" class="pill-primary" type="button" hidden>Cargar más</button><button id="refresh" class="secondary" type="button">Actualizar lista</button></div>
   </div>
   <section id="student" hidden>
     <div class="student-grid">

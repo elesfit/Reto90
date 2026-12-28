@@ -96,6 +96,13 @@ globalThis.fetch = async (input, init = {}) => {
       }
       return json({ commitTime: stamp(), writeResults: writes.map(() => ({})) });
     }
+    if (rest === ":batchGet") {
+      const { documents = [] } = JSON.parse(body);
+      return json(documents.map((name) => {
+        const p = name.split("/documents/")[1], d = docs.get(p);
+        return d ? { found: d } : { missing: name };
+      }));
+    }
     const p = rest.replace(/^\//, ""), parts = p.split("/");
     if (parts.length % 2 === 0) { const d = docs.get(p); return d ? json(d) : json({ error: { status: "NOT_FOUND" } }, 404); }
     return json({ documents: [...docs.entries()].filter(([k]) => k.startsWith(p + "/") && k.split("/").length === parts.length + 1).map(([, d]) => d) });

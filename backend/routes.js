@@ -2,7 +2,7 @@ import { registerParticipant, loginWithUsername, requestPasswordReset, authorize
 import { CURRENT_LEGAL_VERSION } from "./lib/account-policy.js";
 import { setRankingConsent, getRankingConsent } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
-import { listAdminEnrollments, approveAdminEnrollmentWithCapacity, holdAdminEnrollmentLink, releaseAdminEnrollmentLink, findAdminEnrollmentByUsername, withdrawAdminEnrollment, reinstateAdminEnrollment, getAdminCapacity, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "./lib/admin-service.js";
+import { listAdminEnrollments, listAdminEnrollmentsDirectory, normalizeEnrollmentListStatus, decodeEnrollmentListCursor, approveAdminEnrollmentWithCapacity, holdAdminEnrollmentLink, releaseAdminEnrollmentLink, findAdminEnrollmentByUsername, withdrawAdminEnrollment, reinstateAdminEnrollment, getAdminCapacity, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "./lib/admin-service.js";
 import { corsPreflight, jsonResponse, readJsonBody, readBearerToken, isAllowedOrigin } from "./lib/http-boundary.js";
 import { getInitialControl, saveInitialControl } from "./lib/initial-control-service.js";
 import { participantPhoto, initialPhotosEnabled } from "./lib/initial-photo-service.js";
@@ -336,6 +336,29 @@ export async function handleApiRequest(request, env, ctx) {
     if (pageToken.length > 2048) return genericFailure(origin, 400);
     try {
       const result = await listAdminEnrollments(env, token, { pageSize, pageToken });
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    } catch { return genericFailure(origin, 503); }
+  }
+
+  if (request.method === "GET" && path === "/admin/enrollments/list") {
+    let allowed;
+    try { allowed = await limitRequest(env, "ADMIN_LIMITER", "admin-read", request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    const token = readBearerToken(request);
+    if (!token) return response({ ok: false }, 401, origin);
+    const rawStatus = requestUrl.searchParams.get("status") || "";
+    const statusFilter = normalizeEnrollmentListStatus(rawStatus);
+    if (!statusFilter) return genericFailure(origin, 400);
+    const q = requestUrl.searchParams.get("q") || "";
+    if (q.length > 60 || /[\u0000-\u001f]/.test(q)) return genericFailure(origin, 400);
+    const rawSize = requestUrl.searchParams.get("pageSize") || "25";
+    if (!/^\d{1,2}$/.test(rawSize)) return genericFailure(origin, 400);
+    const pageSize = Math.min(50, Math.max(1, Number(rawSize)));
+    const pageToken = requestUrl.searchParams.get("pageToken") || "";
+    if (pageToken.length > 2048 || !decodeEnrollmentListCursor(pageToken)) return genericFailure(origin, 400);
+    try {
+      const result = await listAdminEnrollmentsDirectory(env, token, { status: statusFilter, q, pageSize, pageToken });
       return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
     } catch { return genericFailure(origin, 503); }
   }
