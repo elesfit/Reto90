@@ -11,7 +11,7 @@ import { generateKeyPairSync } from "node:crypto";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { handleApiRequest } from "../backend/routes.js";
+import worker from "../backend/cloudflare-worker.js";
 import { ensureManualCapacityCounter } from "../backend/lib/manual-capacity-init.js";
 import { MANUAL_CAPACITY_PATH } from "../backend/lib/admin-service.js";
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -23,7 +23,9 @@ const shotsDir = process.env.E01_SHOTS_DIR || "";
 const PROJECT = "elesfit-90-staging", SITE = "https://elesfit.com.ar", API = "https://api-staging.elesfit.com.ar";
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
 const allow = { limit: async () => ({ success: true }) };
+const notices = [], background = [];
 const env = {
+  TELEGRAM_BOT_TOKEN: "1:" + "x".repeat(30), TELEGRAM_CHAT_ID: "1",
   ELESFIT_ENVIRONMENT: "staging", FIREBASE_PROJECT_ID: PROJECT, FIREBASE_WEB_API_KEY: "synthetic-web-key",
   FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: PROJECT, client_email: "elesfit-worker-staging@elesfit-90-staging.iam.gserviceaccount.com", private_key: privateKey }),
   ADMIN_UID_ALLOWLIST: "admin-ficticio",
@@ -48,6 +50,11 @@ const realFetch = globalThis.fetch;
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(typeof input === "string" ? input : input.url);
   const body = init.body ? (typeof init.body === "string" ? init.body : init.body.toString()) : "";
+  if (url.host === "api.telegram.org") {
+    notices.push(JSON.parse(body));
+    if (notices.length === 1) throw new Error("Sin conexión");
+    return json({ok:true});
+  }
   if (url.host === "oauth2.googleapis.com") return json({ access_token: "fake-access-token", expires_in: 3600 });
   if (url.host === "identitytoolkit.googleapis.com") {
     const op = url.pathname.split("/").pop(), b = body ? JSON.parse(body) : {};
@@ -140,7 +147,7 @@ async function wire(context) {
     if (url.origin === API) {
       const headers = await req.allHeaders();
       const body = ["GET", "HEAD", "OPTIONS"].includes(req.method()) ? undefined : req.postData();
-      const res = await handleApiRequest(new Request(req.url(), { method: req.method(), headers, body }), env);
+      const res = await worker.fetch(new Request(req.url(), { method: req.method(), headers, body }), env, {waitUntil: task => background.push(task)});
       if (req.method() !== "OPTIONS") apiLog.push({ method: req.method(), path: url.pathname, status: res.status, body: body ? JSON.parse(body) : null });
       return route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) });
     }
@@ -461,6 +468,10 @@ try {
   await admin.click("#logout");
   assert.equal(await admin.locator("#withdrawal-items").innerText(), "");
 
+  await Promise.all(background);
+  assert.deepEqual(notices, Array(3).fill({
+    chat_id: "1", text: "ELESFIT · PRUEBA · Hay un registro nuevo.", protect_content: true
+  }), "solo las tres altas, sin datos personales ni aviso al reincorporar");
   assert.equal(outsideCalls, 0);
   assert.deepEqual([...A.errors, ...B.errors, ...C.errors, ...adminErrors], []);
   assert.match((await refresh(C.page)).text, /pendiente de aprobación/);

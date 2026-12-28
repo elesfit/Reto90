@@ -30,9 +30,10 @@ export async function buildWorkerStaging({env=process.env,rootDir=defaultRoot}={
   await cp(path.join(root,"backend","routes.js"),path.join(output,"backend","routes.js"));
   for(const name of ["weekly-progress-sync.js","progress-repository.js"])await cp(path.join(root,"mapa","data",name),path.join(output,"mapa","data",name));
   const entry=await readFile(path.join(root,"backend","cloudflare-worker.js"),"utf8");
-  if(entry.split("async fetch(request, env) {").length!==2)throw Error("Worker entry changed; review staging guard");
+  const fetchEntry = "async fetch(request, env, ctx) {";
+  if(entry.split(fetchEntry).length!==2)throw Error("Worker entry changed; review staging guard");
   const guard=`\n    if (env?.ELESFIT_ENVIRONMENT !== "staging" || env?.FIREBASE_PROJECT_ID !== ${JSON.stringify(config.vars.FIREBASE_PROJECT_ID)} || env?.FIREBASE_WEB_API_KEY !== ${JSON.stringify(config.vars.FIREBASE_WEB_API_KEY)} || new URL(request.url).hostname !== "api-staging.elesfit.com.ar") return new Response("Staging configuration mismatch", {status:503});\n`;
-  await writeFile(path.join(output,"backend","cloudflare-worker.js"),entry.replace("async fetch(request, env) {","async fetch(request, env) {"+guard));
+  await writeFile(path.join(output,"backend","cloudflare-worker.js"),entry.replace(fetchEntry,fetchEntry+guard));
   const policyPath=path.join(output,"backend","lib","platform-policy.js"),policy=await readFile(policyPath,"utf8"),rules=await readFile(path.join(root,"firestore.rules"),"utf8");
   const patched=patchStagingCalendar({policy,rules},calendar);
   await writeFile(policyPath,patched.policy);await writeFile(path.join(output,"firestore.rules"),patched.rules);
