@@ -1,0 +1,118 @@
+body { --bone:#f3e9dd; background:#080808; overflow-wrap:anywhere }
+.wrap { width:min(100% - 36px,920px); padding:0 0 calc(110px + env(safe-area-inset-bottom)) }
+header { height:66px; margin:0 0 21px; padding:0; gap:12px }
+.brand { font-size:20px; white-space:nowrap; gap:5px }
+.brand img { width:38px }
+#environment { margin-left:auto; font-size:12px; font-weight:600; padding:5px 12px; background:#282828; color:var(--bone); border-radius:18px }
+#environment::before { content:""; display:inline-block; width:8px; height:8px; background:var(--ef-red); border-radius:50%; margin-right:7px }
+.login { max-width:450px; margin:50px auto }
+h1 { font:600 clamp(32px,6vw,40px)/1.15 var(--ef-font-title); margin:5px 0 22px }
+h2,.topline strong { font:600 19px/1.35 var(--ef-font-body); text-transform:none; margin:18px 0 12px }
+.topline { flex-wrap:wrap; margin-bottom:18px }
+.topline :is(h1,h2,strong) { margin:0 }
+.topline>div { flex:1; min-width:150px }
+.panel,.item,details,#seat-summary,#seat-grid>div,.queue,#items,#holds .item { border:0; background:#191919; border-radius:18px; box-shadow:none }
+.panel,.item,details,#seat-grid>div { margin:14px 0; padding:18px }
+.panel .item,details .item { background:#101010 }
+:is(button,input,select,textarea) { border-radius:13px; font-family:var(--ef-font-body); max-width:100%; min-width:0 }
+input,select { background:#101010; border-color:#484848; font-size:16px; padding:10px }
+button { min-height:46px; font-weight:600; font-size:14px; padding:9px 16px; letter-spacing:0; text-transform:none; border-color:transparent }
+button.secondary { background:#191919; border-color:#484848; color:var(--bone) }
+button:hover:not(:disabled),summary:hover { filter:brightness(1.2) }
+:focus-visible { outline:2px solid var(--ef-red); outline-offset:2px }
+#admin-tabs,#tools { background:#141414; display:flex; z-index:10 }
+#admin-tabs { border-top:1px solid #303030; position:fixed; inset:auto 0 0; padding-bottom:env(safe-area-inset-bottom) }
+#admin-bar button { color:#ccc; border:none; background:transparent; display:flex; align-items:center; gap:6px; position:relative }
+#admin-tabs button { flex:1 1 auto; padding:15px 2px 11px; flex-direction:column; font-size:clamp(10px,2.9vw,13px); font-weight:400 }
+#admin-bar button[aria-current] { color:var(--bone); font-weight:600 }
+#admin-tabs button[aria-current]::before { content:""; position:absolute; top:0; height:4px; border-radius:8px; width:40px; background:var(--ef-red) }
+#more-tools { min-width:44px; padding:6px; border:0; background:transparent }
+#tools { position:absolute; right:14px; top:60px; flex-direction:column; border:1px solid #454545; border-radius:16px; padding:10px; min-width:196px; box-shadow:0 12px 40px #0009 }
+#tools #logout { margin-top:10px; border-top:1px solid #333; border-radius:0 }
+#admin-tabs svg,.queue svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round }
+.home-grid,.student-grid,#seat-grid { display:grid; gap:18px; grid-template-columns:minmax(0,1fr) }
+.queue { padding:0 16px; align-self:start }
+.queue button,.pending-row,#seat-summary { display:flex; align-items:center; gap:16px; text-align:left; width:100%; padding:13px 3px; min-height:82px; border:0; border-radius:0; background:transparent; color:var(--bone); font-size:16px }
+.queue button+button,#items .item+.item,.event+.event { border-top:1px solid #383838 }
+.queue button::after,.pending-row::after,#seat-summary::after { content:""; width:8px; height:8px; border:solid #bbb; border-width:2px 2px 0 0; transform:rotate(45deg); margin-right:4px; flex-shrink:0 }
+.queue small,.pending-row small,.event small,#seat-summary small { color:#ccc; font-weight:400; display:block; font-size:13px; margin-top:4px }
+.queue b,.counter { margin-left:auto; font:500 39px/1 var(--ef-font-number); color:white }
+.queue b.issue { font:500 12px var(--ef-font-body) }
+.quick { display:grid; gap:14px; align-content:start }
+.spot { background:var(--bone); color:#121212; border-radius:18px; padding:19px }
+.spot strong { color:var(--ef-red-deep); font-size:12px; letter-spacing:1.5px; text-transform:uppercase }
+.spot h2 { margin:10px 0 16px }
+.spot button,.search-link { width:100%; min-height:50px }
+#seat-summary { justify-content:space-between; padding:14px 18px; border-radius:14px; background:#191919; font-size:14px }
+.status,#home-status { font-size:13px; margin:12px 0; min-height:0; line-height:1.6 }
+.status:empty,#items:empty,#home-status:empty { display:none }
+#home-status { color:#bcbcbc }
+.status.error { color:var(--bone); border-left:3px solid var(--ef-red); padding-left:12px }
+.event { padding:14px 0; display:flex; flex-wrap:wrap; gap:4px 18px; align-items:center; justify-content:space-between }
+.event p { margin:0; width:100% }
+#withdraw-lookup-form { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:10px }
+#withdraw-lookup-form label { margin-top:0; grid-column:1/-1 }
+#withdraw-lookup-form .actions { margin:0 }
+#withdraw-lookup-form button { height:100% }
+#items .item { margin:0; padding:0; background:transparent; border-radius:0 }
+.pending-row { min-height:74px; padding:14px 18px; font-size:15px }
+.pending-row strong { flex:1 }
+#capacity { color:var(--bone) }
+.student-grid { align-items:start }
+.student-grid .panel { margin:0 0 14px }
+#student-name { color:var(--bone); font-size:23px }
+dl { margin:0; display:grid; grid-template-columns:auto minmax(0,1fr); gap:14px; font-size:14px }
+dt { color:#ccc }
+dd { text-align:right; font-weight:600; margin:0 }
+summary { cursor:pointer; font-weight:600; padding:12px 0 }
+details { padding-block:6px }
+details[open] { padding-bottom:18px }
+#sensitive { border:1px solid var(--ef-red-deep) }
+#sensitive form { border-top:1px solid #484848; margin-top:20px }
+#student-decision .item { margin-top:0 }
+#student-decision .item-grid { grid-template-columns:minmax(0,1fr) }
+#student-decision .actions { margin:0 }
+#student-decision button { flex:auto }
+#seat-grid>div { margin:0 }
+#seat-grid b { display:flex; justify-content:space-between; font-size:16px }
+#seat-grid p { margin:0 }
+meter { width:100%; height:22px; margin:10px 0; background:transparent }
+meter::-webkit-meter-bar { background:#444; border:0 }
+meter::-webkit-meter-optimum-value { background:var(--ef-red) }
+meter::-moz-meter-bar { background:var(--ef-red) }
+#queues button[aria-pressed=false] { background:#222 }
+#community-photos .chip,#community-reports .chip { white-space:normal }
+#withdrawal-items p { margin:4px 0 }
+#withdrawal-items p:first-child { color:white; font-weight:600 }
+#withdrawal-items .item { margin:12px 0 }
+footer { margin:34px 0 }
+@media(max-width:899px){
+  #tools:not(.open) { display:none }
+  .wrap { width:min(100% - 32px,680px) }
+  .item-head { flex-wrap:wrap }
+  .panel { padding:16px }
+  .panel .item { padding:14px }
+}
+@media(min-width:900px){
+  #more-tools { display:none }
+  .wrap[data-auth="1"] { width:auto; max-width:1000px; padding:34px 38px 60px; margin-left:max(212px,calc(50% - 388px)) }
+  main[data-auth="1"] header { height:0; border:none; margin:0 }
+  main[data-auth="1"] .brand { position:fixed; left:23px; top:24px; z-index:12; font-size:21px }
+  #environment { position:absolute; right:42px; top:38px }
+  .topline { padding-right:108px }
+  .panel .topline { padding-right:0 }
+  #admin-bar { background:#111; position:fixed; inset:0 auto 0 0; width:212px; padding:104px 14px 20px; box-sizing:border-box; overflow:auto; z-index:10 }
+  #admin-tabs,#tools { position:static; background:none; flex-direction:column; border:0; box-shadow:none; padding:0; min-width:0; gap:7px }
+  #tools { margin-top:25px; padding-top:24px; border-top:1px solid #333; border-radius:0 }
+  #admin-bar button { font-size:15px; padding:11px 14px; flex-direction:row; gap:14px }
+  #admin-bar button[aria-current] { outline:1px solid var(--ef-red) }
+  #admin-tabs button[aria-current]::before { display:none }
+  .home-grid { grid-template-columns:minmax(0,1.4fr) minmax(270px,1fr); gap:26px }
+  .student-grid,#seat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px }
+  .queue { padding:0 25px }
+  .queue button { min-height:88px }
+  #recent { margin-top:32px }
+  #student-history .event { display:block }
+  .panel { padding:22px }
+  #dashboard>.panel,#account-tools>.panel,#audit-panel,#community-channel { margin-top:54px }
+}

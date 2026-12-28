@@ -117,7 +117,7 @@ try{
   assert.equal(await g.evaluate(()=>{const r=document.querySelector('#access-root');return r.scrollHeight<=r.clientHeight+1;}),true,'servicios entra en una pantalla');await g.waitForTimeout(2500);if(shot)await g.screenshot({path:shot+'/servicios-360.png'});
   await g.locator('#open-reto').click();await g.waitForFunction(()=>document.body.classList.contains('authorized'));
   // 8. Panel: calcular, decidir, publicar. Después el grupo ve la tabla.
-  now='2027-05-10T15:00:00Z';const d=await phone();d.on('dialog',x=>x.accept());await d.goto(base+'/mapa/admin/');await d.locator('[data-tab=ranking]').click();await d.locator('#closing-prepare').click();
+  now='2027-05-10T15:00:00Z';const d=await phone();d.on('dialog',x=>x.accept());await d.goto(base+'/mapa/admin/');await d.click('#more-tools');await d.locator('[data-tab=ranking]').click();await d.locator('#closing-prepare').click();
   await d.getByText('Queda 1 meta por decidir.').waitFor();assert.equal(await d.locator('#closing-publish').isDisabled(),true);assert.equal(await d.locator('#closing-items b').count(),0);
   await d.locator('#closing-items summary').dispatchEvent('click');if(shot)await d.locator('#closing-panel').screenshot({path:shot+'/ranking-panel.png'});await d.getByRole('button',{name:'Lograda',exact:true}).dispatchEvent('click');await d.getByText('Decisión guardada.').waitFor();assert.equal(reviews[0].outcome,'full');assert.equal(reviews[0].username,'ana01');
   await d.locator('#closing-prepare').click();await d.waitForFunction(()=>!document.querySelector('#closing-publish').disabled);await d.locator('#closing-publish').click();await d.getByText('Tabla provisional publicada con 2 participantes.').waitFor();

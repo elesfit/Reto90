@@ -197,13 +197,14 @@ test("fotos: solo se ven cuando ELESFIT las aprueba; la rechazada se borra", asy
   const queue = await listCommunityPhotos({}, "tok", admin());
   assert.deepEqual(queue.items.map((i) => [i.post, i.author.name, i.groupId]), [[post.id, "Ana", "ene27"]]);
   assert.ok((await readCommunityPhotoForReview({}, "tok", post.id, admin())).image);
-  await assert.rejects(() => decideCommunityPhoto({}, "tok", { post: post.id, decision: "aprobar", reason: "" }, admin()));
-  assert.equal((await decideCommunityPhoto({}, "tok", { post: post.id, decision: "aprobar", reason: "Foto de entreno" }, admin())).status, "aprobada");
+  await assert.rejects(() => decideCommunityPhoto({}, "tok", { post: post.id, decision: "rechazar", reason: "" }, admin()), /Motivo/);
+  assert.equal((await decideCommunityPhoto({}, "tok", { post: post.id, decision: "aprobar" }, admin())).status, "aprobada");
   const seen = (await readCommunityFeed({}, "ok", as("beto"))).posts;
   assert.equal(seen.length, 1); assert.equal(seen[0].photo, true); assert.equal(seen[0].photoStatus, undefined);
   assert.ok((await readCommunityPhoto({}, "ok", post.id, as("beto"))).image);
   const audits = [...db.docs.entries()].filter(([k]) => k.startsWith("adminAudit/")).map(([, d]) => d.fields.action.stringValue);
   assert.deepEqual(audits, ["community.photo.aprobar"]);
+  assert.equal([...db.docs.entries()].find(([k]) => k.startsWith("adminAudit/"))[1].fields.reason.stringValue, "Foto aprobada");
   // La foto aprobada suma a la insignia Foto aprobada; una rechazada no.
   const fotoBadge = async () => (await getCommunityProfile({}, "ok", as("ana"))).badges.find((x) => x.id === "foto");
   assert.deepEqual([(await fotoBadge()).level, (await fotoBadge()).progress], [1, 1]);

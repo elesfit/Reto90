@@ -176,6 +176,8 @@ try {
   const panelPage = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: shots ? 2 : 1 }); panelPage.setDefaultTimeout(5000); let accept = true;
   panelPage.on('pageerror', (e) => errors.push(e.message)); panelPage.on('dialog', (d) => (accept ? d.accept() : d.dismiss()));
   const origin = `http://127.0.0.1:${server.address().port}`, cors = { 'access-control-allow-origin': origin, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
+  const photoDecisions = [], image = await readFile(path.join(root, 'mapa/icon-192.png'), 'base64');
+  let photoReads = 0;
   await panelPage.route('**/*', async (route) => {
     const req = route.request(), u = new URL(req.url()), js = (body) => route.fulfill({ headers: cors, contentType: 'text/javascript', body });
     if (u.pathname === '/mapa/firebase-config.js') return js(`export const firebaseConfig={projectId:'elesfit-90-staging'};export const apiBase='https://api-staging.elesfit.com.ar';`);
@@ -183,13 +185,38 @@ try {
     if (u.pathname.endsWith('firebase-app.js')) return js('export const initializeApp=(x)=>x;');
     if (u.pathname.endsWith('firebase-auth.js')) return js(`const a={currentUser:{uid:'jefe',getIdToken:async()=>'prueba'}};export const getAuth=()=>a;export const setPersistence=async()=>{};export const browserLocalPersistence={};export const signInWithCustomToken=async()=>({user:a.currentUser});export const signOut=async()=>{};export const onIdTokenChanged=(_a,cb)=>{queueMicrotask(()=>cb(a.currentUser));return()=>{};};`);
     if (req.method() === 'OPTIONS') return route.fulfill({ headers: cors, status: 204 });
+    if (u.pathname === '/admin/community/photos') return route.fulfill({ headers: cors, json: {
+      ok: true, items: ['uno', 'dos'].map(post => ({ post, exists: true, author: {name:'Prueba'} }))
+    }});
+    if (u.pathname === '/admin/community/photo') {
+      photoReads++;
+      return route.fulfill({headers: cors, json: {ok:true, image}});
+    }
+    if (u.pathname === '/admin/community/photo-decision') {
+      photoDecisions.push(req.postDataJSON());
+      return route.fulfill({headers: cors, json: {ok:true}});
+    }
     const o = { dependencies: base };
     const r = u.pathname === '/admin/community/channel' ? (req.method() === 'GET' ? await listChannelMessages({}, 't', o) : await publishChannelMessage({}, 't', req.postDataJSON(), o))
       : u.pathname === '/admin/community/channel-delete' ? await deleteChannelMessage({}, 't', req.postDataJSON(), o) : { ok: true, items: [], token: 'prueba', firebaseToken: 'prueba', customToken: 'prueba' };
     return route.fulfill({ headers: cors, status: r.ok ? 200 : r.status, json: r });
   });
   await panelPage.goto(`${origin}/mapa/admin/`); await panelPage.waitForTimeout(400);
+  await panelPage.locator('#count-fotos', {hasText:'2'}).waitFor();
+  assert.equal(photoReads, 0, 'Inicio no baja imágenes privadas');
   const tab = panelPage.getByRole('tab', { name: /Comunidad/ }).or(panelPage.getByRole('button', { name: /^Comunidad/ })).first(); await tab.click();
+  const photo = panelPage.locator('#cm-photos-items .item').first();
+  await photo.getByRole('button', { name:'Aprobar' }).click();
+  await panelPage.locator('#count-fotos', {hasText:'1'}).waitFor({state:'attached'});
+  assert.deepEqual(photoDecisions, [{post:'uno', decision:'aprobar'}]);
+  await photo.getByRole('button', { name:'Rechazar' }).click();
+  await photo.getByText(/Escribí un motivo/).waitFor();
+  assert.equal(photoDecisions.length, 1);
+  await photo.locator('input').fill('Se ve un documento');
+  await photo.getByRole('button', { name:'Rechazar' }).click();
+  await panelPage.locator('#count-fotos', {hasText:'0'}).waitFor({state:'attached'});
+  assert.deepEqual(photoDecisions[1], {post:'dos', decision:'rechazar', reason:'Se ve un documento'});
+  await panelPage.locator('[data-tab=mensajes]').click();
   await panelPage.locator('#cc-items .item').first().waitFor(); assert.match(await panelPage.locator('#cc-items').innerText(), /Todas las ediciones[\s\S]*Fuego 1/i);
   await panelPage.locator('#cc-text').fill('Arranca la semana 5 <b>ojo</b>'); await panelPage.locator('#cc-group').selectOption('ene27');
   accept = false; await panelPage.locator('#cc-send').click(); await panelPage.waitForTimeout(100); assert.equal(await panelPage.locator('#cc-items .item').count(), 1, 'sin confirmar no publica');

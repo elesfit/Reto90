@@ -45,34 +45,18 @@ footer{color:var(--ef-text-muted);text-align:center;font-size:10px;margin-top:28
 .cm-context{margin:8px 0 0;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 [hidden]{display:none!important}
 @media(max-width:520px){.wrap{width:calc(100% - 24px);padding-top:18px}.panel,.login{padding:16px}.item-grid{grid-template-columns:1fr}.item-grid .full{grid-column:auto}}
-#admin-bar{position:sticky;top:0;z-index:5;margin:-6px 0 14px;padding:8px 0;background:var(--bg)}
-#admin-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-#admin-tabs::-webkit-scrollbar{display:none}
-#admin-tabs button{min-width:0;justify-content:center;min-height:38px;padding:0 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);font:600 12px var(--ef-font-body);text-transform:none;letter-spacing:0;display:inline-flex;align-items:center;gap:6px}
-#admin-tabs button[aria-selected="true"]{background:var(--red);border-color:var(--red);color:#fff}
-#admin-tabs button[hidden]{display:none}
-.tab-n{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#fff;color:#A13036;font:700 11px/20px var(--ef-font-body);text-align:center}
-.tab-n[hidden]{display:none}
-header{padding-bottom:12px;margin-bottom:12px}
-header .brand{font-size:16px;flex-wrap:nowrap;white-space:nowrap}
-header .brand img{width:40px}
-header{flex-wrap:wrap}header .kicker{display:none}
-header #logout{min-height:36px;padding:0 14px;border-radius:999px}
-main[data-auth="1"] .auth-out{display:none}
-.sec-off{display:none!important}
-main:not([data-auth="1"]) .admin-only{display:none!important}
-.panel{margin-top:0}
-.panel h1{font-size:clamp(22px,6vw,30px)}
-.panel h1.sep{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
-.note{font-size:13px}
-
-.dashboard-off{display:none!important}
+[data-sec].sec-off,main:not([data-auth="1"]) .admin-only{display:none!important}
 #cc-form label{display:block;margin:0 0 14px}#cc-text{display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:12px 14px;border:1px solid #444;border-radius:12px;background:#121212;color:#fff;font:400 16px/1.5 Poppins,sans-serif;resize:vertical}#cc-form .actions{align-items:center}
 </style>
+<link rel="stylesheet" href="./panel.css">
 </head>
 <body class="ef-ui">
 <main class="wrap">
-<header><div class="brand"><img src="../../assets/logo-elesfit.png" alt="ELESFIT"> ELESFIT <span>90</span> / ADMIN</div><div class="kicker">Acceso restringido</div><button id="logout" class="secondary admin-only" type="button">Cerrar sesión</button></header>
+<header>
+  <div class="brand"><img src="../../assets/logo-elesfit.png" alt="">ELESFIT <span>90</span></div>
+  <span id="environment" class="admin-only" hidden>Prueba</span>
+  <button id="more-tools" class="admin-only secondary" aria-label="Más herramientas" aria-expanded="false" aria-controls="tools">•••</button>
+</header>
 <section id="login" class="login">
   <div class="kicker">Panel de administración</div>
   <h1>Gestión de inscripciones</h1>
@@ -85,25 +69,48 @@ main:not([data-auth="1"]) .admin-only{display:none!important}
   <div id="login-status" class="status" role="status"></div>
 </section>
 <div id="admin-bar" class="admin-only">
-  <nav id="admin-tabs" role="tablist" aria-label="Secciones del panel">
-    <button type="button" role="tab" data-tab="inscripciones">Inscripciones<span class="tab-n" id="tab-n-insc" hidden></span></button>
-    <button type="button" role="tab" data-tab="participantes">Participantes</button>
-    <button type="button" role="tab" data-tab="ranking">Ranking</button>
-    <button type="button" role="tab" data-tab="edicion">Edición</button>
-    <button type="button" role="tab" data-tab="comunidad" id="tab-comunidad" hidden>Comunidad</button>
-    <button type="button" role="tab" data-tab="registro">Registro</button>
-    <button type="button" role="tab" data-tab="pruebas" id="tab-pruebas" hidden>Pruebas</button>
+  <nav id="admin-tabs" aria-label="Panel">
+    <button data-tab="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>Inicio</button>
+    <button data-tab="participantes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 21v-2q0-5 7-5t7 5v2M16 5q6 3 0 6M18 14q4 1 4 6"/></svg>Alumnos</button>
+    <button data-tab="mensajes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12q3 0 3 3v8q0 3-3 3h-7l-6 4v-4q-2 0-2-3V7q0-3 3-3zM8 9h8M8 13h5"/></svg>Mensajes</button>
+    <button data-tab="comunidad" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0M3 12h18M12 2.5C6 8 6 16 12 21.5 18 16 18 8 12 2.5"/></svg>Comunidad</button>
+    <button data-tab="cupos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2M3 9h18M6 15h5"/></svg>Cupos</button>
+  </nav>
+  <nav id="tools" aria-label="Herramientas">
+    <button data-tab="ranking">Ranking</button>
+    <button data-tab="edicion">Edición</button>
+    <button data-tab="registro">Auditoría</button>
+    <button data-tab="pruebas" hidden>Pruebas</button>
+    <button id="logout" class="secondary">Cerrar sesión</button>
   </nav>
 </div>
-<section id="dashboard" class="panel" hidden><div data-sec="inscripciones">
-  <div class="topline"><div><div class="kicker">ELESFIT 90 · 2027</div><strong>Solicitudes pendientes</strong></div></div>
-  <p>Revisá cada solicitud y asigná la cohorte correcta antes de aprobar. La decisión queda registrada en el servidor.</p>
-  <div id="capacity" class="status" role="status" aria-live="polite"></div>
-  <div id="panel-status" class="status" role="status"></div>
-  <div id="items"></div>
-  <div id="withdrawal-inbox" hidden><h2>Solicitudes de arrepentimiento · QA</h2><p>Recepción privada de trámites; no ejecuta devoluciones.</p><button id="withdrawal-refresh" type="button" class="secondary">Consultar solicitudes</button><button id="withdrawal-more" type="button" class="secondary" hidden>Cargar más</button><div id="withdrawal-status" role="status"></div><div id="withdrawal-items"></div></div>
-  <div class="actions"><button id="more" class="secondary" type="button" hidden>Cargar más</button><button id="refresh" class="secondary" type="button">Actualizar lista</button></div>
-</div>
+<section id="dashboard" hidden>
+  <section data-sec="inicio">
+    <div class="topline"><h1>Pendientes</h1><button id="home-refresh" class="secondary">Actualizar</button></div>
+    <div class="home-grid">
+      <div class="queue" aria-live="polite">
+      <button data-go="participantes" id="go-registros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 21v-2q0-5 7-5t7 5v2M16 5q6 3 0 6M18 14q4 1 4 6"/></svg><span>Registros<small>Esperan aprobación</small></span><b id="count-registros">…</b></button>
+      <button data-go="fotos" id="go-fotos" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3ZM3 19l6-6 4 3 4-6 4 4M10 8a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg><span>Fotos<small>Para revisar</small></span><b id="count-fotos">…</b></button>
+      <button data-go="reportes" id="go-reportes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 22V4q4-3 8-1t8 0v11q-4 2-8 0t-8 1"/></svg><span>Reportes<small>Contenido denunciado</small></span><b id="count-reportes">…</b></button>
+      <button data-go="retiros" id="go-retiros" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H3v16h7M9 12h13m-6-6 6 6-6 6"/></svg><span>Retiros<small>Solicitudes recibidas</small></span><b id="count-retiros">…</b></button>
+      </div>
+      <div class="quick">
+        <div class="spot" id="spot" hidden><strong id="spot-label"></strong><h2 id="spot-title"></h2><button id="spot-action"></button></div>
+        <button data-go="buscar" class="secondary search-link">Buscar alumno</button>
+        <button data-go="cupos" id="seat-summary" class="secondary">Consultar cupos</button>
+      </div>
+    </div>
+    <p id="home-status" role="status"></p>
+    <section id="recent" hidden><div class="topline"><h2>Últimas decisiones</h2><button data-go="registro" class="secondary">Ver auditoría</button></div><div id="recent-list"></div></section>
+  </section>
+  <section data-sec="cupos">
+    <h1>Cupos y reservas</h1>
+    <div id="seat-grid"></div>
+    <p>Los cupos ocupados incluyen retiros. Una reserva vence a las 48 horas y se libera a mano después de verificar que no hubo pago.</p>
+    <div class="actions"><button data-go="participantes">Ver solicitudes</button><button class="secondary" id="seat-refresh">Actualizar cupos</button></div>
+    <h2>Reservas en las solicitudes consultadas</h2><div id="holds"></div>
+  </section>
+  <section class="panel" data-sec="retiros"><div id="withdrawal-inbox" hidden><h2>Solicitudes de arrepentimiento · QA</h2><p>Recepción privada de trámites; no ejecuta devoluciones.</p><button id="withdrawal-refresh" type="button" class="secondary">Consultar solicitudes</button><button id="withdrawal-more" type="button" class="secondary" hidden>Cargar más</button><div id="withdrawal-status" role="status"></div><div id="withdrawal-items"></div></div></section>
   <div id="payment-readiness" data-sec="pruebas" hidden>
     <h2>Mercado Pago · Prueba</h2><p>Consulta de solo lectura. No crea órdenes ni activa cobros.</p>
     <button id="payment-readiness-check" class="secondary" type="button">Validar credenciales de prueba</button>
@@ -121,27 +128,51 @@ main:not([data-auth="1"]) .admin-only{display:none!important}
     <p id="eps-source-status" class="status" role="status"></p><div id="eps-source-results"></div>
   </section>
 </section>
-<section id="account-tools" class="panel" hidden><div data-sec="participantes">
-  <div class="kicker">Control de acceso</div><h1>Estado de cuenta</h1>
-  <section id="withdraw-panel" aria-labelledby="withdraw-title">
-    <h2 id="withdraw-title">Retirar de E01 (devolución aprobada)</h2>
-    <p>Para una devolución usá esto, no la suspensión. La persona pierde solo el acceso a ELESFIT 90 E01: la cuenta sigue activa, se conserva su historial y el cupo no vuelve a la venta.<span id="withdraw-final"> No se puede deshacer desde el panel.</span></p>
-    <form id="withdraw-lookup-form"><label for="withdraw-username">Usuario</label><input id="withdraw-username" minlength="3" maxlength="24" autocomplete="off" required><div class="actions"><button id="withdraw-lookup" type="submit" class="secondary">Buscar inscripción</button></div></form>
-    <div id="withdraw-result" class="status" role="status" aria-live="polite"></div>
-    <form id="withdraw-form" hidden>
+<section id="account-tools" hidden>
+<div data-sec="participantes">
+  <div class="topline"><h1>Alumnos</h1><button id="back-list" class="secondary" hidden>Volver a la lista</button></div>
+  <form id="withdraw-lookup-form"><label for="withdraw-username">Buscá por usuario</label><input id="withdraw-username" placeholder="@usuario" minlength="3" maxlength="25" autocomplete="off" required><div class="actions"><button id="withdraw-lookup" type="submit" class="secondary">Buscar</button></div></form>
+  <div id="capacity" class="status" role="status"></div>
+  <div id="panel-status" class="status" role="status"></div>
+  <div id="withdraw-result" class="status" role="status"></div>
+  <div id="withdraw-status" class="status" role="status"></div>
+  <div id="student-list">
+    <h2>Inscripciones pendientes</h2>
+    <div id="items"></div>
+    <div class="actions"><button id="more" class="secondary" type="button" hidden>Cargar más</button><button id="refresh" class="secondary" type="button">Actualizar lista</button></div>
+  </div>
+  <section id="student" hidden>
+    <div class="student-grid">
+      <div>
+        <section class="panel" id="withdraw-panel">
+          <div class="kicker">Estado de cuenta</div><h2 id="student-name"></h2>
+          <dl id="student-data"></dl>
+        </section>
+        <div id="student-decision"></div>
+      </div>
+      <section id="student-events" class="panel" hidden>
+        <h2>Decisiones</h2><div id="student-history"></div>
+        <button id="history-more" class="secondary" hidden>Buscar en más páginas</button>
+      </section>
+    </div>
+    <details id="private-tools"><summary>Control inicial privado</summary><p>Consultá los datos y las fotografías que el participante autorizó compartir. No se incluyen puntajes.</p><form id="initial-control-form"><label for="initial-username">Usuario</label><input id="initial-username" minlength="3" maxlength="24" required><div class="actions"><button type="submit">Consultar control</button></div></form><div id="initial-control-result" class="status" role="status"></div><label for="initial-photo-pose">Foto</label><select id="initial-photo-pose"><option value="fr">Frente</option><option value="pe">Perfil</option><option value="es">Espalda</option></select><div class="actions"><button id="initial-photo-view" type="button">Consultar foto privada</button></div><img id="private-photo-preview" alt="Foto inicial autorizada" hidden style="max-width:100%;max-height:420px;object-fit:contain"><div id="private-photo-status" class="status" role="status"></div>
+</details>
+    <details id="sensitive"><summary>Acciones sensibles</summary>
+      <div id="withdraw-help"><h2 id="withdraw-title">Retirar de E01</h2>
+      <p>La cuenta sigue activa y el cupo sigue ocupado. Esta acción no devuelve dinero.<span id="withdraw-final"> No se puede deshacer desde el panel.</span></p></div>
+      <form id="withdraw-form" hidden>
       <label for="withdraw-reason">Motivo del retiro</label><input id="withdraw-reason" minlength="3" maxlength="120" required placeholder="Ej.: Devolución por arrepentimiento, reintegro hecho por el mismo medio">
       <label style="display:flex;gap:10px;align-items:flex-start;color:var(--fg);font-size:14px"><input id="withdraw-confirm" type="checkbox" required style="width:20px;min-height:20px;height:20px;flex:0 0 20px;margin:0"> Confirmo que la devolución ya se hizo por el mismo medio del pago y que quiero retirar a esta persona de E01.</label>
       <div class="actions"><button id="withdraw-submit" type="submit">Retirar de E01</button></div>
     </form>
     <form id="reinstate-form" hidden novalidate>
-      <p>La inscripción vuelve a pendiente. Para aprobarla, elegí el grupo y verificá el cupo en Inscripciones.</p>
+      <p>La inscripción vuelve a pendiente. Para aprobarla, elegí el grupo y verificá el cupo en la ficha.</p>
       <label for="reinstate-reason">Motivo de reincorporación</label>
       <input id="reinstate-reason" minlength="3" maxlength="120" autocomplete="off" required aria-describedby="withdraw-status" placeholder="De 3 a 120 caracteres">
       <div class="actions"><button id="reinstate-submit" type="submit">Reincorporar a E01</button></div>
     </form>
-    <div id="withdraw-status" class="status" role="status"></div>
-  </section>
-  <h2>Suspender o reactivar cuenta</h2>
+
+      <h2>Suspender o reactivar cuenta</h2>
   <p>Usá el nombre de usuario para suspender o reactivar una cuenta. Se requiere motivo y la acción queda auditada. Suspender bloquea toda la cuenta, no solo E01.</p>
   <form id="account-form">
     <label for="account-username">Usuario</label><input id="account-username" name="username" minlength="3" maxlength="24" required>
@@ -152,8 +183,10 @@ main:not([data-auth="1"]) .admin-only{display:none!important}
     </div>
   </form>
   <div id="account-status" class="status" role="status"></div>
-  <h1>Control inicial privado</h1><p>Consultá los datos y las fotografías que el participante autorizó compartir. No se incluyen puntajes.</p><form id="initial-control-form"><label for="initial-username">Usuario</label><input id="initial-username" minlength="3" maxlength="24" required><div class="actions"><button type="submit">Consultar control</button></div></form><div id="initial-control-result" class="status" role="status"></div><label for="initial-photo-pose">Foto</label><select id="initial-photo-pose"><option value="fr">Frente</option><option value="pe">Perfil</option><option value="es">Espalda</option></select><div class="actions"><button id="initial-photo-view" type="button">Consultar foto privada</button></div><img id="private-photo-preview" alt="Foto inicial autorizada" hidden style="max-width:100%;max-height:420px;object-fit:contain"><div id="private-photo-status" class="status" role="status"></div>
-</div><div data-sec="edicion">
+
+    </details>
+  </section>
+</div><div class="panel" data-sec="edicion">
   <h1>Estado de la edición</h1><p>La fecha de inicio de cada cohorte se conserva. Pausar bloquea el acceso; finalizar habilita solo el historial de los grupos que comenzaron.</p>
   <form id="edition-status-form"><label for="edition-status-select">Estado</label><select id="edition-status-select"><option value="upcoming">Programada (inicio automático)</option><option value="active">Activa (respeta fecha)</option><option value="paused">Pausada</option><option value="finished">Finalizada</option></select><label for="edition-reason">Motivo</label><input id="edition-reason" minlength="3" maxlength="120" required><div class="actions"><button type="submit">Guardar estado de la edición</button></div></form><div id="edition-status-message" class="status" role="status"></div>
 </div></section>
@@ -177,16 +210,19 @@ main:not([data-auth="1"]) .admin-only{display:none!important}
   </form>
   <div id="review-status" class="status" role="status"></div>
 </section>
-<section id="community-channel" class="panel" data-sec="comunidad" hidden>
-  <div class="topline"><div><div class="kicker">Comunidad · Tu canal</div><strong>Escribirles a todos</strong></div><button id="cc-refresh" class="secondary" type="button">Actualizar</button></div>
+<section id="community-channel" class="panel" data-sec="mensajes" hidden>
+  <div class="topline"><div><div class="kicker">Mensajes · Tu canal</div><strong>Publicar un aviso</strong></div><button id="cc-refresh" class="secondary" type="button">Actualizar</button></div>
   <p>Lo que escribas acá lo ven en la pestaña Comunidad. Pueden reaccionar, pero no responder. No se puede editar: si te equivocaste, borralo y escribilo de nuevo.</p>
   <form id="cc-form">
     <label>Mensaje<textarea id="cc-text" maxlength="600" rows="4" required placeholder="Ej.: Hoy a las 20 es el vivo. El enlace es https://…"></textarea></label>
-    <label>Quién lo ve<select id="cc-group"><option value="">Todas las ediciones</option><option value="ene27">Solo edición febrero 2027</option><option value="abr27">Solo edición mayo 2027</option></select></label>
+    <label>Quién lo ve<select id="cc-group"><option value="">Todas las ediciones</option><option value="ene27">Febrero 2027</option><option value="abr27">Mayo 2027</option></select></label>
     <div class="actions"><button id="cc-send" type="submit">Publicar en el canal</button><small id="cc-count">0/600</small></div>
   </form>
   <div id="cc-status" class="status" role="status"></div>
   <div id="cc-items"></div>
+</section>
+<section class="admin-only" data-sec="comunidad">
+  <h1>Comunidad</h1><div class="actions" id="queues"><button data-go="fotos">Fotos</button><button data-go="reportes">Reportes</button></div>
 </section>
 <section id="community-reports" class="panel" data-sec="comunidad" hidden>
   <div class="topline"><div><div class="kicker">Comunidad · Moderación</div><strong>Reportes para revisar</strong></div><button id="cm-reports-refresh" class="secondary" type="button">Actualizar</button></div>
@@ -208,7 +244,7 @@ main:not([data-auth="1"]) .admin-only{display:none!important}
 </section>
 <footer>PRIVADO · LAS ACCIONES QUEDAN REGISTRADAS · ELESFIT</footer>
 </main>
-<script src="./admin-tabs.js" defer></script>
+
 <script type="module" src="./admin.js"></script>
 </body>
 </html>

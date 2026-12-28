@@ -188,17 +188,41 @@ try {
   // 2. Admin panel
   const admin = await ctxAdmin.newPage();
   const adminErrors = []; admin.on("pageerror", (e) => adminErrors.push(e.message));
+  admin.on("dialog", d => d.accept());
+  admin.setDefaultTimeout(12000);
+  const viewports = [360,390,1200];
+  async function panelScreens(name) {
+    for (const width of viewports) {
+      await admin.setViewportSize({width,height:844});
+      await admin.evaluate(() => window.scrollTo(0,0));
+      assert.ok(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + " " + width);
+      assert.equal(await admin.locator("#admin-tabs button:visible").count(), 5);
+      if (shotsDir) await admin.screenshot({ path: path.join(shotsDir, name + "-" + width + ".png") });
+    }
+  }
   await admin.goto(`${SITE}/mapa/admin/`);
   await admin.fill("#username", "admin.ficticio"); await admin.fill("#password", "Admin-ficticio-123");
   await admin.click("#login-button");
+  await admin.locator("#count-registros", {hasText:"3"}).waitFor();
+  await admin.locator("#home-status",{hasText:"Consulta"}).waitFor();
+  await panelScreens("inicio");
+  await admin.click("#go-registros");
   await admin.locator("#items article.item").first().waitFor();
+  await panelScreens("alumnos");
   assert.equal(await admin.locator("#items article.item").count(), 3);
   await admin.getByText("Fundador: 29 aprobados de 30 · quedan 1").waitFor();
-  const card = (name) => admin.locator("#items article.item", { has: admin.getByRole("heading", { name }) });
+  const card = name => admin.locator("#student", {hasText: "@" + name}).locator("#student-decision");
+  async function openStudent(name) {
+    if (await admin.locator("#back-list").isVisible()) await admin.click("#back-list");
+    await admin.locator("#items button", {hasText:"@" + name}).click();
+    await card(name).locator("select").first().waitFor();
+  }
+  const groupOf = name => card(name).locator("label", { hasText:"Asignar cohorte" }).locator("select");
   const tierOf = (name) => card(name).locator("label", { hasText: "Precio pagado" }).locator("select");
   await shot(admin, "2-panel-pendientes.png");
 
   // 2a. Approving without a price is impossible from the panel (no request sent)
+  await openStudent("prueba.fundador");
   const approvesBefore = apiLog.filter((l) => l.path === "/admin/enrollments/approve").length;
   await card("prueba.fundador").getByRole("button", { name: "Aprobar solicitud" }).click();
   await admin.getByText("Elegí el precio pagado antes de aprobar.").waitFor();
@@ -220,7 +244,17 @@ try {
   // 4. Founder tier full while a link is in flight: no new founder link and no
   // founder approval for anyone else; nothing written, still pending
   const revBefore = docs.get(MANUAL_CAPACITY_PATH).updateTime;
+  await admin.click("[data-tab=cupos]");
+  await admin.locator("#holds", {hasText:"prueba.fundador"}).waitFor();
+  await panelScreens("cupos");
+  await admin.locator("#holds button").first().click();
+  await admin.locator("#student-name", {hasText:"@prueba.fundador"}).waitFor();
+  await admin.getByRole("button", {name:"Volver a Cupos"}).click();
+  await admin.locator("#seat-grid").waitFor();
+  await admin.click("[data-tab=participantes]");
+  await openStudent("prueba.sincupo");
   await tierOf("prueba.sincupo").selectOption("founder");
+  await groupOf("prueba.sincupo").selectOption("ene27");
   await card("prueba.sincupo").getByRole("button", { name: "Link enviado: reservar cupo" }).click();
   await admin.getByText("No quedan cupos en ese precio. No se guardó el cambio.").waitFor();
   await card("prueba.sincupo").getByRole("button", { name: "Aprobar solicitud" }).click();
@@ -231,13 +265,17 @@ try {
   assert.match((await refresh(B.page)).text, /pendiente de aprobación/);
 
   // 4a. The holder pays: approval converts the held seat (29+1 -> 30), no double count
+  await openStudent("prueba.fundador");
   assert.equal(await tierOf("prueba.fundador").inputValue(), "founder");
+  await groupOf("prueba.fundador").selectOption("ene27");
   await card("prueba.fundador").getByRole("button", { name: "Aprobar solicitud" }).click();
   await admin.getByText("Inscripción aprobada, cupo descontado").waitFor();
   assert.deepEqual(counter(), { founderHeld: 0, founderSold: 30, normalHeld: 0, normalSold: 0 });
   await admin.getByText("Fundador: 30 aprobados de 30 · quedan 0").waitFor();
 
   // 4b. Duplicate guard: the person with a sandbox checkout attempt is refused
+  await openStudent("prueba.conorden");
+  await groupOf("prueba.conorden").selectOption("ene27");
   await tierOf("prueba.conorden").selectOption("normal");
   await card("prueba.conorden").getByRole("button", { name: "Aprobar solicitud" }).click();
   await admin.getByText("Esta persona tiene una orden de pago de prueba con cupo reservado").waitFor();
@@ -245,6 +283,7 @@ try {
   assert.deepEqual(counter(), { founderHeld: 0, founderSold: 30, normalHeld: 0, normalSold: 0 });
 
   // 4c. A general link that is never paid is released by the operator
+  await openStudent("prueba.sincupo");
   await tierOf("prueba.sincupo").selectOption("normal");
   await card("prueba.sincupo").getByRole("button", { name: "Link enviado: reservar cupo" }).click();
   await card("prueba.sincupo").getByText("Cupo General reservado por link").waitFor();
@@ -254,6 +293,7 @@ try {
   assert.deepEqual(counter(), { founderHeld: 0, founderSold: 30, normalHeld: 0, normalSold: 0 });
 
   // 5. Same person admitted at the general price
+  await groupOf("prueba.sincupo").selectOption("ene27");
   await tierOf("prueba.sincupo").selectOption("normal");
   await card("prueba.sincupo").getByRole("button", { name: "Aprobar solicitud" }).click();
   await admin.waitForFunction(() => document.querySelectorAll("#items article.item").length === 1);
@@ -283,7 +323,11 @@ try {
   await admin.getByText("No hay una inscripción E01 para ese usuario.").waitFor();
   assert.equal(await admin.locator("#withdraw-form").isHidden(), true);
   await admin.fill("#withdraw-username", "prueba.fundador"); await admin.click("#withdraw-lookup");
-  await admin.locator("#withdraw-result", { hasText: "Inscripción: Aprobada · Precio: Fundador · Grupo: Febrero 2027 · Cuenta: activa" }).waitFor();
+  await admin.locator("#student-data",{hasText:"Aprobada"}).waitFor();
+  for (const value of ["Febrero 2027", "Fundador", "Activa"]) assert.ok((await admin.locator("#student-data").innerText()).includes(value));
+  await admin.locator("#student-history",{hasText:"Inscripción aprobada"}).waitFor();
+  await panelScreens("ficha");
+  await admin.click("#sensitive summary");
   const reinstate = admin.getByRole("button", { name: "Reincorporar a E01" });
   assert.equal(await reinstate.isVisible(), false, "approved");
   // Reason and confirmation are both mandatory: nothing is sent without them.
@@ -295,8 +339,8 @@ try {
   await admin.check("#withdraw-confirm");
   await admin.getByRole("button", { name: "Retirar de E01" }).click();
   await admin.getByText("@prueba.fundador quedó retirada de E01. La cuenta sigue activa y el cupo sigue ocupado.").waitFor();
-  await admin.locator("#withdraw-result", { hasText: "Inscripción: Retirada de E01" }).waitFor();
-  assert.match(await admin.locator("#withdraw-result").innerText(), /Cuenta: activa/);
+  await admin.locator("#student-data", { hasText: "Retirada de E01" }).waitFor();
+  assert.match(await admin.locator("#student-data").innerText(), /Activa/);
   assert.equal(await admin.locator("#withdraw-form").isHidden(), true, "no second withdrawal from the panel");
   await admin.locator('[data-tab="registro"]').click();
   await admin.locator("#audit-items", { hasText: "enrollment.withdrawn" }).waitFor();
@@ -321,14 +365,18 @@ try {
   // Staging only: return to the pending queue, with a separate capacity decision.
   await admin.bringToFront();
   await admin.locator('[data-tab="participantes"]').click();
+  await admin.fill("#withdraw-username", "@prueba.fundador");
+  await admin.click("#withdraw-lookup");
+  await admin.click("#sensitive summary");
   await reinstate.waitFor();
   await admin.fill("#withdraw-username", "prueba.conorden");
   assert.equal(await reinstate.isVisible(), false, "editing clears the previous target");
   await admin.click("#withdraw-lookup");
-  await admin.locator("#withdraw-result", { hasText: "Inscripción: Pendiente" }).waitFor();
+  await admin.locator("#student-data", { hasText: "Pendiente" }).waitFor();
   assert.equal(await reinstate.isVisible(), false, "pending");
   await admin.fill("#withdraw-username", "prueba.fundador");
   await admin.click("#withdraw-lookup");
+  await admin.click("#sensitive summary");
   await reinstate.waitFor();
   const reinstatePath = "/admin/enrollments/reinstate";
   const callReinstate = (uid, reason) => admin.evaluate(async ([url, token, enrollmentId, reason]) => {
@@ -374,8 +422,8 @@ try {
   assert.deepEqual(await callReinstate("admin-ficticio", "Repetición"), [409, "La inscripción no está retirada"]);
   await admin.locator('[data-tab="registro"]').click();
   await admin.locator("#audit-items", { hasText: "enrollment.reinstated" }).waitFor();
-  await admin.locator('[data-tab="inscripciones"]').click();
-  await card("prueba.fundador").waitFor();
+  await admin.locator('[data-tab="participantes"]').click();
+  await openStudent("prueba.fundador");
   assert.equal(await tierOf("prueba.fundador").inputValue(), "");
   const pendingCard = await refresh(A.page);
   assert.equal(pendingCard.enabled, false);
@@ -402,7 +450,8 @@ try {
   await ctxForm.close();
   assert.deepEqual(formErrors, []);
   await admin.bringToFront();
-  await admin.locator('[data-tab="inscripciones"]').click();
+  await admin.locator('[data-tab="inicio"]').click();
+  await admin.click("#go-retiros");
   await admin.click("#withdrawal-refresh");
   await admin.locator("#withdrawal-items", {hasText: receiptNumber}).waitFor();
   assert.match(await admin.locator("#withdrawal-items").innerText(), /Persona Ficticia QA/);

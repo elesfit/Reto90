@@ -49,7 +49,7 @@ async function listQueue(env, deps, path) {
     token = typeof page.nextPageToken === "string" ? page.nextPageToken : "";
     if (!token) break;
   }
-  return queue;
+  return { queue, more: Boolean(token) };
 }
 
 const listProfileReports = (env, deps, who) => deps.listPrivateDocuments(env, `${handlePath(who)}/reports`, 100, "").then((p) => p.documents || []).catch(() => []);
@@ -83,7 +83,7 @@ function cleanReason(value) {
 export async function listCommunityReports(env, idToken, { dependencies = defaults } = {}) {
   const deps = { ...defaults, ...dependencies };
   if (!await deps.authorizeAdmin(env, idToken)) return { ok: false, status: 403 };
-  const queue = await listQueue(env, deps, REVIEW_PATH);
+  const { queue, more } = await listQueue(env, deps, REVIEW_PATH);
   const person = people(env, deps);
   const items = [];
   for (let offset = 0; offset < queue.length; offset += 20) {
@@ -119,7 +119,7 @@ export async function listCommunityReports(env, idToken, { dependencies = defaul
     items.push(...batch.filter(Boolean));
   }
   items.sort((a, b) => Number(b.hidden) - Number(a.hidden) || b.reports - a.reports || String(b.updatedAt).localeCompare(String(a.updatedAt)));
-  return { ok: true, items };
+  return { ok: true, items, ...(more ? { more } : {}) };
 }
 
 export async function resolveCommunityReport(env, idToken, input, { dependencies = defaults } = {}) {
@@ -176,7 +176,7 @@ const PHOTO_DECISIONS = { aprobar: "aprobada", rechazar: "rechazada" };
 export async function listCommunityPhotos(env, idToken, { dependencies = defaults } = {}) {
   const deps = { ...defaults, ...dependencies };
   if (!await deps.authorizeAdmin(env, idToken)) return { ok: false, status: 403 };
-  const queue = await listQueue(env, deps, PHOTO_REVIEW_PATH);
+  const { queue, more } = await listQueue(env, deps, PHOTO_REVIEW_PATH);
   const person = people(env, deps);
   const items = [];
   for (let offset = 0; offset < queue.length; offset += 20) {
@@ -192,7 +192,7 @@ export async function listCommunityPhotos(env, idToken, { dependencies = default
     items.push(...batch.filter(Boolean));
   }
   items.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
-  return { ok: true, items };
+  return { ok: true, items, ...(more ? { more } : {}) };
 }
 
 /** La foto pendiente, para verla antes de decidir. */
@@ -208,7 +208,8 @@ export async function decideCommunityPhoto(env, idToken, input, { dependencies =
   const deps = { ...defaults, ...dependencies };
   if (!input || typeof input !== "object" || Object.keys(input).some((k) => !["post", "decision", "reason"].includes(k))) throw new Error("Pedido inválido");
   if (!isDocId(input.post) || !Object.hasOwn(PHOTO_DECISIONS, input.decision)) throw new Error("Pedido inválido");
-  const reason = cleanReason(input.reason);
+  const reason = input.decision === "aprobar" && (input.reason === undefined || (typeof input.reason === "string" && !input.reason.trim()))
+    ? "Foto aprobada" : cleanReason(input.reason);
   const actorUid = await deps.authorizeAdmin(env, idToken);
   if (!actorUid) return { ok: false, status: 403 };
   const queuePath = `${PHOTO_REVIEW_PATH}/${input.post}`, postPath = contentPath(input.post);

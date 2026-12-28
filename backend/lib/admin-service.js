@@ -280,6 +280,9 @@ export async function findAdminEnrollmentByUsername(env, idToken, usernameInput,
   const text = (value) => (typeof value === "string" ? value : null);
   return {
     ok: true, enrollmentId, username,
+    ...(enrollment.status === "pending" && enrollment.linkHoldStatus === "active" && CAPACITY_TIERS.includes(enrollment.linkHoldTier)
+      ? { linkHold: { tier: enrollment.linkHoldTier, heldAt: text(enrollment.linkHoldAt), expiresAt: text(enrollment.linkHoldExpiresAt) } }
+      : {}),
     status: text(enrollment.status), accountStatus: text(participant.accountStatus),
     groupId: text(enrollment.groupId), capacityTier: CAPACITY_TIERS.includes(enrollment.capacityTier) ? enrollment.capacityTier : null,
     reviewedAt: text(enrollment.reviewedAt), withdrawnAt: text(enrollment.withdrawnAt), withdrawalReason: text(enrollment.withdrawalReason),
