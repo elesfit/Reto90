@@ -1,6 +1,8 @@
 import { getPrivateDocument, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 
 export const ERROR_DEDUPE_WINDOW_MS = 60 * 60 * 1000;
+export const MAX_ERROR_ALERTS_PER_HOUR = 10;
+export const MAX_NEW_ERROR_ALERT_DOCS_PER_HOUR = 10;
 const MAX_ISOLATE_CACHE = 256;
 
 const CLIENT_SOURCES = new Set(["app", "panel"]);
@@ -16,9 +18,11 @@ const ALLOWED_ERROR_NAMES = new Set([
 const ALLOWED_CLIENT_KEYS = new Set(["source", "kind", "route", "errorName", "file", "line", "status"]);
 
 const isolateAlerts = new Map();
+const isolateBudgets = new Map();
 
 export function resetErrorNoticeCache() {
   isolateAlerts.clear();
+  isolateBudgets.clear();
 }
 
 function rememberIsolateAlert(fingerprint, timestampMs) {
@@ -155,6 +159,11 @@ export function formatErrorAlertText(envTag, event) {
   return lines.join("\n");
 }
 
+export function formatOverflowAlertText(envTag) {
+  const prefix = envTag === "staging" ? "ELESFIT · PRUEBA · Aviso de errores" : "ELESFIT · Aviso de errores";
+  return `${prefix}\nHay más errores. Se alcanzó el tope de avisos por hora; silencio hasta la próxima hora.`;
+}
+
 function validTelegramConfig(env) {
   const token = env?.TELEGRAM_BOT_TOKEN;
   const chat = env?.TELEGRAM_CHAT_ID;
@@ -165,6 +174,51 @@ function validTelegramConfig(env) {
 
 function hasFirestoreConfig(env) {
   return typeof env?.FIREBASE_SERVICE_ACCOUNT_JSON === "string" && env.FIREBASE_SERVICE_ACCOUNT_JSON.length > 20;
+}
+
+function getLocalBudget(envTag, hourBucket) {
+  const current = isolateBudgets.get(envTag);
+  if (current && current.hourBucket === hourBucket) return current;
+  const fresh = { hourBucket, sentCount: 0, newDocCount: 0, overflowNotified: false };
+  isolateBudgets.set(envTag, fresh);
+  return fresh;
+}
+
+function syncLocalBudget(envTag, hourBucket, state) {
+  isolateBudgets.set(envTag, {
+    hourBucket,
+    sentCount: state.sentCount,
+    newDocCount: state.newDocCount,
+    overflowNotified: state.overflowNotified,
+  });
+}
+
+async function sendTelegramText(env, text, d) {
+  const telegram = validTelegramConfig(env);
+  if (!telegram) return false;
+  try {
+    const res = await d.send(`https://api.telegram.org/bot${telegram.token}/sendMessage`, {
+      method: "POST",
+      redirect: "manual",
+      signal: AbortSignal.timeout(4000),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: telegram.chat,
+        text,
+        protect_content: true,
+      }),
+    });
+    const status = typeof res?.status === "number" ? res.status : 0;
+    await res?.body?.cancel?.();
+    if (status < 200 || status >= 300) {
+      try { d.logStatus(status); } catch {}
+      return false;
+    }
+    return true;
+  } catch {
+    try { d.logStatus(0); } catch {}
+    return false;
+  }
 }
 
 const defaultDeps = {
@@ -182,39 +236,85 @@ export async function recordAndAlertError(env, rawEvent, deps = {}) {
   const envTag = env?.ELESFIT_ENVIRONMENT === "staging" ? "staging" : "production";
   const event = normalizeEvent(rawEvent);
   const nowMs = d.now();
+  const hourBucket = Math.floor(nowMs / ERROR_DEDUPE_WINDOW_MS);
   const fingerprint = await errorFingerprint(envTag, event);
 
   try { d.logEvent({ env: envTag, fingerprint, ...event }); } catch {}
 
   const cachedAt = isolateAlerts.get(fingerprint);
   if (cachedAt !== undefined && nowMs - cachedAt < ERROR_DEDUPE_WINDOW_MS) {
-    return { ok: true, fingerprint, notified: false, deduplicated: true };
+    return { ok: true, fingerprint, notified: false, deduplicated: true, throttled: false };
   }
 
-  let shouldNotify = true;
+  const cachedBudget = isolateBudgets.get(envTag);
+  if (cachedBudget && cachedBudget.hourBucket === hourBucket && cachedBudget.overflowNotified) {
+    return { ok: true, fingerprint, notified: false, deduplicated: false, throttled: true };
+  }
+
+  let decision = "skip";
+  let fallbackMemory = false;
   const useFirestore = hasFirestoreConfig(env) || deps.getPrivateDocument !== undefined;
+
   if (useFirestore) {
+    const budgetPath = `errorAlertBudgets/${envTag}_${hourBucket}`;
     const docPath = `errorAlerts/${fingerprint}`;
+    const nowDate = new Date(nowMs);
     try {
-      const existing = await d.getPrivateDocument(env, docPath);
-      const lastAlertMs = Date.parse(existing?.fields?.lastAlertAt?.timestampValue || "");
-      const prevCount = Number(existing?.fields?.count?.integerValue || 0) || 0;
-      const nowDate = new Date(nowMs);
-      if (Number.isFinite(lastAlertMs) && nowMs - lastAlertMs < ERROR_DEDUPE_WINDOW_MS) {
-        rememberIsolateAlert(fingerprint, lastAlertMs);
-        shouldNotify = false;
-        try {
-          await d.commitPrivateWrites(env, [{
-            mode: "update",
-            path: docPath,
-            updateTime: existing.updateTime,
-            fields: d.firestoreFields({ count: prevCount + 1, lastSeenAt: nowDate }),
-          }]);
-        } catch {}
-      } else {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const budgetDoc = await d.getPrivateDocument(env, budgetPath);
+        const sentCount = Number(budgetDoc?.fields?.sentCount?.integerValue || 0) || 0;
+        const newDocCount = Number(budgetDoc?.fields?.newDocCount?.integerValue || 0) || 0;
+        const overflowNotified = budgetDoc?.fields?.overflowNotified?.booleanValue === true;
+
+        syncLocalBudget(envTag, hourBucket, { sentCount, newDocCount, overflowNotified });
+        if (overflowNotified) {
+          return { ok: true, fingerprint, notified: false, deduplicated: false, throttled: true };
+        }
+
+        const existing = await d.getPrivateDocument(env, docPath);
+        const lastAlertMs = Date.parse(existing?.fields?.lastAlertAt?.timestampValue || "");
+        const prevCount = Number(existing?.fields?.count?.integerValue || 0) || 0;
+
+        if (Number.isFinite(lastAlertMs) && nowMs - lastAlertMs < ERROR_DEDUPE_WINDOW_MS) {
+          rememberIsolateAlert(fingerprint, lastAlertMs);
+          try {
+            await d.commitPrivateWrites(env, [{
+              mode: "update",
+              path: docPath,
+              updateTime: existing.updateTime,
+              fields: d.firestoreFields({ count: prevCount + 1, lastSeenAt: nowDate }),
+            }]);
+          } catch {}
+          return { ok: true, fingerprint, notified: false, deduplicated: true, throttled: false };
+        }
+
+        const budgetFull = sentCount >= MAX_ERROR_ALERTS_PER_HOUR;
+        const newDocCapFull = !existing && newDocCount >= MAX_NEW_ERROR_ALERT_DOCS_PER_HOUR;
+
+        if (budgetFull || newDocCapFull) {
+          const overflowFields = d.firestoreFields({
+            env: envTag,
+            hourBucket,
+            sentCount,
+            newDocCount,
+            overflowNotified: true,
+            updatedAt: nowDate,
+          });
+          const budgetWrite = budgetDoc
+            ? { mode: "update", path: budgetPath, updateTime: budgetDoc.updateTime, fields: overflowFields }
+            : { mode: "create", path: budgetPath, fields: overflowFields };
+          const commit = await d.commitPrivateWrites(env, [budgetWrite]);
+          if (commit?.committed === true) {
+            syncLocalBudget(envTag, hourBucket, { sentCount, newDocCount, overflowNotified: true });
+            decision = "overflow";
+            break;
+          }
+          continue;
+        }
+
         const firstSeenRaw = existing?.fields?.firstSeenAt?.timestampValue;
         const firstSeenDate = firstSeenRaw && Number.isFinite(Date.parse(firstSeenRaw)) ? new Date(firstSeenRaw) : nowDate;
-        const fields = d.firestoreFields({
+        const errorFields = d.firestoreFields({
           env: envTag,
           source: event.source,
           kind: event.kind,
@@ -229,54 +329,69 @@ export async function recordAndAlertError(env, rawEvent, deps = {}) {
           lastSeenAt: nowDate,
           lastAlertAt: nowDate,
         });
-        const write = existing
-          ? { mode: "update", path: docPath, updateTime: existing.updateTime, fields }
-          : { mode: "create", path: docPath, fields };
-        const commit = await d.commitPrivateWrites(env, [write]);
-        if (commit?.committed !== true) {
-          // Otro isolate ya reclamó la ventana de 1 hora para este mismo error.
+        const errorWrite = existing
+          ? { mode: "update", path: docPath, updateTime: existing.updateTime, fields: errorFields }
+          : { mode: "create", path: docPath, fields: errorFields };
+
+        const nextSentCount = sentCount + 1;
+        const nextNewDocCount = newDocCount + (existing ? 0 : 1);
+        const budgetFields = d.firestoreFields({
+          env: envTag,
+          hourBucket,
+          sentCount: nextSentCount,
+          newDocCount: nextNewDocCount,
+          overflowNotified: false,
+          updatedAt: nowDate,
+        });
+        const budgetWrite = budgetDoc
+          ? { mode: "update", path: budgetPath, updateTime: budgetDoc.updateTime, fields: budgetFields }
+          : { mode: "create", path: budgetPath, fields: budgetFields };
+
+        const commit = await d.commitPrivateWrites(env, [errorWrite, budgetWrite]);
+        if (commit?.committed === true) {
+          syncLocalBudget(envTag, hourBucket, {
+            sentCount: nextSentCount,
+            newDocCount: nextNewDocCount,
+            overflowNotified: false,
+          });
           rememberIsolateAlert(fingerprint, nowMs);
-          shouldNotify = false;
+          decision = "alert";
+          break;
         }
       }
+      if (decision === "skip") {
+        // Contención concurrente: otro isolate ya actualizó el estado de esta ventana.
+        return { ok: true, fingerprint, notified: false, deduplicated: true, throttled: false };
+      }
     } catch {
-      // Si Firestore falla, seguimos con deduplicación en memoria para no perder el aviso.
+      // Si Firestore falla, aplicamos el mismo tope horario en memoria para no perder el aviso ni inundar Telegram.
+      fallbackMemory = true;
     }
   }
 
-  if (!shouldNotify) {
-    return { ok: true, fingerprint, notified: false, deduplicated: true };
-  }
-
-  rememberIsolateAlert(fingerprint, nowMs);
-  const telegram = validTelegramConfig(env);
-  if (!telegram) {
-    return { ok: true, fingerprint, notified: false, deduplicated: false };
-  }
-
-  try {
-    const res = await d.send(`https://api.telegram.org/bot${telegram.token}/sendMessage`, {
-      method: "POST",
-      redirect: "manual",
-      signal: AbortSignal.timeout(4000),
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: telegram.chat,
-        text: formatErrorAlertText(envTag, event),
-        protect_content: true,
-      }),
-    });
-    const status = typeof res?.status === "number" ? res.status : 0;
-    await res?.body?.cancel?.();
-    if (status < 200 || status >= 300) {
-      try { d.logStatus(status); } catch {}
-      return { ok: true, fingerprint, notified: false, deduplicated: false };
+  if (!useFirestore || fallbackMemory) {
+    const localBudget = getLocalBudget(envTag, hourBucket);
+    if (localBudget.overflowNotified) {
+      return { ok: true, fingerprint, notified: false, deduplicated: false, throttled: true };
     }
-    return { ok: true, fingerprint, notified: true, deduplicated: false };
-  } catch {
-    try { d.logStatus(0); } catch {}
-    return { ok: true, fingerprint, notified: false, deduplicated: false };
+    if (localBudget.sentCount >= MAX_ERROR_ALERTS_PER_HOUR || localBudget.newDocCount >= MAX_NEW_ERROR_ALERT_DOCS_PER_HOUR) {
+      localBudget.overflowNotified = true;
+      decision = "overflow";
+    } else {
+      localBudget.sentCount += 1;
+      localBudget.newDocCount += 1;
+      rememberIsolateAlert(fingerprint, nowMs);
+      decision = "alert";
+    }
   }
+
+  if (decision === "overflow") {
+    const notified = await sendTelegramText(env, formatOverflowAlertText(envTag), d);
+    return { ok: true, fingerprint, notified, deduplicated: false, throttled: true, overflowNotice: true };
+  }
+
+  const notified = await sendTelegramText(env, formatErrorAlertText(envTag, event), d);
+  return { ok: true, fingerprint, notified, deduplicated: false, throttled: false };
 }
 
 export function queueErrorAlert(env, ctx, rawEvent, deps) {

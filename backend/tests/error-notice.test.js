@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   ERROR_DEDUPE_WINDOW_MS,
+  MAX_ERROR_ALERTS_PER_HOUR,
+  MAX_NEW_ERROR_ALERT_DOCS_PER_HOUR,
   resetErrorNoticeCache,
   sanitizeRoute,
   sanitizeFile,
@@ -261,4 +263,151 @@ test("POST /v1/errors/report aplica origen, límite de pedidos, tamaño y valida
   } finally {
     globalThis.fetch = origFetch;
   }
+});
+
+test("100 reportes con líneas distintas mandan como mucho 11 mensajes (10 + 1 'Hay más errores') y topan documentos nuevos en errorAlerts entre isolates", async () => {
+  resetErrorNoticeCache();
+  let clock = Date.parse("2026-12-28T14:00:00Z");
+  const docs = new Map();
+  let rev = 0;
+  const sent = [];
+
+  const deps = {
+    now: () => clock,
+    logEvent: () => {},
+    logStatus: () => {},
+    send: async (_url, init) => {
+      sent.push(JSON.parse(init.body));
+      return new Response(null, { status: 200 });
+    },
+    getPrivateDocument: async (_env, p) => docs.get(p) || null,
+    commitPrivateWrites: async (_env, batch) => {
+      for (const w of batch) {
+        if (w.mode === "create" && docs.has(w.path)) return { committed: false };
+        if (w.mode === "update" && docs.get(w.path)?.updateTime !== w.updateTime) return { committed: false };
+      }
+      for (const w of batch) {
+        const prev = docs.get(w.path)?.fields || {};
+        docs.set(w.path, { fields: { ...prev, ...w.fields }, updateTime: `rev-${++rev}` });
+      }
+      return { committed: true };
+    },
+    firestoreFields,
+  };
+
+  for (let line = 1; line <= 100; line++) {
+    // Limpia la caché en memoria en cada reporte para simular 100 conexiones/isolates distintos.
+    resetErrorNoticeCache();
+    await recordAndAlertError(baseEnv, {
+      source: "app",
+      kind: "error",
+      route: "/mapa/",
+      errorName: "TypeError",
+      file: "auth-entry.js",
+      line,
+      status: 0,
+    }, deps);
+  }
+
+  const errorAlertDocs = [...docs.keys()].filter(k => k.startsWith("errorAlerts/"));
+  const budgetDocs = [...docs.keys()].filter(k => k.startsWith("errorAlertBudgets/"));
+  assert.equal(errorAlertDocs.length, MAX_NEW_ERROR_ALERT_DOCS_PER_HOUR);
+  assert.equal(budgetDocs.length, 1);
+  assert.equal(docs.get(budgetDocs[0]).fields.sentCount.integerValue, String(MAX_ERROR_ALERTS_PER_HOUR));
+  assert.equal(docs.get(budgetDocs[0]).fields.newDocCount.integerValue, String(MAX_NEW_ERROR_ALERT_DOCS_PER_HOUR));
+  assert.equal(docs.get(budgetDocs[0]).fields.overflowNotified.booleanValue, true);
+
+  assert.equal(sent.length, 11);
+  assert.equal(sent.filter(m => /Hay más errores/.test(m.text)).length, 1);
+  assert.match(sent[10].text, /Hay más errores/);
+
+  // Al cambiar a la hora siguiente se reanudan los avisos con un presupuesto nuevo.
+  clock += ERROR_DEDUPE_WINDOW_MS;
+  resetErrorNoticeCache();
+  const nextHour = await recordAndAlertError(baseEnv, {
+    source: "app",
+    kind: "error",
+    route: "/mapa/",
+    errorName: "TypeError",
+    file: "auth-entry.js",
+    line: 101,
+    status: 0,
+  }, deps);
+  assert.equal(nextHour.notified, true);
+  assert.equal(sent.length, 12);
+  assert.equal([...docs.keys()].filter(k => k.startsWith("errorAlerts/")).length, 11);
+});
+
+test("100 reportes con líneas distintas sin Firestore (respaldo en memoria) mandan como mucho 11 mensajes", async () => {
+  resetErrorNoticeCache();
+  let clock = Date.parse("2026-12-28T16:00:00Z");
+  const sent = [];
+  const deps = {
+    now: () => clock,
+    logEvent: () => {},
+    logStatus: () => {},
+    send: async (_url, init) => {
+      sent.push(JSON.parse(init.body));
+      return new Response(null, { status: 200 });
+    },
+  };
+
+  for (let line = 1; line <= 100; line++) {
+    await recordAndAlertError(baseEnv, {
+      source: "panel",
+      kind: "error",
+      route: "/mapa/admin/",
+      errorName: "Error",
+      file: "admin.js",
+      line,
+      status: 0,
+    }, deps);
+  }
+  assert.equal(sent.length, 11);
+  assert.equal(sent.filter(m => /Hay más errores/.test(m.text)).length, 1);
+});
+
+test("dos isolates simultáneos al llegar al tope envían un solo aviso de 'Hay más errores'", async () => {
+  resetErrorNoticeCache();
+  const clock = Date.parse("2026-12-28T18:00:00Z");
+  const hourBucket = Math.floor(clock / ERROR_DEDUPE_WINDOW_MS);
+  const budgetPath = `errorAlertBudgets/staging_${hourBucket}`;
+  const docs = new Map([
+    [budgetPath, {
+      fields: firestoreFields({
+        env: "staging", hourBucket, sentCount: MAX_ERROR_ALERTS_PER_HOUR,
+        newDocCount: MAX_NEW_ERROR_ALERT_DOCS_PER_HOUR, overflowNotified: false, updatedAt: new Date(clock),
+      }),
+      updateTime: "rev-10",
+    }],
+  ]);
+  let rev = 10;
+  const sent = [];
+  const deps = {
+    now: () => clock,
+    logEvent: () => {},
+    logStatus: () => {},
+    send: async (_url, init) => { sent.push(JSON.parse(init.body)); return new Response(null, { status: 200 }); },
+    getPrivateDocument: async (_env, p) => docs.get(p) || null,
+    commitPrivateWrites: async (_env, batch) => {
+      for (const w of batch) {
+        if (w.mode === "create" && docs.has(w.path)) return { committed: false };
+        if (w.mode === "update" && docs.get(w.path)?.updateTime !== w.updateTime) return { committed: false };
+      }
+      for (const w of batch) {
+        const prev = docs.get(w.path)?.fields || {};
+        docs.set(w.path, { fields: { ...prev, ...w.fields }, updateTime: `rev-${++rev}` });
+      }
+      return { committed: true };
+    },
+    firestoreFields,
+  };
+
+  await Promise.all([
+    recordAndAlertError(baseEnv, { source: "app", kind: "error", route: "/mapa/", errorName: "Error", file: "auth-entry.js", line: 501 }, deps),
+    recordAndAlertError(baseEnv, { source: "app", kind: "error", route: "/mapa/", errorName: "Error", file: "auth-entry.js", line: 502 }, deps),
+  ]);
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].text, /Hay más errores/);
+  assert.equal([...docs.keys()].filter(k => k.startsWith("errorAlerts/")).length, 0);
 });
