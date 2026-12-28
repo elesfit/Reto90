@@ -1,0 +1,424 @@
+/* Animación de inicio (ef-boot): máximo 4 s, sin video, sin texto, sin bucle.
+   Solo transform, opacity y stroke-dashoffset. Paleta: negro, gris, blanco y rojo. */
+
+.ef-boot {
+  position: relative;
+  min-height: 100dvh;
+  width: 100vw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000000;
+  overflow: hidden;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+.ef-boot .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ef-boot-scene {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px 16px;
+  transform-origin: center center;
+}
+
+/* ---------- 1) Logo 90 + EF (0.0 s -> 1.0 s) ---------- */
+.ef-boot-logo-wrap {
+  animation: ef-logo-final 0.45s cubic-bezier(.22, 1, .36, 1) 3.48s 1 both;
+}
+
+.ef-boot-logo {
+  position: relative;
+  width: min(148px, 42vw);
+  aspect-ratio: 856 / 653;
+  flex: none;
+  transform-origin: center center;
+  animation: ef-logo-settle 1.05s cubic-bezier(.22, 1, .36, 1) 0s 1 both;
+}
+
+.ef-boot-logo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ef-logo-fill {
+  --m90-num: #E6454D;
+  --m90-ef: #FFFFFF;
+  opacity: 0;
+  animation: ef-fade-in 0.30s ease 0.68s 1 forwards;
+}
+
+.ef-logo-stroke {
+  fill: none;
+  stroke: #E6454D;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 102;
+  stroke-dashoffset: 102;
+}
+
+.ef-logo-stroke-9 {
+  stroke-width: 16;
+  animation:
+    ef-draw 0.56s cubic-bezier(.4, 0, .2, 1) 0.02s 1 forwards,
+    ef-stroke-fade 0.24s ease 0.80s 1 forwards;
+}
+
+.ef-logo-stroke-0 {
+  stroke-width: 16;
+  animation:
+    ef-draw 0.54s cubic-bezier(.4, 0, .2, 1) 0.22s 1 forwards,
+    ef-stroke-fade 0.24s ease 0.82s 1 forwards;
+}
+
+.ef-logo-stroke-ef {
+  stroke-width: 11;
+  animation:
+    ef-draw 0.42s cubic-bezier(.4, 0, .2, 1) 0.44s 1 forwards,
+    ef-stroke-fade 0.24s ease 0.84s 1 forwards;
+}
+
+/* ---------- 2) Camino y plataformas (1.0 s -> 3.85 s) ---------- */
+.ef-boot-path {
+  position: relative;
+  width: 312px;
+  height: 410px;
+  flex: none;
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  animation: ef-path-enter 0.30s cubic-bezier(.22, 1, .36, 1) 0.98s 1 forwards;
+}
+
+.ef-boot-spline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ef-spline-base {
+  fill: none;
+  stroke: #2B2B2B;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.ef-spline-lit {
+  fill: none;
+  stroke: #E6454D;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 102;
+  stroke-dashoffset: 102;
+  opacity: 0;
+  animation:
+    ef-show 0.04s linear 1.24s 1 forwards,
+    ef-draw 2.24s linear 1.24s 1 forwards;
+}
+
+.ef-step {
+  position: absolute;
+  width: 68px;
+  height: 68px;
+  transform: translate3d(-50%, -42%, 0);
+}
+
+.ef-step img,
+.ef-boss img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.ef-step .lit {
+  opacity: 0;
+  transform: scale(0.92);
+  animation: ef-plat-on 0.22s cubic-bezier(.22, 1, .36, 1) var(--on) 1 forwards;
+}
+
+.ef-step-1 { left: 26%; top: 86%; --on: 1.14s; }
+.ef-step-2 { left: 74%; top: 70%; --on: 1.70s; }
+.ef-step-3 { left: 26%; top: 53%; --on: 2.22s; }
+.ef-step-4 { left: 74%; top: 36%; --on: 2.84s; }
+
+/* Plataforma del jefe (cumbre) */
+.ef-boss {
+  position: absolute;
+  left: 50%;
+  top: 15%;
+  width: 104px;
+  height: 104px;
+  transform: translate3d(-50%, -40%, 0);
+}
+
+.ef-boss::before {
+  content: "";
+  position: absolute;
+  inset: 14% 8% 12%;
+  border-radius: 50%;
+  background: #000000;
+}
+
+.ef-boss .off {
+  opacity: 0.62;
+  transform: scale(0.95);
+}
+
+.ef-boss .lit {
+  opacity: 0;
+  transform: scale(0.94);
+  animation: ef-boss-on 0.36s cubic-bezier(.22, 1, .36, 1) 3.48s 1 forwards;
+}
+
+.ef-boss-ring {
+  position: absolute;
+  left: 50%;
+  top: 15%;
+  width: 132px;
+  height: 92px;
+  transform: translate3d(-50%, -46%, 0);
+  pointer-events: none;
+  overflow: visible;
+}
+
+.ef-boss-ring .ring-off {
+  fill: none;
+  stroke: #333333;
+  stroke-width: 2;
+  opacity: 0.7;
+}
+
+.ef-boss-ring .ring-on {
+  fill: none;
+  stroke: #E6454D;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 102;
+  stroke-dashoffset: 102;
+  opacity: 0;
+  animation:
+    ef-show 0.06s linear 3.47s 1 forwards,
+    ef-draw 0.42s cubic-bezier(.22, 1, .36, 1) 3.48s 1 forwards;
+}
+
+.ef-boss-ring .ring-pulse {
+  fill: none;
+  stroke: #A13036;
+  stroke-width: 2;
+  opacity: 0;
+  transform-origin: center center;
+  animation: ef-ring-pulse 0.50s cubic-bezier(.22, 1, .36, 1) 3.50s 1 forwards;
+}
+
+/* ---------- Atleta chico ---------- */
+.ef-athlete {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 58px;
+  height: 58px;
+  transform: translate3d(calc(81.1px - 50%), calc(352.6px - 90.6%), 0);
+  animation: ef-climb 2.32s linear 1.18s 1 forwards;
+}
+
+.ef-athlete-flip {
+  width: 100%;
+  height: 100%;
+  animation: ef-face 2.32s linear 1.18s 1 forwards;
+}
+
+.ef-sprite-box {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.ef-sprite-walk {
+  opacity: 1;
+  animation: ef-walk-vis 0.06s linear 3.48s 1 forwards;
+}
+
+.ef-sprite-idle {
+  opacity: 0;
+  animation: ef-fade-in 0.08s linear 3.46s 1 forwards;
+}
+
+.ef-strip {
+  display: block;
+  width: 800%;
+  height: 100%;
+  max-width: none;
+}
+
+.ef-sprite-walk .ef-strip {
+  animation: ef-walk-frames 0.58s steps(7) 1.18s 4 forwards;
+}
+
+/* ---------- Solo logo (segunda vez del día, toque o reducir movimiento) ---------- */
+html[data-ef-boot="logo"] .ef-boot-path,
+.ef-boot.ef-boot-skipped .ef-boot-path {
+  display: none;
+}
+
+html[data-ef-boot="logo"] .ef-logo-stroke,
+.ef-boot.ef-boot-skipped .ef-logo-stroke {
+  display: none;
+}
+
+html[data-ef-boot="logo"] .ef-logo-fill,
+.ef-boot.ef-boot-skipped .ef-logo-fill {
+  opacity: 1;
+  animation: none;
+}
+
+html[data-ef-boot="logo"] .ef-boot-logo,
+html[data-ef-boot="logo"] .ef-boot-logo-wrap,
+.ef-boot.ef-boot-skipped .ef-boot-logo,
+.ef-boot.ef-boot-skipped .ef-boot-logo-wrap {
+  animation: none;
+  transform: none;
+}
+
+/* ---------- Salida corta al terminar la carga antes ---------- */
+.ef-boot-leaving {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.22s ease;
+}
+
+.ef-boot-leaving.ef-boot-out {
+  opacity: 0;
+}
+
+/* ---------- Adaptación a pantallas bajas o muy angostas ---------- */
+@media (max-height: 660px) {
+  .ef-boot-scene { transform: scale(0.84); }
+}
+
+@media (max-width: 350px) {
+  .ef-boot-scene { transform: scale(0.88); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ef-boot-path,
+  .ef-logo-stroke {
+    display: none !important;
+  }
+  .ef-logo-fill {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+  .ef-boot-logo,
+  .ef-boot-logo-wrap {
+    animation: none !important;
+    transform: none !important;
+  }
+  .ef-boot-leaving {
+    transition: none !important;
+  }
+}
+
+/* ---------- Keyframes (solo transform, opacity y stroke-dashoffset) ---------- */
+@keyframes ef-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes ef-stroke-fade {
+  to { opacity: 0; }
+}
+
+@keyframes ef-show {
+  to { opacity: 1; }
+}
+
+@keyframes ef-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ef-logo-settle {
+  0%   { transform: translate3d(0, 150px, 0) scale(1.26); }
+  74%  { transform: translate3d(0, 150px, 0) scale(1.26); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes ef-logo-final {
+  0%   { transform: scale(1); }
+  45%  { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ef-path-enter {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes ef-plat-on {
+  from { opacity: 0; transform: scale(0.92); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes ef-boss-on {
+  0%   { opacity: 0; transform: scale(0.92); }
+  65%  { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes ef-ring-pulse {
+  0%   { opacity: 0.9; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.26); }
+}
+
+@keyframes ef-walk-vis {
+  to { opacity: 0; }
+}
+
+@keyframes ef-walk-frames {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-87.5%, 0, 0); }
+}
+
+@keyframes ef-climb {
+  0%   { transform: translate3d(calc(81.1px  - 50%), calc(352.6px - 90.6%), 0); }
+  12%  { transform: translate3d(calc(156.0px - 50%), calc(312.0px - 90.6%), 0); }
+  25%  { transform: translate3d(calc(230.9px - 50%), calc(287.0px - 90.6%), 0); }
+  37%  { transform: translate3d(calc(156.0px - 50%), calc(245.0px - 90.6%), 0); }
+  50%  { transform: translate3d(calc(81.1px  - 50%), calc(217.3px - 90.6%), 0); }
+  62%  { transform: translate3d(calc(156.0px - 50%), calc(175.0px - 90.6%), 0); }
+  75%  { transform: translate3d(calc(230.9px - 50%), calc(147.6px - 90.6%), 0); }
+  87%  { transform: translate3d(calc(198.0px - 50%), calc(98.0px  - 90.6%), 0); }
+  100% { transform: translate3d(calc(156.0px - 50%), calc(61.5px  - 90.6%), 0); }
+}
+
+@keyframes ef-face {
+  0%, 24%   { transform: scaleX(1); }
+  25%, 49%  { transform: scaleX(-1); }
+  50%, 74%  { transform: scaleX(1); }
+  75%, 99%  { transform: scaleX(-1); }
+  100%      { transform: scaleX(1); }
+}

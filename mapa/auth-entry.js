@@ -9,9 +9,11 @@ import { validatePlatformAccess, secondEditionCardMarkup } from "./platform-acce
 import { mountPrelaunch, baselineKeys, mergeBaseline } from "./prelaunch.js";
 import { dashboardCardsMarkup, qaAdminLinkMarkup } from "./ui/platform-components.js";
 import { installErrorReporter } from "./error-reporter.js";
+import { createBootIntro, bootLogoOnlyMarkup } from "./boot-intro.js";
 
 const errorReporter = installErrorReporter({ source: "app", apiBase });
 const root = document.getElementById("access-root");
+const bootIntro = createBootIntro(root);
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const client = createAuthClient({ firebaseAuth: auth, signInWithCustomToken, apiBase });
@@ -26,10 +28,12 @@ let refreshing = false;
 const SERVICES_KEY = "elesfit-ver-servicios";
 const wantsServices = value => { try { if (value === undefined) return sessionStorage.getItem(SERVICES_KEY) === "1"; if (value) sessionStorage.setItem(SERVICES_KEY, "1"); else sessionStorage.removeItem(SERVICES_KEY); } catch {} return false; };
 function shell(content, kind = "") {
+  if (!content.includes("ef-boot")) bootIntro.dismiss();
   root.hidden = false;
   root.innerHTML = `<section class="auth-card ${kind}"><div class="auth-brand"><img src="../assets/logo-elesfit.png" alt="ELESFIT"> ELESFIT · ACCESO</div>${content}${qaAdminLinkMarkup({projectId:firebaseConfig.projectId,apiBase})}<div class="auth-legal"><a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> · <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Privacidad</a></div><div class="auth-note">TU CUENTA · TUS SERVICIOS</div></section>`;
 }
 function renderWelcomeAccess() {
+  bootIntro.dismiss();
   root.hidden = false;
   root.innerHTML = `<section class="auth-hero" aria-label="Acceso a ELESFIT">
     <div class="auth-hero-top">
@@ -112,7 +116,7 @@ document.addEventListener("click", async event => {
 
 function renderGate({ state, detail }) {
   document.body.classList.remove("authorized");
-  if (state === "checking") shell('<div class="auth-status" role="status" aria-busy="true"><strong>Verificando acceso</strong><span>Comprobamos tu sesión y tu inscripción.</span></div>');
+  if (state === "checking") { if (!bootIntro.isActive()) shell(bootLogoOnlyMarkup()); }
   else if (state === "signed-out") { if (notice) { renderForm("login", notice); notice = ""; } else renderWelcomeAccess(); }
   else {
     shell('<h1>Acceso no habilitado.</h1><p id="auth-gate-detail"></p><button class="auth-primary" id="auth-retry" type="button">Reintentar</button><div class="auth-links"><button id="auth-logout" type="button">Cerrar sesión</button></div>');
@@ -154,6 +158,7 @@ async function openReto(fresh=false){
   const ctx=platformAccess,uid=platformUid,ticket=generation;
   if(!ctx||auth.currentUser?.uid!==uid)return;
   if(ctx.reto.state==="prelaunch"){
+    bootIntro.dismiss();
     screen="prelaunch";prelaunchCleanup=mountPrelaunch(root,{projectId:firebaseConfig.projectId,uid,access:ctx,client,isCurrent:()=>generation===ticket&&auth.currentUser?.uid===uid&&screen==="prelaunch"&&platformAccess?.reto.state==="prelaunch",onRefresh:()=>void refreshPlatform(true),onBack:renderDashboard});return;
   }
   if(!["read-write","read-only"].includes(ctx.reto.state)||mountedUid)return;
@@ -168,6 +173,7 @@ async function openReto(fresh=false){
     const module=await import("./legacy-app.js");
     if(generation!==ticket||auth.currentUser?.uid!==uid||platformAccess!==ctx)return;
     legacyCleanup=module.mountLegacyApp({uid,authorization:{authorized:true,editionId:ctx.reto.editionId,groupId:ctx.reto.groupId,access:ctx.reto.state,serverNow:ctx.serverNow},getServerNow:()=>{const latest=platformAccess||ctx;return latest.serverNow+Math.max(0,performance.now()-latest.receivedAt);},isCurrentSession:()=>generation===ticket&&auth.currentUser?.uid===uid&&mountedUid===uid&&screen==="map"&&platformAccess?.reto.groupId===ctx.reto.groupId&&platformAccess?.reto.state===ctx.reto.state,authClient:client,firebaseProjectId:firebaseConfig.projectId});
+    bootIntro.dismiss();
     wantsServices(false);mountedUid=uid;screen="map";document.body.classList.add("authorized");root.hidden=true;
   }catch(error){errorReporter.report({kind:"error",errorName:error?.name,file:"auth-entry.js"});renderGate({state:"blocked",detail:"No se pudo abrir el reto."});}
 }
