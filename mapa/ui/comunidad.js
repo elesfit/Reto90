@@ -334,7 +334,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     else if (l.kind === "persona") paintPerson(l);
     else if (l.kind === "chispas") l.visor?.pinta();
     else if (des) des.innerHTML = { publicar: composer, amigos: friendsView, ajustes: editarPerfil, personaje: elegirPersonaje }[l.kind]();
-    hydratePhotos();
+    hydratePhotos(l.el);
   }
   function paintSheet(l) {
     const p = postDe(l.post), list = l.el.querySelector(".cm-comments"); if (!p || !list) return;
@@ -346,25 +346,28 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   }
   function verComentarios(p, conPortada) {
     st.reply = null;
-    const l = abrir("comentarios", p.chispa ? "Respuestas" : "Comentarios", { post: p.id, portada: conPortada, sola: p.chispa === true });
-    return cargarComentarios(l);
+    // La lectura arranca antes de armar la hoja para no sumar el armado del DOM al viaje de red.
+    const pedido = st.example ? null : api("comments", { query: { post: p.id } });
+    const l = abrir("comentarios", p.chispa ? "Respuestas" : "Comentarios", { post: p.id, portada: conPortada, sola: p.chispa === true, cargando: !st.example });
+    return cargarComentarios(l, pedido);
   }
-  async function cargarComentarios(l) {
+  async function cargarComentarios(l, pedido = null) {
     const id = l.post, lista = l.el.querySelector(".cm-comments"), anteriores = st.comments.get(id);
     if (st.example) { st.comments.set(id, id === "ejemplo-001" ? EXAMPLE.comments.map((k) => ({ ...k })) : []); paintSheet(l); return; }
+    const lectura = pedido || api("comments", { query: { post: id } });
     l.cargando = true;
     iniciarCarga(lista, comentariosGris);
-    if (l.portada && !anteriores) { paintSheet(l); hydratePhotos(); }
+    if (l.portada && !anteriores && !lista.querySelector("[data-carga]")) { paintSheet(l); hydratePhotos(l.el); }
     let error;
     try {
-      const { comments } = await api("comments", { query: { post: id } });
+      const { comments } = await lectura;
       if (!live() || !layers.includes(l)) return;
       // No pisar un comentario enviado mientras llegaba la lectura.
       if (st.comments.get(id) === anteriores) st.comments.set(id, comments || []);
     } catch { error = "No se pudieron cargar los comentarios."; }
     if (!live() || !layers.includes(l)) return;
     l.cargando = false;
-    if (!error) { paintSheet(l); hydratePhotos(); }
+    if (!error) { paintSheet(l); hydratePhotos(l.el); }
     terminarCarga(lista, error, () => cargarComentarios(l));
   }
   function closeSheet() {
@@ -624,16 +627,18 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   }
 
   /** Las fotos se piden con la sesión y se muestran como imagen local; nunca hay una URL pública. */
-  function hydratePhotos() {
+  function hydratePhotos(scope) {
     const todas = (q) => [root, host].flatMap((x) => [...x.querySelectorAll(q)]);
-    for (const k of new Set(todas("img[data-cara]").map((i) => i.dataset.cara))) {
+    const origen = scope ? [scope] : [root, host];
+    const enOrigen = (q) => origen.flatMap((x) => [...x.querySelectorAll(q)]);
+    for (const k of new Set(enOrigen("img[data-cara]").map((i) => i.dataset.cara))) {
       const poner = () => { for (const i of todas(`img[data-cara="${CSS.escape(k)}"]`)) { i.src = caras.get(k); i.hidden = false; i.removeAttribute("data-cara"); } };
       if (caras.get(k)) { poner(); continue; }
       if (pedidas.has(k) || st.example) continue;
       pedidas.add(k);
       api("face", { query: { who: k.split("|")[0] } }).then(({ image }) => { if (!live()) return; caras.set(k, URL.createObjectURL(new Blob([fromBase64(image)], { type: "image/jpeg" }))); poner(); }).catch(() => { /* queda el personaje */ });
     }
-    for (const holder of todas("[data-photo]")) {
+    for (const holder of enOrigen("[data-photo]")) {
       const id = holder.dataset.photo, img = holder.querySelector("img"), have = st.photos.get(id);
       if (typeof have === "string" && have !== "cargando" && have !== "error") { img.src = have; continue; }
       if (have === "error") { falloFoto(holder); continue; }

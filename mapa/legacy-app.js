@@ -5,7 +5,7 @@ import { montarAtlas } from "./ui/atlas.js";
 import { montarCamino } from "./ui/camino.js";
 import { PROFILE_GOALS } from "./prelaunch.js";
 import { createDevicePlatform } from "./device-platform.js";
-import { iniciarCarga, terminarCarga, rankingGris } from "./ui/carga.js";
+import { iniciarCarga, terminarCarga, quitarAviso, rankingGris } from "./ui/carga.js";
 import { mountCommunity } from "./ui/comunidad.js";
 import { figura, aspecto, avatar, selector } from "./ui/personajes.js";
 import { mountProgressChart } from "./ui/progreso.js";
@@ -1216,25 +1216,13 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     refreshMonolito();
     const root=$("#v-ranking");if(!root)return;
     const status=$("#rank-consent-status"),name=$("#rank-display-name"),list=$("#rank-list");
+    const consentCard=root.querySelector(".rank-consent-card");
     const turno=++cargaRanking, conTabla=today()>=98 && typeof rankingClient?.getEpsRanking==="function";
+    // Disparar las lecturas antes de armar el DOM para no demorar la salida del pedido.
+    const pedidoParticipacion=rankingClient?.getRankingConsent?.();
+    const pedidoTabla=conTabla ? rankingClient.getEpsRanking(uid) : null;
     const stage=rankStage();
-    const nota=stage.podio ? `<p class="rt-nota">${stage.text}</p>` : "";
-    if(list) iniciarCarga(list,()=>rankingGris(conTabla,nota+puntosCard()));
-    // La participación y la clasificación publicada son lecturas independientes.
-    const [participacion, resultado]=await Promise.allSettled([
-      rankingClient?.getRankingConsent?.(),
-      conTabla ? rankingClient.getEpsRanking(uid) : null
-    ]);
-    if(disposed||!isCurrentSession()||turno!==cargaRanking)return;
-    if(participacion.value){
-      S.rankingConsent=participacion.value.consent===true;
-      S.rankingDisplayName=participacion.value.displayName||"";
-    }
-    if(name)name.value=S.rankingDisplayName||name.value||S.name||"";
-    if(status)status.textContent=S.rankingConsent?"Tu participación está activada. Podés retirarla cuando quieras.":"La participación es voluntaria. Tu nombre público y puntaje solo se muestran si aceptás.";
-    const consentOn=$("#rank-consent-on"),consentOff=$("#rank-consent-off");
-    if(consentOn)consentOn.textContent=S.rankingConsent?"Actualizar nombre público":"Quiero participar";
-    if(consentOff)consentOff.hidden=!S.rankingConsent;
+    if($("#rank-updated"))$("#rank-updated").textContent=stage.tag;
     if(!root.dataset.rankingBound){
       root.dataset.rankingBound="1";
       $("#rank-consent-on")?.addEventListener("click",async()=>{
@@ -1264,19 +1252,45 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       });
       $("#rank-refresh")?.addEventListener("click",()=>void renderRanking());
     }
-    // Never consume the old leaderboard, including when an older Worker is live.
-    if($("#rank-updated"))$("#rank-updated").textContent=stage.tag;
-    if(!list)return;
-    const table=resultado.value;
-    if(table?.published===true && Array.isArray(table.rows)){
-      list._rows=table.rows.filter(r=>typeof r.name==="string"&&Number.isInteger(r.total)&&r.total>=0&&r.total<=10000&&Number.isInteger(r.rank)).map(r=>({name:r.name,pts:r.total,rank:r.rank,me:r.me===true}));
-      list.innerHTML=podio(list._rows)+rankRows(list._rows,15)+`<p class="rt-nota"><b>${stage.title}.</b> ${stage.text}</p>`+levelsCard();
-    }else if(resultado.status==="fulfilled" || !list._rows){
-      // Una tabla retirada deja de mostrarse. Un fallo de red conserva la última lectura.
+    if(conTabla){
+      const nota=stage.podio ? `<p class="rt-nota">${stage.text}</p>` : "";
+      if(list) iniciarCarga(list,()=>rankingGris(true,nota+puntosCard()));
+    }else if(list){
+      // Antes del día 98 la explicación, los puntos y los niveles son locales: no esperan la red.
+      quitarAviso(list);
       delete list._rows;
       list.innerHTML=podio([],stage)+puntosCard()+levelsCard();
+      list.setAttribute("aria-busy","false");
+      bindRankMore(list);
     }
-    bindRankMore(list);
+    consentCard?.setAttribute("aria-busy","true");
+    // La participación y la clasificación publicada son lecturas independientes.
+    const [participacion, resultado]=await Promise.allSettled([pedidoParticipacion, pedidoTabla]);
+    if(disposed||!isCurrentSession()||turno!==cargaRanking)return;
+    consentCard?.setAttribute("aria-busy","false");
+    if(participacion.value){
+      S.rankingConsent=participacion.value.consent===true;
+      S.rankingDisplayName=participacion.value.displayName||"";
+    }
+    if(name)name.value=S.rankingDisplayName||name.value||S.name||"";
+    if(status)status.textContent=S.rankingConsent?"Tu participación está activada. Podés retirarla cuando quieras.":"La participación es voluntaria. Tu nombre público y puntaje solo se muestran si aceptás.";
+    const consentOn=$("#rank-consent-on"),consentOff=$("#rank-consent-off");
+    if(consentOn)consentOn.textContent=S.rankingConsent?"Actualizar nombre público":"Quiero participar";
+    if(consentOff)consentOff.hidden=!S.rankingConsent;
+    // Never consume the old leaderboard, including when an older Worker is live.
+    if(!list)return;
+    if(conTabla){
+      const table=resultado.value;
+      if(table?.published===true && Array.isArray(table.rows)){
+        list._rows=table.rows.filter(r=>typeof r.name==="string"&&Number.isInteger(r.total)&&r.total>=0&&r.total<=10000&&Number.isInteger(r.rank)).map(r=>({name:r.name,pts:r.total,rank:r.rank,me:r.me===true}));
+        list.innerHTML=podio(list._rows)+rankRows(list._rows,15)+`<p class="rt-nota"><b>${stage.title}.</b> ${stage.text}</p>`+levelsCard();
+      }else if(resultado.status==="fulfilled" || !list._rows){
+        // Una tabla retirada deja de mostrarse. Un fallo de red conserva la última lectura.
+        delete list._rows;
+        list.innerHTML=podio([],stage)+puntosCard()+levelsCard();
+      }
+      bindRankMore(list);
+    }
     const fallo=resultado.status==="rejected" || participacion.status==="rejected";
     terminarCarga(list,fallo ? "No se pudo actualizar el ranking." : "",renderRanking);
   }
@@ -1741,10 +1755,12 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
    if(v==="semana"){if(meBtn)meBtn.classList.remove("on");openTraining(currentWeek().n);return}
    closeSheet();viewNow=v;
    $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
+   scrollTo(0,0);
    const navKey=v==="nutricion"||v==="receta"||v==="todo"?"inicio":v==="racha"?"inicio":v==="perfil"||v==="anatomia"?"":v;
-   $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===navKey));
    if(meBtn)meBtn.classList.toggle("on",v==="perfil"||v==="anatomia");
-   paintTopStreak();if(v==="inicio")renderHome();if(v==="progreso")renderProg();if(v==="nutricion")pintarNutricion($("#nu-box"));if(v==="perfil")renderPerfil();renderReto();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.refresh();scrollTo(0,0);syncTab();
+   paintTopStreak();if(v==="inicio")renderHome();if(v==="progreso")renderProg();if(v==="nutricion")pintarNutricion($("#nu-box"));if(v==="perfil")renderPerfil();renderReto();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.refresh();
+   $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===navKey));
+   syncTab();
   }
   // Atlas muscular: el cuerpo por capas. Desde un ejercicio de la rutina abre con sus músculos encendidos.
   let atlasFrom=null,anatomyBack={v:"perfil"};
