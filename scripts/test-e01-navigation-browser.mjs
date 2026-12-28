@@ -217,6 +217,36 @@ try {
       }
       await shot(page, "terminado-" + width + "-" + theme);
     }
+    // La segunda selección tiene que partir del cuadro visible, sin que la entrada
+    // lateral de la vista ensanche la pantalla y cancele el viaje de la lente.
+    await page.evaluate(async () => {
+      const pill = document.querySelector(".nav-pill");
+      await Promise.all(pill.getAnimations().map(a => a.finished));
+    });
+    const viaje = await page.evaluate(async () => {
+      const pill = document.querySelector(".nav-pill");
+      const caja = el => { const { x, width, height } = el.getBoundingClientRect(); return [x, width, height]; };
+      document.querySelector('.nav [data-v="progreso"]').click();
+      await Promise.resolve();
+      const primero = pill.getAnimations()[0];
+      primero.pause();
+      primero.currentTime = 117;
+      const desde = caja(pill), ancho = innerWidth;
+      document.querySelector('.nav [data-v="comunidad"]').click();
+      await Promise.resolve();
+      const arranque = caja(pill), segundo = pill.getAnimations()[0];
+      await segundo.finished;
+      return { desde, arranque, ancho, duracion: segundo.effect.getTiming().duration,
+        llegada: caja(pill), destino: caja(document.querySelector(".nav button.on")) };
+    });
+    assert.equal(viaje.ancho, width);
+    assert.equal(viaje.duracion, 350);
+    for (const [a, b] of [[viaje.desde, viaje.arranque], [viaje.llegada, viaje.destino]]) {
+      assert.ok(a.every((n, i) => Math.abs(n - b[i]) < 0.1), "salto al cambiar de pestaña");
+    }
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.locator('.nav [data-v="reto"]').tap();
+    assert.equal(await page.locator(".nav-pill").evaluate(el => el.getAnimations().length), 0);
     assert.deepEqual(errors, []);
     await final.close();
   }

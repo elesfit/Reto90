@@ -19,9 +19,8 @@ html[data-theme="light"] .nav{background:var(--glass)}
 .nav button.on{color:#fff}
 html[data-theme="light"] .nav button.on{color:#fff}
 .nav button.on:before{display:none}
-.nav-pill{position:absolute;z-index:0;top:7px;bottom:7px;left:0;width:0;border-radius:22px;background:linear-gradient(160deg,var(--ef-red),var(--ef-red-deep));box-shadow:0 8px 22px -8px rgba(230,69,77,.75),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .55s cubic-bezier(.3,1.35,.4,1),width .55s cubic-bezier(.3,1.35,.4,1),opacity .2s;opacity:0;pointer-events:none}
+.nav-pill{position:absolute;z-index:0;top:5px;bottom:5px;left:0;width:60px;transform-origin:0 50%;opacity:0;pointer-events:none}
 .nav-pill.ready{opacity:1}
-@media (prefers-reduced-motion:reduce){.nav-pill{transition:opacity .2s}}
 
 /* Inicio v2 */
 .v2{display:grid;gap:12px;margin:14px 0 16px}

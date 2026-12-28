@@ -55,7 +55,7 @@ try {
     page.on('pageerror', (e) => errors.push(e.message)); page.on('dialog', (d) => d.accept());
     await page.exposeFunction('servicio', (a, o) => call(uid, a, o)); await page.goto(`http://127.0.0.1:${server.address().port}/mapa/prueba`);
     await page.evaluate(async () => { const { mountCommunity } = await import('/mapa/ui/comunidad.js');
-      const c = mountCommunity({ root: document.querySelector('#v-comunidad'), client: { community: async (a, o) => { const r = await window.servicio(a, o); if (!r.ok) throw Object.assign(new Error('x'), { status: r.status }); return r; } } });
+      const c = window.com = mountCommunity({ root: document.querySelector('#v-comunidad'), client: { community: async (a, o) => { const r = await window.servicio(a, o); if (!r.ok) throw Object.assign(new Error('x'), { status: r.status }); return r; } } });
       addEventListener('popstate', () => c.closeSheet()); await c.refresh(); });
     return page;
   };
@@ -67,6 +67,16 @@ try {
   assert.equal(await caro.locator('.cm-msg .cm-mtxt img').count(), 0);
   assert.equal(await caro.locator('.cm-msg a').getAttribute('href'), 'https://meet.example/abc-def');
   await fits(caro); await shot(caro, 'muro');
+  // Durante una actualización se mantiene el muro, incluso si se corta la conexión.
+  down = true;
+  await caro.evaluate(() => { void window.com.refresh(); });
+  await caro.locator('#cm-box[aria-busy="false"]').waitFor();
+  assert.equal(await card.count(), 1);
+  assert.equal(await caro.locator('.cm-example').count(), 0);
+  down = false;
+  await caro.getByRole('button', { name: 'Reintentar' }).click();
+  await caro.locator('#cm-box[aria-busy="false"]').waitFor();
+  assert.equal(await caro.locator('.carga-aviso').count(), 0);
   // Un toque: Fuerza. Otro toque: la saca.
   await like.click(); await caro.waitForFunction(() => document.querySelector('.cm-post .cm-act.on') && document.querySelector('.cm-post .cm-act.on b').textContent === '2' && document.querySelector('.cm-post .cm-coms b').textContent === '1'); assert.match(await like.getAttribute('aria-label'), /^Fuerza\. 2 reacciones/); assert.equal(await card.locator('footer button').count(), 3, 'una sola fila de acciones'); assert.equal(await card.locator('[data-act="friend"]').count(), 0, 'agregar está en el perfil');
   await like.click(); await caro.waitForFunction(() => !document.querySelector('.cm-post .cm-act.on'));

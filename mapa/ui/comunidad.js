@@ -1,7 +1,7 @@
 /* Comunidad ELESFIT: un muro para todas las ediciones, con fotos aprobadas,
    «fuerza» en publicaciones y comentarios, destacados e insignias.
-   Toda la información pasa por el Worker (client.community). Si el servicio no
-   está disponible, se muestra un ejemplo marcado como tal y no se envía nada. */
+   Toda la información pasa por el Worker (client.community). La vista previa sin
+   cliente usa ejemplos marcados y no envía nada. */
 
 import { REACCIONES_CHICAS as DIBUJO_CHICO, montarReaccion } from "./reacciones.js";
 import { bandejaDeReacciones, volarReaccion } from "./deslizar.js";
@@ -9,6 +9,7 @@ import { COLORES, INSIGNIA_COM, aspecto, avatar, dibujo, figura, insigniaDe, pos
 import { leerDetalle } from "../data/entreno-historial.js";
 import { CHISPAS, chispear, completar, viajar } from "./botones.js";
 import { escena, queda, silueta, visor } from "./chispas.js";
+import { iniciarCarga, terminarCarga, quitarAviso, avisoCarga, muroGris, comentariosGris } from "./carga.js";
 import { sonar } from "./sonidos.js";
 
 const ICON = {
@@ -339,15 +340,32 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const p = postDe(l.post), list = l.el.querySelector(".cm-comments"); if (!p || !list) return;
     const cs = st.comments.get(p.id);
     list.innerHTML = (l.portada ? `<div class="cm-vista">${portada(p)}${p.text ? `<p class="cm-txt">${esc(p.text)}</p>` : ""}</div>` : "")
-      + (cs === undefined ? '<p class="small">Cargando…</p>' : cs.length ? hilos(cs).map(([k, hijos]) => hilo(p, k, hijos)).join("") : '<p class="cm-none">Todavía no hay comentarios. Escribí el primero.</p>');
+      + (cs === undefined ? (l.cargando ? comentariosGris() : "") : cs.length ? hilos(cs).map(([k, hijos]) => hilo(p, k, hijos)).join("") : '<p class="cm-none">Todavía no hay comentarios. Escribí el primero.</p>');
     const bar = l.el.querySelector(".cm-replying"); if (!bar) return;
     bar.hidden = !st.reply; bar.querySelector("span").textContent = st.reply ? `Respondés a ${st.reply.name}` : "";
   }
-  async function verComentarios(p, conPortada) {
-    st.reply = null; const l = abrir("comentarios", p.chispa ? "Respuestas" : "Comentarios", { post: p.id, portada: conPortada, sola: p.chispa === true });
-    if (st.example) { st.comments.set(p.id, p.id === "ejemplo-001" ? EXAMPLE.comments.map((k) => ({ ...k })) : []); paintSheet(l); return; }
-    try { st.comments.set(p.id, (await api("comments", { query: { post: p.id } })).comments || []); } catch { st.comments.set(p.id, []); toast("No se pudieron cargar los comentarios."); }
-    if (live() && layers.includes(l)) paintSheet(l);
+  function verComentarios(p, conPortada) {
+    st.reply = null;
+    const l = abrir("comentarios", p.chispa ? "Respuestas" : "Comentarios", { post: p.id, portada: conPortada, sola: p.chispa === true });
+    return cargarComentarios(l);
+  }
+  async function cargarComentarios(l) {
+    const id = l.post, lista = l.el.querySelector(".cm-comments"), anteriores = st.comments.get(id);
+    if (st.example) { st.comments.set(id, id === "ejemplo-001" ? EXAMPLE.comments.map((k) => ({ ...k })) : []); paintSheet(l); return; }
+    l.cargando = true;
+    iniciarCarga(lista, comentariosGris);
+    if (l.portada && !anteriores) { paintSheet(l); hydratePhotos(); }
+    let error;
+    try {
+      const { comments } = await api("comments", { query: { post: id } });
+      if (!live() || !layers.includes(l)) return;
+      // No pisar un comentario enviado mientras llegaba la lectura.
+      if (st.comments.get(id) === anteriores) st.comments.set(id, comments || []);
+    } catch { error = "No se pudieron cargar los comentarios."; }
+    if (!live() || !layers.includes(l)) return;
+    l.cargando = false;
+    if (!error) { paintSheet(l); hydratePhotos(); }
+    terminarCarga(lista, error, () => cargarComentarios(l));
   }
   function closeSheet() {
     const l = layers.pop(); if (!l) return false;
@@ -590,6 +608,21 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     tray.preparar(box);
   }
 
+  function falloFoto(holder) {
+    holder.classList.add("is-error");
+    if (!holder.closest(".cm-hero") || holder.querySelector(".carga-aviso")) return;
+    holder.append(avisoCarga("No se pudo cargar la foto.", () => {
+      st.photos.delete(holder.dataset.photo);
+      for (const el of [root, host]) {
+        for (const otra of el.querySelectorAll(`[data-photo="${CSS.escape(holder.dataset.photo)}"]`)) {
+          otra.classList.remove("is-error");
+          otra.querySelector(".carga-aviso")?.remove();
+        }
+      }
+      hydratePhotos();
+    }));
+  }
+
   /** Las fotos se piden con la sesión y se muestran como imagen local; nunca hay una URL pública. */
   function hydratePhotos() {
     const todas = (q) => [root, host].flatMap((x) => [...x.querySelectorAll(q)]);
@@ -603,7 +636,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     for (const holder of todas("[data-photo]")) {
       const id = holder.dataset.photo, img = holder.querySelector("img"), have = st.photos.get(id);
       if (typeof have === "string" && have !== "cargando" && have !== "error") { img.src = have; continue; }
-      if (have === "error") { holder.classList.add("is-error"); continue; }
+      if (have === "error") { falloFoto(holder); continue; }
       if (have === "cargando" || st.example) continue;
       st.photos.set(id, "cargando");
       api("photo", { query: { post: id } }).then(({ image }) => {
@@ -611,15 +644,17 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
         const url = URL.createObjectURL(new Blob([fromBase64(image)], { type: "image/jpeg" }));
         st.photos.set(id, url);
         for (const target of todas(`[data-photo="${CSS.escape(id)}"] img`)) target.src = url;
-      }).catch(() => { st.photos.set(id, "error"); for (const x of todas(`[data-photo="${CSS.escape(id)}"]`)) x.classList.add("is-error"); });
+      }).catch(() => { if (!live()) return; st.photos.set(id, "error"); for (const x of todas(`[data-photo="${CSS.escape(id)}"]`)) falloFoto(x); });
     }
   }
 
   // Avisa las insignias ganadas. Quien monta la comunidad recuerda cuáles ya mostró.
   const tellBadges = () => { if (live() && !st.example && st.profile?.consent) onBadges(badgeWins(st.profile.badges)); };
+  let cargaMuro = 0;
   async function checkBadges() {
-    if (!live()) return;
-    try { const p = await api("profile"); if (!live()) return; st.profile = p; st.example = false; tellBadges(); } catch { /* se revisa al volver a entrar */ }
+    if (!live() || box.getAttribute("aria-busy") === "true") return;
+    const turno = cargaMuro;
+    try { const p = await api("profile"); if (!live() || turno !== cargaMuro) return; st.profile = p; st.example = false; tellBadges(); } catch { /* se revisa al volver a entrar */ }
   }
   // Suma localmente y consulta el perfil solo cuando esa insignia puede haber subido.
   function counted(id) {
@@ -629,23 +664,55 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (b.progress >= b.goal) void checkBadges();
   }
 
+  function limpiarMuro() {
+    st.posts = []; st.featured = null; st.people = []; st.chispas = []; st.comments.clear();
+    while (layers.length) closeSheet();
+  }
+
   async function load() {
-    if(!live())return;
-    try {
-      st.profile = await api("profile");
-      st.example = false;
-      // El canal se lee aunque la persona no se haya sumado. Si falla, el muro sigue andando.
-      st.channel = (await api("channel").catch(() => ({ messages: [] }))).messages || [];
-      if (st.profile.consent) {
-        const [feed, fr, ch] = await Promise.all([api("feed"), api("friends"), conChispas() ? api("chispas").catch(() => null) : null]);
-        if (!capa("chispas")) st.chispas = ch?.people || [];
-        st.posts = feed.posts || []; st.featured = feed.featured || null; st.people = fr.people || [];
-      }
-    } catch {
-      // Sin servicio (vista previa o app de prueba): ejemplo marcado, sin enviar nada.
+    if (!live()) return;
+    const turno = ++cargaMuro;
+    iniciarCarga(box, () => muroGris(readOnly));
+    let error;
+    if (!client?.community) {
       st.example = true; st.profile = { consent: false, badges: EXAMPLE.badges };
       st.posts = EXAMPLE.posts.map((x) => ({ ...x })); st.featured = EXAMPLE.featured; st.people = []; st.channel = EXAMPLE.channel.map((x) => ({ ...x }));
+    } else {
+      // El canal es público dentro del reto. Solo el perfil habilita las otras lecturas.
+      const [muro, canal] = await Promise.allSettled([
+        api("profile").then(async perfil => {
+          if (!live() || turno !== cargaMuro) return;
+          const datos = perfil.consent ? await Promise.allSettled([
+            api("feed"), api("friends"), perfil.chispas === true ? api("chispas") : null
+          ]) : [];
+          return { perfil, datos };
+        }),
+        api("channel")
+      ]);
+      if (!live() || turno !== cargaMuro) return;
+      if (muro.status === "rejected") {
+        terminarCarga(box, "No se pudo cargar la comunidad.", load);
+        return;
+      }
+      const { perfil, datos } = muro.value;
+      const eraMiembro = st.profile?.consent;
+      st.profile = perfil;
+      if (canal.status === "fulfilled") st.channel = canal.value.messages || [];
+      if (!perfil.consent) { if (eraMiembro || st.posts.length) limpiarMuro(); }
+      else {
+        const [feed, amigos, chispas] = datos;
+        if (feed.status === "fulfilled") {
+          st.posts = feed.value.posts || []; st.featured = feed.value.featured || null;
+        } else if (box.querySelector("[data-carga]")) {
+          terminarCarga(box, "No se pudo cargar el muro.", load);
+          return;
+        }
+        if (amigos.status === "fulfilled") st.people = amigos.value.people || [];
+        if (!capa("chispas") && chispas.status === "fulfilled") st.chispas = chispas.value?.people || [];
+      }
+      if ([canal, ...datos].some(r => r.status === "rejected")) error = "No se pudo actualizar toda la comunidad.";
     }
+    terminarCarga(box, error, load);
     void emparejar();
     paint(); for (const l of layers) if (l.kind !== "publicar" && l.kind !== "ajustes" && l.kind !== "chispas") dibujar(l); tellBadges();
     // Desde el aviso de una insignia ganada o desde «Mi perfil»: abre el perfil propio.
@@ -733,7 +800,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   } });
   let tapAt = 0, tapId = "";
   root.addEventListener("click", (e) => {
-    const hero = e.target.closest("[data-hero]"); if (!hero) return;
+    const hero = e.target.closest("[data-hero]"); if (!hero || e.target.closest("button")) return;
     const p = findPost(hero), now = Date.now(), twice = p && tapId === p.id && now - tapAt < 320;
     tapAt = twice ? 0 : now; tapId = p?.id || "";
     if (!twice || p.mine) return;
@@ -784,7 +851,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     }
     if (t.id === "cm-leave") {
       if (!confirm("¿Salir de la comunidad? Lo que publicaste deja de verse ya. Si no volvés en 30 días, se borra para siempre (publicaciones, fotos, comentarios y amigos).")) return;
-      return guard(async () => { await api("profile", { body: { consent: false } }); st.tab = "muro"; if (layers.length) history.go(-layers.length); while (closeSheet()); await load(); }, "Saliste. Si volvés antes de 30 días, recuperás todo; después se borra para siempre.");
+      return guard(async () => { await api("profile", { body: { consent: false } }); st.tab = "muro"; if (layers.length) history.go(-layers.length); st.profile = { consent: false }; limpiarMuro(); paint(); await load(); }, "Saliste. Si volvés antes de 30 días, recuperás todo; después se borra para siempre.");
     }
     if (t.dataset.act === "compose" || t.dataset.act === "mas" || t.dataset.act === "chispa") {
       const d = st.draft; d.chispa = t.dataset.act === "chispa"; if (!d.text && !d.photo && d.share === null) { const o = opciones().find((x) => !x.soloChispa && !(d.chispa ? st.chispas.filter((g) => g.mine).flatMap((g) => g.items) : st.posts).some((p) => p.mine && p.kind === x.body.kind && p.ref === refDe(x.body))); d.share = o ? claveDe(o) : null; }
@@ -908,5 +975,5 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     /** La app avisa que cambió el personaje o la foto. */
     async aspecto(look) { if (await conPerfil()) { poner(look); try { await api("profile", { body: { consent: true, displayName: st.profile.displayName, audience: st.profile.audience === "amigos" ? "amigos" : "comunidad", look } }); } catch { toast("No se pudo cambiar en la comunidad."); } } },
     async foto() { return await conPerfil() ? subirFoto() : ""; },
-    puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = "ins"; }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;removeEventListener("scroll",verMas);mas.remove();for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();box.replaceChildren();} };
+    puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = "ins"; }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;removeEventListener("scroll",verMas);mas.remove();for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();quitarAviso(box);box.removeAttribute("aria-busy");box.replaceChildren();} };
 }

@@ -16,3 +16,6 @@
 /* Scroll suave y sin rebotes raros. */
 html{scroll-behavior:smooth;-webkit-tap-highlight-color:transparent}
 @media (prefers-reduced-motion:reduce){.view.fz-r,.view.fz-l,.view.fz-u,.fz-item{animation:none}html{scroll-behavior:auto}:is(button,.btn,[data-go],[data-act]):active{transform:none}}
+/* La entrada lateral no debe ensanchar el viewport y cortar el viaje de la lente.
+   Los 16 px corresponden al margen de .wrap que usan las tarjetas a sangre. */
+main.wrap:has(>.view.fz-r){overflow:clip;overflow-clip-margin:16px}

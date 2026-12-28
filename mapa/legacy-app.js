@@ -5,6 +5,7 @@ import { montarAtlas } from "./ui/atlas.js";
 import { montarCamino } from "./ui/camino.js";
 import { PROFILE_GOALS } from "./prelaunch.js";
 import { createDevicePlatform } from "./device-platform.js";
+import { iniciarCarga, terminarCarga, rankingGris } from "./ui/carga.js";
 import { mountCommunity } from "./ui/comunidad.js";
 import { figura, aspecto, avatar, selector } from "./ui/personajes.js";
 import { mountProgressChart } from "./ui/progreso.js";
@@ -1210,15 +1211,25 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   });
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){if(S.stepAuto)syncHomeSteps(true);else paintHomeSteps();}homeStepLoop();});
   bootHomeSteps();paintHomeSteps();
+  let cargaRanking = 0;
   async function renderRanking(){
     refreshMonolito();
     const root=$("#v-ranking");if(!root)return;
     const status=$("#rank-consent-status"),name=$("#rank-display-name"),list=$("#rank-list");
-    try{
-      const consentState=await rankingClient.getRankingConsent();
-      S.rankingConsent=consentState.consent===true;
-      S.rankingDisplayName=consentState.displayName||"";
-    }catch{}
+    const turno=++cargaRanking, conTabla=today()>=98 && typeof rankingClient?.getEpsRanking==="function";
+    const stage=rankStage();
+    const nota=stage.podio ? `<p class="rt-nota">${stage.text}</p>` : "";
+    if(list) iniciarCarga(list,()=>rankingGris(conTabla,nota+puntosCard()));
+    // La participación y la clasificación publicada son lecturas independientes.
+    const [participacion, resultado]=await Promise.allSettled([
+      rankingClient?.getRankingConsent?.(),
+      conTabla ? rankingClient.getEpsRanking(uid) : null
+    ]);
+    if(disposed||!isCurrentSession()||turno!==cargaRanking)return;
+    if(participacion.value){
+      S.rankingConsent=participacion.value.consent===true;
+      S.rankingDisplayName=participacion.value.displayName||"";
+    }
     if(name)name.value=S.rankingDisplayName||name.value||S.name||"";
     if(status)status.textContent=S.rankingConsent?"Tu participación está activada. Podés retirarla cuando quieras.":"La participación es voluntaria. Tu nombre público y puntaje solo se muestran si aceptás.";
     const consentOn=$("#rank-consent-on"),consentOff=$("#rank-consent-off");
@@ -1254,18 +1265,20 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       $("#rank-refresh")?.addEventListener("click",()=>void renderRanking());
     }
     // Never consume the old leaderboard, including when an older Worker is live.
-    const stage=rankStage();
     if($("#rank-updated"))$("#rank-updated").textContent=stage.tag;
-    // El podio va primero. Hasta que haya resultados revisados se ven siluetas, sin nombres ni puntajes.
-    if(list){list.innerHTML=podio([],stage)+puntosCard()+levelsCard();bindRankMore(list);}
-    if(list&&today()>=98&&typeof rankingClient?.getEpsRanking==="function"){
-      try{
-        const table=await rankingClient.getEpsRanking(uid);
-        if(disposed||!isCurrentSession()||table.published!==true||!Array.isArray(table.rows))return;
-        list._rows=table.rows.filter(r=>typeof r.name==="string"&&Number.isInteger(r.total)&&r.total>=0&&r.total<=10000&&Number.isInteger(r.rank)).map(r=>({name:r.name,pts:r.total,rank:r.rank,me:r.me===true}));
-        list.innerHTML=podio(list._rows)+rankRows(list._rows,15)+`<p class="rt-nota"><b>${stage.title}.</b> ${stage.text}</p>`+levelsCard();
-      }catch{/* sin tabla publicada queda la explicación de la etapa */}
+    if(!list)return;
+    const table=resultado.value;
+    if(table?.published===true && Array.isArray(table.rows)){
+      list._rows=table.rows.filter(r=>typeof r.name==="string"&&Number.isInteger(r.total)&&r.total>=0&&r.total<=10000&&Number.isInteger(r.rank)).map(r=>({name:r.name,pts:r.total,rank:r.rank,me:r.me===true}));
+      list.innerHTML=podio(list._rows)+rankRows(list._rows,15)+`<p class="rt-nota"><b>${stage.title}.</b> ${stage.text}</p>`+levelsCard();
+    }else if(resultado.status==="fulfilled" || !list._rows){
+      // Una tabla retirada deja de mostrarse. Un fallo de red conserva la última lectura.
+      delete list._rows;
+      list.innerHTML=podio([],stage)+puntosCard()+levelsCard();
     }
+    bindRankMore(list);
+    const fallo=resultado.status==="rejected" || participacion.status==="rejected";
+    terminarCarga(list,fallo ? "No se pudo actualizar el ranking." : "",renderRanking);
   }
   /* Qué ve el participante según el momento del reto (decisión de Leandro, 11/12/2026, opción B):
      la tabla del grupo se publica recién con resultados revisados. Días contados desde el arranque:
