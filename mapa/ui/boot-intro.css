@@ -1,185 +1,225 @@
-/* Animación de inicio ef-boot: Ráfaga (mapa/ui/rafaga) -> logo 90 + EF.
- * Duración total: 2,75 s (máximo 2,8 s). Sin bucle, sin texto visible.
- * Solo anima transform, opacity y stroke-dashoffset. Paleta: negro, gris, blanco y rojo. */
+/* Animación de inicio ef-boot: Ráfaga gigante (mapa/ui/rafaga) -> cara al centro -> logo 90 + EF.
+ * Duración total: 2,8 s (máximo 2,8 s). Sin bucle, sin texto visible.
+ * Solo anima transform, opacity y stroke-dashoffset. Paleta: negro, #E6454D, #A13036 y blanco. */
 
-.ef-boot{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;width:100%;height:100dvh;min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);margin:0;background:#000;overflow:hidden;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#access-root .ef-boot,.ef-boot{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;width:100%;height:100dvh;min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);margin:0;background:#000;overflow:hidden;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .ef-boot .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-.ef-boot-scene{position:relative;width:min(390px,100vw);height:min(620px,100dvh);display:flex;align-items:center;justify-content:center;pointer-events:none}
 
-/* Resplandor rojo detrás de Ráfaga y en la transformación al logo */
-.ef-boot-glow{position:absolute;left:50%;top:50%;width:280px;height:280px;margin:-140px 0 0 -140px;border-radius:50%;background:radial-gradient(circle,rgba(230,69,77,.62) 0%,rgba(161,48,54,.28) 44%,rgba(0,0,0,0) 74%);opacity:0;transform:scale(.45)}
+/* Fondo negro con resplandor rojo suave */
+.ef-boot-ambient{position:absolute;left:50%;top:50%;width:min(145vmax,960px);height:min(145vmax,960px);margin:calc(min(145vmax,960px) / -2) 0 0 calc(min(145vmax,960px) / -2);border-radius:50%;background:radial-gradient(circle,rgba(230,69,77,.46) 0%,rgba(161,48,54,.28) 36%,rgba(161,48,54,.08) 60%,rgba(0,0,0,0) 78%);pointer-events:none;opacity:.16;transform:translate(-10%,34%) scale(.82)}
 
-/* Contenedor de Ráfaga (SVG original de mapa/ui/rafaga/dia-*.svg) */
-.ef-boot-rafaga{position:absolute;left:50%;top:50%;width:290px;height:290px;margin:-204px 0 0 -145px;transform-origin:50% 88.65%;opacity:0;transform:translateY(145px) scale(.76)}
-.ef-boot-rafaga-zoom{width:100%;height:100%;transform-origin:50% 88.65%;transform:scale(var(--ef-rf-zoom,1.42))}
-.ef-boot-rafaga svg{display:block;width:100%;height:100%;overflow:visible}
-.ef-boot-rafaga [data-pose]{transform-origin:160px 304px}
-.ef-boot-rafaga .ef-rf-eye{opacity:0;transform:scaleY(.06)}
-.ef-boot-rafaga .ef-rf-lid{opacity:1;fill:none;stroke:#FFFFFF;stroke-width:7.5;stroke-linecap:round}
-.ef-boot-rafaga .ef-rf-wink-r{opacity:0;fill:none;stroke:#FFFFFF;stroke-width:7.5;stroke-linecap:round}
+/* Escenario de Ráfaga gigante (SVG original de mapa/ui/rafaga/dia-*.svg sin redibujar ni estirar) */
+.ef-boot-rafaga{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.ef-boot-rafaga-mover{position:absolute;left:50%;top:var(--rf-top,0px);width:var(--rf-svg-size,2039px);height:var(--rf-svg-size,2039px);margin-left:calc(var(--rf-svg-size,2039px) / -2);transform-origin:50% var(--rf-eyes-cy-pct,78.10%);opacity:0;transform:translateY(var(--rf-offscreen-y,620px)) scale(1)}
+.ef-boot-rafaga-mover svg{display:block;width:100%;height:100%;overflow:visible}
+.ef-boot-rafaga-mover [data-piso]{display:none}
+.ef-boot-rafaga-mover [data-pose]{transform-origin:160px 304px}
+.ef-boot-rafaga-mover [data-interior]{transform-origin:160px 295px}
+.ef-boot-rafaga-mover [data-frente]{transform-origin:160px 295px}
+.ef-boot-rafaga-mover [data-ojos]{transform-origin:158px 222px}
+.ef-boot-rafaga-mover .ef-rf-eye{opacity:0;transform:scaleY(.05)}
+.ef-boot-rafaga-mover .ef-rf-lid{fill:none;stroke:#FFFFFF;stroke-width:7.5;stroke-linecap:round;opacity:1}
+.ef-boot-rafaga-mover .ef-rf-wink-r{fill:none;stroke:#FFFFFF;stroke-width:7.5;stroke-linecap:round;opacity:0}
+.ef-boot-rafaga-mover .ef-rf-smile{fill:none;stroke:#FFFFFF;stroke-width:6.4;stroke-linecap:round;opacity:0}
 
-/* Logo 90 + EF (emerge de la llama y queda quieto al final) */
-.ef-boot-logo-wrap{position:relative;z-index:2;width:168px;height:128px;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.76)}
-.ef-boot-logo{width:168px;height:128px;position:relative}
+/* Resplandor puente durante la transformación cara -> logo 90 EF (sin corte ni negro) */
+.ef-boot-morph-glow{position:absolute;left:50%;top:50%;width:min(130vmax,760px);height:min(130vmax,760px);margin:calc(min(130vmax,760px) / -2) 0 0 calc(min(130vmax,760px) / -2);border-radius:50%;background:radial-gradient(circle,rgba(230,69,77,.62) 0%,rgba(161,48,54,.44) 36%,rgba(161,48,54,.14) 64%,rgba(0,0,0,0) 84%);pointer-events:none;opacity:0;transform:scale(.75)}
+
+/* Logo 90 + EF (emerge grande donde estaba la cara, se achica y queda quieto al centro) */
+.ef-boot-logo-wrap{position:relative;z-index:3;width:172px;height:131px;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transform:scale(1.58)}
+.ef-boot-logo{width:172px;height:131px;position:relative}
 .ef-boot-logo svg{display:block;width:100%;height:100%;overflow:visible}
 .ef-logo-fill{--m90-num:#E6454D;--m90-ef:#FFFFFF;opacity:0}
 .ef-logo-stroke{fill:none;stroke:#E6454D;stroke-width:16;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:102;stroke-dashoffset:102;opacity:0}
 .ef-logo-stroke-ef{stroke:#FFFFFF;stroke-width:13}
 
-/* Secuencia completa (2,75 s total, sin bucle) al montar Ráfaga */
-html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-glow{animation:ef-rf-glow 2.75s cubic-bezier(.22,1,.36,1) both}
-html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga{animation:ef-rf-enter 2.75s cubic-bezier(.22,1,.36,1) both}
-html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga [data-pose]{animation:ef-rf-pose 2.75s cubic-bezier(.25,.8,.25,1) both}
-html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga [data-halo]{animation:ef-rf-halo 2.75s ease-out both}
-html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga [data-piso]{animation:ef-rf-piso 2.75s ease-out both}
-html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga [data-chispa]{animation:ef-rf-chispa 2.75s ease-out both}
-html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga .ef-rf-lid-l{animation:ef-rf-lid-l 2.75s linear both}
-html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga .ef-rf-lid-r{animation:ef-rf-lid-r 2.75s linear both}
-html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga .ef-rf-eye-l{animation:ef-rf-eye-l 2.75s cubic-bezier(.22,1,.36,1) both}
-html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga .ef-rf-eye-r{animation:ef-rf-eye-r 2.75s cubic-bezier(.22,1,.36,1) both}
-html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga .ef-rf-wink-r{animation:ef-rf-wink-r 2.75s linear both}
-html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-logo-wrap{animation:ef-rf-logo-wrap 2.75s cubic-bezier(.22,1,.36,1) both}
-html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-logo-fill{animation:ef-rf-logo-fill 2.75s ease-out both}
-html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-logo-stroke-9{animation:ef-rf-stroke-9 2.75s cubic-bezier(.4,0,.2,1) both}
-html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-logo-stroke-0{animation:ef-rf-stroke-0 2.75s cubic-bezier(.4,0,.2,1) both}
-html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-logo-stroke-ef{animation:ef-rf-stroke-ef 2.75s cubic-bezier(.4,0,.2,1) both}
+/* Secuencia completa (2,8 s total, sin bucle) al montar Ráfaga */
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-ambient{animation:ef-amb 2.8s cubic-bezier(.4,0,.2,1) both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga-mover{animation:ef-rf-stage 2.8s linear both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga-mover [data-pose]{animation:ef-rf-pose 2.8s ease-in-out both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga-mover [data-interior]{animation:ef-rf-flame-inner 2.8s ease-in-out both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga-mover [data-frente]{animation:ef-rf-flame-front 2.8s ease-in-out both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga-mover [data-halo]{animation:ef-rf-halo 2.8s ease-in-out both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga-mover [data-ojos]{animation:ef-rf-face 2.8s cubic-bezier(.22,1,.36,1) both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga-mover .ef-rf-lid-l,
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga-mover .ef-rf-lid-r{animation:ef-rf-lid 2.8s linear both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga-mover .ef-rf-eye-l{animation:ef-rf-eye-l 2.8s cubic-bezier(.22,1,.36,1) both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga-mover .ef-rf-eye-r{animation:ef-rf-eye-r 2.8s cubic-bezier(.22,1,.36,1) both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga-mover .ef-rf-wink-r{animation:ef-rf-wink-r 2.8s linear both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga-mover .ef-rf-smile{animation:ef-rf-smile 2.8s ease-out both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-morph-glow{animation:ef-morph-glow 2.8s ease-out both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-logo-wrap{animation:ef-logo-wrap 2.8s cubic-bezier(.22,1,.36,1) both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-logo-fill{animation:ef-logo-fill 2.8s ease-out both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-logo-stroke-9{animation:ef-stroke-9 2.8s cubic-bezier(.4,0,.2,1) both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-logo-stroke-0{animation:ef-stroke-0 2.8s cubic-bezier(.4,0,.2,1) both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-logo-stroke-ef{animation:ef-stroke-ef 2.8s cubic-bezier(.4,0,.2,1) both}
 
-/* 0.00-0.65 s (0-24%): sube desde abajo con ojos cerrados
- * 0.65-1.02 s (24-37%): abre los ojos
- * 1.02-1.44 s (37-52%): guiña el ojo derecho
- * 1.38-1.98 s (50-72%): la llama crece
- * 1.92-2.75 s (70-100%): se transforma en el logo 90 EF y queda quieto */
+/* 0,0-0,5 s (0-17,86%): Ráfaga gigante (130% ancho) sube desde abajo hasta punta ~40%, ojos cerrados
+ * 0,5-1,5 s (17,86-53,57%): leve rebote, abre los ojos y guiña
+ * 1,5-2,0 s (53,57-71,43%): sigue vivo, se inclina apenas
+ * 2,0-2,3 s (71,43-82,14%): crece hasta cubrir toda la pantalla con la cara en el centro
+ * 2,3-2,8 s (82,14-100%): la cara se transforma en el logo 90 EF, se achica y queda quieto */
 
-@keyframes ef-rf-enter{
-  0%{opacity:0;transform:translateY(145px) scale(.76)}
-  18%{opacity:1;transform:translateY(-8px) scale(1.03)}
-  24%{opacity:1;transform:translateY(0) scale(1)}
-  68%{opacity:1;transform:translateY(0) scale(1)}
-  76%{opacity:1;transform:translateY(-16px) scale(1.06)}
-  83%{opacity:0;transform:translateY(-28px) scale(.42)}
-  100%{opacity:0;transform:translateY(-28px) scale(.42)}
+@keyframes ef-amb{
+  0%{opacity:.16;transform:translate(-10%,34%) scale(.82)}
+  18%{opacity:.54;transform:translate(-6%,18%) scale(1.02)}
+  43%{opacity:.66;transform:translate(10%,8%) scale(1.10)}
+  71%{opacity:.68;transform:translate(-8%,6%) scale(1.12)}
+  82%{opacity:.95;transform:translate(0%,0%) scale(1.30)}
+  93%{opacity:.36;transform:translate(0%,0%) scale(.92)}
+  100%{opacity:.26;transform:translate(0%,0%) scale(.88)}
+}
+
+@keyframes ef-rf-stage{
+  0%{transform:translateY(var(--rf-offscreen-y,620px)) scale(1);opacity:1}
+  13%{transform:translateY(-22px) scale(1);opacity:1}
+  17.86%{transform:translateY(-10px) scale(1);opacity:1}
+  23.5%{transform:translateY(9px) scale(1);opacity:1}
+  28.5%{transform:translateY(-3px) scale(1);opacity:1}
+  34%{transform:translateY(0px) scale(1);opacity:1}
+  53.57%{transform:translateY(0px) scale(1);opacity:1}
+  71.43%{transform:translateY(0px) scale(1);opacity:1}
+  78.57%{transform:translateY(var(--rf-face-center-dy,-290px)) scale(var(--rf-mid-cover-scale,2.55));opacity:1}
+  82.14%{transform:translateY(var(--rf-face-center-dy,-290px)) scale(var(--rf-cover-scale,2.95));opacity:1}
+  86.5%{transform:translateY(var(--rf-face-center-dy,-290px)) scale(var(--rf-cover-scale,2.95));opacity:.78}
+  93%{transform:translateY(var(--rf-face-center-dy,-290px)) scale(1.65);opacity:0}
+  100%{transform:translateY(var(--rf-face-center-dy,-290px)) scale(1.65);opacity:0}
 }
 
 @keyframes ef-rf-pose{
-  0%,22%{transform:scale(1,1) rotate(0deg)}
-  26%{transform:scale(1.05,.95) rotate(0deg)}
-  31%{transform:scale(.97,1.05) rotate(0deg)}
-  36%{transform:scale(1,1) rotate(0deg)}
-  41%{transform:scale(1.02,.98) rotate(-3.5deg)}
-  48%{transform:scale(1.02,.98) rotate(-3deg)}
-  53%{transform:scale(1.08,.92) rotate(0deg)}
-  64%{transform:scale(1.22,1.30) rotate(1.2deg)}
-  72%{transform:scale(1.34,1.44) rotate(0deg)}
-  79%{transform:scale(.62,1.58) rotate(0deg)}
-  85%,100%{transform:scale(.24,.24) rotate(0deg)}
+  0%,17.86%{transform:scale(1,1) rotate(0deg)}
+  23.5%{transform:scale(1.02,.985) rotate(0deg)}
+  28.5%{transform:scale(.995,1.015) rotate(0deg)}
+  35.7%{transform:scale(1,1) rotate(0deg)}
+  42.86%{transform:scale(1.01,1.02) rotate(-1.6deg)}
+  53.57%{transform:scale(1,1) rotate(0deg)}
+  60%{transform:scale(1.01,1.02) rotate(-3.4deg)}
+  66.5%{transform:scale(.995,1.02) rotate(2.4deg)}
+  71.43%{transform:scale(1,1) rotate(0deg)}
+  82.14%,100%{transform:scale(1,1) rotate(0deg)}
+}
+
+@keyframes ef-rf-flame-inner{
+  0%,18%{transform:skewX(0deg) scaleY(1)}
+  32%{transform:skewX(-2.2deg) scaleY(1.03)}
+  44%{transform:skewX(2.6deg) scaleY(1.05)}
+  58%{transform:skewX(-3.0deg) scaleY(1.05)}
+  68%{transform:skewX(2.4deg) scaleY(1.04)}
+  78%,100%{transform:skewX(0deg) scaleY(1)}
+}
+
+@keyframes ef-rf-flame-front{
+  0%,18%{transform:skewX(0deg) scaleY(1)}
+  36%{transform:skewX(1.6deg) scaleY(1.02)}
+  48%{transform:skewX(-2.0deg) scaleY(1.03)}
+  62%{transform:skewX(2.0deg) scaleY(1.03)}
+  76%,100%{transform:skewX(0deg) scaleY(1)}
 }
 
 @keyframes ef-rf-halo{
-  0%,24%{opacity:.55}
-  48%{opacity:.78}
-  72%{opacity:1}
-  84%,100%{opacity:0}
+  0%,18%{opacity:.65}
+  45%{opacity:.85}
+  71%{opacity:.95}
+  82%{opacity:1}
+  93%,100%{opacity:0}
 }
 
-@keyframes ef-rf-piso{
-  0%{opacity:0}
-  20%{opacity:.9}
-  68%{opacity:1}
-  78%,100%{opacity:0}
+@keyframes ef-rf-face{
+  0%,71.43%{transform:translateX(0px) scale(1);opacity:1}
+  78.57%{transform:translateX(2.5px) scale(.37);opacity:1}
+  82.14%{transform:translateX(2.5px) scale(.32);opacity:1}
+  85.5%{transform:translateX(2.5px) scale(.20);opacity:0}
+  100%{transform:translateX(2.5px) scale(.16);opacity:0}
 }
 
-@keyframes ef-rf-chispa{
-  0%,48%{opacity:0;transform:translateY(14px) scale(.6)}
-  64%{opacity:1;transform:translateY(-6px) scale(1.1)}
-  76%{opacity:.85;transform:translateY(-26px) scale(1.25)}
-  84%,100%{opacity:0;transform:translateY(-42px) scale(.4)}
-}
-
-@keyframes ef-rf-lid-l{
-  0%,23%{opacity:1}
-  28%,100%{opacity:0}
-}
-
-@keyframes ef-rf-lid-r{
-  0%,23%{opacity:1}
-  28%,100%{opacity:0}
+@keyframes ef-rf-lid{
+  0%,19.2%{opacity:1}
+  22.5%,100%{opacity:0}
 }
 
 @keyframes ef-rf-eye-l{
-  0%,23%{opacity:0;transform:scaleY(.06)}
-  27%{opacity:1;transform:scaleY(.88)}
-  31%{opacity:1;transform:scaleY(1.14)}
-  36%{opacity:1;transform:scaleY(1)}
-  42%,48%{opacity:1;transform:scaleY(1.06)}
-  54%,70%{opacity:1;transform:scaleY(1.04)}
-  77%,100%{opacity:0;transform:scaleY(.18)}
+  0%,19.2%{opacity:0;transform:scaleY(.05)}
+  22.8%{opacity:1;transform:scaleY(.84)}
+  26.5%{opacity:1;transform:scaleY(1.12)}
+  31%{opacity:1;transform:scaleY(1)}
+  42.86%{opacity:1;transform:scaleY(1.06)}
+  53.57%,82.14%{opacity:1;transform:scaleY(1)}
+  86%,100%{opacity:0;transform:scaleY(.2)}
 }
 
 @keyframes ef-rf-eye-r{
-  0%,23%{opacity:0;transform:scaleY(.06)}
-  27%{opacity:1;transform:scaleY(.88)}
-  31%{opacity:1;transform:scaleY(1.14)}
-  37%{opacity:1;transform:scaleY(1)}
-  40%{opacity:0;transform:scaleY(.06)}
-  48%{opacity:0;transform:scaleY(.06)}
-  52%{opacity:1;transform:scaleY(1.10)}
-  57%,70%{opacity:1;transform:scaleY(1.04)}
-  77%,100%{opacity:0;transform:scaleY(.18)}
+  0%,19.2%{opacity:0;transform:scaleY(.05)}
+  22.8%{opacity:1;transform:scaleY(.84)}
+  26.5%{opacity:1;transform:scaleY(1.12)}
+  31%,35.7%{opacity:1;transform:scaleY(1)}
+  38.2%{opacity:0;transform:scaleY(.05)}
+  47.8%{opacity:0;transform:scaleY(.05)}
+  50.8%{opacity:1;transform:scaleY(1.08)}
+  53.57%,82.14%{opacity:1;transform:scaleY(1)}
+  86%,100%{opacity:0;transform:scaleY(.2)}
 }
 
 @keyframes ef-rf-wink-r{
-  0%,39%{opacity:0}
-  41%,47%{opacity:1}
-  50%,100%{opacity:0}
+  0%,37%{opacity:0}
+  39%,47.2%{opacity:1}
+  49.8%,100%{opacity:0}
 }
 
-@keyframes ef-rf-glow{
-  0%{opacity:0;transform:scale(.45)}
-  24%{opacity:.34;transform:scale(.78)}
-  52%{opacity:.46;transform:scale(.92)}
-  73%{opacity:1;transform:scale(1.42)}
-  84%{opacity:.72;transform:scale(1.15)}
-  100%{opacity:.16;transform:scale(.88)}
+@keyframes ef-rf-smile{
+  0%,37.5%{opacity:0;transform:scale(.7)}
+  40.5%,49.5%{opacity:1;transform:scale(1)}
+  54%,73%{opacity:0;transform:scale(.85)}
+  77%,82.5%{opacity:1;transform:scale(1)}
+  85.5%,100%{opacity:0;transform:scale(.6)}
 }
 
-@keyframes ef-rf-logo-wrap{
-  0%,72%{opacity:0;transform:scale(.72)}
-  78%{opacity:1;transform:scale(.96)}
-  89%{opacity:1;transform:scale(1.04)}
-  96%,100%{opacity:1;transform:scale(1)}
+@keyframes ef-morph-glow{
+  0%,79%{opacity:0;transform:scale(.75)}
+  84%{opacity:.92;transform:scale(1.12)}
+  92%{opacity:.32;transform:scale(.82)}
+  100%{opacity:.14;transform:scale(.74)}
 }
 
-@keyframes ef-rf-logo-fill{
-  0%,76%{opacity:0}
-  90%,100%{opacity:1}
+@keyframes ef-logo-wrap{
+  0%,81.2%{opacity:0;transform:scale(1.58)}
+  84.8%{opacity:1;transform:scale(1.44)}
+  91.5%{opacity:1;transform:scale(.97)}
+  94.5%,100%{opacity:1;transform:scale(1)}
 }
 
-@keyframes ef-rf-stroke-9{
-  0%,72%{stroke-dashoffset:102;opacity:0}
-  75%{opacity:1}
-  88%{stroke-dashoffset:0;opacity:1}
-  96%,100%{stroke-dashoffset:0;opacity:0}
+@keyframes ef-logo-fill{
+  0%,82%{opacity:0}
+  87.5%,100%{opacity:1}
 }
 
-@keyframes ef-rf-stroke-0{
-  0%,74%{stroke-dashoffset:102;opacity:0}
-  77%{opacity:1}
-  90%{stroke-dashoffset:0;opacity:1}
-  97%,100%{stroke-dashoffset:0;opacity:0}
+@keyframes ef-stroke-9{
+  0%,81%{stroke-dashoffset:102;opacity:0}
+  83%{opacity:1}
+  88.5%{stroke-dashoffset:0;opacity:1}
+  92%,100%{stroke-dashoffset:0;opacity:0}
 }
 
-@keyframes ef-rf-stroke-ef{
-  0%,76%{stroke-dashoffset:102;opacity:0}
-  79%{opacity:1}
-  92%{stroke-dashoffset:0;opacity:1}
-  98%,100%{stroke-dashoffset:0;opacity:0}
+@keyframes ef-stroke-0{
+  0%,81.5%{stroke-dashoffset:102;opacity:0}
+  83.5%{opacity:1}
+  89%{stroke-dashoffset:0;opacity:1}
+  92.5%,100%{stroke-dashoffset:0;opacity:0}
+}
+
+@keyframes ef-stroke-ef{
+  0%,82%{stroke-dashoffset:102;opacity:0}
+  84%{opacity:1}
+  89.5%{stroke-dashoffset:0;opacity:1}
+  93%,100%{stroke-dashoffset:0;opacity:0}
 }
 
 /* Segunda apertura del día, salto por toque o reducir movimiento: logo 90 + EF fijo */
 html:not([data-ef-boot="full"]) .ef-boot .ef-boot-rafaga,
-html:not([data-ef-boot="full"]) .ef-boot .ef-boot-glow,
+html:not([data-ef-boot="full"]) .ef-boot .ef-boot-ambient,
+html:not([data-ef-boot="full"]) .ef-boot .ef-boot-morph-glow,
 .ef-boot.ef-boot-skipped .ef-boot-rafaga,
-.ef-boot.ef-boot-skipped .ef-boot-glow{display:none}
+.ef-boot.ef-boot-skipped .ef-boot-ambient,
+.ef-boot.ef-boot-skipped .ef-boot-morph-glow{display:none}
 
 html:not([data-ef-boot="full"]) .ef-boot .ef-boot-logo-wrap,
 .ef-boot.ef-boot-skipped .ef-boot-logo-wrap{opacity:1;transform:none;animation:none}
@@ -191,7 +231,7 @@ html:not([data-ef-boot="full"]) .ef-boot .ef-logo-stroke,
 .ef-boot.ef-boot-skipped .ef-logo-stroke{opacity:0;animation:none}
 
 @media (prefers-reduced-motion: reduce){
-  .ef-boot .ef-boot-rafaga,.ef-boot .ef-boot-glow{display:none!important}
+  .ef-boot .ef-boot-rafaga,.ef-boot .ef-boot-ambient,.ef-boot .ef-boot-morph-glow{display:none!important}
   .ef-boot .ef-boot-logo-wrap{opacity:1!important;transform:none!important;animation:none!important}
   .ef-boot .ef-logo-fill{opacity:1!important;animation:none!important}
   .ef-boot .ef-logo-stroke{opacity:0!important;animation:none!important}
@@ -200,7 +240,3 @@ html:not([data-ef-boot="full"]) .ef-boot .ef-logo-stroke,
 /* Salida rápida sin bloquear la app */
 .ef-boot-leaving{z-index:40;pointer-events:none;transition:opacity 220ms ease-out}
 .ef-boot-leaving.ef-boot-out{opacity:0}
-
-@media (max-width:360px),(max-height:680px){
-  .ef-boot-scene{transform:scale(.9);transform-origin:center center}
-}

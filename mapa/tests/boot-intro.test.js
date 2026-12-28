@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  BOOT_DAY_KEY, BOOT_STREAK_KEY, RAFAGA_STAGES,
-  localDayKey, resolveBootMode, stageForStreak, resolveBootStreakStage, rafagaStageSrc, bootLogoOnlyMarkup,
+  BOOT_DAY_KEY, BOOT_STREAK_KEY, RAFAGA_STAGES, RAFAGA_BODY_BOUNDS,
+  localDayKey, resolveBootMode, stageForStreak, resolveBootStreakStage, rafagaStageSrc, computeRafagaLayout, bootLogoOnlyMarkup,
 } from "../boot-intro.js";
 
 const bootCss = readFileSync(new URL("../ui/boot-intro.css", import.meta.url), "utf8");
@@ -107,4 +107,20 @@ test("ef-boot usa Ráfaga (mapa/ui/rafaga) sin camino ni video, funciona offline
   assert.equal(visibleText, "");
   assert.match(authEntryJs, /id="auth-retry"[^>]*>Reintentar<\/button>/);
   assert.match(bootLogoOnlyMarkup(), /ef-boot-skipped/);
+});
+
+test("computeRafagaLayout escala el cuerpo visible al 130% en móvil, punta al 40% y cubre pantalla al crecer", () => {
+  for (const day of RAFAGA_STAGES) {
+    assert.ok(RAFAGA_BODY_BOUNDS[day], `faltan medidas visibles para dia-${day}`);
+  }
+  const m390 = computeRafagaLayout(7, 390, 844);
+  assert.equal(Math.round(m390.bodyW), Math.round(390 * 1.3));
+  assert.ok(Math.abs(m390.tipY / 844 - 0.4) < 0.01);
+  assert.ok(m390.baseY > 844);
+  assert.ok(m390.coverScale >= 2.95);
+
+  const m360 = computeRafagaLayout(7, 360, 640);
+  assert.equal(Math.round(m360.bodyW), Math.round(360 * 1.3));
+  assert.ok(m360.baseY > 640);
+  assert.ok(m360.coverScale >= 2.95);
 });
