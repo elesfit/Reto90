@@ -167,6 +167,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function paintTopStreak(){
     const btn = $("#top-racha"); if (!btn) return;
     const st = streakDays(currentWeek()), lit = st > 0 ? "1" : "0";
+    try { localStorage.setItem("elesfit-boot-streak", String(st)); } catch {}
     $("#top-racha-n").textContent = st; $("#top-racha-u").textContent = st === 1 ? "día" : "días";
     btn.setAttribute("aria-label", `Mi racha: ${st} ${st === 1 ? "día" : "días"}`);
     btn.dataset.lit = lit;

@@ -1,424 +1,206 @@
-/* Animación de inicio (ef-boot): máximo 4 s, sin video, sin texto, sin bucle.
-   Solo transform, opacity y stroke-dashoffset. Paleta: negro, gris, blanco y rojo. */
+/* Animación de inicio ef-boot: Ráfaga (mapa/ui/rafaga) -> logo 90 + EF.
+ * Duración total: 2,75 s (máximo 2,8 s). Sin bucle, sin texto visible.
+ * Solo anima transform, opacity y stroke-dashoffset. Paleta: negro, gris, blanco y rojo. */
 
-.ef-boot {
-  position: relative;
-  min-height: 100dvh;
-  width: 100vw;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #000000;
-  overflow: hidden;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
-  cursor: pointer;
+.ef-boot{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;width:100%;height:100dvh;min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);margin:0;background:#000;overflow:hidden;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ef-boot .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.ef-boot-scene{position:relative;width:min(390px,100vw);height:min(620px,100dvh);display:flex;align-items:center;justify-content:center;pointer-events:none}
+
+/* Resplandor rojo detrás de Ráfaga y en la transformación al logo */
+.ef-boot-glow{position:absolute;left:50%;top:50%;width:280px;height:280px;margin:-140px 0 0 -140px;border-radius:50%;background:radial-gradient(circle,rgba(230,69,77,.62) 0%,rgba(161,48,54,.28) 44%,rgba(0,0,0,0) 74%);opacity:0;transform:scale(.45)}
+
+/* Contenedor de Ráfaga (SVG original de mapa/ui/rafaga/dia-*.svg) */
+.ef-boot-rafaga{position:absolute;left:50%;top:50%;width:290px;height:290px;margin:-204px 0 0 -145px;transform-origin:50% 88.65%;opacity:0;transform:translateY(145px) scale(.76)}
+.ef-boot-rafaga-zoom{width:100%;height:100%;transform-origin:50% 88.65%;transform:scale(var(--ef-rf-zoom,1.42))}
+.ef-boot-rafaga svg{display:block;width:100%;height:100%;overflow:visible}
+.ef-boot-rafaga [data-pose]{transform-origin:160px 304px}
+.ef-boot-rafaga .ef-rf-eye{opacity:0;transform:scaleY(.06)}
+.ef-boot-rafaga .ef-rf-lid{opacity:1;fill:none;stroke:#FFFFFF;stroke-width:7.5;stroke-linecap:round}
+.ef-boot-rafaga .ef-rf-wink-r{opacity:0;fill:none;stroke:#FFFFFF;stroke-width:7.5;stroke-linecap:round}
+
+/* Logo 90 + EF (emerge de la llama y queda quieto al final) */
+.ef-boot-logo-wrap{position:relative;z-index:2;width:168px;height:128px;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.76)}
+.ef-boot-logo{width:168px;height:128px;position:relative}
+.ef-boot-logo svg{display:block;width:100%;height:100%;overflow:visible}
+.ef-logo-fill{--m90-num:#E6454D;--m90-ef:#FFFFFF;opacity:0}
+.ef-logo-stroke{fill:none;stroke:#E6454D;stroke-width:16;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:102;stroke-dashoffset:102;opacity:0}
+.ef-logo-stroke-ef{stroke:#FFFFFF;stroke-width:13}
+
+/* Secuencia completa (2,75 s total, sin bucle) al montar Ráfaga */
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-glow{animation:ef-rf-glow 2.75s cubic-bezier(.22,1,.36,1) both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga{animation:ef-rf-enter 2.75s cubic-bezier(.22,1,.36,1) both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga [data-pose]{animation:ef-rf-pose 2.75s cubic-bezier(.25,.8,.25,1) both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga [data-halo]{animation:ef-rf-halo 2.75s ease-out both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga [data-piso]{animation:ef-rf-piso 2.75s ease-out both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga [data-chispa]{animation:ef-rf-chispa 2.75s ease-out both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga .ef-rf-lid-l{animation:ef-rf-lid-l 2.75s linear both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga .ef-rf-lid-r{animation:ef-rf-lid-r 2.75s linear both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga .ef-rf-eye-l{animation:ef-rf-eye-l 2.75s cubic-bezier(.22,1,.36,1) both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga .ef-rf-eye-r{animation:ef-rf-eye-r 2.75s cubic-bezier(.22,1,.36,1) both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga .ef-rf-wink-r{animation:ef-rf-wink-r 2.75s linear both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-logo-wrap{animation:ef-rf-logo-wrap 2.75s cubic-bezier(.22,1,.36,1) both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-logo-fill{animation:ef-rf-logo-fill 2.75s ease-out both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-logo-stroke-9{animation:ef-rf-stroke-9 2.75s cubic-bezier(.4,0,.2,1) both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-logo-stroke-0{animation:ef-rf-stroke-0 2.75s cubic-bezier(.4,0,.2,1) both}
+html[data-ef-boot="full"] .ef-boot.ef-boot-ready:not(.ef-boot-skipped) .ef-logo-stroke-ef{animation:ef-rf-stroke-ef 2.75s cubic-bezier(.4,0,.2,1) both}
+
+/* 0.00-0.65 s (0-24%): sube desde abajo con ojos cerrados
+ * 0.65-1.02 s (24-37%): abre los ojos
+ * 1.02-1.44 s (37-52%): guiña el ojo derecho
+ * 1.38-1.98 s (50-72%): la llama crece
+ * 1.92-2.75 s (70-100%): se transforma en el logo 90 EF y queda quieto */
+
+@keyframes ef-rf-enter{
+  0%{opacity:0;transform:translateY(145px) scale(.76)}
+  18%{opacity:1;transform:translateY(-8px) scale(1.03)}
+  24%{opacity:1;transform:translateY(0) scale(1)}
+  68%{opacity:1;transform:translateY(0) scale(1)}
+  76%{opacity:1;transform:translateY(-16px) scale(1.06)}
+  83%{opacity:0;transform:translateY(-28px) scale(.42)}
+  100%{opacity:0;transform:translateY(-28px) scale(.42)}
 }
 
-.ef-boot .sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+@keyframes ef-rf-pose{
+  0%,22%{transform:scale(1,1) rotate(0deg)}
+  26%{transform:scale(1.05,.95) rotate(0deg)}
+  31%{transform:scale(.97,1.05) rotate(0deg)}
+  36%{transform:scale(1,1) rotate(0deg)}
+  41%{transform:scale(1.02,.98) rotate(-3.5deg)}
+  48%{transform:scale(1.02,.98) rotate(-3deg)}
+  53%{transform:scale(1.08,.92) rotate(0deg)}
+  64%{transform:scale(1.22,1.30) rotate(1.2deg)}
+  72%{transform:scale(1.34,1.44) rotate(0deg)}
+  79%{transform:scale(.62,1.58) rotate(0deg)}
+  85%,100%{transform:scale(.24,.24) rotate(0deg)}
 }
 
-.ef-boot-scene {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding: 24px 16px;
-  transform-origin: center center;
+@keyframes ef-rf-halo{
+  0%,24%{opacity:.55}
+  48%{opacity:.78}
+  72%{opacity:1}
+  84%,100%{opacity:0}
 }
 
-/* ---------- 1) Logo 90 + EF (0.0 s -> 1.0 s) ---------- */
-.ef-boot-logo-wrap {
-  animation: ef-logo-final 0.45s cubic-bezier(.22, 1, .36, 1) 3.48s 1 both;
+@keyframes ef-rf-piso{
+  0%{opacity:0}
+  20%{opacity:.9}
+  68%{opacity:1}
+  78%,100%{opacity:0}
 }
 
-.ef-boot-logo {
-  position: relative;
-  width: min(148px, 42vw);
-  aspect-ratio: 856 / 653;
-  flex: none;
-  transform-origin: center center;
-  animation: ef-logo-settle 1.05s cubic-bezier(.22, 1, .36, 1) 0s 1 both;
+@keyframes ef-rf-chispa{
+  0%,48%{opacity:0;transform:translateY(14px) scale(.6)}
+  64%{opacity:1;transform:translateY(-6px) scale(1.1)}
+  76%{opacity:.85;transform:translateY(-26px) scale(1.25)}
+  84%,100%{opacity:0;transform:translateY(-42px) scale(.4)}
 }
 
-.ef-boot-logo svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
+@keyframes ef-rf-lid-l{
+  0%,23%{opacity:1}
+  28%,100%{opacity:0}
 }
 
-.ef-logo-fill {
-  --m90-num: #E6454D;
-  --m90-ef: #FFFFFF;
-  opacity: 0;
-  animation: ef-fade-in 0.30s ease 0.68s 1 forwards;
+@keyframes ef-rf-lid-r{
+  0%,23%{opacity:1}
+  28%,100%{opacity:0}
 }
 
-.ef-logo-stroke {
-  fill: none;
-  stroke: #E6454D;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 102;
-  stroke-dashoffset: 102;
+@keyframes ef-rf-eye-l{
+  0%,23%{opacity:0;transform:scaleY(.06)}
+  27%{opacity:1;transform:scaleY(.88)}
+  31%{opacity:1;transform:scaleY(1.14)}
+  36%{opacity:1;transform:scaleY(1)}
+  42%,48%{opacity:1;transform:scaleY(1.06)}
+  54%,70%{opacity:1;transform:scaleY(1.04)}
+  77%,100%{opacity:0;transform:scaleY(.18)}
 }
 
-.ef-logo-stroke-9 {
-  stroke-width: 16;
-  animation:
-    ef-draw 0.56s cubic-bezier(.4, 0, .2, 1) 0.02s 1 forwards,
-    ef-stroke-fade 0.24s ease 0.80s 1 forwards;
+@keyframes ef-rf-eye-r{
+  0%,23%{opacity:0;transform:scaleY(.06)}
+  27%{opacity:1;transform:scaleY(.88)}
+  31%{opacity:1;transform:scaleY(1.14)}
+  37%{opacity:1;transform:scaleY(1)}
+  40%{opacity:0;transform:scaleY(.06)}
+  48%{opacity:0;transform:scaleY(.06)}
+  52%{opacity:1;transform:scaleY(1.10)}
+  57%,70%{opacity:1;transform:scaleY(1.04)}
+  77%,100%{opacity:0;transform:scaleY(.18)}
 }
 
-.ef-logo-stroke-0 {
-  stroke-width: 16;
-  animation:
-    ef-draw 0.54s cubic-bezier(.4, 0, .2, 1) 0.22s 1 forwards,
-    ef-stroke-fade 0.24s ease 0.82s 1 forwards;
+@keyframes ef-rf-wink-r{
+  0%,39%{opacity:0}
+  41%,47%{opacity:1}
+  50%,100%{opacity:0}
 }
 
-.ef-logo-stroke-ef {
-  stroke-width: 11;
-  animation:
-    ef-draw 0.42s cubic-bezier(.4, 0, .2, 1) 0.44s 1 forwards,
-    ef-stroke-fade 0.24s ease 0.84s 1 forwards;
+@keyframes ef-rf-glow{
+  0%{opacity:0;transform:scale(.45)}
+  24%{opacity:.34;transform:scale(.78)}
+  52%{opacity:.46;transform:scale(.92)}
+  73%{opacity:1;transform:scale(1.42)}
+  84%{opacity:.72;transform:scale(1.15)}
+  100%{opacity:.16;transform:scale(.88)}
 }
 
-/* ---------- 2) Camino y plataformas (1.0 s -> 3.85 s) ---------- */
-.ef-boot-path {
-  position: relative;
-  width: 312px;
-  height: 410px;
-  flex: none;
-  opacity: 0;
-  transform: translate3d(0, 12px, 0);
-  animation: ef-path-enter 0.30s cubic-bezier(.22, 1, .36, 1) 0.98s 1 forwards;
+@keyframes ef-rf-logo-wrap{
+  0%,72%{opacity:0;transform:scale(.72)}
+  78%{opacity:1;transform:scale(.96)}
+  89%{opacity:1;transform:scale(1.04)}
+  96%,100%{opacity:1;transform:scale(1)}
 }
 
-.ef-boot-spline {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
+@keyframes ef-rf-logo-fill{
+  0%,76%{opacity:0}
+  90%,100%{opacity:1}
 }
 
-.ef-spline-base {
-  fill: none;
-  stroke: #2B2B2B;
-  stroke-width: 6;
-  stroke-linecap: round;
+@keyframes ef-rf-stroke-9{
+  0%,72%{stroke-dashoffset:102;opacity:0}
+  75%{opacity:1}
+  88%{stroke-dashoffset:0;opacity:1}
+  96%,100%{stroke-dashoffset:0;opacity:0}
 }
 
-.ef-spline-lit {
-  fill: none;
-  stroke: #E6454D;
-  stroke-width: 6;
-  stroke-linecap: round;
-  stroke-dasharray: 102;
-  stroke-dashoffset: 102;
-  opacity: 0;
-  animation:
-    ef-show 0.04s linear 1.24s 1 forwards,
-    ef-draw 2.24s linear 1.24s 1 forwards;
+@keyframes ef-rf-stroke-0{
+  0%,74%{stroke-dashoffset:102;opacity:0}
+  77%{opacity:1}
+  90%{stroke-dashoffset:0;opacity:1}
+  97%,100%{stroke-dashoffset:0;opacity:0}
 }
 
-.ef-step {
-  position: absolute;
-  width: 68px;
-  height: 68px;
-  transform: translate3d(-50%, -42%, 0);
+@keyframes ef-rf-stroke-ef{
+  0%,76%{stroke-dashoffset:102;opacity:0}
+  79%{opacity:1}
+  92%{stroke-dashoffset:0;opacity:1}
+  98%,100%{stroke-dashoffset:0;opacity:0}
 }
 
-.ef-step img,
-.ef-boss img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
+/* Segunda apertura del día, salto por toque o reducir movimiento: logo 90 + EF fijo */
+html:not([data-ef-boot="full"]) .ef-boot .ef-boot-rafaga,
+html:not([data-ef-boot="full"]) .ef-boot .ef-boot-glow,
+.ef-boot.ef-boot-skipped .ef-boot-rafaga,
+.ef-boot.ef-boot-skipped .ef-boot-glow{display:none}
+
+html:not([data-ef-boot="full"]) .ef-boot .ef-boot-logo-wrap,
+.ef-boot.ef-boot-skipped .ef-boot-logo-wrap{opacity:1;transform:none;animation:none}
+
+html:not([data-ef-boot="full"]) .ef-boot .ef-logo-fill,
+.ef-boot.ef-boot-skipped .ef-logo-fill{opacity:1;animation:none}
+
+html:not([data-ef-boot="full"]) .ef-boot .ef-logo-stroke,
+.ef-boot.ef-boot-skipped .ef-logo-stroke{opacity:0;animation:none}
+
+@media (prefers-reduced-motion: reduce){
+  .ef-boot .ef-boot-rafaga,.ef-boot .ef-boot-glow{display:none!important}
+  .ef-boot .ef-boot-logo-wrap{opacity:1!important;transform:none!important;animation:none!important}
+  .ef-boot .ef-logo-fill{opacity:1!important;animation:none!important}
+  .ef-boot .ef-logo-stroke{opacity:0!important;animation:none!important}
 }
 
-.ef-step .lit {
-  opacity: 0;
-  transform: scale(0.92);
-  animation: ef-plat-on 0.22s cubic-bezier(.22, 1, .36, 1) var(--on) 1 forwards;
-}
+/* Salida rápida sin bloquear la app */
+.ef-boot-leaving{z-index:40;pointer-events:none;transition:opacity 220ms ease-out}
+.ef-boot-leaving.ef-boot-out{opacity:0}
 
-.ef-step-1 { left: 26%; top: 86%; --on: 1.14s; }
-.ef-step-2 { left: 74%; top: 70%; --on: 1.70s; }
-.ef-step-3 { left: 26%; top: 53%; --on: 2.22s; }
-.ef-step-4 { left: 74%; top: 36%; --on: 2.84s; }
-
-/* Plataforma del jefe (cumbre) */
-.ef-boss {
-  position: absolute;
-  left: 50%;
-  top: 15%;
-  width: 104px;
-  height: 104px;
-  transform: translate3d(-50%, -40%, 0);
-}
-
-.ef-boss::before {
-  content: "";
-  position: absolute;
-  inset: 14% 8% 12%;
-  border-radius: 50%;
-  background: #000000;
-}
-
-.ef-boss .off {
-  opacity: 0.62;
-  transform: scale(0.95);
-}
-
-.ef-boss .lit {
-  opacity: 0;
-  transform: scale(0.94);
-  animation: ef-boss-on 0.36s cubic-bezier(.22, 1, .36, 1) 3.48s 1 forwards;
-}
-
-.ef-boss-ring {
-  position: absolute;
-  left: 50%;
-  top: 15%;
-  width: 132px;
-  height: 92px;
-  transform: translate3d(-50%, -46%, 0);
-  pointer-events: none;
-  overflow: visible;
-}
-
-.ef-boss-ring .ring-off {
-  fill: none;
-  stroke: #333333;
-  stroke-width: 2;
-  opacity: 0.7;
-}
-
-.ef-boss-ring .ring-on {
-  fill: none;
-  stroke: #E6454D;
-  stroke-width: 3.5;
-  stroke-linecap: round;
-  stroke-dasharray: 102;
-  stroke-dashoffset: 102;
-  opacity: 0;
-  animation:
-    ef-show 0.06s linear 3.47s 1 forwards,
-    ef-draw 0.42s cubic-bezier(.22, 1, .36, 1) 3.48s 1 forwards;
-}
-
-.ef-boss-ring .ring-pulse {
-  fill: none;
-  stroke: #A13036;
-  stroke-width: 2;
-  opacity: 0;
-  transform-origin: center center;
-  animation: ef-ring-pulse 0.50s cubic-bezier(.22, 1, .36, 1) 3.50s 1 forwards;
-}
-
-/* ---------- Atleta chico ---------- */
-.ef-athlete {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 58px;
-  height: 58px;
-  transform: translate3d(calc(81.1px - 50%), calc(352.6px - 90.6%), 0);
-  animation: ef-climb 2.32s linear 1.18s 1 forwards;
-}
-
-.ef-athlete-flip {
-  width: 100%;
-  height: 100%;
-  animation: ef-face 2.32s linear 1.18s 1 forwards;
-}
-
-.ef-sprite-box {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-
-.ef-sprite-walk {
-  opacity: 1;
-  animation: ef-walk-vis 0.06s linear 3.48s 1 forwards;
-}
-
-.ef-sprite-idle {
-  opacity: 0;
-  animation: ef-fade-in 0.08s linear 3.46s 1 forwards;
-}
-
-.ef-strip {
-  display: block;
-  width: 800%;
-  height: 100%;
-  max-width: none;
-}
-
-.ef-sprite-walk .ef-strip {
-  animation: ef-walk-frames 0.58s steps(7) 1.18s 4 forwards;
-}
-
-/* ---------- Solo logo (segunda vez del día, toque o reducir movimiento) ---------- */
-html[data-ef-boot="logo"] .ef-boot-path,
-.ef-boot.ef-boot-skipped .ef-boot-path {
-  display: none;
-}
-
-html[data-ef-boot="logo"] .ef-logo-stroke,
-.ef-boot.ef-boot-skipped .ef-logo-stroke {
-  display: none;
-}
-
-html[data-ef-boot="logo"] .ef-logo-fill,
-.ef-boot.ef-boot-skipped .ef-logo-fill {
-  opacity: 1;
-  animation: none;
-}
-
-html[data-ef-boot="logo"] .ef-boot-logo,
-html[data-ef-boot="logo"] .ef-boot-logo-wrap,
-.ef-boot.ef-boot-skipped .ef-boot-logo,
-.ef-boot.ef-boot-skipped .ef-boot-logo-wrap {
-  animation: none;
-  transform: none;
-}
-
-/* ---------- Salida corta al terminar la carga antes ---------- */
-.ef-boot-leaving {
-  position: fixed;
-  inset: 0;
-  z-index: 10001;
-  pointer-events: none;
-  opacity: 1;
-  transition: opacity 0.22s ease;
-}
-
-.ef-boot-leaving.ef-boot-out {
-  opacity: 0;
-}
-
-/* ---------- Adaptación a pantallas bajas o muy angostas ---------- */
-@media (max-height: 660px) {
-  .ef-boot-scene { transform: scale(0.84); }
-}
-
-@media (max-width: 350px) {
-  .ef-boot-scene { transform: scale(0.88); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ef-boot-path,
-  .ef-logo-stroke {
-    display: none !important;
-  }
-  .ef-logo-fill {
-    opacity: 1 !important;
-    animation: none !important;
-  }
-  .ef-boot-logo,
-  .ef-boot-logo-wrap {
-    animation: none !important;
-    transform: none !important;
-  }
-  .ef-boot-leaving {
-    transition: none !important;
-  }
-}
-
-/* ---------- Keyframes (solo transform, opacity y stroke-dashoffset) ---------- */
-@keyframes ef-draw {
-  to { stroke-dashoffset: 0; }
-}
-
-@keyframes ef-stroke-fade {
-  to { opacity: 0; }
-}
-
-@keyframes ef-show {
-  to { opacity: 1; }
-}
-
-@keyframes ef-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes ef-logo-settle {
-  0%   { transform: translate3d(0, 150px, 0) scale(1.26); }
-  74%  { transform: translate3d(0, 150px, 0) scale(1.26); }
-  100% { transform: translate3d(0, 0, 0) scale(1); }
-}
-
-@keyframes ef-logo-final {
-  0%   { transform: scale(1); }
-  45%  { transform: scale(1.04); }
-  100% { transform: scale(1); }
-}
-
-@keyframes ef-path-enter {
-  from { opacity: 0; transform: translate3d(0, 14px, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-
-@keyframes ef-plat-on {
-  from { opacity: 0; transform: scale(0.92); }
-  to   { opacity: 1; transform: scale(1); }
-}
-
-@keyframes ef-boss-on {
-  0%   { opacity: 0; transform: scale(0.92); }
-  65%  { opacity: 1; transform: scale(1.04); }
-  100% { opacity: 1; transform: scale(1); }
-}
-
-@keyframes ef-ring-pulse {
-  0%   { opacity: 0.9; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.26); }
-}
-
-@keyframes ef-walk-vis {
-  to { opacity: 0; }
-}
-
-@keyframes ef-walk-frames {
-  from { transform: translate3d(0, 0, 0); }
-  to   { transform: translate3d(-87.5%, 0, 0); }
-}
-
-@keyframes ef-climb {
-  0%   { transform: translate3d(calc(81.1px  - 50%), calc(352.6px - 90.6%), 0); }
-  12%  { transform: translate3d(calc(156.0px - 50%), calc(312.0px - 90.6%), 0); }
-  25%  { transform: translate3d(calc(230.9px - 50%), calc(287.0px - 90.6%), 0); }
-  37%  { transform: translate3d(calc(156.0px - 50%), calc(245.0px - 90.6%), 0); }
-  50%  { transform: translate3d(calc(81.1px  - 50%), calc(217.3px - 90.6%), 0); }
-  62%  { transform: translate3d(calc(156.0px - 50%), calc(175.0px - 90.6%), 0); }
-  75%  { transform: translate3d(calc(230.9px - 50%), calc(147.6px - 90.6%), 0); }
-  87%  { transform: translate3d(calc(198.0px - 50%), calc(98.0px  - 90.6%), 0); }
-  100% { transform: translate3d(calc(156.0px - 50%), calc(61.5px  - 90.6%), 0); }
-}
-
-@keyframes ef-face {
-  0%, 24%   { transform: scaleX(1); }
-  25%, 49%  { transform: scaleX(-1); }
-  50%, 74%  { transform: scaleX(1); }
-  75%, 99%  { transform: scaleX(-1); }
-  100%      { transform: scaleX(1); }
+@media (max-width:360px),(max-height:680px){
+  .ef-boot-scene{transform:scale(.9);transform-origin:center center}
 }

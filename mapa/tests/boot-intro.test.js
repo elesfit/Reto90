@@ -1,17 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { BOOT_DAY_KEY, localDayKey, resolveBootMode, bootLogoOnlyMarkup } from "../boot-intro.js";
+import {
+  BOOT_DAY_KEY, BOOT_STREAK_KEY, RAFAGA_STAGES,
+  localDayKey, resolveBootMode, stageForStreak, resolveBootStreakStage, rafagaStageSrc, bootLogoOnlyMarkup,
+} from "../boot-intro.js";
 
 const bootCss = readFileSync(new URL("../ui/boot-intro.css", import.meta.url), "utf8");
 const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const swJs = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
 const authEntryJs = readFileSync(new URL("../auth-entry.js", import.meta.url), "utf8");
 
-function makeStorage() {
-  const map = new Map();
+function makeStorage(initial = {}) {
+  const map = new Map(Object.entries(initial));
   return {
-    getItem: k => (map.has(k) ? map.get(k) : null),
+    get length() { return map.size; },
+    key: (i) => [...map.keys()][i] ?? null,
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
     setItem: (k, v) => map.set(k, String(v)),
   };
 }
@@ -29,53 +34,77 @@ test("primera vez del día reproduce secuencia completa; luego solo logo; al dí
   assert.equal(resolveBootMode({ storage, reducedMotion: false, now: day2 }), "full");
 });
 
+test("usa el día de racha guardado y si no hay cae en dia-7", () => {
+  assert.equal(resolveBootStreakStage({ storage: makeStorage() }), 7);
+  assert.equal(rafagaStageSrc(7), "ui/rafaga/dia-7.svg");
+
+  assert.equal(resolveBootStreakStage({ storage: makeStorage({ [BOOT_STREAK_KEY]: "0" }) }), 0);
+  assert.equal(resolveBootStreakStage({ storage: makeStorage({ [BOOT_STREAK_KEY]: "3" }) }), 1);
+  assert.equal(resolveBootStreakStage({ storage: makeStorage({ [BOOT_STREAK_KEY]: "12" }) }), 7);
+  assert.equal(resolveBootStreakStage({ storage: makeStorage({ [BOOT_STREAK_KEY]: "18" }) }), 14);
+  assert.equal(resolveBootStreakStage({ storage: makeStorage({ [BOOT_STREAK_KEY]: "45" }) }), 30);
+  assert.equal(resolveBootStreakStage({ storage: makeStorage({ [BOOT_STREAK_KEY]: "70" }) }), 60);
+  assert.equal(resolveBootStreakStage({ storage: makeStorage({ [BOOT_STREAK_KEY]: "90" }) }), 90);
+
+  // Respaldo desde avisos de racha existentes cuando todavía no existe elesfit-boot-streak
+  const legacyStorage = makeStorage({
+    "elesfit-streak-cel:elesfit-90:uid-ficticio:ELESFIT_90:avisos": JSON.stringify({ streak: 32 }),
+  });
+  assert.equal(resolveBootStreakStage({ storage: legacyStorage }), 30);
+  assert.equal(stageForStreak(NaN), 7);
+});
+
 test("con prefers-reduced-motion o sin storage siempre muestra logo fijo", () => {
   const storage = makeStorage();
   assert.equal(resolveBootMode({ storage, reducedMotion: true, now: new Date(2026, 11, 28) }), "logo");
   assert.equal(storage.getItem(BOOT_DAY_KEY), null);
   const broken = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } };
   assert.equal(resolveBootMode({ storage: broken, reducedMotion: false }), "logo");
+  assert.equal(resolveBootStreakStage({ storage: broken }), 7);
 });
 
-test("ui/boot-intro.css anima solo transform, opacity y stroke-dashoffset, sin bucle y solo paleta negro/gris/blanco/rojo", () => {
+test("ui/boot-intro.css dura <= 2,8 s, anima solo transform/opacity/stroke-dashoffset, sin bucle y en paleta", () => {
   assert.doesNotMatch(bootCss, /\binfinite\b/);
+  const durations = [...bootCss.matchAll(/animation:[^;]*?(\d+(?:\.\d+)?)s\b/g)].map((m) => Number(m[1]));
+  assert.ok(durations.length >= 10);
+  for (const d of durations) {
+    assert.ok(d > 0 && d <= 2.8, `duración supera 2,8 s: ${d}s`);
+  }
   const keyframes = [...bootCss.matchAll(/@keyframes\s+[^{]+\{([\s\S]*?)\n\}/g)];
-  assert.ok(keyframes.length >= 6);
+  assert.ok(keyframes.length >= 10);
   for (const [, body] of keyframes) {
-    const props = [...body.matchAll(/([a-z-]+)\s*:/gi)].map(m => m[1].toLowerCase());
+    const props = [...body.matchAll(/([a-z-]+)\s*:/gi)].map((m) => m[1].toLowerCase());
     for (const p of props) {
       assert.ok(["transform", "opacity", "stroke-dashoffset"].includes(p), `propiedad no permitida en keyframes: ${p}`);
     }
   }
-  const hexes = [...bootCss.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map(m => m[0].toUpperCase());
-  const allowed = new Set(["#000", "#000000", "#FFF", "#FFFFFF", "#E6454D", "#A13036", "#2B2B2B", "#333333", "#8C8C8C"]);
+  const hexes = [...bootCss.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map((m) => m[0].toUpperCase());
+  const allowed = new Set(["#000", "#000000", "#FFF", "#FFFFFF", "#E6454D", "#A13036"]);
   for (const hex of hexes) {
     assert.ok(allowed.has(hex), `color fuera de paleta en boot-intro.css: ${hex}`);
   }
 });
 
-test("ef-boot usa los dibujos existentes de mapa/assets/camino, sin texto visible, funciona offline y mantiene Reintentar", () => {
+test("ef-boot usa Ráfaga (mapa/ui/rafaga) sin camino ni video, funciona offline y mantiene Reintentar", () => {
   const start = indexHtml.indexOf('<div class="auth-status ef-boot"');
   const end = indexHtml.indexOf('<div class="orb a"');
   const bootHtml = indexHtml.slice(start, end);
-  assert.doesNotMatch(bootHtml, /<video/i);
-  for (const asset of [
-    "assets/camino/semana-pendiente.webp",
-    "assets/camino/semana-actual.webp",
-    "assets/camino/plataforma-jefe.webp",
-    "assets/camino/hombre-camina.webp",
-    "assets/camino/hombre-quieto.webp",
-  ]) {
-    assert.ok(bootHtml.includes(asset), `falta dibujo en ef-boot: ${asset}`);
-    assert.ok(swJs.includes(asset.replace("assets/camino/", "").replace(".webp", "")), `falta en sw.js: ${asset}`);
+  assert.doesNotMatch(bootHtml, /<video|assets\/camino/i);
+  assert.match(bootHtml, /ef-boot-rafaga/);
+  assert.match(bootHtml, /href="#m90"/);
+
+  for (const day of RAFAGA_STAGES) {
+    const svg = readFileSync(new URL(`../ui/rafaga/dia-${day}.svg`, import.meta.url), "utf8");
+    assert.match(svg, /data-ojos=/, `falta data-ojos en dia-${day}.svg`);
+    assert.ok(swJs.includes(`"${day}"`), `falta etapa ${day} en sw.js`);
   }
+  assert.ok(swJs.includes("./ui/rafaga/dia-"));
   assert.ok(swJs.includes("./ui/boot-intro.css"));
   assert.ok(swJs.includes("./boot-intro.js"));
-  // Sin texto visible (solo sr-only para lectores de pantalla).
+
   const withoutSrOnly = bootHtml.replace(/<span class="sr-only">[^<]*<\/span>/g, "");
   const visibleText = withoutSrOnly.replace(/<[^>]+>/g, "").trim();
   assert.equal(visibleText, "");
-  // Error con Reintentar intacto en auth-entry.js.
   assert.match(authEntryJs, /id="auth-retry"[^>]*>Reintentar<\/button>/);
   assert.match(bootLogoOnlyMarkup(), /ef-boot-skipped/);
 });

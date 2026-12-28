@@ -10,13 +10,13 @@ test("premium.css se carga al final, después de diseno-v2", () => {
   assert.ok(a > 0 && b > a);
 });
 
-test("carga inicial: negro, logo 90+EF con trazo SVG, dibujos de camino, sin video ni porcentajes", () => {
+test("carga inicial: negro, Ráfaga y logo 90+EF con trazo SVG, sin video ni porcentajes", () => {
   const bootCss = readFileSync(new URL("../ui/boot-intro.css", import.meta.url), "utf8");
   assert.match(html, /<div class="auth-status ef-boot" role="status" aria-busy="true">/);
   assert.match(html, /href="ui\/boot-intro\.css"/);
   assert.match(css, /#access-root:has\(\.ef-boot\)[^{]*\{background:#000!important/);
   assert.match(html, /href="#m90"/);
-  assert.match(html, /assets\/camino\/plataforma-jefe\.webp/);
+  assert.match(html, /ef-boot-rafaga/);
   assert.match(css, /--pm-red:#E6454D/);
   assert.doesNotMatch(html.slice(html.indexOf('id="access-root"'), html.indexOf('<div class="orb a"')), /<video|%/);
   assert.doesNotMatch(bootCss, /\binfinite\b/);
@@ -24,7 +24,7 @@ test("carga inicial: negro, logo 90+EF con trazo SVG, dibujos de camino, sin vid
 
 test("carga: respeta prefers-reduced-motion", () => {
   const bootCss = readFileSync(new URL("../ui/boot-intro.css", import.meta.url), "utf8");
-  assert.match(bootCss, /@media \(prefers-reduced-motion: reduce\)\{?[\s\S]*\.ef-boot-path[\s\S]*display:\s*none/);
+  assert.match(bootCss, /@media \(prefers-reduced-motion: reduce\)\{?[\s\S]*\.ef-boot-rafaga[\s\S]*display:\s*none/);
 });
 
 test("calendario: lo completado no usa rojo y tiene leyenda con texto", () => {
