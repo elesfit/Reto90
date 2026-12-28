@@ -77,11 +77,11 @@ footer{color:var(--ef-text-muted);text-align:center;font-size:10px;margin-top:28
     <button data-tab="cupos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2M3 9h18M6 15h5"/></svg>Cupos</button>
   </nav>
   <nav id="tools" aria-label="Herramientas">
-    <button data-tab="ranking">Ranking</button>
-    <button data-tab="edicion">Edición</button>
-    <button data-tab="registro">Auditoría</button>
-    <button data-tab="pruebas" hidden>Pruebas</button>
-    <button id="logout" class="secondary">Cerrar sesión</button>
+    <button data-tab="ranking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0ZM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg>Ranking</button>
+    <button data-tab="edicion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14q2 0 2 2v13q0 2-2 2H5q-2 0-2-2V6q0-2 2-2M16 2v4M8 2v4M3 10h18"/></svg>Edición</button>
+    <button data-tab="registro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6ZM15 3v4h4M9 12h6M9 16h6M9 8h3"/></svg>Auditoría</button>
+    <button data-tab="pruebas" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9q-1 2 1 3h12q2-1 1-3l-5-9V3M8 15h8"/></svg>Pruebas</button>
+    <button id="logout" class="secondary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M14 8l5 4-5 4M19 12H9"/></svg>Cerrar sesión</button>
   </nav>
 </div>
 <section id="dashboard" hidden>
@@ -131,13 +131,20 @@ footer{color:var(--ef-text-muted);text-align:center;font-size:10px;margin-top:28
 <section id="account-tools" hidden>
 <div data-sec="participantes">
   <div class="topline"><h1>Alumnos</h1><button id="back-list" class="secondary" hidden>Volver a la lista</button></div>
-  <form id="withdraw-lookup-form"><label for="withdraw-username">Buscá por usuario</label><input id="withdraw-username" placeholder="@usuario" minlength="3" maxlength="25" autocomplete="off" required><div class="actions"><button id="withdraw-lookup" type="submit" class="secondary">Buscar</button></div></form>
   <div id="capacity" class="status" role="status"></div>
   <div id="panel-status" class="status" role="status"></div>
   <div id="withdraw-result" class="status" role="status"></div>
   <div id="withdraw-status" class="status" role="status"></div>
   <div id="student-list">
     <div class="student-toolbar">
+      <form id="student-search-form" class="student-search-form">
+        <label for="student-search">Buscá por usuario o nombre visible</label>
+        <div class="student-search-row">
+          <input id="student-search" type="search" maxlength="60" autocomplete="off" placeholder="Usuario o nombre">
+          <button id="student-search-submit" type="submit" class="pill-primary">Buscar</button>
+          <button id="student-search-clear" type="button" class="secondary" hidden>Limpiar</button>
+        </div>
+      </form>
       <div id="student-filters" class="filter-pills" role="tablist" aria-label="Filtrar alumnos por estado">
         <button type="button" role="tab" data-filter="all" aria-selected="false">Todos</button>
         <button type="button" role="tab" data-filter="active" aria-selected="false">Activos</button>
@@ -145,14 +152,6 @@ footer{color:var(--ef-text-muted);text-align:center;font-size:10px;margin-top:28
         <button type="button" role="tab" data-filter="withdrawn" aria-selected="false">Retirados</button>
         <button type="button" role="tab" data-filter="suspended" aria-selected="false">Suspendidos</button>
       </div>
-      <form id="student-search-form" class="student-search-form">
-        <label for="student-search">Filtrar por usuario o nombre visible</label>
-        <div class="student-search-row">
-          <input id="student-search" type="search" maxlength="60" autocomplete="off" placeholder="Usuario o nombre">
-          <button id="student-search-submit" type="submit" class="pill-primary">Filtrar</button>
-          <button id="student-search-clear" type="button" class="secondary" hidden>Limpiar</button>
-        </div>
-      </form>
     </div>
     <h2 id="student-list-title">Inscripciones pendientes</h2>
     <div id="student-error" class="student-error" role="alert" hidden>

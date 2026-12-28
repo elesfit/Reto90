@@ -214,15 +214,45 @@ try {
   assert.equal(await page.locator("#items article.item").count(), 4);
   const listText = await page.locator("#items").innerText();
   for (const expected of [
-    "@lucia.activa", "Lucía Ficticia", "Activo", "Febrero 2027",
-    "@mateo.espera", "Mateo Prueba", "Pendiente",
-    "@sofia.retiro", "Sofía Retirada", "Retirado", "Mayo 2027",
-    "@diego.pausa", "Diego Suspendido", "Suspendido",
+    "@lucia.activa", "Lucía Ficticia", "Activo", "Febrero 2027", "Alta 1 dic 2026",
+    "@mateo.espera", "Mateo Prueba", "Pendiente", "Alta 2 dic 2026",
+    "@sofia.retiro", "Sofía Retirada", "Retirado", "Mayo 2027", "Alta 3 dic 2026",
+    "@diego.pausa", "Diego Suspendido", "Suspendido", "Alta 4 dic 2026",
   ]) {
     assert.ok(listText.includes(expected), `falta en lista: ${expected}`);
   }
   assert.equal(listText.includes("otra.edicion"), false, "otra edición no debe aparecer");
   assert.equal(listText.includes("@example.invalid"), false, "correo no debe aparecer en la lista");
+
+  // Un solo buscador en Participantes, con las pestañas debajo
+  const layoutCheck = await page.evaluate(() => {
+    const searchForms = document.querySelectorAll('[data-sec="participantes"] form[id*="search"], [data-sec="participantes"] form[id*="lookup"]');
+    const searchRect = document.querySelector("#student-search-form").getBoundingClientRect();
+    const filterRect = document.querySelector("#student-filters").getBoundingClientRect();
+    const sideButtons = [...document.querySelectorAll("#admin-bar button")].filter((b) => !b.hidden);
+    const missingIcons = sideButtons.filter((b) => !b.querySelector("svg")).map((b) => b.textContent.trim());
+    const fontLink = document.querySelector('link[rel="stylesheet"][href*="fonts.googleapis.com"]')?.getAttribute("href") || "";
+    const titles = ["h1", "#student-list-title", ".brand"].map((sel) => ({
+      sel,
+      font: getComputedStyle(document.querySelector(sel)).fontFamily,
+    }));
+    return {
+      searchFormCount: searchForms.length,
+      tabsBelowSearch: filterRect.top >= searchRect.bottom - 1,
+      sideButtonCount: sideButtons.length,
+      missingIcons,
+      fontLink,
+      titles,
+    };
+  });
+  assert.equal(layoutCheck.searchFormCount, 1, "debe haber un solo buscador");
+  assert.equal(layoutCheck.tabsBelowSearch, true, "las pestañas deben estar debajo del buscador");
+  assert.deepEqual(layoutCheck.missingIcons, [], "todos los ítems del menú lateral deben tener ícono");
+  assert.ok(layoutCheck.sideButtonCount >= 9);
+  assert.match(layoutCheck.fontLink, /family=Oswald:wght@500;600;700/);
+  for (const t of layoutCheck.titles) {
+    assert.match(t.font, /^"?Oswald/i, `título ${t.sel} debe usar Oswald: ${t.font}`);
+  }
 
   // Verificar píldora bordó #A13036 en botón principal y pestaña activa
   const pillStyle = await page.evaluate(() => {
@@ -245,6 +275,24 @@ try {
     await page.evaluate(() => window.scrollTo(0, 0));
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, `desborde horizontal en ${width}px`);
+    if (width === 360) {
+      const header = await page.evaluate(() => {
+        const brand = document.querySelector(".brand");
+        const envBadge = document.querySelector("#environment");
+        const brandRect = brand.getBoundingClientRect();
+        const envRect = envBadge.getBoundingClientRect();
+        const spanRect = brand.querySelector("span").getBoundingClientRect();
+        return {
+          brandH: brandRect.height,
+          envH: envRect.height,
+          sameLineBrand: Math.abs(spanRect.top - brandRect.top) < 12,
+          noOverlap: brandRect.right <= envRect.left + 1,
+        };
+      });
+      assert.ok(header.brandH <= 36 && header.sameLineBrand, `logo partido en 360px: ${JSON.stringify(header)}`);
+      assert.ok(header.envH <= 32, `badge Prueba partido en 360px: ${JSON.stringify(header)}`);
+      assert.ok(header.noOverlap, `logo y Prueba se pisan en 360px: ${JSON.stringify(header)}`);
+    }
     if (shotsDir) {
       const fullH = await page.evaluate(() => Math.max(844, document.documentElement.scrollHeight));
       await page.setViewportSize({ width, height: fullH });

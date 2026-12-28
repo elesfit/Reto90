@@ -98,9 +98,21 @@ const eventLabels = {
   "community.report.restaurar": "Contenido restaurado", "community.report.ocultar": "Contenido oculto",
   "community.report.borrar": "Contenido borrado",
 };
+const SHORT_MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const dateText = value => new Date(value).toLocaleString("es-AR", {
   dateStyle:"short", timeStyle:"short", timeZone:"America/Argentina/Buenos_Aires",
 });
+function shortDateText(value) {
+  const d = new Date(value);
+  if (!Number.isFinite(d.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    year: "numeric", month: "numeric", day: "numeric",
+  }).formatToParts(d);
+  const pick = (type) => Number(parts.find((part) => part.type === type)?.value);
+  const month = SHORT_MONTHS[pick("month") - 1];
+  return month ? `${pick("day")} ${month} ${pick("year")}` : "";
+}
 function eventRow(event, personal) {
   const row = make("div", "event");
   const detail = personal ? editionName(event.groupId) : event.targetUsername && "@" + event.targetUsername;
@@ -152,14 +164,13 @@ function pendingRow(item) {
   const hold = item.linkHold;
   const expired = hold?.expiresAt && Date.parse(hold.expiresAt) <= Date.now();
   user.append(make("small", "", hold
-    ? [TIER_LABELS[hold.tier], expired ? "Reserva vencida" : "Reservado", hold.expiresAt && dateText(hold.expiresAt)].filter(Boolean).join(" · ")
-    : item.createdAt ? dateText(item.createdAt) : "Sin reserva"));
+    ? [TIER_LABELS[hold.tier], expired ? "Reserva vencida" : "Reservado", hold.expiresAt && shortDateText(hold.expiresAt)].filter(Boolean).join(" · ")
+    : item.createdAt ? shortDateText(item.createdAt) : "Sin reserva"));
   open.append(user, make("small", "", "Ver ficha"));
   open.addEventListener("click", () => {
     const source = { tab: open.closest("#holds") ? "cupos" : "participantes", y: window.scrollY };
     go("participantes");
     returnToList = source;
-    $("#withdraw-username").value = item.username;
     void lookupStudent(item.username, item.enrollmentId);
   });
   card.append(open);
@@ -183,9 +194,10 @@ function studentRow(item) {
   const holdText = hold
     ? [TIER_LABELS[hold.tier], expired ? "Reserva vencida" : "Reservado"].filter(Boolean).join(" · ")
     : "";
+  const created = item.createdAt ? shortDateText(item.createdAt) : "";
   const metaParts = [
     editionName(item.groupId) || "Sin cohorte",
-    item.createdAt ? "Alta " + dateText(item.createdAt) : "Sin fecha",
+    created ? "Alta " + created : "Sin fecha",
     holdText,
   ].filter(Boolean);
   main.append(top, nameLine, make("small", "student-row-meta", metaParts.join(" · ")));
@@ -194,7 +206,6 @@ function studentRow(item) {
     const source = { tab: "participantes", y: window.scrollY };
     go("participantes");
     returnToList = source;
-    $("#withdraw-username").value = item.username;
     void lookupStudent(item.username, item.enrollmentId);
   });
   card.append(open);
@@ -481,7 +492,10 @@ const go = mountNavigation(destination => {
   returnToList = null;
   clearWithdraw();
   if (destination === "buscar" || destination === "participantes") {
-    if (destination === "buscar") $("#withdraw-username").focus();
+    if (destination === "buscar") {
+      if (studentsFilter !== "all") { studentsFilter = "all"; void loadStudents(true); }
+      $("#student-search").focus();
+    }
     if (counts.get("registros") === null) void load(true);
     else if (!studentsLoaded || studentsError) void loadStudents(true);
   }
@@ -785,9 +799,8 @@ if (isStaging) {
 }
 let enrollmentTarget = null;
 let lookupGeneration = 0;
-function clearWithdraw({ keepUsername = false } = {}) {
+function clearWithdraw() {
   ++lookupGeneration;
-  $("#withdraw-lookup").disabled = false;
   enrollmentTarget = null;
   clearPrivateControl();
   $("#student").hidden = $("#back-list").hidden = true;
@@ -802,7 +815,6 @@ function clearWithdraw({ keepUsername = false } = {}) {
   $("#reinstate-form").hidden = true; $("#reinstate-form").reset();
   $("#withdraw-form").hidden = true; $("#withdraw-form").reset();
   $("#withdraw-result").textContent = ""; $("#withdraw-status").textContent = "";
-  if (!keepUsername) $("#withdraw-username").value = "";
 }
 function showEnrollment(found) {
   enrollmentTarget = found;
@@ -842,18 +854,9 @@ $("#back-list").onclick = () => {
   go(source?.tab || "participantes");
   window.scrollTo(0, source?.y || 0);
 };
-$("#withdraw-username").addEventListener("input", () => {
-  returnToList = null;
-  clearWithdraw({ keepUsername: true });
-});
-$("#withdraw-lookup-form").addEventListener("submit", event => {
-  event.preventDefault();
-  void lookupStudent($("#withdraw-username").value.trim().replace(/^@/, ""));
-});
 async function lookupStudent(username, expectedId) {
-  clearWithdraw({ keepUsername: true });
+  clearWithdraw();
   const generation = lookupGeneration;
-  $("#withdraw-lookup").disabled = true;
   $("#withdraw-result").textContent = "Buscando inscripción…";
   try {
     const found = await admin.findEnrollment(username);
@@ -866,7 +869,7 @@ async function lookupStudent(username, expectedId) {
   } catch (error) {
     if (generation !== lookupGeneration) return;
     $("#withdraw-result").textContent = error.status === 404 ? "No hay una inscripción E01 para ese usuario." : error.message;
-  } finally { if (generation === lookupGeneration) $("#withdraw-lookup").disabled = false; }
+  }
 }
 $("#withdraw-form").addEventListener("submit", async (event) => {
   event.preventDefault();
