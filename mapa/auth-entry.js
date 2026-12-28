@@ -119,6 +119,7 @@ function renderGate({ state, detail }) {
   if (state === "checking") { if (!bootIntro.isActive()) shell(bootLogoOnlyMarkup()); }
   else if (state === "signed-out") { if (notice) { renderForm("login", notice); notice = ""; } else renderWelcomeAccess(); }
   else {
+    bootIntro.skip();
     shell('<h1>Acceso no habilitado.</h1><p id="auth-gate-detail"></p><button class="auth-primary" id="auth-retry" type="button">Reintentar</button><div class="auth-links"><button id="auth-logout" type="button">Cerrar sesión</button></div>');
     root.querySelector("#auth-gate-detail").textContent = detail || "No pudimos validar tu acceso. Revisá tu conexión o volvé a iniciar sesión.";
     root.querySelector("#auth-retry").addEventListener("click", () => location.reload());

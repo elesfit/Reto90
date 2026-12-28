@@ -109,18 +109,19 @@ test("ef-boot usa Ráfaga (mapa/ui/rafaga) sin camino ni video, funciona offline
   assert.match(bootLogoOnlyMarkup(), /ef-boot-skipped/);
 });
 
-test("computeRafagaLayout escala el cuerpo visible al 130% en móvil, punta al 40% y cubre pantalla al crecer", () => {
+test("Ráfaga ocupa 130% del ancho, ojos al 68% y sonrisa completa en todas las etapas", () => {
   for (const day of RAFAGA_STAGES) {
-    assert.ok(RAFAGA_BODY_BOUNDS[day], `faltan medidas visibles para dia-${day}`);
+    const body = RAFAGA_BODY_BOUNDS[day];
+    for (const [width, height] of [[390, 844], [360, 640], [320, 568]]) {
+      const layout = computeRafagaLayout(day, width, height);
+      const scale = layout.svgSize / 520;
+      const eyes = layout.topSvg + body.eyesCy * scale;
+      assert.ok(Math.abs(body.w * scale - width * 1.30) < .01);
+      assert.ok(Math.abs(eyes - height * .68) < .01);
+      assert.ok(eyes + (body.bottom - body.eyesCy) * scale * .55 < height);
+      assert.ok(layout.tipY + layout.offscreenY > height);
+      assert.ok(Math.abs(eyes + layout.faceCenterDy - height / 2) < .01);
+      assert.ok((body.bottom - body.eyesCy) * scale * layout.coverScale > height / 2);
+    }
   }
-  const m390 = computeRafagaLayout(7, 390, 844);
-  assert.equal(Math.round(m390.bodyW), Math.round(390 * 1.3));
-  assert.ok(Math.abs(m390.tipY / 844 - 0.4) < 0.01);
-  assert.ok(m390.baseY > 844);
-  assert.ok(m390.coverScale >= 2.95);
-
-  const m360 = computeRafagaLayout(7, 360, 640);
-  assert.equal(Math.round(m360.bodyW), Math.round(360 * 1.3));
-  assert.ok(m360.baseY > 640);
-  assert.ok(m360.coverScale >= 2.95);
 });
