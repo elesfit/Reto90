@@ -41,25 +41,64 @@ try {
 
     await page.goto(base, { waitUntil: "domcontentloaded" });
     await ready.waitFor();
-    const frames = await ready.evaluate(el => {
-      const animations = el.getAnimations({ subtree: true });
-      const seek = ms => animations.forEach(a => { a.pause(); a.currentTime = ms; });
-      const box = q => el.querySelector(q).getBoundingClientRect();
-      seek(900);
-      const eye = box(".ef-rf-eye-l ellipse:last-child");
-      const face = { y: eye.y + eye.height / 2, w: box("[data-pose]>use").width, smile: box(".ef-rf-smile").bottom };
-      seek(1200);
-      face.wink = box(".ef-rf-wink-r").width;
-      seek(2400);
-      const logo = box(".ef-boot-logo-wrap").toJSON();
-      seek(2800);
-      return { face, logo, final: box(".ef-boot-logo-wrap").toJSON() };
-    });
-    assert.ok(Math.abs(frames.face.w - 1.3 * width) < 1);
-    assert.ok(Math.abs(frames.face.y - .68 * height) < 1);
-    assert.ok(frames.face.smile > frames.face.y && frames.face.smile < height && frames.face.wink > 0);
-    assert.deepEqual(frames.logo, frames.final);
-    assert.ok(frames.logo.width > 0 && Math.abs(frames.logo.y + frames.logo.height / 2 - height / 2) < 1);
+    // Medir el dibujo en Chromium, incluyendo la subida y el acercamiento.
+    // La base de cada SVG está en (260,461) dentro del lienzo original.
+    for (const stage of [7, 0, 1, 14, 30, 60, 90]) {
+      if (stage !== 7) {
+        await page.evaluate(day => localStorage.setItem("elesfit-boot-streak", day), stage);
+        await open();
+        await ready.waitFor();
+      }
+      const frames = await ready.evaluate(el => {
+        const animations = el.getAnimations({ subtree: true });
+        animations.forEach(a => a.pause());
+        const duration = animations[0].effect.getTiming().duration;
+        const seek = ms => animations.forEach(a => { a.currentTime = ms * duration / 2800; });
+        const box = q => el.querySelector(q).getBoundingClientRect();
+        const lower = el.querySelector(".ef-boot-lower");
+        const upper = el.querySelector(".ef-boot-body");
+        const base = new DOMPoint(260, 461);
+        let margin = Infinity, previousY = Infinity, ascending = true;
+        for (let frame = 0; frame <= 168; frame++) {
+          seek(frame * 1000 / 60);
+          const edge = lower.getBoundingClientRect().bottom;
+          const projected = base.matrixTransform(lower.getScreenCTM()).y;
+          margin = Math.min(margin, edge - innerHeight, projected - edge);
+          if (frame <= 30) {
+            const y = box(".ef-boot-rafaga-mover").top;
+            if (y > previousY + .01) ascending = false;
+            previousY = y;
+          }
+        }
+        const clipped = [lower, upper].every(svg => {
+          const view = svg.viewBox.baseVal;
+          return view.y + view.height < base.y && getComputedStyle(svg).overflow === "hidden";
+        });
+        seek(500);
+        const closed = box(".ef-rf-lid-l").height;
+        seek(825);
+        const blink = box(".ef-rf-eye-l").height;
+        seek(1000);
+        const eye = box(".ef-rf-eye-l ellipse:last-child");
+        seek(1500);
+        const wink = box(".ef-rf-wink-r").width;
+        seek(1700);
+        const smile = box(".ef-rf-smile").bottom;
+        seek(2400);
+        const logo = box(".ef-boot-logo-wrap").toJSON();
+        seek(2800);
+        return { stage: Number(el.dataset.rafagaStage), margin, clipped, ascending, closed, blink,
+          center: eye.y + eye.height / 2, wink, smile, logo, final: box(".ef-boot-logo-wrap").toJSON() };
+      });
+      assert.equal(frames.stage, stage);
+      assert.ok(frames.clipped && frames.margin > 0, JSON.stringify(frames));
+      assert.ok(frames.ascending && frames.closed > 0 && frames.blink < 1);
+      assert.ok(Math.abs(frames.center - .57 * height) < 1);
+      assert.ok(frames.smile > frames.center && frames.smile < height && frames.wink > 0);
+      assert.deepEqual(frames.logo, frames.final);
+      assert.ok(frames.logo.width > 0 && Math.abs(frames.logo.y + frames.logo.height / 2 - height / 2) < 1);
+    }
+    await page.evaluate(() => localStorage.removeItem("elesfit-boot-streak"));
     await page.touchscreen.tap(100, 120);
     await page.waitForSelector(".ef-boot-skipped");
     assert.ok(await fixed());

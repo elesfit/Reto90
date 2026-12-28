@@ -76,21 +76,18 @@ export function rafagaStageSrc(stage) {
 export function computeRafagaLayout(stage, viewportWidth, viewportHeight) {
   const vw = Number(viewportWidth) || 390;
   const vh = Number(viewportHeight) || 844;
-  const body = RAFAGA_BODY_BOUNDS[stage] || RAFAGA_BODY_BOUNDS[7];
-  const bodyW = vw * 1.30;
-  const scale = bodyW / body.w;
-  const eyesY = vh * 0.68;
-  const topSvg = eyesY - body.eyesCy * scale;
-  const tipY = topSvg + body.top * scale;
-  // Al acercarnos, incluso la parte más corta (de los ojos al mentón)
-  // debe cubrir media pantalla, con margen para la curvatura de la cara.
-  const halfFace = Math.min(body.bottom - body.eyesCy, body.eyesCy - body.top) * scale;
+  // La punta asoma al 40% y la expresión queda centrada, independientemente
+  // de la relación de aspecto y de la altura de la llama de cada etapa.
+  const tipY = vh * .4;
+  const eyesY = vh * .57;
+  const split = vh * .54;
   return {
-    svgSize: 520 * scale,
-    bodyW, topSvg, tipY,
+    tipY, eyesY, split,
+    bodyWidth: vw * (stage >= 30 ? 1.64 : 1.34),
+    top: split - 2 * (split - tipY),
+    faceSize: Math.min(vw, vh * .6),
+    offscreenY: vh - tipY + 24,
     faceCenterDy: vh / 2 - eyesY,
-    offscreenY: vh - tipY + 48,
-    coverScale: Math.max(3, vh * 0.78 / halfFace),
   };
 }
 
@@ -104,13 +101,16 @@ function svgEl(doc, tag, attrs) {
   return el;
 }
 
-function appendSmile(doc, ojos, cxL, cxR, cy) {
+function mountExpression(doc, ojos, cxL, cxR, cy) {
   const midX = (cxL + cxR) / 2;
-  // La cara se recoge hacia el logo mientras el mismo cuerpo sigue creciendo.
-  const pose = ojos.closest("[data-pose]");
-  pose.after(ojos);
-  ojos.style.setProperty("--rf-align", `${160 - midX}px`);
-  pose.style.transformOrigin = ojos.style.transformOrigin = `${midX}px ${cy}px`;
+  // La expresión conserva su proporción mientras el fuego se acerca.
+  const face = svgEl(doc, "svg", {
+    class: "ef-boot-face", "aria-hidden": "true",
+    viewBox: [midX - 90, cy - 90, 180, 180].join(" "),
+  });
+  ojos.ownerSVGElement.after(face);
+  face.append(ojos);
+  ojos.style.transformOrigin = `${midX}px ${cy}px`;
   const smileY = cy + 28;
   const smile = svgEl(doc, "path", {
     class: "ef-rf-smile",
@@ -155,7 +155,7 @@ function wireRafagaEyes(doc, svg, stage) {
         }));
       }
     }
-    appendSmile(doc, ojos, cxL, cxR, cy);
+    mountExpression(doc, ojos, cxL, cxR, cy);
     svg.dataset.rafagaStage = String(stage);
     return;
   }
@@ -180,18 +180,43 @@ function wireRafagaEyes(doc, svg, stage) {
       class: "ef-rf-wink-r",
       d: "M176 234 q16 -20 32 0",
     }));
-    appendSmile(doc, ojos, 124, 192, 230);
+    mountExpression(doc, ojos, 124, 192, 230);
   }
   svg.dataset.rafagaStage = String(stage);
 }
 
+// Dos ventanas sobre un único dibujo. Arriba se ve desde el halo hasta los
+// ojos. Abajo se prolonga solo el color de la cara, sin llegar al mentón.
+// El recorte sigue al dibujo durante todo el acercamiento.
+function frameFlame(doc, zoom, imported, stage) {
+  const { w, top, eyesCy, bottom } = RAFAGA_BODY_BOUNDS[stage];
+  const x = 260 - w;
+  const height = (eyesCy - top) * 2;
+  const drawing = imported.querySelector("[data-pose]").parentNode;
+  drawing.id = "ef-boot-drawing";
+  imported.classList.add("ef-boot-body");
+  imported.setAttribute("preserveAspectRatio", "none");
+  imported.setAttribute("viewBox", [x, eyesCy - height, w * 2, height].join(" "));
+  const lower = svgEl(doc, "svg", {
+    class: "ef-boot-lower", "aria-hidden": "true", preserveAspectRatio: "none",
+    viewBox: [x, eyesCy, w * 2, (bottom - eyesCy) * .44].join(" "),
+  });
+  lower.append(svgEl(doc, "use", { href: "#ef-boot-drawing" }));
+  zoom.append(lower);
+}
+
 function applyRafagaLayout(mover, stage, win) {
-  const layout = computeRafagaLayout(stage, win?.innerWidth, win?.innerHeight);
-  mover.style.setProperty("--rf-svg-size", `${layout.svgSize.toFixed(1)}px`);
-  mover.style.setProperty("--rf-top", `${layout.topSvg.toFixed(1)}px`);
-  mover.style.setProperty("--rf-face-center-dy", `${layout.faceCenterDy.toFixed(1)}px`);
-  mover.style.setProperty("--rf-offscreen-y", `${layout.offscreenY.toFixed(1)}px`);
-  mover.style.setProperty("--rf-cover-scale", layout.coverScale.toFixed(2));
+  const { bodyWidth, top, split, eyesY, faceSize, offscreenY, faceCenterDy } =
+    computeRafagaLayout(stage, win?.innerWidth, win?.innerHeight);
+  mover.style.setProperty("--rf-width", bodyWidth + "px");
+  mover.style.setProperty("--rf-top", top + "px");
+  mover.style.setProperty("--rf-split", split + "px");
+  // Compensa la perspectiva de la parte superior en el punto medio (la punta).
+  mover.style.setProperty("--rf-taper", -1.2 / (split - top));
+  mover.style.setProperty("--rf-eyes", eyesY + "px");
+  mover.style.setProperty("--rf-face-size", faceSize + "px");
+  mover.style.setProperty("--rf-face-center-dy", faceCenterDy + "px");
+  mover.style.setProperty("--rf-offscreen-y", offscreenY + "px");
 }
 
 async function mountBootRafaga(bootEl, { doc, win, storage, fetchImpl = globalThis.fetch, onCleanup } = {}) {
@@ -216,8 +241,13 @@ async function mountBootRafaga(bootEl, { doc, win, storage, fetchImpl = globalTh
     imported.removeAttribute("width");
     imported.removeAttribute("height");
     imported.setAttribute("aria-hidden", "true");
+    const zoom = doc.createElement("div");
+    zoom.className = "ef-boot-zoom";
+    mover.replaceChildren(zoom, imported);
     wireRafagaEyes(doc, imported, stage);
-    mover.replaceChildren(imported);
+    zoom.append(imported);
+
+    frameFlame(doc, zoom, imported, stage);
     applyRafagaLayout(mover, stage, win);
     if (typeof win?.addEventListener === "function") {
       const onResize = () => {
