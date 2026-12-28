@@ -12,6 +12,7 @@
 /* Centros de las superficies y apoyos según medidas.json de la tanda 2. */
 .cam-sem,.cam-base{position:absolute;background:transparent center/contain no-repeat;aspect-ratio:1}
 .cam-sem{display:grid;place-items:center;width:94px;translate:-50% calc(-107 / 256 * 100%);padding:0 0 16px;height:94px;border:0;border-radius:50%;color:#fff;font:600 22px Oswald,sans-serif;text-shadow:0 1px 3px #000;line-height:1}
+body.read-only .view .cam-sem{opacity:1}
 .cam-sem.actual{width:108px;height:108px}
 .cam-sem:active{transform:translateY(3px)}.cam-sem:focus-visible{outline:3px solid #fff;outline-offset:1px}
 .cam-txt{position:absolute;width:128px;margin:0;translate:0 -50%;color:#F3E9DD;font:400 13px/1.4 Poppins,sans-serif;pointer-events:none;text-shadow:0 1px 4px #000}

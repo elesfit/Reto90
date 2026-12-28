@@ -20,7 +20,7 @@ export function trazado() {
     bandas.push({ ...f, y }); y += BANDA;
     for (const n of f.semanas) {
       const jefe = Boolean(JEFES[n]), alto = jefe ? PASO_JEFE : PASO;
-      paradas.push({ n, x: LADOS[(n - 1) % 4], y: y + (jefe ? 105 : alto / 2), jefe }); y += alto;
+      paradas.push({ n, x: jefe ? LADOS[3] : LADOS[(n - 1) % 4], y: y + (jefe ? 105 : alto / 2), jefe }); y += alto;
     }
   }
   return { paradas, bandas, alto: y + 235 };

@@ -49,7 +49,7 @@ async function openApp(context, date, { manifest = null, mediaRequests = null } 
     if (url.includes("gstatic.com/firebasejs/") && url.endsWith("firebase-app.js")) return route.fulfill({ headers: cors, contentType: "text/javascript", body: "export const initializeApp=x=>x;" });
     if (url.includes("gstatic.com/firebasejs/") && url.endsWith("firebase-auth.js")) return route.fulfill({ headers: cors, contentType: "text/javascript", body: "const user={uid:'test-user',getIdToken:async()=> 'synthetic-token'};export const getAuth=()=>({currentUser:user});export const setPersistence=async()=>{};export const browserLocalPersistence={};export const onIdTokenChanged=(a,cb)=>{queueMicrotask(()=>cb(user));return ()=>{};};export const signInWithCustomToken=async()=>{};export const signOut=async()=>{};" });
     if (route.request().method() === "OPTIONS") return route.fulfill({ headers: cors, status: 204 });
-    if (url.endsWith("/v1/platform/access")) return route.fulfill({ headers: cors, json: { ok: true, serverNow: new Date(date).toISOString(), modules: { reto90: { editionId: "ELESFIT_90", state: "read-write", groupId: "ene27", startAt: "2027-02-01T03:00:00Z", endAt: "2027-05-02T03:00:00Z" }, coaching: { state: "development", allowed: false } } } });
+    if (url.endsWith("/v1/platform/access")) return route.fulfill({ headers: cors, json: { ok: true, serverNow: new Date(date).toISOString(), modules: { reto90: { editionId: "ELESFIT_90", state: new Date(date) >= new Date("2027-05-02T03:00:00Z") ? "read-only" : "read-write", groupId: "ene27", startAt: "2027-02-01T03:00:00Z", endAt: "2027-05-02T03:00:00Z" }, coaching: { state: "development", allowed: false } } } });
     if (url.includes("api-staging.elesfit.com.ar")) return route.fulfill({ headers: cors, json: { ok: true, enabled: false } });
     return route.abort();
   });
@@ -199,6 +199,26 @@ try {
     await shot(page, "tecnica-semana1-" + lugar);
     assert.deepEqual(errors, []);
     await page.close();
+  }
+  // En consulta la línea no debe transparentarse y los cuatro cierres dejan la misma calle libre.
+  for (const width of [360, 390]) {
+    const final = await browser.newContext({ viewport: { width, height: width === 360 ? 640 : 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+    const { page, errors } = await openApp(final, "2027-05-12T12:00:00-03:00");
+    await openCamino(page);
+    await page.locator("body.read-only #path .cam-sem.actual").waitFor();
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
+      const opacidades = await page.locator("#path .cam-sem").evaluateAll(xs => xs.map(x => getComputedStyle(x).opacity));
+      assert.deepEqual(opacidades, Array(13).fill("1"));
+      for (const n of [4, 8, 12, 13]) {
+        const semana = await page.locator('#path [data-w="' + n + '"]').boundingBox();
+        const base = await page.locator('[data-jefe="' + n + '"] .cam-base').boundingBox();
+        assert.ok(semana.x + semana.width < base.x, "Semana " + n + " sobre la plataforma a " + width);
+      }
+      await shot(page, "terminado-" + width + "-" + theme);
+    }
+    assert.deepEqual(errors, []);
+    await final.close();
   }
   console.log("Ver técnica (piloto): only ELESFIT frame animations, exact variant only, no video requested, written steps and the routine keep working.");
   console.log("E01 navigation: Entrenar opens the routine with the first exercise visible at 360×640; Reto 90 reaches the routine without the control; week 13 keeps the final control out of the routine list; controls and weekly weight live in Progreso, backup in Perfil → Avanzado.");
