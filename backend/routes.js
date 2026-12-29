@@ -8,6 +8,7 @@ import { getInitialControl, saveInitialControl } from "./lib/initial-control-ser
 import { participantPhoto, initialPhotosEnabled } from "./lib/initial-photo-service.js";
 import { readWeeklyProgress, writeWeeklyProgress } from "./lib/weekly-progress-service.js";
 import { readCurrentGoal,saveCurrentGoal } from "./lib/current-goal-service.js";
+import { readGuideState, saveGuideState } from "./lib/guide-state-service.js";
 import { readAssessment,saveAssessment } from "./lib/assessment-service.js";
 import { createSandboxRetoOrder,getSandboxRetoOrder,refreshSandboxRetoOrder,handleSandboxOrderWebhook } from "./lib/mercadopago-orders-service.js";
 import { getAdminSandboxPaymentReadiness } from "./lib/admin-service.js";
@@ -264,6 +265,15 @@ export async function handleApiRequest(request, env, ctx) {
     let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","current-goal",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     let body;if(request.method==="POST"){try{body=await readJsonBody(request,1024);}catch{return genericFailure(origin,400);}}
     try{const result=request.method==="GET"?await readCurrentGoal(env,token):await saveCurrentGoal(env,token,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
+  }
+
+  if(path==="/v1/reto90/guide-state"&&["GET","POST"].includes(request.method)){
+    if(!servedByDeployment(env,requestUrl.hostname))return response({ok:false},404,origin);
+    if(requestUrl.search)return genericFailure(origin,400);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","guide-state",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    let body;if(request.method==="POST"){try{body=await readJsonBody(request,256);}catch{return genericFailure(origin,400);}}
+    try{const result=request.method==="GET"?await readGuideState(env,token):await saveGuideState(env,token,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
   }
 
   if(path==="/v1/reto90/weekly-progress"&&["GET","POST"].includes(request.method)){

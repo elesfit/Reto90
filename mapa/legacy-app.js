@@ -18,6 +18,7 @@ import { cuerpo, encender, juntar, nombres } from "./ui/cuerpo.js";
 import { exerciseLogMode, setIsComplete, setSummary, prefillNextSet } from "./data/exercise-log-mode.js";
 import { createAccountBackup } from "./data/account-backup.js";
 import {createMonolitoController} from "./ui/eps-monolito-controller.js";
+import { crearControladorGuia } from "./ui/guia-rafi.js";
 
 /**
  * Aplicación heredada encapsulada: solo se evalúa mediante import dinámico
@@ -68,8 +69,24 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   let S;
   try { S = JSON.parse(localStorage.getItem(KEY)) || null; } catch(e) { S = null; }
   if (!S) S = {v:1, name:"", lugar:"gym", grupo:authorization.groupId, w:{}, L:{}, shop:{}, bk:0};
+  const teniaEstadoPrevio = Boolean(S.name || Object.keys(S.w || {}).length || Object.keys(S.c || {}).length || S.bk);
   S.grupo = authorization.groupId; // The server-approved cohort is authoritative, never localStorage.
   S.c = S.c || {}; S.f = S.f || {}; S.nh = S.nh || {}; S.nplan = S.nplan || {}; S.sets = S.sets || {}; S.sn = S.sn || {}; S.q = S.q || []; S.up = S.up || {}; S.id = S.id || Math.random().toString(36).slice(2, 10);
+  const persistLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast("No se pudo guardar en este navegador"); } };
+  let guiaRemotaProm = null, guiaSyncEnVuelo = false;
+  const syncGuiaVistaRemota = async () => {
+    if (guiaSyncEnVuelo || disposed || !isCurrentSession() || typeof rankingClient?.saveGuideState !== "function") return;
+    guiaSyncEnVuelo = true;
+    try {
+      const r = await rankingClient.saveGuideState(uid);
+      if (r?.seen && S.guiaRafiPend) { delete S.guiaRafiPend; persistLocal(); }
+    } catch { /* queda pendiente para el próximo inicio */ }
+    finally { guiaSyncEnVuelo = false; }
+  };
+  const marcarGuiaVista = () => {
+    if (!S.guiaRafi || !S.guiaRafiPend) { S.guiaRafi = 1; S.guiaRafiPend = 1; persistLocal(); }
+    void syncGuiaVistaRemota();
+  };
   let disposed=false;
   const monolitoHost=$("#eps-monolito-host");
   const monolito=STAGING&&authorization.groupId==="ene27"&&monolitoHost&&typeof rankingClient?.getPrivateEps==="function"?createMonolitoController({host:monolitoHost,load:()=>rankingClient.getPrivateEps(uid),isCurrent:()=>!disposed&&isCurrentSession()&&document.visibilityState==="visible"&&$("#v-ranking").classList.contains("on")}):null;
@@ -286,7 +303,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function maybeCelebrateStreak(wait = 450){ clearTimeout(winTimer); winTimer = setTimeout(checkWins, wait); }
   function winsBusy(){
     const a = document.activeElement, sheet = $("#sheet");
-    if (streakCelEl || streakCelClose || studioOpen() || document.body.classList.contains("pl-on") || $("#welcome")?.classList.contains("on") || $("#share-dlg")?.classList.contains("on")) return true;
+    if (guiaRafi?.abierta() || streakCelEl || streakCelClose || studioOpen() || document.body.classList.contains("pl-on") || $("#welcome")?.classList.contains("on") || $("#share-dlg")?.classList.contains("on")) return true;
     if (a && a.matches("input,textarea,select")) return true;
     return !!(sheet?.classList.contains("on") && sheetMode() === "train" && [...sheet.querySelectorAll(".set-done")].some(x => !x.classList.contains("on")));
   }
@@ -1050,7 +1067,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
      `popping` marca los retrocesos que hace la propia app, para no tomarlos como un Atrás de la persona. */
   // Cada pantalla abre desde arriba: sin esto, al cerrar una hoja el navegador repone tarde la posición anterior.
   history.scrollRestoration = "manual";
-  if (history.state && (history.state.sheet || history.state.tab)) history.replaceState(null, "");
+  if (history.state && (history.state.sheet || history.state.tab || history.state.guiaRafi)) history.replaceState(null, "");
   function syncTab(){
     if (popping) return;
     const st = history.state || {};
@@ -1060,6 +1077,11 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   addEventListener("popstate", () => {
     if (disposed) return;
+    if (guiaRafi?.abierta()) {
+      const r = guiaRafi.atras();
+      if (r === "paso") history.pushState({ guiaRafi: 1 }, "");
+      return;
+    }
     if (closeStudio() || community.closeSheet()) return;
     if (popping) { popping = false; syncTab(); return; }
     if ($("#sheet").classList.contains("on")) closeSheet(true);
@@ -1783,6 +1805,28 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     else if(a==="perfil"){community.perfil();go("comunidad");}
     else if(a==="respaldo"){go("perfil");const cuenta=$("#backup-card"),x=cuenta&&!cuenta.hidden?cuenta:$("#bk-card");const d=x.closest("details");if(d)d.open=true;requestAnimationFrame(()=>x.scrollIntoView({block:"center"}));}
   });
+  /* ---------- guía de inicio de Rafi ---------- */
+  var guiaRafi = crearControladorGuia({
+    alAbrir() {
+      $("#toast")?.classList.remove("on");
+      closeSheet();
+      closeStreakCelebration();
+      cerrarRecord();
+      if (!history.state?.guiaRafi) history.pushState({ guiaRafi: 1 }, "");
+    },
+    alCerrar(motivo) {
+      if (motivo === "terminar" || motivo === "saltar") marcarGuiaVista();
+      if (motivo === "terminar" && !disposed) go("inicio");
+      if (history.state?.guiaRafi && motivo !== "reemplazo" && motivo !== "destruir") {
+        popping = true;
+        history.back();
+      }
+      if (!disposed) maybeCelebrateStreak(500);
+    },
+  });
+  const btnGuiaRafi = $("#pf-guia-rafi");
+  if (btnGuiaRafi) btnGuiaRafi.onclick = () => { guiaRafi.abrir(); };
+
   /* ---------- bienvenida ---------- */
   function welcome(){
     fillGrupos($("#w-grupo")); $$('[data-seg="lugar"] button').forEach(b => b.classList.toggle("on", b.dataset.v === S.lugar));
@@ -1804,13 +1848,20 @@ const card = $("#welcome"), name = $("#w-name");
     $("#w-n2").onclick = () => step(4);
     pintarSelector();
     $("#w-back").onclick = () => step(Math.max(1, +card.dataset.step - 1));
-    $("#w-go").onclick = () => { if (!named()) return; S.name = name.value.trim(); S.grupo = authorization.groupId; save(); paintMeInitial(); card.classList.remove("on"); renderHome(); };
+    $("#w-go").onclick = async () => {
+      if (!named()) return;
+      S.name = name.value.trim(); S.grupo = authorization.groupId; save(); paintMeInitial(); card.classList.remove("on"); renderHome();
+      if (!S.guiaRafi && guiaRemotaProm) {
+        await Promise.race([guiaRemotaProm, new Promise((r) => setTimeout(r, 400))]);
+      }
+      if (!disposed && !S.guiaRafi && !(accountBackup?.view().restore > 0)) guiaRafi.abrir();
+    };
     step(1);
   }
   
   /* ---------- extras ---------- */
   function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-  let tt; function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2400); }
+  let tt; function toast(m){ if (guiaRafi?.abierta()) return; const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2400); }
   const vib = () => { try { navigator.vibrate && navigator.vibrate(15); } catch(e){} };
   function confetti(){
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -1831,6 +1882,13 @@ const card = $("#welcome"), name = $("#w-name");
   /* ---------- inicio ---------- */
   (async () => {
     await checkRestore();
+    if (teniaEstadoPrevio && !S.guiaRafi) marcarGuiaVista();
+    else if (S.guiaRafiPend) void syncGuiaVistaRemota();
+    else if (!S.guiaRafi && typeof rankingClient?.getGuideState === "function") {
+      guiaRemotaProm = rankingClient.getGuideState(uid)
+        .then((r) => { if (!disposed && r?.seen) { S.guiaRafi = 1; delete S.guiaRafiPend; persistLocal(); } })
+        .catch(() => {});
+    }
     renderHome();
     startAccountBackup();
     maybeCelebrateStreak(1200);
@@ -1840,7 +1898,8 @@ const card = $("#welcome"), name = $("#w-name");
   })();
   
   return async () => {
-    disposed=true;if(syncButton)syncButton.onclick=null;if(photoWithdrawButton)photoWithdrawButton.onclick=null;
+    disposed=true;if(syncButton)syncButton.onclick=null;if(photoWithdrawButton)photoWithdrawButton.onclick=null;if(btnGuiaRafi)btnGuiaRafi.onclick=null;
+    guiaRafi.destruir();
     clearTimeout(winTimer);winQueue=[];clearInterval(lastCallTimer);document.removeEventListener("visibilitychange",lastCallEnd);
     community.dispose?.();
     accountBackup?.stop();document.removeEventListener("visibilitychange",backupFlush);window.removeEventListener("online",backupOnline);

@@ -1,4 +1,4 @@
-const C = "reto90-shell-v75";
+const C = "reto90-shell-v76";
 const SHELL = [
   "./",
   "./index.html",
@@ -10,6 +10,7 @@ const SHELL = [
   "./ui/boot-intro.css",
   "./boot-intro.js",
   ...["0","1","7","14","30","60","90"].map(day => "./ui/rafaga/dia-"+day+".svg"),
+  ...["dia-0","dia-14","dia-30","cara-calma","cara-risa","chico-calma"].map(name => "./ui/rafi/fijas/"+name+".webp"),
   ...["athlete","challenge","training","food","progress","welcome","store","coach"].map(name => "../assets/v/app/"+name+".webp"),
   "./ui/eps-monolito.css",
   "./ui/social.css",
@@ -17,6 +18,7 @@ const SHELL = [
   "./ui/vidrio.css",
   "./ui/guias.css",
   "./ui/camino.css",
+  "./ui/guia-rafi.css",
   "../assets/v/app/hoy-gimnasio.webp",
   "./icon-192.png",
   "./icon-512.png",
