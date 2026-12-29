@@ -100,6 +100,13 @@ public class StepCounterPlugin extends Plugin {
       stopped = StepCounterService.clearActiveNamespace(getContext(), requestedNamespace);
       if (stopped) getContext().stopService(new Intent(getContext(), StepCounterService.class));
     }
+    // Solo el borrado confirmado elimina el último total. No tocar otra sesión.
+    if (stopped && Boolean.TRUE.equals(call.getBoolean("erase"))) {
+      if (!getContext().getSharedPreferences(requestedNamespace, Context.MODE_PRIVATE).edit().clear().commit()) {
+        call.reject("No se pudo limpiar el contador local");
+        return;
+      }
+    }
     call.resolve(new JSObject().put("stopped", stopped));
   }
 

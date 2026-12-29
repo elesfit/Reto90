@@ -145,6 +145,7 @@ public class StepCounterService extends Service implements SensorEventListener {
 
   @Override public void onSensorChanged(SensorEvent event) {
     if (event.sensor.getType() != Sensor.TYPE_STEP_COUNTER || prefs == null) return;
+    if (!isActiveNamespace(this, activeNamespace)) return;
     String today = day(), saved = prefs.getString("day", "");
     long raw = (long)event.values[0];
     int total = prefs.getInt("today_steps", 0);

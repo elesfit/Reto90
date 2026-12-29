@@ -111,7 +111,7 @@ export async function commitPrivateWrites(env, writes) {
   const encoded = writes.map((write) => {
     const path = validateDocumentPath(write.path);
     const name = `projects/${firestoreContext(env).projectId}/databases/${DATABASE_ID}/documents/${path}`;
-    if (write.mode === "delete") return { delete: name };
+    if (write.mode === "delete") return { delete:name, ...(write.updateTime ? {currentDocument:{updateTime:write.updateTime}} : {}) };
     if (!write.fields || typeof write.fields !== "object" || Array.isArray(write.fields)) throw new Error("Invalid Firestore write fields");
     const update = { name, fields: write.fields };
     if (write.mode === "create") return { update, currentDocument: { exists: false } };
@@ -130,7 +130,7 @@ export async function commitPrivateWrites(env, writes) {
     method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ writes: encoded }),
   });
-  if (response.status === 409 || response.status === 400) return { committed: false };
+  if (response.status === 409 || response.status === 412 || response.status === 400) return { committed: false };
   if (!response.ok) throw new Error("Firestore atomic commit failed");
   return { committed: true, result: await response.json() };
 }

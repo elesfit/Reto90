@@ -1,3 +1,4 @@
+import { photoUrl } from "../ui/cambios.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import {
   getAuth, setPersistence, browserLocalPersistence, signInWithCustomToken, signOut, onIdTokenChanged,
@@ -902,3 +903,50 @@ try {
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){clearWithdrawals();clearEpsQueue();clearPrivateControl();clearRankingReviewForm();}else if(isStaging && auth.currentUser && !$("#dashboard").hidden) void loadWithdrawals(true);});
   if (auth.currentUser) await showDashboard();
 } catch { loginStatus("No se pudo inicializar la sesión segura.", "error"); }
+
+// Consulta explícita, sin persistir las copias en el panel.
+let changesVersion=0, changesCursor="", expiry;
+const changeUrls=[];
+function clearChanges() {
+  ++changesVersion;
+  clearTimeout(expiry);
+  changeUrls.splice(0).forEach(url=>URL.revokeObjectURL(url));
+  $("#changes-items").replaceChildren();
+  $("#changes-status").textContent="";
+  $("#changes-more").hidden=true;
+  changesCursor="";
+}
+async function consultChanges(cursor="") {
+  clearChanges();
+  const ticket=changesVersion, status=$("#changes-status");
+  status.textContent="Consultando permisos…";
+  try {
+    const result=await admin.listChanges(cursor);
+    if (ticket!==changesVersion || !auth.currentUser) return;
+    for (const photos of result.items) {
+      const row=make("div","admin-pair");
+      for (const slot of ["start","now"]) {
+        const photo=photos[slot];
+        if (!photo) continue;
+        const label=slot==="start"?"Inicio":"Ahora";
+        const cell=make("figure",""), img=document.createElement("img");
+        img.src=photoUrl(photo.jpeg);
+        changeUrls.push(img.src);
+        img.alt=label;
+        cell.append(img,make("figcaption","",label+" · "+dateText(photo.at)));
+        row.append(cell);
+      }
+      $("#changes-items").append(row);
+    }
+    status.textContent=result.items.length?"Permisos al momento de la consulta.":"Sin fotos autorizadas en esta página.";
+    changesCursor=result.cursor;
+    $("#changes-more").hidden=!changesCursor;
+    expiry=setTimeout(clearChanges,60000);
+  } catch { if (ticket===changesVersion) status.textContent="No pudimos consultar los permisos. Volvé a intentar."; }
+}
+$("#changes-refresh").onclick=()=>consultChanges();
+$("#changes-more").onclick=()=>consultChanges(changesCursor);
+new MutationObserver(()=>{
+  if ($("#admin-changes").classList.contains("sec-off") || $("main").dataset.auth!=="1") clearChanges();
+}).observe($("main"),{subtree:true,attributes:true,attributeFilter:["class","data-auth"]});
+document.addEventListener("visibilitychange",()=>{if(document.hidden) clearChanges();});

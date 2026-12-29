@@ -19,7 +19,6 @@ export function store(){
         if(w.mode==="create"&&doc||w.updateTime&&doc?.updateTime!==w.updateTime)return {committed:false};
       }
       for(const w of writes){
-        if(w.mode==="verify")continue;
         if(w.mode==="delete"){docs.delete(w.path);continue;}
         const fields={...docs.get(w.path)?.fields,...w.fields};
         for(const key of w.deleteFields||[])delete fields[key];

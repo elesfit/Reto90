@@ -18,6 +18,7 @@ import { cuerpo, encender, juntar, nombres } from "./ui/cuerpo.js";
 import { exerciseLogMode, setIsComplete, setSummary, prefillNextSet } from "./data/exercise-log-mode.js";
 import { createAccountBackup } from "./data/account-backup.js";
 import {createMonolitoController} from "./ui/eps-monolito-controller.js";
+import { mountChanges } from "./ui/cambios.js";
 import { mountDeletion } from "./ui/borrar-cuenta.js";
 import { mountBetaExperience } from "./ui/beta.js";
 import { mountInicioPasos, manualStepScreenshotMarkup, STEPS_SCREENSHOT_LOADED, STEPS_SCREENSHOT_MISSING, BACKUP_LOCAL_ONLY_NOTE } from "./ui/inicio-pasos.js";
@@ -1832,7 +1833,8 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
    closeSheet();viewNow=v;
    $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
    scrollTo(0,0);
-   const navKey=v==="nutricion"||v==="receta"||v==="todo"?"inicio":v==="racha"?"inicio":v==="perfil"||v==="anatomia"?"":v;
+   if(v==="cambios") changes.load();
+   const navKey=v==="cambios"||v==="nutricion"||v==="receta"||v==="todo"?"inicio":v==="racha"?"inicio":v==="perfil"||v==="anatomia"?"":v;
    if(meBtn)meBtn.classList.toggle("on",v==="perfil"||v==="anatomia");
    paintTopStreak();if(v==="inicio"){renderHome();betaUi?.refresh();}if(v==="progreso")renderProg();if(v==="nutricion")pintarNutricion($("#nu-box"));if(v==="perfil"){renderPerfil();betaUi?.refresh();}renderReto();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.refresh();
    $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===navKey));
@@ -1933,7 +1935,11 @@ const card = $("#welcome"), name = $("#w-name");
   $("#inst-btn").onclick = async () => { if (!dp) return; dp.prompt(); dp = null; $("#inst-btn").hidden = true; };
   if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
   
-  const removeDeletion = mountDeletion({client:rankingClient,uid,done:onDeleted});
+  const changes = mountChanges({root:$("#v-cambios"),uid,client:rankingClient,shrink,read:fget,save:fput,readOnly:READ_ONLY});
+  const removeDeletion = mountDeletion({client:rankingClient,uid,done:async pending=>{
+    try { await nativeStepCounter()?.stop({uid,editionId,erase:true}); }
+    finally { await onDeleted(pending); }
+  }});
   let betaUi = null, inicioPasos = null;
   const stageTag = authorization.beta ? "beta" : "reto";
   /* ---------- inicio ---------- */
@@ -1989,6 +1995,7 @@ const card = $("#welcome"), name = $("#w-name");
   return async () => {
     disposed=true;if(syncButton)syncButton.onclick=null;if(photoWithdrawButton)photoWithdrawButton.onclick=null;if(btnGuiaRafi)btnGuiaRafi.onclick=null;
     guiaRafi.destruir();
+    changes.dispose();
     removeDeletion();
     betaUi?.dispose();betaUi=null;inicioPasos?.dispose();inicioPasos=null;
     clearTimeout(winTimer);winQueue=[];clearInterval(lastCallTimer);document.removeEventListener("visibilitychange",lastCallEnd);

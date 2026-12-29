@@ -8,7 +8,8 @@ import { getInitialControl, saveInitialControl } from "./lib/initial-control-ser
 import { participantPhoto, initialPhotosEnabled } from "./lib/initial-photo-service.js";
 import { readWeeklyProgress, writeWeeklyProgress } from "./lib/weekly-progress-service.js";
 import { readCurrentGoal,saveCurrentGoal } from "./lib/current-goal-service.js";
-import { deleteOwnAccount } from "./lib/delete-account.js";
+import { ownChanges, listChanges } from "./lib/change-photos.js";
+import { deleteOwnAccount, retryErasures } from "./lib/delete-account.js";
 import { readGuideState, saveGuideState } from "./lib/guide-state-service.js";
 import { readAssessment,saveAssessment } from "./lib/assessment-service.js";
 import { createSandboxRetoOrder,getSandboxRetoOrder,refreshSandboxRetoOrder,handleSandboxOrderWebhook } from "./lib/mercadopago-orders-service.js";
@@ -102,6 +103,15 @@ function rateLimitUnavailable(origin) {
 }
 function rateLimited(origin) {
   return response({ ok: false, error: "Too many requests" }, 429, origin);
+}
+
+// Las builds de prueba pueden no tener cron. Reanudar también con actividad
+// autenticada, sin agregar trabajo al tiempo de respuesta del ingreso.
+let nextRetry=0;
+function retryInBackground(env,ctx) {
+  if (!ctx?.waitUntil || Date.now()<nextRetry) return;
+  nextRetry=Date.now()+60000;
+  ctx.waitUntil(retryErasures(env).catch(()=>{}));
 }
 
 export async function handleApiRequest(request, env, ctx) {
@@ -313,6 +323,25 @@ export async function handleApiRequest(request, env, ctx) {
     try{const result=request.method==="GET"?await readCurrentGoal(env,token):await saveCurrentGoal(env,token,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
   }
 
+  if ((path === "/v1/reto90/changes" && ["GET","POST"].includes(request.method)) ||
+      (path === "/admin/changes" && request.method === "GET")) {
+    if (!servedByDeployment(env,requestUrl.hostname)) return response({ok:false},404,origin);
+    const admin = path === "/admin/changes";
+    const token = readBearerToken(request);
+    if (!token) return response({ok:false},401,origin);
+    if (requestUrl.search && (!admin || [...requestUrl.searchParams].length!==1 || !requestUrl.searchParams.has("cursor"))) return genericFailure(origin,400);
+    let allowed;
+    try { allowed = await limitRequest(env,admin?"ADMIN_LIMITER":"EDITION_LIMITER","changes",request); }
+    catch { return rateLimitUnavailable(origin); }
+    if (!allowed) return rateLimited(origin);
+    let body;
+    if (request.method==="POST") {
+      try { body=await readJsonBody(request,441000); } catch { return genericFailure(origin,400); }
+    }
+    const result = admin ? await listChanges(env,token,requestUrl.searchParams.get("cursor")||"") : await ownChanges(env,token,body);
+    return response(result,result.status||200,origin);
+  }
+
   if (path === "/v1/account/delete" && request.method === "POST") {
     if (!servedByDeployment(env,requestUrl.hostname)) return response({ok:false},404,origin);
     if (requestUrl.search) return genericFailure(origin,400);
@@ -325,6 +354,7 @@ export async function handleApiRequest(request, env, ctx) {
     let body;
     try { body = await readJsonBody(request,128); } catch { return genericFailure(origin,400); }
     const result = await deleteOwnAccount(env,token,body);
+    if (result.pending) retryInBackground(env,ctx);
     return response(result,result.status || (result.pending ? 202 : 200),origin);
   }
 
@@ -389,6 +419,7 @@ export async function handleApiRequest(request, env, ctx) {
     if (!allowed) return rateLimited(origin);
     try {
       const result = await getPlatformAccess(env, token,{includeSecondEdition:requestUrl.hostname==="api-staging.elesfit.com.ar"});
+      if (result.ok && servedByDeployment(env,requestUrl.hostname)) retryInBackground(env,ctx);
       return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
     } catch { return genericFailure(origin, 503); }
   }

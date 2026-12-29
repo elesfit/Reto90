@@ -206,6 +206,16 @@ export function createAuthClient({
       if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");return result;
     },
     async saveCurrentGoal(uid,{goal,revision,shareConsent}){return goalRequest(uid,{goal,revision,shareConsent});},
+    async changes(uid,body) {
+      const token = await currentIdToken();
+      if (!uid || firebaseAuth.currentUser?.uid !== uid) throw Error("La sesión cambió.");
+      const path="/v1/reto90/changes";
+      const result = body ? await post(path,body,token) : await parseResponse(await fetchImpl(base+path,{
+        method:"GET",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:"Bearer "+token}
+      }));
+      if (firebaseAuth.currentUser?.uid !== uid) throw Error("La sesión cambió.");
+      return result;
+    },
     async deleteAccount(uid) {
       const token = await currentIdToken();
       if (!uid || firebaseAuth.currentUser?.uid !== uid) throw Error("La sesión cambió.");

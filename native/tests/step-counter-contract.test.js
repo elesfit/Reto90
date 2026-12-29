@@ -52,3 +52,8 @@ test("staging Android app uses a separate installation identifier and its own ge
   assert.match(prepare,/cp -R plugin\/android\/com\/elesfit\/reto90\/steps/);
   assert.match(prepare,/El APK de staging debe tener un applicationId independiente/);
 });
+
+test("la baja limpia solo el contador detenido de la sesión y rechaza eventos tardíos",()=>{
+  assert.match(plugin,/if \(stopped && Boolean.TRUE.equals\(call.getBoolean\("erase"\)\)\)[\s\S]*?getSharedPreferences\(requestedNamespace, Context.MODE_PRIVATE\).edit\(\).clear\(\).commit\(\)/);
+  assert.match(service,/void onSensorChanged[\s\S]*?if \(!isActiveNamespace\(this, activeNamespace\)\) return;/);
+});

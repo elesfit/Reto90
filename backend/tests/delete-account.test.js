@@ -19,7 +19,7 @@ test("borrado completo, sin exponer otra identidad ni datos de contacto en compr
   for(const path of ["privateAccounts/"+uid,"usernames/ficticia","enrollments/ELESFIT_90_"+uid,
       "adminAudit/xyz","sandboxOrders/abc",root+"/privateAwards/a",root+"/privateAwards/a/approvals/b",
       root+"/progress/week-01",root+"/privateEps/head-v1",root+"/privateEps/head-v1/operations/a",
-      root+"/privateProfile/guide-v1",root+"/privateAssessments/day-01",root+"/privateChanges/now"])put(path,{uid,targetUid:uid});
+      root+"/privateProfile/guide-v1",root+"/privateAssessments/day-01","instagramChanges/"+uid])put(path,{uid,targetUid:uid});
   put("participants/other",{accountStatus:"active"});
   put("invoices/123",{uid,username:"demo",email:"demo@example.invalid",amountMinor:100});
   const ns=crypto.randomUUID();

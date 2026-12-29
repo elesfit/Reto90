@@ -673,7 +673,7 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
     <svg class="obj-arte" aria-hidden="true" focusable="false"><use href="#obj-plato"/></svg>
   </button>
 </div>
-<h2 class="acc-t">Accesos</h2>
+<h2 class="acc-t">Accesos<button id="changes-open" type="button" data-go="cambios">Cambios RETO ELESFIT 90</button></h2>
 <div class="acc"><button type="button" data-go="nutricion"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-3 2-3 8 0 10v8"/></svg></span>Nutrición</button><button type="button" data-go="anatomia"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.300"/><path d="M6 10h12M9 10l1 11M15 10l-1 11M10 15h4"/></svg></span>Atlas</button><button type="button" data-go="insignias"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.500 14 7 22l5-3 5 3-1.500-8"/></svg></span>Logros</button><button type="button" data-ir="canal" aria-label="Canal de Leandro"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l9 5V5l-9 5zM19 9a4 4 0 0 1 0 6"/></svg></span>Leandro</button><button type="button" data-go="todo"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/></svg></span>Ver todo</button></div>
 <div class="hoy-list" id="ctl-card"></div>
 
@@ -683,6 +683,16 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
 <button class="photo challenge" id="go-map" hidden><span class="completion"><span id="h-when"></span><b id="h-pct"></b></span><span class="bar"><i id="h-bar"></i></span></button>
 <button class="photo progress-photo" id="go-evolution" data-go="progreso" hidden></button>
 
+</section>
+
+<section class="view" id="v-cambios">
+  <button class="pf-back" type="button" data-go="inicio">← Hoy</button>
+  <h1>Cambios RETO ELESFIT 90</h1>
+  <p>Tus fotos no se muestran en la comunidad.</p>
+  <div class="change-pair"></div>
+  <p role="status"></p>
+  <button class="btn change-retry" type="button" hidden>Reintentar</button>
+  <p class="change-note">Solo Leandro recibe las fotos que autorices y las publica a mano. Para retirar un permiso, desmarcá la casilla. La foto sale de la lista. Si ya se publicó en Instagram, pedile a Leandro que la quite.</p>
 </section>
 
 <section class="view" id="v-todo"><button class="pf-back" data-go="inicio">← Hoy</button><h1 class="pf-title">Todo</h1>

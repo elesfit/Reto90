@@ -5,7 +5,7 @@ import { memberPath } from "./community-service.js";
 import { purgeCommunityMember } from "./community-purge.js";
 import { EDITIONS } from "./edition-scope.js";
 import { COHORT_STARTS } from "./platform-policy.js";
-import { closingWithdrawalWrites } from "./eps-closing-service.js";
+import { eraseClosingWrites } from "./eps-closing-service.js";
 import { initialControlPath } from "./initial-control-service.js";
 
 const queue = "accountErasure";
@@ -44,17 +44,18 @@ async function clearLinked(env,deps,collection,field,uid) {
 async function eraseData(env,uid,deps) {
   const control = await deps.getPrivateDocument(env,initialControlPath(uid));
   const namespace = control?.fields?.photoNamespace?.stringValue;
-  if (namespace) {
+  // El control crea un espacio vacío incluso en builds sin carga remota.
+  if (namespace && (env.PRIVATE_PHOTOS || env.BASELINE_PHOTOS_ENABLED !== "false")) {
     if (!/^[0-9a-f-]{36}$/.test(namespace)) throw Error("Invalid photo namespace");
     await env.PRIVATE_PHOTOS.delete(["fr","pe","es"].map(pose=>`initial-controls/${namespace}/${pose}.jpg`));
   }
   if (!await purgeCommunityMember(env,uid,{dependencies:deps})) throw Error("Retry community");
   for (const groupId of Object.keys(COHORT_STARTS)) {
-    await commit(env,deps,await closingWithdrawalWrites(env,{uid,groupId},{dependencies:deps}));
+    await commit(env,deps,await eraseClosingWrites(env,{uid,groupId},{dependencies:deps}));
   }
   for (const edition of Object.keys(EDITIONS)) {
     const root = "editions/"+edition, person = root+"/participants/"+uid;
-    for (const collection of ["progress","privateAssessments","privateProfile","privateChanges"]) {
+    for (const collection of ["progress","privateAssessments","privateProfile"]) {
       await clearCollection(env,deps,person+"/"+collection);
     }
     await clearCollection(env,deps,person+"/privateAwards","approvals");
@@ -104,6 +105,7 @@ export async function deleteOwnAccount(env,token,body,{dependencies={}}={}) {
     if (!profile || admin || (env.ADMIN_UID_ALLOWLIST||"").split(",").map(s=>s.trim()).includes(uid)) return {ok:false,status:403};
     // Cortar el acceso y la visibilidad, y registrar el trabajo en un único commit.
     const writes = [
+      del("instagramChanges/"+uid),
       {mode:"create",path:queue+"/"+uid,fields:firestoreFields({requestedAt:new Date()})},
       {mode:"update",path:"participants/"+uid,updateTime:profile.updateTime,
         fields:firestoreFields({accountStatus:"deleting",rankingConsent:false})},

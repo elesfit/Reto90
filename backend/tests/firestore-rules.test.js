@@ -5,7 +5,7 @@ import {
 } from "@firebase/rules-unit-testing";
 import { doc, getDoc, setDoc, deleteDoc, Timestamp } from "firebase/firestore";
 import fs from "node:fs";
-import { patchStagingCalendar,resolveStagingTestCalendar } from "../../scripts/staging-calendar.mjs";
+import { APPROVED_STAGING_CALENDARS,patchStagingCalendar,resolveStagingTestCalendar } from "../../scripts/staging-calendar.mjs";
 import { authorizeWeeklyProgress,getPlatformAccess } from "../lib/account-service.js";
 import { firestoreFields,validateDocumentPath } from "../lib/firestore-rest.js";
 import { readWeeklyProgress,writeWeeklyProgress } from "../lib/weekly-progress-service.js";
@@ -21,6 +21,7 @@ let testEnv;
 
 test("community is server-only, including cleanup queues and private photos",async()=>{
   const paths=["communityMembers/fixture","communityMembers/fixture/trail/entry","communityGroups/comunidad/posts/post1234","communityGroups/comunidad/photos/post1234","communityReview/key","communityPhotoReview/post1234","communityLeaving/fixture","communityCleanup/key"].map(p=>`editions/${EDITION}/${p}`);
+  paths.push("instagramChanges/fixture","accountErasure/fixture");
   await testEnv.withSecurityRulesDisabled(async ctx=>{for(const path of paths)await setDoc(doc(ctx.firestore(),path),{fixture:true});});
   for(const ctx of [testEnv.unauthenticatedContext(),testEnv.authenticatedContext("fixture",{email_verified:true}),testEnv.authenticatedContext("admin",{admin:true,email_verified:true})]){
     for(const path of paths){const d=doc(ctx.firestore(),path);await assertFails(getDoc(d));await assertFails(setDoc(d,{fixture:false}));await assertFails(deleteDoc(d));}
@@ -37,10 +38,21 @@ function activeCalendarEmulator(){
   const root=`http://${host}/v1/projects/${PROJECT_ID}/databases/(default)/documents`,headers={Authorization:"Bearer owner","Content-Type":"application/json"};
   const getPrivateDocument=async(_env,path)=>{const response=await fetch(`${root}/${validateDocumentPath(path)}`,{headers});if(response.status===404)return null;if(!response.ok)throw Error(`Emulator read ${response.status}`);return response.json();};
   const commitPrivateWrites=async(_env,writes)=>{
-    const encoded=writes.map(write=>{const name=`projects/${PROJECT_ID}/databases/(default)/documents/${validateDocumentPath(write.path)}`,update={name,fields:write.fields};if(write.mode==="create")return {update,currentDocument:{exists:false}};if(write.mode==="update")return {update,updateMask:{fieldPaths:Object.keys(write.fields)},currentDocument:{updateTime:write.updateTime}};throw Error("Unexpected fixture mode");});
+    const encoded=writes.map(write=>{const name=`projects/${PROJECT_ID}/databases/(default)/documents/${validateDocumentPath(write.path)}`,update={name,fields:write.fields};if(write.mode==="delete")return {delete:name,...(write.updateTime?{currentDocument:{updateTime:write.updateTime}}:{})};if(write.mode==="create")return {update,currentDocument:{exists:false}};if(write.mode==="update")return {update,updateMask:{fieldPaths:[...Object.keys(write.fields),...(write.deleteFields||[])]},currentDocument:{updateTime:write.updateTime}};throw Error("Unexpected fixture mode");});
     const response=await fetch(`${root}:commit`,{method:"POST",headers,body:JSON.stringify({writes:encoded})});if([400,409,412].includes(response.status))return {committed:false};if(!response.ok)throw Error(`Emulator commit ${response.status}`);return {committed:true,result:await response.json()};
   };
-  return {getPrivateDocument,commitPrivateWrites,firestoreFields};
+  const listPrivateDocuments=async(_,collection,pageSize=100,token="",showMissing=false)=>{
+    const params=new URLSearchParams({pageSize:String(pageSize),showMissing:String(showMissing)});
+    if(token)params.set("pageToken",token);
+    const response=await fetch(root+"/"+collection+"?"+params,{headers});
+    if(!response.ok)throw Error("Emulator list "+response.status);
+    return response.json();
+  };
+  const queryPrivateDocuments=async(env,collection,{equal})=>{
+    const page=await listPrivateDocuments(env,collection);
+    return {documents:(page.documents||[]).filter(d=>d.fields[equal.field]?.stringValue===equal.value)};
+  };
+  return {getPrivateDocument,commitPrivateWrites,firestoreFields,listPrivateDocuments,queryPrivateDocuments};
 }
 
 before(async () => {
@@ -334,11 +346,11 @@ test("active calendar integration persists independent training sessions, daily 
 });
 
 test("isolated staging calendar verifies actual active and prelaunch cohort access in emulator",async()=>{
-  // Always use the previous Monday in Argentina; no device clock overrides.
-  const now=new Date(Date.now()-3*3600000),weekday=(now.getUTCDay()+6)%7;
-  const first=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())-(weekday+7)*86400000);
-  const second=new Date(first.getTime()+98*86400000);
-  const calendar=resolveStagingTestCalendar({ELESFIT_ENVIRONMENT:"staging",ELESFIT_STAGING_TEST_START_1:first.toISOString().slice(0,10),ELESFIT_STAGING_TEST_START_2:second.toISOString().slice(0,10)});
+  // Fechas admitidas por el build: primera cohorte activa y segunda aún sin acceso.
+  const [first,second]=APPROVED_STAGING_CALENDARS.find(([start,end])=>
+    Date.parse(start+"T03:00:00Z")<=Date.now() && Date.now()<Date.parse(end+"T03:00:00Z")
+  ) || APPROVED_STAGING_CALENDARS[0];
+  const calendar=resolveStagingTestCalendar({ELESFIT_ENVIRONMENT:"staging",ELESFIT_STAGING_TEST_START_1:first,ELESFIT_STAGING_TEST_START_2:second});
   const rules=patchStagingCalendar({rules:fs.readFileSync(new URL("../../firestore.rules",import.meta.url),"utf8")},calendar).rules;
   const staging=await initializeTestEnvironment({projectId:"demo-elesfit-90-calendar",firestore:{rules}});
   try{
@@ -365,4 +377,30 @@ test("E01 manual seat counter is server-only: no client, admin claim included, c
     await assertFails(getDoc(doc(db, "commercialCapacity/ELESFIT_90")));
     await assertFails(setDoc(doc(db, "commercialCapacity/ELESFIT_90"), { founderHeld: 0, founderSold: 0, normalHeld: 0, normalSold: 0 }));
   }
+});
+
+test("privacidad: dos fotos, revocación independiente y borrado de cuenta sobre Firestore local",async()=>{
+  const {ownChanges}=await import("../lib/change-photos.js");
+  const {deleteOwnAccount}=await import("../lib/delete-account.js");
+  const {jpeg}=await import("./photo-fixture.js");
+  const uid="fixture-privacy", profile="participants/"+uid, pair="instagramChanges/"+uid;
+  const enrollment="enrollments/"+EDITION+"_"+uid;
+  const assessment="editions/"+EDITION+"/participants/"+uid+"/privateAssessments/day-01";
+  const env={FIREBASE_PROJECT_ID:"elesfit-90-staging",ELESFIT_ENVIRONMENT:"staging",FIREBASE_WEB_API_KEY:"fake"};
+  const deps={...activeCalendarEmulator(),authorizeParticipantEdition:async()=>({ok:true,uid}),
+    verifyFirebaseIdToken:async()=>({ok:true,uid}),deleteAuthUser:async()=>({ok:true})};
+  await deps.commitPrivateWrites(env,[{mode:"create",path:profile,fields:firestoreFields({accountStatus:"active"})},
+    {mode:"create",path:assessment,fields:firestoreFields({payload:"demo"})},
+    {mode:"create",path:enrollment,fields:firestoreFields({uid})}]);
+  const read=path=>deps.getPrivateDocument(env,path);
+  const change=body=>ownChanges(env,"demo",body,{dependencies:deps});
+  const add={jpeg:Buffer.from(jpeg).toString("base64"),consent:true};
+  const first=await change({...add,slot:"start",revision:null});
+  const second=await change({...add,slot:"now",revision:first.revision});
+  assert.deepEqual(Object.keys(second.photos),["start","now"]);
+  const withdrawn=await change({consent:false,slot:"start",revision:second.revision});
+  assert.deepEqual(Object.keys(withdrawn.photos),["now"]);
+  assert.equal((await read(pair)).fields.start,undefined);
+  assert.deepEqual(await deleteOwnAccount(env,"demo",{confirm:"BORRAR"},{dependencies:deps}),{ok:true,pending:false});
+  for (const path of [profile,pair,enrollment,assessment,"accountErasure/"+uid]) assert.equal(await read(path),null,path);
 });

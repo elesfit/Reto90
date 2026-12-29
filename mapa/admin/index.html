@@ -45,6 +45,9 @@ footer{color:var(--ef-text-muted);text-align:center;font-size:10px;margin-top:28
 @media(max-width:520px){.wrap{width:calc(100% - 24px);padding-top:18px}.panel,.login{padding:16px}.item-grid{grid-template-columns:1fr}.item-grid .full{grid-column:auto}}
 [data-sec].sec-off,main:not([data-auth="1"]) .admin-only{display:none!important}
 #cc-form label{display:block;margin:0 0 14px}#cc-text{display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:12px 14px;border:1px solid #444;border-radius:12px;background:#121212;color:#fff;font:400 16px/1.5 Poppins,sans-serif;resize:vertical}#cc-form .actions{align-items:center}
+.admin-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.admin-pair img{display:block;width:100%;max-height:340px;object-fit:contain;border-radius:14px}
+.admin-pair figure{margin:0}
 </style>
 <link rel="stylesheet" href="./panel.css">
 </head>
@@ -226,6 +229,13 @@ footer{color:var(--ef-text-muted);text-align:center;font-size:10px;margin-top:28
 </section>
 <section class="admin-only" data-sec="comunidad">
   <h1>Comunidad</h1><div class="actions" id="queues"><button data-go="fotos">Fotos</button><button data-go="reportes">Reportes</button></div>
+</section>
+<section id="admin-changes" data-sec="comunidad" class="panel admin-only">
+  <div class="topline"><strong>Cambios RETO ELESFIT 90</strong><button type="button" id="changes-refresh">Consultar permisos</button></div>
+  <p>Solo fotos autorizadas para destacadas. Volvé a consultar antes de publicarlas en Instagram.</p>
+  <div role="status" class="status" id="changes-status"></div>
+  <div id="changes-items"></div>
+  <button type="button" id="changes-more" hidden>Siguiente página</button>
 </section>
 <section id="community-reports" class="panel" data-sec="comunidad" hidden>
   <div class="topline"><div><div class="kicker">Comunidad · Moderación</div><strong>Reportes para revisar</strong></div><button id="cm-reports-refresh" class="secondary" type="button">Actualizar</button></div>
