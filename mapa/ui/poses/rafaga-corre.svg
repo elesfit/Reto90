@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="rafaga-corre-tinta-llama" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#ff303b" />
+      <stop offset="0.32" stop-color="#ff303b" />
+      <stop offset="0.63" stop-color="#e41520" />
+      <stop offset="1" stop-color="#cf1721" />
+    </linearGradient>
+    <linearGradient id="rafaga-corre-tinta-borde" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#fff" />
+      <stop offset="0.55" stop-color="#ff303b" />
+      <stop offset="1" stop-color="#ff303b" />
+    </linearGradient>
+    <linearGradient id="rafaga-corre-tinta-centro" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#ff303b" />
+      <stop offset="0.42" stop-color="#e41520" />
+      <stop offset="0.75" stop-color="#9c0710" />
+      <stop offset="1" stop-color="#ff303b" />
+    </linearGradient>
+    <radialGradient id="rafaga-corre-tinta-calor">
+      <stop stop-color="#ff303b" />
+      <stop offset=".44" stop-color="#ff303b" stop-opacity=".38" />
+      <stop offset="1" stop-color="#ff303b" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="rafaga-corre-tinta-rostro" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#9c0710" />
+      <stop offset="0.32" stop-color="#520b13" />
+      <stop offset="0.55" stop-color="#30060c" />
+      <stop offset="0.82" stop-color="#520b13" />
+      <stop offset="1" stop-color="#740f18" />
+    </linearGradient>
+    <radialGradient id="rafaga-corre-tinta-ojoLuz">
+      <stop stop-color="#fff" />
+      <stop offset=".4" stop-color="#fff" stop-opacity=".65" />
+      <stop offset=".6" stop-color="#fff" stop-opacity=".15" />
+      <stop offset="1" stop-color="#fff" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <g transform="translate(61.1878 24.5000) scale(7.33756)">
+    <g transform="translate(0 -10) scale(.2)">
+      <g id="rafaga-corre-brazo-der">
+        <path d="M213 220Q249 211 265 184C279 158 300 190 284 213Q259 247 225 247Z" fill="url(#rafaga-corre-tinta-llama)" stroke="url(#rafaga-corre-tinta-borde)" stroke-width="1.45" />
+        <path d="M248 228Q279 204 285 188Q288 224 245 235Z" fill="url(#rafaga-corre-tinta-centro)" />
+      </g>
+      <g id="rafaga-corre-cuerpo">
+        <path d="M119 260Q93 291 76 285Q69 282 64 269Q60 284 62 295Q46 296 34 298Q68 332 138 292Z" fill="url(#rafaga-corre-tinta-llama)" stroke="url(#rafaga-corre-tinta-borde)" stroke-width="1.45" />
+        <path d="M174 278Q186 296 206 311Q229 329 265 329C292 328 284 290 265 287Q256 285 251 295Q232 288 216 253Z" fill="url(#rafaga-corre-tinta-llama)" stroke="url(#rafaga-corre-tinta-borde)" stroke-width="1.45" />
+      </g>
+      <g id="rafaga-corre-brazo-izq">
+        <path d="M111 246C82 246 68 247 48 272C34 294 10 275 24 254Q46 224 87 220Z" fill="url(#rafaga-corre-tinta-llama)" stroke="url(#rafaga-corre-tinta-borde)" stroke-width="1.45" />
+        <path d="M26 276Q35 258 66 248Q54 257 47 271Q38 284 26 276Z" fill="url(#rafaga-corre-tinta-llama)" />
+      </g>
+      <g id="rafaga-corre-extra">
+        <path d="M169 300C121 304 101 272 79 249Q55 226 9 229Q27 206 57 210C13 201 -17 168 -21 127C20 164 60 130 104 151Q89 139 87 108Q116 141 151 137Q195 129 204 102C218 123 216 146 206 158Q232 162 251 141Q251 159 244 174C276 206 267 284 192 298Z" fill="url(#rafaga-corre-tinta-llama)" stroke="url(#rafaga-corre-tinta-borde)" stroke-width="1.45" />
+        <path d="M167 294C83 284 94 232 42 226Q70 223 87 229C69 196 23 198 3 158Q35 176 81 160Q128 150 145 183Q147 161 181 150L169 181Q212 162 245 155C229 175 269 222 237 261Q214 292 167 294Z" fill="url(#rafaga-corre-tinta-centro)" />
+        <ellipse cx="28" cy="107" rx="34" ry="21" fill="url(#rafaga-corre-tinta-calor)" transform="rotate(12 28 107)" opacity="0.52" />
+        <path d="M6 89Q19 107 51 102Q21 125 6 89Z" fill="url(#rafaga-corre-tinta-llama)" stroke="url(#rafaga-corre-tinta-borde)" stroke-width="1.15" />
+        <path d="M-24 204Q-8 187 14 205Q-3 213 -24 204Z" fill="url(#rafaga-corre-tinta-llama)" stroke="url(#rafaga-corre-tinta-borde)" stroke-width="1.15" />
+      </g>
+      <g id="rafaga-corre-cara" transform="translate(7 -2) rotate(-6 160 224)">
+        <path d="M79 235C72 185 164 179 174 144C186 166 161 181 167 192C184 181 206 194 231 174Q227 187 218 197C246 218 226 226 237 245Q241 240 242 231C244 268 212 296 157 296C97 296 77 259 79 235Z" fill="url(#rafaga-corre-tinta-rostro)" />
+        <ellipse cx="145" cy="224" rx="36.8" ry="41" fill="url(#rafaga-corre-tinta-ojoLuz)" transform="rotate(-6 145 224)" />
+        <ellipse cx="145" cy="224" rx="16.8" ry="21" fill="#fff" transform="rotate(-6 145 224)" />
+        <ellipse cx="211" cy="224" rx="36.8" ry="41" fill="url(#rafaga-corre-tinta-ojoLuz)" transform="rotate(6 211 224)" />
+        <ellipse cx="211" cy="224" rx="16.8" ry="21" fill="#fff" transform="rotate(6 211 224)" />
+      </g>
+    </g>
+  </g>
+</svg>

@@ -23,8 +23,8 @@ export function rafaga(dias, aire = 1.12) {
 export const figura = (k, dias = 14, aire) => k === "rafaga" ? rafaga(dias, aire) : `<img src="${dibujo(tiene(PERSONAJES, k) ? k : "fuerza")}" alt="" decoding="async">`;
 
 /** Tres gestos por personaje, para lo que se ve grande. `n` elige cuál: el mismo número da siempre el mismo. */
-export const POSES = { rafaga: ["calma", "risa", "guino"], fuerza: ["rompe", "empuja", "descansa"], fuego: ["despega", "vuelta", "frena"], aplauso: ["salta", "festeja", "abrazo"], crack: ["senala", "guina", "cruza"], abrazo: ["levanta", "abre", "duermen"], risa: ["panza", "lagrima", "rueda"] };
-export const poseSrc = (k, n = 0) => { const q = Object.hasOwn(POSES, k) ? k : "fuerza"; const gesto = POSES[q][Math.abs(Math.trunc(n)) % 3]; return q === "rafaga" ? fija(90, false, gesto) : `ui/poses/${q}-${gesto}.svg`; };
+export const POSES = { rafaga: ["corre", "salta", "sienta"], fuerza: ["rompe", "empuja", "descansa"], fuego: ["despega", "vuelta", "frena"], aplauso: ["salta", "festeja", "abrazo"], crack: ["senala", "guina", "cruza"], abrazo: ["levanta", "abre", "duermen"], risa: ["panza", "lagrima", "rueda"] };
+export const poseSrc = (k, n = 0) => { const q = Object.hasOwn(POSES, k) ? k : "fuerza"; return `ui/poses/${q}-${POSES[q][Math.abs(Math.trunc(n)) % 3]}.svg`; };
 export const pose = (k, n = 0) => `<img class="pose" src="${poseSrc(k, n)}" alt="" decoding="async">`;
 
 /** Personaje elegido; si todavía no eligió, uno fijo que sale de su identificador, igual para todos. */
