@@ -1,22 +1,35 @@
-// Vuelve a generar los dibujos quietos de Ráfaga desde mapa/ui/rafaga.js.
-// Correr después de reemplazar ese archivo: node scripts/sync-rafaga.mjs
+// Copia el paquete aprobado sin rasterizarlo de nuevo. Usar con la carpeta descomprimida.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import vm from "node:vm";
 import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { etapas } from "../mapa/ui/rafaga/rafi.js";
 
-const ui = new URL("../mapa/ui/", import.meta.url);
-export async function dibujos() {
-  const sandbox = {}; vm.runInNewContext(await readFile(new URL("rafaga.js", ui), "utf8"), sandbox);
-  const { svgRafaga, hitos } = sandbox.exportarRafaga, out = {};
-  for (const dia of [0, ...hitos]) for (const chica of [false, true]) {
-    const name = `dia-${dia}${chica ? "-chica" : ""}`, lado = chica ? 34 : 520;
-    // Con medidas propias, el dibujo también entra en la imagen para compartir.
-    out[`${name}.svg`] = svgRafaga(dia, chica, name).replace("<svg ", `<svg width="${lado}" height="${lado}" `) + "\n";
+const destino = fileURLToPath(new URL("../mapa/ui/rafaga/", import.meta.url));
+export async function dibujos(origen = destino) {
+  const archivos = {};
+  async function agregar(nombre, ancho, alto) {
+    const datos = await readFile(join(origen, nombre + ".webp"));
+    if (datos.toString("ascii", 8, 16) !== "WEBPVP8X" ||
+        datos.readUIntLE(24, 3) + 1 !== ancho || datos.readUIntLE(27, 3) + 1 !== alto) {
+      throw new Error("Revisá las dimensiones de " + nombre);
+    }
+    archivos[nombre + ".webp"] = datos;
   }
-  return out;
+  for (const dia of etapas) {
+    await agregar("fijas/dia-" + dia, 480, 600);
+    if (dia) await agregar("tiras/dia-" + dia, 2160, 2400);
+  }
+  for (const cara of ["calma","cerrados","triste","risa","decidido","sorpresa","medio","guino"]) {
+    await agregar("fijas/cara-" + cara, 480, 600);
+    if (["calma","cerrados","triste","risa"].includes(cara)) await agregar("fijas/chico-" + cara, 192, 208);
+  }
+  return archivos;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  await mkdir(new URL("rafaga/", ui), { recursive: true });
-  for (const [name, svg] of Object.entries(await dibujos())) await writeFile(new URL(`rafaga/${name}`, ui), svg);
-  console.log("Dibujos de Ráfaga actualizados.");
+  const archivos = await dibujos(process.argv[2]);
+  if (process.argv[2]) {
+    for (const dir of ["fijas", "tiras"]) await mkdir(join(destino,dir), { recursive: true });
+    for (const [nombre, datos] of Object.entries(archivos)) await writeFile(join(destino,nombre), datos);
+  }
+  console.log(Object.keys(archivos).length, "WebP verificados");
 }

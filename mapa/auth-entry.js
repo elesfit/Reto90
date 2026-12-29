@@ -6,7 +6,7 @@ import { validatePlatformAccess, secondEditionCardMarkup } from "./platform-acce
 import { mountPrelaunch, baselineKeys, mergeBaseline } from "./prelaunch.js";
 import { dashboardCardsMarkup, qaAdminLinkMarkup } from "./ui/platform-components.js";
 import { installErrorReporter } from "./error-reporter.js";
-import { createBootIntro, bootLogoOnlyMarkup } from "./boot-intro.js";
+import { bootIntro, bootLogoOnlyMarkup } from "./boot-intro.js";
 import { betaEndedMarkup } from "./ui/beta.js";
 import { createDevicePlatform } from "./device-platform.js";
 import {
@@ -22,7 +22,6 @@ const {
 
 const errorReporter = installErrorReporter({ source: "app", apiBase });
 const root = document.getElementById("access-root");
-const bootIntro = createBootIntro(root);
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const client = createAuthClient({ firebaseAuth: auth, signInWithCustomToken, apiBase });

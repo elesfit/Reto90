@@ -111,7 +111,10 @@ async function lista() {
   // El descanso cuenta 3, 2, 1 y avisa al terminar.
   await page.evaluate(() => { window.oidos.length = 0; window.ElesfitRest.start(5); }); await page.waitForFunction(() => window.ElesfitRest.state().done, null, { timeout: 9000 }); await oyo(page, ["cuenta", "cuenta", "cuenta", "descanso"], assert);
   // La comida y los pasos suenan al llegar a la meta, no al sacarlos ni al seguir sumando.
-  await page.locator("#s-close").click(); await page.locator('.nav [data-v="inicio"]').click(); await page.evaluate(() => { window.oidos.length = 0; });
+  await page.locator("#s-close").click();
+  // El aviso de racha puede abrirse al salir de la lista. Cerrarlo antes de navegar.
+  await page.addLocatorHandler(page.locator(".rf-fiesta[open]"), () => page.locator("#sc-continue").click());
+  await page.locator('.nav [data-v="inicio"]').click(); await page.evaluate(() => { window.oidos.length = 0; });
   const comida = page.locator("#h-food-btn"); await comida.evaluate((b) => b.click()); await oyo(page, ["meta"], assert); await comida.evaluate((b) => b.click()); await oyo(page, [], assert);
   await page.locator('[data-home-day="0"]').evaluate((b) => b.click()); const pasos = page.locator("#s-body #dy-in"); await pasos.fill("500"); await oyo(page, [], assert); await pasos.fill("20000"); await oyo(page, ["meta"], assert); await pasos.fill("21000"); await oyo(page, [], assert);
   await fits(page); assert.deepEqual(errors, []); await page.close();
@@ -119,7 +122,7 @@ async function lista() {
 async function completa() {
   const { page, errors } = await open(390, 844); const big = page.locator('#player [data-pl="ok"]'), t = page.locator("#player");
   // Deja una insignia sin festejar, como si la ganara con este entreno.
-  await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.endsWith(":avisos")) localStorage.removeItem(k); });
+  await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.endsWith(":avisos")) localStorage.setItem(k, JSON.stringify({ streak:18, badges:[] })); });
   await page.locator(".tr-start").click(); await big.waitFor(); assert.equal(await t.locator(".pl-last").innerText(), "La última vez: 40 kg × 10"); assert.equal(await t.locator("#pl-kg-v").inputValue(), "40");
   const skip = async () => { const s = t.locator('.pl-rest.on [data-pl="skip"]'); if (await s.count()) await s.click(); };
   await big.click(); await page.locator(".pl-rest.on").waitFor(); await skip();
@@ -128,27 +131,51 @@ async function completa() {
   const [a, b] = await Promise.all([page.locator("#record").boundingBox(), t.locator('[data-pl="skip"]').boundingBox()]); assert.ok(a.y + a.height <= b.y);
   await page.locator("#record button").click(); await skip(); await shot(page, "4-serie");
   for (let i = 0; i < 40 && !(await t.locator("[data-mantener]").count()); i++) { if (await page.locator(".pl-rest.on").count()) await skip(); else if (await big.isVisible()) await big.click(); await page.waitForTimeout(480); }
-  const sono = await page.evaluate(() => window.oidos.splice(0)); assert.equal(sono.filter((n) => n === "entreno").length, 1, "el entrenamiento completo suena una vez"); assert.equal(sono.filter((n) => n === "record").length, 1);
+  const sono = await page.evaluate(() => window.oidos.splice(0)); console.log("Series hasta el último tilde", sono.join(", "));
+  assert.equal(sono.filter((n) => n === "entreno").length, 0, "cargar ejercicios no es abrir el resumen");
+  assert.equal(sono.filter((n) => n === "serie").length, 16);
+  assert.equal(sono.at(-1), "serie"); assert.equal(sono.filter((n) => n === "record").length, 1);
   // Terminar pide mantener apretado: un toque corto o soltar antes no lo cierra.
   const fin = t.locator("[data-mantener]"); assert.equal(await fin.innerText(), "Mantené para terminar"); await page.locator("#record.on").waitFor({ state: "detached", timeout: 4000 }).catch(() => {}); await fin.click(); await page.waitForTimeout(300); assert.equal(await page.locator(".pl-fin.on").count(), 0);
   const fb = await fin.boundingBox(); await page.mouse.move(fb.x + 60, fb.y + 20); await page.mouse.down(); await page.waitForTimeout(450); await page.mouse.up();
   await page.waitForTimeout(700); assert.equal(await page.locator(".pl-fin.on").count(), 0); await page.mouse.down(); await page.waitForTimeout(shots ? 350 : 0); if (shots) await page.screenshot({ path: `${shots}/ent-4b-mantener.png` }); await page.waitForTimeout(1050); await page.mouse.up();
-  await page.locator(".pl-fin.on").waitFor(); await page.waitForTimeout(700 + 620 * 7);
+  await page.locator(".pl-fin.on").waitFor();
+  await oyo(page, ["entreno"], assert);
+  await page.waitForTimeout(700 + 620 * 7);
   assert.match(await t.locator(".pl-fin .ft").innerText(), /17 series, 6 ejercicios y 1 récord/); assert.match(await t.locator(".pl-mu").innerText(), /Trabajaste 11 grupos/);
   assert.ok(await t.locator(".musc img").evaluateAll((l) => l.every((i) => i.complete && i.naturalWidth === 488)), "todas las capas cargan"); await fits(page); await shot(page, "5-final");
   await t.locator(".pl-li button").nth(1).click(); assert.match(await t.locator(".pl-mu").innerText(), /Pecho\. También tríceps y hombros/); assert.deepEqual([...new Set(await t.locator(".musc .a").evaluateAll((l) => l.map((x) => x.dataset.g)))], ["chest"]);
   await page.waitForTimeout(500); await shot(page, "6-ejercicio");
+  await oyo(page, [], assert);
   // Publicar: los pesos arrancan ocultos.
   await t.locator('[data-pl="publish"]').click(); const pan = page.locator(".cm-panel"), cel = page.locator(".streak-cel");
-  // Primero se ve la insignia ganada; al cerrarla se abre la hoja.
-  await cel.waitFor(); await page.waitForTimeout(200); assert.ok((await page.evaluate(() => window.oidos)).includes("insignia")); assert.equal(await pan.count(), 0); for (let i = 0; i < 8 && await cel.count(); i++) { await page.locator("#sc-continue").click(); await page.waitForTimeout(400); }
+  // Al volver del resumen se festeja la racha, después la insignia y al final se abre la hoja.
+  const fiesta = page.locator(".rf-fiesta[open]");
+  await fiesta.waitFor();
+  await oyo(page, ["meta"], assert); // racha comparte el archivo con meta
+  await fiesta.locator("#sc-continue:enabled").waitFor();
+  await shot(page, "racha");
+  await fiesta.locator("#sc-continue").click();
+  await cel.waitFor();
+  await oyo(page, ["insignia"], assert);
+  const agenda = await page.evaluate(() => window.audioAgenda.slice(-3));
+  assert.deepEqual(agenda.map(x => x.n), ["entreno", "meta", "insignia"]);
+  assert.ok(agenda[2].inicio >= agenda[1].fin, "la insignia no pisa la racha");
+  console.log("Resumen, racha e insignia", agenda);
+  assert.equal(await pan.count(), 0); for (let i = 0; i < 8 && await cel.count(); i++) { await page.locator("#sc-continue").click(); await page.waitForTimeout(400); }
   await pan.locator(".t-cuerpo").waitFor(); assert.doesNotMatch(await pan.locator(".cm-tar").innerText(), /kg/);
   assert.equal(await page.locator(".streak-cel").count(), 0, "ningún festejo tapa la hoja de publicar");
   await page.waitForTimeout(700); await fits(page); await shot(page, "7-compartir"); await pan.locator("[data-act=pesos]").click(); assert.match(await pan.locator(".cm-tar").innerText(), /42,5 kg/); await pan.locator("[data-act=pesos]").click();
   await pan.locator("#cm-pub").click(); const p = page.locator(".cm-post").first(); await p.locator(".t-cuerpo").waitFor(); await cel.waitFor(); for (let i = 0; i < 8 && await cel.count(); i++) { await page.locator("#sc-continue").click(); await page.waitForTimeout(250); } await p.locator("[data-act=ejercicios]").evaluate((b) => b.scrollIntoView({ block: "center" })); await p.locator("[data-act=ejercicios]").click(); assert.equal(await p.locator(".cm-ej li").count(), 6); assert.doesNotMatch(await p.innerText(), /kg/);
   const saved = [...docs].find(([k]) => /\/posts\//.test(k) && !k.includes("trail"))[1].fields.detail.stringValue; assert.equal(saved, "f2a.gym.0x3!,1x3,2x3,3x3,4x3,5x2", "el servidor nunca recibe los pesos ocultos");
   await page.waitForTimeout(700); await fits(page);
-  for (let i = 0; i < 8; i++) { if (await cel.count()) await page.locator("#sc-continue").click(); await page.waitForTimeout(250); } await shot(page, "8-muro"); assert.deepEqual(errors, []); await page.close();
+  for (let i = 0; i < 8; i++) { if (await cel.count()) await page.locator("#sc-continue").click(); await page.waitForTimeout(250); } await shot(page, "8-muro"); assert.deepEqual(errors, []);
+  await page.reload();
+  await page.waitForFunction(() => document.body.classList.contains("authorized"));
+  await page.waitForTimeout(1800);
+  assert.equal(await page.locator(".rf-fiesta[open]").count(), 0);
+  await oyo(page, [], assert);
+  await page.close();
 }
 // Hoy: foto y vidrio, accesos con nombre y la lista completa.
 async function hoy(width, height, tema) {

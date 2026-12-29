@@ -6,125 +6,13 @@ body:not(.authorized) > #ef-boot-intro.ef-boot{display:flex!important}
   cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
 }
 .ef-boot .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.ef-boot-ambient{position:absolute;inset:0 0 -24%;background:radial-gradient(ellipse at 50% 58%,#A13036,transparent 70%);pointer-events:none}
-.ef-boot-rafaga{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.ef-boot-rafaga-mover,.ef-boot-zoom{position:absolute;inset:0;transform-origin:50% var(--rf-eyes)}
-.ef-boot-body,.ef-boot-lower{position:absolute;left:50%;margin-left:calc(-1 * var(--rf-width));width:calc(2 * var(--rf-width));overflow:hidden}
-/* La perspectiva conserva la curva de la punta. Los dos recortes
-   comparten 4 px para evitar una costura al ampliar el SVG. */
-.ef-boot-body{
-  top:var(--rf-top);height:calc(var(--rf-split) - var(--rf-top));
-  transform-origin:50% 100%;
-  transform:matrix3d(1,0,0,0, 0,1.6,0,var(--rf-taper), 0,0,1,0, 0,0,0,1);
-}
-.ef-boot-lower{top:calc(var(--rf-split) - 4px);height:65%}
-.ef-boot-face{
-  position:absolute;left:50%;top:var(--rf-eyes);transform:translate(-50%,-50%);
-  width:var(--rf-face-size);height:var(--rf-face-size);overflow:visible;
-}
-.ef-boot [data-piso]{display:none}
-.ef-boot [data-interior],.ef-boot [data-frente]{transform-origin:160px 225px}
-
-.ef-rf-eye,.ef-rf-wink-r,.ef-rf-smile{transform:scale(0)}
-.ef-rf-lid,.ef-rf-wink-r,.ef-rf-smile{fill:none;stroke:#fff;stroke-width:7.5;stroke-linecap:round;transform-box:fill-box;transform-origin:center}
-.ef-rf-smile{stroke-width:6.4}
+.ef-boot-rafaga,.ef-boot-rafaga canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .ef-boot-logo-wrap{position:relative;width:min(32vw,156px);aspect-ratio:856/653;pointer-events:none}
 .ef-boot-logo,.ef-boot-logo svg{display:block;width:100%;height:100%}
-.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-logo-wrap::before{
-  content:"";position:absolute;z-index:-1;inset:-110% -75%;
-  background:radial-gradient(closest-side,rgba(230,69,77,.23),transparent);
-}
 .ef-logo-fill{--m90-num:#E6454D;--m90-ef:#fff}
-
-/* Un solo reloj. El cuerpo crece detrás de la expresión, que se recoge
-   exactamente en el centro. Desde 2,4 s hasta 2,8 s todo queda inmóvil. */
-.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-ambient{animation:ef-amb var(--rf-duration,2.8s) ease-in-out both}
-.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-rafaga-mover{animation:ef-rise var(--rf-duration,2.8s) cubic-bezier(.24,.08,.24,1) both}
-.ef-boot-ready .ef-boot-zoom{animation:ef-grow var(--rf-duration,2.8s) ease-in-out both}
-.ef-boot-ready [data-interior]{animation:ef-flame var(--rf-duration,2.8s) ease-in-out both}
-.ef-boot-ready [data-frente]{animation:ef-breathe var(--rf-duration,2.8s) ease-in-out both}
-.ef-boot-ready [data-ojos]{animation:ef-gather var(--rf-duration,2.8s) ease-in-out both}
-.ef-boot-ready .ef-rf-lid{animation:ef-lid var(--rf-duration,2.8s) ease-in-out both}
-.ef-boot-ready .ef-rf-eye-l{animation:ef-left var(--rf-duration,2.8s) ease-in-out both}
-.ef-boot-ready .ef-rf-eye-r{animation:ef-right var(--rf-duration,2.8s) ease-in-out both}
-.ef-boot-ready .ef-rf-wink-r{animation:ef-wink var(--rf-duration,2.8s) ease-in-out both}
-.ef-boot-ready .ef-rf-smile{animation:ef-smile var(--rf-duration,2.8s) ease-in-out both}
-.ef-boot-ready:not(.ef-boot-skipped) .ef-boot-logo-wrap{animation:ef-logo var(--rf-duration,2.8s) ease-out both}
-
-@keyframes ef-amb{
-  0%{transform:translateY(55%)}
-  22%,71.43%{transform:translateY(0)}
-  79%,100%{transform:translateY(-16%)}
-}
-@keyframes ef-rise{
-  0%{transform:translateY(var(--rf-offscreen-y))}
-  18%,65%{transform:translateY(0)}
-  76%,100%{transform:translateY(var(--rf-face-center-dy))}
-}
-@keyframes ef-grow{
-  0%,18%{transform:scale(1)}
-  33%{transform:scale(1.03)}
-  44%{transform:scale(1)}
-  53%{transform:scale(1.04)}
-  62%{transform:scale(1)}
-  78%,100%{transform:scale(5.8)}
-}
-@keyframes ef-flame{
-  0%,31%,54%{transform:skewX(0)}
-  19%,44%,59%{transform:skewX(6deg) scaleY(1.05)}
-  67%{transform:skewX(-6deg) scaleY(.95)}
-  76%,100%{transform:skewX(0)}
-}
-@keyframes ef-breathe{
-  0%,32%,54%{transform:scaleY(1)}
-  42%,64%{transform:scaleY(1.04) skewX(-3deg)}
-  65%{transform:scaleY(1)}
-  76%,100%{transform:scale(1.6,3.4)}
-}
-/* El guiño inclina la cara. Al girar, ojos y sonrisa se recogen en el
-   centro y el 90 EF completa el giro en el mismo sentido. */
-@keyframes ef-gather{
-  0%,42%,62%,66%{transform:rotate(0) scale(1)}
-  50%{transform:rotate(-11deg) scale(1.04)}
-  71%{transform:rotate(-14deg) scale(.93)}
-  77%,100%{transform:rotate(150deg) scale(0)}
-}
-@keyframes ef-lid{
-  0%,18%,29%,30%{transform:scale(.8)}
-  19.4%,27.65%,31.4%,100%{transform:scale(.8,0)}
-}
-@keyframes ef-left{
-  0%,19%,28%,31%{transform:scale(.8,0)}
-  23%,34%{transform:scale(.8,.91)}
-  24%,27%,36%,100%{transform:scale(.8)}
-}
-@keyframes ef-right{
-  0%,19%,28%,31%,45%,55%{transform:scale(.8,0)}
-  23%,34%,56%{transform:scale(.8,.91)}
-  24%,27%,36%,43%,59%,100%{transform:scale(.8)}
-}
-@keyframes ef-wink{
-  0%,44.6%,55.4%,100%{transform:scale(.8,0)}
-  46%,53%{transform:scale(.8)}
-}
-@keyframes ef-smile{
-  0%,49%{transform:scale(0)}
-  55%{transform:scale(1.2)}
-  64%{transform:scale(1)}
-  72%,100%{transform:scale(1.35)}
-}
-@keyframes ef-logo{
-  0%,75.6%{transform:rotate(-40deg) scale(0)}
-  82%{transform:rotate(3deg) scale(1.14)}
-  84.2%{transform:rotate(-1deg) scale(.98)}
-  85.71%,100%{transform:rotate(0) scale(1)}
-}
-
-html:not([data-ef-boot="full"]) .ef-boot-rafaga,
-html:not([data-ef-boot="full"]) .ef-boot-ambient,
-.ef-boot-skipped .ef-boot-rafaga,.ef-boot-skipped .ef-boot-ambient{display:none}
-html[data-ef-boot="full"] .ef-boot:not(.ef-boot-ready,.ef-boot-skipped) .ef-boot-logo-wrap{transform:scale(0)}
+html[data-ef-boot="full"] .ef-boot:not(.ef-boot-skipped) .ef-boot-logo-wrap{transform:scale(0)}
+html:not([data-ef-boot="full"]) .ef-boot-rafaga,.ef-boot-skipped .ef-boot-rafaga{display:none}
 @media (prefers-reduced-motion: reduce){
-  .ef-boot .ef-boot-rafaga,.ef-boot .ef-boot-ambient{display:none!important}
-  .ef-boot .ef-boot-logo-wrap{transform:none!important;animation:none!important}
+  .ef-boot .ef-boot-rafaga{display:none!important}
+  .ef-boot .ef-boot-logo-wrap{transform:none!important}
 }

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+const archivo = n => n === "racha" ? "meta" : n;
 const store = new Map(), sonaron = [], pedidos = [];
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
 globalThis.fetch = async (u) => { pedidos.push(String(u)); return { ok: !globalThis.sinRed, arrayBuffer: async () => String(u) }; };
@@ -15,7 +16,7 @@ test("suena su archivo, y apagado no suena ni al volver a abrir", async () => {
   assert.equal(await sonar("serie"), true); assert.match(sonaron.at(-1), /mapa\/sonidos\/serie\.mp3$/);
   ponerSonidos(false); assert.equal(await sonar("serie"), false); assert.equal(sonaron.length, 1); assert.equal(store.get("elesfit-sonidos"), "no");
   ponerSonidos(true); assert.equal(await sonar("like"), true); assert.equal(await sonar("nada"), false);
-  assert.equal(pedidos.length, NOMBRES.length, "cada archivo se baja una sola vez");
+  assert.equal(pedidos.length, new Set(NOMBRES.map(archivo)).size, "cada archivo se baja una sola vez");
 });
 test("si un toque dispara varios, suena solo el más importante", async () => {
   const antes = sonaron.length; const r = await Promise.all([sonar("serie"), sonar("record"), sonar("entreno")]);
@@ -24,5 +25,43 @@ test("si un toque dispara varios, suena solo el más importante", async () => {
 });
 test("cada sonido existe y tiene su crédito", () => {
   const c = readFileSync(new URL("../sonidos/CREDITS.md", import.meta.url), "utf8");
-  assert.equal(NOMBRES.length, 10); for (const n of NOMBRES) { assert.ok(readFileSync(new URL(`../sonidos/${n}.mp3`, import.meta.url)).length > 1000); assert.ok(c.includes(`${n}.mp3`)); }
+  assert.equal(NOMBRES.length, 11); for (const n of NOMBRES) { assert.ok(readFileSync(new URL(`../sonidos/${archivo(n)}.mp3`, import.meta.url)).length > 1000); assert.ok(c.includes(`${archivo(n)}.mp3`)); }
+});
+
+test("racha usa meta una sola vez y respeta el silencio", async () => {
+  assert.equal(await sonar("racha"), true);
+  assert.match(sonaron.at(-1), /meta\.mp3$/);
+  assert.equal(pedidos.filter(url => url.endsWith("meta.mp3")).length, 1);
+  ponerSonidos(false);
+  for (const nombre of ["entreno","racha","insignia"]) assert.equal(await sonar(nombre), false);
+  ponerSonidos(true);
+});
+
+test("aunque tarde en cargar la racha, la insignia empieza cuando termina el audio", async () => {
+  const agenda = [];
+  let resolver;
+  const demora = new Promise(resolve => { resolver = resolve; });
+  class Lento extends Ctx {
+    currentTime = 3;
+    async decodeAudioData(url) {
+      if (url.endsWith("/meta.mp3")) await demora;
+      return { url, duration: .5 };
+    }
+    createBufferSource() {
+      const s = { connect: g => g, start: t => agenda.push([s.buffer.url.split("/").pop(), t]) };
+      return s;
+    }
+  }
+  globalThis.AudioContext = Lento;
+  try {
+    const audio = await import("../ui/sonidos.js?orden");
+    const racha = audio.sonar("racha");
+    await new Promise(resolve => setImmediate(resolve));
+    const insignia = audio.sonar("insignia");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(agenda, []);
+    resolver();
+    await Promise.all([racha, insignia]);
+    assert.deepEqual(agenda, [["meta.mp3", 3], ["insignia.mp3", 3.5]]);
+  } finally { resolver(); globalThis.AudioContext = Ctx; }
 });

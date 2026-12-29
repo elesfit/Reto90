@@ -133,7 +133,7 @@ try {
   await beto.locator('.cm-c').first().locator('[data-act="cmenu"]').click(); await beto.locator('[data-act="cdel"]').click(); await beto.waitForFunction(() => document.querySelectorAll('.cm-c').length === 1); assert.match(await beto.locator('.cm-c').innerText(), /ya no está/);
 
   // Canal: reaccionar guarda; sin sumarse se lee, sin botones.
-  await caro.locator('[data-tab="canal"]').click(); await caro.locator('.cm-msg [data-act="pick"]').click(); await caro.locator('.cm-msg [data-kind="fuego"]').click(); await caro.waitForFunction(() => /^Fuego/.test(document.querySelector('.cm-msg .cm-act.on')?.getAttribute('aria-label') || '')); await caro.waitForTimeout(100);
+  await caro.locator('[data-tab="canal"]').click(); await caro.locator('.cm-msg [data-act="pick"]').click(); await caro.locator('.cm-msg [data-kind="fuego"]').click(); await caro.waitForFunction(() => /^Cometa/.test(document.querySelector('.cm-msg .cm-act.on')?.getAttribute('aria-label') || '')); await caro.waitForTimeout(100);
   assert.equal((await listChannelMessages({}, 't', { dependencies: base })).items[0].reactions.fuego, 1); await fits(caro); await shot(caro, 'canal');
   const dani = await open('dani'); assert.equal(await dani.locator('.cm-msg').count(), 1); assert.equal(await dani.locator('.cm-msg [data-act="fuerza"]').count(), 0); assert.equal(await dani.locator('#cm-join').count(), 1); await shot(dani, 'sin-sumarse');
 
@@ -234,7 +234,7 @@ try {
   await panelPage.locator('#count-fotos', {hasText:'0'}).waitFor({state:'attached'});
   assert.deepEqual(photoDecisions[1], {post:'dos', decision:'rechazar', reason:'Se ve un documento'});
   await panelPage.locator('[data-tab=mensajes]').click();
-  await panelPage.locator('#cc-items .item').first().waitFor(); assert.match(await panelPage.locator('#cc-items').innerText(), /Todas las ediciones[\s\S]*Fuego 1/i);
+  await panelPage.locator('#cc-items .item').first().waitFor(); assert.match(await panelPage.locator('#cc-items').innerText(), /Todas las ediciones[\s\S]*Cometa 1/i);
   await panelPage.locator('#cc-text').fill('Arranca la semana 5 <b>ojo</b>'); await panelPage.locator('#cc-group').selectOption('ene27');
   accept = false; await panelPage.locator('#cc-send').click(); await panelPage.waitForTimeout(100); assert.equal(await panelPage.locator('#cc-items .item').count(), 1, 'sin confirmar no publica');
   accept = true; await panelPage.locator('#cc-send').click(); await panelPage.waitForFunction(() => document.querySelectorAll('#cc-items .item').length === 2);

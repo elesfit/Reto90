@@ -579,7 +579,7 @@ let ccLoading = false;
 function ccStatus(message, kind = "") { const n = $("#cc-status"); n.textContent = message; n.className = "status" + (kind ? " " + kind : ""); }
 function renderChannelMessage(item) {
   const card = make("article", "item"), actions = make("div", "actions"), del = make("button", "secondary", "Borrar"); del.type = "button";
-  const names = { fuerza: "Fuerza", fuego: "Fuego", aplauso: "Aplauso", crack: "Crack", abrazo: "Abrazo", risa: "Risa" };
+  const names = { fuerza: "Fuerza", fuego: "Cometa", aplauso: "Aplauso", crack: "Crack", abrazo: "Abrazo", risa: "Risa" };
   const rx = Object.entries(item.reactions || {}).filter(([k, n]) => names[k] && n > 0).map(([k, n]) => `${names[k]} ${n}`).join(" · ");
   card.append(make("span", "chip", editionName(item.groupId) || "Todas las ediciones"), make("p", "cm-quote", item.text), make("p", "cm-context", (item.createdAt ? ago(item.createdAt) : "") + (rx ? " · " + rx : " · sin reacciones")));
   del.addEventListener("click", async () => {

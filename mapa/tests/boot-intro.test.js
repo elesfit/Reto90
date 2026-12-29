@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  BOOT_DAY_KEY, BOOT_STREAK_KEY, RAFAGA_STAGES, RAFAGA_BODY_BOUNDS,
+  BOOT_DURATION_MS, poseInicio, BOOT_DAY_KEY, BOOT_STREAK_KEY, RAFAGA_STAGES, RAFAGA_BODY_BOUNDS,
   localDayKey, resolveBootMode, stageForStreak, resolveBootStreakStage, rafagaStageSrc, computeRafagaLayout, bootLogoOnlyMarkup,
 } from "../boot-intro.js";
 
@@ -36,7 +36,7 @@ test("primera vez del día reproduce secuencia completa; luego solo logo; al dí
 
 test("usa el día de racha guardado y si no hay cae en dia-7", () => {
   assert.equal(resolveBootStreakStage({ storage: makeStorage() }), 7);
-  assert.equal(rafagaStageSrc(7), "ui/rafaga/dia-7.svg");
+  assert.equal(rafagaStageSrc(7), "ui/rafaga/fijas/dia-7.webp");
 
   assert.equal(resolveBootStreakStage({ storage: makeStorage({ [BOOT_STREAK_KEY]: "0" }) }), 0);
   assert.equal(resolveBootStreakStage({ storage: makeStorage({ [BOOT_STREAK_KEY]: "3" }) }), 1);
@@ -63,21 +63,21 @@ test("con prefers-reduced-motion o sin storage siempre muestra logo fijo", () =>
   assert.equal(resolveBootStreakStage({ storage: broken }), 7);
 });
 
-test("ui/boot-intro.css dura <= 2,8 s, anima solo transform/opacity/stroke-dashoffset, sin bucle y en paleta", () => {
-  assert.doesNotMatch(bootCss, /\binfinite\b/);
-  const durations = [...bootCss.matchAll(/animation:[^;]*?(\d+(?:\.\d+)?)s\b/g)].map((m) => Number(m[1]));
-  assert.ok(durations.length >= 10);
-  for (const d of durations) {
-    assert.ok(d > 0 && d <= 2.8, `duración supera 2,8 s: ${d}s`);
+test("inicio sin fundidos, de 2,8 s, con giro, rebote corto y logo en reposo al final", () => {
+  assert.doesNotMatch(bootCss, /infinite|opacity|stop-color|stop-opacity|filter:|@keyframes/);
+  assert.equal(BOOT_DURATION_MS, 2800);
+  assert.deepEqual([.5,.65,.8,.97,1.3,1.6,1.8].map(t => poseInicio(t).cara),
+    ["cerrados","medio","calma","cerrados","guino","calma","risa"]);
+  let y = 0;
+  for (let ms=0; ms<=BOOT_DURATION_MS; ms+=5) {
+    const p = poseInicio(ms / 1000);
+    assert.ok(p.subida >= y);
+    y = p.subida;
+    if (ms <= 2100) assert.equal(p.logo, 0);
+    if (ms >= 2140) assert.equal(p.juntar, 1);
+    if (ms >= 2400) assert.equal(p.logo, 1);
   }
-  const keyframes = [...bootCss.matchAll(/@keyframes\s+[^{]+\{([\s\S]*?)\n\}/g)];
-  assert.ok(keyframes.length >= 10);
-  for (const [, body] of keyframes) {
-    const props = [...body.matchAll(/([a-z-]+)\s*:/gi)].map((m) => m[1].toLowerCase());
-    for (const p of props) {
-      assert.ok(["transform", "opacity", "stroke-dashoffset"].includes(p), `propiedad no permitida en keyframes: ${p}`);
-    }
-  }
+  assert.ok(poseInicio(2.29).logo > 1);
   const hexes = [...bootCss.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map((m) => m[0].toUpperCase());
   const allowed = new Set(["#000", "#000000", "#FFF", "#FFFFFF", "#E6454D", "#A13036"]);
   for (const hex of hexes) {
@@ -85,7 +85,7 @@ test("ui/boot-intro.css dura <= 2,8 s, anima solo transform/opacity/stroke-dasho
   }
 });
 
-test("ef-boot usa Ráfaga (mapa/ui/rafaga) sin camino ni video, funciona offline y mantiene Reintentar", () => {
+test("ef-boot usa Rafi (mapa/ui/rafaga) sin camino ni video, funciona offline y mantiene Reintentar", () => {
   const start = indexHtml.indexOf('<div class="auth-status ef-boot"');
   const end = indexHtml.indexOf('<div class="orb a"');
   const bootHtml = indexHtml.slice(start, end);
@@ -94,11 +94,14 @@ test("ef-boot usa Ráfaga (mapa/ui/rafaga) sin camino ni video, funciona offline
   assert.match(bootHtml, /href="#m90"/);
 
   for (const day of RAFAGA_STAGES) {
-    const svg = readFileSync(new URL(`../ui/rafaga/dia-${day}.svg`, import.meta.url), "utf8");
-    assert.match(svg, /data-ojos=/, `falta data-ojos en dia-${day}.svg`);
+    const webp = readFileSync(new URL("../" + rafagaStageSrc(day), import.meta.url));
+    assert.equal(webp.toString("ascii",8,12), "WEBP");
     assert.ok(swJs.includes(`"${day}"`), `falta etapa ${day} en sw.js`);
   }
-  assert.ok(swJs.includes("./ui/rafaga/dia-"));
+  assert.ok(swJs.includes("./ui/rafaga/fijas/dia-"));
+  assert.ok(swJs.includes("./ui/rafaga/rafi-fuego.json"));
+  assert.doesNotMatch(swJs.split("const ON_DEMAND")[0], /rafaga\/tiras\//);
+  assert.ok(indexHtml.indexOf('src="boot-intro.js"') < indexHtml.indexOf('src="auth-entry.js"'));
   assert.ok(swJs.includes("./ui/boot-intro.css"));
   assert.ok(swJs.includes("./boot-intro.js"));
 
@@ -109,18 +112,19 @@ test("ef-boot usa Ráfaga (mapa/ui/rafaga) sin camino ni video, funciona offline
   assert.match(bootLogoOnlyMarkup(), /ef-boot-skipped/);
 });
 
-test("el encuadre muestra el 60% de la pantalla y respeta la paleta de cada etapa", () => {
-  assert.doesNotMatch(bootCss, /stop-color|stop-opacity/);
+test("el borde de abajo queda afuera incluso en el punto más alto de la subida", () => {
   for (const day of RAFAGA_STAGES) {
     const body = RAFAGA_BODY_BOUNDS[day];
     assert.ok(body.top < body.eyesCy && body.eyesCy < body.bottom);
     for (const [width, height] of [[390, 844], [360, 640], [320, 568]]) {
-      const layout = computeRafagaLayout(day, width, height);
-      assert.ok(layout.bodyWidth > width);
-      assert.ok(Math.abs(layout.tipY / height - .4) < .001);
-      assert.ok(layout.tipY + layout.offscreenY > height);
-      assert.ok(Math.abs(layout.eyesY + layout.faceCenterDy - height / 2) < .01);
-      assert.ok(layout.eyesY + layout.faceSize / 4 < height);
+      const { bodyWidth, tipY, offscreenY, eyesY, faceCenterDy, scale } = computeRafagaLayout(day, width, height);
+      assert.ok(bodyWidth > width && tipY + offscreenY > height);
+      assert.equal(eyesY + faceCenterDy, height / 2);
+      for (let i=0; i<=168; i++) {
+        const p = poseInicio(i/60);
+        const y = eyesY + faceCenterDy * p.acercar + (1-p.subida) * offscreenY;
+        assert.ok(y + (body.bottom - body.eyesCy) * scale * (1+3.8*p.acercar) > height);
+      }
     }
   }
 });

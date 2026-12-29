@@ -12,10 +12,40 @@ try {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, serviceWorkers: "block" });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
+    page.setDefaultTimeout(6000);
     let session = "espera", missing = false;
+    let desbloquear;
+    const firebase = new Promise(resolve => { desbloquear = resolve; });
+    const tiras = [];
+    await page.addInitScript(() => {
+      window.fotogramas = [];
+      const contexto = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function(tipo, ...args) {
+        if (tipo === "webgl" && sessionStorage.getItem("sinGL")) return null;
+        const ctx = contexto.call(this, tipo, ...args);
+        if (tipo === "webgl" && ctx) {
+          window.inicioGL = true;
+          this.addEventListener("webglcontextlost", () => { window.liberado = true; });
+        }
+        return ctx;
+      };
+      const raf = window.requestAnimationFrame;
+      window.requestAnimationFrame = fn => raf.call(window, t => {
+        fn(t);
+        const el = document.querySelector("#ef-boot-intro canvas");
+        if (!el || fn.name !== "cuadro") return;
+        const ctx = el.getContext("2d");
+        const fila = ctx.getImageData(0, el.height - 1, el.width, 1).data;
+        let min = 255;
+        for (let i = 3; i < fila.length; i += 4) min = Math.min(min, fila[i]);
+        window.fotogramas.push({ t, min });
+      });
+    });
     await page.route("**/*", async route => {
       const url = route.request().url();
       const js = body => route.fulfill({ contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, body });
+      if (url.endsWith("/firebase-app.js")) await firebase;
+      if (url.includes("/tiras/")) tiras.push(url);
       if (url.endsWith("/firebase-app.js")) return js("export function initializeApp() {}");
       if (url.endsWith("/firebase-auth.js")) return js(`
         export const getAuth=()=>({}), setPersistence=async()=>{}, browserLocalPersistence={},
@@ -26,7 +56,7 @@ try {
       `);
       if (url === base + "firebase-config.js") return js('export const firebaseConfig={projectId:"prueba"}, apiBase="https://api-staging.elesfit.com.ar"');
       if (!url.startsWith(base)) return route.abort();
-      if (missing && url.endsWith("dia-7.svg")) return route.fulfill({ status: 404 });
+      if (missing && url.includes("/ui/rafaga/") && !url.endsWith("/rafi.js")) return route.fulfill({ status: 404 });
       const file = new URL(url).pathname.slice("/mapa/".length) || "index.html";
       return route.fulfill({ path: fileURLToPath(new URL("../mapa/" + file, import.meta.url)) });
     });
@@ -39,66 +69,57 @@ try {
     const fixed = () => boot.evaluate(el => el.getAnimations({ subtree: true }).length === 0 &&
       getComputedStyle(el.querySelector(".ef-boot-logo-wrap")).transform === "none");
 
-    await page.goto(base, { waitUntil: "domcontentloaded" });
+    await page.goto(base, { waitUntil: "commit" });
     await ready.waitFor();
-    // Medir el dibujo en Chromium, incluyendo la subida y el acercamiento.
-    // La base de cada SVG está en (260,461) dentro del lienzo original.
-    for (const stage of [7, 0, 1, 14, 30, 60, 90]) {
-      if (stage !== 7) {
-        await page.evaluate(day => localStorage.setItem("elesfit-boot-streak", day), stage);
-        await open();
-        await ready.waitFor();
-      }
-      const frames = await ready.evaluate(el => {
-        const animations = el.getAnimations({ subtree: true });
-        animations.forEach(a => a.pause());
-        const duration = animations[0].effect.getTiming().duration;
-        const seek = ms => animations.forEach(a => { a.currentTime = ms * duration / 2800; });
-        const box = q => el.querySelector(q).getBoundingClientRect();
-        const lower = el.querySelector(".ef-boot-lower");
-        const upper = el.querySelector(".ef-boot-body");
-        const base = new DOMPoint(260, 461);
-        let margin = Infinity, previousY = Infinity, ascending = true;
-        for (let frame = 0; frame <= 168; frame++) {
-          seek(frame * 1000 / 60);
-          const edge = lower.getBoundingClientRect().bottom;
-          const projected = base.matrixTransform(lower.getScreenCTM()).y;
-          margin = Math.min(margin, edge - innerHeight, projected - edge);
-          if (frame <= 30) {
-            const y = box(".ef-boot-rafaga-mover").top;
-            if (y > previousY + .01) ascending = false;
-            previousY = y;
-          }
-        }
-        const clipped = [lower, upper].every(svg => {
-          const view = svg.viewBox.baseVal;
-          return view.y + view.height < base.y && getComputedStyle(svg).overflow === "hidden";
-        });
-        seek(500);
-        const closed = box(".ef-rf-lid-l").height;
-        seek(825);
-        const blink = box(".ef-rf-eye-l").height;
-        seek(1000);
-        const eye = box(".ef-rf-eye-l ellipse:last-child");
-        seek(1500);
-        const wink = box(".ef-rf-wink-r").width;
-        seek(1700);
-        const smile = box(".ef-rf-smile").bottom;
-        seek(2400);
-        const logo = box(".ef-boot-logo-wrap").toJSON();
-        seek(2800);
-        return { stage: Number(el.dataset.rafagaStage), margin, clipped, ascending, closed, blink,
-          center: eye.y + eye.height / 2, wink, smile, logo, final: box(".ef-boot-logo-wrap").toJSON() };
+    // La animación ya arrancó, aunque Firebase todavía no haya respondido.
+    await page.waitForFunction(() => window.fotogramas.length > 2);
+    desbloquear();
+    const medir = async () => {
+      await page.waitForFunction(() => window.fotogramas.length &&
+        getComputedStyle(document.querySelector(".ef-boot-logo-wrap")).transform === "none");
+      const datos = await ready.evaluate(el => {
+        const f = window.fotogramas;
+        const estable = f.filter(x => x.t - f[0].t >= 650);
+        const logo = el.querySelector(".ef-boot-logo-wrap").getBoundingClientRect();
+        return { n: estable.length, borde: Math.min(...estable.map(x => x.min)),
+          w: logo.width, cy: logo.y + logo.height/2, motor: !!window.inicioGL };
       });
-      assert.equal(frames.stage, stage);
-      assert.ok(frames.clipped && frames.margin > 0, JSON.stringify(frames));
-      assert.ok(frames.ascending && frames.closed > 0 && frames.blink < 1);
-      assert.ok(Math.abs(frames.center - .57 * height) < 1);
-      assert.ok(frames.smile > frames.center && frames.smile < height && frames.wink > 0);
-      assert.deepEqual(frames.logo, frames.final);
-      assert.ok(frames.logo.width > 0 && Math.abs(frames.logo.y + frames.logo.height / 2 - height / 2) < 1);
+      assert.ok(datos.n > 8 && datos.borde > 240, JSON.stringify(datos));
+      assert.ok(datos.w > 0 && Math.abs(datos.cy - height/2) < 1);
+      await page.waitForTimeout(420);
+      assert.ok(await fixed(), "logo en reposo");
+      if (datos.motor) await page.waitForFunction(() => window.liberado);
+    };
+    await medir();
+    for (const day of [0,1,7,14,30,60,90]) {
+      const medidas = await page.evaluate(async d => {
+        const { rafagaStageSrc, RAFAGA_BODY_BOUNDS } = await import("./boot-intro.js");
+        const im = new Image();
+        im.src = rafagaStageSrc(d);
+        await im.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = im.width; canvas.height = im.height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(im,0,0);
+        const pix = ctx.getImageData(0,0,480,600).data;
+        let top = 600, bottom = 0, left = 480, right = 0;
+        for (let i=0; i<480*600; i++) if (pix[4*i+3]>210) {
+          const y = Math.floor(i/480);
+          top = Math.min(top,y); bottom = Math.max(bottom,y+1);
+          left = Math.min(left,i%480); right = Math.max(right,i%480);
+        }
+        const { eyesCy, ...esperado } = RAFAGA_BODY_BOUNDS[d];
+        return { esperado, real:{ top, bottom, w:right-left+1 } };
+      }, day);
+      assert.deepEqual(medidas.real, medidas.esperado);
     }
-    await page.evaluate(() => localStorage.removeItem("elesfit-boot-streak"));
+    await page.evaluate(() => sessionStorage.setItem("sinGL", "1"));
+    await open();
+    await medir();
+    assert.ok(tiras.length && tiras.every(src => src.endsWith("/tiras/dia-90.webp")));
+    await page.evaluate(() => sessionStorage.removeItem("sinGL"));
+    await open();
+    await ready.waitFor();
     await page.touchscreen.tap(100, 120);
     await page.waitForSelector(".ef-boot-skipped");
     assert.ok(await fixed());
@@ -108,12 +129,12 @@ try {
     await open();
     assert.ok(await fixed(), "movimiento reducido");
     await page.emulateMedia({ reducedMotion: "no-preference" });
+    session = "rápida";
     missing = true;
     await open();
-    await page.waitForSelector(".ef-boot-skipped");
-    assert.ok(await fixed(), "SVG ausente");
+    await boot.waitFor({ state:"detached", timeout: 1800 });
+    assert.ok(await page.locator("[data-open-form=login]").isVisible(), "sin dibujos tampoco se bloquea el acceso");
     missing = false;
-    session = "rápida";
     await open();
     await ready.waitFor();
     await page.touchscreen.tap(100, 120);

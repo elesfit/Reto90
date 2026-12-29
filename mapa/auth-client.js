@@ -206,6 +206,20 @@ export function createAuthClient({
       if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");return result;
     },
     async saveCurrentGoal(uid,{goal,revision,shareConsent}){return goalRequest(uid,{goal,revision,shareConsent});},
+    async getGuideState(uid){
+      if(!uid||firebaseAuth?.currentUser?.uid!==uid)throw Error("Estado de guía no disponible.");
+      const token=await currentIdToken();if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+      const result=await parseResponse(await fetchImpl(`${base}/v1/reto90/guide-state`,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:`Bearer ${token}`}}));
+      if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+      return result;
+    },
+    async saveGuideState(uid){
+      if(!uid||firebaseAuth?.currentUser?.uid!==uid)throw Error("Estado de guía no disponible.");
+      const token=await currentIdToken();if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+      const result=await post("/v1/reto90/guide-state",{seen:true},token);
+      if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+      return result;
+    },
     async getAssessment(day,uid){return assessmentRequest(day,uid);},
     async saveAssessment(day,uid,{data,revision,shareConsent}){return assessmentRequest(day,uid,{data,revision,shareConsent});},
     async getWeeklyProgress(week,uid){return weeklyRequest(week,uid);},

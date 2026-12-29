@@ -1,4 +1,4 @@
-/* ELESFIT90 · Luz: la luz del gimnasio que se prende. Halo rojo, vidrio y llama en vector.
+/* ELESFIT90 · Luz: la luz del gimnasio que se prende. Halo rojo, vidrio y llama de la racha.
    Se carga al final. Solo presentación. El tema claro queda sin halos. */
 :root{--luz:230,69,77;--vidrio:linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.03) 45%,rgba(255,255,255,.045));--filo:inset 0 1px 0 rgba(255,255,255,.13),inset 0 0 0 1px rgba(255,255,255,.05)}
 
@@ -44,14 +44,14 @@
 @keyframes luz-sube{from{opacity:0;translate:0 22px}to{opacity:1;translate:0}}
 @keyframes luz-barrido{to{translate:100%}}
 
-/* ---------- Ráfaga ---------- */
-.raf-img{display:block;flex:none;object-fit:contain}
+/* ---------- Rafi ---------- */
+.raf-img{pointer-events:none;display:block;flex:none;object-fit:contain}
 .top-racha .raf-img{width:32px;height:32px;margin:-2px 1px 0 0}
 .pf-ic .raf-img{width:36px;height:36px;mix-blend-mode:normal!important}
 .sc-flame .raf-img{width:140px;height:140px}
 .rk-hero{position:relative}
 html[data-theme="light"] .rk-hero{background:linear-gradient(150deg,#7d1a23,#3a0b10)}
-.rk-raf{width:190px;margin:-34px -34px -26px -40px;flex:none;transform:scale(var(--cerca,1));transform-origin:50% 86%}
+.rk-raf{width:clamp(158px,47vw,196px);margin:-26px -20px -18px -22px;flex:none}
 .rk-raf button{border-radius:24px}
 .rk-raf button:focus-visible{outline:2px solid #fff;outline-offset:-8px}
 dialog.rf-fiesta{font-family:Poppins,system-ui,sans-serif!important}
@@ -133,7 +133,7 @@ html:not([data-theme="light"]) #pg-hero .pw-row-inline,html:not([data-theme="lig
   .sc-prev{animation-delay:.56s}.sc-cur{animation-delay:.6s}
   .sc-day.on.today i{animation:sella .5s cubic-bezier(.34,1.56,.64,1) 1.050s backwards}.sc-day.on.today svg{animation:ef-sc-fade .4s ease-out 1.100s backwards}
 }
-@keyframes prende{0%{transform:scale(.86);filter:grayscale(1) brightness(.4)}30%{transform:scale(.86);filter:grayscale(1) brightness(.4)}44%{transform:scale(1.02,.68);filter:grayscale(.8) brightness(.8)}58%{transform:scale(.94,1.300);filter:brightness(1.700)}74%{transform:scale(1.05,.94);filter:brightness(1.100)}88%{transform:scale(.98,1.04);filter:none}100%{transform:none;filter:none}}
+@keyframes prende{0%{transform:scale(.86)}30%{transform:scale(.86)}44%{transform:scale(1.02,.68)}58%{transform:scale(.94,1.300)}74%{transform:scale(1.05,.94)}88%{transform:scale(.98,1.04)}100%{transform:none}}
 @keyframes onda{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(2.100)}}
 @keyframes sella{0%{background:#1a1a1a;border-color:rgba(255,255,255,.16)}40%{transform:scale(.8)}100%{transform:none}}
 

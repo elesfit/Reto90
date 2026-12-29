@@ -1,4 +1,4 @@
-const C = "reto90-shell-v76";
+const C = "reto90-shell-v80";
 const SHELL = [
   "./",
   "./index.html",
@@ -11,14 +11,26 @@ const SHELL = [
   "./ui/cinematic.css",
   "./ui/boot-intro.css",
   "./boot-intro.js",
-  ...["0","1","7","14","30","60","90"].map(day => "./ui/rafaga/dia-"+day+".svg"),
+  "./ui/rafaga/rafi.js",
+  "./ui/rafaga/rafi-real.js",
+  "./ui/rafaga/rafi-fuego.js",
+  "./ui/rafaga/rafi-fuego.json",
+  "./ui/rafaga/fijas/cara-cerrados.webp",
+  "./ui/rafaga.js",
+  "./ui/racha.js",
+  ...["0","1","7","14","30","60","90"].map(day => "./ui/rafaga/fijas/dia-"+day+".webp"),
+  ...["calma","cerrados","risa","triste"].map(cara => "./ui/rafaga/fijas/chico-"+cara+".webp"),
+  "./ui/rafi.js", "./ui/guia-rafi.js", "./ui/beta.css", "./ui/inicio-pasos.css",
+  ...["dia-0","dia-14","dia-30","cara-calma","cara-risa","chico-calma"].map(name => "./ui/rafi/fijas/"+name+".webp"),
   ...["athlete","challenge","training","food","progress","welcome","store","coach"].map(name => "../assets/v/app/"+name+".webp"),
   "./ui/eps-monolito.css",
   "./ui/social.css",
   "./ui/entreno.css",
   "./ui/vidrio.css",
+  "./ui/objetos.css",
   "./ui/guias.css",
   "./ui/camino.css",
+  "./ui/guia-rafi.css",
   "../assets/v/app/hoy-gimnasio.webp",
   "./icon-192.png",
   "./icon-512.png",
@@ -26,7 +38,13 @@ const SHELL = [
   "../assets/favicon-32.png",
   "../assets/reto90-hero.webp"
 ];
-const SHELL_URLS = new Set(SHELL.map(path => new URL(path, self.registration.scope).href));
+// Las tiras y las expresiones solo entran en caché tras usarlas.
+const ON_DEMAND = [
+  "./ui/rafaga/fondo-rasgos.webp",
+  ...[1,7,14,30,60,90].map(day => "./ui/rafaga/tiras/dia-"+day+".webp"),
+  ...["calma","risa","triste","medio","sorpresa","guino","decidido"].map(cara => "./ui/rafaga/fijas/cara-"+cara+".webp"),
+];
+const SHELL_URLS = new Set([...SHELL, ...ON_DEMAND].map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener("install", event => {
   event.waitUntil(

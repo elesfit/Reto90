@@ -1,21 +1,16 @@
-/* Ráfaga en la app. El dibujo y la animación viven en rafaga.js, que se reemplaza entero
-   cuando hay una versión nueva; acá está solo lo que la conecta con la racha real. */
 import "./rafaga.js";
+import { etapa, fija as rafagaSrc } from "./rafaga/rafi.js";
 
-// Día en que empieza cada etapa y alto del dibujo dentro de su cuadro de 520.
-const ALTO = { 0: 143, 1: 108, 7: 151, 14: 198, 30: 264, 60: 339, 90: 433 };
-export const etapa = (st) => Object.keys(ALTO).map(Number).filter((d) => d <= st).pop() ?? 0;
-export const rafagaSrc = (st, chica = false) => `ui/rafaga/dia-${etapa(st)}${chica ? "-chica" : ""}.svg`;
-/** Dibujo quieto para lugares chicos: no gasta batería. */
-export const rafagaImg = (st) => `<img class="raf-img" src="${rafagaSrc(st, true)}" alt="" width="34" height="34" decoding="async">`;
-/** Para la imagen de compartir. Las etapas chicas se agrandan hasta un límite. */
-export const rafagaCard = (st) => ({ src: rafagaSrc(st), alto: Math.max(190, ALTO[etapa(st)]) });
+export { etapa, rafagaSrc };
+export const rafagaImg = (st, chica = true) => `<img class="raf-img" src="${rafagaSrc(st, chica)}" alt="" width="34" height="34" decoding="async">`;
+const ALTO = { 0: 244, 1: 247, 7: 250, 14: 272, 30: 294, 60: 314, 90: 333 };
+export const rafagaCard = st => ({ src: rafagaSrc(st), alto: ALTO[etapa(st)] });
 
 let hero = null;
-/** Ráfaga viva en «Mi racha». Se frena sola cuando no se ve. */
-export function montarRafaga(el, st) { hero?.destroy(); hero = null; if (!el) return;
-  // Las primeras etapas son chiquitas: se acercan para que se vea la cara.
-  el.style.setProperty("--cerca", Math.min(1.7, Math.max(0.86, 230 / ALTO[etapa(st)])).toFixed(2)); hero = globalThis.mountRafaga(el, { dias: st }); }
+export function montarRafaga(el, st) {
+  hero?.destroy();
+  hero = el ? globalThis.mountRafaga(el, { dias: st }) : null;
+}
 
 /** Festejo a pantalla completa. Devuelve cómo cerrarlo, o null si el celular no lo soporta. */
 export function festejarRafaga({ st, days, alCerrar, alCompartir }) {

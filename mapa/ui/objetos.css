@@ -1,0 +1,120 @@
+/* La ilustración queda entre el fondo de la tarjeta y su contenido. */
+#go-week, .rings .ring, .todo :is(button, a), .rt-puntos > div {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+svg:is(.obj-arte, .obj-ondas) {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+  fill: none;
+  stroke: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+svg.obj-ondas {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--onda, #fff);
+  opacity: var(--intensidad, .075);
+  mask-image: linear-gradient(110deg, transparent, #000 74%);
+}
+
+/* Hoy. El texto toma su ancho antes de darle el resto a la mancuerna. */
+#v-inicio #go-week {
+  background-image: linear-gradient(125deg, transparent 28%, rgb(230 69 77 / 55%)) !important;
+  box-shadow: inset 0 1px rgb(255 255 255 / 18%) !important;
+}
+.obj-fila { display: flex; }
+#go-week .week-action { position: relative; margin-top: 0; }
+.obj-info { min-width: 0; }
+.obj-espacio { position: relative; flex: 1; pointer-events: none; }
+#go-week .obj-arte {
+  width: min(174px, calc(100% + 30px));
+  height: 123%;
+  right: -42px;
+  bottom: -12%;
+  opacity: .85;
+}
+
+/* En pantallas bajas dejamos la segunda fila por encima de la navegación. */
+#v-inicio .rings { scroll-margin-block: calc(var(--rd-top) + 12px) calc(100px + env(safe-area-inset-bottom)); }
+@media (max-height: 690px) and (max-width: 430px) {
+  #v-inicio .h-big b { font-size: 56px !important; }
+  #v-inicio .h-bar { margin-block: 7px 5px; }
+  #v-inicio .v2-day b { width: 32px; height: 32px; }
+  #v-inicio #v2-home { margin-bottom: 8px; }
+  #v-inicio #go-week { padding-block: 10px !important; }
+  #go-week .v2-tags { margin-bottom: 10px; }
+  #go-week .week-action { min-height: 50px; }
+  #v-inicio .rings .ring { min-height: 74px; padding-block: 7px; }
+}
+
+/* Las fichas de Hoy priorizan los datos. La máscara atenúa el dibujo hacia el anillo. */
+.rings .ring { --intensidad: .032; --pm-muted: rgb(255 255 255 / 76%); }
+.rings .obj-arte {
+  width: 41%;
+  height: 67%;
+  right: -9px;
+  bottom: -7px;
+  color: #fff;
+  fill-opacity: .7;
+  mask-image: linear-gradient(110deg, transparent 8%, #000 52%);
+  opacity: .22;
+}
+#h-steps:not([data-state="web"]) .obj-arte { opacity: .14; }
+html[data-theme="light"] .rings .ring { --onda: #7d1a23; --pm-muted: rgb(23 10 12 / 78%); }
+html[data-theme="light"] .rings .obj-arte { color: #7d1a23; opacity: .33; }
+html[data-theme="light"] #h-steps .obj-arte { opacity: .44; }
+html[data-theme="light"] #h-steps:not([data-state="web"]) .obj-arte { opacity: .30; }
+
+/* Todo. La parte alta queda libre para el nombre. */
+.todo :is(button, a), .rt-puntos > div {
+  --onda: #A13036;
+  --intensidad: .085;
+  justify-content: flex-start;
+  background-image: linear-gradient(135deg, rgb(255 255 255 / 20%), transparent 48%, rgb(161 48 54 / 10%)) !important;
+  box-shadow: inset 0 1px rgb(255 255 255 / 55%);
+}
+.todo .obj-arte {
+  width: 69%;
+  height: 98%;
+  bottom: -18px;
+  right: -15px;
+  opacity: .76;
+}
+.todo .f-hueso .obj-arte { bottom: 0; right: 3px; height: 78%; }
+.todo .f-rosa .obj-arte { bottom: -16px; right: -18px; }
+html[data-theme="light"] .todo .f-rosa .obj-arte { opacity: 1; }
+
+/* Las tarjetas sin color fijo cambian de tinta junto con el tema. */
+.todo :is(button, a) {
+  --obj-cuerpo: url(#obj-tinta);
+  --obj-tinta: #7d1a23;
+}
+.todo .obj-arte { color: var(--obj-tinta); }
+html:not([data-theme="light"]) .todo :is(button, a):not(.f-palo, .f-hueso, .f-bordo, .f-rosa) {
+  --obj-tinta: #fff;
+  --obj-cuerpo: url(#obj-luz);
+  --onda: #fff;
+  --intensidad: .048;
+  background-image: linear-gradient(135deg, transparent 28%, rgb(161 48 54 / 24%)) !important;
+  box-shadow: inset 0 1px rgb(255 255 255 / 10%);
+}
+.todo .f-bordo {
+  --onda: #fff;
+  background-image: linear-gradient(125deg, transparent 25%, rgb(230 69 77 / 48%)) !important;
+  box-shadow: inset 0 1px rgb(255 255 255 / 18%);
+}
+.todo :is([data-ir], #todo-wa) .obj-arte { bottom: -12px; height: 65%; right: -7px; }
+.todo [data-go="anatomia"] .obj-arte { bottom: -22px; right: -13px; height: 92%; }
+.todo .ancho .obj-arte { width: 94px; height: 110%; bottom: -6px; right: 6px; }
+
+/* Cada descripción tiene el ancho completo. El dibujo empieza debajo. */
+.rt-puntos > div { padding-bottom: 65px; }
+.rt-puntos .obj-arte { width: 88px; height: 69px; bottom: -9px; right: -4px; opacity: .82; }
+.carga-puntos .rt-puntos > div { background-image: none !important; box-shadow: none; }
+.carga-puntos .rt-puntos svg { display: none; }

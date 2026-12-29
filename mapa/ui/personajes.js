@@ -1,10 +1,11 @@
 /* Personajes de la comunidad: quién representa a cada persona y la tarjeta de cada logro.
    Los dibujos van como imagen y no incrustados: así dos copias nunca comparten degradados. */
 import { REACCIONES } from "./reacciones.js";
+import { etapaRafi, rafiFijaSrc } from "./rafi.js";
 import { leerDetalle } from "../data/entreno-historial.js";
 import { cuerpo, juntar, mejorVista } from "./cuerpo.js";
 
-export const PERSONAJES = [["rafaga", "Ráfaga"], ["fuerza", "Fuerza"], ["fuego", "Fuego"], ["aplauso", "Aplauso"], ["crack", "Crack"], ["abrazo", "Abrazo"], ["risa", "Risa"]];
+export const PERSONAJES = [["rafaga", "Rafi"], ["fuerza", "Fuerza"], ["fuego", "Cometa"], ["aplauso", "Aplauso"], ["crack", "Crack"], ["abrazo", "Abrazo"], ["risa", "Risa"]];
 /** Fondos de tarjeta. Los tres primeros también sirven de fondo del personaje. */
 export const COLORES = [["hueso", "Hueso"], ["rosa", "Rosa"], ["palo", "Rosa claro"], ["bordo", "Bordó"]];
 export const INSIGNIA_COM = { primera: ["publicar", "Publicar"], voz: ["voz", "Voz del grupo"], alentador: ["alentador", "Alentador"], comentario: ["comentario", "Comentario destacado"], semana: ["semana", "Publicación de la semana"], conexion: ["conexion", "Conexión"], foto: ["foto", "Foto aprobada"] };
@@ -14,15 +15,26 @@ const tiene = (lista, id) => lista.some(([k]) => k === id);
 const cache = {};
 export const dibujo = (k) => (cache[k] ||= `data:image/svg+xml,${encodeURIComponent(REACCIONES[k])}`);
 
-// Dónde está la figura dentro del cuadro de 520 de cada etapa: borde de arriba y ancho.
-const FIGURA = { 0: [319, 178], 1: [354, 100], 7: [311, 129], 14: [264, 162], 30: [193, 209], 60: [124, 261], 90: [30, 345] };
-/** Ráfaga recortada a su figura. `aire` deja lugar para el resplandor, que si no se corta en cuadrado. */
-export function rafaga(dias, aire = 1.12) {
-  const dia = Object.keys(FIGURA).map(Number).filter((d) => d <= dias).pop() ?? 0, [top, ancho] = FIGURA[dia];
-  const lado = Math.max(468 - top, ancho) * aire, n = (v) => (v * 100 / lado).toFixed(1);
-  return `<img src="ui/rafaga/dia-${dia}.svg" alt="" decoding="async" style="width:${n(520)}%;height:${n(520)}%;left:${n(lado / 2 - 261)}%;top:${n(lado / 2 - (top + 468) / 2)}%">`;
+// Dónde está la figura dentro del cuadro de 480×600 de cada etapa en ui/rafi/fijas/: [top, bottom, cx, ancho].
+const FIGURA = {
+  0: [261, 508, 238.5, 253],
+  1: [198, 510, 238.5, 255],
+  7: [177, 510, 239, 256],
+  14: [152, 513, 241, 258],
+  30: [132, 516, 242.5, 261],
+  60: [115, 518, 243.5, 263],
+  90: [102, 520, 244, 266],
+};
+/** Rafi recortado a su figura desde ui/rafi/fijas/. De 40 px para abajo usa chico-*.webp. */
+export function rafaga(dias, aire = 1.12, { chico = false } = {}) {
+  if (chico) {
+    return `<img src="${rafiFijaSrc({ cara: "calma", chico: true })}" alt="" decoding="async" style="width:100%;height:100%;left:0;top:0;object-fit:contain">`;
+  }
+  const dia = etapaRafi(dias), [top, bottom, cx, ancho] = FIGURA[dia];
+  const lado = Math.max(bottom - top, ancho) * aire, n = (v) => (v * 100 / lado).toFixed(1);
+  return `<img src="${rafiFijaSrc({ dia })}" alt="" decoding="async" style="width:${n(480)}%;height:${n(600)}%;left:${n(lado / 2 - cx)}%;top:${n(lado / 2 - (top + bottom) / 2)}%">`;
 }
-export const figura = (k, dias = 14, aire) => k === "rafaga" ? rafaga(dias, aire) : `<img src="${dibujo(tiene(PERSONAJES, k) ? k : "fuerza")}" alt="" decoding="async">`;
+export const figura = (k, dias = 14, aire, chico = false) => k === "rafaga" ? rafaga(dias, aire, { chico }) : `<img src="${dibujo(tiene(PERSONAJES, k) ? k : "fuerza")}" alt="" decoding="async">`;
 
 /** Tres gestos por personaje, para lo que se ve grande. `n` elige cuál: el mismo número da siempre el mismo. */
 export const POSES = { rafaga: ["corre", "salta", "sienta"], fuerza: ["rompe", "empuja", "descansa"], fuego: ["despega", "vuelta", "frena"], aplauso: ["salta", "festeja", "abrazo"], crack: ["senala", "guina", "cruza"], abrazo: ["levanta", "abre", "duermen"], risa: ["panza", "lagrima", "rueda"] };
@@ -37,7 +49,8 @@ export function aspecto(look, who = "") {
 }
 export function avatar(look, who, clase = "") {
   const a = aspecto(look, who), k = look?.foto && who ? `${who}|${look.foto}` : "", url = look?.url || caras.get(k);
-  return `<span class="cm-av f-${a.color}${clase ? ` ${clase}` : ""}" aria-hidden="true"><span>${figura(a.avatar)}</span>${url ? `<img class="cara" src="${esc(url)}" alt="">` : k ? `<img class="cara" data-cara="${esc(k)}" alt="" hidden>` : ""}</span>`;
+  const chico = /\bsm\b/.test(clase);
+  return `<span class="cm-av f-${a.color}${clase ? ` ${clase}` : ""}" aria-hidden="true"><span>${figura(a.avatar, 14, 1.12, chico)}</span>${url ? `<img class="cara" src="${esc(url)}" alt="">` : k ? `<img class="cara" data-cara="${esc(k)}" alt="" hidden>` : ""}</span>`;
 }
 /** Fotos de perfil ya traídas en esta visita: «persona|versión» → imagen local. Mientras tanto se ve el personaje. */
 export const caras = new Map();
