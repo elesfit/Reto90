@@ -19,6 +19,7 @@ import { exerciseLogMode, setIsComplete, setSummary, prefillNextSet } from "./da
 import { createAccountBackup } from "./data/account-backup.js";
 import {createMonolitoController} from "./ui/eps-monolito-controller.js";
 import { mountBetaExperience } from "./ui/beta.js";
+import { mountInicioPasos, manualStepScreenshotMarkup, STEPS_SCREENSHOT_LOADED, STEPS_SCREENSHOT_MISSING, BACKUP_LOCAL_ONLY_NOTE } from "./ui/inicio-pasos.js";
 
 /**
  * Aplicación heredada encapsulada: solo se evalúa mediante import dinámico
@@ -1811,7 +1812,7 @@ const card = $("#welcome"), name = $("#w-name");
     $("#w-n2").onclick = () => step(4);
     pintarSelector();
     $("#w-back").onclick = () => step(Math.max(1, +card.dataset.step - 1));
-    $("#w-go").onclick = () => { if (!named()) return; S.name = name.value.trim(); S.grupo = authorization.groupId; save(); paintMeInitial(); card.classList.remove("on"); renderHome(); };
+    $("#w-go").onclick = () => { if (!named()) return; S.name = name.value.trim(); S.grupo = authorization.groupId; save(); paintMeInitial(); card.classList.remove("on"); renderHome(); inicioPasos?.onWelcomeFinished(); };
     step(1);
   }
   
@@ -1835,11 +1836,32 @@ const card = $("#welcome"), name = $("#w-name");
   $("#inst-btn").onclick = async () => { if (!dp) return; dp.prompt(); dp = null; $("#inst-btn").hidden = true; };
   if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
   
-  let betaUi = null;
+  let betaUi = null, inicioPasos = null;
+  const stageTag = authorization.beta ? "beta" : "reto";
   /* ---------- inicio ---------- */
   (async () => {
     await checkRestore();
     renderHome();
+    inicioPasos = mountInicioPasos({
+      tests: TESTS,
+      storage: localStorage,
+      storagePrefix: `${KEY}:${authorization.groupId}:${stageTag}`,
+      getState: () => S,
+      onSaveStartMetrics: (filled) => {
+        save();
+        renderHome();
+        renderPerfil();
+        if (filled) toast("Punto de partida guardado");
+      },
+      getBackup: () => accountBackup,
+      getServerNow: serverNow,
+      isReadOnly: () => READ_ONLY,
+      isBusy: () => !!(streakCelEl || streakCelClose || studioOpen() || document.body.classList.contains("pl-on") || $("#welcome")?.classList.contains("on") || $("#share-dlg")?.classList.contains("on") || $("#sheet")?.classList.contains("on")),
+      isCurrent: () => !disposed && isCurrentSession(),
+      onBackupChanged: () => { if (accountBackup) paintBackup(); },
+      onRecovered: () => { toast("Avance recuperado"); setTimeout(() => location.reload(), 700); },
+      toast,
+    });
     startAccountBackup();
     maybeCelebrateStreak(1200);
     setTimeout(() => { if (!disposed) void community.check(); }, 2500);
@@ -1852,15 +1874,16 @@ const card = $("#welcome"), name = $("#w-name");
       storagePrefix: `${KEY}:${authorization.groupId}`,
       getServerNow: serverNow,
       client: rankingClient,
-      isBusy: () => !!(streakCelEl || streakCelClose || studioOpen() || document.body.classList.contains("pl-on") || $("#welcome")?.classList.contains("on") || $("#share-dlg")?.classList.contains("on") || $("#sheet")?.classList.contains("on")),
+      isBusy: () => !!(streakCelEl || streakCelClose || studioOpen() || document.body.classList.contains("pl-on") || $("#welcome")?.classList.contains("on") || $("#share-dlg")?.classList.contains("on") || $("#sheet")?.classList.contains("on") || inicioPasos?.isModalOpen()),
       isCurrent: () => !disposed && isCurrentSession(),
       toast,
     });
+    inicioPasos.evaluate();
   })();
   
   return async () => {
     disposed=true;if(syncButton)syncButton.onclick=null;if(photoWithdrawButton)photoWithdrawButton.onclick=null;
-    betaUi?.dispose();betaUi=null;
+    betaUi?.dispose();betaUi=null;inicioPasos?.dispose();inicioPasos=null;
     clearTimeout(winTimer);winQueue=[];clearInterval(lastCallTimer);document.removeEventListener("visibilitychange",lastCallEnd);
     community.dispose?.();
     accountBackup?.stop();document.removeEventListener("visibilitychange",backupFlush);window.removeEventListener("online",backupOnline);
