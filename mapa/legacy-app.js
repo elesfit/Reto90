@@ -243,6 +243,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   function showStreakCelebration(st, prev, days, todayDone = true){
     closeStreakCelebration();
+    sonar("racha");
     streakCelClose = festejarRafaga({st, days, alCerrar:() => { streakCelClose = null; nextWin(winQueue.shift()); },
       alCompartir:() => { streakCelClose = null; const win = winQueue.shift(); shareStreak(); nextWin(win); }});
     if (streakCelClose) return;
@@ -663,7 +664,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
         const tab = $(`#s-body .tr-switch [data-i="${i}"]`);
         if (tab) { tab.classList.toggle("done", nowDone); tab.firstChild.textContent = (nowDone ? "✓ " : "") + tab.firstChild.textContent.replace(/^✓ /, ""); }
         if (nowDone) {
-          vib(); sonar("entreno");
+          // La meta de cargas puede alcanzarse a mitad de la rutina.
+          vib();
           const after = medals().filter(m => m.on).length;
           if (after === before && weekPct(n) === 100 && wpBefore < 100) { confetti(); toast("¡Semana " + n + " completa!"); }
           else toast("¡Sesión completada!");
@@ -1724,6 +1726,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   // Lo que necesita la pantalla completa al terminar (reproductor.js no es un módulo).
   window.ElesfitEntreno={
+    alTerminar: () => sonar("entreno"),
     resumen(){const s=$("#s-body .tr-ses");return s?resumenDe(openW,+s.dataset.i)?.lista||null:null;},
     recordAbierto,cerrarRecord,cuerpo,encender,juntar,nombres,
     // Comunidad ofrece el último entreno completo: solo se muestra el botón si es este.

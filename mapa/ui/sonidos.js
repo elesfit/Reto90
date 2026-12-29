@@ -1,13 +1,22 @@
 /* Sonidos cortos de la app. Van por Web Audio y no por <audio>: así suenan al instante, no cortan la
    música que la persona está escuchando y en iPhone respetan el modo silencio. Si algo falla, no pasa nada. */
-// De menor a mayor: si un mismo toque dispara varios (la serie que es récord y cierra el entrenamiento), suena solo el último.
-export const NOMBRES = ["like", "cuenta", "serie", "chispa", "error", "meta", "descanso", "entreno", "record", "insignia"];
+// De menor a mayor: si un mismo toque dispara varios (por ejemplo, una serie que es récord), suena solo el último.
+export const NOMBRES = ["like", "cuenta", "serie", "chispa", "error", "meta", "descanso", "entreno", "record", "racha", "insignia"];
 const CLAVE = "elesfit-sonidos", VOLUMEN = .8;
-let ctx = null, listos = new Map(), pedido = null, fin = 0;
+const archivo = nombre => nombre === "racha" ? "meta" : nombre;
+const listos = new Map(), fuentes = new Set();
+let ctx = null, pedido = null, fin = 0, rachaPendiente;
 const guardado = () => { try { return localStorage.getItem(CLAVE); } catch { return null; } };
 
 export const sonidosActivos = () => guardado() !== "no";
-export function ponerSonidos(si) { try { localStorage.setItem(CLAVE, si ? "si" : "no"); } catch { /* sin almacenamiento */ } }
+export function ponerSonidos(si) {
+  try { localStorage.setItem(CLAVE, si ? "si" : "no"); } catch { /* sin almacenamiento */ }
+  if (!si) {
+    for (const fuente of fuentes) fuente.stop?.();
+    fuentes.clear();
+    fin = 0;
+  }
+}
 
 /** Se llama en el primer toque: los navegadores no dejan sonar antes. */
 export function prepararSonidos() {
@@ -15,23 +24,38 @@ export function prepararSonidos() {
   try {
     if (navigator.audioSession) navigator.audioSession.type = "ambient";
     ctx = new AC();
-    for (const n of NOMBRES) listos.set(n, fetch(new URL(`../sonidos/${n}.mp3`, import.meta.url)).then((r) => { if (!r.ok) throw Error("sin sonido"); return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b)).catch(() => null));
+    for (const n of new Set(NOMBRES.map(archivo))) listos.set(n, fetch(new URL(`../sonidos/${n}.mp3`, import.meta.url)).then((r) => { if (!r.ok) throw Error("sin sonido"); return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b)).catch(() => null));
   } catch { ctx = null; }
 }
 /** Devuelve si llegó a sonar. */
 export async function sonar(nombre) {
   // Sin un toque previo el navegador lo guardaría y sonaría más tarde, fuera de lugar.
   if (!NOMBRES.includes(nombre) || !sonidosActivos() || globalThis.navigator?.userActivation?.hasBeenActive === false) return false;
+  // Un toque rápido en Seguir puede llegar antes de decodificar meta.mp3.
+  // Esperamos la programación, sin demorar la apertura de ninguna pantalla.
+  if (nombre === "racha") {
+    rachaPendiente = reproducir(nombre);
+    return rachaPendiente;
+  }
+  if (nombre === "insignia") await rachaPendiente;
   const mio = pedido = { n: Math.max(NOMBRES.indexOf(nombre), pedido?.n ?? -1) };
   await null; if (pedido !== mio) return false;
-  pedido = null; nombre = NOMBRES[mio.n];
+  pedido = null;
+  return reproducir(NOMBRES[mio.n]);
+}
+
+async function reproducir(nombre) {
   prepararSonidos(); if (!ctx) return false;
   try {
     if (ctx.state !== "running") await ctx.resume();
-    const audio = await listos.get(nombre); if (!audio) return false;
-    const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = VOLUMEN; s.buffer = audio; s.connect(g).connect(ctx.destination); 
+    const audio = await listos.get(archivo(nombre)); if (!audio || !sonidosActivos()) return false;
+    const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = VOLUMEN; s.buffer = audio; s.connect(g).connect(ctx.destination);
     // La insignia aparece sola después de otro festejo: espera a que termine.
     const ya = ctx.currentTime || 0, cuando = nombre === "insignia" ? Math.max(ya, fin) : ya;
-    s.start(cuando); fin = cuando + (audio.duration || 0); return true;
+    s.onended = () => fuentes.delete(s);
+    s.start(cuando);
+    fuentes.add(s);
+    fin = Math.max(fin, cuando + (audio.duration || 0));
+    return true;
   } catch { return false; }
 }
