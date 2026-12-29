@@ -28,7 +28,7 @@ body .orb{display:none!important}
   background:var(--pm-surface)!important;border:1px solid var(--pm-line)!important;border-radius:var(--pm-r-card)!important;box-shadow:none!important}
 :is(main,.sheet,.nav,.top) *{text-shadow:none!important}
 .alert,#v-ranking .pcard,.rank-empty{border-style:solid!important;border-color:var(--pm-line)!important}
-.alert button{color:var(--fg)!important;text-decoration:underline;text-underline-offset:3px}
+.alert button{color:var(--fg)!important;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 10px}
 .sh h2{font-size:18px}.sh{margin:22px 0 10px}
 
 /* Títulos Oswald, cifras Teko, texto Poppins (ya cargadas). */
@@ -236,12 +236,13 @@ body,.cm-example,.cm-who b,.cm-who small,.cm-txt,.cm-act,.cm-chip,.cm-cam,.cm-pu
 html[data-theme="light"] .btn-text:active{background:rgba(0,0,0,.06)!important}
 
 /* Segmentos y radios: selección uniforme y discreta para dejar protagonismo al botón rojo */
-.seg{background:var(--pm-surface);border:1px solid var(--pm-line);border-radius:14px;padding:4px}
-.seg button{color:var(--pm-muted);border:1px solid transparent!important;background:none!important;border-radius:10px;min-height:40px;font:500 13px Poppins,system-ui,sans-serif}
+.seg{background:var(--pm-surface);border:1px solid var(--pm-line);border-radius:14px;padding:4px;gap:8px}
+.seg button{color:var(--pm-muted);border:1px solid transparent!important;background:none!important;border-radius:10px;min-height:44px;font:500 13px Poppins,system-ui,sans-serif}
 .seg button.on,.seg button[aria-selected="true"],.seg button[aria-checked="true"]{background:var(--pm-surface-2)!important;color:var(--fg)!important;border-color:rgba(255,255,255,.2)!important;font-weight:600}
 html[data-theme="light"] .seg button.on,html[data-theme="light"] .seg button[aria-selected="true"],html[data-theme="light"] .seg button[aria-checked="true"]{background:#fff!important;color:#000!important;border-color:rgba(0,0,0,.18)!important}
 .seg.prog-tabs{border-radius:999px;background:var(--pm-surface);border:1px solid var(--pm-line)}
 .seg.prog-tabs button{border-radius:999px}
+.set-line{margin-bottom:8px}.set-line .ib,.sheet .hd .ib{width:44px;height:44px}
 
 /* ---------- 1. Hoy ---------- */
 #v-inicio{padding-top:12px}
