@@ -244,11 +244,3 @@ body.read-only .view .carga-aviso button{pointer-events:auto;cursor:pointer;opac
 .cm-hero .cm-photo.is-error::after,.cm-hero .cm-photo.is-error>[data-act="destapar"]{display:none}
 .cm-hero .cm-photo.is-error .carga-aviso{z-index:4;margin:0 12px}
 .cm-hero .cm-photo.is-error .carga-aviso button{background:var(--fg);color:var(--pm-bg)}
-
-.cm-av>span:has(.rafi-avatar){container-type:inline-size}
-.cm-av .rafi-avatar{object-fit:contain;pointer-events:none}
-.cm-av .rafi-avatar.grande{display:none}
-@container (width > 40px){
-  .cm-av .rafi-avatar{display:none}
-  .cm-av .rafi-avatar.grande{display:block}
-}

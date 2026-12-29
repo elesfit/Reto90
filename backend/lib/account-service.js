@@ -86,7 +86,7 @@ export async function registerParticipant(env, input, { editionId, dependencies 
     committed = await deps.commitPrivateWrites(env, [
       { mode: "create", path: usernamePath, fields: deps.firestoreFields({ uid, createdAt: now }) },
       { mode: "create", path: privatePath, fields: deps.firestoreFields({ email, usernameLower: username, createdAt: now, legalAcceptedAt: now, legalVersion }) },
-      { mode: "create", path: participantPath, fields: deps.firestoreFields({ usernameLower: username, accountStatus: "active", rafiGuidePending: true, createdAt: now, updatedAt: now }) },
+      { mode: "create", path: participantPath, fields: deps.firestoreFields({ usernameLower: username, accountStatus: "active", createdAt: now, updatedAt: now }) },
       { mode: "create", path: enrollmentPath, fields: deps.firestoreFields({ uid, editionId: safeEditionId, status: "pending", createdAt: now }) },
     ]);
   } catch {
@@ -193,28 +193,14 @@ async function readPlatformContext(env, idToken, editionId, deps) {
   const enrolled = enrollment.uid === uid && enrollment.editionId === safeEditionId ? enrollment : null;
   const now = deps.now ? deps.now() : Date.now();
   const challenge = challengeAccess({ account, enrollment: enrolled, edition, now });
-  return { ok: true, uid, challenge, now, participantVersion: participantDoc.updateTime,
-    rafiGuidePending: account.rafiGuidePending === true };
-}
-
-// Solo las altas nuevas tienen la marca. Nunca se reactiva desde el cliente.
-export async function finishRafiGuide(env, token, { dependencies = defaultDependencies } = {}) {
-  const access = await readPlatformContext(env, token, CHALLENGE_ID, dependencies);
-  if (!access.ok) return access;
-  if (access.challenge.state !== "read-write") return { ok: false, status: 403 };
-  if (!access.rafiGuidePending) return { ok: true };
-  const result = await dependencies.commitPrivateWrites(env, [{
-    mode: "update", path: `participants/${access.uid}`, updateTime: access.participantVersion,
-    fields: dependencies.firestoreFields({ rafiGuidePending: false }),
-  }]);
-  return result?.committed ? { ok: true } : { ok: false, status: 409 };
+  return { ok: true, uid, challenge, now };
 }
 
 export async function getPlatformAccess(env, idToken, { dependencies = defaultDependencies,includeSecondEdition=false } = {}) {
   const result = await readPlatformContext(env, idToken, CHALLENGE_ID, dependencies);
   if (!result.ok) return result;
   const response={ ok: true, serverNow: new Date(result.now).toISOString(), modules: {
-    reto90: { editionId: CHALLENGE_ID, ...result.challenge, rafiGuidePending: result.rafiGuidePending },
+    reto90: { editionId: CHALLENGE_ID, ...result.challenge },
     coaching: { state: "development", allowed: false },
   }};
   if(includeSecondEdition&&secondEditionEnabled(env)){

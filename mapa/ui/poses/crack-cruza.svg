@@ -1,1 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" stroke-linecap="round" stroke-linejoin="round"><defs><radialGradient id="crack-cruza-luzvioleta"><stop offset=".3" stop-color="#9a5bff" stop-opacity=".24"/><stop offset=".7" stop-color="#9a5bff" stop-opacity=".09"/><stop offset="1" stop-color="#9a5bff" stop-opacity="0"/></radialGradient><path id="crack-cruza-forma39" d="M23 53Q3 58 3 36Q10 44 21 39Z"/><linearGradient id="crack-cruza-pielvioleta" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#9a5bff"/><stop offset="1" stop-color="#7436de"/></linearGradient><clipPath id="crack-cruza-corteforma39"><use href="#crack-cruza-forma39"/></clipPath><path id="crack-cruza-forma40" d="M19 46Q16 60 24 60Q30 60 31 54L37 54Q38 60 44 60Q52 60 49 46Z"/><clipPath id="crack-cruza-corteforma40"><use href="#crack-cruza-forma40"/></clipPath><path id="crack-cruza-forma41" d="M36 24Q42 8 52 3.5Q57 2 57 8Q57 20 53 31Z"/><clipPath id="crack-cruza-corteforma41"><use href="#crack-cruza-forma41"/></clipPath><path id="crack-cruza-forma42" d="M13 32Q7 18 8 8Q9 3 14 6Q22 11 27 19Q34 16.5 41 19Q56 22 57 36Q57 52 34 53Q10 52 10 38Q10 35 13 32Z"/><radialGradient id="crack-cruza-caravioleta34_37" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="21" gradientTransform="translate(34 37) scale(1 0.86)"><stop offset="0" stop-color="#160733"/><stop offset="0.44" stop-color="#160733"/><stop offset="0.7" stop-color="#5320ad"/><stop offset="0.93" stop-color="#9a5bff"/></radialGradient><clipPath id="crack-cruza-corteforma42"><use href="#crack-cruza-forma42"/></clipPath></defs><g transform="translate(22 22) scale(7.3)"><ellipse cx="32" cy="34" rx="34" ry="34" fill="url(#crack-cruza-luzvioleta)"/><g transform="translate(32 34) rotate(3) scale(1 1) translate(-32 -34)"><g><use href="#crack-cruza-forma39" fill="url(#crack-cruza-pielvioleta)"/><g clip-path="url(#crack-cruza-corteforma39)" fill="none" stroke="#dcc6ff"><use href="#crack-cruza-forma39" stroke-width="7.4" stroke-opacity="0.06"/><use href="#crack-cruza-forma39" stroke-width="5.4" stroke-opacity="0.09"/><use href="#crack-cruza-forma39" stroke-width="3.7" stroke-opacity="0.12"/><use href="#crack-cruza-forma39" stroke-width="2.4" stroke-opacity="0.16"/><use href="#crack-cruza-forma39" stroke-width="1.3" stroke-opacity="0.2"/></g></g><g><use href="#crack-cruza-forma40" fill="url(#crack-cruza-pielvioleta)"/><g clip-path="url(#crack-cruza-corteforma40)" fill="none" stroke="#dcc6ff"><use href="#crack-cruza-forma40" stroke-width="7.4" stroke-opacity="0.06"/><use href="#crack-cruza-forma40" stroke-width="5.4" stroke-opacity="0.09"/><use href="#crack-cruza-forma40" stroke-width="3.7" stroke-opacity="0.12"/><use href="#crack-cruza-forma40" stroke-width="2.4" stroke-opacity="0.16"/><use href="#crack-cruza-forma40" stroke-width="1.3" stroke-opacity="0.2"/></g></g><g><use href="#crack-cruza-forma41" fill="url(#crack-cruza-pielvioleta)"/><g clip-path="url(#crack-cruza-corteforma41)" fill="none" stroke="#dcc6ff"><use href="#crack-cruza-forma41" stroke-width="7.4" stroke-opacity="0.06"/><use href="#crack-cruza-forma41" stroke-width="5.4" stroke-opacity="0.09"/><use href="#crack-cruza-forma41" stroke-width="3.7" stroke-opacity="0.12"/><use href="#crack-cruza-forma41" stroke-width="2.4" stroke-opacity="0.16"/><use href="#crack-cruza-forma41" stroke-width="1.3" stroke-opacity="0.2"/></g></g><g><use href="#crack-cruza-forma42" fill="url(#crack-cruza-caravioleta34_37)"/><g clip-path="url(#crack-cruza-corteforma42)" fill="none" stroke="#dcc6ff"><use href="#crack-cruza-forma42" stroke-width="7.4" stroke-opacity="0.06"/><use href="#crack-cruza-forma42" stroke-width="5.4" stroke-opacity="0.09"/><use href="#crack-cruza-forma42" stroke-width="3.7" stroke-opacity="0.12"/><use href="#crack-cruza-forma42" stroke-width="2.4" stroke-opacity="0.16"/><use href="#crack-cruza-forma42" stroke-width="1.3" stroke-opacity="0.2"/></g></g><ellipse cx="26.5" cy="34" rx="4.1" ry="5.4" fill="#fff" transform="rotate(-6 26.5 34)"/><ellipse cx="43.5" cy="33.5" rx="4" ry="5.2" fill="#fff" transform="rotate(6 43.5 33.5)"/><path d="M33 41.5Q37 42.8 40.5 39.8" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M20.5 27.5L30 30M39.5 30L49 26.5" fill="none" stroke="#9a5bff" stroke-width="3"/></g><path d="M16 46Q26 54 43 47" fill="none" stroke="#160733" stroke-width="8.32" opacity="0.04"/><path d="M16 46Q26 54 43 47" fill="none" stroke="#160733" stroke-width="7.295999999999999" opacity="0.1"/><path d="M16 46Q26 54 43 47" fill="none" stroke="#9a5bff" stroke-width="6.4"/><path d="M16 46Q26 54 43 47" fill="none" stroke="#dcc6ff" stroke-width="3.2" opacity="0.16"/><path d="M16 46Q26 54 43 47" fill="none" stroke="#dcc6ff" stroke-width="1.536" opacity="0.3"/><path d="M50 45Q39 55 22 49.5" fill="none" stroke="#160733" stroke-width="8.32" opacity="0.04"/><path d="M50 45Q39 55 22 49.5" fill="none" stroke="#160733" stroke-width="7.295999999999999" opacity="0.1"/><path d="M50 45Q39 55 22 49.5" fill="none" stroke="#9a5bff" stroke-width="6.4"/><path d="M50 45Q39 55 22 49.5" fill="none" stroke="#dcc6ff" stroke-width="3.2" opacity="0.16"/><path d="M50 45Q39 55 22 49.5" fill="none" stroke="#dcc6ff" stroke-width="1.536" opacity="0.3"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="crack-cruza-tinta-rubi" x1=".4" y1="0" x2=".6" y2="1">
+      <stop offset="0" stop-color="#ff303b" />
+      <stop offset="0.38" stop-color="#cf1721" />
+      <stop offset="0.7" stop-color="#850c16" />
+      <stop offset="1" stop-color="#4c060c" />
+    </linearGradient>
+    <linearGradient id="crack-cruza-tinta-cara" x1=".4" y1="0" x2=".6" y2="1">
+      <stop offset="0" stop-color="#520b13" />
+      <stop offset="0.38" stop-color="#200407" />
+      <stop offset="0.7" stop-color="#30060c" />
+      <stop offset="1" stop-color="#740f18" />
+    </linearGradient>
+    <radialGradient id="crack-cruza-tinta-halo">
+      <stop stop-color="#fff" />
+      <stop offset=".44" stop-color="#fff" stop-opacity=".38" />
+      <stop offset="1" stop-color="#fff" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <g transform="translate(-10.0312 32.9566) scale(7.04718)">
+    <g id="crack-cruza-extra">
+      <path d="M40 49Q64 53 62 35Q70 43 65 52L70 50Q67 63 44 58Z" fill="url(#crack-cruza-tinta-rubi)" stroke="#fff" stroke-width="1.05" />
+    </g>
+    <g id="crack-cruza-cuerpo">
+      <path d="M20 44L16 58Q14 64 22 62Q28 61 31 57L37 57Q46 65 53 62Q56 59 51 56L44 40Z" fill="url(#crack-cruza-tinta-rubi)" stroke="#fff" stroke-width="1.05" />
+      <g transform="translate(0 0) rotate(-7 34 32)">
+        <path d="M34 20L54 3Q56 2 56 6L52 27L39 27Z" fill="url(#crack-cruza-tinta-rubi)" stroke="#fff" stroke-width="1.05" />
+        <path d="M53.5 7L49 23L40 19Z" fill="#fff" />
+        <path d="M13 37Q10 31 13 25L8 10Q8 8 11 9L28 18L37 17L51 22Q58 30 56 37L60 36Q54 47 36 50Q22 52 10 41L15 40Z" fill="url(#crack-cruza-tinta-rubi)" />
+        <path d="M37 17L28 18L11 9Q8 8 8 10L13 25Q10 31 13 37L15 40L10 41Q22 52 36 50Q54 47 60 36L56 37Q58 30 52 23" fill="none" stroke="#fff" stroke-width="1.05" />
+        <path d="M12 13L25 20L17 26Z" fill="#fff" />
+      </g>
+    </g>
+    <g id="crack-cruza-cara" transform="translate(0 0) rotate(-7 34 32)">
+      <path d="M17 32Q18 25 29 25L36 20Q36 24 44 23.5C59 25 56 41 43 44Q27 50 19 42L15 37L20 38Z" fill="url(#crack-cruza-tinta-cara)" />
+      <ellipse cx="27" cy="35.5" rx="9.9" ry="9.9" fill="url(#crack-cruza-tinta-halo)" opacity="0.73" />
+      <ellipse cx="27" cy="35.5" rx="4.55" ry="5.9" fill="#fff" transform="rotate(-12 27 35.5)" />
+      <ellipse cx="44" cy="33" rx="9.8" ry="9.8" fill="url(#crack-cruza-tinta-halo)" opacity="0.73" />
+      <ellipse cx="44" cy="33" rx="4.35" ry="5.8" fill="#fff" transform="rotate(-9 44 33)" />
+    </g>
+    <g id="crack-cruza-brazo-izq">
+      <path d="M16 45C10 54 18 59 28 56L44 49Q47 42 40 43L25 49Q21 44 16 45Z" fill="url(#crack-cruza-tinta-rubi)" stroke="#fff" stroke-width="1.05" />
+    </g>
+    <g id="crack-cruza-brazo-der">
+      <path d="M50 44C59 51 52 59 45 57L25 51C19 49 21 42 28 44L43 49Q47 44 50 44Z" fill="url(#crack-cruza-tinta-rubi)" stroke="#fff" stroke-width="1.05" />
+    </g>
+  </g>
+</svg>

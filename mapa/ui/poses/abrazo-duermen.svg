@@ -1,1 +1,57 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" stroke-linecap="round" stroke-linejoin="round"><defs><radialGradient id="abrazo-duermen-luzrosa"><stop offset=".3" stop-color="#ff62a5" stop-opacity=".24"/><stop offset=".7" stop-color="#ff62a5" stop-opacity=".09"/><stop offset="1" stop-color="#ff62a5" stop-opacity="0"/></radialGradient><path id="abrazo-duermen-forma49" d="M5 38C4 24 11 15 22 11Q29 9 31 3Q35 8 33 12C51 14 55 31 49 45C46 64 8 62 5 38Z"/><radialGradient id="abrazo-duermen-cararosa22_30" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="20" gradientTransform="translate(22 30) scale(1 0.86)"><stop offset="0" stop-color="#2e0518"/><stop offset="0.44" stop-color="#2e0518"/><stop offset="0.7" stop-color="#ab2262"/><stop offset="0.93" stop-color="#ff62a5"/></radialGradient><clipPath id="abrazo-duermen-corteforma49"><use href="#abrazo-duermen-forma49"/></clipPath><path id="abrazo-duermen-forma50" d="M25 52Q53 48 62 30Q65 57 38 59Z"/><linearGradient id="abrazo-duermen-pielrosa" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff62a5"/><stop offset="1" stop-color="#e03e84"/></linearGradient><clipPath id="abrazo-duermen-corteforma50"><use href="#abrazo-duermen-forma50"/></clipPath><path id="abrazo-duermen-forma4" d="M32 41Q32 30 43 27Q49 25 50 19Q56 23 56.5 29C66 38 58 52 45 52Q33 51 32 41Z"/><radialGradient id="abrazo-duermen-caraclaro46_39" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="14.5" gradientTransform="translate(46 39) scale(1 0.86)"><stop offset="0" stop-color="#3b0a22"/><stop offset="0.44" stop-color="#3b0a22"/><stop offset="0.7" stop-color="#c9568a"/><stop offset="0.93" stop-color="#ffb3d3"/></radialGradient><clipPath id="abrazo-duermen-corteforma4"><use href="#abrazo-duermen-forma4"/></clipPath><path id="abrazo-duermen-forma51" d="M3 34C13 46 27 43 40 46.5Q51 49 58 43C56 55 45 62 29 62Q2 61 3 34Z"/><clipPath id="abrazo-duermen-corteforma51"><use href="#abrazo-duermen-forma51"/></clipPath></defs><g transform="translate(22 22) scale(7.3)"><ellipse cx="32" cy="34" rx="34" ry="34" fill="url(#abrazo-duermen-luzrosa)"/><g transform="translate(32 35) rotate(-5) scale(0.97 0.97) translate(-32 -35)"><g><use href="#abrazo-duermen-forma49" fill="url(#abrazo-duermen-cararosa22_30)"/><g clip-path="url(#abrazo-duermen-corteforma49)" fill="none" stroke="#ffd0e4"><use href="#abrazo-duermen-forma49" stroke-width="7.4" stroke-opacity="0.06"/><use href="#abrazo-duermen-forma49" stroke-width="5.4" stroke-opacity="0.09"/><use href="#abrazo-duermen-forma49" stroke-width="3.7" stroke-opacity="0.12"/><use href="#abrazo-duermen-forma49" stroke-width="2.4" stroke-opacity="0.16"/><use href="#abrazo-duermen-forma49" stroke-width="1.3" stroke-opacity="0.2"/></g></g><g transform="translate(0.6000000000000014 0)"><path d="M11.5 28Q15 33.5 18.8 28.5M24 29Q27.5 34.5 31.3 29.5" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M19.3 35.5Q21.3 37.3 23.3 35.7" fill="none" stroke="#fff" stroke-width="1.3"/></g><g><use href="#abrazo-duermen-forma50" fill="url(#abrazo-duermen-pielrosa)"/><g clip-path="url(#abrazo-duermen-corteforma50)" fill="none" stroke="#ffd0e4"><use href="#abrazo-duermen-forma50" stroke-width="7.4" stroke-opacity="0.06"/><use href="#abrazo-duermen-forma50" stroke-width="5.4" stroke-opacity="0.09"/><use href="#abrazo-duermen-forma50" stroke-width="3.7" stroke-opacity="0.12"/><use href="#abrazo-duermen-forma50" stroke-width="2.4" stroke-opacity="0.16"/><use href="#abrazo-duermen-forma50" stroke-width="1.3" stroke-opacity="0.2"/></g></g><g><use href="#abrazo-duermen-forma4" fill="url(#abrazo-duermen-caraclaro46_39)"/><g clip-path="url(#abrazo-duermen-corteforma4)" fill="none" stroke="#ffeaf3"><use href="#abrazo-duermen-forma4" stroke-width="7.4" stroke-opacity="0.06"/><use href="#abrazo-duermen-forma4" stroke-width="5.4" stroke-opacity="0.09"/><use href="#abrazo-duermen-forma4" stroke-width="3.7" stroke-opacity="0.12"/><use href="#abrazo-duermen-forma4" stroke-width="2.4" stroke-opacity="0.16"/><use href="#abrazo-duermen-forma4" stroke-width="1.3" stroke-opacity="0.2"/></g></g><path d="M38.5 38.5Q41 42.7 43.8 38.7M48.2 38Q51 42 53.6 37.5" fill="none" stroke="#fff" stroke-width="2"/><path d="M44.4 43.6Q46 45 47.6 43.4" fill="none" stroke="#fff" stroke-width="1"/><g><use href="#abrazo-duermen-forma51" fill="url(#abrazo-duermen-pielrosa)"/><g clip-path="url(#abrazo-duermen-corteforma51)" fill="none" stroke="#ffd0e4"><use href="#abrazo-duermen-forma51" stroke-width="7.4" stroke-opacity="0.06"/><use href="#abrazo-duermen-forma51" stroke-width="5.4" stroke-opacity="0.09"/><use href="#abrazo-duermen-forma51" stroke-width="3.7" stroke-opacity="0.12"/><use href="#abrazo-duermen-forma51" stroke-width="2.4" stroke-opacity="0.16"/><use href="#abrazo-duermen-forma51" stroke-width="1.3" stroke-opacity="0.2"/></g></g></g><path d="M48 9L53.5 9L48 15L53.5 15" fill="none" stroke="#ff62a5" stroke-width="1.9"/><path d="M57 2.5L60.8 2.5L57 6.8L60.8 6.8" fill="none" stroke="#ff62a5" stroke-width="1.5"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="abrazo-duermen-tinta-rubi" x1=".4" y1="0" x2=".6" y2="1">
+      <stop offset="0" stop-color="#ff303b" />
+      <stop offset="0.38" stop-color="#cf1721" />
+      <stop offset="0.7" stop-color="#850c16" />
+      <stop offset="1" stop-color="#4c060c" />
+    </linearGradient>
+    <linearGradient id="abrazo-duermen-tinta-cara" x1=".4" y1="0" x2=".6" y2="1">
+      <stop offset="0" stop-color="#520b13" />
+      <stop offset="0.38" stop-color="#200407" />
+      <stop offset="0.7" stop-color="#30060c" />
+      <stop offset="1" stop-color="#740f18" />
+    </linearGradient>
+    <radialGradient id="abrazo-duermen-tinta-halo">
+      <stop stop-color="#fff" />
+      <stop offset=".44" stop-color="#fff" stop-opacity=".38" />
+      <stop offset="1" stop-color="#fff" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="abrazo-duermen-tinta-luz" x1=".4" y1="0" x2=".6" y2="1">
+      <stop offset="0" stop-color="#fff" />
+      <stop offset="0.38" stop-color="#fff" />
+      <stop offset="0.7" stop-color="#fafafa" />
+      <stop offset="1" stop-color="#dcdcdc" />
+    </linearGradient>
+  </defs>
+  <g transform="translate(26.5919 4.2786) scale(6.97289)">
+    <g id="abrazo-duermen-cuerpo" transform="translate(25 32) rotate(44) scale(1) translate(-27 -30)">
+      <path d="M6 38C4 24 11 14 22 11Q29 9 32 4Q34 8 32 11C50 12 55 30 48 44C46 65 8 60 6 38Z" fill="url(#abrazo-duermen-tinta-rubi)" stroke="#ff303b" stroke-width="0.85" />
+    </g>
+    <g id="abrazo-duermen-cara" transform="translate(25 33) rotate(20) scale(1) translate(-27 -30)">
+      <path d="M9 30C10 18 25 21 30 14C30 18 44 17 44 30C44 46 7 48 9 30Z" fill="url(#abrazo-duermen-tinta-cara)" />
+      <g >
+        <ellipse cx="16" cy="28" rx="7" ry="7" fill="url(#abrazo-duermen-tinta-halo)" opacity="0.73" />
+        <ellipse cx="29" cy="29" rx="7" ry="7" fill="url(#abrazo-duermen-tinta-halo)" opacity="0.73" />
+        <path d="M12 25Q15 33 20 27M24 26Q27 34 32 28" fill="none" stroke="#fff" stroke-width="2.8" />
+      </g>
+    </g>
+    <g id="abrazo-duermen-extra">
+      <g transform="translate(48 37) rotate(-21) scale(1.05) translate(-45 -35)">
+        <path d="M32 39Q29 29 41 26Q48 24 49 19Q56 22 56 28C66 38 56 51 43 50Q35 49 32 39Z" fill="url(#abrazo-duermen-tinta-luz)" stroke="#ff303b" stroke-width="0.85" />
+        <path d="M34 36Q34 30 44 29L49 26Q50 29 54 30C61 37 53 43 45 43Q34 44 34 36Z" fill="url(#abrazo-duermen-tinta-cara)" />
+        <g >
+          <path d="M37.5 36Q40 41 43 35M48 34.5Q51 39 53 33" fill="none" stroke="#fff" stroke-width="2.15" />
+        </g>
+      </g>
+    </g>
+    <g id="abrazo-duermen-brazo-izq">
+      <path d="M14 39C24 45 48 49 65 38Q63 58 29 58Q3 58 1 38Q8 43 14 39Z" fill="url(#abrazo-duermen-tinta-rubi)" stroke="#ff303b" stroke-width="0.85" />
+      <path d="M5 44Q24 53 50 49Q13 57 5 44Z" fill="#ff303b" />
+    </g>
+    <g id="abrazo-duermen-brazo-der">
+      <path d="M24 57.7Q58 52 65 30Q71 59 24 57.7Z" fill="url(#abrazo-duermen-tinta-rubi)" stroke="#ff303b" stroke-width="0.85" />
+      <path d="M45 54Q61 48 64 38Q64 49 45 54Z" fill="#ff303b" />
+    </g>
+  </g>
+</svg>

@@ -172,7 +172,7 @@ async function openReto(fresh=false){
     }catch{/* A sync failure cannot overwrite local training data. */}
     const module=await import("./legacy-app.js");
     if(generation!==ticket||auth.currentUser?.uid!==uid||platformAccess!==ctx)return;
-    legacyCleanup=module.mountLegacyApp({uid,authorization:{authorized:true,editionId:ctx.reto.editionId,groupId:ctx.reto.groupId,access:ctx.reto.state,rafiGuidePending:ctx.reto.rafiGuidePending===true,serverNow:ctx.serverNow},getServerNow:()=>{const latest=platformAccess||ctx;return latest.serverNow+Math.max(0,performance.now()-latest.receivedAt);},isCurrentSession:()=>generation===ticket&&auth.currentUser?.uid===uid&&mountedUid===uid&&screen==="map"&&platformAccess?.reto.groupId===ctx.reto.groupId&&platformAccess?.reto.state===ctx.reto.state,authClient:client,firebaseProjectId:firebaseConfig.projectId});
+    legacyCleanup=module.mountLegacyApp({uid,authorization:{authorized:true,editionId:ctx.reto.editionId,groupId:ctx.reto.groupId,access:ctx.reto.state,serverNow:ctx.serverNow},getServerNow:()=>{const latest=platformAccess||ctx;return latest.serverNow+Math.max(0,performance.now()-latest.receivedAt);},isCurrentSession:()=>generation===ticket&&auth.currentUser?.uid===uid&&mountedUid===uid&&screen==="map"&&platformAccess?.reto.groupId===ctx.reto.groupId&&platformAccess?.reto.state===ctx.reto.state,authClient:client,firebaseProjectId:firebaseConfig.projectId});
     bootIntro.dismiss();
     wantsServices(false);mountedUid=uid;screen="map";document.body.classList.add("authorized");root.hidden=true;
   }catch(error){errorReporter.report({kind:"error",errorName:error?.name,file:"auth-entry.js"});renderGate({state:"blocked",detail:"No se pudo abrir el reto."});}

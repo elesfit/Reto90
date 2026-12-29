@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  finishRafiGuide, registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess, authorizeInitialControl, authorizeCurrentGoal,
+  registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess, authorizeInitialControl, authorizeCurrentGoal,
 } from "../lib/account-service.js";
 import { CURRENT_LEGAL_VERSION } from "../lib/account-policy.js";
 
@@ -39,7 +39,6 @@ test("registration creates a pending enrollment, persists legal date/version and
   assert.equal(writes[1].fields.legalVersion, CURRENT_LEGAL_VERSION);
   assert.ok(writes[1].fields.legalAcceptedAt instanceof Date);
   assert.equal(writes[2].fields.accountStatus, "active");
-  assert.equal(writes[2].fields.rafiGuidePending, true);
   assert.equal("legalVersion" in writes[2].fields, false);
   assert.equal(writes[3].fields.status, "pending");
   assert.equal("role" in writes[2].fields, false);
@@ -277,37 +276,4 @@ test("edition authorization rejects an unverified email even with an otherwise v
     dependencies: baseDeps({ verifyFirebaseIdToken: async () => ({ ok: true, uid: "uid-1", emailVerified: false }) }),
   });
   assert.deepEqual(result, { ok: false, status: 403 });
-});
-
-test("la guía es de la cuenta, se cierra una sola vez y no aparece para cuentas anteriores", async () => {
-  let status = "pending", accountStatus = "active", pending, writes = 0;
-  const dependencies = baseDeps({
-    now: () => Date.parse("2027-02-05T12:00:00Z"),
-    getPrivateDocument: async (_env, path) => {
-      if (path === "participants/uid-1") return { updateTime: "v1",
-        ...doc({ accountStatus, ...(pending === undefined ? {} : { rafiGuidePending: pending }) }) };
-      if (path === "enrollments/ELESFIT_90_uid-1") return doc({ uid:"uid-1", editionId:"ELESFIT_90", status, groupId:"ene27" });
-      return doc({ status:"upcoming", startAt:"2027-02-01T03:00:00Z", endAt:"2027-08-08T03:00:00Z" });
-    },
-    commitPrivateWrites: async (_, batch) => {
-      assert.deepEqual(batch, [{ mode:"update", path:"participants/uid-1", updateTime:"v1", fields:{ rafiGuidePending:false } }]);
-      writes++;
-      pending = false;
-      return { committed:true };
-    }
-  });
-  const read = async () => (await getPlatformAccess(env,"token",{dependencies})).modules.reto90.rafiGuidePending;
-  const finish = () => finishRafiGuide(env,"token",{dependencies});
-  assert.equal(await read(), false);
-  pending = true;
-  assert.equal((await finish()).status, 403);
-  status = "approved";
-  accountStatus = "suspended";
-  assert.equal((await finish()).status, 403);
-  accountStatus = "active";
-  assert.equal(await read(), true);
-  assert.equal((await finish()).ok, true);
-  assert.equal(await read(), false);
-  assert.equal((await finish()).ok, true);
-  assert.equal(writes, 1);
 });

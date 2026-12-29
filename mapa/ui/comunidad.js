@@ -28,7 +28,7 @@ const ICON = {
   trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8 20h8"/></svg>',
 };
 /** Reacciones: una por persona. El total es el mismo «fuerza» de siempre. */
-export const REACCIONES = [["fuerza", "Fuerza"], ["fuego", "Cometa"], ["aplauso", "Aplauso"], ["crack", "Crack"], ["abrazo", "Abrazo"], ["risa", "Risa"]];
+export const REACCIONES = [["fuerza", "Fuerza"], ["fuego", "Fuego"], ["aplauso", "Aplauso"], ["crack", "Crack"], ["abrazo", "Abrazo"], ["risa", "Risa"]];
 // Cada copia lleva identificadores propios: si no, dos dibujos iguales comparten degradados.
 let copia = 0;
 const rxSvg = (k) => DIBUJO_CHICO[k].replaceAll(`rx-${k}-`, `rx-s${++copia}-${k}-`);

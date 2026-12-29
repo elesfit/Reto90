@@ -362,14 +362,3 @@ test("reinstate requires exact staging host, environment, project, bearer and ad
   assert.equal((await handleApiRequest(request(staging), env)).status, 503);
   assert.equal((await handleApiRequest(request(staging), { ...env, ADMIN_LIMITER: { limit: async () => ({ success: false }) } })).status, 429);
 });
-
-test("la guía de Rafi requiere sesión y limitador, no admite elegir usuario ni reactivarla", async () => {
-  const path = "/v1/reto90/rafi-guide/finish";
-  const headers = { Authorization: `Bearer ${"a".repeat(100)}` };
-  const env = { EDITION_LIMITER: { limit: async () => ({ success:true }) } };
-  assert.equal((await handleApiRequest(post(path), env)).status, 401);
-  assert.equal((await handleApiRequest(post(path, {}, headers), {})).status, 503);
-  for (const body of [{ uid:"otro" }, { rafiGuidePending:true }]) {
-    assert.equal((await handleApiRequest(post(path, body, headers), env)).status, 400);
-  }
-});
