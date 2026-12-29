@@ -19,10 +19,17 @@ test("imágenes WebP locales livianas, incluidas en caché offline",()=>{
   }
   assert.match(sw,/\.\/ui\/acabado-2027\.css/);
 });
-test("marca de inicio original y marca del reto solo en su encabezado",()=>{
+test("EF solo en la apertura y una única marca del reto junto al perfil",()=>{
   const html=read("index.html"),boot=read("boot-intro.js");
   assert.match(html,/class="ef-boot-logo"><img src="\.\.\/assets\/logo-elesfit\.png"/);
   assert.match(boot,/class="ef-boot-logo"><img src="\.\.\/assets\/logo-elesfit\.png"/);
-  assert.match(html,/id="v-reto"[\s\S]*?class="reto90-mark"[\s\S]*?href="#m90"/);
-  assert.match(html,/class="mk ef27-brand" src="\.\.\/assets\/logo-elesfit\.png"/);
+  assert.equal(html.match(/logo-elesfit\.png/g).length,1);
+  assert.equal(html.match(/href="#m90"/g).length,1);
+  assert.match(html,/id="me-btn"[\s\S]*?<svg class="mk"[^>]*><use href="#m90"\/><\/svg>\s*<div class="ttl">Reto <b>ELESFIT 90<\/b>/);
+  assert.doesNotMatch(html,/ef27-brand|reto90-mark/);
+  for (const src of ["auth-entry.js","ui/beta.js","ui/comunidad.js"]) {
+    assert.doesNotMatch(read(src),/logo-elesfit\.png/);
+  }
+  assert.match(read("auth-entry.js"),/href="#m90"/);
+  assert.doesNotMatch(read("ui/comunidad.js"),/href="#m90"/);
 });

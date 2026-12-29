@@ -91,8 +91,10 @@ export function poseInicio(t) {
     t < 1.02 ? "cerrados" : t < 1.22 ? "calma" : t < 1.52 ? "guino" : t < 1.65 ? "calma" : "risa";
   const acercar = paso(1.68, 2.14, t);
   const juntar = paso(1.89, 2.14, t);
-  const logo = paso(2.10, 2.29, t) * 1.1 - .1 * paso(2.29, 2.4, t);
-  return { cara, acercar, juntar, logo, subida: 1 - (1 - paso(0, .61, t)) ** 2 };
+  // El giro de los ojos continúa en el monograma, con una sola escala para ambos ejes.
+  const apertura = paso(2.10, 2.37, t);
+  const logo = t < 2.29 ? 1.055 * paso(2.10, 2.29, t) : 1 + .055 * (1 - paso(2.29, 2.4, t));
+  return { cara, acercar, juntar, logo, apertura, subida: 1 - (1 - paso(0, .61, t)) ** 2 };
 }
 
 function animar(boot, win) {
@@ -128,7 +130,7 @@ function animar(boot, win) {
   function cuadro(ms) {
     if (cancelado) return;
     const t = Math.max(0, (ms - inicio) / 1000);
-    const { cara, acercar, juntar, logo, subida } = poseInicio(t);
+    const { cara, acercar, juntar, logo, apertura, subida } = poseInicio(t);
     const zoom = 1 + 3.8 * acercar;
     const { eyesY, scale, offscreenY, faceCenterDy } = layout;
     const y = eyesY + faceCenterDy * acercar + (1 - subida) * offscreenY;
@@ -157,7 +159,10 @@ function animar(boot, win) {
         anterior = ms;
       }
     }
-    marca.style.transform = t >= 2.4 ? "none" : `rotate(${(logo-1)*32}deg) scale(${logo})`;
+    if (apertura > 0) {
+      canvas.parentElement.style.setProperty("--apertura", (apertura * 120 - 20) + "%");
+      marca.style.transform = t >= 2.4 ? "none" : `rotate(${(1 - logo) * 18}deg) scale(${logo})`;
+    }
     if (t < 2.4) raf = win.requestAnimationFrame(cuadro);
     else detener();
   }
@@ -179,22 +184,22 @@ export function createBootIntro(root, { doc = globalThis.document, win = globalT
   let finished = !full;
   let appReady = false;
   let detener;
-  let timer;
+  let timer, primerCuadro;
 
-  function finish() {
+  function skip() {
     if (finished) return;
     finished = true;
-    clearTimeout(timer);
+    win.clearTimeout(timer);
+    win.clearTimeout(primerCuadro);
     detener?.();
+    // Si se suspendieron los cuadros, dejar siempre la marca completa mientras carga el acceso.
+    if (!appReady) {
+      boot.classList.add("ef-boot-skipped");
+      boot.querySelector(".ef-boot-logo-wrap").style.removeProperty("transform");
+    }
     motion?.removeEventListener?.("change", skip);
     boot.removeEventListener("click", skip);
     if (appReady) boot.remove();
-  }
-
-  function skip() {
-    boot?.classList.add("ef-boot-skipped");
-    boot?.querySelector(".ef-boot-logo-wrap")?.style.removeProperty("transform");
-    finish();
   }
 
   if (full) {
@@ -204,10 +209,7 @@ export function createBootIntro(root, { doc = globalThis.document, win = globalT
     doc.body.append(boot);
     boot.addEventListener("click", skip);
     motion?.addEventListener?.("change", skip);
-    timer = win.setTimeout(() => {
-      if (!boot.dataset.rafagaStage) skip();
-      else finish();
-    }, BOOT_DURATION_MS);
+    timer = win.setTimeout(skip, BOOT_DURATION_MS);
     try { detener = animar(boot, win); } catch { skip(); }
   }
   return Object.freeze({
@@ -218,9 +220,9 @@ export function createBootIntro(root, { doc = globalThis.document, win = globalT
     dismiss() {
       appReady = true;
       if (finished) boot?.remove();
-      else if (!boot.dataset.rafagaStage) {
-        // Acceso instantáneo: dejar dibujar el primer cuadro, sin aguardar la red.
-        win.requestAnimationFrame(() => { if (!boot.dataset.rafagaStage) skip(); });
+      else if (!boot.dataset.rafagaStage && !primerCuadro) {
+        // Un acceso rápido puede adelantarse a la decodificación de la foto precargada.
+        primerCuadro = win.setTimeout(() => { if (!boot.dataset.rafagaStage) skip(); }, 200);
       }
     },
   });

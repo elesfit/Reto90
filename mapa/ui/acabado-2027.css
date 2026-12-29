@@ -79,18 +79,26 @@ html[data-theme] .nav .nav-pill,html:not([data-theme]) .nav .nav-pill{
 .nav .nav-pill::before{content:none!important}
 .nav .wrap button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
 
-/* Marca paraguas: logo EF original y un fondo local de apertura. */
+/* La luz de la apertura nace donde se reúnen los rasgos de Rafi. */
+.ef-boot{--fondo-ef:radial-gradient(ellipse at center,#090609 0%,rgba(9,6,9,.86) 18%,transparent 64%),url(../assets/premium-2027/fondo-ef.webp) center / cover no-repeat #0d0d10}
 .ef-boot:not(:has(.ef-boot-rafaga)),.ef-boot.ef-boot-skipped,
-html:not([data-ef-boot="full"]) .ef-boot{
-  background:#0d0d10 url(../assets/premium-2027/fondo-ef.webp) center / cover no-repeat!important;
-}
+html:not([data-ef-boot="full"]) .ef-boot{background:var(--fondo-ef)!important}
 .ef-boot-logo-wrap{aspect-ratio:240/117;width:min(40vw,180px)}
-.ef-boot-logo img{display:block;width:100%;height:100%;object-fit:contain;filter:brightness(0) invert(1)}
-.top .mk.ef27-brand{object-fit:contain}
-html:not([data-theme="light"]) .top .mk.ef27-brand{filter:brightness(0) invert(1)}
-.reto90-heading{display:flex;align-items:center;gap:12px}
-.reto90-heading .reto90-mark{width:45px;height:35px;flex:none;--m90-ef:var(--fg,#fff);--m90-num:#E6454D}
+.ef-boot-logo img{display:block;width:100%;height:100%;object-fit:contain}
+.ef-boot-rafaga::after{
+  content:"";position:absolute;inset:0;background:var(--fondo-ef);
+  --iris:radial-gradient(circle,#000 var(--apertura,-20%),transparent calc(var(--apertura,-20%) + 20%));
+  -webkit-mask-image:var(--iris);mask-image:var(--iris);
+}
+
+/* El saludo ocupa el mismo lugar que la marca al volver a Hoy. */
+body:not(:has(#v-inicio.on)) .top .ttl{
+  display:block;min-width:0;font:500 11px/1.1 Oswald,sans-serif;letter-spacing:.12em;
+}
+.top .ttl b{display:block;font:600 clamp(13px,4.2vw,17px)/1.3 Oswald,sans-serif;letter-spacing:0;white-space:nowrap}
 @media (max-width:350px){
+  body:not(:has(#v-inicio.on)) .top .wrap{gap:6px}
+  .top .ttl b{font-size:12px}
   #go-week .obj-info{flex-basis:72%}
   #v-inicio #go-week{background-position:0 0,100% 50%!important}
 }

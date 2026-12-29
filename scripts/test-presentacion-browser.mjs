@@ -55,6 +55,9 @@ try {
         }
       `);
       if (url === base + "firebase-config.js") return js('export const firebaseConfig={projectId:"prueba"}, apiBase="https://api-staging.elesfit.com.ar"');
+      if (url === new URL("../assets/logo-elesfit.png", base).href) {
+        return route.fulfill({ path: fileURLToPath(new URL("../assets/logo-elesfit.png", import.meta.url)) });
+      }
       if (!url.startsWith(base)) return route.abort();
       if (missing && url.includes("/ui/rafaga/") && !url.endsWith("/rafi.js")) return route.fulfill({ status: 404 });
       const file = new URL(url).pathname.slice("/mapa/".length) || "index.html";
@@ -86,6 +89,10 @@ try {
       });
       assert.ok(datos.n > 8 && datos.borde > 240, JSON.stringify(datos));
       assert.ok(datos.w > 0 && Math.abs(datos.cy - height/2) < 1);
+      const ef = ready.locator(".ef-boot-logo img");
+      assert.equal(await ef.count(), 1);
+      assert.ok(await ef.evaluate(im => im.naturalWidth === 240 && im.naturalHeight === 117 &&
+        getComputedStyle(im).filter === "none" && Math.abs(im.width / im.height - 240/117) < .03));
       await page.waitForTimeout(420);
       assert.ok(await fixed(), "logo en reposo");
       if (datos.motor) await page.waitForFunction(() => window.liberado);
@@ -143,6 +150,9 @@ try {
     await open();
     await ready.waitFor();
     await boot.waitFor({ state: "detached", timeout: 3200 });
+    assert.equal(await page.locator(".auth-hero-logo use[href='#m90']").count(), 1);
+    assert.equal(await page.locator(".auth-hero-tag").textContent(), "RETO ELESFIT 90");
+    assert.equal(await page.locator("img[src$='logo-elesfit.png']").count(), 0);
     session = "error";
     await open();
     await page.locator("#auth-retry").waitFor();

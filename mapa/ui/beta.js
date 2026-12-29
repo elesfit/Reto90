@@ -35,7 +35,7 @@ export function betaReminderCopy(daysLeft) {
 
 export function betaEndedMarkup({ whatsappUrl }) {
   return `<section class="auth-card beta-ended-card" aria-label="Fin de la prueba">
-    <div class="auth-brand"><img src="../assets/logo-elesfit.png" alt="ELESFIT"> ELESFIT · PRUEBA</div>
+    <div class="auth-brand"><svg class="mk" viewBox="0 0 856 653" aria-hidden="true" focusable="false"><use href="#m90"/></svg> RETO ELESFIT 90 · PRUEBA</div>
     <h1>La prueba terminó.</h1>
     <p id="beta-ended-copy">${BETA_ENDED_TEXT}</p>
     <div class="beta-ended-actions">

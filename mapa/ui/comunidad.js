@@ -489,7 +489,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   /* ---------- Canal de Leandro ---------- */
   function channelCard(m) {
     const member = !!st.profile?.consent;
-    return `<article class="cm-msg" data-mid="${esc(m.id)}"><header><img class="cm-ef" src="../assets/logo-elesfit.png" alt=""><div class="cm-who"><b>Leandro</b><small>${esc(ago(m.createdAt))}</small></div></header>
+    return `<article class="cm-msg" data-mid="${esc(m.id)}"><header><span class="cm-ef" aria-hidden="true">L</span><div class="cm-who"><b>Leandro</b><small>${esc(ago(m.createdAt))}</small></div></header>
       <p class="cm-mtxt">${linkify(m.text)}</p>${member || st.example ? reactionBar(m) : ""}</article>`;
   }
   const fresh = () => { const m = st.channel[0]; return m && Date.now() - Date.parse(m.createdAt) < 48 * 3600_000 ? m : null; };

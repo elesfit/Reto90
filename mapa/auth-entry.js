@@ -45,15 +45,15 @@ const wantsServices = value => { try { if (value === undefined) return sessionSt
 function shell(content, kind = "") {
   if (!content.includes("ef-boot")) bootIntro.dismiss();
   root.hidden = false;
-  root.innerHTML = `<section class="auth-card ${kind}"><div class="auth-brand"><img src="../assets/logo-elesfit.png" alt="ELESFIT"> ELESFIT · ACCESO</div>${content}${qaAdminLinkMarkup({projectId:firebaseConfig.projectId,apiBase})}<div class="auth-legal"><a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> · <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Privacidad</a></div><div class="auth-note">TU CUENTA · TUS SERVICIOS</div></section>`;
+  root.innerHTML = `<section class="auth-card ${kind}"><div class="auth-brand"><svg class="mk" viewBox="0 0 856 653" aria-hidden="true" focusable="false"><use href="#m90"/></svg> RETO ELESFIT 90 · ACCESO</div>${content}${qaAdminLinkMarkup({projectId:firebaseConfig.projectId,apiBase})}<div class="auth-legal"><a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> · <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Privacidad</a></div><div class="auth-note">TU CUENTA · TUS SERVICIOS</div></section>`;
 }
 function renderWelcomeAccess() {
   bootIntro.dismiss();
   root.hidden = false;
   root.innerHTML = `<section class="auth-hero" aria-label="Acceso a ELESFIT">
     <div class="auth-hero-top">
-      <img class="auth-hero-logo" src="../assets/logo-elesfit.png" alt="ELESFIT">
-      <span class="auth-hero-tag">ELESFIT</span>
+      <svg class="auth-hero-logo" viewBox="0 0 856 653" aria-hidden="true" focusable="false"><use href="#m90"/></svg>
+      <span class="auth-hero-tag">RETO ELESFIT 90</span>
     </div>
     <div class="auth-hero-bottom">
       <div class="auth-hero-actions">

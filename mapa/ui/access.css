@@ -58,7 +58,7 @@ body:not(.authorized) > *:not(#access-root){display:none!important}
 #access-root:has(.auth-hero){padding:0;background:#000;display:block}
 .auth-hero{position:relative;min-height:100dvh;width:100%;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:calc(64px + env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(0,0,0,.64) 0%,rgba(0,0,0,.36) 36%,rgba(0,0,0,.84) 74%,#000 100%),url("../../assets/v/app/gear.webp") center/cover no-repeat;color:#fff}
 .auth-hero-top{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
-.auth-hero-logo{width:136px;max-width:52vw;height:auto;display:block;filter:brightness(0) invert(1)}
+.auth-hero-logo{width:88px;max-width:52vw;height:auto;display:block}
 .auth-hero-tag{font:600 12px/1 var(--ef-font-title);letter-spacing:.26em;color:rgba(255,255,255,.78);text-transform:uppercase}
 .auth-hero-bottom{width:min(400px,100%);display:flex;flex-direction:column;align-items:stretch;gap:14px;animation:ef-hero-in .45s cubic-bezier(.22,1,.36,1) both}
 .auth-hero-actions{display:grid;gap:12px}
