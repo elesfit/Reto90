@@ -191,6 +191,14 @@ await check("movimiento reducido: contenido visible sin animaciones", async () =
   await ctx.close();
 });
 
+await check("letras propias: cargan y nada sale hacia Google", async () => {
+  const { ctx, page, requests } = await open("2026-12-10T12:00:00-03:00", { width: 390, height: 844 });
+  const loaded = await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter(f => f.status === "loaded").map(f => f.family.replace(/"/g, "") + f.weight); });
+  for (const f of ["Oswald700", "Poppins400", "Poppins600"]) assert.ok(loaded.includes(f), f + " en " + loaded.join(","));
+  assert.ok(!requests.some(r => /^https?:/.test(r)), "pedidos externos: " + requests.filter(r => /^https?:/.test(r)).join(","));
+  await ctx.close();
+});
+
 await browser.close();
 console.log(failures ? `\n${failures} prueba(s) fallaron` : "\nTodas las pruebas pasaron");
 process.exit(failures ? 1 : 0);
