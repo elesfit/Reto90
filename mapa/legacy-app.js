@@ -1072,6 +1072,17 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   $("#path").addEventListener("click", e => { const n = e.target.closest("[data-w]"); if (n) openWeek(+n.dataset.w); });
   // Empezar va directo al ejercicio a pantalla completa; si la sesión no se puede cargar, queda la lista.
   $("#last-call-go").onclick = () => openDay(13, 5);
+  // En táctil, :active puede llegar recién al soltar, cuando ya cambia la vista.
+  for (const objeto of $$(".obj-mate")) {
+    objeto.closest("button").onpointerdown = e => {
+      if (!e.isPrimary || e.button !== 0 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      objeto.animate?.([
+        { transform: "none" },
+        { transform: "translate(-3px, 2px)", offset: .3 },
+        { transform: "none" }
+      ], { duration: 240, easing: "ease-out" });
+    };
+  }
   $("#go-week").onclick = () => { go("semana"); if (window.ElesfitPlayer && !currentWeek().before) window.ElesfitPlayer.start(undefined, $("#go-week")); };
   
   let pedometer=null, stepLast=0, stepCount=0, stepIndex=0, stepAbove=false, stepWakeLock=null, nativePoll=null;
