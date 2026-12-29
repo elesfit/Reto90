@@ -1,6 +1,6 @@
 // Rafi con fuego vivo: 72 cuadros a 24 por segundo (bucle de 3 s). Sin dependencias.
 // capasRafi(seg, {cara, llama, apagado}) devuelve los trazos y transformaciones de ese instante.
-// Este módulo se importa solo para el inicio. El JSON y el shader provienen del paquete aprobado.
+// El inicio y la guía comparten el mismo módulo y los datos aprobados.
 const F = await fetch(new URL("./rafi-fuego.json", import.meta.url)).then(r => r.json());
 const TAU2 = Math.PI * 2, DUR = F.cuadros.length / F.fps;
 // etapa de la racha: baja la llama sin tocar la cara

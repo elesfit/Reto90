@@ -1,7 +1,8 @@
 // Fuego de Rafi calculado punto por punto en la placa de video (WebGL 1). Bucle exacto de 3 s.
-// crearRafi(lado) -> { pintar(ctx, capas, segundos, { llama, lado }) }
+// crearRafi(lado) -> { pintar(ctx, capas, segundos, { llama, lado, mira }) }
+// mira: [x, y] de -1 a 1; [0, 0] mira al frente y dibuja exactamente lo aprobado.
 const FUEGO_FRAG = `precision highp float;
-uniform vec2 res; uniform float t, llama; uniform mat3 inv;
+uniform vec2 res; uniform float t, llama; uniform vec2 mira; uniform mat3 inv;
 const float P = 4.0;
 float h1(vec2 p){ p = fract(p*vec2(.1031,.1130)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x*7.13+p.y*3.7); }
 vec2 g2(vec2 c, float per){ c.y = mod(c.y, per); float a = 6.2831*h1(c+vec2(17.3,5.1)); return vec2(cos(a), sin(a)); }
@@ -37,7 +38,7 @@ void main(){
   // un solo cuerpo: rojo vivo, filo de luz que se apaga hacia adentro y centro que se oscurece de a poco (la cara no tiene borde)
   float dentro = max(I,0.), arriba = suave(.2,1.7,y);
   vec3 c = mix(vec3(.80,.03,.07), vec3(1.,.07,.11), suave(.0,1.1,y));
-  vec2 pc = vec2(x*(1.+.30*max(y-1.,0.)), y-1.0);
+  vec2 pc = vec2((x-mira.x*.20)*(1.+.30*max(y-1.,0.)), y-1.0+mira.y*.13);   // mira: la sombra acompaña a los ojos
   float rc = length(vec2(pc.x/.92, pc.y/(pc.y>0.?1.02:.84)));
   c = mix(c, vec3(1.,.30,.31), .62*exp(-pow(length(vec2(xx*1.5,(y-2.02)*.95))/.62,2.))*mix(.6,1.,k));   // corazon claro de la llama
   c = mix(c, vec3(.55,.02,.06), 1.-suave(.62,1.22,rc));
@@ -59,7 +60,7 @@ export function crearRafi(lado) {
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 q;void main(){gl_Position=vec4(q,0.,1.);}')); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FUEGO_FRAG)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error("WebGL"); gl.useProgram(p);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(p, 0, 'q'); gl.vertexAttribPointer(gl.getAttribLocation(p, 'q'), 2, gl.FLOAT, false, 0, 0);
-    const U = n => gl.getUniformLocation(p, n), ur = U('res'), ut = U('t'), ul = U('llama'), ui = U('inv');
+    const U = n => gl.getUniformLocation(p, n), ur = U('res'), ut = U('t'), ul = U('llama'), ui = U('inv'), um = U('mira');
     gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(ur, cv.width, cv.height);
     function reducir(ancho) {
       cv.width = ancho;
@@ -67,9 +68,9 @@ export function crearRafi(lado) {
       gl.viewport(0, 0, cv.width, cv.height);
       gl.uniform2f(ur, cv.width, cv.height);
     }
-    function pintar(ctx, c, seg, { llama = 1, lado: L = lado } = {}) {
+    function pintar(ctx, c, seg, { llama = 1, lado: L = lado, mira = [0, 0] } = {}) {
       const M = matrizCuerpo(c), I = M.inverse(), e = L / 1900;
-      gl.uniform1f(ut, (seg / 3) % 1); gl.uniform1f(ul, llama); gl.uniformMatrix3fv(ui, false, [I.a, I.b, 0, I.c, I.d, 0, I.e, I.f, 1]); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.uniform1f(ut, (seg / 3) % 1); gl.uniform1f(ul, llama); gl.uniform2f(um, mira[0], mira[1]); gl.uniformMatrix3fv(ui, false, [I.a, I.b, 0, I.c, I.d, 0, I.e, I.f, 1]); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);
       ctx.save(); ctx.scale(e, e); ctx.translate(-73, 300);
       // brasas: chispas alargadas que se enfrian
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -77,7 +78,7 @@ export function crearRafi(lado) {
       ctx.restore();
       ctx.drawImage(cv, 73, -300, 1900, 2375);
 
-      pintarRasgos(ctx, c, M);
+      pintarRasgos(ctx, c, M, mira);
     }
     return { pintar, lienzo: cv, liberar, reducir, perdido: () => gl.isContextLost() };
   } catch {
@@ -104,10 +105,10 @@ export function colocarRasgos(c, { escala, giro, foco, desplazamiento }) {
 }
 
 const cache = new Map(), P2 = d => { let q = cache.get(d); if (!q) cache.set(d, q = new Path2D(d)); return q; };
-function pintarRasgos(ctx, c, M) {
+function pintarRasgos(ctx, c, M, mira = [0, 0]) {
   ctx.transform(M.a, M.b, M.c, M.d, M.e, M.f); ctx.lineJoin = 'round';
   const r = c.rasgos.match(/-?[\d.]+/g).map(Number);
-  ctx.translate(r[0], r[1]);
+  ctx.translate(r[0] + mira[0] * 118, r[1] + mira[1] * 62); if (mira[0]) { ctx.translate(1023, 0); ctx.scale(1 - .07 * Math.abs(mira[0]), 1); ctx.translate(-1023, 0); }
   if (c.gesto) {
     const { escala, giro, x, y } = c.gesto;
     ctx.translate(x, y);

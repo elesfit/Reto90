@@ -55,7 +55,7 @@ test("reacciones: los datos viejos sin tipo se ven como Fuerza y lo propio no se
   const { reactionBar } = await import("../ui/comunidad.js");
   const old = reactionBar({ fuerza: 3, myFuerza: true });
   assert.match(old, /aria-pressed="true"/); assert.match(old, /aria-label="Fuerza\. 3 reacciones"[\s\S]*<b>3<\/b>/); assert.doesNotMatch(old, /cm-mix/);
-  assert.match(reactionBar({ fuerza: 3, reactions: { fuerza: 1, fuego: 2 }, myReaction: "fuego" }), /Fuerza: 1, Fuego: 2"/);
+  assert.match(reactionBar({ fuerza: 3, reactions: { fuerza: 1, fuego: 2 }, myReaction: "fuego" }), /Fuerza: 1, Cometa: 2"/);
   const own = reactionBar({ fuerza: 1, reactions: { crack: 1 } }, { disabled: true });
   assert.doesNotMatch(own, /<button/); assert.doesNotMatch(own, /data-act="pick"/);
   assert.doesNotMatch(reactionBar({ fuerza: '<img src=x>', myReaction: '"><script>' }), /<img|<script/);
