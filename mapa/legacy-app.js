@@ -1073,7 +1073,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   // Empezar va directo al ejercicio a pantalla completa; si la sesión no se puede cargar, queda la lista.
   $("#last-call-go").onclick = () => openDay(13, 5);
   // En táctil, :active puede llegar recién al soltar, cuando ya cambia la vista.
-  for (const objeto of $$(".obj-mate")) {
+  for (const objeto of $$(".obj-arte")) {
     objeto.closest("button").onpointerdown = e => {
       if (!e.isPrimary || e.button !== 0 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       objeto.animate?.([
