@@ -1,4 +1,4 @@
-const C = "reto90-shell-v83";
+const C = "reto90-shell-v84";
 const SHELL = [
   "./",
   "./index.html",
@@ -30,7 +30,7 @@ const SHELL = [
   "./ui/privacidad.css", "./ui/borrar-cuenta.js", "./ui/cambios.js",
   "./ui/objetos.css",
   "./ui/acabado-2027.css",
-  ...["mancuerna","discos","nutricion","fondo-ef"].map(name => "./assets/premium-2027/"+name+".webp"),
+  ...["mancuerna","discos","nutricion"].map(name => "./assets/premium-2027/"+name+".webp"),
   "./ui/guias.css",
   "./ui/camino.css",
   "./ui/guia-rafi.css",

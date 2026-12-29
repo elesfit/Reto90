@@ -38,7 +38,16 @@ try {
         const fila = ctx.getImageData(0, el.height - 1, el.width, 1).data;
         let min = 255;
         for (let i = 3; i < fila.length; i += 4) min = Math.min(min, fila[i]);
-        window.fotogramas.push({ t, min });
+        // Antes de mostrar el PNG, los rasgos ya deben formar el EF sobre negro.
+        const caja = document.querySelector(".ef-boot-logo-wrap");
+        let rojos = 0;
+        if (min === 255 && fila[0] === 0 && caja.getBoundingClientRect().width === 0) {
+          const pix = ctx.getImageData(el.width/2 - 90, el.height/2 - 50, 180, 100).data;
+          for (let i = 0; i < pix.length; i += 4) {
+            if (pix[i] > 190 && pix[i+1] < 120 && pix[i+2] < 120) rojos++;
+          }
+        }
+        window.fotogramas.push({ t, min, rojos });
       });
     });
     await page.route("**/*", async route => {
@@ -69,7 +78,9 @@ try {
     };
     const boot = page.locator(".ef-boot");
     const ready = page.locator(".ef-boot-ready");
-    const fixed = () => boot.evaluate(el => el.getAnimations({ subtree: true }).length === 0 &&
+    const fixed = () => boot.evaluate(el => getComputedStyle(el).backgroundImage === "none" &&
+      getComputedStyle(el).backgroundColor === "rgb(0, 0, 0)" &&
+      el.getAnimations({ subtree: true }).length === 0 &&
       getComputedStyle(el.querySelector(".ef-boot-logo-wrap")).transform === "none");
 
     await page.goto(base, { waitUntil: "commit" });
@@ -84,10 +95,11 @@ try {
         const f = window.fotogramas;
         const estable = f.filter(x => x.t - f[0].t >= 650);
         const logo = el.querySelector(".ef-boot-logo-wrap").getBoundingClientRect();
-        return { n: estable.length, borde: Math.min(...estable.map(x => x.min)),
+        return { n: estable.length, trazos: estable.filter(x => x.rojos > 3500).length, borde: Math.min(...estable.map(x => x.min)),
           w: logo.width, cy: logo.y + logo.height/2, motor: !!window.inicioGL };
       });
       assert.ok(datos.n > 8 && datos.borde > 240, JSON.stringify(datos));
+      assert.ok(datos.trazos > 0, "falta el EF formado por los trazos de Rafi " + JSON.stringify(datos));
       assert.ok(datos.w > 0 && Math.abs(datos.cy - height/2) < 1);
       const ef = ready.locator(".ef-boot-logo img");
       assert.equal(await ef.count(), 1);

@@ -11,7 +11,8 @@ test("acabado premium se carga al final y conserva la navegación de cinco desti
 });
 test("imágenes WebP locales livianas, incluidas en caché offline",()=>{
   const css=read("ui/acabado-2027.css"),sw=read("sw.js");
-  for(const name of ["mancuerna","discos","nutricion","fondo-ef"]){
+  assert.doesNotMatch(css + sw, /fondo-ef/);
+  for(const name of ["mancuerna","discos","nutricion"]){
     const path="assets/premium-2027/"+name+".webp";
     const f=new URL("../"+path,import.meta.url);assert.ok(statSync(f).size<60000);
     assert.equal(readFileSync(f).subarray(8,12).toString(),"WEBP");

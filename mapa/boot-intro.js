@@ -89,18 +89,112 @@ export function computeRafagaLayout(stage, width, height) {
 export function poseInicio(t) {
   const cara = t < .61 ? "cerrados" : t < .69 ? "medio" : t < .93 ? "calma" :
     t < 1.02 ? "cerrados" : t < 1.22 ? "calma" : t < 1.52 ? "guino" : t < 1.65 ? "calma" : "risa";
-  const acercar = paso(1.68, 2.14, t);
-  const juntar = paso(1.89, 2.14, t);
-  // El giro de los ojos continúa en el monograma, con una sola escala para ambos ejes.
-  const apertura = paso(2.10, 2.37, t);
-  const logo = t < 2.29 ? 1.055 * paso(2.10, 2.29, t) : 1 + .055 * (1 - paso(2.29, 2.4, t));
-  return { cara, acercar, juntar, logo, apertura, subida: 1 - (1 - paso(0, .61, t)) ** 2 };
+  const acercar = paso(1.6, 2.06, t);
+  const trazo = Math.max(0, Math.min(1, (t - 1.76) / (2.3 - 1.76)));
+  const escalaEF = 1 + .055 * (paso(2.12, 2.3, t) - paso(2.3, 2.4, t));
+  return { cara, acercar, trazo, escalaEF, subida: 1 - (1 - paso(0, .61, t)) ** 2 };
+}
+
+// La cara de «risa» tiene cinco trazos cerrados. Muestreamos el contorno
+// real de cada uno de izquierda a derecha, por arriba y por abajo.
+function perfil(d) {
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", d);
+  const largo = path.getTotalLength();
+  const muestras = 64;
+  const puntos = Array.from({ length: muestras }, (_, i) => path.getPointAtLength(largo * i / muestras));
+  const izq = puntos.reduce((a, p, i) => p.x < puntos[a].x ? i : a, 0);
+  const der = puntos.reduce((a, p, i) => p.x > puntos[a].x ? i : a, 0);
+  const borde = sentido => {
+    const n = ((der - izq) * sentido + muestras) % muestras;
+    return Array.from({ length: n + 1 }, (_, i) => puntos[(izq + i * sentido + muestras) % muestras]);
+  };
+  const a = borde(1), b = borde(-1);
+  return a[Math.floor(a.length / 2)].y < b[Math.floor(b.length / 2)].y ? [a,b] : [b,a];
+}
+
+// Las secciones salen del alfa del PNG original de 240 × 117. Solo se
+// leen una vez. En reposo se muestra el propio PNG a su escala natural.
+function seccionesEF(imagen) {
+  const lienzo = document.createElement("canvas");
+  lienzo.width = imagen.naturalWidth;
+  lienzo.height = imagen.naturalHeight;
+  const ctx = lienzo.getContext("2d");
+  ctx.drawImage(imagen, 0, 0);
+  const { data } = ctx.getImageData(0, 0, 240, 117);
+  function fila(y, inicio = 0, fin = 240, borde = y) {
+    const alfa = x => data[4 * (y * 240 + x) + 3];
+    while (inicio < fin && alfa(inicio) < 128) inicio++;
+    while (fin > inicio && alfa(fin - 1) < 128) fin--;
+    return [inicio, fin, borde];
+  }
+  // Tomar las filas interiores para evitar los píxeles semitransparentes del borde.
+  const [, extremo] = fila(86, 152);
+  const [punta] = fila(113, 165);
+  return [
+    [fila(3, 0, 102, 2), fila(29, 0, 114, 31)], // párpados
+    [fila(4, 102, 240, 3), fila(30, 114, 240, 32)],
+    [fila(46, 0, 240, 44), fila(71, 0, 240, 74)], // boca
+    [fila(87, 0, 150, 86), fila(113, 0, 165, 115)],
+    [fila(73, 0, 240, 71), [punta, extremo, 115, 86]], // lengua → diagonal
+    [fila(32), fila(43)], // unión de las dos barras
+  ];
+}
+
+const mezclar = (a, b, t) => a + (b - a) * t;
+
+function formarEF(ctx, perfiles, bandas, avance, ancho) {
+  const origen = ctx.getTransform();
+  const { width, height } = ctx.canvas;
+  ctx.resetTransform();
+  ctx.fillStyle = `rgba(0,0,0,${paso(0, .76, avance)})`;
+  ctx.fillRect(0, 0, width, height);
+  const escala = ancho / 240;
+  const xEF = x => width / 2 + (x - 120) * escala;
+  const yEF = y => height / 2 + (y - 58.5) * escala;
+
+  // El trazo de cada párpado se endereza y se ensancha. La sonrisa
+  // lo sigue unas décimas después, sin que ningún trazo colapse a cero.
+  const color = paso(.08, .8, avance);
+  perfiles.forEach((perfil, i) => {
+    const u = paso(i * .035, .84 + i * .04, avance);
+    ctx.fillStyle = i === 4 ? "#E6454D" :
+      `rgb(${255-25*color},${255-186*color},${255-178*color})`;
+    ctx.beginPath();
+    perfil.forEach((borde, j) => {
+      const [inicio, fin, arriba, abajo = arriba] = bandas[i][j];
+      for (let k = 0; k < borde.length; k++) {
+        const n = j ? borde.length - 1 - k : k;
+        const p = borde[n];
+        const f = n / (borde.length - 1);
+        const x = mezclar(inicio, fin, f);
+        const y = mezclar(arriba, abajo, f);
+        ctx.lineTo(mezclar(origen.a*p.x + origen.c*p.y + origen.e, xEF(x), u),
+          mezclar(origen.b*p.x + origen.d*p.y + origen.f, yEF(y), u));
+      }
+    });
+    ctx.closePath();
+    ctx.fill();
+  });
+  // La diagonal se prolonga desde el párpado derecho hacia la sonrisa.
+  const unir = paso(.73, .98, avance);
+  if (unir > 0) {
+    const [[a,b,y], [c,d,z]] = bandas[5];
+    ctx.beginPath();
+    ctx.moveTo(xEF(a), yEF(y - 4));
+    ctx.lineTo(xEF(b), yEF(y - 4));
+    ctx.lineTo(xEF(mezclar(b,d,unir)), yEF(mezclar(y - 4,z + 4,unir)));
+    ctx.lineTo(xEF(mezclar(a,c,unir)), yEF(mezclar(y - 4,z + 4,unir)));
+    ctx.fill();
+  }
 }
 
 function animar(boot, win) {
   const canvas = boot.querySelector("canvas");
   const ctx = canvas.getContext("2d");
   const marca = boot.querySelector(".ef-boot-logo-wrap");
+  const imagen = marca.querySelector("img");
+  let perfiles, bandas;
   const foto = new Image();
   foto.src = fija(90, false, "cerrados");
   let motor, tira, anterior = 0, muestras = 0;
@@ -130,7 +224,18 @@ function animar(boot, win) {
   function cuadro(ms) {
     if (cancelado) return;
     const t = Math.max(0, (ms - inicio) / 1000);
-    const { cara, acercar, juntar, logo, apertura, subida } = poseInicio(t);
+    const { cara, acercar, trazo, escalaEF, subida } = poseInicio(t);
+    if (trazo === 1) {
+      // Entrega en el mismo centro, tamaño y color. Nunca se superponen.
+      ctx.resetTransform();
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      marca.style.transform = escalaEF === 1 ? "none" : `scale(${escalaEF})`;
+      if (t < 2.4) raf = win.requestAnimationFrame(cuadro);
+      else detener();
+      return;
+    }
+    if (!bandas && t > .7 && imagen.naturalWidth) bandas = seccionesEF(imagen);
     const zoom = 1 + 3.8 * acercar;
     const { eyesY, scale, offscreenY, faceCenterDy } = layout;
     const y = eyesY + faceCenterDy * acercar + (1 - subida) * offscreenY;
@@ -144,8 +249,15 @@ function animar(boot, win) {
       const listo = motor?.pintar(ctx, t, {
         cara, llama: 1,
         gesto: {
-          desplazamiento: -70, foco: acercar, giro: -Math.PI * juntar,
-          escala: foco * (1 + .22 * acercar) * (1 - juntar) / zoom,
+          desplazamiento: -70, foco: acercar, giro: 0,
+          escala: foco * (1 + .1 * acercar) / zoom,
+          trazar: trazo > 0 && bandas ? (ctx, risa) => {
+            if (!perfiles) {
+              const [labio, izq, der] = risa.ojos.match(/M[^Z]+Z/g);
+              perfiles = [izq, der, labio, risa.boca, risa.lengua].map(perfil);
+            }
+            formarEF(ctx, perfiles, bandas, trazo, Math.min(.4 * w, 180) * canvas.width / w * escalaEF);
+          } : null,
         },
       });
       if (!boot.dataset.rafagaStage && (listo || foto.naturalWidth || tira)) boot.dataset.rafagaStage = "90";
@@ -159,12 +271,7 @@ function animar(boot, win) {
         anterior = ms;
       }
     }
-    if (apertura > 0) {
-      canvas.parentElement.style.setProperty("--apertura", (apertura * 120 - 20) + "%");
-      marca.style.transform = t >= 2.4 ? "none" : `rotate(${(1 - logo) * 18}deg) scale(${logo})`;
-    }
-    if (t < 2.4) raf = win.requestAnimationFrame(cuadro);
-    else detener();
+    raf = win.requestAnimationFrame(cuadro);
   }
   function detener() {
     cancelado = true;

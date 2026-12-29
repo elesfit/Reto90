@@ -79,18 +79,6 @@ html[data-theme] .nav .nav-pill,html:not([data-theme]) .nav .nav-pill{
 .nav .nav-pill::before{content:none!important}
 .nav .wrap button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
 
-/* La luz de la apertura nace donde se reúnen los rasgos de Rafi. */
-.ef-boot{--fondo-ef:radial-gradient(ellipse at center,#090609 0%,rgba(9,6,9,.86) 18%,transparent 64%),url(../assets/premium-2027/fondo-ef.webp) center / cover no-repeat #0d0d10}
-.ef-boot:not(:has(.ef-boot-rafaga)),.ef-boot.ef-boot-skipped,
-html:not([data-ef-boot="full"]) .ef-boot{background:var(--fondo-ef)!important}
-.ef-boot-logo-wrap{aspect-ratio:240/117;width:min(40vw,180px)}
-.ef-boot-logo img{display:block;width:100%;height:100%;object-fit:contain}
-.ef-boot-rafaga::after{
-  content:"";position:absolute;inset:0;background:var(--fondo-ef);
-  --iris:radial-gradient(circle,#000 var(--apertura,-20%),transparent calc(var(--apertura,-20%) + 20%));
-  -webkit-mask-image:var(--iris);mask-image:var(--iris);
-}
-
 /* El saludo ocupa el mismo lugar que la marca al volver a Hoy. */
 body:not(:has(#v-inicio.on)) .top .ttl{
   display:block;min-width:0;font:500 11px/1.1 Oswald,sans-serif;letter-spacing:.12em;
