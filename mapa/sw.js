@@ -3,6 +3,8 @@ const SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
+  "../assets/fonts/fonts.css",
+  ...["oswald-latin-500","oswald-latin-600","oswald-latin-700","poppins-latin-400","poppins-latin-500","poppins-latin-600","poppins-latin-700","teko-latin-500","teko-latin-600"].map(name => "../assets/fonts/"+name+".woff2"),
   "./ui/tokens.css",
   "./ui/components.css",
   "./ui/access.css",

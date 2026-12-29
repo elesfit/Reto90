@@ -5,7 +5,7 @@ const root=fileURLToPath(new URL("../",import.meta.url)),out=path.resolve(proces
 if(out===root||!["dist","dist-preview"].includes(path.basename(out)))throw Error("Use a separate empty dist directory");
 await mkdir(out,{recursive:true});
 if((await readdir(out)).length)throw Error("Output must be empty");
-const policy="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'; worker-src 'none'";
+const policy="default-src 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'; worker-src 'none'";
 async function emit(src,dest=src){
   let s=await readFile(path.join(root,src),"utf8");
   if(dest.endsWith(".html"))s=s.replace(/<head[^>]*>/i,h=>h+'<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="'+policy+'">'+(dest==="index.html"?"":'<script src="/boot.js"></script>'));
@@ -29,7 +29,7 @@ for(const dir of ["mapa/ui","mapa/data","mapa/design-lab","backend/lib"]){
     await emit(dir+"/"+f);
   }
 }
-for(const f of ["assets/v","assets/logo-elesfit.png","assets/favicon-32.png","assets/reto90-hero.webp","assets/guia-comidas-elesfit.pdf","mapa/assets/awards/monolito","mapa/icon-192.png","mapa/icon-512.png"])await cp(path.join(root,f),path.join(out,f),{recursive:true});
+for(const f of ["assets/v","assets/fonts","assets/logo-elesfit.png","assets/favicon-32.png","assets/reto90-hero.webp","assets/guia-comidas-elesfit.pdf","mapa/assets/awards/monolito","mapa/icon-192.png","mapa/icon-512.png"])await cp(path.join(root,f),path.join(out,f),{recursive:true});
 // Mapa con personajes de «Reto 90»: la página y sus sprites, sin las fuentes de preparación.
 {const f="mapa/prototipos/recorrido-sprites.html";await mkdir(path.dirname(path.join(out,f)),{recursive:true});
  // Va dentro de un iframe de la app: solo la política aislada, sin el menú de la Preview.
