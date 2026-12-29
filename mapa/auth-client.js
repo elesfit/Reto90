@@ -125,6 +125,26 @@ export function createAuthClient({
       return { ok: true, message: result.message };
     },
 
+    async getGoogleStatus() {
+      if (base !== "https://api-staging.elesfit.com.ar") throw new Error("Acceso con Google disponible solo en prueba.");
+      return post("/auth/google/status", {}, await currentIdToken());
+    },
+
+    async confirmGoogleLink({ password }) {
+      if (base !== "https://api-staging.elesfit.com.ar") throw new Error("Acceso con Google disponible solo en prueba.");
+      if (typeof password !== "string" || !password) throw new Error("Ingresá tu contraseña actual.");
+      return post("/auth/google/confirm-link", { password }, await currentIdToken());
+    },
+
+    async registerGoogle({ username, legalAccepted, legalVersion = CURRENT_LEGAL_VERSION }) {
+      if (base !== "https://api-staging.elesfit.com.ar") throw new Error("Acceso con Google disponible solo en prueba.");
+      if (typeof username !== "string" || !username.trim()) throw new Error("Elegí un nombre de usuario.");
+      if (legalAccepted !== true || typeof legalVersion !== "string" || !legalVersion) {
+        throw new Error("Tenés que aceptar los Términos y condiciones y la Política de Privacidad.");
+      }
+      return post("/auth/google/register", { username: username.trim().toLowerCase(), legalAccepted: true, legalVersion }, await currentIdToken());
+    },
+
     async authorizeEdition({ write = false } = {}) {
       const user = firebaseAuth?.currentUser;
       if (!user || typeof user.getIdToken !== "function") {
