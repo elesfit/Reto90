@@ -11,10 +11,9 @@
  *   acceptance, and pending enrollment approval by Leandro.
  */
 import { normalizeUsername, CURRENT_LEGAL_VERSION } from "./account-policy.js";
+import { isStagingApiKey } from "./account-service.js";
 import { lookupFirebaseIdToken, signInWithEmailAndPassword } from "./firebase-auth-rest.js";
 import { getPrivateDocument, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
-
-const PRODUCTION_FIREBASE_API_KEY = "AIzaSyDomvtDYTUvj4f6aowv85oWQHi9zkGjWBk";
 
 function normalizeVerifiedEmail(value) {
   const email = typeof value === "string" ? value.trim().toLowerCase() : "";
@@ -47,14 +46,7 @@ function assertEditionId(value) {
 }
 
 export function isStagingGoogleAuthEnabled(env) {
-  const apiKey = env?.FIREBASE_WEB_API_KEY;
-  return (
-    env?.ELESFIT_ENVIRONMENT === "staging" &&
-    env?.FIREBASE_PROJECT_ID === "elesfit-90-staging" &&
-    typeof apiKey === "string" &&
-    apiKey.length > 0 &&
-    apiKey !== PRODUCTION_FIREBASE_API_KEY
-  );
+  return isStagingApiKey(env);
 }
 
 /**
