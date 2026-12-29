@@ -1702,13 +1702,15 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     const v=accountBackup.view(),card=$("#backup-card"),text=$("#backup-text"),acts=$("#backup-acts");if(!card)return;
     card.hidden=!v.enabled;$("#bk-card").hidden=v.enabled;if($("#rank-backup-note"))$("#rank-backup-note").hidden=!v.enabled||v.on;
     if($("#weekly-sync-card")&&v.on)$("#weekly-sync-card").hidden=true;if($("#goal-account"))$("#goal-account").hidden=v.on;
-    paintBackupAlert(totalPct()>0);if(!v.enabled)return;
+    paintBackupAlert(totalPct()>0);
+    inicioPasos?.onBackupStateChange();
+    if(!v.enabled)return;
     const when=v.savedAt?new Date(v.savedAt).toLocaleString("es-AR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit",hour12:false}):"";
     const change=async(b,job,done)=>{acts.querySelectorAll("button").forEach(x=>x.disabled=true);const r=await job();if(disposed||!isCurrentSession())return;if(done){toast(done);setTimeout(()=>location.reload(),900);}else paintBackup(r);};
     const say=(message,buttons)=>{text.textContent=message;acts.replaceChildren(...buttons.map(([label,cls,job,done])=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.onclick=()=>void change(b,job,done);return b;}));};
     const off=["Dejar de respaldar","btn-text",async()=>accountBackup.turnOff()];
-    if(v.restore)say("Tu cuenta tiene avance guardado que este celular no tiene. Tus fotos y notas de este celular no cambian.",[["Recuperar mi avance","btn",()=>accountBackup.recover(),"Avance recuperado"]]);
-    else if(!v.on)say("Hoy tu avance está solo en este celular: si lo perdés, se pierde. Si activás el respaldo se guardan en tu cuenta tus entrenamientos, pasos, hábitos, objetivo, peso, medidas y pruebas. Las fotos no se suben.",[["Activar respaldo","btn",()=>accountBackup.turnOn()]]);
+    if(v.restore)say(`Encontramos tu avance de esta etapa en tu cuenta. ${BACKUP_LOCAL_ONLY_NOTE}`,[["Recuperar mi avance","btn",()=>accountBackup.recover(),"Avance recuperado"],["Empezar vacío","btn-text",async()=>accountBackup.dismissRestore()]]);
+    else if(!v.on)say(`Hoy tu avance está solo en este celular: si lo perdés, se pierde. Si activás el respaldo se guardan en tu cuenta tus entrenamientos, pasos, hábitos, objetivo, peso, medidas y pruebas. ${BACKUP_LOCAL_ONLY_NOTE}`,[["Activar respaldo","btn",()=>accountBackup.turnOn()]]);
     else if(v.conflicts)say("Este celular y tu cuenta tienen datos distintos. ¿Con cuál te quedás?",[["Lo de este celular","btn",()=>accountBackup.resolve("phone")],["Lo de mi cuenta","btn ghost",()=>accountBackup.resolve("account"),"Avance actualizado"]]);
     else if(v.rejected)say("Hay un dato que no pudimos guardar en tu cuenta. Revisá los números de tus controles. En este celular sigue todo.",[["Reintentar","btn ghost",()=>accountBackup.sync()],off]);
     else if(v.status==="closed")say("Esta edición ya cerró y no recibe cambios. Lo que estaba en tu cuenta sigue guardado; lo último que cambió puede haber quedado solo en este celular.",[]);
@@ -1723,7 +1725,9 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function lastCallEnd(){if(!disposed&&today()!==90){clearInterval(lastCallTimer);location.reload();}}
   function startAccountBackup(){
     if(!SESSION_RECORDS||!["getWeeklyProgress","saveWeeklyProgress","getAssessment","saveAssessment","getCurrentGoal","saveCurrentGoal"].every(k=>typeof rankingClient?.[k]==="function"))return;
-    accountBackup=createAccountBackup({client:rankingClient,uid,storage:localStorage,storageKey:`${KEY}:account-backup:${authorization.groupId}`,
+    const backupStorageKey = stageTag === "beta" ? `${KEY}:account-backup:${authorization.groupId}:beta` : `${KEY}:account-backup:${authorization.groupId}`;
+    accountBackup=createAccountBackup({client:rankingClient,uid,storage:localStorage,storageKey:backupStorageKey,
+      scope:{editionId,groupId:authorization.groupId,stage:stageTag},
       getState:()=>S,setState:next=>{S=next;localStorage.setItem(KEY,JSON.stringify(S));/* avance recuperado: se muestra el resumen de insignias, no logros «nuevos» */localStorage.removeItem(winKey());},
       getWeek:()=>{const d=today();return d<0?0:Math.min(13,Math.floor(d/7)+1);},isCurrent:()=>!disposed&&isCurrentSession(),onChange:paintBackup});
     document.addEventListener("visibilitychange",backupFlush);window.addEventListener("online",backupOnline);

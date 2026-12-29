@@ -17,11 +17,19 @@ export function assessmentSnapshot(control, place, previous = null) {
 }
 const sortedAssessment = (data) => data && { modality: data.modality, metrics: Object.fromEntries(Object.keys(data.metrics).sort().map((k) => [k, data.metrics[k]])) };
 
+function matchesScope(remote, scope) {
+  if (!scope || !remote || typeof remote !== "object") return true;
+  if (remote.editionId !== undefined && scope.editionId && remote.editionId !== scope.editionId) return false;
+  if (remote.groupId !== undefined && scope.groupId && remote.groupId !== scope.groupId) return false;
+  if (remote.stage !== undefined && scope.stage && remote.stage !== scope.stage) return false;
+  return true;
+}
+
 /**
  * status: "off" sin activar · "saving" · "saved" · "offline" sin conexión · "error" la cuenta no confirmó · "closed" la edición ya no recibe cambios · "review" hay diferencias
  * restore: hay datos en la cuenta que este celular no tiene (se ofrecen, no se aplican solos)
  */
-export function createAccountBackup({ client, uid, storage, storageKey, getState, setState, getWeek, isCurrent, onChange = () => {}, delay = 15000, setTimer = setTimeout, clearTimer = clearTimeout }) {
+export function createAccountBackup({ client, uid, storage, storageKey, scope = null, getState, setState, getWeek, isCurrent, onChange = () => {}, delay = 15000, setTimer = setTimeout, clearTimer = clearTimeout }) {
   let bases; try { bases = JSON.parse(storage.getItem(storageKey) || "null") || {}; } catch { bases = {}; }
   bases.items ??= {};
   let enabled = false, status = bases.on ? "saving" : "off", restore = [], conflicts = [], rejected = 0, timer = null, running = null, again = false, stopped = false;
@@ -43,8 +51,8 @@ export function createAccountBackup({ client, uid, storage, storageKey, getState
       read: () => client.getAssessment(day, uid), save: (data, revision) => client.saveAssessment(day, uid, { data, revision, shareConsent: true }),
       apply: (state, data) => { const next = structuredClone(state), control = { ...(next.c?.[week] ?? {}) }; for (const k of ["cad", "cin", "flex", "gkg", "gob", "pla", "peso", "sent"]) delete control[k]; next.c = { ...next.c, [week]: { ...control, ...data.metrics } }; return next; } });
     if (now >= 1) list.push({ id: "goal", local: () => getState().goal || null, clean: (g) => g || null, plan: planSimple,
-      read: async () => { const r = await client.getCurrentGoal(uid); return { data: r.goal, revision: r.revision }; },
-      save: async (goal, revision) => { const r = await client.saveCurrentGoal(uid, { goal, revision, shareConsent: true }); return { data: r.goal, revision: r.revision }; },
+      read: async () => { const r = await client.getCurrentGoal(uid); return { ...r, data: r.goal, revision: r.revision }; },
+      save: async (goal, revision) => { const r = await client.saveCurrentGoal(uid, { goal, revision, shareConsent: true }); return { ...r, data: r.goal, revision: r.revision }; },
       apply: (state, goal) => ({ ...structuredClone(state), goal }) });
     return list;
   }
@@ -74,6 +82,7 @@ export function createAccountBackup({ client, uid, storage, storageKey, getState
     }
     const remote = await item.read(); if (!alive()) return;
     if (remote.enabled === false) throw Error("Backup unavailable");
+    if (!matchesScope(remote, scope)) return;
     const data = remote.data === null ? null : item.clean(remote.data), action = item.plan(local, data, base?.data ?? null);
     if (action === "none") { if (data !== null) remember(item.id, data, remote.revision); }
     else if (action === "propose-upload") await upload(item, local, remote.revision);
@@ -108,9 +117,14 @@ export function createAccountBackup({ client, uid, storage, storageKey, getState
     if (!alive()) return view();
     if (enabled && bases.on) await sync();
     else if (enabled && isEmpty()) {
-      // Celular nuevo: mirar si la cuenta tiene avance para ofrecerlo.
+      // Celular nuevo: mirar si la cuenta tiene avance de la misma etapa para ofrecerlo.
       for (const item of items()) {
-        try { const remote = await item.read(); if (!alive()) return view(); if (remote.data != null) restore.push({ item, data: item.clean(remote.data), revision: remote.revision, local: own(item) }); } catch { break; }
+        try {
+          const remote = await item.read();
+          if (!alive()) return view();
+          if (!matchesScope(remote, scope)) continue;
+          if (remote.data != null) restore.push({ item, data: item.clean(remote.data), revision: remote.revision, local: own(item) });
+        } catch { break; }
       }
     }
     emit(); return view();
@@ -131,6 +145,7 @@ export function createAccountBackup({ client, uid, storage, storageKey, getState
     flush() { if (timer !== null) void sync(); },
     async turnOn() { if (!enabled) return view(); bases.on = true; persist(); await sync(); return view(); },
     turnOff() { bases.on = false; persist(); clearTimer(timer); timer = null; status = "off"; restore = []; conflicts = []; emit(); },
+    dismissRestore() { restore = []; emit(); return view(); },
     async recover() { const list = restore; restore = []; applyRemote(list); bases.on = true; persist(); await sync(); return view(); },
     async resolve(choice) {
       const list = conflicts; conflicts = [];
