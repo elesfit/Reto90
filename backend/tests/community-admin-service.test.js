@@ -17,7 +17,8 @@ function fakeStore() {
       for (const w of writes) { if (w.mode === "delete") docs.delete(w.path); else put(w.path, { ...(w.mode === "update" ? docs.get(w.path).fields : {}), ...w.fields }); }
       return { committed: true };
     },
-    listPrivateDocuments: async (_e, c, size) => { const depth = c.split("/").length + 1;
+    queryPrivateDocuments: async (_e, col, { after = '', limit = 100, equal = null } = {}) => ({ documents: [...docs.keys()].filter((p) => p.startsWith(col + '/') && p.split('/').length === col.split('/').length + 1).sort().filter((p) => (!after || p > `${col}/${after}`) && (!equal || docs.get(p).fields[equal.field]?.stringValue === equal.value)).slice(0, limit).map((p) => docs.get(p)) }),
+  listPrivateDocuments: async (_e, c, size) => { const depth = c.split("/").length + 1;
       return { documents: [...docs.keys()].filter((p) => p.startsWith(c + "/") && p.split("/").length === depth).sort().slice(0, size).map((p) => docs.get(p)) }; },
   };
 }

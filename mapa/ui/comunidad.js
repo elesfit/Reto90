@@ -180,7 +180,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   if (!root || root.dataset.cm) return { refresh() {}, puedePublicar: () => false, publicar() {}, check() {}, showBadges() {}, canal() {}, perfil() {}, closeSheet: () => false, aspecto: async () => {}, foto: async () => {} };
   root.dataset.cm = "1";
   const box = root.querySelector("#cm-box");
-  const st = { profile: null, channel: [], reply: null, visto: new Set(), abiertos: new Set(), openMe: "", posts: [], chispas: [], chispasVistas: new Set(vistas.leer()), featured: null, people: [], tab: "muro", example: false, comments: new Map(),
+  const st = { profile: null, channel: [], reply: null, visto: new Set(), abiertos: new Set(), openMe: "", posts: [], next: "", buscando: false, chispas: [], chispasVistas: new Set(vistas.leer()), featured: null, people: [], tab: "muro", example: false, comments: new Map(),
     busy: false, photos: new Map(), destapadas: new Set(), editing: null, draft: { text: "", share: null, color: null, audience: null, photo: null, chispa: false } };
   let disposed=false;
   const live=()=>!disposed&&isCurrent();
@@ -413,7 +413,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       return m.length ? `<ul class="cm-mar">${m.map(([n, kg]) => `<li>${esc(n)}<b>${esc(String(kg).replace(".", ","))} kg</b></li>`).join("")}</ul><p class="small">El mayor peso de cada ejercicio en los entrenos que ${mine ? "publicaste" : "publicó"} mostrando los pesos.</p>`
         : vacia(mine ? "Cuando publiques un entreno y prendas «Mostrar mis pesos», tus mejores marcas aparecen acá." : "No publicó entrenos con los pesos a la vista.");
     }
-    return posts.length ? `<div class="cm-gri">${posts.map(tile).join("")}</div>` : vacia(mine ? "Todavía no publicaste nada." : "Todavía no publicó nada.");
+    return posts.length || x.next ? `<div class="cm-gri">${posts.map(tile).join("")}</div>${botonAntes(x.next, "antes-persona", "Ver más")}` : vacia(mine ? "Todavía no publicaste nada." : "Todavía no publicó nada.");
   }
   function paintPerson(l) {
     const x = l.data || conocida(l.who), box = l.el.querySelector(".cm-perfil"), a = aspecto(x.look, l.who), mine = mia(l.who), posts = x.posts || [], dias = mine ? racha() : null; l.tab ||= "pub";
@@ -585,6 +585,34 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const con = new Set(st.posts.map((p) => p.who));
     return `<div class="cm-gente" data-noswipe>${readOnly ? "" : `<button type="button" class="yo" data-act="compose"><span class="aro">${avatar(yo().look, yo().who)}<i>${ICON.plus}</i></span>Publicar</button>`}${[...m.values()].slice(0, 20).map((x) => `<button type="button" data-act="person" data-who="${esc(x.who)}"><span class="aro${con.has(x.who) && !st.visto.has(x.who) ? " nuevo" : ""}">${avatar(x.look, x.who)}</span><span class="nom">${esc(String(x.name).split(" ")[0])}</span></button>`).join("")}</div>`;
   }
+  /** Lo viejo no se borra ni se amontona: se trae de a tandas cuando la persona lo pide. */
+  const botonAntes = (hay, act, texto) => hay ? `<button type="button" class="cm-antes" data-act="${act}">${texto}</button>` : "";
+  async function verAnteriores(t) {
+    if (!live() || st.buscando || !st.next) return;
+    const turno = cargaMuro, amigos = st.tab === "amigos"; let vistos = 0; st.buscando = true; t.disabled = true; t.textContent = "Buscando…";
+    try {
+      // Una tanda puede venir sin nada para mostrar acá (por ejemplo, en «Amigos»): sigue un poco más antes de volver a preguntar.
+      for (let i = 0; i < 4 && st.next && !vistos; i++) {
+        const r = await api("feed", { query: { after: st.next } });
+        if (!live() || turno !== cargaMuro) return;
+        const ya = new Set(st.posts.map((p) => p.id)), mas = (r.posts || []).filter((p) => !ya.has(p.id));
+        st.posts = [...st.posts, ...mas]; st.next = r.next || ""; vistos = mas.filter((p) => !amigos || p.relation === "amigo").length;
+      }
+      toast.muro = ""; paint(); if (!vistos) toast(st.next ? "Todavía no apareció nada. Podés seguir buscando." : "No hay publicaciones más viejas.");
+      box.querySelector(".cm-antes")?.focus({ preventScroll: true });
+    } catch { if (live() && turno === cargaMuro) { paint(); toast("No se pudieron traer las anteriores. Probá de nuevo."); } }
+    finally { st.buscando = false; }
+  }
+  async function verMasDePersona(t, l) {
+    if (!live() || l.buscando || !l.data?.next) return;
+    l.buscando = true; t.disabled = true; t.textContent = "Buscando…";
+    try {
+      const r = await api("person", { query: { who: l.who, after: l.data.next } }), ya = new Set((l.data.posts || []).map((p) => p.id));
+      l.data = { ...l.data, posts: [...(l.data.posts || []), ...(r.posts || []).filter((p) => !ya.has(p.id))], next: r.next || "" };
+    } catch { toast("No se pudieron traer las anteriores. Probá de nuevo."); }
+    finally { l.buscando = false; }
+    if (live() && layers.includes(l)) { l.el.querySelector(".cm-pp").innerHTML = panelPerfil(l, l.data); hydratePhotos(l.el); }
+  }
   const vacio = (t, d, boton = "") => `<div class="cm-vacio f-palo"><h3>${t}</h3><p>${d}</p>${boton}<span class="per">${pose("abrazo", 0)}</span></div>`;
   let pintada = 0;
   function paint() {
@@ -596,7 +624,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       ${ver ? "" : st.tab === "canal" ? st.channel.slice(0, 3).map(channelCard).join("") + joinCard() : joinCard() + st.channel.slice(0, 3).map(channelCard).join("")}
       ${ver ? `${conChispas() ? filaChispas() : gente()}<div class="cm-sol desliza" role="tablist" aria-label="Qué ver">${[["muro", "Todos"], ["amigos", "Amigos"], ["canal", "Leandro"]].map(([k, t]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${st.tab === k}">${t}</button>`).join("")}</div>
       ${st.tab === "canal" ? channelView() : (st.tab === "muro" && head ? channelCard(head) : "") + (lista.length ? lista.map(postCard).join("") : st.tab === "amigos" ? vacio("Acá ves solo a tus amigos", "Tocá el nombre de alguien en el muro y después «Agregar».", '<button type="button" class="cm-ami" data-act="amigos">Ver mis pedidos</button>')
-        : vacio("Todavía no hay publicaciones", "Compartí tu primer entreno y arrancá el muro.", readOnly ? "" : '<button type="button" class="cm-ami" data-act="compose">Publicar</button>'))}` : ""}
+        : vacio("Todavía no hay publicaciones", "Compartí tu primer entreno y arrancá el muro.", readOnly ? "" : '<button type="button" class="cm-ami" data-act="compose">Publicar</button>')) + botonAntes(st.next, "antes", "Ver publicaciones anteriores")}` : ""}
       <p class="small cm-status" id="cm-status" role="status">${esc(toast.muro || "")}</p>`;
     const g = root.querySelector(".cm-gente"), k = ["muro", "amigos", "canal"].indexOf(st.tab); if (g) g.scrollLeft = x;
     if (k !== pintada) { viajar(box.querySelector(".cm-sol"), pintada); pintada = k; }
@@ -701,7 +729,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   }
 
   function limpiarMuro() {
-    st.posts = []; st.featured = null; st.people = []; st.chispas = []; st.comments.clear();
+    st.posts = []; st.next = ""; st.featured = null; st.people = []; st.chispas = []; st.comments.clear();
     while (layers.length) closeSheet();
   }
 
@@ -765,7 +793,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       else {
         const [feed, amigos, chispas] = datos;
         if (feed.status === "fulfilled") {
-          st.posts = feed.value.posts || []; st.featured = feed.value.featured || null;
+          st.posts = feed.value.posts || []; st.next = feed.value.next || ""; st.featured = feed.value.featured || null;
         } else if (box.querySelector("[data-carga]")) {
           terminarCarga(box, "No se pudo cargar el muro.", load);
           return;
@@ -898,6 +926,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (t.dataset.share !== undefined) { st.draft.share = t.dataset.share || null; dibujar(capa("publicar")); return; }
     if (t.dataset.donde) { st.draft.chispa = t.dataset.donde === "chispa"; dibujar(capa("publicar")); return; }
     if (t.dataset.chispa !== undefined) { verChispas(+t.dataset.chispa); return; }
+    if (t.dataset.act === "antes") return verAnteriores(t);
+    if (t.dataset.act === "antes-persona") return verMasDePersona(t, capa("persona"));
     if (t.dataset.rea) return reaccionarChispa(t.dataset.rea);
     if (t.dataset.color) { st.draft.color = t.dataset.color; dibujar(capa("publicar")); return; }
     if (t.dataset.pj) return cambiarAspecto({ avatar: t.dataset.pj });

@@ -33,14 +33,14 @@ import { getCommunityProfile, setCommunityProfile, setCommunityFace, readCommuni
 import { readCommunityChannel, listChannelMessages, publishChannelMessage, deleteChannelMessage } from "./lib/community-channel-service.js";
 import { validateClientErrorPayload, queueErrorAlert, recordAndAlertError } from "./lib/error-notice.js";
 
-// Comunidad: ruta → [método, parámetros de la URL permitidos, tamaño máximo del cuerpo].
+// Comunidad: ruta → [método, parámetros obligatorios de la URL, tamaño máximo del cuerpo, parámetros opcionales].
 const COMMUNITY_ROUTES = {
-  "profile:GET": [[], 0], "profile:POST": [[], 1024], "feed:GET": [[], 0], "chispas:GET": [[], 0],
+  "profile:GET": [[], 0], "profile:POST": [[], 1024], "feed:GET": [[], 0, ["after"]], "chispas:GET": [[], 0],
   // Una publicación puede traer una foto JPEG en base64 (máximo 350 KB de imagen).
   "post:POST": [[], 480 * 1024], "post/delete:POST": [["post"], 64], "photo:GET": [["post"], 0], "face:POST": [[], 256 * 1024], "face:GET": [["who"], 0],
   "comments:GET": [["post"], 0], "comments:POST": [["post"], 2048], "comments/delete:POST": [["post", "comment"], 64],
   "comments/edit:POST": [["post", "comment"], 2048],
-  "fuerza:POST": [["post"], 128], "channel:GET": [[], 0], "channel/react:POST": [["message"], 128], "report:POST": [[], 256], "friends:GET": [[], 0], "person:GET": [["who"], 0], "relation:POST": [[], 256],
+  "fuerza:POST": [["post"], 128], "channel:GET": [[], 0], "channel/react:POST": [["message"], 128], "report:POST": [[], 256], "friends:GET": [[], 0], "person:GET": [["who"], 0, ["after"]], "relation:POST": [[], 256],
 };
 async function communityAction(env, token, action, q, body) {
   switch (action) {
@@ -48,7 +48,7 @@ async function communityAction(env, token, action, q, body) {
     case "profile:POST": return setCommunityProfile(env, token, body);
     case "face:POST": return setCommunityFace(env, token, body);
     case "face:GET": return readCommunityFace(env, token, q.who);
-    case "feed:GET": return readCommunityFeed(env, token);
+    case "feed:GET": return readCommunityFeed(env, token, { after: q.after });
     case "chispas:GET": return readCommunityChispas(env, token);
     case "post:POST": return createCommunityPost(env, token, body);
     case "post/delete:POST": return deleteCommunityPost(env, token, q.post);
@@ -61,7 +61,7 @@ async function communityAction(env, token, action, q, body) {
     case "channel:GET": return readCommunityChannel(env, token);
     case "channel/react:POST": return setChannelReaction(env, token, q.message, body);
     case "report:POST": return reportCommunityContent(env, token, body);
-    case "person:GET": return readCommunityPerson(env, token, q.who);
+    case "person:GET": return readCommunityPerson(env, token, q.who, { after: q.after });
     case "friends:GET": return readCommunityFriends(env, token);
     case "relation:POST": return changeCommunityRelation(env, token, body);
   }
@@ -193,8 +193,8 @@ export async function handleApiRequest(request, env, ctx) {
     if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging"||env?.FIREBASE_PROJECT_ID!=="elesfit-90-staging")return response({ok:false},404,origin);
     const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
     let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","community-"+(request.method==="GET"?"read":"write"),request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
-    const [names,max]=spec,params=[...requestUrl.searchParams.entries()],q={};
-    for(const [k,v] of params){if(!names.includes(k)||Object.hasOwn(q,k)||!/^[A-Za-z0-9_-]{8,40}$/.test(v))return genericFailure(origin,400);q[k]=v;}
+    const [names,max,extra=[]]=spec,params=[...requestUrl.searchParams.entries()],q={};
+    for(const [k,v] of params){if(!(names.includes(k)||extra.includes(k))||Object.hasOwn(q,k)||!/^[A-Za-z0-9_-]{8,40}$/.test(v))return genericFailure(origin,400);q[k]=v;}
     if(names.some(k=>!Object.hasOwn(q,k)))return genericFailure(origin,400);
     let body;if(request.method==="POST"){try{body=await readJsonBody(request,Math.max(max,2));}catch{return genericFailure(origin,400);}}
     try{const result=await communityAction(env,token,action,q,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}

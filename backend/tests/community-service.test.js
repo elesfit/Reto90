@@ -40,6 +40,11 @@ function fakeStore() {
         .sort().slice(0, size).map((p) => docs.get(p));
       return { documents };
     },
+    queryPrivateDocuments: async (_env, collection, { after = "", limit = 100, equal = null } = {}) => {
+      const depth = collection.split("/").length + 1;
+      return { documents: [...docs.keys()].filter((p) => p.startsWith(collection + "/") && p.split("/").length === depth).sort()
+        .filter((p) => (!after || p > `${collection}/${after}`) && (!equal || docs.get(p).fields[equal.field]?.stringValue === equal.value)).slice(0, limit).map((p) => docs.get(p)) };
+    },
   };
 }
 
@@ -390,7 +395,7 @@ test("perfil ajeno: solo lo que quien mira puede ver, sin uid ni datos privados"
   await createCommunityPost({}, "ok", { kind: "racha", days: 2 }, as("caro"));
   const see = (uid, who = ana) => readCommunityPerson({}, "ok", who, as(uid));
   let r = await see("beto");
-  assert.deepEqual(Object.keys(r).sort(), ["badges", "bio", "edition", "friends", "instagram", "look", "mine", "name", "ok", "posts", "relation", "who"]);
+  assert.deepEqual(Object.keys(r).sort(), ["badges", "bio", "edition", "friends", "instagram", "look", "mine", "name", "next", "ok", "posts", "relation", "who"]);
   assert.deepEqual([r.name, r.edition, r.mine, r.relation, r.friends, r.posts.map((p) => p.kind)], ["Ana", "ene27", false, null, 0, ["semana"]]);
   assert.deepEqual(r.badges, [{ id: "primera", art: "publicar", name: "Publicar", detail: "Publicaciones en la comunidad", level: 1 }]);
   assert.doesNotMatch(JSON.stringify(r), /"uid"|"ana"|participants/);
@@ -424,10 +429,25 @@ test("un muro lleno no gasta una consulta por publicación ni por autor", async 
   let id = ""; for (const uid of people) id = (await createCommunityPost({}, "ok", { kind: "racha", days: 3 }, as(uid))).post.id;
   for (const uid of people) await addCommunityComment({}, "ok", id, { text: "Vamos" }, as(uid));
   const counted = as("mira");
-  for (const k of ["getPrivateDocument", "batchGetPrivateDocuments", "listPrivateDocuments", "commitPrivateWrites"]) { const f = counted.dependencies[k]; counted.dependencies[k] = (...a) => { calls++; return f(...a); }; }
+  for (const k of ["getPrivateDocument", "batchGetPrivateDocuments", "listPrivateDocuments", "queryPrivateDocuments", "commitPrivateWrites"]) { const f = counted.dependencies[k]; counted.dependencies[k] = (...a) => { calls++; return f(...a); }; }
   const feed = await readCommunityFeed({}, "ok", counted); assert.equal(feed.posts.length, 40); assert.ok(calls <= 12, `muro: ${calls}`);
   calls = 0; assert.equal((await readCommunityComments({}, "ok", id, counted)).comments.length, 45); assert.ok(calls <= 12, `comentarios: ${calls}`);
   calls = 0; assert.equal((await readCommunityPerson({}, "ok", feed.posts[0].who, counted)).ok, true); assert.ok(calls <= 12, `perfil: ${calls}`);
+});
+
+test("lo publicado se puede ver un año después, de a tandas y sin repetir", async () => {
+  const { db, as, advance } = world(); const people = Array.from({ length: 26 }, (_, i) => `h${i}`);
+  for (const uid of ["mira", ...people]) { db.put(`participants/${uid}`, firestoreFields({ accountStatus: "active" })); await join(as, uid, `Nombre ${uid}`); }
+  const vieja = (await createCommunityPost({}, "ok", { kind: "mensaje", text: "La primera" }, as("h0"))).post.id, ids = [vieja];
+  const privada = (await createCommunityPost({}, "ok", { kind: "mensaje", text: "Solo amigos", audience: "amigos" }, as("h0"))).post.id;
+  for (let i = 0; i < 129; i++) { advance(3 * 86_400_000); ids.push((await createCommunityPost({}, "ok", { kind: "racha", days: 3 }, as(people[1 + (i % 25)]))).post.id); }
+  const seen = []; let after = "", vueltas = 0;
+  do { const r = await readCommunityFeed({}, "ok", { ...as("mira"), after }); assert.equal(r.ok, true); assert.ok(r.posts.length <= 40); if (after) assert.equal(r.featured, null); seen.push(...r.posts.map((p) => p.id)); after = r.next; } while (after && ++vueltas < 10);
+  assert.deepEqual(seen, [...ids].reverse(), "todas, de la más nueva a la más vieja"); assert.ok(!seen.includes(privada), "lo de amigos sigue privado");
+  const h0 = (await readCommunityFeed({}, "ok", { ...as("mira"), after: ids[1] })).posts[0]; assert.equal(h0.id, vieja);
+  const perfil = await readCommunityPerson({}, "ok", h0.who, as("mira")); assert.deepEqual(perfil.posts.map((p) => p.id), [vieja], "el perfil no se vacía con el tiempo"); assert.equal(perfil.next, "");
+  await deleteCommunityPost({}, "ok", vieja, as("h0")); assert.deepEqual((await readCommunityFeed({}, "ok", { ...as("mira"), after: ids[1] })).posts, [], "si su autor la borra, deja de verse");
+  assert.deepEqual(await readCommunityFeed({}, "ok", { ...as("mira"), after: "../x" }), { ok: false, status: 400 });
 });
 
 test("entreno con ejercicios: se guarda y se ve tal cual; nada de texto libre ni en otros tipos", async () => {

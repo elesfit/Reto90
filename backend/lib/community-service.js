@@ -9,7 +9,7 @@
  * Las insignias de comunidad no suman puntos EPS ni tocan el ranking.
  */
 import { authorizeCurrentGoal } from "./account-service.js";
-import { batchGetPrivateDocuments, getPrivateDocument, commitPrivateWrites, listPrivateDocuments, firestoreFields } from "./firestore-rest.js";
+import { batchGetPrivateDocuments, getPrivateDocument, commitPrivateWrites, listPrivateDocuments, queryPrivateDocuments, firestoreFields } from "./firestore-rest.js";
 import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
 import { sanitizeInitialJpeg } from "./initial-photo-service.js";
 import { reviewPhoto } from "./photo-review.js";
@@ -71,7 +71,7 @@ function randomId(length) {
 }
 const defaults = {
   authorize: authorizeCurrentGoal,
-  getPrivateDocument, batchGetPrivateDocuments, commitPrivateWrites, listPrivateDocuments, firestoreFields,
+  getPrivateDocument, batchGetPrivateDocuments, commitPrivateWrites, listPrivateDocuments, queryPrivateDocuments, firestoreFields,
   now: () => Date.now(), random: randomId, reviewPhoto,
 };
 
@@ -354,15 +354,23 @@ async function closeLastWeek(env, deps, items, complete, now) {
   await deps.commitPrivateWrites(env, writes);
 }
 
-export async function readCommunityFeed(env, idToken, { dependencies = defaults } = {}) {
+/**
+ * Desde dónde sigue lo anterior: la última que se mostró o, si entraron todas, la última
+ * leída. Vacío cuando ya no hay nada más viejo.
+ */
+const nextCursor = (visible, size, documents) => visible.length > size ? visible[size - 1].id : documents.length === SCAN_SIZE ? idOf(documents.at(-1)) : "";
+
+/** El muro, de lo más nuevo a lo más viejo. Con `after` sigue desde esa publicación hacia atrás, sin límite de antigüedad. */
+export async function readCommunityFeed(env, idToken, { after = "", dependencies = defaults } = {}) {
+  if (after !== "" && !isDocId(after)) return fail(400);
   const deps = { ...defaults, ...dependencies };
   const c = await context(env, idToken, deps);
   if (!c.ok) return c;
-  const [page, links] = await Promise.all([deps.listPrivateDocuments(env, `${G}/posts`, SCAN_SIZE, ""), linksOf(env, deps, c)]);
+  const [page, links] = await Promise.all([after ? deps.queryPrivateDocuments(env, `${G}/posts`, { after, limit: SCAN_SIZE }) : deps.listPrivateDocuments(env, `${G}/posts`, SCAN_SIZE, ""), linksOf(env, deps, c)]);
   const docs = page.documents || [];
   const all = docs.map((d) => ({ id: idOf(d), p: fieldsOf(d) })).filter(({ id, p }) => isDocId(id) && typeof p.uid === "string");
   const now = deps.now();
-  await closeLastWeek(env, deps, all, !page.nextPageToken, now);
+  if (!after) await closeLastWeek(env, deps, all, !page.nextPageToken, now);
   const active = authorCheck(env, deps);
   await active.load(all.flatMap(({ p }) => p.uid === c.uid ? [] : [p.uid, p.topUid]).filter(Boolean));
   const visible = [];
@@ -371,7 +379,7 @@ export async function readCommunityFeed(env, idToken, { dependencies = defaults 
     if (canSee({ post: item.p, viewerUid: c.uid, link, authorActive: item.p.uid === c.uid || await active(item.p.uid) })) visible.push({ ...item, link });
   }
   const thisWeek = weekStart(now);
-  const featured = bestOf(visible.filter(({ p }) => featurable(p) && ms(p.createdAt) >= thisWeek));
+  const featured = after ? null : bestOf(visible.filter(({ p }) => featurable(p) && ms(p.createdAt) >= thisWeek));
   const shown = visible.slice(0, FEED_SIZE);
   if (featured && !shown.includes(featured)) shown.unshift(featured);
   const looks = await Promise.all(shown.map(async ({ p }) => lookOf(p.uid === c.uid ? c.profile : await active(p.uid))));
@@ -382,7 +390,7 @@ export async function readCommunityFeed(env, idToken, { dependencies = defaults 
   // Si quien mira ya le dio me gusta al comentario destacado: una sola consulta para todos.
   const withTop = shown.flatMap(({ id }, i) => (tops[i] && !tops[i].mine ? [{ i, path: `${G}/posts/${id}/comments/${tops[i].id}/fuerza/${c.uid}` }] : []));
   if (withTop.length) (await readMany(env, deps, withTop.map((x) => x.path))).forEach((d, n) => { tops[withTop[n].i].myFuerza = Boolean(d); });
-  return { ok: true, featured: featured?.id || null, posts: shown.map(({ id, p, link }, i) =>
+  return { ok: true, featured: featured?.id || null, next: nextCursor(visible, FEED_SIZE, docs), posts: shown.map(({ id, p, link }, i) =>
     publicPost(id, p, c, { myFuerza: Boolean(mineFuerza[i]), myReaction: mineFuerza[i], relation: p.uid === c.uid ? null : link || null, top: tops[i], look: looks[i] })) };
 }
 
@@ -793,9 +801,9 @@ export async function readCommunityFriends(env, idToken, { dependencies = defaul
  * Perfil de una persona de la comunidad: nombre, personaje, insignias y lo que publicó
  * y quien mira puede ver. Nunca incluye peso, medidas, controles, objetivo ni el uid.
  */
-export async function readCommunityPerson(env, idToken, who, { dependencies = defaults } = {}) {
+export async function readCommunityPerson(env, idToken, who, { after = "", dependencies = defaults } = {}) {
   const deps = { ...defaults, ...dependencies };
-  if (!isHandle(who)) return fail(400);
+  if (!isHandle(who) || (after !== "" && !isDocId(after))) return fail(400);
   const c = await context(env, idToken, deps);
   if (!c.ok) return c;
   const mine = who === c.profile.communityHandle;
@@ -805,14 +813,16 @@ export async function readCommunityPerson(env, idToken, who, { dependencies = de
     : await Promise.all([authorCheck(env, deps)(uid), deps.getPrivateDocument(env, `${G}/links/${c.uid}/with/${uid}`)]);
   const link = fieldsOf(linkDocument).state;
   if (!profile || link === "bloqueaste" || link === "te-bloqueo") return fail(404);
-  const page = await deps.listPrivateDocuments(env, `${G}/posts`, SCAN_SIZE, "");
-  const own = (page.documents || []).map((d) => ({ id: idOf(d), p: fieldsOf(d) }))
-    .filter(({ id, p }) => isDocId(id) && p.uid === uid && canSee({ post: p, viewerUid: c.uid, link, authorActive: true })).slice(0, PERSON_POSTS);
+  // Se pide lo de esta persona, no lo último de todos: si no, su perfil se vaciaría con el tiempo.
+  const page = await deps.queryPrivateDocuments(env, `${G}/posts`, { after, limit: SCAN_SIZE, equal: { field: "uid", value: uid } });
+  const seen = page.documents.map((d) => ({ id: idOf(d), p: fieldsOf(d) }))
+    .filter(({ id, p }) => isDocId(id) && p.uid === uid && canSee({ post: p, viewerUid: c.uid, link, authorActive: true })), own = seen.slice(0, PERSON_POSTS);
   const reactions = await myReactions(env, deps, c, own.map(({ id }) => id));
   const look = lookOf(profile), relation = mine ? null : link || null;
   return { ok: true, who, name: profile.communityDisplayName || "", edition: profile.groupId || "", look, mine, relation, ...introFor(profile, mine, link),
     friends: Math.max(0, profile.friendsCount || 0),
     badges: badgesOf(profile).filter((b) => b.earned).map(({ id, art, name, detail, level }) => ({ id, art, name, detail, level })),
+    next: nextCursor(seen, PERSON_POSTS, page.documents),
     posts: own.map(({ id, p }, i) => publicPost(id, p, c, { myFuerza: Boolean(reactions[i]), myReaction: reactions[i], relation, top: null, look })) };
 }
 

@@ -244,3 +244,4 @@ body.read-only .view .carga-aviso button{pointer-events:auto;cursor:pointer;opac
 .cm-hero .cm-photo.is-error::after,.cm-hero .cm-photo.is-error>[data-act="destapar"]{display:none}
 .cm-hero .cm-photo.is-error .carga-aviso{z-index:4;margin:0 12px}
 .cm-hero .cm-photo.is-error .carga-aviso button{background:var(--fg);color:var(--pm-bg)}
+.cm-antes{display:block;width:calc(100% - 76px);min-height:52px;margin:6px 0 22px;border-radius:26px;background:var(--sup2);color:var(--fg);font-size:15px;font-weight:600}.cm-pp .cm-antes{width:100%;margin-top:14px}.cm-antes:disabled{color:var(--pm-muted)}

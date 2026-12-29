@@ -19,14 +19,15 @@ const base = { firestoreFields, now: () => Date.now() + corrido, random: (l) => 
   batchGetPrivateDocuments: async (_e, ps) => new Map(ps.map((p) => [p, docs.get(p) ? structuredClone(docs.get(p)) : null])),
   commitPrivateWrites: async (_e, w) => { for (const x of w) { const c = docs.get(x.path); if ((x.mode === 'create' && c) || (x.mode === 'update' && c?.updateTime !== x.updateTime)) return { committed: false }; }
     for (const x of w) { if (x.mode === 'delete') docs.delete(x.path); else put(x.path, { ...(x.mode === 'update' ? docs.get(x.path).fields : {}), ...x.fields }); } return { committed: true }; },
+  queryPrivateDocuments: async (_e, col, { after = '', limit = 100, equal = null } = {}) => ({ documents: [...docs.keys()].filter((p) => p.startsWith(col + '/') && p.split('/').length === col.split('/').length + 1).sort().filter((p) => (!after || p > `${col}/${after}`) && (!equal || docs.get(p).fields[equal.field]?.stringValue === equal.value)).slice(0, limit).map((p) => docs.get(p)) }),
   listPrivateDocuments: async (_e, col, size) => ({ documents: [...docs.keys()].filter((p) => p.startsWith(col + '/') && p.split('/').length === col.split('/').length + 1).sort().slice(0, size).map((p) => docs.get(p)) }) };
 const vieja = new Set(); // cuentas que hablan con un servidor sin Chispas
 async function call(uid, action, { query: q = {}, body } = {}) {
   if (down) return { ok: false, status: 503 };
   const o = { dependencies: { ...base, authorize: async () => ({ ok: true, uid, groupId: 'ene27' }) } }, w = body !== undefined;
   if (vieja.has(uid) && action === 'chispas') return { ok: false, status: 404 };
-  try { const r = await { profile: () => (w ? svc.setCommunityProfile({}, 't', body, o) : svc.getCommunityProfile({}, 't', o)), feed: () => svc.readCommunityFeed({}, 't', o), chispas: () => svc.readCommunityChispas({}, 't', o), friends: () => svc.readCommunityFriends({}, 't', o), channel: async () => ({ ok: true, messages: [] }),
-    person: () => svc.readCommunityPerson({}, 't', q.who, o), photo: () => svc.readCommunityPhoto({}, 't', q.post, o), face: () => (w ? svc.setCommunityFace({}, 't', body, o) : svc.readCommunityFace({}, 't', q.who, o)), post: () => svc.createCommunityPost({}, 't', body, o), 'post/delete': () => svc.deleteCommunityPost({}, 't', q.post, o),
+  try { const r = await { profile: () => (w ? svc.setCommunityProfile({}, 't', body, o) : svc.getCommunityProfile({}, 't', o)), feed: () => svc.readCommunityFeed({}, 't', { ...o, after: q.after }), chispas: () => svc.readCommunityChispas({}, 't', o), friends: () => svc.readCommunityFriends({}, 't', o), channel: async () => ({ ok: true, messages: [] }),
+    person: () => svc.readCommunityPerson({}, 't', q.who, { ...o, after: q.after }), photo: () => svc.readCommunityPhoto({}, 't', q.post, o), face: () => (w ? svc.setCommunityFace({}, 't', body, o) : svc.readCommunityFace({}, 't', q.who, o)), post: () => svc.createCommunityPost({}, 't', body, o), 'post/delete': () => svc.deleteCommunityPost({}, 't', q.post, o),
     comments: () => (w ? svc.addCommunityComment({}, 't', q.post, body, o) : svc.readCommunityComments({}, 't', q.post, o)), fuerza: () => svc.setCommunityFuerza({}, 't', q.post, body, o), report: () => svc.reportCommunityContent({}, 't', body, o) }[action]();
     if (vieja.has(uid) && action === 'profile') delete r.chispas; return r; }
   catch { return { ok: false, status: 400 }; }

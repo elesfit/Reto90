@@ -152,6 +152,34 @@ export async function listPrivateDocuments(env, collectionPath, pageSize = 100, 
 }
 
 /**
+ * One bounded, name-ordered page that starts right after a known document id,
+ * optionally only where one string field matches. Used to reach old content
+ * without reading everything newer. Both forms use Firestore's automatic indexes.
+ */
+export async function queryPrivateDocuments(env, collectionPath, { after = "", limit = 100, equal = null } = {}) {
+  const parts = typeof collectionPath === "string" ? collectionPath.split("/") : [];
+  if (!parts.length || parts.length % 2 !== 1 || parts.some((part) => !part || part === "." || part === ".." || part.length > 150)) throw new Error("Invalid internal Firestore collection path");
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error("Invalid Firestore query size");
+  if (typeof after !== "string" || (after && !/^[A-Za-z0-9_-]{1,150}$/.test(after))) throw new Error("Invalid Firestore query cursor");
+  if (equal && (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(equal.field) || typeof equal.value !== "string")) throw new Error("Invalid Firestore query filter");
+  const { root, projectId } = firestoreContext(env);
+  const token = await getGoogleAccessToken(env);
+  const parent = parts.slice(0, -1).map(encodeURIComponent).join("/");
+  const response = await fetch(`${root}${parent ? `/${parent}` : ""}:runQuery`, {
+    method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ structuredQuery: {
+      from: [{ collectionId: parts.at(-1) }],
+      ...(equal ? { where: { fieldFilter: { field: { fieldPath: equal.field }, op: "EQUAL", value: { stringValue: equal.value } } } } : {}),
+      orderBy: [{ field: { fieldPath: "__name__" }, direction: "ASCENDING" }],
+      ...(after ? { startAt: { values: [{ referenceValue: `projects/${projectId}/databases/${DATABASE_ID}/documents/${collectionPath}/${after}` }], before: false } } : {}),
+      limit,
+    } }),
+  });
+  if (!response.ok) throw new Error("Firestore query failed");
+  return { documents: (await response.json()).flatMap((row) => (row.document ? [row.document] : [])) };
+}
+
+/**
  * Read many fixed-path documents in one request per 100, so a large group does
  * not exhaust the Worker's subrequest limit. Returns Map(path -> document|null)
  * and fails closed if Firestore omits any requested document.

@@ -18,13 +18,14 @@ const base = { firestoreFields, now: () => (clock += 1000), random: (l) => `r${+
   batchGetPrivateDocuments: async (_e, ps) => new Map(ps.map((p) => [p, docs.get(p) ? structuredClone(docs.get(p)) : null])),
   commitPrivateWrites: async (_e, w) => { for (const x of w) { const c = docs.get(x.path); if ((x.mode === 'create' && c) || (x.mode === 'update' && c?.updateTime !== x.updateTime)) return { committed: false }; }
     for (const x of w) { if (x.mode === 'delete') docs.delete(x.path); else put(x.path, { ...(x.mode === 'update' ? docs.get(x.path).fields : {}), ...x.fields }); } return { committed: true }; },
+  queryPrivateDocuments: async (_e, col, { after = '', limit = 100, equal = null } = {}) => ({ documents: [...docs.keys()].filter((p) => p.startsWith(col + '/') && p.split('/').length === col.split('/').length + 1).sort().filter((p) => (!after || p > `${col}/${after}`) && (!equal || docs.get(p).fields[equal.field]?.stringValue === equal.value)).slice(0, limit).map((p) => docs.get(p)) }),
   listPrivateDocuments: async (_e, col, size) => ({ documents: [...docs.keys()].filter((p) => p.startsWith(col + '/') && p.split('/').length === col.split('/').length + 1).sort().slice(0, size).map((p) => docs.get(p)) }) };
 const as = (uid) => ({ dependencies: { ...base, authorize: async () => ({ ok: true, uid, groupId: 'ene27' }) } });
 let down = false;
 async function call(uid, action, { query: q = {}, body } = {}) {
   if (down) return { ok: false, status: 503 };
   const o = as(uid), w = body !== undefined;
-  try { return await { profile: () => (w ? svc.setCommunityProfile({}, 't', body, o) : svc.getCommunityProfile({}, 't', o)), feed: () => svc.readCommunityFeed({}, 't', o), chispas: () => svc.readCommunityChispas({}, 't', o), 'post/delete': () => svc.deleteCommunityPost({}, 't', q.post, o), friends: () => svc.readCommunityFriends({}, 't', o), person: () => svc.readCommunityPerson({}, 't', q.who, o), relation: () => svc.changeCommunityRelation({}, 't', body, o), photo: () => svc.readCommunityPhoto({}, 't', q.post, o),
+  try { return await { profile: () => (w ? svc.setCommunityProfile({}, 't', body, o) : svc.getCommunityProfile({}, 't', o)), feed: () => svc.readCommunityFeed({}, 't', { ...o, after: q.after }), chispas: () => svc.readCommunityChispas({}, 't', o), 'post/delete': () => svc.deleteCommunityPost({}, 't', q.post, o), friends: () => svc.readCommunityFriends({}, 't', o), person: () => svc.readCommunityPerson({}, 't', q.who, { ...o, after: q.after }), relation: () => svc.changeCommunityRelation({}, 't', body, o), photo: () => svc.readCommunityPhoto({}, 't', q.post, o),
     channel: () => readCommunityChannel({}, 't', o), 'channel/react': () => svc.setChannelReaction({}, 't', q.message, body, o), post: () => svc.createCommunityPost({}, 't', body, o),
     fuerza: () => svc.setCommunityFuerza({}, 't', q.post, body, o), comments: () => (w ? svc.addCommunityComment({}, 't', q.post, body, o) : svc.readCommunityComments({}, 't', q.post, o)),
     'comments/edit': () => svc.editCommunityComment({}, 't', q.post, q.comment, body, o), 'comments/delete': () => svc.deleteCommunityComment({}, 't', q.post, q.comment, o), report: () => svc.reportCommunityContent({}, 't', body, o) }[action](); }
@@ -171,6 +172,17 @@ try {
   for (const u of ['caro', 'beto']) await call(u, 'fuerza', { query: { post }, body: { on: true, comment: raiz } });
   const otra = await open('beto', 393, 800), mejor = otra.locator(`.cm-post[data-id="${post}"] .cm-top`), corazon = mejor.locator('.cm-cor'); assert.match(await mejor.innerText(), /Ana Gracias/); assert.equal(await corazon.getAttribute('aria-pressed'), 'true'); await mejor.evaluate((e) => e.scrollIntoView({ block: 'end', behavior: 'instant' })); await otra.evaluate(() => scrollBy({ top: 40, behavior: 'instant' })); await shot(otra, 'mejor');
   await corazon.click(); await otra.waitForTimeout(150); assert.equal(await corazon.getAttribute('aria-pressed'), 'false'); assert.equal((await call('ana', 'comments', { query: { post } })).comments.find((k) => k.id === raiz).fuerza, 1); assert.equal(await otra.locator('.cm-panel').count(), 0); await otra.close();
+
+  // Lo de hace más de un año sigue ahí: se trae de a tandas y solo si la persona lo pide.
+  { const hoy = clock; clock = hoy - 420 * 86400_000; const primera = (await call('beto', 'post', { body: { kind: 'mensaje', text: 'La primera de todas' } })).post.id;
+    for (let i = 0; i < 94; i++) { clock += 4 * 86400_000; await call(i % 3 ? 'ana' : 'beto', 'post', { body: { kind: 'racha', days: 1 + (i % 80) } }); } clock = hoy;
+    const p = await open('caro', 360, 640), posts = p.locator('.cm-post'), antes = p.locator('[data-act="antes"]'); await posts.first().waitFor(); const n0 = await posts.count(); assert.ok(n0 <= 41, 'no se amontona todo');
+    await antes.scrollIntoViewIfNeeded(); await shot(p, 'antes'); const y = await p.evaluate(() => scrollY); down = true; await antes.click(); await p.getByText('No se pudieron traer las anteriores').first().waitFor(); assert.equal(await posts.count(), n0, 'si falla no se pierde nada'); down = false;
+    await antes.click(); await p.waitForFunction((n) => document.querySelectorAll('.cm-post').length > n, n0); assert.ok(Math.abs(await p.evaluate(() => scrollY) - y) < 60, 'la página no salta'); assert.equal(await p.locator('#cm-status').innerText(), '', 'el aviso de error se va al cargar');
+    for (let i = 0; i < 6 && await antes.count(); i++) { const n = await posts.count(); await antes.click(); await p.waitForFunction((x) => document.querySelectorAll('.cm-post').length > x || !document.querySelector('[data-act="antes"]'), n); }
+    assert.equal(await antes.count(), 0, 'al llegar a la primera no ofrece más'); const vieja = p.locator(`.cm-post[data-id="${primera}"]`); assert.match(await vieja.innerText(), /La primera de todas/); await vieja.scrollIntoViewIfNeeded(); await fits(p); await shot(p, 'primera');
+    const ids = await posts.evaluateAll((x) => x.map((e) => e.dataset.id)); assert.equal(new Set(ids).size, ids.length, 'sin repetidas');
+    await vieja.locator('[data-act="person"]').first().click(); await p.locator('.cm-gri button').first().waitFor(); const mas = p.locator('[data-act="antes-persona"]'); await mas.click(); await p.locator(`.cm-gri [data-id="${primera}"]`).waitFor(); assert.equal(await mas.count(), 0); await fits(p); await p.close(); }
 
   // Panel: Leandro publica y borra. Firebase y la API están simulados; el canal es el servicio real.
   const panelPage = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: shots ? 2 : 1 }); panelPage.setDefaultTimeout(5000); let accept = true;
