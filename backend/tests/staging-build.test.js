@@ -91,7 +91,7 @@ test("test calendar changes generated map and admin labels only; source commerci
   const rootDir=await mkdtemp(path.join(os.tmpdir(),"elesfit-stage-calendar-"));try{
     await mkdir(path.join(rootDir,"mapa","admin"),{recursive:true});await mkdir(path.join(rootDir,"assets"));
     for(const f of ["mapa/legacy-app.js","mapa/admin/admin.js","mapa/sw.js","mapa/firebase-config.js"])await cp(new URL(`../../${f}`,import.meta.url),path.join(rootDir,f));
-    const result=await buildStaging({rootDir,env:{...validEnv,ELESFIT_ENVIRONMENT:"staging",ELESFIT_STAGING_TEST_START_1:"2026-11-30",ELESFIT_STAGING_TEST_START_2:"2027-03-01"}});
-    assert.match(await readFile(path.join(result.output,"mapa","legacy-app.js"),"utf8"),/PRUEBAS · 2026-11-30/);assert.match(await readFile(path.join(result.output,"mapa","admin","admin.js"),"utf8"),/PRUEBAS · 2027-03-01/);assert.match(await readFile(path.join(rootDir,"mapa","legacy-app.js"),"utf8"),/2027-02-01/);assert.equal(JSON.parse(await readFile(path.join(result.output,"STAGING-ONLY.json"),"utf8")).testCalendar.ene27.start,"2026-11-30T03:00:00.000Z");
+    const result=await buildStaging({rootDir,env:{...validEnv,ELESFIT_ENVIRONMENT:"staging",ELESFIT_STAGING_TEST_START_1:"2027-01-11",ELESFIT_STAGING_TEST_START_2:"2027-04-12"}});
+    assert.match(await readFile(path.join(result.output,"mapa","legacy-app.js"),"utf8"),/PRUEBAS · 2027-01-11/);assert.match(await readFile(path.join(result.output,"mapa","admin","admin.js"),"utf8"),/PRUEBAS · 2027-04-12/);assert.match(await readFile(path.join(rootDir,"mapa","legacy-app.js"),"utf8"),/2027-02-01/);assert.equal(JSON.parse(await readFile(path.join(result.output,"STAGING-ONLY.json"),"utf8")).testCalendar.ene27.start,"2027-01-11T03:00:00.000Z");
   }finally{await rm(rootDir,{recursive:true,force:true});}
 });

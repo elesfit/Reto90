@@ -32,6 +32,7 @@ import { listCommunityReports, resolveCommunityReport, listCommunityPhotos, read
 import { getCommunityProfile, setCommunityProfile, setCommunityFace, readCommunityFace, readCommunityFeed, readCommunityChispas, createCommunityPost, deleteCommunityPost, readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, setChannelReaction, readCommunityPhoto, reportCommunityContent, readCommunityFriends, readCommunityPerson, changeCommunityRelation } from "./lib/community-service.js";
 import { readCommunityChannel, listChannelMessages, publishChannelMessage, deleteChannelMessage } from "./lib/community-channel-service.js";
 import { validateClientErrorPayload, queueErrorAlert, recordAndAlertError } from "./lib/error-notice.js";
+import { getBetaSocialConsent, setBetaSocialConsent, listAdminBetaSocialConsents } from "./lib/beta-consent-service.js";
 
 // Comunidad: ruta → [método, parámetros obligatorios de la URL, tamaño máximo del cuerpo, parámetros opcionales].
 const COMMUNITY_ROUTES = {
@@ -221,6 +222,23 @@ export async function handleApiRequest(request, env, ctx) {
       const result=closingAction==="read"?await readClosing(env,token,params[0][1]):closingAction==="prepare"?await prepareClosing(env,token,body):closingAction==="review"?await saveClosingReview(env,token,body):await publishClosing(env,token,body);
       return result.ok?response(result,200,origin):response({ok:false,...(result.reason?{reason:result.reason}:{})},result.status,origin);
     }catch{return genericFailure(origin,503);}
+  }
+
+  if(path==="/v1/reto90/beta/social-consent"&&["GET","POST"].includes(request.method)){
+    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging"||env?.FIREBASE_PROJECT_ID!=="elesfit-90-staging")return response({ok:false},404,origin);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","beta-social-consent",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    if(requestUrl.search)return genericFailure(origin,400);
+    let body;if(request.method==="POST"){try{body=await readJsonBody(request,256);}catch{return genericFailure(origin,400);}}
+    try{const result=request.method==="GET"?await getBetaSocialConsent(env,token):await setBetaSocialConsent(env,token,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
+  }
+
+  if(path==="/admin/beta/social-consents"&&request.method==="GET"){
+    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging"||env?.FIREBASE_PROJECT_ID!=="elesfit-90-staging")return response({ok:false},404,origin);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","admin-beta-consents",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    if(requestUrl.search)return genericFailure(origin,400);
+    try{const result=await listAdminBetaSocialConsents(env,token);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
   }
 
   if(path==="/v1/reto90/eps/self"&&request.method==="GET"){

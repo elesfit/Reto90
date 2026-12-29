@@ -5,7 +5,7 @@ export function validatePlatformAccess(result) {
   const coaching = result?.modules?.coaching;
   const now = Date.parse(result?.serverNow);
   if (!result?.ok || !Number.isFinite(now) || reto?.editionId !== "ELESFIT_90" ||
-      !["pending", "blocked", "prelaunch", "read-write", "read-only"].includes(reto.state) ||
+      !["pending", "blocked", "prelaunch", "read-write", "read-only", "beta-ended"].includes(reto.state) ||
       coaching?.state !== "development" || coaching.allowed !== false) throw new Error("Acceso no válido");
   if (["prelaunch", "read-write", "read-only"].includes(reto.state)) {
     const start = Date.parse(reto.startAt), end = Date.parse(reto.endAt);
@@ -13,6 +13,13 @@ export function validatePlatformAccess(result) {
         (reto.state === "prelaunch" && now >= start) || (reto.state === "read-write" && (now < start || now >= end)) ||
         (reto.state === "read-only" && now < start)) throw new Error("Acceso no válido");
   }
+  if (reto.beta !== undefined) {
+    const b = reto.beta, ends = Date.parse(b?.endsAt);
+    if (!b || typeof b.active !== "boolean" || typeof b.ended !== "boolean" || b.active === b.ended ||
+        !Number.isFinite(ends) || !Number.isInteger(b.daysLeft) || b.daysLeft < 0 ||
+        (b.ended && now < ends) || (!b.ended && now >= ends)) throw new Error("Acceso no válido");
+  }
+  if (reto.state === "beta-ended" && reto.beta?.ended !== true) throw new Error("Acceso no válido");
   const editions=result.modules.reto90Editions;
   let secondEdition=null;
   if(Array.isArray(editions)&&editions.length===1){

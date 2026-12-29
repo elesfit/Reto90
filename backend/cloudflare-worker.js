@@ -11,6 +11,11 @@ import { purgeExpiredCommunityMembers, drainCommunityCleanup, purgeExpiredChispa
 
 export default {
   async fetch(request, env, ctx) {
+    const betaRaw = env?.ELESFIT_STAGING_BETA_END;
+    if (betaRaw !== undefined && betaRaw !== null && String(betaRaw).trim() !== "" &&
+        (env?.ELESFIT_ENVIRONMENT !== "staging" || env?.FIREBASE_PROJECT_ID !== "elesfit-90-staging")) {
+      return new Response("Production configuration mismatch", { status: 503 });
+    }
     const origin = request.headers.get("Origin") || "";
     const preflight = corsPreflight(request);
     if (preflight) return preflight;

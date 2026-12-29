@@ -3,7 +3,7 @@
 // read tokens from external accounts, or print configuration values.
 import { pathToFileURL } from "node:url";
 import { resolveStagingConfig } from "./build-staging.mjs";
-import { resolveStagingTestCalendar } from "./staging-calendar.mjs";
+import { resolveStagingTestCalendar, resolveStagingBetaEnd } from "./staging-calendar.mjs";
 
 export const LIMITERS=Object.freeze(["REGISTER_LIMITER","LOGIN_LIMITER","RECOVERY_LIMITER","EDITION_LIMITER","RANKING_LIMITER","ADMIN_LIMITER"]);
 export function assessStagingConfig(env=process.env){
@@ -11,6 +11,7 @@ export function assessStagingConfig(env=process.env){
   const checks=[];const add=(id,ok,required=true)=>checks.push({id,ok:!!ok,required});
   add("frontend-isolated-config",!!web);
   let validCalendar=true;try{resolveStagingTestCalendar(env);}catch{validCalendar=false;}add("test-calendar-if-configured",validCalendar);
+  let validBetaEnd=true;try{resolveStagingBetaEnd(env);}catch{validBetaEnd=false;}add("beta-end-if-configured",validBetaEnd);
   add("worker-is-staging",env.ELESFIT_ENVIRONMENT==="staging");
   add("worker-project-matches-frontend",!!web&&env.FIREBASE_PROJECT_ID===web.firebaseConfig.projectId);
   add("worker-api-key-matches-frontend",!!web&&env.FIREBASE_WEB_API_KEY===web.firebaseConfig.apiKey);

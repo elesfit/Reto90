@@ -5,6 +5,7 @@
  */
 import { normalizeUsername, validateRegistrationInput } from "./account-policy.js";
 import { challengeAccess, CHALLENGE_ID } from "./platform-policy.js";
+import { betaWindowStatus } from "./beta-policy.js";
 import {editionScope,editionDocumentPaths,scopedEditionAccess} from "./edition-scope.js";
 import {
   createAuthUser, signInWithEmailAndPassword, sendPasswordReset, sendEmailVerification, deleteAuthUser, verifyFirebaseIdToken,
@@ -192,15 +193,28 @@ async function readPlatformContext(env, idToken, editionId, deps) {
   if (account.accountStatus !== "active") return { ok: false, status: 403 };
   const enrolled = enrollment.uid === uid && enrollment.editionId === safeEditionId ? enrollment : null;
   const now = deps.now ? deps.now() : Date.now();
-  const challenge = challengeAccess({ account, enrollment: enrolled, edition, now });
-  return { ok: true, uid, challenge, now };
+  let beta = null;
+  try { beta = betaWindowStatus(env, now); } catch { return { ok: false, status: 503 }; }
+  let challenge = challengeAccess({ account, enrollment: enrolled, edition, now });
+  if (beta && ["prelaunch", "read-write", "read-only"].includes(challenge.state)) {
+    challenge = beta.ended
+      ? { ...challenge, state: "beta-ended", beta }
+      : { ...challenge, beta };
+  }
+  const betaSocialConsent = beta
+    ? {
+        allowed: account.betaSocialConsent === true,
+        acceptedAt: account.betaSocialConsent === true && typeof account.betaSocialConsentAt === "string" && account.betaSocialConsentAt ? account.betaSocialConsentAt : null,
+      }
+    : null;
+  return { ok: true, uid, challenge, now, beta, betaSocialConsent };
 }
 
 export async function getPlatformAccess(env, idToken, { dependencies = defaultDependencies,includeSecondEdition=false } = {}) {
   const result = await readPlatformContext(env, idToken, CHALLENGE_ID, dependencies);
   if (!result.ok) return result;
   const response={ ok: true, serverNow: new Date(result.now).toISOString(), modules: {
-    reto90: { editionId: CHALLENGE_ID, ...result.challenge },
+    reto90: { editionId: CHALLENGE_ID, ...result.challenge, ...(result.betaSocialConsent ? { betaSocialConsent: result.betaSocialConsent } : {}) },
     coaching: { state: "development", allowed: false },
   }};
   if(includeSecondEdition&&secondEditionEnabled(env)){

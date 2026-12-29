@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [ -n "${ELESFIT_STAGING_BETA_END:-}" ] && [ "${ELESFIT_ANDROID_STAGING:-}" != "1" ]; then
+  echo "ELESFIT_STAGING_BETA_END no está permitido en el armado de producción" >&2
+  exit 1
+fi
+
 cd "$(dirname "$0")/.."
 
 # Check the local web shell independently of git before Capacitor copies it.

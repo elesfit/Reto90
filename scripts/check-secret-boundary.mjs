@@ -23,21 +23,26 @@ export function inspectSource(path,source){
   return [...new Set(problems)];
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  const root=process.argv.includes("--native-web")?"native/www":null;
-  function collect(dir){
-    const stat=lstatSync(dir);
-    if(stat.isSymbolicLink()||!stat.isDirectory()&&!stat.isFile())throw Error("Unsupported native web input");
-    if(stat.isFile())return [dir];
-    if(sensitiveFilename(dir))throw Error("Credential directory in native web input");
-    return readdirSync(dir).flatMap(name=>collect(path.join(dir,name)));
+  if(process.env.ELESFIT_STAGING_BETA_END&&process.env.ELESFIT_STAGING_BETA_END.trim()!==""&&process.env.ELESFIT_ENVIRONMENT!=="staging"){
+    console.error("ELESFIT_STAGING_BETA_END is forbidden outside staging");
+    process.exitCode=1;
+  } else {
+    const root=process.argv.includes("--native-web")?"native/www":null;
+    function collect(dir){
+      const stat=lstatSync(dir);
+      if(stat.isSymbolicLink()||!stat.isDirectory()&&!stat.isFile())throw Error("Unsupported native web input");
+      if(stat.isFile())return [dir];
+      if(sensitiveFilename(dir))throw Error("Credential directory in native web input");
+      return readdirSync(dir).flatMap(name=>collect(path.join(dir,name)));
+    }
+    const files=root?collect(root):execFileSync("git",["ls-files","-z"]).toString().split("\0").filter(Boolean);
+    let count=0;
+    for(const path of files){
+      const data=readFileSync(path);
+      const findings=inspectSource(path,data.includes(0)?"":data.toString("utf8"));
+      for(const finding of findings){console.error(`${path}: ${finding}`);count++;}
+    }
+    console.log(`Credential boundary: ${count} finding(s) across ${files.length} ${root?"native web":"tracked"} files`);
+    if(count)process.exitCode=1;
   }
-  const files=root?collect(root):execFileSync("git",["ls-files","-z"]).toString().split("\0").filter(Boolean);
-  let count=0;
-  for(const path of files){
-    const data=readFileSync(path);
-    const findings=inspectSource(path,data.includes(0)?"":data.toString("utf8"));
-    for(const finding of findings){console.error(`${path}: ${finding}`);count++;}
-  }
-  console.log(`Credential boundary: ${count} finding(s) across ${files.length} ${root?"native web":"tracked"} files`);
-  if(count)process.exitCode=1;
 }

@@ -8,6 +8,7 @@ export const DEPLOYMENTS = Object.freeze({
 export function deploymentOf(env) {
   const mode = env?.ELESFIT_ENVIRONMENT;
   if (typeof mode !== "string" || !Object.hasOwn(DEPLOYMENTS, mode)) return null;
+  if (mode === "production" && env?.ELESFIT_STAGING_BETA_END !== undefined && String(env.ELESFIT_STAGING_BETA_END).trim() !== "") return null;
   return env.FIREBASE_PROJECT_ID === DEPLOYMENTS[mode].projectId ? mode : null;
 }
 export function featureEnabled(env, flag) {

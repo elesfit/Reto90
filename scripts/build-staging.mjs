@@ -2,7 +2,7 @@
 import { cp, mkdtemp, readFile, rm, writeFile, lstat, realpath, rename } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { resolveStagingTestCalendar, patchStagingCalendar } from "./staging-calendar.mjs";
+import { resolveStagingTestCalendar, resolveStagingBetaEnd, patchStagingCalendar } from "./staging-calendar.mjs";
 import { sensitiveFilename, inspectSource } from "./check-secret-boundary.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -58,6 +58,7 @@ export function resolveStagingConfig(env = process.env) {
 export async function buildStaging({ env = process.env, rootDir = defaultRoot, outDir = path.resolve(rootDir, "dist-staging") } = {}) {
   const { firebaseConfig, apiBase } = resolveStagingConfig(env);
   const calendar=resolveStagingTestCalendar(env);
+  const betaEnd=resolveStagingBetaEnd(env);
   const root = await realpath(rootDir), output = path.resolve(outDir);
   if (output !== path.join(root,"dist-staging")) throw new Error("Staging output must be the dedicated dist-staging directory");
   const marker = ".elesfit-staging-build";
@@ -107,13 +108,13 @@ export async function buildStaging({ env = process.env, rootDir = defaultRoot, o
     "",
   ].join("\n");
   await writeFile(path.join(temp, "mapa", "firebase-config.js"), configSource, { encoding: "utf8", flag: "w" });
-  await writeFile(path.join(temp,"STAGING-ONLY.json"),JSON.stringify({projectId:firebaseConfig.projectId,host:new URL(apiBase).hostname,testCalendar:calendar,remoteValidated:false,noSecrets:true},null,2)+"\n",{flag:"wx"});
+  await writeFile(path.join(temp,"STAGING-ONLY.json"),JSON.stringify({projectId:firebaseConfig.projectId,host:new URL(apiBase).hostname,testCalendar:calendar,...(betaEnd?{betaEnd:betaEnd.cutoffAt}:{}),remoteValidated:false,noSecrets:true},null,2)+"\n",{flag:"wx"});
   await writeFile(path.join(temp,marker),"ELESFIT_STAGING_BUILD_V1\n",{flag:"wx"});
   // Preserve the former output until the new build is complete. Never erase
   // an arbitrary caller-specified directory or follow an output symlink.
   if(existing){backup=await mkdtemp(path.join(root,".dist-staging-previous-"));await rename(output,path.join(backup,"generated"));}
   try{await rename(temp,output);installed=true;}catch(error){if(backup)await rename(path.join(backup,"generated"),output);throw error;}
-  return Object.freeze({ output, previousOutput:backup?path.join(backup,"generated"):null, firebaseProjectId: firebaseConfig.projectId, apiBase, testCalendar:calendar });
+  return Object.freeze({ output, previousOutput:backup?path.join(backup,"generated"):null, firebaseProjectId: firebaseConfig.projectId, apiBase, testCalendar:calendar, betaEnd:betaEnd?.cutoffAt||null });
   }finally{if(!installed)await rm(temp,{recursive:true,force:true});}
 }
 

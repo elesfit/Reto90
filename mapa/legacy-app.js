@@ -10,7 +10,7 @@ import { mountCommunity } from "./ui/comunidad.js";
 import { figura, aspecto, avatar, selector } from "./ui/personajes.js";
 import { mountProgressChart } from "./ui/progreso.js";
 import { rollNumber } from "./ui/numeros.js";
-import { openStudio, closeStudio, studioOpen } from "./ui/compartir.js";
+import { openStudio, closeStudio, studioOpen, HANDLE } from "./ui/compartir.js";
 import { etapa, festejarRafaga, montarRafaga, rafagaCard, rafagaImg } from "./ui/racha.js";
 import { marcarHora, minutosDe, kilosMovidos, historial, resumenSesion, escribirDetalle, esRecord, kilos } from "./data/entreno-historial.js";
 import { avisarRecord, cerrarRecord, recordAbierto } from "./ui/record.js";
@@ -18,6 +18,7 @@ import { cuerpo, encender, juntar, nombres } from "./ui/cuerpo.js";
 import { exerciseLogMode, setIsComplete, setSummary, prefillNextSet } from "./data/exercise-log-mode.js";
 import { createAccountBackup } from "./data/account-backup.js";
 import {createMonolitoController} from "./ui/eps-monolito-controller.js";
+import { mountBetaExperience } from "./ui/beta.js";
 
 /**
  * Aplicación heredada encapsulada: solo se evalúa mediante import dinámico
@@ -445,8 +446,14 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   function sharePreview(url, name){
     let d = $("#share-dlg"); if (!d) { d = document.createElement("div"); d.id = "share-dlg"; d.className = "share-dlg"; document.body.append(d); }
-    d.innerHTML = `<div class="share-box"><img src="${url}" alt="Imagen para compartir"><p>Mantené apretada la imagen para guardarla o compartirla.</p><div class="stack"><a class="btn" href="${url}" download="${name}">Descargar imagen</a><button type="button" class="btn ghost" data-share-close>Cerrar</button></div></div>`;
-    d.classList.add("on"); d.onclick = e => { if (e.target === d || e.target.closest("[data-share-close]")) { d.classList.remove("on"); URL.revokeObjectURL(url); } };
+    d.innerHTML = `<div class="share-box"><img src="${url}" alt="Imagen para compartir"><p>Mantené apretada la imagen para guardarla o compartirla. Mencioná a <b>${HANDLE}</b> así la vemos.</p><div class="stack"><a class="btn" href="${url}" download="${name}">Descargar imagen</a><button type="button" class="btn ghost" data-share-copy>Copiar ${HANDLE}</button><button type="button" class="btn ghost" data-share-close>Cerrar</button></div></div>`;
+    d.classList.add("on"); d.onclick = async e => {
+      if (e.target.closest("[data-share-copy]")) {
+        try { await navigator.clipboard.writeText(HANDLE); toast(`Copiado: ${HANDLE}`); } catch { toast(`Escribí ${HANDLE} en tu historia.`); }
+        return;
+      }
+      if (e.target === d || e.target.closest("[data-share-close]")) { d.classList.remove("on"); URL.revokeObjectURL(url); }
+    };
   }
   async function shareInvite(){
     const url = "https://elesfit.com.ar/Reto90/", text = "Estoy haciendo el Reto ELESFIT 90: 90 días de entrenamiento, pasos y hábitos. ¿Te sumás?";
@@ -1759,7 +1766,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
    scrollTo(0,0);
    const navKey=v==="nutricion"||v==="receta"||v==="todo"?"inicio":v==="racha"?"inicio":v==="perfil"||v==="anatomia"?"":v;
    if(meBtn)meBtn.classList.toggle("on",v==="perfil"||v==="anatomia");
-   paintTopStreak();if(v==="inicio")renderHome();if(v==="progreso")renderProg();if(v==="nutricion")pintarNutricion($("#nu-box"));if(v==="perfil")renderPerfil();renderReto();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.refresh();
+   paintTopStreak();if(v==="inicio"){renderHome();betaUi?.refresh();}if(v==="progreso")renderProg();if(v==="nutricion")pintarNutricion($("#nu-box"));if(v==="perfil"){renderPerfil();betaUi?.refresh();}renderReto();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.refresh();
    $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===navKey));
    syncTab();
   }
@@ -1828,6 +1835,7 @@ const card = $("#welcome"), name = $("#w-name");
   $("#inst-btn").onclick = async () => { if (!dp) return; dp.prompt(); dp = null; $("#inst-btn").hidden = true; };
   if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
   
+  let betaUi = null;
   /* ---------- inicio ---------- */
   (async () => {
     await checkRestore();
@@ -1837,10 +1845,22 @@ const card = $("#welcome"), name = $("#w-name");
     setTimeout(() => { if (!disposed) void community.check(); }, 2500);
     if (LAST_CALL) { document.addEventListener("visibilitychange", lastCallEnd); lastCallTimer = setInterval(lastCallEnd, 30000); }
     if (!S.name) welcome();
+    betaUi = mountBetaExperience({
+      beta: authorization.beta || null,
+      initialConsent: authorization.betaSocialConsent || null,
+      storage: localStorage,
+      storagePrefix: `${KEY}:${authorization.groupId}`,
+      getServerNow: serverNow,
+      client: rankingClient,
+      isBusy: () => !!(streakCelEl || streakCelClose || studioOpen() || document.body.classList.contains("pl-on") || $("#welcome")?.classList.contains("on") || $("#share-dlg")?.classList.contains("on") || $("#sheet")?.classList.contains("on")),
+      isCurrent: () => !disposed && isCurrentSession(),
+      toast,
+    });
   })();
   
   return async () => {
     disposed=true;if(syncButton)syncButton.onclick=null;if(photoWithdrawButton)photoWithdrawButton.onclick=null;
+    betaUi?.dispose();betaUi=null;
     clearTimeout(winTimer);winQueue=[];clearInterval(lastCallTimer);document.removeEventListener("visibilitychange",lastCallEnd);
     community.dispose?.();
     accountBackup?.stop();document.removeEventListener("visibilitychange",backupFlush);window.removeEventListener("online",backupOnline);

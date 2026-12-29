@@ -10,6 +10,7 @@ import { mountPrelaunch, baselineKeys, mergeBaseline } from "./prelaunch.js";
 import { dashboardCardsMarkup, qaAdminLinkMarkup } from "./ui/platform-components.js";
 import { installErrorReporter } from "./error-reporter.js";
 import { createBootIntro, bootLogoOnlyMarkup } from "./boot-intro.js";
+import { betaEndedMarkup } from "./ui/beta.js";
 
 const errorReporter = installErrorReporter({ source: "app", apiBase });
 const root = document.getElementById("access-root");
@@ -126,9 +127,20 @@ function renderGate({ state, detail }) {
   }
 }
 function stopPrelaunch(){prelaunchCleanup?.();prelaunchCleanup=null;}
+function renderBetaEnded() {
+  stopPrelaunch();
+  bootIntro.dismiss();
+  screen = "beta-ended";
+  document.body.classList.remove("authorized");
+  root.hidden = false;
+  const whatsappUrl = `https://wa.me/5491169128457?text=${encodeURIComponent("Hola Leandro, terminé la prueba de ELESFIT 90 y quiero consultar por el reto.")}`;
+  root.innerHTML = betaEndedMarkup({ whatsappUrl });
+}
 function renderDashboard(){
-  stopPrelaunch(); screen="dashboard";document.body.classList.remove("authorized");
+  stopPrelaunch();
   const state=platformAccess.reto.state;
+  if(state==="beta-ended"){renderBetaEnded();return;}
+  screen="dashboard";document.body.classList.remove("authorized");
   shell(`<h1>Tu ELESFIT.</h1><p>Elegí tu servicio y seguí avanzando.</p><div class="platform-grid">${dashboardCardsMarkup(state)}</div><div class="auth-links"><button id="platform-refresh">Actualizar acceso</button><button id="auth-logout">Cerrar sesión</button></div>`, "svc");
   root.querySelector("#open-reto").onclick=()=>void openReto();
   root.querySelector("#open-recetario").onclick=()=>{screen="recetario";shell('<h1>Recetario ELESFIT.</h1><img class="product-cover" src="../assets/v/libro-recetas.webp" alt="Recetario ELESFIT"><p>80 recetas para comer rico y organizar tu semana. El producto digital y su entrega se mantienen en Hotmart.</p><p>En esta versión de la app no se realizan compras ni se entrega contenido adquirido.</p><div class="auth-links"><button id="platform-back">Volver a servicios</button></div>');root.querySelector("#platform-back").onclick=renderDashboard;};
@@ -158,6 +170,7 @@ async function openReto(fresh=false){
   if(!fresh)await refreshPlatform(false);
   const ctx=platformAccess,uid=platformUid,ticket=generation;
   if(!ctx||auth.currentUser?.uid!==uid)return;
+  if(ctx.reto.state==="beta-ended"){renderBetaEnded();return;}
   if(ctx.reto.state==="prelaunch"){
     bootIntro.dismiss();
     screen="prelaunch";prelaunchCleanup=mountPrelaunch(root,{projectId:firebaseConfig.projectId,uid,access:ctx,client,isCurrent:()=>generation===ticket&&auth.currentUser?.uid===uid&&screen==="prelaunch"&&platformAccess?.reto.state==="prelaunch",onRefresh:()=>void refreshPlatform(true),onBack:renderDashboard});return;
@@ -173,7 +186,7 @@ async function openReto(fresh=false){
     }catch{/* A sync failure cannot overwrite local training data. */}
     const module=await import("./legacy-app.js");
     if(generation!==ticket||auth.currentUser?.uid!==uid||platformAccess!==ctx)return;
-    legacyCleanup=module.mountLegacyApp({uid,authorization:{authorized:true,editionId:ctx.reto.editionId,groupId:ctx.reto.groupId,access:ctx.reto.state,serverNow:ctx.serverNow},getServerNow:()=>{const latest=platformAccess||ctx;return latest.serverNow+Math.max(0,performance.now()-latest.receivedAt);},isCurrentSession:()=>generation===ticket&&auth.currentUser?.uid===uid&&mountedUid===uid&&screen==="map"&&platformAccess?.reto.groupId===ctx.reto.groupId&&platformAccess?.reto.state===ctx.reto.state,authClient:client,firebaseProjectId:firebaseConfig.projectId});
+    legacyCleanup=module.mountLegacyApp({uid,authorization:{authorized:true,editionId:ctx.reto.editionId,groupId:ctx.reto.groupId,access:ctx.reto.state,serverNow:ctx.serverNow,beta:ctx.reto.beta||null,betaSocialConsent:ctx.reto.betaSocialConsent||null},getServerNow:()=>{const latest=platformAccess||ctx;return latest.serverNow+Math.max(0,performance.now()-latest.receivedAt);},isCurrentSession:()=>generation===ticket&&auth.currentUser?.uid===uid&&mountedUid===uid&&screen==="map"&&platformAccess?.reto.groupId===ctx.reto.groupId&&platformAccess?.reto.state===ctx.reto.state,authClient:client,firebaseProjectId:firebaseConfig.projectId});
     bootIntro.dismiss();
     wantsServices(false);mountedUid=uid;screen="map";document.body.classList.add("authorized");root.hidden=true;
   }catch(error){errorReporter.report({kind:"error",errorName:error?.name,file:"auth-entry.js"});renderGate({state:"blocked",detail:"No se pudo abrir el reto."});}
@@ -185,9 +198,10 @@ async function refreshPlatform(forceRender=false){
     const result=validatePlatformAccess(await client.getPlatformAccess());
     if(ticket!==generation||auth.currentUser?.uid!==uid)return;
     const prior=platformAccess?.reto;
-    const changed=prior?.state!==result.reto.state||prior?.groupId!==result.reto.groupId||prior?.startAt!==result.reto.startAt||prior?.endAt!==result.reto.endAt;
+    const changed=prior?.state!==result.reto.state||prior?.groupId!==result.reto.groupId||prior?.startAt!==result.reto.startAt||prior?.endAt!==result.reto.endAt||prior?.beta?.ended!==result.reto.beta?.ended;
     platformAccess=result;platformUid=uid;
     if(mountedUid&&changed){document.body.classList.remove("authorized");await cleanupMountedApp();location.reload();return;}
+    if(result.reto.state==="beta-ended"){renderBetaEnded();return;}
     direct=!prior&&!mountedUid&&screen==="login"&&!wantsServices()&&["read-write","read-only"].includes(result.reto.state);
     if(!direct&&!mountedUid&&(!["prelaunch","recetario"].includes(screen)||changed||forceRender))renderDashboard();
   }catch{

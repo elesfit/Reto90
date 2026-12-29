@@ -360,6 +360,7 @@ const go = mountNavigation(destination => {
   if (destination === "buscar" || destination === "participantes") {
     if (destination === "buscar") $("#withdraw-username").focus();
     if (counts.get("registros") === null) void load(true);
+    if (isStaging) void loadBetaConsents();
   }
   if (destination === "mensajes") void loadChannel();
   if (destination === "retiros" && !withdrawalPage && !$("#withdrawal-items").children.length) void loadWithdrawals(true);
@@ -369,11 +370,40 @@ const go = mountNavigation(destination => {
   }
   if (destination === "reportes" && counts.get("reportes") === null) void loadCommunityReports();
 });
+async function loadBetaConsents() {
+  if (!isStaging) return;
+  const st = $("#beta-consents-status"), box = $("#beta-consents-items");
+  if (!st || !box) return;
+  st.textContent = "Consultando permisos de la prueba…";
+  st.className = "status";
+  try {
+    const res = await admin.listBetaSocialConsents();
+    const list = res?.items || [];
+    box.replaceChildren();
+    if (!list.length) {
+      box.append(make("div", "empty", "Nadie aceptó todavía."));
+      st.textContent = "0 participantes con permiso activo.";
+      return;
+    }
+    st.textContent = `${list.length} ${list.length === 1 ? "participante aceptó" : "participantes aceptaron"} compartir en redes.`;
+    for (const item of list) {
+      const row = make("article", "item");
+      const head = make("div", "item-head");
+      head.append(make("h3", "", "@" + item.username), make("small", "", item.acceptedAt ? dateText(item.acceptedAt) : "Sin fecha"));
+      row.append(head);
+      box.append(row);
+    }
+  } catch (error) {
+    st.textContent = error?.message || "No se pudo consultar los permisos.";
+    st.className = "status error";
+  }
+}
+$("#beta-consents-refresh")?.addEventListener("click", () => void loadBetaConsents());
 async function refreshHome() {
   $("#home-refresh").disabled = true;
   $("#home-status").textContent = "Consultando pendientes…";
   try {
-    await Promise.all([load(true), loadAudit(true), ...(isStaging ? [loadWithdrawals(true),loadCommunityReports(),loadCommunityPhotos()] : [])]);
+    await Promise.all([load(true), loadAudit(true), ...(isStaging ? [loadWithdrawals(true),loadCommunityReports(),loadCommunityPhotos(),loadBetaConsents()] : [])]);
     $("#home-status").textContent = [...counts.values()].includes(null)
       ? "Hay consultas sin confirmar. Tocá Reintentar en la fila."
       : "Consulta de las " + new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
@@ -385,7 +415,7 @@ async function showDashboard() {
   $("#login").hidden = true;
   $("main").dataset.auth = "1";
   for (const id of ["dashboard","account-tools","audit-panel","closing-panel"]) $("#" + id).hidden = false;
-  for (const id of ["environment","payment-readiness","eps-source-panel","community-channel","community-reports","community-photos","go-fotos","go-reportes","go-retiros"]) $("#" + id).hidden = !isStaging;
+  for (const id of ["environment","payment-readiness","eps-source-panel","community-channel","community-reports","community-photos","go-fotos","go-reportes","go-retiros","beta-consents-panel"]) $("#" + id).hidden = !isStaging;
   for (const tab of ["comunidad","mensajes","pruebas"]) $(`[data-tab="${tab}"]`).hidden = !isStaging;
   go("inicio");
   await refreshHome();
@@ -394,7 +424,7 @@ new MutationObserver(() => {
   if (!$("#login").hidden || $("#dashboard").hidden) {
     $("main").dataset.auth = "0";
     audit = []; pending = []; capacityGeneration++;
-    for (const id of ["items","holds","recent-list","audit-items","cm-photos-items","cm-reports-items","cc-items"]) $("#" + id).replaceChildren();
+    for (const id of ["items","holds","recent-list","audit-items","cm-photos-items","cm-reports-items","cc-items","beta-consents-items"]) $("#" + id).replaceChildren();
     clearWithdraw();
     clearPhotoUrls();
   }
@@ -657,6 +687,7 @@ function showEnrollment(found) {
     ["Revisión", found.reviewedAt && dateText(found.reviewedAt)],
     ["Retiro", found.withdrawnAt && dateText(found.withdrawnAt)],
     ["Motivo", found.withdrawalReason],
+    ["Permiso redes (beta)", (isStaging || found.betaSocialConsent) ? (found.betaSocialConsent ? `Aceptó · ${found.betaSocialConsentAt ? dateText(found.betaSocialConsentAt) : "sin fecha"}` : "No aceptó") : ""],
   ]) if (value) data.append(make("dt","",label), make("dd","",value));
   $("#student-decision").replaceChildren();
   if (found.status === "pending" && found.accountStatus === "active") $("#student-decision").append(renderItem(found));

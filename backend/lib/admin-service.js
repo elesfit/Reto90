@@ -286,6 +286,7 @@ export async function findAdminEnrollmentByUsername(env, idToken, usernameInput,
     status: text(enrollment.status), accountStatus: text(participant.accountStatus),
     groupId: text(enrollment.groupId), capacityTier: CAPACITY_TIERS.includes(enrollment.capacityTier) ? enrollment.capacityTier : null,
     reviewedAt: text(enrollment.reviewedAt), withdrawnAt: text(enrollment.withdrawnAt), withdrawalReason: text(enrollment.withdrawalReason),
+    ...(participant.betaSocialConsent === true ? { betaSocialConsent: true, betaSocialConsentAt: text(participant.betaSocialConsentAt) } : {}),
   };
 }
 /**

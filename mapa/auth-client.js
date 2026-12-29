@@ -151,6 +151,17 @@ export function createAuthClient({
       });
       return parseResponse(response);
     },
+    async getBetaSocialConsent() {
+      const token = await currentIdToken();
+      const response = await fetchImpl(`${base}/v1/reto90/beta/social-consent`, {
+        method: "GET", mode: "cors", credentials: "omit", cache: "no-store", redirect: "error",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return parseResponse(response);
+    },
+    async setBetaSocialConsent(allow) {
+      return post("/v1/reto90/beta/social-consent", { allow: allow === true }, await currentIdToken());
+    },
 
     async getInitialControl(){
       const token=await currentIdToken();
