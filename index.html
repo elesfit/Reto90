@@ -409,13 +409,14 @@ footer img{width:110px}
       <div class="amt" data-f="monto">$30.000</div>
       <p class="who" data-f="quien">Preventa para la lista de espera, del 5 al 18 de enero. 30 cupos, hasta agotar disponibilidad.</p>
       <a class="btn js-join" href="#" data-cta="primary-price"><span class="lbl">Anotarme en la lista</span></a>
-      <p class="after" data-f="despues">Se abre WhatsApp con un mensaje listo para enviar. El 5 de enero te mando por privado el link de pago.</p>
+      <p class="after" data-f="despues">Se abre WhatsApp con un mensaje listo para enviar. El 5 de enero te mando por privado los pasos y el link de pago.</p>
       <p class="ctx" id="plan-ctx" data-f="contexto">Del 19 al 31 de enero sale $39.000 e incluye lo mismo. 70 cupos iniciales, sujeto a disponibilidad.</p>
     </article>
     <ol class="steps" aria-label="Cómo sigue la inscripción">
-      <li><span><b>Me escribís por WhatsApp</b> y te confirmo el cupo.</span></li>
+      <li><span><b>Me escribís por WhatsApp</b> y te explico cómo sigue.</span></li>
+      <li><span><b>Creás tu cuenta en la app</b> y me pasás tu usuario. Con eso te reservo el cupo.</span></li>
       <li><span><b>Pagás por Mercado Pago,</b> en un pago o en cuotas con tarjeta. Sin suscripción ni renovación.</span></li>
-      <li><span><b>Recibís el acceso</b> a la app y al grupo dentro de las 24 horas de confirmado el pago.</span></li>
+      <li><span><b>Entrás a la app y al grupo</b> dentro de las 24 horas de confirmado el pago.</span></li>
     </ol>
     <div class="guar">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
@@ -432,7 +433,7 @@ footer img{width:110px}
       <details><summary>¿Sirve si nunca entrené?</summary><p>Sí. La fase 1 está pensada para aprender la técnica desde cero, con cargas cómodas. En la app cada ejercicio tiene una figura que muestra el movimiento y los pasos escritos. Y podés mandar un video tuyo: en cada uno de los 3 vivos corregimos algunos.</p></details>
       <details><summary>¿Qué equipo necesito para hacerlo en casa?</summary><p>Cada ejercicio tiene una versión para casa con mancuernas, bandas, una mochila con peso o tu propio cuerpo.</p></details>
       <details><summary>¿Qué pasa si falto a un entrenamiento?</summary><p>El reto sigue con tu grupo. Para entrar en el ranking y recibir el certificado de Finisher tenés que completar al menos el 80% de los entrenamientos y los 4 controles. La garantía de compromiso también pide el 80% de los entrenamientos y de los check-ins.</p></details>
-      <details><summary>¿Cómo pago y cuándo recibo el acceso?</summary><p>Por Mercado Pago, en un pago o en cuotas con tarjeta. Las cuotas pueden tener interés según tu tarjeta y tu banco. Cuando se confirma el pago, recibís el acceso a la app y te sumamos al grupo, dentro de las 24 horas. Si pasado ese plazo no te llegó nada, escribime por WhatsApp con el comprobante y lo resuelvo.</p></details>
+      <details><summary>¿Cómo pago y cuándo recibo el acceso?</summary><p>Primero creás tu cuenta en la app, verificás tu correo y me pasás tu usuario para reservarte el cupo. Pagás por Mercado Pago, en un pago o en cuotas con tarjeta. Las cuotas pueden tener interés según tu tarjeta y tu banco. Cuando se confirma el pago, te habilitamos el reto en la app y te sumamos al grupo, dentro de las 24 horas. Si pasado ese plazo no te llegó nada, escribime por WhatsApp con el comprobante y lo resuelvo.</p></details>
       <details id="q-garantia"><summary>¿Puedo cancelar? ¿Cómo funciona la garantía?</summary><div><p><b>Arrepentimiento:</b> podés cancelar sin dar explicaciones hasta el 10 de febrero de 2027, 10 días corridos después del inicio del reto, escribiéndome por WhatsApp o con el botón de arrepentimiento del pie de esta página, y te devuelvo el 100%.</p><p><b>Garantía de compromiso:</b> si completaste al menos el 80% de los entrenamientos y de los check-ins y no avanzaste en las metas personales que fijamos juntos en el control del día 1 (un formulario con pruebas simples de fuerza, resistencia y movilidad que completás antes del arranque), comparadas con las mismas pruebas del día 90, escribime por WhatsApp hasta el 8 de mayo de 2027 (7 días después de terminar el reto). Reviso tus registros en la app, te respondo en un máximo de 5 días hábiles y, si corresponde, te devuelvo el dinero por el mismo medio de pago.</p></div></details>
       <details><summary>¿Qué diferencia hay con la asesoría personalizada?</summary><p>El reto es un programa grupal igual para todos, con acompañamiento en comunidad, sin atención individual ilimitada. La <a class="link" href="https://elesfit.com.ar/" target="_blank" rel="noopener">asesoría</a> es un plan hecho a tu medida, con seguimiento individual. Durante el reto vas a tener la opción de pasar a la asesoría con un precio especial.</p></details>
     </div>
@@ -487,11 +488,17 @@ const CONFIG = {
   precioFundador: 30000,
   precioGeneral: 39000,
   cuposFundador: 30,
-  cuposGeneral: 70
+  cuposGeneral: 70,
+  // Cuando se llenen los cupos, cambiá false por true y publicá.
+  // La página deja de ofrecer ese precio aunque no haya llegado la fecha.
+  agotadoFundador: false,
+  agotadoGeneral: false
 };
 /* ===================================================== */
 const wa = t => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(t)}`;
-const faseEn = t => t < new Date(CONFIG.apertura) ? "lista" : t < new Date(CONFIG.general) ? "preventa" : t < new Date(CONFIG.cierre) ? "abierto" : "cerrado";
+const faseEn = t => t < new Date(CONFIG.apertura) ? "lista"
+  : t < new Date(CONFIG.general) ? (CONFIG.agotadoFundador ? "preventa-agotada" : "preventa")
+  : t < new Date(CONFIG.cierre) ? (CONFIG.agotadoGeneral ? "general-agotada" : "abierto") : "cerrado";
 let fase = "";
 
 /* Fechas y montos desde la configuración */
@@ -518,19 +525,31 @@ const ETAPAS = {
     monto: fund, titulo: "Precio fundador", nota: "Anotarte es gratis. No pagás ahora.",
     corto: `Pago único. Preventa ${preventaDel}, ${CONFIG.cuposFundador} cupos.`,
     quien: `Preventa para la lista de espera, ${preventaDel}. ${CONFIG.cuposFundador} cupos, hasta agotar disponibilidad.`,
-    despues: `Anotarte es gratis. Se abre WhatsApp con un mensaje listo para enviar y el ${dia(CONFIG.apertura)} te mando por privado el link de pago.`,
+    despues: `Anotarte es gratis. Se abre WhatsApp con un mensaje listo para enviar y el ${dia(CONFIG.apertura)} te mando por privado los pasos y el link de pago.`,
     contexto: luego},
   preventa: {cta: "preventa", boton: "Quiero mi lugar", msj: "Hola Leandro, quiero mi lugar en el Reto ELESFIT 90 con el precio fundador",
-    monto: fund, titulo: "Precio fundador", nota: "Se abre WhatsApp con el mensaje listo.",
+    monto: fund, titulo: "Precio fundador", nota: "Preventa para la lista de espera. Si no te anotaste, escribime y te digo si queda lugar.",
     corto: `Pago único. Preventa hasta el ${dia(prevIso(CONFIG.general))}, ${CONFIG.cuposFundador} cupos.`,
     quien: `Preventa para la lista de espera, ${preventaDel}. ${CONFIG.cuposFundador} cupos, hasta agotar disponibilidad.`,
     despues: "Se abre WhatsApp con un mensaje listo para enviar. La preventa es para quienes están en la lista de espera. Si no te anotaste, escribime y te digo si queda lugar.",
     contexto: luego},
+  "preventa-agotada": {cta: "general", boton: "Anotarme para la general", msj: "Hola Leandro, quiero anotarme para la inscripción general del Reto ELESFIT 90",
+    monto: gen, titulo: "Inscripción general", nota: "Se agotaron los cupos fundador. Anotarte es gratis.",
+    corto: `Pago único. Abre el ${dia(CONFIG.general)}, ${CONFIG.cuposGeneral} cupos iniciales.`,
+    quien: `Se agotaron los ${CONFIG.cuposFundador} cupos fundador. La inscripción general va ${generalDel}, con ${CONFIG.cuposGeneral} cupos iniciales, e incluye lo mismo.`,
+    despues: `Anotarte es gratis. Se abre WhatsApp con un mensaje listo para enviar y te escribo cuando abra, el ${dia(CONFIG.general)}.`,
+    contexto: ""},
+  "general-agotada": {cta: "espera", boton: "Avisame si hay lugar", msj: "Hola Leandro, quiero que me avises si se libera un lugar en el Reto ELESFIT 90",
+    monto: "", titulo: "Cupos completos", nota: "Anotarte no tiene costo.",
+    corto: "Los cupos de esta edición están completos.",
+    quien: "Los cupos de esta edición están completos. Escribime y te aviso si se suma un lugar o cuando abra el próximo grupo.",
+    despues: "Se abre WhatsApp con un mensaje listo para enviar. Anotarte no tiene costo.",
+    contexto: ""},
   abierto: {cta: "pago", boton: "Quiero mi lugar", msj: "Hola Leandro, quiero entrar al Reto ELESFIT 90 con la inscripción general",
     monto: gen, titulo: "Inscripción general", nota: "Se abre WhatsApp con el mensaje listo.",
     corto: `Pago único. Inscripción hasta el ${dia(prevIso(CONFIG.cierre))}, ${CONFIG.cuposGeneral} cupos iniciales.`,
     quien: `${cap(generalDel)}, o hasta agotar los ${CONFIG.cuposGeneral} cupos iniciales.`,
-    despues: "Se abre WhatsApp con un mensaje listo para enviar. Te confirmo el cupo y te mando el link de Mercado Pago.",
+    despues: "Se abre WhatsApp con un mensaje listo para enviar. Te explico cómo crear tu cuenta y te mando el link de Mercado Pago.",
     contexto: ""},
   cerrado: {cta: "proximo", boton: "Avisame del próximo", msj: "Hola Leandro, quiero anotarme para el próximo grupo del Reto ELESFIT 90",
     monto: "", titulo: "Próximo grupo", nota: "Anotarte no tiene costo.",
@@ -547,7 +566,7 @@ function pintar(f) {
   document.querySelectorAll(".js-join").forEach(a => {
     a.href = wa(E.msj); a.target = "_blank"; a.rel = "noopener";
     a.querySelector(".lbl").textContent = E.boton;
-    a.dataset.cta = a.dataset.cta.replace(/-(lista|preventa|pago|proximo)$/, "") + "-" + E.cta;
+    a.dataset.cta = a.dataset.cta.replace(/-(lista|preventa|general|espera|pago|proximo)$/, "") + "-" + E.cta;
   });
 }
 document.querySelectorAll(".js-wa").forEach(a => a.href = wa("Hola Leandro, tengo una consulta sobre el Reto ELESFIT 90"));

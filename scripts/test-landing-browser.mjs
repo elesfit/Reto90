@@ -71,6 +71,31 @@ for (const [now, fase, label, msj, titulo, monto] of cases) {
   });
 }
 
+// Cupos completos antes de la fecha: se simula el cambio de una línea en CONFIG.
+for (const [now, clave, fase, label, msj, titulo, montos] of [
+  ["2027-01-08T12:00:00-03:00", "agotadoFundador", "preventa-agotada", "Anotarme para la general", /inscripción general/, "Inscripción general", ["$39.000", "$39.000", "$39.000"]],
+  ["2027-01-25T12:00:00-03:00", "agotadoGeneral", "general-agotada", "Avisame si hay lugar", /se libera un lugar/, "Cupos completos", []]
+]) {
+  await check(`cupos agotados: ${fase}`, async () => {
+    const { ctx, page } = await open(now);
+    await page.evaluate(k => { CONFIG[k] = true; pintar(faseEn(Date.now())); }, clave);
+    const s = await state(page);
+    assert.equal(s.fase, fase); assert.equal(s.titulo, titulo); assert.deepEqual(s.montos, montos);
+    for (const [l, h] of s.botones) { assert.equal(l, label); assert.match(h, msj); }
+    assert.ok(!/\$30\.000/.test(await page.locator("#inicio").innerText() + await page.locator("#plan-now").innerText()), "no ofrece el precio fundador");
+    await ctx.close();
+  });
+}
+
+await check("portada en preventa aclara para quién es y los pasos incluyen la cuenta", async () => {
+  const { ctx, page } = await open("2027-01-06T12:00:00-03:00", { width: 360, height: 640 });
+  assert.match((await state(page)).nota, /lista de espera/);
+  assert.ok(await page.evaluate(() => document.querySelector('.hed .js-join').getBoundingClientRect().bottom <= innerHeight), "botón en la primera pantalla");
+  const pasos = await page.locator(".steps li").allTextContents();
+  assert.equal(pasos.length, 4); assert.match(pasos[1], /Creás tu cuenta/); assert.match(pasos[2], /Pagás/);
+  await ctx.close();
+});
+
 await check("la etapa cambia sola con la página abierta", async () => {
   const { ctx, page } = await open("2027-01-18T23:59:59-03:00");
   await page.evaluate(() => pintar(faseEn(new Date("2027-01-19T00:00:00-03:00"))));
