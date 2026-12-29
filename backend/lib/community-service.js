@@ -120,6 +120,8 @@ export function badgesOf(profile) {
  * Autoriza y carga el perfil de comunidad. `member` exige la comunidad activada.
  * El perfil va en su propio documento: las reglas solo dejan leer
  * participants/{uid} con una lista cerrada de campos y no hay que tocarla.
+ * Con la edición terminada se sigue mirando. Publicar, comentar y reaccionar piden `write`;
+ * borrar lo propio, reportar, bloquear, quitar a alguien y salir no, para que nadie quede atrapado.
  */
 export const memberPath = (uid) => `editions/${EDITION_ID}/communityMembers/${uid}`;
 async function context(env, idToken, deps, { write = false, member = true } = {}) {
@@ -251,7 +253,7 @@ export async function getCommunityProfile(env, idToken, { dependencies = default
 export async function setCommunityProfile(env, idToken, input, { dependencies = defaults } = {}) {
   const deps = { ...defaults, ...dependencies };
   if (!input || typeof input !== "object" || typeof input.consent !== "boolean") throw new Error("Consentimiento inválido");
-  const c = await context(env, idToken, deps, { write: true, member: false });
+  const c = await context(env, idToken, deps, { write: input.consent, member: false });
   if (!c.ok) return c;
   if(c.profile.communityPurging===true)return fail(409);
   const save = (fields) => c.profileDocument?.updateTime
@@ -437,7 +439,7 @@ export async function createCommunityPost(env, idToken, input, { dependencies = 
 
 export async function deleteCommunityPost(env, idToken, id, { dependencies = defaults } = {}) {
   const deps = { ...defaults, ...dependencies };
-  const c = await context(env, idToken, deps, { write: true, member: false });
+  const c = await context(env, idToken, deps, { write: false, member: false });
   if (!c.ok) return c;
   if (!isDocId(id)) return fail(400);
   const path = contentPath(id);
@@ -614,7 +616,7 @@ export async function editCommunityComment(env, idToken, id, commentId, input, {
 
 export async function deleteCommunityComment(env, idToken, id, commentId, { dependencies = defaults } = {}) {
   const deps = { ...defaults, ...dependencies };
-  const c = await context(env, idToken, deps, { write: true, member: false });
+  const c = await context(env, idToken, deps, { write: false, member: false });
   if (!c.ok) return c;
   const own = await ownComment(env, deps, c, id, commentId);
   if (own.error) return own.error;
@@ -734,7 +736,7 @@ export async function reportCommunityContent(env, idToken, input, { dependencies
   const deps = { ...defaults, ...dependencies };
   if (!input || typeof input !== "object" || Object.keys(input).some((k) => !["post", "comment", "who", "reason"].includes(k)) || (input.who !== undefined && (input.post !== undefined || input.comment !== undefined))) throw new Error("Reporte inválido");
   const reason = ["ofensivo", "spam", "privacidad", "otro"].includes(input.reason) ? input.reason : "otro";
-  const c = await context(env, idToken, deps, { write: true });
+  const c = await context(env, idToken, deps, { write: false });
   if (!c.ok) return c;
   if (input.who !== undefined) return reportProfile(env, deps, c, input.who, reason);
   const seen = await visiblePost(env, deps, c, input.post);
@@ -831,7 +833,7 @@ const ACTIONS = { pedir: 1, aceptar: 1, quitar: 1, bloquear: 1, desbloquear: 1 }
 export async function changeCommunityRelation(env, idToken, input, { dependencies = defaults } = {}) {
   const deps = { ...defaults, ...dependencies };
   if (!input || !isHandle(input.who) || !Object.hasOwn(ACTIONS, input.action) || Object.keys(input).length !== 2) throw new Error("Relación inválida");
-  const c = await context(env, idToken, deps, { write: true });
+  const c = await context(env, idToken, deps, { write: input.action === "pedir" || input.action === "aceptar" });
   if (!c.ok) return c;
   if (input.who === c.profile.communityHandle) return fail(400);
   const handle = fieldsOf(await deps.getPrivateDocument(env, `${G}/handles/${input.who}`));

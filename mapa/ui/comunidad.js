@@ -300,7 +300,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
         : `${k.featured ? `<i class="cm-tag">Comentario destacado</i>` : ""}${k.reply?.gone ? '<small class="cm-q">El comentario original ya no está.</small>' : ""}<p class="cm-ct">${k.reply && !k.reply.gone ? `<em>${esc(k.reply.name)}</em> ` : ""}${esc(k.text)}</p>
       <div class="cm-cacts">${readOnly || k.hidden || p.chispa ? "" : '<button type="button" data-act="creply">Responder</button>'}<button type="button" class="cm-more" data-act="cmenu" aria-label="Más opciones del comentario de ${esc(k.name)}" aria-expanded="false">${ICON.more}</button></div>`}</div>${editing ? "" : corazon(k)}</div>`;
   }
-  const menuComentario = (p, k) => `<div class="cm-menu" role="menu">${[...(k.mine ? [["cedit", "Editar"]] : []), ...(k.mine || p.mine ? [["cdel", "Borrar"]] : []), ...(k.mine ? [] : [["crep", "Reportar"]])].map(([a, t]) => `<button type="button" role="menuitem" data-act="${a}">${t}</button>`).join("")}</div>`;
+  const menuComentario = (p, k) => `<div class="cm-menu" role="menu">${[...(k.mine && !readOnly ? [["cedit", "Editar"]] : []), ...(k.mine || p.mine ? [["cdel", "Borrar"]] : []), ...(k.mine ? [] : [["crep", "Reportar"]])].map(([a, t]) => `<button type="button" role="menuitem" data-act="${a}">${t}</button>`).join("")}</div>`;
   /** Un comentario y sus respuestas con sangría. Con varias, se ve la primera y el resto se abre. */
   function hilo(p, k, hijos) {
     const abierto = hijos.length < 2 || st.abiertos.has(k.id) || hijos.some((x) => x.id === st.editing?.cid), ver = abierto ? hijos : hijos.slice(0, 1), n = hijos.length - 1;
@@ -497,10 +497,10 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     : '<div class="pcard cm-empty"><b>Leandro todavía no escribió</b><p>Acá vas a ver sus avisos y mensajes.</p></div>';
 
   function menu(p) {
-    const items = p.mine ? [["del", "Borrar publicación"]] : [
+    const items = (p.mine ? [["del", "Borrar publicación"]] : [
       p.relation === "amigo" ? ["unfriend", "Quitar de amigos"] : p.relation === "enviada" ? ["unfriend", "Cancelar solicitud"]
         : p.relation === "recibida" ? ["accept", "Aceptar solicitud"] : ["friend", "Agregar a amigos"],
-      ...(p.persona ? (conBio() ? [["prep", "Reportar perfil"]] : []) : [["report", "Reportar"]]), ["block", "Bloquear"]];
+      ...(p.persona ? (conBio() ? [["prep", "Reportar perfil"]] : []) : [["report", "Reportar"]]), ["block", "Bloquear"]]).filter(([a]) => !readOnly || !["friend", "accept"].includes(a));
     return `<div class="cm-menu" role="menu">${items.map(([a, t]) => `<button type="button" role="menuitem" data-act="${a}">${t}</button>`).join("")}</div>`;
   }
 
@@ -810,15 +810,17 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (st.openMe && live()) { const tab = st.openMe; st.openMe = ""; if (st.profile?.handle && root.classList.contains("on")) { openPerson(st.profile.handle); const l = capa("persona"); if (l) { l.tab = tab; paintPerson(l); hydratePhotos(); if (tab === "ins") l.el.querySelector(".cm-tabs")?.scrollIntoView({ block: "start" }); } } }
   }
 
-  const guard = async (fn, ok, bad = "Revisá el texto: no se permiten enlaces, teléfonos ni correos.") => {
+  const guard = async (fn, ok, bad = "Revisá el texto: no se permiten enlaces, teléfonos ni correos.", cerrada = false) => {
     if(!live())return;
     if (st.example) { toast("Es un ejemplo: la comunidad todavía no está conectada."); return; }
-    if (readOnly) { toast("Esta edición está cerrada y no admite cambios."); return; }
+    if (readOnly && !cerrada) { toast("Tu edición terminó. Podés mirar, pero no publicar."); return; }
     if (st.busy) return; st.busy = true;
     try { const dice = await fn(); if (dice || ok) toast(dice || ok); }
     catch (e) { sonar("error"); toast(e?.texto ? e.texto : e?.status === 429 ? "Demasiados intentos. Esperá un momento." : e?.status === 400 ? bad : e?.status === 409 ? "Algo cambió mientras tanto. Probá de nuevo." : "No se pudo completar. Intentá de nuevo."); }
     finally { st.busy = false; }
   };
+  /** Lo que sigue disponible con la edición terminada: borrar lo propio, reportar, bloquear y salir. */
+  const siempre = (fn, ok) => guard(fn, ok, undefined, true);
   /** El botón gira mientras guarda y termina en una tilde. */
   const conBoton = async (t, fn) => { const b = completar(t); try { const r = await fn(); await b.hecho(); return r; } catch (e) { b.falla(); throw e; } };
   /** Me gusta en un comentario: se marca al instante y, si el servicio falla, vuelve atrás. */
@@ -943,8 +945,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       return guard(async () => { st.profile = await conBoton(t, () => api("profile", { body: { consent: true, displayName, audience, ...intro, ...(!eraMiembro && nuevo() && cara.look() ? { look: { avatar: cara.look().avatar, color: cara.look().color } } : {}) } })); if (!eraMiembro) st.tab = "muro"; cerrarCapa("ajustes"); await load(); const l = capa("persona"); if (l && mia(l.who)) void traerPersona(l); if (!eraMiembro && live() && nuevo() && !st.profile.look) abrir("personaje", "Elegí tu personaje"); }, eraMiembro ? "Cambios guardados." : "Listo, ya sos parte de la comunidad.", "Revisá el texto: no se permiten enlaces, teléfonos ni correos.");
     }
     if (t.id === "cm-leave") {
-      if (!confirm("¿Salir de la comunidad? Lo que publicaste deja de verse ya. Si no volvés en 30 días, se borra para siempre (publicaciones, fotos, comentarios y amigos).")) return;
-      return guard(async () => { await api("profile", { body: { consent: false } }); st.tab = "muro"; if (layers.length) history.go(-layers.length); st.profile = { consent: false }; limpiarMuro(); paint(); await load(); }, "Saliste. Si volvés antes de 30 días, recuperás todo; después se borra para siempre.");
+      if (!confirm(readOnly ? "¿Salir de la comunidad? Lo que publicaste deja de verse ya y en 30 días se borra para siempre. Como tu edición terminó, no vas a poder volver a entrar, salvo que te sumes a otra antes." : "¿Salir de la comunidad? Lo que publicaste deja de verse ya. Si no volvés en 30 días, se borra para siempre (publicaciones, fotos, comentarios y amigos).")) return;
+      return siempre(async () => { await api("profile", { body: { consent: false } }); st.tab = "muro"; if (layers.length) history.go(-layers.length); st.profile = { consent: false }; limpiarMuro(); paint(); await load(); }, readOnly ? "Saliste. En 30 días se borra para siempre." : "Saliste. Si volvés antes de 30 días, recuperás todo; después se borra para siempre.");
     }
     if (t.dataset.act === "compose" || t.dataset.act === "mas" || t.dataset.act === "chispa") {
       const d = st.draft; d.chispa = t.dataset.act === "chispa"; if (!d.text && !d.photo && d.share === null) { const o = opciones().find((x) => !x.soloChispa && !(d.chispa ? st.chispas.filter((g) => g.mine).flatMap((g) => g.items) : st.posts).some((p) => p.mine && p.kind === x.body.kind && p.ref === refDe(x.body))); d.share = o ? claveDe(o) : null; }
@@ -981,8 +983,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const p = findPost(t), act = t.dataset.act, v = deChispa();
     if (act === "verresp" && v) return void verComentarios(v.item);
     if (act === "vermenu" && v) { t.after(document.createRange().createContextualFragment(`<div class="cm-menu" role="menu"><button type="button" role="menuitem" data-act="${v.grupo.mine ? "verdel" : "verrep"}">${v.grupo.mine ? "Borrar chispa" : "Reportar"}</button></div>`)); t.setAttribute("aria-expanded", "true"); return; }
-    if (act === "verdel" && v) { if (!confirm("¿Borrar esta chispa?")) return; return guard(async () => { await api("post/delete", { query: { post: v.item.id }, body: {} }); sacarChispa(v); }, "Chispa borrada."); }
-    if (act === "verrep" && v) { if (!confirm("¿Reportar esta chispa? Leandro la va a revisar.")) return; return guard(async () => { const r = await api("report", { body: { post: v.item.id } }); if (r.hidden) sacarChispa(v); }, "Gracias. Lo vamos a revisar."); }
+    if (act === "verdel" && v) { if (!confirm("¿Borrar esta chispa?")) return; return siempre(async () => { await api("post/delete", { query: { post: v.item.id }, body: {} }); sacarChispa(v); }, "Chispa borrada."); }
+    if (act === "verrep" && v) { if (!confirm("¿Reportar esta chispa? Leandro la va a revisar.")) return; return siempre(async () => { const r = await api("report", { body: { post: v.item.id } }); if (r.hidden) sacarChispa(v); }, "Gracias. Lo vamos a revisar."); }
     if (act === "cmenu" && p) { const k = findComment(p, t); if (!k) return; t.closest(".cm-c").append(document.createRange().createContextualFragment(menuComentario(p, k))); t.setAttribute("aria-expanded", "true"); return; }
     if (act === "menu" && p) { const m = document.createRange().createContextualFragment(menu(p)); t.closest("header").append(m); t.setAttribute("aria-expanded", "true"); return; }
     const x = findMessage(t) || p;
@@ -994,23 +996,23 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (act === "pmenu") { const l = capa("persona"), rel = (l.data || conocida(l.who)).relation; t.after(document.createRange().createContextualFragment(menu({ relation: rel, persona: true }))); t.setAttribute("aria-expanded", "true"); return; }
     if (act === "tile" && p) return verComentarios(p, true);
     if (act === "comments" && p) return verComentarios(p, false);
-    if (act === "del" && p) { if (!confirm("¿Borrar esta publicación?")) return; return guard(async () => { await api("post/delete", { query: { post: p.id }, body: {} }); st.posts = st.posts.filter((x) => x !== p); paint(); }, "Publicación borrada."); }
-    if (act === "report" && p) { if (!confirm("¿Reportar esta publicación? Leandro la va a revisar.")) return; return guard(async () => { const r = await api("report", { body: { post: p.id } }); if (r.hidden) { st.posts = st.posts.filter((x) => x !== p); paint(); } }, "Gracias. Lo vamos a revisar."); }
+    if (act === "del" && p) { if (!confirm("¿Borrar esta publicación?")) return; return siempre(async () => { await api("post/delete", { query: { post: p.id }, body: {} }); st.posts = st.posts.filter((x) => x !== p); paint(); }, "Publicación borrada."); }
+    if (act === "report" && p) { if (!confirm("¿Reportar esta publicación? Leandro la va a revisar.")) return; return siempre(async () => { const r = await api("report", { body: { post: p.id } }); if (r.hidden) { st.posts = st.posts.filter((x) => x !== p); paint(); } }, "Gracias. Lo vamos a revisar."); }
     const k = p ? findComment(p, t) : null;
     if (act === "clikemio") return toast("Acá ves los me gusta que recibe tu comentario.");
     if (act === "clike" && k) return gustar(p, k);
     if (act === "creply" && k) { st.reply = { id: k.id, name: k.name }; paintSheet(capa("comentarios")); capa("comentarios").el.querySelector(".cm-cform input")?.focus(); return; }
     if (act === "cedit" && k) { st.editing = { post: p.id, cid: k.id }; paintSheet(capa("comentarios")); capa("comentarios").el.querySelector(".cm-eform input")?.focus(); return; }
     if (act === "cancel") { st.editing = null; paintSheet(capa("comentarios")); return; }
-    if (act === "cdel" && k) { if (!confirm("¿Borrar este comentario?")) return; return guard(async () => { await api("comments/delete", { query: { post: p.id, comment: k.id }, body: {} }); st.comments.set(p.id, (st.comments.get(p.id) || []).filter((x) => x !== k).map((x) => x.reply?.id === k.id ? { ...x, reply: { gone: true } } : x)); if (st.reply?.id === k.id) st.reply = null; p.comments = Math.max(0, (p.comments || 1) - 1); if (p.top?.id === k.id) p.top = null; paintSheet(capa("comentarios")); }, "Comentario borrado."); }
-    if (act === "crep" && k) { if (!confirm("¿Reportar este comentario?")) return; return guard(async () => { await api("report", { body: { post: p.id, comment: k.id } }); }, "Gracias. Lo vamos a revisar."); }
+    if (act === "cdel" && k) { if (!confirm("¿Borrar este comentario?")) return; return siempre(async () => { await api("comments/delete", { query: { post: p.id, comment: k.id }, body: {} }); st.comments.set(p.id, (st.comments.get(p.id) || []).filter((x) => x !== k).map((x) => x.reply?.id === k.id ? { ...x, reply: { gone: true } } : x)); if (st.reply?.id === k.id) st.reply = null; p.comments = Math.max(0, (p.comments || 1) - 1); if (p.top?.id === k.id) p.top = null; paintSheet(capa("comentarios")); }, "Comentario borrado."); }
+    if (act === "crep" && k) { if (!confirm("¿Reportar este comentario?")) return; return siempre(async () => { await api("report", { body: { post: p.id, comment: k.id } }); }, "Gracias. Lo vamos a revisar."); }
     const who = t.closest("[data-who]")?.dataset.who;
-    if (act === "prep" && who) { if (!confirm("¿Reportar este perfil? Leandro va a revisar el nombre y la presentación.")) return; return guard(async () => { const r = await api("report", { body: { who } }); const l = capa("persona"); if (r.hidden && l) void traerPersona(l); }, "Gracias. Lo vamos a revisar."); }
+    if (act === "prep" && who) { if (!confirm("¿Reportar este perfil? Leandro va a revisar el nombre y la presentación.")) return; return siempre(async () => { const r = await api("report", { body: { who } }); const l = capa("persona"); if (r.hidden && l) void traerPersona(l); }, "Gracias. Lo vamos a revisar."); }
     const rel = { friend: "pedir", accept: "aceptar", unfriend: "quitar", block: "bloquear", unblock: "desbloquear" }[act];
     if (rel && who) {
       if (rel === "bloquear" && !confirm("¿Bloquear a esta persona? No van a ver sus publicaciones entre ustedes.")) return;
       const msg = { pedir: "Solicitud enviada.", aceptar: "Ahora son amigos.", quitar: "Listo.", bloquear: "Persona bloqueada.", desbloquear: "Persona desbloqueada." }[rel];
-      return guard(async () => {
+      return (rel === "pedir" || rel === "aceptar" ? guard : siempre)(async () => {
         const r = await api("relation", { body: { who, action: rel } });
         for (const p of [...st.posts, ...layers.flatMap((l) => l.data?.posts || [])]) if (p.who === who) p.relation = r.state ?? null;
         const l = capa("persona"); if (l?.who === who) { if (rel === "bloquear") history.back(); else if (l.data) l.data.relation = r.state ?? null; }

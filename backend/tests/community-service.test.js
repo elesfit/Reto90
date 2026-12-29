@@ -567,3 +567,20 @@ test("chispas: tope por persona, reporte que espera la revisión y borrado propi
   await setCommunityProfile({}, "ok", { consent: false }, as("ana")); assert.deepEqual(await chispasDe(as, "beto"), []); advance(31 * 24 * HORA); await purgeExpiredCommunityMembers({}, as("ana")); await drainCommunityCleanup({}, as("ana"));
   assert.deepEqual([...db.docs.keys()].filter((k) => k.includes("/chispas/")), []);
 });
+
+test("con la edición terminada se mira, se borra lo propio y se puede salir; no se publica", async () => {
+  const { as } = world(); const ana = await join(as, "ana", "Ana"), beto = await join(as, "beto", "Beto");
+  const mio = (await createCommunityPost({}, "ok", { kind: "mensaje", text: "Hola" }, as("ana"))).post.id, suyo = (await createCommunityPost({}, "ok", { kind: "mensaje", text: "Buenas" }, as("beto"))).post.id;
+  const k = (await addCommunityComment({}, "ok", suyo, { text: "Vamos" }, as("ana"))).comment.id;
+  const fin = (uid) => { const o = as(uid); o.dependencies.authorize = async (_e, _t, { write } = {}) => write ? { ok: false, status: 403 } : { ok: true, uid, groupId: "ene27" }; return o; };
+  const no = { ok: false, status: 403 };
+  assert.equal((await readCommunityFeed({}, "ok", fin("ana"))).posts.length, 2); assert.equal((await readCommunityPerson({}, "ok", beto, fin("ana"))).ok, true);
+  assert.deepEqual(await createCommunityPost({}, "ok", { kind: "mensaje", text: "Otra" }, fin("ana")), no); assert.deepEqual(await addCommunityComment({}, "ok", suyo, { text: "Otro" }, fin("ana")), no);
+  assert.deepEqual(await setCommunityFuerza({}, "ok", suyo, { on: true }, fin("ana")), no); assert.deepEqual(await setCommunityProfile({}, "ok", { consent: true, displayName: "Otra", audience: "comunidad" }, fin("ana")), no);
+  assert.deepEqual(await changeCommunityRelation({}, "ok", { who: beto, action: "pedir" }, fin("ana")), no);
+  assert.equal((await deleteCommunityPost({}, "ok", suyo, fin("ana"))).ok, false, "solo lo propio");
+  assert.equal((await reportCommunityContent({}, "ok", { post: suyo }, fin("ana"))).ok, true);
+  assert.equal((await deleteCommunityComment({}, "ok", suyo, k, fin("ana"))).ok, true); assert.equal((await deleteCommunityPost({}, "ok", mio, fin("ana"))).ok, true);
+  assert.equal((await changeCommunityRelation({}, "ok", { who: beto, action: "bloquear" }, fin("ana"))).state, "bloqueaste");
+  assert.equal((await setCommunityProfile({}, "ok", { consent: false }, fin("ana"))).ok, true); assert.equal((await readCommunityPerson({}, "ok", ana, fin("beto"))).ok, false);
+});

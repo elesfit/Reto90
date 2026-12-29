@@ -51,13 +51,13 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox'] });
 try {
   const errors = [];
-  const open = async (uid, width = 360, height = 640, ctx) => {
+  const open = async (uid, width = 360, height = 640, ctx, cerrada = false) => {
     const page = ctx ? await ctx.newPage() : await browser.newPage({ viewport: { width, height }, deviceScaleFactor: shots ? 2 : 1 }); page.setDefaultTimeout(5000);
     page.on('pageerror', (e) => errors.push(e.message)); page.on('dialog', (d) => d.accept());
     await page.exposeFunction('servicio', (a, o) => call(uid, a, o)); await page.goto(`http://127.0.0.1:${server.address().port}/mapa/prueba`);
-    await page.evaluate(async () => { const { mountCommunity } = await import('/mapa/ui/comunidad.js');
-      const c = window.com = mountCommunity({ root: document.querySelector('#v-comunidad'), client: { community: async (a, o) => { const r = await window.servicio(a, o); if (!r.ok) throw Object.assign(new Error('x'), { status: r.status }); return r; } } });
-      addEventListener('popstate', () => c.closeSheet()); await c.refresh(); });
+    await page.evaluate(async (readOnly) => { const { mountCommunity } = await import('/mapa/ui/comunidad.js');
+      const c = window.com = mountCommunity({ readOnly, root: document.querySelector('#v-comunidad'), client: { community: async (a, o) => { const r = await window.servicio(a, o); if (!r.ok) throw Object.assign(new Error('x'), { status: r.status }); return r; } } });
+      addEventListener('popstate', () => c.closeSheet()); await c.refresh(); }, cerrada);
     return page;
   };
   const shot = async (page, name) => { if (shots) { await page.waitForTimeout(450); await page.screenshot({ path: `${shots}/com-${name}.png` }); } };
@@ -183,6 +183,11 @@ try {
     assert.equal(await antes.count(), 0, 'al llegar a la primera no ofrece más'); const vieja = p.locator(`.cm-post[data-id="${primera}"]`); assert.match(await vieja.innerText(), /La primera de todas/); await vieja.scrollIntoViewIfNeeded(); await fits(p); await shot(p, 'primera');
     const ids = await posts.evaluateAll((x) => x.map((e) => e.dataset.id)); assert.equal(new Set(ids).size, ids.length, 'sin repetidas');
     await vieja.locator('[data-act="person"]').first().click(); await p.locator('.cm-gri button').first().waitFor(); const mas = p.locator('[data-act="antes-persona"]'); await mas.click(); await p.locator(`.cm-gri [data-id="${primera}"]`).waitFor(); assert.equal(await mas.count(), 0); await fits(p); await p.close(); }
+  // Quien terminó sigue mirando, sin publicar, y conserva el control de lo suyo.
+  { const suya = (await call('caro', 'post', { body: { kind: 'mensaje', text: 'La mía, para borrar' } })).post.id;
+    const p = await open('caro', 390, 844, undefined, true); const mia = p.locator(`.cm-post[data-id="${suya}"]`); await mia.waitFor(); assert.equal(await p.locator('.cm-escribir,[data-act="compose"],[data-act="chispa"]').count(), 0, 'no ofrece publicar'); assert.equal(await p.locator('[data-act="antes"]').count(), 1);
+    await fits(p); await shot(p, 'terminada'); await mia.locator('[data-act="menu"]').click(); await p.locator('.cm-menu [data-act="del"]').click(); await mia.waitFor({ state: 'detached' }); assert.ok(!(await call('caro', 'feed')).posts.some((x) => x.id === suya));
+    const ajena = p.locator('.cm-post').filter({ hasNot: p.locator('[data-act="del"]') }).first(); await ajena.locator('[data-act="menu"]').click(); assert.equal(await p.locator('.cm-menu [data-act="friend"]').count(), 0); assert.equal(await p.locator('.cm-menu [data-act="block"]').count(), 1); await p.close(); }
 
   // Panel: Leandro publica y borra. Firebase y la API están simulados; el canal es el servicio real.
   const panelPage = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: shots ? 2 : 1 }); panelPage.setDefaultTimeout(5000); let accept = true;
