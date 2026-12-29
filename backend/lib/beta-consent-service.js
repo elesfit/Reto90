@@ -86,16 +86,21 @@ export async function listAdminBetaSocialConsents(env, idToken, { dependencies =
   if (env?.ELESFIT_ENVIRONMENT !== "staging" || env?.FIREBASE_PROJECT_ID !== "elesfit-90-staging") return { ok: false, status: 404 };
   const actorUid = await deps.authorizeAdmin(env, idToken);
   if (!actorUid) return { ok: false, status: 403 };
-  const listed = await deps.listPrivateDocuments(env, "participants", 200);
   const items = [];
-  for (const doc of listed?.documents || []) {
-    const f = fieldsOf(doc);
-    if (f.betaSocialConsent !== true) continue;
-    if (typeof f.usernameLower !== "string" || !f.usernameLower) continue;
-    items.push({
-      username: f.usernameLower,
-      acceptedAt: typeof f.betaSocialConsentAt === "string" && f.betaSocialConsentAt ? f.betaSocialConsentAt : null,
-    });
+  let pageToken = "";
+  for (let page = 0; page < 20; page++) {
+    const listed = await deps.listPrivateDocuments(env, "participants", 100, pageToken);
+    for (const doc of listed?.documents || []) {
+      const f = fieldsOf(doc);
+      if (f.betaSocialConsent !== true) continue;
+      if (typeof f.usernameLower !== "string" || !f.usernameLower) continue;
+      items.push({
+        username: f.usernameLower,
+        acceptedAt: typeof f.betaSocialConsentAt === "string" && f.betaSocialConsentAt ? f.betaSocialConsentAt : null,
+      });
+    }
+    pageToken = typeof listed?.nextPageToken === "string" ? listed.nextPageToken : "";
+    if (!pageToken) break;
   }
   items.sort((a, b) => String(b.acceptedAt || "").localeCompare(String(a.acceptedAt || "")));
   return { ok: true, items };
