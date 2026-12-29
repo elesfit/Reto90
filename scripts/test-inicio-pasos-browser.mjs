@@ -156,6 +156,9 @@ try {
   await p1.page.locator("#w-nc").click();
   await p1.page.locator("#w-n2").click();
   await p1.page.locator("#w-go").click();
+  // La guía de Rafi se abre primero y el punto de partida espera a que se cierre.
+  await p1.page.locator("#guia-rafi .gr-saltar").waitFor({ state: "visible", timeout: 20000 });
+  await p1.page.locator("#guia-rafi .gr-saltar").click();
 
   // 4.1 Tu punto de partida aparece automáticamente
   await p1.page.locator("#inicio-partida-modal.on").waitFor();
