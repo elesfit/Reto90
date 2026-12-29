@@ -91,7 +91,8 @@ test("ef-boot usa Rafi (mapa/ui/rafaga) sin camino ni video, funciona offline y 
   const bootHtml = indexHtml.slice(start, end);
   assert.doesNotMatch(bootHtml, /<video|assets\/camino/i);
   assert.match(bootHtml, /ef-boot-rafaga/);
-  assert.match(bootHtml, /href="#m90"/);
+  assert.match(bootHtml, /src="..\/assets\/logo-elesfit\.png"/);
+  assert.doesNotMatch(bootHtml, /href="#m90"/);
 
   for (const day of RAFAGA_STAGES) {
     const webp = readFileSync(new URL("../" + rafagaStageSrc(day), import.meta.url));

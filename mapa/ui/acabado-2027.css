@@ -1,0 +1,99 @@
+/* ELESFIT — acabado 2027.
+   Capa visual sobre la interfaz vigente, sin sustituir componentes ni eventos.
+   Las fotos son locales; la tipografía, las medidas y los estados se conservan. */
+:root {
+  --ef27-surface: linear-gradient(150deg,#252529 0%,#1b1b1f 48%,#141417 100%);
+  --ef27-edge: rgba(255,255,255,.12);
+  --ef27-depth: inset 0 1px 0 rgba(255,255,255,.10),0 8px 20px -10px rgba(0,0,0,.72);
+  --ef27-red: linear-gradient(155deg,#c23944 0%,#9d2331 64%,#751a26 100%);
+}
+
+/* El entrenamiento conserva su texto, etiquetas y CTA; la imagen queda detrás. */
+#v-inicio #go-week {
+  background:
+    linear-gradient(90deg,#210b10 0%,#37121a 37%,rgba(45,15,22,.52) 57%,transparent 100%),
+    url(../assets/premium-2027/mancuerna.webp) 100% 56% / auto 150% no-repeat,
+    #211115 !important;
+  border:1px solid rgba(229,83,93,.30)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.14),0 14px 26px -14px #000!important;
+}
+#go-week svg.obj-arte,#go-week svg.obj-ondas {display:none}
+#go-week .obj-info {position:relative;flex-basis:62%}
+#v-inicio #go-week .week-action {
+  background:var(--ef27-red)!important;color:#fff!important;
+  border:1px solid rgba(255,255,255,.20)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 6px 16px -8px #000!important;
+}
+
+/* Superficies de consulta, sin redefinir colores semánticos del progreso. */
+html:not([data-theme="light"]) #v-inicio :is(.rings .ring,#v2-home .v2-card,.hoy-row),
+html:not([data-theme="light"]) :is(#v-reto,#v-progreso,#v-todo) :is(.pcard,.card,.rk-card) {
+  background:var(--ef27-surface)!important;
+  border:1px solid var(--ef27-edge)!important;
+  box-shadow:var(--ef27-depth)!important;
+}
+html:not([data-theme="light"]) #v-inicio .rings :is(#h-week-ring,#h-food-btn) {
+  background:linear-gradient(90deg,#202024 0%,#202024 35%,rgba(27,27,31,.70) 58%,rgba(20,20,23,.12)),
+    var(--ef27-object) right 58% / auto 170% no-repeat,#19191c!important;
+}
+#h-week-ring {--ef27-object:url(../assets/premium-2027/discos.webp)}
+#h-food-btn {--ef27-object:url(../assets/premium-2027/nutricion.webp)}
+html:not([data-theme="light"]) :is(#h-week-ring,#h-food-btn) svg:is(.obj-arte,.obj-ondas) {display:none}
+html:not([data-theme="light"]) #v-todo .todo [data-go="nutricion"] {
+  --ef27-food-shade:linear-gradient(180deg,#171719 9%,rgba(23,23,25,.88) 28%,rgba(23,23,25,.20) 66%,transparent);
+  background:var(--ef27-food-shade),url(../assets/premium-2027/nutricion.webp) center 64% / cover no-repeat,#19191c!important;
+  color:#fff!important;
+  border:1px solid rgba(255,255,255,.12)!important;
+  box-shadow:var(--ef27-depth)!important;
+}
+html:not([data-theme="light"]) #v-todo .todo [data-go="nutricion"] svg:is(.obj-arte,.obj-ondas){display:none}
+
+/* Los estados cumplidos conservan el check, con verde éxito en lugar de rojo. */
+#v-inicio .ring.done .rg circle{fill:#176a42;stroke:#26965d}
+#v-inicio .ring.done .rg .ck{stroke:#fff}
+html:not([data-theme="light"]) #v-reto .rt-puntos > div {
+  color:#f5f4f4!important;
+  background:linear-gradient(145deg,#302126,#201b20 60%,#161619)!important;
+  border:1px solid rgba(255,255,255,.13)!important;
+  box-shadow:var(--ef27-depth)!important;
+  --obj-tinta:#e87b82;--onda:#e87b82;--intensidad:.06;
+}
+html:not([data-theme="light"]) #v-reto .rt-puntos .obj-arte{opacity:.42;color:#e87b82}
+/* Barra real, mismas cinco pestañas y distribución adaptada a la pantalla. */
+html[data-theme] .nav,html:not([data-theme]) .nav{
+  background:linear-gradient(180deg,rgba(42,42,47,.97),rgba(20,20,24,.97))!important;
+  border:1px solid rgba(255,255,255,.18)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.10),0 14px 26px -12px #000!important;
+}
+html[data-theme] .nav .wrap button,html:not([data-theme]) .nav .wrap button{
+  mix-blend-mode:normal!important;color:#c7c5c8!important;
+}
+html[data-theme] .nav .wrap button.on,html:not([data-theme]) .nav .wrap button.on{
+  color:#fff!important;
+}
+html[data-theme] .nav .nav-pill,html:not([data-theme]) .nav .nav-pill{
+  background:var(--ef27-red)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.20),0 4px 14px -5px #c23944!important;
+  border:1px solid rgba(252,147,155,.20)!important;
+}
+.nav .nav-pill::before{content:none!important}
+.nav .wrap button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+
+/* Marca paraguas: logo EF original y un fondo local de apertura. */
+.ef-boot:not(:has(.ef-boot-rafaga)),.ef-boot.ef-boot-skipped,
+html:not([data-ef-boot="full"]) .ef-boot{
+  background:#0d0d10 url(../assets/premium-2027/fondo-ef.webp) center / cover no-repeat!important;
+}
+.ef-boot-logo-wrap{aspect-ratio:240/117;width:min(40vw,180px)}
+.ef-boot-logo img{display:block;width:100%;height:100%;object-fit:contain;filter:brightness(0) invert(1)}
+.top .mk.ef27-brand{object-fit:contain}
+html:not([data-theme="light"]) .top .mk.ef27-brand{filter:brightness(0) invert(1)}
+.reto90-heading{display:flex;align-items:center;gap:12px}
+.reto90-heading .reto90-mark{width:45px;height:35px;flex:none;--m90-ef:var(--fg,#fff);--m90-num:#E6454D}
+@media (max-width:350px){
+  #go-week .obj-info{flex-basis:72%}
+  #v-inicio #go-week{background-position:0 0,100% 50%!important}
+}
+@media (prefers-reduced-motion:reduce){
+  .nav .nav-pill,.nav .wrap button,#go-week .week-action{transition:none!important;animation:none!important}
+}

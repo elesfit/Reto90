@@ -53,7 +53,7 @@ function renderWelcomeAccess() {
   root.innerHTML = `<section class="auth-hero" aria-label="Acceso a ELESFIT">
     <div class="auth-hero-top">
       <img class="auth-hero-logo" src="../assets/logo-elesfit.png" alt="ELESFIT">
-      <span class="auth-hero-tag">RETO ELESFIT 90</span>
+      <span class="auth-hero-tag">ELESFIT</span>
     </div>
     <div class="auth-hero-bottom">
       <div class="auth-hero-actions">

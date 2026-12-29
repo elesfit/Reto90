@@ -67,7 +67,7 @@ export function resolveBootStreakStage({ storage = globalThis.localStorage } = {
 }
 
 export function bootLogoOnlyMarkup() {
-  return `<div class="auth-status ef-boot ef-boot-skipped" role="status" aria-busy="true"><span class="sr-only">Cargando ELESFIT</span><div class="ef-boot-logo-wrap" aria-hidden="true"><div class="ef-boot-logo"><svg viewBox="200 300 856 653"><use class="ef-logo-fill" href="#m90" x="200" y="300" width="856" height="653"/></svg></div></div></div>`;
+  return `<div class="auth-status ef-boot ef-boot-skipped" role="status" aria-busy="true"><span class="sr-only">Cargando ELESFIT</span><div class="ef-boot-logo-wrap" aria-hidden="true"><div class="ef-boot-logo"><img src="../assets/logo-elesfit.png" alt=""></div></div></div>`;
 }
 
 export const rafagaStageSrc = stage => fija(etapas.includes(stage) ? stage : 7);
