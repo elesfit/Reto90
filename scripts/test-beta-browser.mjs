@@ -58,6 +58,7 @@ async function openContext({ width, height, serverNow, state = "read-write", day
     deviceScaleFactor: SHOT_DIR ? 2 : 1,
     hasTouch: true,
     isMobile: true,
+    reducedMotion: "reduce",
     serviceWorkers: "block",
   });
   const page = await ctx.newPage();

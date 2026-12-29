@@ -203,7 +203,7 @@ export function mountBetaExperience({
   function canShowOverlay() {
     if (disposed || !isCurrent() || modalEl) return false;
     if (isBusy()) return false;
-    if (document.querySelector("#player.on, .streak-cel, dialog[open], .cs, .cm-sheet, #welcome.on, #share-dlg.on, #sheet.on")) return false;
+    if (document.querySelector("#player.on, .streak-cel, dialog[open], .cs, .cm-sheet, #welcome.on, #share-dlg.on, #sheet.on, .ef-boot:not(.ef-boot-skipped)")) return false;
     return true;
   }
 

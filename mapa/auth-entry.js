@@ -129,7 +129,7 @@ function renderGate({ state, detail }) {
 function stopPrelaunch(){prelaunchCleanup?.();prelaunchCleanup=null;}
 function renderBetaEnded() {
   stopPrelaunch();
-  bootIntro.dismiss();
+  bootIntro.skip();
   screen = "beta-ended";
   document.body.classList.remove("authorized");
   root.hidden = false;
