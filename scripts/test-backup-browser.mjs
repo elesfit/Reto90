@@ -99,8 +99,8 @@ try{
   // Compartir cierra el festejo, abre el editor y la insignia espera su turno.
   await g.locator('#sc-share').click();await g.locator('.cs-cv').waitFor();assert.equal(await g.locator('.rf-fiesta').count(),0);await g.waitForTimeout(900);assert.equal(await g.locator('.badge-cel').count(),0,'la insignia no tapa el editor');if(shot){await g.locator('[data-design=simple]').click();await g.waitForTimeout(200);await g.screenshot({path:shot+'/racha-compartir.png'});}
   await g.locator('[data-cs=close]').click();await g.locator('.badge-cel').getByText('Semana 1',{exact:true}).waitFor();await g.locator('#sc-badges').click();await g.locator('#bd-box').getByText('2 de 24 insignias').waitFor();
-  // Ráfaga arriba y en «Mi racha», en la misma etapa.
-  assert.match(await g.locator('#top-racha-ico img').getAttribute('src'),/dia-1-chica\.svg$/);await g.evaluate(()=>document.querySelector('#top-racha').click());await g.getByRole('button',{name:'Tocar a Ráfaga, día 3'}).waitFor();await g.waitForTimeout(400);if(shot)await g.screenshot({path:shot+'/mi-racha.png'});
+  // Rafi arriba y en «Mi racha», en la misma etapa.
+  assert.match(await g.locator('#top-racha-ico img').getAttribute('src'),/chico-calma\.webp$/);await g.evaluate(()=>document.querySelector('#top-racha').click());await g.getByRole('button',{name:'Tocar a Rafi, día 3'}).waitFor();await g.waitForTimeout(400);if(shot)await g.screenshot({path:shot+'/mi-racha.png'});
   await g.reload();await g.waitForTimeout(2200);assert.equal(await g.locator('.streak-cel,.rf-fiesta').count(),0,'al volver a abrir no se repite');
   await profile(g);await g.getByRole('button',{name:'Activar respaldo'}).click();await g.getByText('Tu avance se guarda solo.').waitFor();assert.equal(docs.get('control-1').data.metrics.pla,'45');
   // 7. Atrás y recargar: nunca se cae a la pantalla de servicios.

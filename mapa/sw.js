@@ -1,4 +1,4 @@
-const C = "reto90-shell-v75";
+const C = "reto90-shell-v76";
 const SHELL = [
   "./",
   "./index.html",
@@ -9,7 +9,12 @@ const SHELL = [
   "./ui/cinematic.css",
   "./ui/boot-intro.css",
   "./boot-intro.js",
+  "./ui/rafaga/rafi.js",
   ...["0","1","7","14","30","60","90"].map(day => "./ui/rafaga/dia-"+day+".svg"),
+  "./ui/rafaga.js",
+  "./ui/racha.js",
+  ...["0","1","7","14","30","60","90"].map(day => "./ui/rafaga/fijas/dia-"+day+".webp"),
+  ...["calma","cerrados","risa","triste"].map(cara => "./ui/rafaga/fijas/chico-"+cara+".webp"),
   ...["athlete","challenge","training","food","progress","welcome","store","coach"].map(name => "../assets/v/app/"+name+".webp"),
   "./ui/eps-monolito.css",
   "./ui/social.css",
@@ -24,7 +29,12 @@ const SHELL = [
   "../assets/favicon-32.png",
   "../assets/reto90-hero.webp"
 ];
-const SHELL_URLS = new Set(SHELL.map(path => new URL(path, self.registration.scope).href));
+// Las tiras y las expresiones solo entran en caché tras usarlas.
+const ON_DEMAND = [
+  ...[1,7,14,30,60,90].map(day => "./ui/rafaga/tiras/dia-"+day+".webp"),
+  ...["calma","cerrados","risa","triste","medio","sorpresa","guino","decidido"].map(cara => "./ui/rafaga/fijas/cara-"+cara+".webp"),
+];
+const SHELL_URLS = new Set([...SHELL, ...ON_DEMAND].map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener("install", event => {
   event.waitUntil(

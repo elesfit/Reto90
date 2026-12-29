@@ -17,7 +17,8 @@ test("no quedan ni la lista de compras ni el PDF", () => {
 });
 test("cada personaje tiene sus tres gestos y son dibujos sin código", () => {
   const usados = Object.entries(POSES).flatMap(([k, l]) => l.map((_, n) => poseSrc(k, n)));
-  assert.equal(new Set(usados).size, 21); assert.equal(readdirSync(url("ui/poses")).length, 21);
+  assert.equal(new Set(usados).size, 21); assert.equal(readdirSync(url("ui/poses")).length, 18);
+  assert.deepEqual(usados.filter(s => s.endsWith(".webp")), ["calma","risa","guino"].map(c => `ui/rafaga/fijas/cara-${c}.webp`));
   for (const f of usados) assert.doesNotMatch(read(f), /<script|https?:\/\/(?!www\.w3\.org)|\son\w+=/i, f);
   assert.equal(poseSrc("fuego", 4), poseSrc("fuego", 1)); assert.match(poseSrc("otro"), /fuerza/);
 });

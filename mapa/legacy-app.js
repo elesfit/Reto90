@@ -224,7 +224,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function streakDays(c){ return streakAt(dayPos(c)); }
   function bestStreak(pos){ let best = 0, cur = 0; for (let j = 0; j <= pos; j++) { if (dayHit(j)) cur++; else if (planDay(j) && j !== pos) cur = 0; best = Math.max(best, cur); } return best; }
   const RES = "../assets/v/recursos/";
-  // Ráfaga, la llama de la racha: crece con los días y duerme en gris cuando no hay racha.
+  // Rafi, la llama de la racha: crece con los días y duerme en gris cuando no hay racha.
   const flame = (st = 1) => rafagaImg(st);
   const PERSON_ICO = '<svg class="me-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>';
   const profileInitial = () => (S.name || "").trim().charAt(0).toUpperCase();
@@ -257,7 +257,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     ).join("");
     el.innerHTML = `<div class="sc-card">
       <span class="sc-kicker">${todayDone ? "DÍA COMPLETO" : "TU RACHA SUBIÓ"}</span>
-      <div class="sc-flame" aria-hidden="true">${flame(st)}<i class="sc-spark"></i><i class="sc-spark"></i><i class="sc-spark"></i><i class="sc-spark"></i><i class="sc-spark"></i></div>
+      <div class="sc-flame" aria-hidden="true">${rafagaImg(st, false)}<i class="sc-spark"></i><i class="sc-spark"></i><i class="sc-spark"></i><i class="sc-spark"></i><i class="sc-spark"></i></div>
       <div class="sc-num" aria-live="polite"><span class="sc-prev" aria-hidden="true">${prev}</span><b class="sc-cur">${st}</b></div>
       <p class="sc-sub">${st === 1 ? "día de racha" : "días de racha"}</p>
       <div class="sc-week" aria-label="Días de la semana">${dayRow}</div>

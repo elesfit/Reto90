@@ -103,8 +103,8 @@ const draw = {
 };
 function badge(g, im, cx, cy, size) { const k = size / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; g.save(); g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 50; g.drawImage(im, cx - w / 2, cy - h / 2, w, h); g.restore(); }
 function rays(g, cx, cy) { g.save(); g.translate(cx, cy); const q = g.createRadialGradient(0, 0, 100, 0, 0, 780); q.addColorStop(0, "rgba(255,255,255,.17)"); q.addColorStop(1, "rgba(230,69,77,0)"); g.fillStyle = q; for (let k = 0; k < 16; k++) { g.rotate(Math.PI / 8); g.beginPath(); g.moveTo(0, 0); g.lineTo(-64, -780); g.lineTo(64, -780); g.fill(); } g.restore(); }
-// Ráfaga en la etapa de la persona, apoyada en `bottom` y con alto `h`.
-function flame(g, { im, alto }, cx, bottom, h) { const k = h / alto, l = 520 * k; g.drawImage(im, cx - l / 2, bottom - 461 * k, l, l); }
+// Rafi en la etapa de la persona, apoyada en `bottom` y con alto `h`.
+function flame(g, { im, alto }, cx, bottom, h) { const k = h / alto; g.drawImage(im, cx - 240 * k, bottom - 508 * k, 480 * k, 600 * k); }
 
 export function paintCard(canvas, design, data, scene, scale = 1) {
   const w = Math.round(W * scale), h = Math.round(H * scale); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
