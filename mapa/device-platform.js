@@ -1,8 +1,13 @@
 // Capability detection, not OS guessing or a claim of sensor verification.
+function isEmbeddedWebView(host) {
+  const ua = String(host?.navigator?.userAgent || "");
+  return /\bwv\b|; wv\)/i.test(ua) || (/Android/i.test(ua) && /Version\/\d+\.\d+\s+Chrome\//i.test(ua));
+}
 export function createDevicePlatform(host=globalThis){
   const bridge=host.Capacitor;
   const platform=bridge?.getPlatform?.()??"web";
   const native=platform==="android"||platform==="ios";
+  const embeddedWebView=isEmbeddedWebView(host);
   const candidate=platform==="android"&&bridge?.isPluginAvailable?.("StepCounter")===true?bridge.Plugins?.StepCounter:null;
   const counter=candidate&&["prepare","start","stop","getToday"].every(k=>typeof candidate[k]==="function")?candidate:null;
   const motion=host.DeviceMotionEvent;
@@ -15,6 +20,7 @@ export function createDevicePlatform(host=globalThis){
   return Object.freeze({platform:native?platform:"web",native,
     steps:Object.freeze({nativeCounter:counter,source:counter?"android-sensor":motionAvailable?"web-motion":null,motionAvailable,requestMotion,
       async prepare(identity){if(counter)return (await counter.prepare(identity))?.prepared===true?"prepared":"unconfirmed";return requestMotion();}}),
+    auth:Object.freeze({webGoogleSupported:!native&&!embeddedWebView,nativeGoogleAvailable:false,nativeGoogleSignIn:null}),
     notifications:Object.freeze({webAvailable:typeof host.Notification!=="undefined"&&!!host.navigator?.serviceWorker,nativeAvailable:false}),
     storage:Object.freeze({persistentStorageAvailable:typeof host.navigator?.storage?.persist==="function"}),
     payments:Object.freeze({nativeStoreAvailable:false})});

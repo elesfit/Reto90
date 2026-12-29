@@ -10,11 +10,17 @@
  * - New Google users still go through explicit username selection, mandatory legal
  *   acceptance, and pending enrollment approval by Leandro.
  */
-import { normalizeUsername, normalizeEmail, CURRENT_LEGAL_VERSION } from "./account-policy.js";
+import { normalizeUsername, CURRENT_LEGAL_VERSION } from "./account-policy.js";
 import { lookupFirebaseIdToken, signInWithEmailAndPassword } from "./firebase-auth-rest.js";
 import { getPrivateDocument, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
 
 const PRODUCTION_FIREBASE_API_KEY = "AIzaSyDomvtDYTUvj4f6aowv85oWQHi9zkGjWBk";
+
+function normalizeVerifiedEmail(value) {
+  const email = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "";
+  return email;
+}
 
 const defaults = {
   lookupFirebaseIdToken,
@@ -159,9 +165,8 @@ export async function registerGoogleParticipant(env, idToken, input, { editionId
   const identity = await deps.lookupFirebaseIdToken(env.FIREBASE_WEB_API_KEY, idToken);
   if (!identity?.ok) return { ok: false, status: 401 };
   if (identity.emailVerified !== true) return { ok: false, status: 403 };
-  let email;
-  try { email = normalizeEmail(identity.email); }
-  catch { return { ok: false, status: 403 }; }
+  const email = normalizeVerifiedEmail(identity.email);
+  if (!email) return { ok: false, status: 403 };
 
   const uid = identity.uid;
   const existing = await deps.getPrivateDocument(env, `participants/${uid}`);

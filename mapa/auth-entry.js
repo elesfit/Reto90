@@ -1,8 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import {
-  getAuth, setPersistence, browserLocalPersistence, onIdTokenChanged,
-  signInWithCustomToken, signOut
-} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import * as firebaseAuthSdk from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { firebaseConfig, apiBase } from "./firebase-config.js";
 import { createAuthClient, CURRENT_LEGAL_VERSION } from "./auth-client.js";
 import { validatePlatformAccess, secondEditionCardMarkup } from "./platform-access.js";
@@ -11,6 +8,17 @@ import { dashboardCardsMarkup, qaAdminLinkMarkup } from "./ui/platform-component
 import { installErrorReporter } from "./error-reporter.js";
 import { createBootIntro, bootLogoOnlyMarkup } from "./boot-intro.js";
 import { betaEndedMarkup } from "./ui/beta.js";
+import { createDevicePlatform } from "./device-platform.js";
+import {
+  isStagingGoogleConfig, canShowGoogleAuth, googleButtonMarkup,
+  suggestUsernameFromGoogle, startGoogleSignIn, linkGoogleToCurrentUser,
+} from "./google-auth.js";
+
+const {
+  getAuth, setPersistence, browserLocalPersistence, onIdTokenChanged,
+  signInWithCustomToken, signOut,
+  GoogleAuthProvider, signInWithPopup, linkWithCredential,
+} = firebaseAuthSdk;
 
 const errorReporter = installErrorReporter({ source: "app", apiBase });
 const root = document.getElementById("access-root");
@@ -18,12 +26,18 @@ const bootIntro = createBootIntro(root);
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const client = createAuthClient({ firebaseAuth: auth, signInWithCustomToken, apiBase });
+const devicePlatform = createDevicePlatform(window);
+const stagingGoogle = isStagingGoogleConfig({ projectId: firebaseConfig.projectId, apiBase });
+const showGoogleButton = canShowGoogleAuth({ projectId: firebaseConfig.projectId, apiBase, devicePlatform });
 let mountedUid = null;
 let legacyCleanup = null;
 let formMode = "login";
 let notice = "";
 let platformAccess = null, platformUid = null, prelaunchCleanup = null, screen = "login", generation = 0;
 let refreshing = false;
+let googleFlowPending = false;
+let pendingGoogleLink = null;
+let pendingGoogleReg = null;
 
 // Quien ya tiene el reto en marcha entra directo a Hoy. Los servicios se ven solo si los pide desde Perfil.
 const SERVICES_KEY = "elesfit-ver-servicios";
@@ -61,7 +75,8 @@ function renderForm(mode = "login", message = "") {
   const intro = login ? "Ingresá con tu usuario y contraseña para acceder a tus servicios."
     : register ? "Creá tu solicitud. El acceso se habilita cuando tu inscripción sea aprobada."
     : "Ingresá tu usuario. Si la cuenta existe, recibirás instrucciones para recuperar el acceso.";
-  shell(`<button type="button" class="auth-back" data-auth-back>← Volver</button><h1>${title}</h1><p>${intro}</p><form id="auth-form" novalidate>
+  const googleSection = (login || register) && showGoogleButton ? googleButtonMarkup() : "";
+  shell(`<button type="button" class="auth-back" data-auth-back>← Volver</button><h1>${title}</h1><p>${intro}</p>${googleSection}<form id="auth-form" novalidate>
     <div class="auth-field"><label for="auth-username">Usuario</label><input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="24" required></div>
     ${register ? '<div class="auth-field"><label for="auth-email">Correo electrónico</label><input id="auth-email" name="email" type="email" autocomplete="email" required></div>' : ""}
     ${login || register ? `<div class="auth-field"><label for="auth-password">Contraseña</label><input id="auth-password" name="password" type="password" autocomplete="${register ? "new-password" : "current-password"}" minlength="8" maxlength="128" required></div>` : ""}
@@ -75,7 +90,185 @@ function renderForm(mode = "login", message = "") {
   root.querySelector("[data-auth-back]")?.addEventListener("click", renderWelcomeAccess);
   root.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => renderForm(button.dataset.mode)));
   root.querySelector("#auth-form").addEventListener("submit", submitForm);
+  root.querySelector("#auth-google")?.addEventListener("click", () => void handleGoogleSignInClick());
 }
+
+async function cancelGoogleFlow(targetMode = "login") {
+  pendingGoogleLink = null;
+  pendingGoogleReg = null;
+  googleFlowPending = false;
+  if (auth.currentUser) {
+    try { await signOut(auth); } catch {}
+  }
+  renderForm(targetMode);
+}
+
+function renderGoogleLinkForm({ mode, email = "", message = "" }) {
+  const needsUsername = mode === "credential";
+  shell(`<button type="button" class="auth-back" data-google-cancel>← Volver</button><h1>Vinculá tu cuenta.</h1><p>Este correo ya tiene una cuenta con contraseña. Ingresá tu contraseña actual para vincular Google a tu misma cuenta y conservar tu avance.</p><div class="auth-readonly" id="auth-google-summary" hidden><b>Cuenta de Google</b><span id="auth-google-email"></span></div><form id="auth-google-link-form" novalidate>
+    ${needsUsername ? '<div class="auth-field"><label for="auth-username">Usuario</label><input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="24" required></div>' : ""}
+    <div class="auth-field"><label for="auth-password">Contraseña actual</label><input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="1" maxlength="128" required></div>
+    <button class="auth-primary" type="submit">Confirmar y vincular Google</button>
+    <p class="auth-error" id="auth-message" role="status"></p></form>
+    <nav class="auth-links" aria-label="Opciones de acceso"><button type="button" data-google-recover>Olvidé mi contraseña</button><button type="button" data-google-cancel>Cancelar</button></nav>`);
+  if (email) {
+    root.querySelector("#auth-google-summary").hidden = false;
+    root.querySelector("#auth-google-email").textContent = email;
+  }
+  root.querySelector("#auth-message").textContent = message;
+  root.querySelector("#auth-message").dataset.state = "notice";
+  root.querySelectorAll("[data-google-cancel]").forEach(btn => btn.addEventListener("click", () => void cancelGoogleFlow("login")));
+  root.querySelector("[data-google-recover]")?.addEventListener("click", () => void cancelGoogleFlow("recover"));
+  root.querySelector("#auth-google-link-form").addEventListener("submit", submitGoogleLinkForm);
+}
+
+async function submitGoogleLinkForm(event) {
+  event.preventDefault();
+  const form = event.currentTarget, data = new FormData(form);
+  const password = String(data.get("password") || "");
+  const username = String(data.get("username") || "").trim().toLowerCase();
+  const button = form.querySelector("button[type=submit]"), message = form.querySelector("#auth-message");
+  button.disabled = true; form.setAttribute("aria-busy", "true"); message.dataset.state = "loading"; message.textContent = "Verificando contraseña…";
+  try {
+    if (!password) throw new Error("Ingresá tu contraseña actual.");
+    if (pendingGoogleLink?.mode === "credential") {
+      if (!username) throw new Error("Ingresá tu usuario actual.");
+      await client.login({ username, password });
+      await linkGoogleToCurrentUser({ firebaseAuth: auth, linkWithCredential, credential: pendingGoogleLink.credential });
+      await client.confirmGoogleLink({ password });
+    } else {
+      await client.confirmGoogleLink({ password });
+    }
+    pendingGoogleLink = null;
+    googleFlowPending = false;
+    platformUid = auth.currentUser?.uid || null;
+    if (form.isConnected) message.textContent = "Cuenta vinculada. Validando tu inscripción…";
+    await refreshPlatform(true);
+  } catch (error) {
+    if (form.isConnected) {
+      message.dataset.state = "error";
+      message.textContent = error?.status === 401
+        ? "Contraseña incorrecta. Revisá tus datos e intentá nuevamente."
+        : (error?.message || "No se pudo vincular tu cuenta. Intentá nuevamente.");
+      button.disabled = false;
+      form.removeAttribute("aria-busy");
+    }
+  }
+}
+
+function renderGoogleRegisterForm({ email = "", displayName = "", message = "" }) {
+  const suggested = suggestUsernameFromGoogle({ displayName, email });
+  shell(`<button type="button" class="auth-back" data-google-cancel>← Volver</button><h1>Completá tu registro.</h1><p>Elegí tu usuario y aceptá los términos para enviar tu solicitud con tu cuenta de Google.</p><div class="auth-readonly"><b id="auth-google-name"></b><span id="auth-google-email"></span></div><form id="auth-google-register-form" novalidate>
+    <div class="auth-field"><label for="auth-username">Usuario</label><input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="24" required></div>
+    <div class="auth-consent"><label for="auth-legal-accept"><input id="auth-legal-accept" name="legalAccepted" type="checkbox" required><span>Leí y acepto los <a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> y la <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Política de Privacidad</a>.</span></label></div>
+    <button class="auth-primary" type="submit">Enviar solicitud</button>
+    <p class="auth-error" id="auth-message" role="status"></p></form>
+    <nav class="auth-links" aria-label="Opciones de acceso"><button type="button" data-google-cancel>Usar otra cuenta</button></nav>`);
+  root.querySelector("#auth-google-name").textContent = displayName || "Cuenta de Google";
+  root.querySelector("#auth-google-email").textContent = email;
+  root.querySelector("#auth-username").value = suggested;
+  root.querySelector("#auth-message").textContent = message;
+  root.querySelector("#auth-message").dataset.state = "notice";
+  root.querySelectorAll("[data-google-cancel]").forEach(btn => btn.addEventListener("click", () => void cancelGoogleFlow("register")));
+  root.querySelector("#auth-google-register-form").addEventListener("submit", submitGoogleRegisterForm);
+}
+
+async function submitGoogleRegisterForm(event) {
+  event.preventDefault();
+  const form = event.currentTarget, data = new FormData(form);
+  const username = String(data.get("username") || "").trim().toLowerCase();
+  const legalAccepted = form.querySelector("#auth-legal-accept")?.checked === true;
+  const button = form.querySelector("button[type=submit]"), message = form.querySelector("#auth-message");
+  button.disabled = true; form.setAttribute("aria-busy", "true"); message.dataset.state = "loading"; message.textContent = "Creando tu solicitud…";
+  try {
+    if (!/^[a-z0-9][a-z0-9._-]{2,23}$/.test(username)) {
+      throw new Error("Elegí un usuario de 3 a 24 caracteres (letras, números, punto, guión o guión bajo).");
+    }
+    if (!legalAccepted) throw new Error("Tenés que aceptar los Términos y condiciones y la Política de Privacidad.");
+    await client.registerGoogle({ username, legalAccepted: true, legalVersion: CURRENT_LEGAL_VERSION });
+    pendingGoogleReg = null;
+    googleFlowPending = false;
+    platformUid = auth.currentUser?.uid || null;
+    await refreshPlatform(true);
+  } catch (error) {
+    if (form.isConnected) {
+      message.dataset.state = "error";
+      message.textContent = error?.status === 409
+        ? "Ese nombre de usuario ya está en uso. Probá con otro."
+        : (error?.message || "No se pudo completar el registro. Intentá nuevamente.");
+      button.disabled = false;
+      form.removeAttribute("aria-busy");
+    }
+  }
+}
+
+async function resolveGoogleSession(user) {
+  if (!stagingGoogle || !user) { void refreshPlatform(); return; }
+  googleFlowPending = true;
+  try {
+    const status = await client.getGoogleStatus();
+    if (auth.currentUser?.uid !== user.uid) return;
+    if (status.status === "ready") {
+      googleFlowPending = false;
+      platformUid = user.uid;
+      await refreshPlatform(true);
+      return;
+    }
+    if (status.status === "requires-password-link") {
+      pendingGoogleLink = { mode: "server-confirm", credential: null, email: user.email || "" };
+      renderGoogleLinkForm({ mode: "server-confirm", email: user.email || "" });
+      return;
+    }
+    if (status.status === "needs-registration") {
+      pendingGoogleReg = { email: status.email || user.email || "", displayName: status.displayName || user.displayName || "" };
+      renderGoogleRegisterForm(pendingGoogleReg);
+      return;
+    }
+    googleFlowPending = false;
+    renderGate({ state: "blocked", detail: "No pudimos validar tu cuenta de Google." });
+  } catch {
+    googleFlowPending = false;
+    renderGate({ state: "blocked", detail: "No pudimos verificar tu cuenta de Google. Volvé a intentarlo con conexión." });
+  }
+}
+
+async function handleGoogleSignInClick() {
+  const googleBtn = root.querySelector("#auth-google");
+  const message = root.querySelector("#auth-message");
+  if (googleBtn) googleBtn.disabled = true;
+  if (message) { message.dataset.state = "loading"; message.textContent = "Abriendo Google…"; }
+  googleFlowPending = true;
+  try {
+    const result = await startGoogleSignIn({
+      firebaseAuth: auth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      nativeGoogleSignIn: devicePlatform.auth?.nativeGoogleSignIn || null,
+    });
+    if (!result.ok && result.kind === "cancelled") {
+      googleFlowPending = false;
+      if (googleBtn?.isConnected) googleBtn.disabled = false;
+      if (message?.isConnected) { message.dataset.state = "notice"; message.textContent = ""; }
+      return;
+    }
+    if (!result.ok && result.kind === "account-exists-different-credential") {
+      pendingGoogleLink = { mode: "credential", credential: result.credential, email: result.email || "" };
+      renderGoogleLinkForm({ mode: "credential", email: result.email || "" });
+      return;
+    }
+    const user = result.user || auth.currentUser;
+    if (!user) throw new Error("No se pudo iniciar sesión con Google.");
+    await resolveGoogleSession(user);
+  } catch (error) {
+    googleFlowPending = false;
+    if (googleBtn?.isConnected) googleBtn.disabled = false;
+    if (message?.isConnected) {
+      message.dataset.state = "error";
+      message.textContent = error?.message || "No se pudo continuar con Google.";
+    }
+  }
+}
+
 async function submitForm(event) {
   event.preventDefault();
   const form = event.currentTarget, data = new FormData(form);
@@ -111,7 +304,7 @@ async function cleanupMountedApp() {
 document.addEventListener("click", async event => {
   if (event.target.closest("#platform-home")) { wantsServices(true); document.body.classList.remove("authorized"); await cleanupMountedApp(); location.reload(); return; }
   if (!event.target.closest("#auth-signout, #auth-logout")) return;
-  wantsServices(false);++generation;platformAccess=null;document.body.classList.remove("authorized"); stopPrelaunch();
+  wantsServices(false);googleFlowPending=false;pendingGoogleLink=null;pendingGoogleReg=null;++generation;platformAccess=null;document.body.classList.remove("authorized"); stopPrelaunch();
   try { await cleanupMountedApp(); await signOut(auth); } finally { location.reload(); }
 });
 
@@ -216,10 +409,15 @@ try { await setPersistence(auth, browserLocalPersistence); onIdTokenChanged(auth
     ++generation;document.body.classList.remove("authorized");const cleanup=legacyCleanup;legacyCleanup=null;mountedUid=null;
     void(async()=>{try{if(cleanup)await cleanup();}finally{location.reload();}})();return;
   }
+  if (googleFlowPending) return;
   if(user?.uid!==platformUid){++generation;stopPrelaunch();platformAccess=null;platformUid=user?.uid||null;screen="login";refreshing=false;renderGate({state:user?"checking":"signed-out"});}
-  if(user)void refreshPlatform();else renderGate({state:"signed-out"});
+  if(user){
+    const isGoogleUser = stagingGoogle && Array.isArray(user.providerData) && user.providerData.some(p => p?.providerId === "google.com");
+    if (isGoogleUser) void resolveGoogleSession(user);
+    else void refreshPlatform();
+  }else renderGate({state:"signed-out"});
 },()=>{++generation;stopPrelaunch();platformAccess=null;document.body.classList.remove("authorized");void cleanupMountedApp();renderGate({state:"blocked"});});
-setInterval(()=>void refreshPlatform(),60000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void refreshPlatform();});
+setInterval(()=>{if(!googleFlowPending)void refreshPlatform();},60000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!googleFlowPending)void refreshPlatform();});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 catch (error) { errorReporter.report({ kind: "error", errorName: error?.name, file: "auth-entry.js" }); renderGate({ state: "blocked", detail: "No se pudo inicializar la autenticación segura. Intentá recargar la página." }); }
