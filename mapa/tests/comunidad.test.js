@@ -55,7 +55,7 @@ test("reacciones: los datos viejos sin tipo se ven como Fuerza y lo propio no se
   const { reactionBar } = await import("../ui/comunidad.js");
   const old = reactionBar({ fuerza: 3, myFuerza: true });
   assert.match(old, /aria-pressed="true"/); assert.match(old, /aria-label="Fuerza\. 3 reacciones"[\s\S]*<b>3<\/b>/); assert.doesNotMatch(old, /cm-mix/);
-  assert.match(reactionBar({ fuerza: 3, reactions: { fuerza: 1, fuego: 2 }, myReaction: "fuego" }), /Fuerza: 1, Fuego: 2"/);
+  assert.match(reactionBar({ fuerza: 3, reactions: { fuerza: 1, fuego: 2 }, myReaction: "fuego" }), /Fuerza: 1, Cometa: 2"/);
   const own = reactionBar({ fuerza: 1, reactions: { crack: 1 } }, { disabled: true });
   assert.doesNotMatch(own, /<button/); assert.doesNotMatch(own, /data-act="pick"/);
   assert.doesNotMatch(reactionBar({ fuerza: '<img src=x>', myReaction: '"><script>' }), /<img|<script/);
@@ -91,6 +91,9 @@ test("reacciones: las seis tienen dibujo propio y dos copias no comparten identi
   const { reactionBar, REACCIONES } = await import("../ui/comunidad.js"), { REACCIONES_CHICAS } = await import("../ui/reacciones.js"), { REACTIONS } = await import("../../backend/lib/community-policy.js");
   assert.deepEqual(REACCIONES.map(([id]) => id), Object.keys(REACCIONES_CHICAS));
   assert.deepEqual(REACCIONES.map(([id]) => id), [...REACTIONS]);
+  assert.equal(Object.fromEntries(REACCIONES).fuego, "Cometa");
+  const rxSource = readFileSync(new URL("../ui/reacciones.js", import.meta.url), "utf8");
+  assert.doesNotMatch(rxSource, /filter|blur|drop-shadow/i);
   const html = REACCIONES.map(([id]) => reactionBar({ fuerza: 2, myReaction: id, reactions: { [id]: 1, fuerza: 1 } })).join("");
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]); assert.ok(ids.length > 6); assert.equal(new Set(ids).size, ids.length);
   for (const [, ref] of html.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(ref), ref);
@@ -106,6 +109,10 @@ test("comentarios: las respuestas van bajo su comentario, en un solo nivel y en 
 test("personajes y colores son los mismos que acepta el servidor, y quien no eligió siempre ve el mismo", async () => {
   const m = await import("../ui/personajes.js"), p = await import("../../backend/lib/community-policy.js");
   assert.deepEqual(m.PERSONAJES.map(([k]) => k), [...p.COMMUNITY_AVATARS]); assert.deepEqual(m.COLORES.map(([k]) => k), [...p.COMMUNITY_COLORS]);
+  assert.equal(Object.fromEntries(m.PERSONAJES).rafaga, "Rafi");
+  assert.equal(Object.fromEntries(m.PERSONAJES).fuego, "Cometa");
+  assert.match(m.avatar({ avatar: "rafaga", color: "hueso" }), /ui\/rafi\/fijas\/dia-14\.webp/);
+  assert.match(m.avatar({ avatar: "rafaga", color: "hueso" }, "", "sm"), /ui\/rafi\/fijas\/chico-calma\.webp/);
   assert.deepEqual(Object.keys(m.INSIGNIA_COM), p.COMMUNITY_BADGES.map((b) => b.id)); for (const b of p.COMMUNITY_BADGES) assert.deepEqual(m.INSIGNIA_COM[b.id], [b.art, b.name]);
   assert.deepEqual(m.aspecto(null, "abc"), m.aspecto(null, "abc")); assert.deepEqual(m.aspecto({ avatar: "<x>", color: "rosa" }, "abc"), m.aspecto(null, "abc"));
   assert.doesNotMatch(m.tarjetita({ kind: "mensaje", text: "<img onerror=1>" }).html, /<img/);
