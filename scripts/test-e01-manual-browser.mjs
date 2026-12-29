@@ -170,6 +170,9 @@ async function registerAndLogin(context, username, email) {
   await legalBox.check();
   await page.getByRole("button", { name: "Enviar solicitud" }).click();
   await page.getByText("Cuenta creada.").waitFor();
+  assert.equal(await page.locator("#created-username").innerText(), username);
+  assert.ok(decodeURIComponent(await page.locator("#created-whatsapp").getAttribute("href")).endsWith(`Mi usuario es ${username}`));
+  await page.click("#created-login");
   const uid = byEmail.get(email);
   const privDoc = docs.get(`privateAccounts/${uid}`);
   assert.equal(privDoc?.fields?.legalVersion?.stringValue, "2026-12-e01-v1");

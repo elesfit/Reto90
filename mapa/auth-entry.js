@@ -4,7 +4,7 @@ import {
   signInWithCustomToken, signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { firebaseConfig, apiBase } from "./firebase-config.js";
-import { createAuthClient, CURRENT_LEGAL_VERSION } from "./auth-client.js";
+import { createAuthClient, CURRENT_LEGAL_VERSION, registrationErrors, authErrorMessage } from "./auth-client.js";
 import { validatePlatformAccess, secondEditionCardMarkup } from "./platform-access.js";
 import { mountPrelaunch, baselineKeys, mergeBaseline } from "./prelaunch.js";
 import { dashboardCardsMarkup, qaAdminLinkMarkup } from "./ui/platform-components.js";
@@ -23,6 +23,12 @@ let formMode = "login";
 let notice = "";
 let platformAccess = null, platformUid = null, prelaunchCleanup = null, screen = "login", generation = 0;
 let refreshing = false;
+let typedUsername = ""; // solo en memoria: sirve para armar el mensaje de WhatsApp
+const whatsapp = text => `https://wa.me/5491169128457?text=${encodeURIComponent(text)}`;
+const FORGOT_USER = whatsapp("Hola Leandro, no me acuerdo mi usuario de la app del Reto ELESFIT 90");
+const enrollmentMessage = () => typedUsername
+  ? `Hola Leandro, ya creé mi cuenta en la app del Reto ELESFIT 90. Mi usuario es ${typedUsername}`
+  : "Hola Leandro, ya creé mi cuenta en la app del Reto ELESFIT 90 y quiero saber cómo sigue mi inscripción";
 
 // Quien ya tiene el reto en marcha entra directo a Hoy. Los servicios se ven solo si los pide desde Perfil.
 const SERVICES_KEY = "elesfit-ver-servicios";
@@ -61,19 +67,48 @@ function renderForm(mode = "login", message = "") {
     : register ? "Creá tu solicitud. El acceso se habilita cuando tu inscripción sea aprobada."
     : "Ingresá tu usuario. Si la cuenta existe, recibirás instrucciones para recuperar el acceso.";
   shell(`<button type="button" class="auth-back" data-auth-back>← Volver</button><h1>${title}</h1><p>${intro}</p><form id="auth-form" novalidate>
-    <div class="auth-field"><label for="auth-username">Usuario</label><input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="24" required></div>
-    ${register ? '<div class="auth-field"><label for="auth-email">Correo electrónico</label><input id="auth-email" name="email" type="email" autocomplete="email" required></div>' : ""}
-    ${login || register ? `<div class="auth-field"><label for="auth-password">Contraseña</label><input id="auth-password" name="password" type="password" autocomplete="${register ? "new-password" : "current-password"}" minlength="8" maxlength="128" required></div>` : ""}
-    ${register ? '<div class="auth-field"><label for="auth-confirm">Repetí la contraseña</label><input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></div>' : ""}
-    ${register ? '<div class="auth-consent"><label for="auth-legal-accept"><input id="auth-legal-accept" name="legalAccepted" type="checkbox" required><span>Leí y acepto los <a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> y la <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Política de Privacidad</a>.</span></label></div>' : ""}
+    <div class="auth-field"><label for="auth-username">Usuario</label><input id="auth-username" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" ${register ? 'aria-describedby="auth-username-hint auth-username-error"' : 'maxlength="24"'} required>${register ? '<small class="auth-hint" id="auth-username-hint">De 3 a 24 letras o números, sin espacios, tildes ni ñ. También punto o guion.</small><small class="auth-field-error" id="auth-username-error" role="alert"></small>' : ""}</div>
+    ${register ? '<div class="auth-field"><label for="auth-email">Correo electrónico</label><input id="auth-email" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="auth-email-hint auth-email-error" required><small class="auth-hint" id="auth-email-hint">Ahí te llega el enlace para verificar tu cuenta.</small><small class="auth-field-error" id="auth-email-error" role="alert"></small></div>' : ""}
+    ${login || register ? `<div class="auth-field"><label for="auth-password">Contraseña</label><input id="auth-password" name="password" type="password" autocomplete="${register ? "new-password" : "current-password"}" ${register ? 'aria-describedby="auth-password-hint auth-password-error"' : ""} maxlength="128" required>${register ? '<small class="auth-hint" id="auth-password-hint">Mínimo 8 caracteres.</small><small class="auth-field-error" id="auth-password-error" role="alert"></small>' : ""}</div>` : ""}
+    ${register ? '<div class="auth-field"><label for="auth-confirm">Repetí la contraseña</label><input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" maxlength="128" aria-describedby="auth-confirm-error" required><small class="auth-field-error" id="auth-confirm-error" role="alert"></small></div>' : ""}
+    ${register ? '<div class="auth-consent"><label for="auth-legal-accept"><input id="auth-legal-accept" name="legalAccepted" type="checkbox" required><span>Leí y acepto los <a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> y la <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Política de Privacidad</a>.</span></label><small class="auth-field-error" id="auth-legal-error" role="alert"></small></div>' : ""}
     <button class="auth-primary" type="submit">${login ? "Ingresar" : register ? "Enviar solicitud" : "Solicitar recuperación"}</button>
     <p class="auth-error" id="auth-message" role="status"></p></form>
-    <nav class="auth-links" aria-label="Opciones de acceso">${login ? '<button type="button" data-mode="register">Crear cuenta</button><button type="button" data-mode="recover">Olvidé mi contraseña</button>' : '<button type="button" data-mode="login">Volver a ingresar</button>'}</nav>`);
+    <nav class="auth-links" aria-label="Opciones de acceso">${login ? '<button type="button" data-mode="register">Crear cuenta</button><button type="button" data-mode="recover">Olvidé mi contraseña</button>' : '<button type="button" data-mode="login">Volver a ingresar</button>'}${register ? "" : `<a href="${FORGOT_USER}" target="_blank" rel="noopener noreferrer">Olvidé mi usuario</a>`}</nav>`);
   root.querySelector("#auth-message").textContent = message;
   root.querySelector("#auth-message").dataset.state = "notice";
   root.querySelector("[data-auth-back]")?.addEventListener("click", renderWelcomeAccess);
   root.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => renderForm(button.dataset.mode)));
-  root.querySelector("#auth-form").addEventListener("submit", submitForm);
+  const form = root.querySelector("#auth-form");
+  form.addEventListener("submit", submitForm);
+  if (register) {
+    // Avisa al salir de un campo ya escrito; mientras se corrige, solo borra el aviso resuelto.
+    form.addEventListener("focusout", event => { const name = event.target.name; if (FIELD_IDS[name] && event.target.value && name !== "legalAccepted") paintFieldError(form, name, formErrors(form)[name]); });
+    form.addEventListener("input", event => { const errors = formErrors(form); for (const name of new Set([event.target.name, "confirm"])) if (FIELD_IDS[name] && !errors[name]) paintFieldError(form, name, ""); });
+  }
+}
+const FIELD_IDS = { username: "auth-username", email: "auth-email", password: "auth-password", confirm: "auth-confirm", legalAccepted: "auth-legal" };
+function formErrors(form) {
+  const data = new FormData(form), text = name => String(data.get(name) || "");
+  return registrationErrors({ username: text("username"), email: text("email"), password: text("password"), confirm: text("confirm"), legalAccepted: form.elements.legalAccepted.checked === true });
+}
+function paintFieldError(form, name, text = "") {
+  form.querySelector(`#${FIELD_IDS[name]}-error`).textContent = text;
+  form.elements[name].toggleAttribute("aria-invalid", false);
+  if (text) form.elements[name].setAttribute("aria-invalid", "true");
+}
+function renderAccountCreated(username, email) {
+  formMode = "created"; typedUsername = username;
+  shell(`<h1 tabindex="-1">Cuenta creada.</h1><p>Te faltan dos pasos para sumarte al reto.</p>
+    <ol class="auth-next"><li><b>Verificá tu correo</b><span>Te mandamos un enlace a <strong id="created-email"></strong>. Si no aparece, revisá spam.</span></li>
+    <li><b>Pasale tu usuario a Leandro</b><span>Tu usuario es <strong id="created-username"></strong>. Mandáselo por WhatsApp y te reserva el cupo.</span></li></ol>
+    <a class="auth-primary auth-wa" id="created-whatsapp" target="_blank" rel="noopener noreferrer">Enviar mi usuario</a>
+    <nav class="auth-links" aria-label="Opciones de acceso"><button type="button" id="created-login">Ya verifiqué mi correo: ingresar</button></nav>`);
+  root.querySelector("#created-email").textContent = email;
+  root.querySelector("#created-username").textContent = username;
+  root.querySelector("#created-whatsapp").href = whatsapp(enrollmentMessage());
+  root.querySelector("#created-login").addEventListener("click", () => { renderForm("login"); root.querySelector("#auth-username").value = username; });
+  root.scrollTop = 0; root.querySelector("h1").focus({ preventScroll: true });
 }
 async function submitForm(event) {
   event.preventDefault();
@@ -81,24 +116,30 @@ async function submitForm(event) {
   const username = String(data.get("username") || "").trim().toLowerCase();
   const password = String(data.get("password") || "");
   const button = form.querySelector("button[type=submit]"), message = form.querySelector("#auth-message");
+  if (formMode === "register") {
+    const errors = formErrors(form);
+    for (const name of Object.keys(FIELD_IDS)) paintFieldError(form, name, errors[name]);
+    const first = Object.keys(FIELD_IDS).find(name => errors[name]);
+    if (first) { message.textContent = ""; form.elements[first].focus(); return; }
+  } else if (username.includes("@")) {
+    message.dataset.state = "error"; message.textContent = "Acá va tu usuario, no tu correo."; form.elements.username.focus(); return;
+  }
   button.disabled = true; form.setAttribute("aria-busy","true");message.dataset.state="loading";message.textContent = "Procesando…";
   try {
     if (formMode === "login") {
+      typedUsername = username;
       await client.login({ username, password });
       if(form.isConnected)message.textContent = "Validando tu inscripción…";
     } else if (formMode === "register") {
-      const email = String(data.get("email") || "").trim(), confirm = String(data.get("confirm") || "");
-      if (password !== confirm) throw new Error("Las contraseñas no coinciden.");
-      const legalAccepted = form.querySelector("#auth-legal-accept")?.checked === true;
-      if (!legalAccepted) throw new Error("Tenés que aceptar los Términos y condiciones y la Política de Privacidad.");
+      const email = String(data.get("email") || "").trim();
       await client.register({ username, email, password, legalAccepted: true, legalVersion: CURRENT_LEGAL_VERSION });
-      if(form.isConnected)renderForm("login", "Cuenta creada. Verificá tu correo para ingresar a ELESFIT. El reto se habilita cuando Leandro apruebe tu inscripción.");
+      if(form.isConnected)renderAccountCreated(username, email);
     } else {
       await client.recover(username);
       if(form.isConnected)renderForm("login", "Si la cuenta existe, recibirás instrucciones para recuperar el acceso.");
     }
   } catch (error) {
-    if(form.isConnected){message.dataset.state="error";message.textContent = error?.message || "No se pudo completar la operación. Intentá nuevamente.";button.disabled=false;form.removeAttribute("aria-busy");}
+    if(form.isConnected){message.dataset.state="error";message.textContent = authErrorMessage(formMode, error);button.disabled=false;form.removeAttribute("aria-busy");}
   }
 }
 async function cleanupMountedApp() {
@@ -130,6 +171,10 @@ function renderDashboard(){
   stopPrelaunch(); screen="dashboard";document.body.classList.remove("authorized");
   const state=platformAccess.reto.state;
   shell(`<h1>Tu ELESFIT.</h1><p>Elegí tu servicio y seguí avanzando.</p><div class="platform-grid">${dashboardCardsMarkup(state)}</div><div class="auth-links"><button id="platform-refresh">Actualizar acceso</button><button id="auth-logout">Cerrar sesión</button></div>`, "svc");
+  if(state==="pending"){
+    root.querySelector(".platform-grid").insertAdjacentHTML("beforebegin",'<section class="auth-pending"><h2>Tu inscripción está pendiente</h2><p>Si ya pagaste, Leandro te habilita el reto dentro de las 24 horas de confirmado el pago. Si todavía no le pasaste tu usuario, escribile.</p><a class="auth-primary auth-wa" id="pending-whatsapp" target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a></section>');
+    root.querySelector("#pending-whatsapp").href=whatsapp(enrollmentMessage());
+  }
   root.querySelector("#open-reto").onclick=()=>void openReto();
   root.querySelector("#open-recetario").onclick=()=>{screen="recetario";shell('<h1>Recetario ELESFIT.</h1><img class="product-cover" src="../assets/v/libro-recetas.webp" alt="Recetario ELESFIT"><p>80 recetas para comer rico y organizar tu semana. El producto digital y su entrega se mantienen en Hotmart.</p><p>En esta versión de la app no se realizan compras ni se entrega contenido adquirido.</p><div class="auth-links"><button id="platform-back">Volver a servicios</button></div>');root.querySelector("#platform-back").onclick=renderDashboard;};
   root.querySelector("#platform-refresh").onclick=()=>void refreshPlatform(true);

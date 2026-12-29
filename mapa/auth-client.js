@@ -9,6 +9,41 @@ const API_BASE = "https://api.elesfit.com.ar";
 const EDITION_ID = "ELESFIT_90";
 export const CURRENT_LEGAL_VERSION = "2026-12-e01-v1";
 
+// Mismas reglas que valida el Worker (backend/lib/account-policy.js). El
+// servidor sigue siendo la autoridad: acá solo se explica qué corregir.
+const USERNAME_RE = /^[a-z0-9][a-z0-9._-]{2,23}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Mensajes por campo. Un objeto vacío significa que se puede enviar. */
+export function registrationErrors({ username = "", email = "", password = "", confirm = "", legalAccepted = false } = {}) {
+  const errors = {}, user = String(username).trim().normalize("NFKC").toLowerCase(), mail = String(email).trim();
+  if (!user) errors.username = "Elegí un usuario.";
+  else if (user.includes("@")) errors.username = "Acá va un usuario, no tu correo. Por ejemplo: ana.perez";
+  else if (/\s/.test(user)) errors.username = "El usuario no puede tener espacios. Probá con un punto: ana.perez";
+  else if (/[^a-z0-9._-]/.test(user)) errors.username = "Usá solo letras sin tilde ni ñ, números, punto o guion.";
+  else if (user.length < 3 || user.length > 24) errors.username = "El usuario tiene que tener entre 3 y 24 caracteres.";
+  else if (!USERNAME_RE.test(user)) errors.username = "El usuario tiene que empezar con una letra o un número.";
+  if (!mail) errors.email = "Escribí tu correo.";
+  else if (mail.length > 254 || !EMAIL_RE.test(mail)) errors.email = "Revisá el correo: tiene que ser como nombre@gmail.com";
+  if (password.length < 8) errors.password = "La contraseña tiene que tener al menos 8 caracteres.";
+  else if (password.length > 128) errors.password = "La contraseña puede tener hasta 128 caracteres.";
+  if (!confirm) errors.confirm = "Repetí la contraseña.";
+  else if (confirm !== password) errors.confirm = "Las contraseñas no coinciden.";
+  if (legalAccepted !== true) errors.legalAccepted = "Tenés que aceptar los Términos y condiciones y la Política de Privacidad.";
+  return errors;
+}
+
+/** Explica la respuesta del servidor sin confirmar si un usuario o un correo existen. */
+export function authErrorMessage(mode, error) {
+  const status = error?.status;
+  if (status === 429) return "Hubo demasiados intentos. Esperá unos minutos y probá de nuevo.";
+  if (status >= 500) return "El servicio no responde en este momento. Probá de nuevo en unos minutos.";
+  if (error instanceof TypeError) return "No pudimos conectarnos. Revisá tu conexión y probá de nuevo.";
+  if (mode === "register" && status === 400) return "No pudimos crear la cuenta. Puede que ese usuario o ese correo ya estén en uso: probá con otro usuario o, si ya te registraste, ingresá.";
+  if (mode === "login" && (status === 400 || status === 401)) return "Usuario o contraseña incorrectos, o falta verificar tu correo. Buscá el mensaje de verificación, también en spam.";
+  return error?.message || "No se pudo completar la operación. Intentá nuevamente.";
+}
+
 function normalizeApiBase(value) {
   const url = new URL(value || API_BASE);
   if (url.protocol !== "https:" || !["api.elesfit.com.ar", "api-staging.elesfit.com.ar"].includes(url.hostname) || url.pathname !== "/" || url.search || url.hash || url.username || url.password) {
