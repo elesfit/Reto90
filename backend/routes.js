@@ -33,6 +33,7 @@ import { getCommunityProfile, setCommunityProfile, setCommunityFace, readCommuni
 import { readCommunityChannel, listChannelMessages, publishChannelMessage, deleteChannelMessage } from "./lib/community-channel-service.js";
 import { validateClientErrorPayload, queueErrorAlert, recordAndAlertError } from "./lib/error-notice.js";
 import { getBetaSocialConsent, setBetaSocialConsent, listAdminBetaSocialConsents } from "./lib/beta-consent-service.js";
+import { getGoogleAuthStatus, confirmGoogleAccountLink, registerGoogleParticipant } from "./lib/google-account-service.js";
 
 // Comunidad: ruta → [método, parámetros obligatorios de la URL, tamaño máximo del cuerpo, parámetros opcionales].
 const COMMUNITY_ROUTES = {
@@ -239,6 +240,32 @@ export async function handleApiRequest(request, env, ctx) {
     let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","admin-beta-consents",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     if(requestUrl.search)return genericFailure(origin,400);
     try{const result=await listAdminBetaSocialConsents(env,token);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
+  }
+
+  if(["/auth/google/status","/auth/google/confirm-link","/auth/google/register"].includes(path)&&request.method==="POST"){
+    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging"||env?.FIREBASE_PROJECT_ID!=="elesfit-90-staging")return response({ok:false},404,origin);
+    if(requestUrl.search)return genericFailure(origin,400);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    const limiter=path==="/auth/google/register"?"REGISTER_LIMITER":"LOGIN_LIMITER";
+    let allowed;try{allowed=await limitRequest(env,limiter,`google-${path.split("/").pop()}`,request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    let body;try{body=await readJsonBody(request,1024);}catch{return genericFailure(origin,400);}
+    try{
+      if(path==="/auth/google/status"){
+        const result=await getGoogleAuthStatus(env,token);
+        return result.ok?response(result,200,origin):response({ok:false},result.status,origin);
+      }
+      if(path==="/auth/google/confirm-link"){
+        if(!validString(body.password,1,128))return genericFailure(origin,400);
+        const result=await confirmGoogleAccountLink(env,token,{password:body.password});
+        return result.ok?response(result,200,origin):response({ok:false},result.status,origin);
+      }
+      if(!validString(body.username,3,24)||!USERNAME_RE.test(body.username.toLowerCase()))return genericFailure(origin,400);
+      if(body.legalAccepted!==true||body.legalVersion!==CURRENT_LEGAL_VERSION){
+        return response({ok:false,error:"Request could not be completed",reason:"legal-acceptance-required"},400,origin);
+      }
+      const result=await registerGoogleParticipant(env,token,{username:body.username,legalAccepted:true,legalVersion:body.legalVersion},{editionId:EDITION_ID});
+      return result.ok?response(result,201,origin):response({ok:false,...(result.reason?{reason:result.reason}:{})},result.status,origin);
+    }catch{return genericFailure(origin,503);}
   }
 
   if(path==="/v1/reto90/eps/self"&&request.method==="GET"){

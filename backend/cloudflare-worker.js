@@ -40,7 +40,8 @@ export default {
         kind: "http-5xx", route: url.pathname, method: request.method, status: result.status, errorName: "HttpError",
       }));
     }
-    if (url.origin === "https://api-staging.elesfit.com.ar" && url.pathname === "/auth/register" &&
+    if (url.origin === "https://api-staging.elesfit.com.ar" &&
+        (url.pathname === "/auth/register" || url.pathname === "/auth/google/register") &&
         request.method === "POST" && result.status === 201) {
       queueRegistrationNotice(env, ctx);
     }
