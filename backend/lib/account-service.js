@@ -44,6 +44,16 @@ function requiredApiKey(env) {
   }
   return apiKey;
 }
+export function isStagingApiKey(env) {
+  const apiKey = env?.FIREBASE_WEB_API_KEY;
+  return (
+    env?.ELESFIT_ENVIRONMENT === "staging" &&
+    env?.FIREBASE_PROJECT_ID === "elesfit-90-staging" &&
+    typeof apiKey === "string" &&
+    apiKey.length > 0 &&
+    apiKey !== PRODUCTION_FIREBASE_API_KEY
+  );
+}
 
 /**
  * Creates Auth identity + private username/email indexes + public participant
