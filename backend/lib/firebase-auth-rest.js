@@ -44,6 +44,36 @@ export async function verifyFirebaseIdToken(apiKey, idToken) {
   return { ok: true, uid: user.localId, emailVerified: user.emailVerified === true };
 }
 /**
+ * Extended ID token lookup used by staging Google sign-in routes to inspect
+ * verified email, display name, and linked provider IDs.
+ */
+export async function lookupFirebaseIdToken(apiKey, idToken) {
+  if (typeof idToken !== "string" || idToken.length < 100 || idToken.length > 10000 ||
+      !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(idToken)) {
+    return { ok: false, errorCode: "INVALID_ID_TOKEN" };
+  }
+  const result = await postIdentityToolkit(apiKey, "accounts:lookup", { idToken });
+  if (!result.ok) return { ok: false, errorCode: "INVALID_ID_TOKEN" };
+  const user = result.data?.users?.[0];
+  if (!user || typeof user.localId !== "string" || !user.localId ||
+      user.localId.length > 128 || user.disabled === true) {
+    return { ok: false, errorCode: "INVALID_ID_TOKEN" };
+  }
+  const email = typeof user.email === "string" ? user.email.trim().toLowerCase() : "";
+  const displayName = typeof user.displayName === "string" ? user.displayName.trim() : "";
+  const providers = Array.isArray(user.providerUserInfo)
+    ? user.providerUserInfo.map((p) => p?.providerId).filter((p) => typeof p === "string")
+    : [];
+  return {
+    ok: true,
+    uid: user.localId,
+    emailVerified: user.emailVerified === true,
+    email,
+    displayName,
+    providers,
+  };
+}
+/**
  * Read custom claims through a developer-authenticated Identity Toolkit call.
  * The service account must have firebaseauth.users.get on this Firebase project.
  * This avoids relying on undocumented fields in the end-user accounts:lookup response.
