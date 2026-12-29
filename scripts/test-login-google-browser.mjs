@@ -1,6 +1,6 @@
 // Prueba de navegador para Tarea 5 · Login con Google (solo staging, proveedor simulado).
 // Verifica:
-// 1. Botón «Continuar con Google» arriba + «o con email» debajo en Ingresar y Crear cuenta (390x844 y 360x640).
+// 1. Botón «Continuar con Google» arriba + «o con tu usuario» debajo en Ingresar y Crear cuenta (390x844 y 360x640).
 // 2. Correo existente con contraseña:
 //    - Caso A: Firebase devuelve auth/account-exists-with-different-credential -> pide usuario + contraseña actual -> linkWithCredential al mismo UID (conserva avance e inscripción).
 //    - Caso B: Google devuelve correo verificado directo -> Worker exige contraseña actual antes de vincular -> vincula al mismo UID.
@@ -358,7 +358,7 @@ try {
     await p.page.locator('[data-open-form="login"]').click();
     await p.page.locator("#auth-google").waitFor();
     assert.equal(await p.page.locator("#auth-google").innerText(), "Continuar con Google");
-    assert.equal(await p.page.locator(".auth-divider").innerText(), "o con email");
+    assert.equal(await p.page.locator(".auth-divider").innerText(), "o con tu usuario");
     // Mismo tamaño/geometría que el botón principal
     const gBox = await p.page.locator("#auth-google").boundingBox();
     const pBox = await p.page.locator(".auth-primary").boundingBox();
@@ -371,7 +371,7 @@ try {
     await p.page.locator('[data-mode="register"]').click();
     await p.page.locator("#auth-google").waitFor();
     assert.equal(await p.page.locator("#auth-google").innerText(), "Continuar con Google");
-    assert.equal(await p.page.locator(".auth-divider").innerText(), "o con email");
+    assert.equal(await p.page.locator(".auth-divider").innerText(), "o con tu usuario");
     assert.equal(await p.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `sin desborde registro ${suffix}`);
     if (SHOT_DIR) await p.page.screenshot({ path: path.join(SHOT_DIR, `t5_registro_${suffix}.png`) });
 

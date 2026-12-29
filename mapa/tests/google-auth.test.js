@@ -49,10 +49,10 @@ test("suggestUsernameFromGoogle genera usuarios válidos a partir de nombre o co
   assert.equal(suggestUsernameFromGoogle({ displayName: "A", email: "x@example.invalid" }), "");
 });
 
-test("googleButtonMarkup incluye Continuar con Google y el separador o con email", () => {
+test("googleButtonMarkup incluye Continuar con Google y el separador o con tu usuario", () => {
   const html = googleButtonMarkup();
   assert.ok(html.includes("Continuar con Google"));
-  assert.ok(html.includes("o con email"));
+  assert.ok(html.includes("o con tu usuario"));
   assert.ok(html.includes('id="auth-google"'));
 });
 
