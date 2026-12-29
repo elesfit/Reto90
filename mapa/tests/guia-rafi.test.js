@@ -19,7 +19,7 @@ test("guia-rafi: textos aprobados intactos y exactamente 3 pantallas", () => {
   ]);
   assert.deepEqual(TEXTOS_GUIA[2], [
     "Todo empieza en Hoy",
-    "Ahí ves tu entrenamiento, cargás tus pasos y marcás tu comida. ¿Tenés una duda? Con el botón de ayuda, arriba, le escribís a Leandro por WhatsApp.",
+    "Ahí ves tu entrenamiento, cargás tus pasos y marcás tu comida. ¿Tenés una duda? Tocá «Mi cuenta», arriba, y después «Escribir a Leandro».",
     "Ir a Hoy",
   ]);
 });
