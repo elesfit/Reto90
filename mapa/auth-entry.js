@@ -6,6 +6,7 @@ import { validatePlatformAccess, secondEditionCardMarkup } from "./platform-acce
 import { mountPrelaunch, baselineKeys, mergeBaseline } from "./prelaunch.js";
 import { dashboardCardsMarkup, qaAdminLinkMarkup } from "./ui/platform-components.js";
 import { installErrorReporter } from "./error-reporter.js";
+import { clearDevice, resumeDeviceCleanup } from "./ui/borrar-cuenta.js";
 import { bootIntro, bootLogoOnlyMarkup } from "./boot-intro.js";
 import { betaEndedMarkup } from "./ui/beta.js";
 import { createDevicePlatform } from "./device-platform.js";
@@ -294,6 +295,17 @@ async function submitForm(event) {
     if(form.isConnected){message.dataset.state="error";message.textContent = error?.message || "No se pudo completar la operación. Intentá nuevamente.";button.disabled=false;form.removeAttribute("aria-busy");}
   }
 }
+async function afterDeletion(uid, pending) {
+  ++generation;
+  platformAccess = null;
+  document.body.classList.remove("authorized");
+  await cleanupMountedApp();
+  let msg = pending ? "Se bloqueó el acceso. Quedó pendiente completar el borrado." : "Tu cuenta se borró.";
+  try { await clearDevice(firebaseConfig.projectId,uid); }
+  catch { msg += " Cerrá las demás pestañas y volvé a abrir la app para limpiar este dispositivo."; }
+  try { if (auth.currentUser?.uid === uid) await signOut(auth); }
+  finally { sessionStorage.setItem("ef-erased",msg); location.reload(); }
+}
 async function cleanupMountedApp() {
   const cleanup = legacyCleanup;
   legacyCleanup = null;
@@ -378,7 +390,7 @@ async function openReto(fresh=false){
     }catch{/* A sync failure cannot overwrite local training data. */}
     const module=await import("./legacy-app.js");
     if(generation!==ticket||auth.currentUser?.uid!==uid||platformAccess!==ctx)return;
-    legacyCleanup=module.mountLegacyApp({uid,authorization:{authorized:true,editionId:ctx.reto.editionId,groupId:ctx.reto.groupId,access:ctx.reto.state,serverNow:ctx.serverNow,beta:ctx.reto.beta||null,betaSocialConsent:ctx.reto.betaSocialConsent||null},getServerNow:()=>{const latest=platformAccess||ctx;return latest.serverNow+Math.max(0,performance.now()-latest.receivedAt);},isCurrentSession:()=>generation===ticket&&auth.currentUser?.uid===uid&&mountedUid===uid&&screen==="map"&&platformAccess?.reto.groupId===ctx.reto.groupId&&platformAccess?.reto.state===ctx.reto.state,authClient:client,firebaseProjectId:firebaseConfig.projectId});
+    legacyCleanup=module.mountLegacyApp({uid,onDeleted:pending=>afterDeletion(uid,pending),authorization:{authorized:true,editionId:ctx.reto.editionId,groupId:ctx.reto.groupId,access:ctx.reto.state,serverNow:ctx.serverNow,beta:ctx.reto.beta||null,betaSocialConsent:ctx.reto.betaSocialConsent||null},getServerNow:()=>{const latest=platformAccess||ctx;return latest.serverNow+Math.max(0,performance.now()-latest.receivedAt);},isCurrentSession:()=>generation===ticket&&auth.currentUser?.uid===uid&&mountedUid===uid&&screen==="map"&&platformAccess?.reto.groupId===ctx.reto.groupId&&platformAccess?.reto.state===ctx.reto.state,authClient:client,firebaseProjectId:firebaseConfig.projectId});
     bootIntro.dismiss();
     wantsServices(false);mountedUid=uid;screen="map";document.body.classList.add("authorized");root.hidden=true;
   }catch(error){errorReporter.report({kind:"error",errorName:error?.name,file:"auth-entry.js"});renderGate({state:"blocked",detail:"No se pudo abrir el reto."});}
@@ -403,6 +415,13 @@ async function refreshPlatform(forceRender=false){
   }finally{if(ticket===generation)refreshing=false;}
   if(direct&&ticket===generation)await openReto(true);
 }
+try {
+  await resumeDeviceCleanup(firebaseConfig.projectId);
+  if (sessionStorage.getItem("ef-erased")) {
+    notice = sessionStorage.getItem("ef-erased");
+    sessionStorage.removeItem("ef-erased");
+  }
+} catch {}
 try { await setPersistence(auth, browserLocalPersistence); onIdTokenChanged(auth,user=>{
   if (mountedUid && user?.uid !== mountedUid) {
     ++generation;document.body.classList.remove("authorized");const cleanup=legacyCleanup;legacyCleanup=null;mountedUid=null;

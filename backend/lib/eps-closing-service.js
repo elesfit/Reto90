@@ -177,7 +177,7 @@ export async function readClosingTable(env, token, { dependencies = defaults } =
 
 /** Al salir del ranking se borra el cálculo y la fila publicada, en el mismo guardado que el retiro. */
 export async function closingWithdrawalWrites(env, { uid, groupId }, { dependencies = defaults } = {}) {
-  if (!epsRankingEnabled(env) || !validGroup(groupId)) return [];
+  if (!validGroup(groupId)) return [];
   const writes = [{ mode: "delete", path: closingEntryPath(groupId, uid) }], release = await dependencies.getPrivateDocument(env, closingPath(groupId));
   if (release) {
     const rows = releaseRows(release, groupId), kept = rows.filter((r) => r.uid !== uid);

@@ -27,6 +27,7 @@ const SHELL = [
   "./ui/social.css",
   "./ui/entreno.css",
   "./ui/vidrio.css",
+  "./ui/privacidad.css", "./ui/borrar-cuenta.js",
   "./ui/objetos.css",
   "./ui/guias.css",
   "./ui/camino.css",

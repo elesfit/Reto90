@@ -100,3 +100,16 @@ export async function getFirebaseAdminClaim(env, uid, { getAccessToken = getGoog
 export async function deleteAuthUser(apiKey, idToken) {
   return postIdentityToolkit(apiKey, "accounts:delete", { idToken });
 }
+
+// Solo para reanudar un borrado ya confirmado. Nunca se guarda el token de la persona.
+export async function deleteQueuedIdentity(env, uid) {
+  const accessToken = await getGoogleAccessToken(env);
+  const response = await fetch(`${IDENTITY_TOOLKIT}/projects/${env.FIREBASE_PROJECT_ID}/accounts:delete`, {
+    method: "POST", redirect: "manual",
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ localId: uid })
+  });
+  if (response.ok) return;
+  const error = await response.json().catch(() => null);
+  if (error?.error?.message !== "USER_NOT_FOUND") throw Error("Auth deletion pending");
+}

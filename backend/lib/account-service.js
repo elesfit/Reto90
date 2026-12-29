@@ -32,7 +32,7 @@ const defaultDependencies = {
 };
 
 const PRODUCTION_FIREBASE_API_KEY = "AIzaSyDomvtDYTUvj4f6aowv85oWQHi9zkGjWBk";
-function requiredApiKey(env) {
+export function requiredApiKey(env) {
   const mode = env?.ELESFIT_ENVIRONMENT || "production";
   const projectId = env?.FIREBASE_PROJECT_ID || "elesfit-90";
   const apiKey = env?.FIREBASE_WEB_API_KEY;

@@ -206,6 +206,11 @@ export function createAuthClient({
       if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");return result;
     },
     async saveCurrentGoal(uid,{goal,revision,shareConsent}){return goalRequest(uid,{goal,revision,shareConsent});},
+    async deleteAccount(uid) {
+      const token = await currentIdToken();
+      if (!uid || firebaseAuth.currentUser?.uid !== uid) throw Error("La sesión cambió.");
+      return post("/v1/account/delete",{confirm:"BORRAR"},token);
+    },
     async getGuideState(uid){
       if(!uid||firebaseAuth?.currentUser?.uid!==uid)throw Error("Estado de guía no disponible.");
       const token=await currentIdToken();if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");

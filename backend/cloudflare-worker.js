@@ -3,6 +3,7 @@
  * Routes are implemented but remain dormant until external secrets and
  * shared Cloudflare rate-limit bindings are configured. No deployment here.
  */
+import { retryErasures } from "./lib/delete-account.js";
 import { queueRegistrationNotice } from "./lib/registration-notice.js";
 import { buildServerErrorEvent, queueErrorAlert } from "./lib/error-notice.js";
 import { handleApiRequest } from "./routes.js";
@@ -50,6 +51,9 @@ export default {
   // Tarea diaria: borrado definitivo de la comunidad a los 30 días de salir.
   // W0: explícitamente deshabilitada hasta la aprobación de W2 e IAM.
   async scheduled(_event, env, ctx) {
+    if (env?.ELESFIT_ENVIRONMENT === "staging" && env.FIREBASE_PROJECT_ID === "elesfit-90-staging") {
+      ctx.waitUntil(retryErasures(env));
+    }
     if (env?.ELESFIT_ENVIRONMENT !== "staging" || env?.FIREBASE_PROJECT_ID !== "elesfit-90-staging" || env?.COMMUNITY_PURGE_ENABLED !== "true") return;
     ctx.waitUntil(purgeExpiredChispas(env).then(()=>drainCommunityCleanup(env)).then(()=>purgeExpiredCommunityMembers(env)));
   },

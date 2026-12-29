@@ -415,6 +415,7 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
 <link rel="stylesheet" href="ui/boot-intro.css">
 <link rel="stylesheet" href="ui/beta.css">
 <link rel="stylesheet" href="ui/inicio-pasos.css">
+<link rel="stylesheet" href="ui/privacidad.css">
 <link rel="stylesheet" href="ui/objetos.css">
 </head>
 <body>
@@ -842,6 +843,10 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
     </div>
   </details>
 
+  <div class="card">
+    <h3>Ajustes de privacidad</h3>
+    <button type="button" id="erase-open">Borrar mi cuenta</button>
+  </div>
   <div class="pf-footer">
     <button class="btn-text pf-signout" id="auth-signout" type="button">Cerrar sesión</button>
     <p class="small">RETO ELESFIT 90 · <a href="../">Página del reto</a></p>
@@ -895,6 +900,12 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
 <script src="ui/rediseno.js" defer></script>
 <script src="ui/reproductor.js" defer></script>
 <script type="module" src="boot-intro.js"></script>
+<dialog id="erase-dialog" class="privacy-dialog" aria-labelledby="erase-title" aria-describedby="erase-body">
+  <h2 id="erase-title"></h2><p id="erase-body"></p>
+  <div role="status"></div>
+  <button type="button" id="erase-next"></button>
+  <button type="button" id="erase-cancel">Cancelar</button>
+</dialog>
 <script type="module" src="auth-entry.js"></script>
 </body>
 </html>

@@ -18,6 +18,7 @@ import { cuerpo, encender, juntar, nombres } from "./ui/cuerpo.js";
 import { exerciseLogMode, setIsComplete, setSummary, prefillNextSet } from "./data/exercise-log-mode.js";
 import { createAccountBackup } from "./data/account-backup.js";
 import {createMonolitoController} from "./ui/eps-monolito-controller.js";
+import { mountDeletion } from "./ui/borrar-cuenta.js";
 import { mountBetaExperience } from "./ui/beta.js";
 import { mountInicioPasos, manualStepScreenshotMarkup, STEPS_SCREENSHOT_LOADED, STEPS_SCREENSHOT_MISSING, BACKUP_LOCAL_ONLY_NOTE } from "./ui/inicio-pasos.js";
 import { crearControladorGuia } from "./ui/guia-rafi.js";
@@ -27,7 +28,7 @@ import { crearControladorGuia } from "./ui/guia-rafi.js";
  * después de que Firebase + Worker autoricen UID y edición.
  * El progreso y las fotos se particionan por UID/edición.
  */
-export function mountLegacyApp({ uid, authorization, authClient: rankingClient, firebaseProjectId, getServerNow, isCurrentSession = () => false } = {}) {
+export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rankingClient, firebaseProjectId, getServerNow, isCurrentSession = () => false } = {}) {
   if (typeof uid !== "string" || !uid || typeof firebaseProjectId !== "string" || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(firebaseProjectId) || authorization?.authorized !== true ||
       authorization.editionId !== "ELESFIT_90" ||
       !["read-write", "read-only"].includes(authorization.access)) {
@@ -1932,6 +1933,7 @@ const card = $("#welcome"), name = $("#w-name");
   $("#inst-btn").onclick = async () => { if (!dp) return; dp.prompt(); dp = null; $("#inst-btn").hidden = true; };
   if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
   
+  const removeDeletion = mountDeletion({client:rankingClient,uid,done:onDeleted});
   let betaUi = null, inicioPasos = null;
   const stageTag = authorization.beta ? "beta" : "reto";
   /* ---------- inicio ---------- */
@@ -1987,6 +1989,7 @@ const card = $("#welcome"), name = $("#w-name");
   return async () => {
     disposed=true;if(syncButton)syncButton.onclick=null;if(photoWithdrawButton)photoWithdrawButton.onclick=null;if(btnGuiaRafi)btnGuiaRafi.onclick=null;
     guiaRafi.destruir();
+    removeDeletion();
     betaUi?.dispose();betaUi=null;inicioPasos?.dispose();inicioPasos=null;
     clearTimeout(winTimer);winQueue=[];clearInterval(lastCallTimer);document.removeEventListener("visibilitychange",lastCallEnd);
     community.dispose?.();

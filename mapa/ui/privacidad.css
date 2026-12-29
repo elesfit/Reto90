@@ -1,0 +1,17 @@
+#erase-open, body.read-only #erase-open {
+  display:block; width:100%; min-height:48px; background:none; border:1px solid currentColor;
+  color:#e6454d; border-radius:22px; pointer-events:auto; cursor:pointer; opacity:1;
+  font-weight:600; margin-top:12px;
+}
+html[data-theme="light"] #erase-open {color:#a13036}
+.privacy-dialog {
+  margin:auto; padding:24px; width:min(380px,calc(100% - 32px)); max-height:90dvh;
+  background:#201d1e; color:#fff; border:0; border-radius:26px; text-align:left;
+}
+html[data-theme="light"] .privacy-dialog {background:#fff;color:#171213}
+.privacy-dialog::backdrop {background:#000b}
+.privacy-dialog h2 {margin:0 0 12px;font:600 26px/1.2 Oswald,sans-serif}
+.privacy-dialog p,.privacy-dialog [role="status"] {font-size:14px;line-height:1.55;margin:10px 0}
+.privacy-dialog button {border:0; border-radius:24px; width:100%; min-height:48px; margin-top:8px; font:600 15px Poppins,sans-serif}
+#erase-next {background:#a13036;color:white}
+#erase-cancel {background:none;color:inherit}
