@@ -579,7 +579,16 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   /* Las fotos quedan locales y aisladas por UID/edición. La subida remota se habilitará con un endpoint privado autenticado. */
   function queueUpload() {}
   
-  async function paintPics(root){ for (const el of root.querySelectorAll("[data-pk]")) { const u = await furl(el.dataset.pk); if (u) { el.style.backgroundImage = `url(${u})`; el.classList.add("has"); if (S.up[el.dataset.pk]) el.dataset.up = "1"; } } }
+  function paintStepScreenshotStatus(key, has){
+    for (const badge of document.querySelectorAll(`[data-sc-status="${key}"]`)) {
+      badge.textContent = has ? STEPS_SCREENSHOT_LOADED : STEPS_SCREENSHOT_MISSING;
+      badge.classList.toggle("ok", !!has);
+    }
+    for (const label of document.querySelectorAll(`.ip-sc-pick[data-pk="${key}"] span`)) {
+      label.textContent = has ? "Cambiar la captura semanal de pasos" : "Subir captura semanal de pasos (queda en este celular)";
+    }
+  }
+  async function paintPics(root){ for (const el of root.querySelectorAll("[data-pk]")) { const k = el.dataset.pk, u = await furl(k); if (u) { el.style.backgroundImage = `url(${u})`; el.classList.add("has"); if (S.up[k]) el.dataset.up = "1"; if (k.startsWith("sc-")) { S.sc = Object.assign(S.sc || {}, {[k]:1}); paintStepScreenshotStatus(k, true); } } else if (k.startsWith("sc-")) { el.style.backgroundImage = ""; el.classList.remove("has"); if (S.sc && S.sc[k]) delete S.sc[k]; paintStepScreenshotStatus(k, false); } } }
   
   /* ---------- hoja de la semana ---------- */
   let openW = 0;
@@ -751,8 +760,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       return `<button class="day ${ok?"on":has?"part":""} ${st==="open"?"open":""} ${st!=="open"&&!has?"lock":""}" data-act="day" data-i="${i}" aria-label="Día ${i+1}">${d}<small>${w.p[i]>0?(w.p[i]>=1000?(w.p[i]/1000).toFixed(1).replace(".0","").replace(".",",")+"k":w.p[i]):"–"}</small></button>`; }).join("")}</div>
     <div class="dayed" id="dayed" hidden></div>
     <p class="rule"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Solo se puede cargar hoy y ayer.</span></p>
-    <h6 style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);font-weight:600;margin:16px 0 8px">Captura de tus pasos · evidencia para revisión</h6>
-    ${ws8==="fut"?`<div class="lockmsg">${LOCK_SVG}<span>Se habilita cuando empieza la semana.</span></div>`:`<label class="pic wide" data-pk="sc-${n}"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Guardá la captura del resumen semanal de pasos en este dispositivo.</span><input type="file" accept="image/jpeg,image/png,image/webp" data-ph="sc-${n}"></label>`}</div>`;
+    ${manualStepScreenshotMarkup({ weekNumber: n, weekStateValue: ws8, hasNativeSensor: !!nativeStepCounter(), hasScreenshot: !!(S.sc && S.sc[`sc-${n}`]), weekSteps: w.p, readOnly: READ_ONLY })}</div>`;
     h += '<div class="blk" id="wk-ci"><h4>Seguimiento</h4>';
     h += `<div class="line"><button class="chk ${w.ci?"on":""}" data-act="ci" aria-label="Marcar check-in hecho">${ICK}</button><div class="lbl"><b>Check-in del domingo</b><span>Se marca al mandarle tu semana a Leandro.</span></div></div>`;
     h += `<button class="btn ghost" data-act="send" style="width:100%;margin-top:4px"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Mandar mi semana a Leandro</button><p class="small">Peso, medidas y fotos: Progreso → Resumen.</p></div>`;
@@ -1009,8 +1017,8 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
       const b = await shrink(t.files[0]); await fput(k, b);
       if (urls[k]) URL.revokeObjectURL(urls[k]); urls[k] = URL.createObjectURL(b);
       lab.style.backgroundImage = `url(${urls[k]})`; lab.classList.add("has");
-      const m = k.match(/^c(\d+)-(\w+)$/); if (m) { (S.f[m[1]] = S.f[m[1]] || {})[m[2]] = 1; } else S.sc = Object.assign(S.sc || {}, {[k]:1});
-      save(); ctStatus(); updSheet(); toast("Foto guardada");
+      const m = k.match(/^c(\d+)-(\w+)$/); if (m) { (S.f[m[1]] = S.f[m[1]] || {})[m[2]] = 1; } else { S.sc = Object.assign(S.sc || {}, {[k]:1}); paintStepScreenshotStatus(k, true); }
+      save(); ctStatus(); updSheet(); toast(k.startsWith("sc-") ? "Captura guardada en este celular" : "Foto guardada");
       // No se envían fotos a endpoints heredados sin autorización por UID.
     } catch(err) { sonar("error"); toast("No se pudo guardar la foto"); }
   });
@@ -1043,13 +1051,19 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     }
     ed.hidden = false;
     const meta = PASOS[phaseOf(n)-1];
+    const hasNative = !!nativeStepCounter();
+    const scBlock = sheetMode() === "day"
+      ? manualStepScreenshotMarkup({ weekNumber: n, weekStateValue: weekState(n), hasNativeSensor: hasNative, hasScreenshot: !!(S.sc && S.sc[`sc-${n}`]), weekSteps: w.p, readOnly: READ_ONLY })
+      : "";
     ed.innerHTML = `<b class="os">${name}</b>
       <div class="dy-steps"><label for="dy-in">Pasos</label><input id="dy-in" inputmode="numeric" maxlength="5" autocomplete="off" data-steps="${i}" value="${w.stepSources?.[i]!=null?w.p[i]:w.p[i]||""}" placeholder="0"><small>de ${nf(meta)}</small></div>
       <div class="dy-bar" aria-hidden="true"><i id="dy-fill"></i></div>
       <div class="dy-add" role="group" aria-label="Sumar pasos">${[500,1000,2000].map(q => `<button type="button" data-act="add-steps" data-n="${q}">+${nf(q)}</button>`).join("")}</div>
       <button class="tg dy-food" data-act="food" data-i="${i}" aria-pressed="${!!w.h[i]}"><span class="chk ${w.h[i]?"on":""}" style="pointer-events:none">${ICK}</span><span><b>Comida cumplida</b><small>${HABITS.slice(0,Math.min(3,phaseOf(n))).join(" ")}</small></span></button>
+      ${scBlock}
       <details class="dy-more"><summary>Contar con este celular</summary><div class="pedometer-box"><div><b id="step-live">${nf(w.p[i]||0)}</b><small>pasos registrados</small></div><button class="btn ghost" data-act="step-start" data-i="${i}">Iniciar contador</button><button class="btn-text" data-act="step-stop">Detener</button></div><p class="small">No se suman fuentes distintas. En web el contador funciona solo con la app abierta.</p></details>`;
     paintDayBar();
+    if (scBlock) void paintPics(ed);
     if (focus) ed.querySelector("input").focus({preventScroll:true});
     void attachNativeReader(i).catch(()=>{});
   }
