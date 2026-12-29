@@ -411,6 +411,7 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
 <link rel="stylesheet" href="ui/social.css">
 <link rel="stylesheet" href="ui/entreno.css">
 <link rel="stylesheet" href="ui/vidrio.css">
+<link rel="stylesheet" href="ui/guia-rafi.css">
 <link rel="stylesheet" href="ui/guias.css">
 <link rel="stylesheet" href="ui/camino.css">
 <link rel="stylesheet" href="ui/boot-intro.css">
@@ -526,6 +527,7 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
     <h3>Herramientas</h3>
     <div class="pf-list">
       <button type="button" class="pf-item" data-ir="perfil"><span>Mi perfil en la comunidad</span><i class="pf-chev"></i></button>
+      <button type="button" class="pf-item" id="ver-guia-rafi"><span>Ver la guía de Rafi</span><i class="pf-chev"></i></button>
       <button type="button" class="pf-item" data-go="anatomia"><span>Atlas muscular</span><i class="pf-chev"></i></button>
       <button type="button" class="pf-item" id="inst-btn" hidden><span>Instalar la app</span><i class="pf-chev"></i></button>
       <a class="pf-item" id="wa-q" target="_blank" rel="noopener"><span>Escribir a Leandro</span><i class="pf-chev"></i></a>
@@ -587,6 +589,22 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
   <div class="wrap" id="s-body"></div>
 </div>
 
+<dialog id="guia-rafi" aria-labelledby="gr-titulo" aria-describedby="gr-texto">
+  <div class="gr-hoja">
+    <div class="gr-arriba">
+      <span class="gr-puntos" aria-hidden="true"><i></i><i></i><i></i></span>
+      <button type="button" class="gr-saltar">Saltar</button>
+    </div>
+    <div class="gr-escena" aria-hidden="true">
+      <img alt="">
+    </div>
+    <div class="gr-copia">
+      <h1 id="gr-titulo" tabindex="-1" autofocus></h1>
+      <p id="gr-texto"></p>
+    </div>
+    <button type="button" class="btn gr-ir"></button>
+  </div>
+</dialog>
 <div class="welcome" id="welcome" data-step="1">
   <div class="w-top"><button type="button" id="w-back" aria-label="Volver" hidden>‹</button><div class="w-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><small id="w-count" role="status">Paso 1 de 4</small></div>
   <section class="w-step" data-s="1">

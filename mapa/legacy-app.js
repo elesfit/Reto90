@@ -1,4 +1,5 @@
 import { projectTrainingWeek, planWeeklyReconciliation, restoreTrainingWeek, normalizeTrainingWeek,recordDailySteps,challengeDayIndex,captureSessionModality,hasSessionRecord } from "./data/weekly-progress-sync.js";
+import { montarGuiaRafi } from "./ui/guia-rafi.js";
 import { sonar, sonidosActivos, ponerSonidos, prepararSonidos } from "./ui/sonidos.js";
 import { pintarNutricion, pintarReceta } from "./ui/nutricion.js";
 import { montarAtlas } from "./ui/atlas.js";
@@ -286,7 +287,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   function maybeCelebrateStreak(wait = 450){ clearTimeout(winTimer); winTimer = setTimeout(checkWins, wait); }
   function winsBusy(){
     const a = document.activeElement, sheet = $("#sheet");
-    if (streakCelEl || streakCelClose || studioOpen() || document.body.classList.contains("pl-on") || $("#welcome")?.classList.contains("on") || $("#share-dlg")?.classList.contains("on")) return true;
+    if ($("#guia-rafi").open || streakCelEl || streakCelClose || studioOpen() || document.body.classList.contains("pl-on") || $("#welcome")?.classList.contains("on") || $("#share-dlg")?.classList.contains("on")) return true;
     if (a && a.matches("input,textarea,select")) return true;
     return !!(sheet?.classList.contains("on") && sheetMode() === "train" && [...sheet.querySelectorAll(".set-done")].some(x => !x.classList.contains("on")));
   }
@@ -1060,7 +1061,7 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
   }
   addEventListener("popstate", () => {
     if (disposed) return;
-    if (closeStudio() || community.closeSheet()) return;
+    if (guia.atras() || closeStudio() || community.closeSheet()) return;
     if (popping) { popping = false; syncTab(); return; }
     if ($("#sheet").classList.contains("on")) closeSheet(true);
     else if (viewNow === "receta") go("nutricion");
@@ -1783,6 +1784,26 @@ export function mountLegacyApp({ uid, authorization, authClient: rankingClient, 
     else if(a==="perfil"){community.perfil();go("comunidad");}
     else if(a==="respaldo"){go("perfil");const cuenta=$("#backup-card"),x=cuenta&&!cuenta.hidden?cuenta:$("#bk-card");const d=x.closest("details");if(d)d.open=true;requestAnimationFrame(()=>x.scrollIntoView({block:"center"}));}
   });
+  // El estado local cubre la desconexión. El servidor solo recibe la marca
+  // de la cuenta autenticada, nunca el nombre ni los datos de entrenamiento.
+  let sincronizandoGuia = false;
+  async function guardarGuia() {
+    if (sincronizandoGuia || !S.guiaRafiVista || !authorization.rafiGuidePending ||
+        READ_ONLY || !isCurrentSession()) return;
+    sincronizandoGuia = true;
+    try {
+      await rankingClient.finishRafiGuide(uid);
+      authorization.rafiGuidePending = false;
+    } catch { /* reintentar al recuperar conexión o abrir la app */ }
+    finally { sincronizandoGuia = false; }
+  }
+  const guia = montarGuiaRafi($("#guia-rafi"), {
+    alVer() { S.guiaRafiVista = true; save(); void guardarGuia(); },
+    irAHoy() { go("inicio"); $("#go-week").focus({ preventScroll:true }); }
+  });
+  $("#ver-guia-rafi").onclick = () => guia.abrir();
+  window.addEventListener("online", guardarGuia);
+
   /* ---------- bienvenida ---------- */
   function welcome(){
     fillGrupos($("#w-grupo")); $$('[data-seg="lugar"] button').forEach(b => b.classList.toggle("on", b.dataset.v === S.lugar));
@@ -1804,7 +1825,9 @@ const card = $("#welcome"), name = $("#w-name");
     $("#w-n2").onclick = () => step(4);
     pintarSelector();
     $("#w-back").onclick = () => step(Math.max(1, +card.dataset.step - 1));
-    $("#w-go").onclick = () => { if (!named()) return; S.name = name.value.trim(); S.grupo = authorization.groupId; save(); paintMeInitial(); card.classList.remove("on"); renderHome(); };
+    $("#w-go").onclick = () => { if (!named()) return; S.name = name.value.trim(); S.grupo = authorization.groupId; save(); paintMeInitial(); card.classList.remove("on"); renderHome();
+      if (!READ_ONLY && authorization.rafiGuidePending && !S.guiaRafiVista) guia.abrir();
+    };
     step(1);
   }
   
@@ -1837,11 +1860,19 @@ const card = $("#welcome"), name = $("#w-name");
     setTimeout(() => { if (!disposed) void community.check(); }, 2500);
     if (LAST_CALL) { document.addEventListener("visibilitychange", lastCallEnd); lastCallTimer = setInterval(lastCallEnd, 30000); }
     if (!S.name) welcome();
+    else if (authorization.rafiGuidePending && !READ_ONLY) {
+      // Si ya había una bienvenida completada, nunca la interrumpimos.
+      if (!S.guiaRafiVista) { S.guiaRafiVista = true; save(); }
+      void guardarGuia();
+    }
   })();
   
   return async () => {
     disposed=true;if(syncButton)syncButton.onclick=null;if(photoWithdrawButton)photoWithdrawButton.onclick=null;
     clearTimeout(winTimer);winQueue=[];clearInterval(lastCallTimer);document.removeEventListener("visibilitychange",lastCallEnd);
+    window.removeEventListener("online", guardarGuia);
+    $("#ver-guia-rafi").onclick = null;
+    guia.destroy();
     community.dispose?.();
     accountBackup?.stop();document.removeEventListener("visibilitychange",backupFlush);window.removeEventListener("online",backupOnline);
     camino.quitar();

@@ -20,6 +20,7 @@ const shot=process.env.SHOT_DIR;let browser;
 try{
   browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
   const errors=[];
+  let rafiGuidePending=false;
   async function phone(){
     const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block',deviceScaleFactor:shot?2:1});context.setDefaultTimeout(8000);const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
     await page.route('**/*',async route=>{
@@ -32,7 +33,10 @@ try{
       if(!url.hostname.endsWith('elesfit.com.ar'))return route.abort();
       hosts.add(url.hostname);if(request.method()==='OPTIONS')return route.fulfill({headers,status:204});
       const body=request.method()==='POST'?request.postDataJSON():null,json=x=>x?route.fulfill({headers,json:x}):route.fulfill({headers,status:409,json:{ok:false}});
-      if(url.pathname==='/v1/platform/access')return json({ok:true,serverNow:now,modules:{reto90:{editionId:'ELESFIT_90',state:now<'2027-05-02T03'?'read-write':'read-only',groupId:'ene27',startAt:'2027-02-01T03:00:00Z',endAt:'2027-05-02T03:00:00Z'},coaching:{state:'development',allowed:false},reto90Editions:[]}});
+      if(url.pathname==='/v1/platform/access')return json({ok:true,serverNow:now,modules:{reto90:{rafiGuidePending,editionId:'ELESFIT_90',state:now<'2027-05-02T03'?'read-write':'read-only',groupId:'ene27',startAt:'2027-02-01T03:00:00Z',endAt:'2027-05-02T03:00:00Z'},coaching:{state:'development',allowed:false},reto90Editions:[]}});
+      if(url.pathname==='/v1/reto90/rafi-guide/finish'){
+        assert.deepEqual(body,{});rafiGuidePending=false;return json({ok:true});
+      }
       if(url.pathname==='/v1/ranking/consent')return json({ok:true,consent:body?.consent??false,displayName:body?.displayName??null});
       if(url.pathname==='/v1/reto90/eps/ranking')return json({ok:true,enabled:true,published:!!published,rows:published??[]});
       if(url.pathname.startsWith('/v1/reto90/')){
@@ -53,6 +57,44 @@ try{
   }
   const open=async(page,wins=false)=>{if(!wins)await page.addLocatorHandler(page.locator('.streak-cel,.rf-fiesta'),()=>page.locator('#sc-continue').click(),{noWaitAfter:true});await page.goto(base+'/mapa/');await page.waitForFunction(()=>document.body.classList.contains('authorized'));};
   const seed=(page,state)=>page.addInitScript(([k,s])=>{if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(s));},[KEY,state]);
+
+  // La guía se guarda por usuario aun sin activar el respaldo de entrenamientos.
+  const bienvenida=async page=>{
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await open(page);
+    await page.fill("#w-name","Ana");
+    for(const id of ["w-n1","w-nc","w-n2","w-go"]) await page.click("#"+id);
+  };
+  rafiGuidePending=true;
+  const alta=await phone();
+  await bienvenida(alta);
+  const paso=async n=>{
+    await alta.waitForSelector(`#guia-rafi[open][data-paso="${n}"]`);
+    assert.equal(await alta.evaluate(()=>document.activeElement.id),"gr-titulo");
+  };
+  await paso(1);
+  assert.equal(await alta.locator(".gr-escena img").isVisible(),true);
+  await alta.keyboard.press("Tab");
+  assert.equal(await alta.evaluate(()=>document.activeElement.textContent),"Saltar");
+  await alta.click(".gr-ir");await paso(2);
+  await alta.click(".gr-ir");await paso(3);
+  await alta.goBack();await paso(2);
+  await alta.click(".gr-ir");await paso(3);
+  await alta.click(".gr-ir");
+  await alta.waitForSelector("#guia-rafi",{state:"hidden"});
+  assert.equal(await alta.locator("#v-inicio.on").count(),1);
+  assert.equal(rafiGuidePending,false);
+  await alta.context().close();
+  const otro=await phone();
+  await bienvenida(otro);
+  assert.equal(await otro.locator("#guia-rafi[open]").count(),0);
+  await otro.click("#me-btn");
+  await otro.click("#ver-guia-rafi");
+  await otro.click(".gr-saltar");
+  await otro.waitForSelector("#guia-rafi",{state:"hidden"});
+  assert.equal(await otro.locator("#v-perfil.on").count(),1);
+  await otro.context().close();
+
   const profile=page=>page.evaluate(()=>{document.querySelector('#me-btn').click();});
   const state=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
   const week={s:[1,0,0,0],h:[1,0,0,0,0,0,0],p:[8200,0,0,0,0,0,0],ci:0,ct:0,nt:'nota privada',stepSources:['manual',null,null,null,null,null,null],habitRecorded:[true,false,false,false,false,false,false]};

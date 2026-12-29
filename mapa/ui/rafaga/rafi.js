@@ -71,7 +71,7 @@ export function figuraRafi(dias, chica) {
 }
 
 // El motor en vivo nunca se descarga para el bucle de la racha.
-export async function motorRafi(lado, cancelado, foto) {
+export async function motorRafi(lado, cancelado, foto, { soloWebGL = false } = {}) {
   const [real, { capasRafi }] = await Promise.all([
     import("./rafi-real.js"), import("./rafi-fuego.js"),
   ]);
@@ -95,20 +95,21 @@ export async function motorRafi(lado, cancelado, foto) {
       tira = im;
     }, () => { /* Sin conexión se conserva la imagen fija. */ });
   }
+  if (!vivo && soloWebGL) return null;
   if (!vivo) usarTira();
   function reducir() {
     if (!vivo) return;
     if (lado <= 192) usarTira();
     else { lado = 192; vivo.reducir(lado); }
   }
-  function pintar(ctx, seg, { cara, llama = 1, gesto }) {
-    if (vivo?.perdido()) { liberar(); usarTira(); }
+  function pintar(ctx, seg, { cara, llama = 1, gesto, mira }) {
+    if (vivo?.perdido()) { liberar(); if (!soloWebGL) usarTira(); }
     if (!vivo && !tira && !(foto?.naturalWidth && fondo)) return false;
     // La foto cerrada coincide con el instante 8 del ciclo.
     const i = tira ? indice(seg) : 8;
     const capas = capasRafi(vivo ? seg : i / 24, { cara, llama });
     if (gesto) real.colocarRasgos(capas, gesto);
-    if (vivo) vivo.pintar(ctx, capas, seg, { llama, lado: 480 });
+    if (vivo) vivo.pintar(ctx, capas, seg, { llama, lado: 480, mira });
     else {
       if (tira) pintarCuadro(ctx, tira, i, 0, 0, 480);
       else ctx.drawImage(foto, 0, 0);

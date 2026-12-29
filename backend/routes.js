@@ -1,4 +1,4 @@
-import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess } from "./lib/account-service.js";
+import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess, finishRafiGuide } from "./lib/account-service.js";
 import { CURRENT_LEGAL_VERSION } from "./lib/account-policy.js";
 import { setRankingConsent, getRankingConsent } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
@@ -307,6 +307,21 @@ export async function handleApiRequest(request, env, ctx) {
       if(path.endsWith("/initial-photo")){const headers=response({},200,origin).headers;headers.set("Content-Type","image/jpeg");headers.set("Content-Disposition","attachment; filename=control-inicial.jpg");return new Response(result.body,{status:200,headers});}
       return response(result,200,origin);
     }catch{return genericFailure(origin,503);}
+  }
+
+  if (request.method === "POST" && path === "/v1/reto90/rafi-guide/finish") {
+    const token = readBearerToken(request);
+    if (!token) return response({ ok: false }, 401, origin);
+    try {
+      if (!await limitRequest(env, "EDITION_LIMITER", "rafi-guide", request)) return rateLimited(origin);
+    } catch { return rateLimitUnavailable(origin); }
+    try {
+      if (Object.keys(await readJsonBody(request, 64)).length) return genericFailure(origin, 400);
+    } catch { return genericFailure(origin, 400); }
+    try {
+      const result = await finishRafiGuide(env, token);
+      return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
+    } catch { return genericFailure(origin, 503); }
   }
 
   if (request.method === "GET" && path === "/v1/platform/access") {

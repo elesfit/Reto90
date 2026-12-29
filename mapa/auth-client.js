@@ -152,6 +152,14 @@ export function createAuthClient({
       return parseResponse(response);
     },
 
+    async finishRafiGuide(uid) {
+      const user = firebaseAuth?.currentUser;
+      if (!uid || user?.uid !== uid) throw Error("La sesión cambió.");
+      const token = await user.getIdToken();
+      if (firebaseAuth.currentUser?.uid !== uid) throw Error("La sesión cambió.");
+      return post("/v1/reto90/rafi-guide/finish", {}, token);
+    },
+
     async getInitialControl(){
       const token=await currentIdToken();
       return parseResponse(await fetchImpl(`${base}/v1/reto90/initial-control`,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:`Bearer ${token}`}}));

@@ -46,7 +46,7 @@
 .top-tx{display:none;flex:1;min-width:0;cursor:pointer}
 body:has(#v-inicio.on) .top-tx{display:block}
 .top-tx .top-hi{color:#fff;font-weight:600;line-height:1.25}.top-tx small{display:block;color:#eee3e0;font:400 13px/1.25 Poppins,sans-serif}
-body:has(#v-inicio.on) .top-help{display:none}
+.top #top-help{order:2}
 .top-racha small{font:500 13px/1 Poppins,sans-serif}
 body:not(:has(#v-inicio.on)) .top-racha small{display:none}
 .top-racha b+small{margin-left:1px}
