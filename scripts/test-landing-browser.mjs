@@ -162,7 +162,7 @@ await check("resultados, acordeones y CTA fijo", async () => {
   const todo = await page.evaluate(() => document.body.textContent);
   assert.match(todo, /3 vivos con Leandro, uno por fase \(semanas 2, 6 y 10\)/); assert.ok(!/\bmapa\b/i.test(todo), "el mapa viejo ya no va"); assert.ok(!/una corrección de técnica por video en cada fase/.test(todo), "no se promete corrección individual");
   // No se perdió ninguna pregunta ni condición al ordenar.
-  assert.equal(await page.locator("#preguntas details").count(), 16, "15 preguntas y «Ver más preguntas»");
+  assert.equal(await page.locator("#preguntas details").count(), 17, "16 preguntas y «Ver más preguntas»");
   assert.ok(!/video(s)? de técnica|en producción/i.test(await page.evaluate(() => document.body.textContent)), "no se prometen videos de técnica");
   // Enlaces discretos y legales siguen presentes.
   const links = await page.evaluate(() => [...document.querySelectorAll("footer a")].map(a => a.getAttribute("href")));
@@ -188,6 +188,36 @@ await check("movimiento reducido: contenido visible sin animaciones", async () =
   await page.goto(url);
   const op = await page.evaluate(() => [...document.querySelectorAll("main h2")].map(h => getComputedStyle(h).opacity));
   assert.ok(op.every(o => o === "1"));
+  await ctx.close();
+});
+
+await check("«¿Cuánto cuesta?» dice el precio de cada etapa en la primera línea", async () => {
+  for (const [now, si, no] of [
+    ["2026-12-30T12:00:00-03:00", [/^\$30\.000 en la preventa, del 5 al 18 de enero \(30 cupos\)/, /\$39\.000 en la inscripción general, del 19 al 31 de enero/], null],
+    ["2027-01-06T12:00:00-03:00", [/^\$30\.000/, /\$39\.000/], null],
+    ["2027-01-20T12:00:00-03:00", [/^\$39\.000/], /30\.000/],
+    ["2027-02-02T12:00:00-03:00", [/ya cerró/], /\$/]
+  ]) {
+    const { ctx, page } = await open(now);
+    const t = await page.evaluate(() => document.querySelector("#q-precio b").textContent);
+    for (const re of si) assert.match(t, re); if (no) assert.doesNotMatch(t, no);
+    if (now.startsWith("2027-01-06")) for (const [k, re] of [["agotadoFundador", /^\$39\.000.*ya se agotaron/], ["agotadoGeneral", null]]) if (re) {
+      await page.evaluate(k => { CONFIG[k] = true; pintar(faseEn(Date.now())); }, k);
+      assert.match(await page.evaluate(() => document.querySelector("#q-precio b").textContent), re);
+    }
+    await ctx.close();
+  }
+});
+
+await check("imagen para compartir y dirección oficial", async () => {
+  const { ctx, page } = await open("2026-12-30T12:00:00-03:00");
+  const m = await page.evaluate(() => ({ img: document.querySelector('[property="og:image"]').content, w: document.querySelector('[property="og:image:width"]').content, h: document.querySelector('[property="og:image:height"]').content, can: document.querySelector('[rel="canonical"]').href }));
+  assert.equal(m.can, "https://elesfit.com.ar/Reto90/");
+  const file = path.join(root, m.img.replace("https://elesfit.com.ar/Reto90/", ""));
+  const jpg = (await import("node:fs")).readFileSync(file);
+  assert.ok(jpg.length < 300000, "liviana para WhatsApp");
+  const real = await page.evaluate(async b => { const i = new Image(); i.src = "data:image/jpeg;base64," + b; await i.decode(); return [i.naturalWidth, i.naturalHeight]; }, jpg.toString("base64"));
+  assert.deepEqual(real, [Number(m.w), Number(m.h)]);
   await ctx.close();
 });
 

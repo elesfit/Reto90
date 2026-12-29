@@ -8,8 +8,16 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Reto ELESFIT 90 · 90 días con un plan claro">
 <meta property="og:description" content="Un plan claro, acompañamiento grupal y un antes y después medido. Primer grupo: 1 de febrero de 2027.">
-<meta property="og:image" content="https://elesfit.com.ar/Reto90/assets/leandro-portrait-editorial.webp">
+<meta property="og:image" content="https://elesfit.com.ar/Reto90/assets/compartir-reto90.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Reto ELESFIT 90: 90 días para dejar de improvisar. Empezamos el lunes 1 de febrero.">
+<meta property="og:site_name" content="ELESFIT">
+<meta property="og:locale" content="es_AR">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://elesfit.com.ar/Reto90/">
+<link rel="canonical" href="https://elesfit.com.ar/Reto90/">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="assets/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -428,6 +436,7 @@ footer img{width:110px}
   <div class="wrap">
     <h2 class="h2" id="fq-h">Antes de anotarte</h2>
     <div class="faq">
+      <details id="q-precio"><summary>¿Cuánto cuesta el Reto ELESFIT 90?</summary><p><b data-f="cuanto">$30.000 en la preventa, del 5 al 18 de enero (30 cupos), o $39.000 en la inscripción general, del 19 al 31 de enero.</b> Es un solo valor por los 90 días, sin suscripción ni renovación. Si pagás en cuotas, tu tarjeta puede sumar interés.</p></details>
       <details><summary>¿Sirve si nunca entrené?</summary><p>Sí. La fase 1 está pensada para aprender la técnica desde cero, con cargas cómodas. En la app cada ejercicio tiene una figura que muestra el movimiento y los pasos escritos. Y podés mandar un video tuyo: en cada uno de los 3 vivos corregimos algunos.</p></details>
       <details><summary>¿Qué equipo necesito para hacerlo en casa?</summary><p>Cada ejercicio tiene una versión para casa con mancuernas, bandas, una mochila con peso o tu propio cuerpo.</p></details>
       <details><summary>¿Qué pasa si falto a un entrenamiento?</summary><p>El reto sigue con tu grupo. Para entrar en el ranking y recibir el certificado de Finisher tenés que completar al menos el 80% de los entrenamientos y los 4 controles. La garantía de compromiso también pide el 80% de los entrenamientos y de los check-ins.</p></details>
@@ -518,6 +527,16 @@ const generalDel = rango(CONFIG.general, prevIso(CONFIG.cierre));
 const cap = t => t[0].toUpperCase() + t.slice(1);
 const fund = `$${ars(CONFIG.precioFundador)}`, gen = `$${ars(CONFIG.precioGeneral)}`;
 const luego = `${cap(generalDel)} sale ${gen} e incluye lo mismo. ${CONFIG.cuposGeneral} cupos iniciales, sujeto a disponibilidad.`;
+// Primera línea de «¿Cuánto cuesta?», según la etapa.
+const enPreventa = `${fund} en la preventa, ${preventaDel} (${CONFIG.cuposFundador} cupos)`, enGeneral = `${gen} en la inscripción general, ${generalDel}`;
+const CUANTO = {
+  lista: `${enPreventa}, o ${enGeneral}.`,
+  preventa: `${enPreventa}, o ${enGeneral}.`,
+  "preventa-agotada": `${enGeneral}. Los ${CONFIG.cuposFundador} cupos de preventa ya se agotaron.`,
+  abierto: `${enGeneral}.`,
+  "general-agotada": `Los cupos de esta edición están completos. La inscripción general costaba ${gen}.`,
+  cerrado: "La inscripción del primer grupo ya cerró. El precio del próximo se informa cuando abra."
+};
 const ETAPAS = {
   lista: {cta: "lista", boton: "Anotarme en la lista", msj: "Hola Leandro, quiero anotarme en la lista de espera del Reto ELESFIT 90",
     monto: fund, titulo: "Precio fundador", nota: "Anotarte es gratis. No pagás ahora.",
@@ -560,7 +579,7 @@ function pintar(f) {
   if (f === fase) return;
   fase = f; document.documentElement.dataset.fase = f;
   const E = ETAPAS[f];
-  document.querySelectorAll("[data-f]").forEach(e => { const v = E[e.dataset.f]; e.textContent = v; e.hidden = !v; });
+  document.querySelectorAll("[data-f]").forEach(e => { const v = e.dataset.f === "cuanto" ? CUANTO[f] : E[e.dataset.f]; e.textContent = v; e.hidden = !v; });
   document.querySelectorAll(".js-join").forEach(a => {
     a.href = wa(E.msj); a.target = "_blank"; a.rel = "noopener";
     a.querySelector(".lbl").textContent = E.boton;
