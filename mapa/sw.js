@@ -1,4 +1,4 @@
-const C = "reto90-shell-v76";
+const C = "reto90-shell-v77";
 const SHELL = [
   "./",
   "./index.html",
@@ -10,7 +10,10 @@ const SHELL = [
   "./ui/boot-intro.css",
   "./boot-intro.js",
   "./ui/rafaga/rafi.js",
-  ...["0","1","7","14","30","60","90"].map(day => "./ui/rafaga/dia-"+day+".svg"),
+  "./ui/rafaga/rafi-real.js",
+  "./ui/rafaga/rafi-fuego.js",
+  "./ui/rafaga/rafi-fuego.json",
+  "./ui/rafaga/fijas/cara-cerrados.webp",
   "./ui/rafaga.js",
   "./ui/racha.js",
   ...["0","1","7","14","30","60","90"].map(day => "./ui/rafaga/fijas/dia-"+day+".webp"),
@@ -31,8 +34,9 @@ const SHELL = [
 ];
 // Las tiras y las expresiones solo entran en caché tras usarlas.
 const ON_DEMAND = [
+  "./ui/rafaga/fondo-rasgos.webp",
   ...[1,7,14,30,60,90].map(day => "./ui/rafaga/tiras/dia-"+day+".webp"),
-  ...["calma","cerrados","risa","triste","medio","sorpresa","guino","decidido"].map(cara => "./ui/rafaga/fijas/cara-"+cara+".webp"),
+  ...["calma","risa","triste","medio","sorpresa","guino","decidido"].map(cara => "./ui/rafaga/fijas/cara-"+cara+".webp"),
 ];
 const SHELL_URLS = new Set([...SHELL, ...ON_DEMAND].map(path => new URL(path, self.registration.scope).href));
 
