@@ -844,7 +844,8 @@ export async function changeCommunityRelation(env, idToken, input, { dependencie
   const otherActive = await authorCheck(env, deps)(other);
   const minePath = `${G}/links/${c.uid}/with/${other}`, theirsPath = `${G}/links/${other}/with/${c.uid}`;
   const [mineDoc, theirsDoc] = await Promise.all([deps.getPrivateDocument(env, minePath), deps.getPrivateDocument(env, theirsPath)]);
-  const state = fieldsOf(mineDoc).state || null;
+  // Cada persona levanta solo su bloqueo: si la otra también bloqueó, el suyo queda.
+  const state = fieldsOf(mineDoc).state || null, theyBlock = fieldsOf(theirsDoc).state === "bloqueaste";
   const now = new Date(deps.now());
   const me = { otherWho: c.profile.communityHandle, otherName: c.profile.communityDisplayName };
   const them = { otherWho: input.who, otherName: otherProfile.communityDisplayName || "" };
@@ -873,11 +874,11 @@ export async function changeCommunityRelation(env, idToken, input, { dependencie
       result = null; break;
     case "bloquear":
       if (state === "bloqueaste") return { ok: true, state };
-      writes = [put(minePath, mineDoc, { ...them, state: "bloqueaste" }), put(theirsPath, theirsDoc, { ...me, state: "te-bloqueo" })];
+      writes = [put(minePath, mineDoc, { ...them, state: "bloqueaste" }), ...(theyBlock ? [] : [put(theirsPath, theirsDoc, { ...me, state: "te-bloqueo" })])];
       result = "bloqueaste"; break;
     case "desbloquear":
       if (state !== "bloqueaste") return { ok: true, state };
-      writes = [...del(minePath, mineDoc), ...del(theirsPath, theirsDoc)];
+      writes = theyBlock ? [put(minePath, mineDoc, { ...them, state: "te-bloqueo" })] : [...del(minePath, mineDoc), ...del(theirsPath, theirsDoc)];
       result = null; break;
   }
   if (!writes.length) return { ok: true, state: result };

@@ -584,3 +584,14 @@ test("con la edición terminada se mira, se borra lo propio y se puede salir; no
   assert.equal((await changeCommunityRelation({}, "ok", { who: beto, action: "bloquear" }, fin("ana"))).state, "bloqueaste");
   assert.equal((await setCommunityProfile({}, "ok", { consent: false }, fin("ana"))).ok, true); assert.equal((await readCommunityPerson({}, "ok", ana, fin("beto"))).ok, false);
 });
+
+test("quien fue bloqueado no puede sacarse el bloqueo bloqueando y desbloqueando", async () => {
+  const { as } = world(); const ana = await join(as, "ana", "Ana"), beto = await join(as, "beto", "Beto");
+  await createCommunityPost({}, "ok", { kind: "mensaje", text: "Hola" }, as("ana"));
+  const rel = (uid, who, action) => changeCommunityRelation({}, "ok", { who, action }, as(uid)), ve = async (uid) => (await readCommunityFeed({}, "ok", as(uid))).posts.length;
+  assert.equal(await ve("beto"), 1); await rel("ana", beto, "bloquear"); assert.equal(await ve("beto"), 0);
+  await rel("beto", ana, "bloquear"); await rel("beto", ana, "desbloquear");
+  assert.equal(await ve("beto"), 0, "el bloqueo de Ana sigue"); assert.equal((await rel("beto", ana, "pedir")).ok, false); assert.equal((await readCommunityPerson({}, "ok", ana, as("beto"))).ok, false);
+  assert.equal((await rel("ana", beto, "desbloquear")).ok, true); assert.equal(await ve("beto"), 1, "solo Ana lo levanta");
+  await rel("ana", beto, "bloquear"); await rel("beto", ana, "bloquear"); await rel("ana", beto, "desbloquear"); assert.equal(await ve("beto"), 0, "si se bloquearon los dos, queda el otro bloqueo");
+});
