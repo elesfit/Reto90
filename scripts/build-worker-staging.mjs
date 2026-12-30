@@ -22,8 +22,8 @@ export function makeWorkerStagingConfig(env){
   // Independent, named Worker. No routes or account-level changes are made.
   const vars={ELESFIT_ENVIRONMENT:"staging",FIREBASE_PROJECT_ID:firebaseConfig.projectId,FIREBASE_WEB_API_KEY:firebaseConfig.apiKey,BASELINE_SYNC_ENABLED:String(internalQA),BASELINE_PHOTOS_ENABLED:"false",WEEKLY_SYNC_ENABLED:String(internalQA),EPS_RANKING_ENABLED:String(internalQA),MP_SANDBOX_ENABLED:"false",ELESFIT_E02_ENABLED:"false",WITHDRAWAL_FORM_ENABLED:String(internalQA),COMMUNITY_PURGE_ENABLED:"false",PHOTO_AUTO_REVIEW_ENABLED:String(internalQA),...(betaEnd?{ELESFIT_STAGING_BETA_END:betaEnd.cutoffAt}:{})};
   return {name:"elesfit-90-api-staging",main:"backend/cloudflare-worker.js",compatibility_date:"2026-12-01",workers_dev:false,preview_urls:false,vars,ratelimits:names.map(name=>({name,namespace_id:namespaces[name],simple:{limit:limits[name],period:60}})),
-    // W0 E01 QA: no activar borrado automático hasta aprobar IAM y purga con W2.
-    triggers:{crons:internalQA?["0 9 * * *"]:[]}};
+    // El workflow de staging exige cero tareas programadas. El horario requiere aprobación aparte.
+    triggers:{crons:internalQA&&env.ELESFIT_STAGING_DAILY_RANKING_CRON==="true"?["0 9 * * *"]:[]}};
 }
 export async function buildWorkerStaging({env=process.env,rootDir=defaultRoot}={}){
   const config=makeWorkerStagingConfig(env),calendar=resolveStagingTestCalendar(env),betaEnd=resolveStagingBetaEnd(env),root=await realpath(rootDir);
