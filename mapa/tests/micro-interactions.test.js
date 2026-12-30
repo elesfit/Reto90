@@ -91,3 +91,20 @@ test("racha: entreno los días de entreno, pasos los de descanso; la comida no c
   // El festejo usa la misma regla que la racha.
   assert.match(app, /function isTodayComplete\(\)\{[\s\S]{0,200}return dayHit\(\(t\.n - 1\) \* 7 \+ t\.i\);/);
 });
+
+test("cada pestaña conserva los dos SVG de assets/nav con su geometría, color heredado y nombre accesible", () => {
+  const bar = html.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0];
+  const tabs = [...bar.matchAll(/<button data-v="(\w+)"[^>]*aria-label="([^"]+)">([\s\S]*?)<\/button>/g)];
+  assert.deepEqual(tabs.map(m => m[2]), ["Hoy", "Entrenar", "Reto", "Comunidad", "Progreso"]);
+  for (const [, , label, body] of tabs) {
+    const svgs = body.match(/<svg [\s\S]*?<\/svg>/g);
+    assert.equal(svgs.length, 2);
+    for (const [i, state] of ["inactivo", "activo"].entries()) {
+      const url = new URL("../../assets/nav/nav-" + label.toLowerCase() + "-" + state + ".svg", import.meta.url);
+      const source = readFileSync(url, "utf8").trim().replace('stroke="#FFFFFF"', 'stroke="currentColor"');
+      const attrs = 'class="nav-' + state + '" aria-hidden="true" focusable="false" ';
+      assert.ok(svgs[i].includes(attrs));
+      assert.equal(svgs[i].replace(attrs, ""), source);
+    }
+  }
+});
