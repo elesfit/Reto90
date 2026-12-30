@@ -1,5 +1,6 @@
 import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess } from "./lib/account-service.js";
 import { CURRENT_LEGAL_VERSION } from "./lib/account-policy.js";
+import { ownDemo, publishDemo } from "./lib/eps-demo-result.js";
 import { afterSync, dailyEnabled, privateAlerts, readDaily } from "./lib/eps-daily.js";
 import { setRankingConsent, getRankingConsent } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
@@ -231,6 +232,19 @@ export async function handleApiRequest(request, env, ctx) {
     let allowed;try{allowed=await limitRequest(env,"RANKING_LIMITER","eps-ranking",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     if(requestUrl.search)return genericFailure(origin,400);
     try{const result=await (dailyEnabled(env)?readDaily:readClosingTable)(env,token);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
+  }
+  if((path==="/admin/eps/demo-result"&&request.method==="POST")||
+    (path==="/v1/reto90/eps/demo-result"&&["GET","POST"].includes(request.method))){
+    if(!dailyEnabled(env)||!servedByDeployment(env,requestUrl.hostname))return response({ok:false},404,origin);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    const admin=path.startsWith("/admin/");
+    try{if(!await limitRequest(env,admin?"ADMIN_LIMITER":"RANKING_LIMITER","eps-demo",request))return rateLimited(origin);}catch{return rateLimitUnavailable(origin);}
+    let body;
+    if(admin){try{body=await readJsonBody(request,1024);}catch{return genericFailure(origin,400);}}
+    try{
+      const result=admin?await publishDemo(env,token,body):await ownDemo(env,token,request.method==="POST");
+      return result.ok?response(result,200,origin):response({ok:false},result.status,origin);
+    }catch{return genericFailure(origin,503);}
   }
   if(path==="/admin/eps/alerts"&&["GET","POST"].includes(request.method)){
     if(!servedByDeployment(env,requestUrl.hostname)||!dailyEnabled(env))return response({ok:false},404,origin);

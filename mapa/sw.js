@@ -11,6 +11,7 @@ const SHELL = [
   "./ui/cinematic.css",
   "./ui/boot-intro.css",
   "./ui/presencia.css",
+  "./ui/resultado-final.js",
   "./boot-intro.js",
   "./ui/rafaga/rafi.js",
   "./ui/rafaga/rafi-real.js",

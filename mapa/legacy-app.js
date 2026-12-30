@@ -17,7 +17,7 @@ import { avisarRecord, cerrarRecord, recordAbierto } from "./ui/record.js";
 import { cuerpo, encender, juntar, nombres } from "./ui/cuerpo.js";
 import { exerciseLogMode, setIsComplete, setSummary, prefillNextSet } from "./data/exercise-log-mode.js";
 import { createAccountBackup } from "./data/account-backup.js";
-import {createMonolitoController} from "./ui/eps-monolito-controller.js";
+import {resultadoFinal} from "./ui/resultado-final.js";
 import { mountChanges } from "./ui/cambios.js";
 import { mountDeletion } from "./ui/borrar-cuenta.js";
 import { mountBetaExperience } from "./ui/beta.js";
@@ -92,11 +92,10 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     void syncGuiaVistaRemota();
   };
   let disposed=false;
-  const monolitoHost=$("#eps-monolito-host");
-  const monolito=STAGING&&authorization.groupId==="ene27"&&monolitoHost&&typeof rankingClient?.getPrivateEps==="function"?createMonolitoController({host:monolitoHost,load:()=>rankingClient.getPrivateEps(uid),isCurrent:()=>!disposed&&isCurrentSession()&&document.visibilityState==="visible"&&$("#v-ranking").classList.contains("on")}):null;
-  function clearMonolito(){monolito?.clear();if(monolitoHost)monolitoHost.hidden=true;}
-  function refreshMonolito(){if(monolito&&$("#v-ranking").classList.contains("on")){monolitoHost.hidden=false;void monolito.refresh();}}
-  function monolitoVisibility(){if(document.visibilityState==="visible")refreshMonolito();else clearMonolito();}
+  const final=resultadoFinal({host:$("#eps-monolito-host"),client:rankingClient,uid,
+    active:()=>STAGING&&ENDED&&today()>=90&&authorization.groupId==="ene27"&&!disposed&&isCurrentSession()&&document.visibilityState==="visible"});
+  function clearMonolito(){final.clear();}
+  function monolitoVisibility(){if(document.visibilityState==="visible")void final.refresh();else clearMonolito();}
   document.addEventListener("visibilitychange",monolitoVisibility);
   let accountBackup = null; // se crea al final, cuando la pantalla ya existe
   const save = () => { if (READ_ONLY) return; accountBackup?.touch(); maybeCelebrateStreak(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast("No se pudo guardar en este navegador"); } };
@@ -308,7 +307,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   function maybeCelebrateStreak(wait = 450){ clearTimeout(winTimer); winTimer = setTimeout(checkWins, wait); }
   function winsBusy(){
     const a = document.activeElement, sheet = $("#sheet");
-    if (guiaRafi?.abierta() || streakCelEl || streakCelClose || studioOpen() || document.body.classList.contains("pl-on") || $("#welcome")?.classList.contains("on") || $("#share-dlg")?.classList.contains("on")) return true;
+    if (document.querySelector(".resultado-final[open]") || guiaRafi?.abierta() || streakCelEl || streakCelClose || studioOpen() || document.body.classList.contains("pl-on") || $("#welcome")?.classList.contains("on") || $("#share-dlg")?.classList.contains("on")) return true;
     if (a && a.matches("input,textarea,select")) return true;
     return !!(sheet?.classList.contains("on") && sheetMode() === "train" && [...sheet.querySelectorAll(".set-done")].some(x => !x.classList.contains("on")));
   }
@@ -1273,7 +1272,6 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   bootHomeSteps();paintHomeSteps();
   let cargaRanking = 0;
   async function renderRanking(){
-    refreshMonolito();
     const root=$("#v-ranking");if(!root)return;
     const status=$("#rank-consent-status"),name=$("#rank-display-name"),list=$("#rank-list");
     const consentCard=root.querySelector(".rank-consent-card");
@@ -1351,9 +1349,9 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
         <th scope="row">${esc(r.name)}${r.me?" · vos":""}<small>${ranked?"Provisional":esc(r.reason||"Sin datos verificados")}</small></th>
         <td>${ranked?nf(r.total):"—"}</td></tr>`;
     });
-    return misPuntos(mine)+`<section class="diaria"><table aria-label="Tabla provisional">
+    return misPuntos(mine)+`<section class="diaria"><div class="puestos" tabindex="0" role="region" aria-label="Posiciones"><table aria-label="Tabla provisional">
       <thead><tr><th>Puesto</th><th>Participante</th><th>Puntos</th></tr></thead>
-      <tbody>${items.join("")||'<tr><td colspan="3">Todavía no hay participantes.</td></tr>'}</tbody></table>
+      <tbody>${items.join("")||'<tr><td colspan="3">Todavía no hay participantes.</td></tr>'}</tbody></table></div>
       <p>Posición provisional. Puede cambiar después de la revisión final del reto.</p></section>`;
   }
   function misPuntos(mine){
@@ -1498,7 +1496,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const en = viewNow === "reto";
     $$("#v-reto [data-reto]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.reto === retoTab)));
     $$("#v-reto [data-reto-panel]").forEach(p => { const on = p.dataset.retoPanel === retoTab; p.hidden = !on; p.classList.toggle("on", en && on); });
-    if (!en || retoTab !== "ranking") clearMonolito();
+
     if (!en) return;
     if (retoTab === "ranking") void renderRanking();
     else if (retoTab === "mapa") renderPath(currentWeek(), entra);
@@ -1604,6 +1602,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   if (meBtn) meBtn.onclick = () => go("perfil");
   paintMe();
   function renderPerfil(){
+    void final.refresh();
     void paintMe().then(pintarSelector);
     $("#pf-name").value = S.name; fillGrupos($("#pf-grupo"));
     $("#pf-goal").value = Object.hasOwn(PROFILE_GOALS,S.goal)?S.goal:"";
@@ -1729,6 +1728,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const msg=v.restore?["Tu cuenta tiene avance guardado que este celular no tiene.","Recuperar"]:v.conflicts?["Hay diferencias entre este celular y tu cuenta.","Revisar"]:!v.on&&hasProgress?["Tu avance está solo en este celular.","Respaldar"]:null;
     box.hidden=!msg;if(msg){label.textContent=msg[0];button.textContent=msg[1];}
   }
+  let rankingSyncAt;
   function paintBackup(){
     const v=accountBackup.view(),card=$("#backup-card"),text=$("#backup-text"),acts=$("#backup-acts");if(!card)return;
     card.hidden=!v.enabled;$("#bk-card").hidden=v.enabled;if($("#rank-backup-note"))$("#rank-backup-note").hidden=!v.enabled||v.on;
@@ -1736,6 +1736,10 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     paintBackupAlert(totalPct()>0);
     inicioPasos?.onBackupStateChange();
     if(!v.enabled)return;
+    if(v.savedAt && v.savedAt!==rankingSyncAt){
+      rankingSyncAt=v.savedAt;
+      if($("#v-reto").classList.contains("on")&&retoTab==="ranking")void renderRanking();
+    }
     const when=v.savedAt?new Date(v.savedAt).toLocaleString("es-AR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit",hour12:false}):"";
     const change=async(b,job,done)=>{acts.querySelectorAll("button").forEach(x=>x.disabled=true);const r=await job();if(disposed||!isCurrentSession())return;if(done){toast(done);setTimeout(()=>location.reload(),900);}else paintBackup(r);};
     const say=(message,buttons)=>{text.textContent=message;acts.replaceChildren(...buttons.map(([label,cls,job,done])=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.onclick=()=>void change(b,job,done);return b;}));};
@@ -1972,6 +1976,7 @@ const card = $("#welcome"), name = $("#w-name");
       toast,
     });
     inicioPasos.evaluate();
+    void final.refresh();
   })();
   
   return async () => {

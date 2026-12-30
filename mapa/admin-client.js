@@ -58,6 +58,7 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, 
       if(api.hostname!=="api-staging.elesfit.com.ar")throw new Error("Solo disponible en el ambiente de prueba.");
       return request(`/admin/eps/source-queue?${new URLSearchParams({username})}`);
     },
+    publishDemo(body){return request("/admin/eps/demo-result","POST",body);},
     alerts(groupId,review) {
       const url = "/admin/eps/alerts?" + new URLSearchParams({groupId});
       return review ? request(url,"POST",review) : request(url);

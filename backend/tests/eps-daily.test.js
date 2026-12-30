@@ -80,3 +80,37 @@ test("sin staging, interruptores o revisor se cierra el acceso",async()=>{
     assert.equal(dailyEnabled({...env,[key]:"false"}),false);
   assert.equal((await privateAlerts({...env,EPS_REVIEWER_UID:""},"",groupId)).status,404);
 });
+
+import {publishDemo,ownDemo} from "../lib/eps-demo-result.js";
+test("solo simulación privada con cierre, revisión, cuenta de prueba y publicación expresa",async()=>{
+  const fixture={...env,EPS_DEMO_UIDS:uid};
+  const input={uid,code:"TOP_5",reviewed:true,delivery:"placa"};
+  const {d,put}=setup(100);
+  put("enrollments/ELESFIT_90_"+uid,{uid,groupId,status:"approved",editionId:"ELESFIT_90"});
+  assert.equal((await ownDemo(fixture,"",false,d)).result,null);
+  assert.equal((await publishDemo(env,"reviewer",input,d)).status,404);
+  assert.equal((await publishDemo(fixture,"reviewer",input,setup(90).d)).status,404);
+  assert.equal((await publishDemo(fixture,"other",input,d)).status,403);
+  for(const bad of [{reviewed:false},{code:"FINISHER_CANDIDATE"},{code:"COMPANION"},{code:"CONSTANCIA"}])
+    assert.equal((await publishDemo(fixture,"reviewer",{...input,...bad},d)).status,400);
+  assert.ok((await publishDemo(fixture,"reviewer",input,d)).ok);
+  assert.equal((await publishDemo(fixture,"reviewer",input,d)).status,409);
+  const first=await ownDemo(fixture,"",false,d);
+  assert.equal(first.result.id,"top-05");assert.equal(first.result.seen,false);
+  assert.ok((await ownDemo(fixture,"",true,d)).ok);
+  assert.equal((await ownDemo(fixture,"",true,d)).status,409);
+  assert.equal((await ownDemo(fixture,"",false,d)).result.seen,true);
+  assert.equal((await ownDemo({...fixture,EPS_MONOLITO_GRANTS_ENABLED:"true"},"",false,d)).result,null);
+  assert.equal((await ownDemo({...fixture,ELESFIT_ENVIRONMENT:"production",FIREBASE_PROJECT_ID:"elesfit-90"},"",false,d)).status,404);
+});
+
+test("una nueva revisión de la fuente invalida el resumen de las 06 sin esperar al próximo cron",async()=>{
+  const {d,week,put}=setup(2);
+  const head="editions/ELESFIT_90/participants/"+uid+"/privateEps/head-v1";
+  week(uid,1,0);put(head,{state:"invalidated"});
+  await refreshDaily(env,d);
+  const before=await readDaily(env,"",d);
+  assert.equal(before.mine.week.points.training,0);
+  week(uid,1,1);put(head,{state:"invalidated"});
+  assert.ok((await readDaily(env,"",d)).mine.week.points.training>0);
+});

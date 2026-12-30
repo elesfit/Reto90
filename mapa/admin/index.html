@@ -48,6 +48,10 @@ footer{color:var(--ef-text-muted);text-align:center;font-size:10px;margin-top:28
 .admin-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px}
 .admin-pair img{display:block;width:100%;max-height:340px;object-fit:contain;border-radius:14px}
 .admin-pair figure{margin:0}
+#private-alerts{margin-top:18px;padding:16px;border:1px solid var(--line);background:var(--panel);border-radius:18px;overflow-wrap:anywhere}
+#private-alerts summary{cursor:pointer;font-weight:600;padding:12px 0}
+#private-alerts textarea{display:block;width:100%;padding:12px;color:var(--fg);background:var(--panel2);border:1px solid var(--line);font:inherit;border-radius:12px;min-height:86px}
+#private-alerts button,#private-alerts select{margin-top:8px}
 </style>
 <link rel="stylesheet" href="./panel.css">
 </head>
@@ -118,7 +122,7 @@ footer{color:var(--ef-text-muted);text-align:center;font-size:10px;margin-top:28
     <div id="payment-readiness-result" class="status" role="status"></div>
   </div>
   <section id="closing-panel" data-sec="ranking" hidden>
-    <h2>Cierre del ranking</h2><p>Calcula los puntos con lo que cada participante respaldó en su cuenta. Es privado hasta que publiques. Solo entran quienes aceptaron participar.</p>
+    <h2>Cierre del ranking</h2><p>La tabla diaria es provisional. El cálculo de cierre y las notas se revisan en privado. Solo participan quienes aceptaron.</p>
     <label for="closing-group">Edición</label><select id="closing-group"><option value="ene27">Febrero 2027</option><option value="abr27">Mayo 2027</option></select>
     <div class="actions"><button id="closing-prepare" type="button">Calcular</button><button id="closing-load" type="button" class="secondary">Ver último cálculo</button><button id="closing-publish" type="button" class="secondary" disabled>Publicar tabla provisional</button></div>
     <div id="private-alerts" hidden></div>

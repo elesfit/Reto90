@@ -199,6 +199,14 @@ export function createAuthClient({
       if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");return result;
     },
     // Tabla provisional del grupo: solo nombre elegido, puntaje y puesto.
+    async demoResult(uid,seen=false){
+      if(!uid||firebaseAuth?.currentUser?.uid!==uid||base!=="https://api-staging.elesfit.com.ar")throw Error("Sesión no válida.");
+      const token=await currentIdToken();
+      const result=await parseResponse(await fetchImpl(base+"/v1/reto90/eps/demo-result",{
+        method:seen?"POST":"GET",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:"Bearer "+token}}));
+      if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+      return result;
+    },
     async getEpsRanking(uid){
       if(!uid||firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
       const token=await currentIdToken();
