@@ -7,9 +7,9 @@ body:not(.authorized) > #ef-boot-intro.ef-boot{display:flex!important}
 }
 .ef-boot .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ef-boot-rafaga,.ef-boot-rafaga canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.ef-boot-logo-wrap{position:relative;width:min(32vw,156px);aspect-ratio:856/653;pointer-events:none}
-.ef-boot-logo,.ef-boot-logo svg{display:block;width:100%;height:100%}
-.ef-logo-fill{--m90-num:#E6454D;--m90-ef:#fff}
+.ef-boot-logo-wrap{position:relative;width:min(40vw,180px);aspect-ratio:240/117;pointer-events:none}
+.ef-boot-logo,.ef-boot-logo img{display:block;width:100%;height:100%}
+.ef-boot-logo img{object-fit:contain}
 html[data-ef-boot="full"] .ef-boot:not(.ef-boot-skipped) .ef-boot-logo-wrap{transform:scale(0)}
 html:not([data-ef-boot="full"]) .ef-boot-rafaga,.ef-boot-skipped .ef-boot-rafaga{display:none}
 @media (prefers-reduced-motion: reduce){

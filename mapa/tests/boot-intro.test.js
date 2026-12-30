@@ -63,21 +63,23 @@ test("con prefers-reduced-motion o sin storage siempre muestra logo fijo", () =>
   assert.equal(resolveBootStreakStage({ storage: broken }), 7);
 });
 
-test("inicio sin fundidos, de 2,8 s, con giro, rebote corto y logo en reposo al final", () => {
+test("inicio de 2,8 s con trazos continuos de la cara al EF, rebote corto y logo en reposo", () => {
   assert.doesNotMatch(bootCss, /infinite|opacity|stop-color|stop-opacity|filter:|@keyframes/);
   assert.equal(BOOT_DURATION_MS, 2800);
   assert.deepEqual([.5,.65,.8,.97,1.3,1.6,1.8].map(t => poseInicio(t).cara),
     ["cerrados","medio","calma","cerrados","guino","calma","risa"]);
-  let y = 0;
+  let y = 0, trazo = 0;
   for (let ms=0; ms<=BOOT_DURATION_MS; ms+=5) {
     const p = poseInicio(ms / 1000);
     assert.ok(p.subida >= y);
     y = p.subida;
-    if (ms <= 2100) assert.equal(p.logo, 0);
-    if (ms >= 2140) assert.equal(p.juntar, 1);
-    if (ms >= 2400) assert.equal(p.logo, 1);
+    assert.ok(p.trazo >= trazo && p.trazo - trazo < .011);
+    trazo = p.trazo;
+    if (ms <= 1760) assert.equal(trazo, 0);
+    if (ms >= 2300) assert.equal(trazo, 1);
+    if (ms >= 2400) assert.equal(p.escalaEF, 1);
   }
-  assert.ok(poseInicio(2.29).logo > 1);
+  assert.ok(poseInicio(2.29).escalaEF > 1);
   const hexes = [...bootCss.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map((m) => m[0].toUpperCase());
   const allowed = new Set(["#000", "#000000", "#FFF", "#FFFFFF", "#E6454D", "#A13036"]);
   for (const hex of hexes) {
@@ -91,7 +93,8 @@ test("ef-boot usa Rafi (mapa/ui/rafaga) sin camino ni video, funciona offline y 
   const bootHtml = indexHtml.slice(start, end);
   assert.doesNotMatch(bootHtml, /<video|assets\/camino/i);
   assert.match(bootHtml, /ef-boot-rafaga/);
-  assert.match(bootHtml, /href="#m90"/);
+  assert.match(bootHtml, /src="..\/assets\/logo-elesfit\.png"/);
+  assert.doesNotMatch(bootHtml, /href="#m90"/);
 
   for (const day of RAFAGA_STAGES) {
     const webp = readFileSync(new URL("../" + rafagaStageSrc(day), import.meta.url));

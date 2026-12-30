@@ -223,7 +223,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const hd = $("#h-day"); if (hd) hd.textContent = c.before ? "Arrancás en " + c.before + (c.before===1?" día":" días") : c.day > 91 ? "Reto terminado" : "Día " + Math.min(90,c.day) + " de 90 · Fase " + phaseOf(c.n);
     // Número de día grande y barra de los 90 días en lugar de una foto.
     const big = $("#h-big"), bar = $("#h-bar"), dn = c.before ? 0 : Math.min(90, Math.max(0, c.day));
-    if (big) big.innerHTML = c.before ? `<b>${c.before}</b><small>${c.before===1?"día":"días"} para<br>arrancar</small>` : c.day > 91 ? "<b>90</b><small>días<br>Reto terminado</small>" : `<b>${dn}</b><small>de 90 días<br>Semana ${c.n} · Fase ${phaseOf(c.n)}</small>`;
+    if (big) big.innerHTML = c.before ? `<b>${c.before}</b><small>${c.before===1?"día":"días"} para<br>arrancar</small>` : c.day > 91 ? "<b>90</b><small>días<br>Reto terminado</small>" : `<b>Día ${dn}</b><small>de 90<br>Semana ${c.n} · Fase ${phaseOf(c.n)}</small>`;
     if (bar) bar.style.width = `${Math.round(dn / 90 * 100)}%`;
   }
   /* ---------- Inicio v2: días, pasos, kcal aproximadas, barras y racha ---------- */
@@ -431,7 +431,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       <button type="button" class="pf-row" data-go="racha"><span class="pf-ic">${flame(st)}</span><span><b>Racha actual: ${st} ${st===1?"día":"días"}</b><small>Calendario y premios de racha</small></span><i class="pf-chev"></i></button>
       <button type="button" class="pf-row" data-go="insignias"><span class="pf-ic"><img class="ef-badge" src="../assets/v/insignias/insignia-total.webp" alt=""></span><span><b>Insignias: ${won} de 24</b><small>Mirá cómo ganar cada una</small></span><i class="pf-chev"></i></button>
       <button type="button" class="pf-row" data-go="comunidad"><span class="pf-ic pf-cm"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg></span><span><b>Comunidad</b><small>Compartí tus logros y alentá a tu edición</small></span><i class="pf-chev"></i></button>
-      <button type="button" class="pf-row" data-go="mapa"><span class="pf-ic pf-90">90</span><span><b>Reto 90 · día ${day}/90</b><span class="pf-bar"><i style="width:${Math.round(day/90*100)}%"></i></span></span><i class="pf-chev"></i></button>`;
+      <button type="button" class="pf-row" data-go="mapa"><span class="pf-ic pf-90">90</span><span><b>Día ${day}/90</b><span class="pf-bar"><i style="width:${Math.round(day/90*100)}%"></i></span></span><i class="pf-chev"></i></button>`;
   }
   /* ---------- Compartir: imagen generada en el celular, sin enviar nada solo ---------- */
   // Los 90 días con las mismas reglas que Progreso.
@@ -763,7 +763,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       `<div class="dayed" id="dayed"></div><button type="button" class="btn day-ok" data-act="close-day">Listo</button><button type="button" class="day-week" data-act="week">Ver toda la semana ›</button>`);
     dayEditor(i, false);
   }
-  /* ---------- Reto 90: ficha semanal ---------- */
+  /* ---------- Reto: ficha semanal ---------- */
   function openWeek(n){
     openW = n; const w = W(n), p = phaseOf(n), pick = pickTraining(n), pk = pick.n === n ? pick.i : routineSlots(n)[0].i;
     let h = `<button class="btn tr-go" data-act="train" data-i="${pk}"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Ir a la rutina</button>`;
