@@ -60,7 +60,43 @@ export function mountClosing({ root, admin, make, isCurrent }) {
     const result = await admin.publishClosing($("#closing-group").value, "Publicación de la tabla provisional");
     await refresh(); say(`Tabla provisional publicada con ${result.participants} participantes.`, "success"); return true;
   }));
-  $("#closing-group").addEventListener("change", clear);
-  function clear() { list.replaceChildren(); say(""); $("#closing-publish").disabled = true; }
-  return { clear };
+  const alerts=$("#private-alerts");
+  let generation=0;
+  async function loadAlerts(){
+    const group=$("#closing-group").value, request=++generation;
+    alerts.hidden=true;
+    alerts.replaceChildren();
+    try{
+      const {items}=await admin.alerts(group);
+      if(request!==generation||!alive())return;
+      alerts.append(make("h3","","Alertas privadas"));
+      if(!items.length)alerts.append(make("p","","No hay alertas."));
+      for(const person of items){
+        const section=make("details");
+        section.append(make("summary","",person.name+" · "+person.alerts.length));
+        for(const item of person.alerts){
+          const date=new Date(item.date).toLocaleString("es-AR",{timeZone:"America/Argentina/Buenos_Aires"});
+          section.append(make("p","",date+" · "+item.reason+" · "+item.value));
+          if(item.reviewedAt){section.append(make("p","","Revisada · "+item.note));continue;}
+          const note=make("textarea"),button=make("button","secondary","Marcar como revisada");
+          note.placeholder="Nota privada";note.maxLength=300;note.setAttribute("aria-label","Nota privada");
+          button.type="button";
+          button.onclick=async()=>{
+            if(!note.value.trim()){note.focus();return;}
+            button.disabled=true;
+            try{
+              await admin.alerts(group,{uid:person.uid,id:item.id,note:note.value.trim()});
+              if(request===generation&&alive())await loadAlerts();
+            }catch{button.disabled=false;if(request===generation)say("No se pudo guardar la nota.","error");}
+          };
+          section.append(note,button);
+        }
+        alerts.append(section);
+      }
+      alerts.hidden=false;
+    }catch{/* Sin acceso no se expone el panel. */}
+  }
+  $("#closing-group").addEventListener("change",()=>{clear();void loadAlerts();});
+  function clear() { ++generation;alerts.hidden=true;alerts.replaceChildren();list.replaceChildren(); say(""); $("#closing-publish").disabled = true; }
+  return { clear, loadAlerts };
 }

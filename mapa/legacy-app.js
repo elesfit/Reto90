@@ -1277,12 +1277,12 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const root=$("#v-ranking");if(!root)return;
     const status=$("#rank-consent-status"),name=$("#rank-display-name"),list=$("#rank-list");
     const consentCard=root.querySelector(".rank-consent-card");
-    const turno=++cargaRanking, conTabla=today()>=98 && typeof rankingClient?.getEpsRanking==="function";
+    const turno=++cargaRanking, conTabla=today()>=0 && typeof rankingClient?.getEpsRanking==="function";
     // Disparar las lecturas antes de armar el DOM para no demorar la salida del pedido.
     const pedidoParticipacion=rankingClient?.getRankingConsent?.();
     const pedidoTabla=conTabla ? rankingClient.getEpsRanking(uid) : null;
-    const stage=rankStage();
-    if($("#rank-updated"))$("#rank-updated").textContent=stage.tag;
+
+    if($("#rank-updated"))$("#rank-updated").textContent=conTabla?"PROVISIONAL":"PRÓXIMAMENTE";
     if(!root.dataset.rankingBound){
       root.dataset.rankingBound="1";
       $("#rank-consent-on")?.addEventListener("click",async()=>{
@@ -1304,7 +1304,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
         const button=$("#rank-consent-off");button.disabled=true;
         try{
           await rankingClient.setRankingConsent({consent:false});
-          S.rankingConsent=false;delete S.rankingDisplayName;save();
+          list?.replaceChildren();S.rankingConsent=false;delete S.rankingDisplayName;save();
           if(status)status.textContent="Retiraste tu consentimiento. Tu registro fue quitado de la clasificación.";
           await renderRanking();
         }catch{if(status)status.textContent="No se pudo actualizar tu consentimiento. Intentá más tarde.";}
@@ -1312,16 +1312,11 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       });
       $("#rank-refresh")?.addEventListener("click",()=>void renderRanking());
     }
-    if(conTabla){
-      const nota=stage.podio ? `<p class="rt-nota">${stage.text}</p>` : "";
-      if(list) iniciarCarga(list,()=>rankingGris(true,nota+puntosCard()));
-    }else if(list){
-      // Antes del día 98 la explicación, los puntos y los niveles son locales: no esperan la red.
+    if(list&&conTabla)iniciarCarga(list,()=>rankingGris(true,""));
+    if(list&&!conTabla){
       quitarAviso(list);
-      delete list._rows;
-      list.innerHTML=podio([],stage)+puntosCard()+levelsCard();
+      list.innerHTML='<p class="rt-nota">El ranking arranca el primer día del reto.</p>'+puntosCard();
       list.setAttribute("aria-busy","false");
-      bindRankMore(list);
     }
     consentCard?.setAttribute("aria-busy","true");
     // La participación y la clasificación publicada son lecturas independientes.
@@ -1341,46 +1336,34 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     if(!list)return;
     if(conTabla){
       const table=resultado.value;
-      if(table?.published===true && Array.isArray(table.rows)){
-        list._rows=table.rows.filter(r=>typeof r.name==="string"&&Number.isInteger(r.total)&&r.total>=0&&r.total<=10000&&Number.isInteger(r.rank)).map(r=>({name:r.name,pts:r.total,rank:r.rank,me:r.me===true}));
-        list.innerHTML=podio(list._rows)+rankRows(list._rows,15)+`<p class="rt-nota"><b>${stage.title}.</b> ${stage.text}</p>`+levelsCard();
-      }else if(resultado.status==="fulfilled" || !list._rows){
-        // Una tabla retirada deja de mostrarse. Un fallo de red conserva la última lectura.
-        delete list._rows;
-        list.innerHTML=podio([],stage)+puntosCard()+levelsCard();
-      }
-      bindRankMore(list);
+      // Las posiciones son exclusivamente las enviadas por el servidor.
+      list.innerHTML=(table?.provisional===true&&Array.isArray(table.rows)
+        ? tablaDiaria(table)
+        : '<p class="rt-nota">Todavía no hay una tabla disponible.</p>')+puntosCard();
     }
     const fallo=resultado.status==="rejected" || participacion.status==="rejected";
     terminarCarga(list,fallo ? "No se pudo actualizar el ranking." : "",renderRanking);
   }
-  /* Qué ve el participante según el momento del reto (decisión de Leandro, 11/12/2026, opción B):
-     la tabla del grupo se publica recién con resultados revisados. Días contados desde el arranque:
-     carga hasta el día 90, revisión 91–97, provisional desde el 98, reclamos hasta el 103, final desde el 112. */
-  function rankStage(){
-    const d=today(), on=n=>new Date(startDate().getTime()+n*864e5+12*36e5).toLocaleDateString("es-AR",{day:"numeric",month:"long",timeZone:"America/Argentina/Buenos_Aires"});
-    if(d<0)return{tag:"ARRANCA EL "+on(0).toUpperCase(),title:"El ranking arranca el "+on(0),text:"Vas a sumar puntos por cumplir tu plan: entrenamientos, check-ins, pasos, hábitos y controles. El peso, las fotos y el aspecto no puntúan."};
-    if(d<=90)return{tag:"PROVISIONAL",title:`El podio se descubre el ${on(98)}`,podio:"Cuando Leandro termina de revisar los registros",text:"Tu puntaje ya va sumando: cada entrenamiento, check-in y meta cumplida cuenta."};
-    if(d<=97)return{tag:"EN REVISIÓN",title:"Estamos revisando los registros",text:`La carga ya cerró. El ${on(98)} ves la tabla provisional y tenés hasta el ${on(103)} para reclamar.`};
-    if(d<112)return{tag:"PROVISIONAL",title:"Tabla provisional",text:`Si ves un error, podés reclamar hasta el ${on(103)}. El resultado final se publica el ${on(112)}.`};
-    return{tag:"FINAL",title:"Resultado final",text:"Gracias por completar el reto. Los reconocimientos se entregan según las bases."};
+  function tablaDiaria({rows,mine}){
+    const items=rows.filter(r=>typeof r?.name==="string").map(r=>{
+      const ranked=Number.isInteger(r.rank)&&r.rank>0&&Number.isInteger(r.total)&&r.total>0&&r.total<=10000;
+      return `<tr class="${r.me?"propio":""}"><td>${ranked?r.rank+"º":"—"}</td>
+        <th scope="row">${esc(r.name)}${r.me?" · vos":""}<small>${ranked?"Provisional":esc(r.reason||"Sin datos verificados")}</small></th>
+        <td>${ranked?nf(r.total):"—"}</td></tr>`;
+    });
+    return misPuntos(mine)+`<section class="diaria"><table aria-label="Tabla provisional">
+      <thead><tr><th>Puesto</th><th>Participante</th><th>Puntos</th></tr></thead>
+      <tbody>${items.join("")||'<tr><td colspan="3">Todavía no hay participantes.</td></tr>'}</tbody></table>
+      <p>Posición provisional. Puede cambiar después de la revisión final del reto.</p></section>`;
   }
-  /* Niveles EPS: salen de los puntos EPS confirmados por el servidor (máximo 10.000).
-     El cliente nunca calcula puntos; solo traduce el puntaje recibido a una placa. */
-  const EPS_LEVELS=[{n:1,t:"Inicio",min:0},{n:2,t:"Constante",min:2000},{n:3,t:"Fuerte",min:4000},{n:4,t:"Élite",min:6000},{n:5,t:"Leyenda",min:8000}];
-  const epsLevel=pts=>Number.isFinite(pts)&&pts>=0?EPS_LEVELS.filter(l=>pts>=l.min).pop():null;
-  const lvlImg=(l,cls="")=>`<img class="lv-img ${cls}" src="../assets/v/niveles/nivel-${l.n}.webp" alt="Nivel ${l.n} · ${l.t}" decoding="async">`;
-  function levelsCard(){
-    return `<div class="pcard lv-card"><div class="lv-h"><b>Niveles</b><small>Salen de tu puntaje</small></div><ol class="lv-list">${EPS_LEVELS.map(l=>`<li>${lvlImg(l)}<span><b>${l.t}</b><small>${l.min?"Desde "+nf(l.min):"Al empezar"}</small></span></li>`).join("")}</ol><p class="small">Tu nivel sale de tus puntos confirmados (máximo 10.000): entrenamientos, disciplina, progresión, función, actividad, recuperación y evaluaciones. Te comparás con tu propio plan, no con los demás.</p></div>`;
-  }
-  // Podio: segundo, primero y tercero. Los personajes son del podio, no de cada persona.
-  function podio(rows,stage){
-    const hay=rows.length>0,lugar=i=>{const r=rows[i],c=["hueso","rosa","palo"][i];return `<div class="rk-p rk-p${i+1}${r&&r.me?" me":""}"${hay&&!r?' style="visibility:hidden"':""}>${i===0&&hay?`<img class="cor" src="${RES}podio-corona.webp" alt="">`:""}<span class="fig">${figura(["crack","fuerza","fuego"][i])}</span><span class="ba f-${c}"><i>${r?.rank??i+1}</i>${r?`<b>${esc(r.name||"—")}</b><small>${r.pts!=null?nf(r.pts):"—"}</small>`:""}</span></div>`;};
-    return `<div class="rt-pod${hay?"":" vacio"}">${hay||!stage?"":`<div class="rt-txt"><h2>${stage.title}</h2><p>${stage.podio||stage.text}</p></div>`}${[1,0,2].map(lugar).join("")}</div>${hay||!stage?.podio?"":`<p class="rt-nota">${stage.text}</p>`}`;
-  }
-  function rankRows(rows,shown){
-    let li="";for(let i=3;i<Math.min(rows.length,shown);i++){const r=rows[i],lv=epsLevel(r.pts);li+=`<li class="${r.me?"me":""}"><em>${r.rank??i+1}</em><span>${lv?lvlImg(lv,"lv-row"):""}${esc(r.name||"—")}</span><b>${r.pts!=null?nf(r.pts):"—"}</b></li>`;}
-    return `<div class="rk-board"><ol class="rk-rows">${li}</ol>${rows.length>shown?`<button type="button" class="btn ghost rk-more" data-shown="${shown}">Ver más puestos</button>`:""}</div>`;
+  function misPuntos(mine){
+    if(!mine?.today||!mine.week)return '<p class="rt-nota">Mis puntos · Sin datos verificados para mostrar.</p>';
+    const categories={training:"Entrenamiento",discipline:"Disciplina",sport:"Progresión",functional:"Función",activity:"Actividad",recovery:"Recuperación",evaluation:"Evaluaciones"};
+    const value=n=>Number.isInteger(n)?nf(n):"—";
+    return `<details class="mis-puntos"><summary><b>Mis puntos</b><span>Hoy <strong>${value(mine.today.total)}</strong></span><span>Semana <strong>${value(mine.week.total)}</strong></span></summary>
+      <table><thead><tr><th>Actividad</th><th>Hoy</th><th>Semana</th></tr></thead><tbody>
+      ${Object.entries(categories).map(([k,label])=>`<tr><th scope="row">${label}</th><td>${value(mine.today.points?.[k])}</td><td>${value(mine.week.points?.[k])}</td></tr>`).join("")}
+      </tbody></table></details>`;
   }
   const puntosCard = () => {
     const fichas = [
@@ -1395,7 +1378,6 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
         <svg class="obj-arte" aria-hidden="true" focusable="false"><use href="#obj-${objeto}"/></svg>
       </div>`).join("")}</div><p class="rt-nota">El peso, las fotos y el aspecto no suman puntos. El puntaje máximo es de 10.000 puntos.</p>`;
   };
-  function bindRankMore(list){list.onclick=e=>{const b=e.target.closest(".rk-more");if(!b||!list._rows)return;const next=+b.dataset.shown+15;list.querySelector(".rk-board").outerHTML=rankRows(list._rows,next);};}
   async function sendWeek(n){
     const w = W(n), sl = slots(n), done = sl.filter((s,i)=>!s.opt && w.s[i]).length, base = sl.filter(s=>!s.opt).length;
     const DL = ["L","M","X","J","V","S","D"];

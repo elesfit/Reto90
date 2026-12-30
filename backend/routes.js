@@ -1,5 +1,6 @@
 import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess } from "./lib/account-service.js";
 import { CURRENT_LEGAL_VERSION } from "./lib/account-policy.js";
+import { afterSync, dailyEnabled, privateAlerts, readDaily } from "./lib/eps-daily.js";
 import { setRankingConsent, getRankingConsent } from "./lib/ranking-service.js";
 import { enforceRateLimit } from "./lib/rate-limit.js";
 import { listAdminEnrollments, approveAdminEnrollmentWithCapacity, holdAdminEnrollmentLink, releaseAdminEnrollmentLink, findAdminEnrollmentByUsername, withdrawAdminEnrollment, reinstateAdminEnrollment, getAdminCapacity, rejectAdminEnrollment, changeAdminAccountStatus, listAdminAudit, changeEditionStatus, getAdminInitialControl, getAdminInitialPhoto } from "./lib/admin-service.js";
@@ -118,6 +119,14 @@ export async function handleApiRequest(request, env, ctx) {
   const origin = request.headers.get("Origin") || "";
   const requestUrl = new URL(request.url);
   const path = requestUrl.pathname;
+  function updateDaily(token,result,source,duplicate=false){
+    if(!dailyEnabled(env)||(!result.ok&&result.status!==409))return;
+    // Un fallo de la proyección no invalida una sincronización ya confirmada.
+    // La tabla siempre lee las fuentes actuales, incluso durante el recálculo.
+    const task=afterSync(env,token,{source,duplicate,conflict:result.status===409})
+      .catch(()=>console.warn("eps-daily-refresh-failed"));
+    ctx?.waitUntil?.(task);
+  }
   // Provider server-to-server notifications have no browser Origin. This
   // exception is restricted to the staging host, exact path, and POST.
   if(path==="/v1/payments/mercadopago/orders/webhook"&&request.method==="POST"){
@@ -221,7 +230,20 @@ export async function handleApiRequest(request, env, ctx) {
     const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
     let allowed;try{allowed=await limitRequest(env,"RANKING_LIMITER","eps-ranking",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     if(requestUrl.search)return genericFailure(origin,400);
-    try{const result=await readClosingTable(env,token);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
+    try{const result=await (dailyEnabled(env)?readDaily:readClosingTable)(env,token);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
+  }
+  if(path==="/admin/eps/alerts"&&["GET","POST"].includes(request.method)){
+    if(!servedByDeployment(env,requestUrl.hostname)||!dailyEnabled(env))return response({ok:false},404,origin);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    try{if(!await limitRequest(env,"ADMIN_LIMITER","eps-alerts",request))return rateLimited(origin);}catch{return rateLimitUnavailable(origin);}
+    const params=[...requestUrl.searchParams];
+    if(params.length!==1||params[0][0]!=="groupId")return genericFailure(origin,400);
+    let review;
+    if(request.method==="POST"){try{review=await readJsonBody(request,2048);}catch{return genericFailure(origin,400);}}
+    try{
+      const result=await privateAlerts(env,token,params[0][1],review);
+      return result.ok?response(result,200,origin):response({ok:false},result.status,origin);
+    }catch{return genericFailure(origin,503);}
   }
   const closingAction={"GET /admin/eps/closing":"read","POST /admin/eps/closing/prepare":"prepare","POST /admin/eps/closing/review":"review","POST /admin/eps/closing/publish":"publish"}[`${request.method} ${path}`];
   if(closingAction){
@@ -312,7 +334,9 @@ export async function handleApiRequest(request, env, ctx) {
     let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","assessment",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     const days=requestUrl.searchParams.getAll("day");if(days.length!==1||! /^(?:1|30|60|90)$/.test(days[0]))return genericFailure(origin,400);
     let body;if(request.method==="POST"){try{body=await readJsonBody(request,4096);}catch{return genericFailure(origin,400);}}
-    try{const result=request.method==="GET"?await readAssessment(env,token,Number(days[0])):await saveAssessment(env,token,Number(days[0]),body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
+    try{const result=request.method==="GET"?await readAssessment(env,token,Number(days[0])):await saveAssessment(env,token,Number(days[0]),body);
+      if(request.method==="POST")updateDaily(token,result,"Control del día "+Number(days[0]),result.ok&&result.revision===body.revision);
+      return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
   }
 
   if(path==="/v1/reto90/current-goal"&&["GET","POST"].includes(request.method)){
@@ -374,7 +398,9 @@ export async function handleApiRequest(request, env, ctx) {
     const values=requestUrl.searchParams.getAll("week");
     if(values.length!==1||! /^(?:[1-9]|1[0-3])$/.test(values[0]))return genericFailure(origin,400);
     let body;if(request.method==="POST"){try{body=await readJsonBody(request,30*1024);}catch{return genericFailure(origin,400);}}
-    try{const week=Number(values[0]);const result=request.method==="GET"?await readWeeklyProgress(env,token,week):await writeWeeklyProgress(env,token,week,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
+    try{const week=Number(values[0]);let duplicate=false;const result=request.method==="GET"?await readWeeklyProgress(env,token,week):await writeWeeklyProgress(env,token,week,body,{onDuplicate:()=>{duplicate=true}});
+      if(request.method==="POST")updateDaily(token,result,"Semana "+week,duplicate);
+      return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
   }
 
   if(path==="/v1/reto90/initial-control"&&["GET","POST"].includes(request.method)){
@@ -656,6 +682,7 @@ export async function handleApiRequest(request, env, ctx) {
       if (!allowed) return rateLimited(origin);
       if (path === "/v1/ranking/consent") {
         const result = await setRankingConsent(env, token, body.consent, body.displayName);
+        if(result.ok)updateDaily(token,result,"Participación");
         return result.ok ? response(result, 200, origin) : response({ ok: false }, result.status, origin);
       }
       return rateLimitUnavailable(origin);

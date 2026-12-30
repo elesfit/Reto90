@@ -363,6 +363,8 @@ const go = mountNavigation(destination => {
     if (counts.get("registros") === null) void load(true);
     if (isStaging) void loadBetaConsents();
   }
+  if (destination === "ranking" && isStaging) void closing.loadAlerts();
+  else closing.clear();
   if (destination === "mensajes") void loadChannel();
   if (destination === "retiros" && !withdrawalPage && !$("#withdrawal-items").children.length) void loadWithdrawals(true);
   if (["comunidad","fotos"].includes(destination)) {

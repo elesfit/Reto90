@@ -1,3 +1,4 @@
+import { dailyEnabled, refreshDaily } from "./lib/eps-daily.js";
 /**
  * ELESFIT 90 API.
  * Routes are implemented but remain dormant until external secrets and
@@ -51,6 +52,10 @@ export default {
   // Tarea diaria: borrado definitivo de la comunidad a los 30 días de salir.
   // W0: explícitamente deshabilitada hasta la aprobación de W2 e IAM.
   async scheduled(_event, env, ctx) {
+    if(_event?.cron==="0 9 * * *"){
+      if(dailyEnabled(env))ctx.waitUntil(refreshDaily(env));
+      return;
+    }
     if (env?.ELESFIT_ENVIRONMENT !== "staging" || env?.FIREBASE_PROJECT_ID !== "elesfit-90-staging" || env?.COMMUNITY_PURGE_ENABLED !== "true") return;
     ctx.waitUntil(retryErasures(env).then(()=>purgeExpiredChispas(env)).then(()=>drainCommunityCleanup(env)).then(()=>purgeExpiredCommunityMembers(env)));
   },
