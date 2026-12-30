@@ -1,4 +1,4 @@
-const C = "reto90-shell-v86";
+const C = "reto90-shell-v87";
 const SHELL = [
   "./",
   "./index.html",

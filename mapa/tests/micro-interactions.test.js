@@ -101,10 +101,15 @@ test("cada pestaña conserva los dos SVG de assets/nav con su geometría, color 
     assert.equal(svgs.length, 2);
     for (const [i, state] of ["inactivo", "activo"].entries()) {
       const url = new URL("../../assets/nav/nav-" + label.toLowerCase() + "-" + state + ".svg", import.meta.url);
-      const source = readFileSync(url, "utf8").trim().replace('stroke="#FFFFFF"', 'stroke="currentColor"');
+      const source = readFileSync(url, "utf8").trim();
       const attrs = 'class="nav-' + state + '" aria-hidden="true" focusable="false" ';
       assert.ok(svgs[i].includes(attrs));
       assert.equal(svgs[i].replace(attrs, ""), source);
+      if (state === "activo") {
+        assert.match(source, /<circle [^>]*fill="#E6454D"/);
+        assert.match(source, /<path [^>]*fill="currentColor"/);
+        assert.doesNotMatch(source, /stroke-width=/);
+      }
     }
   }
 });
