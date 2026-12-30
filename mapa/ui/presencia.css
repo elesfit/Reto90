@@ -1,0 +1,94 @@
+/* Marca general y sección del reto */
+.top .ef-marca{display:block;flex:none;width:60px;height:auto;object-fit:contain;margin-right:auto}
+body:has(#v-inicio.on) .top .ef-marca{margin:0}
+.top .wrap .ef-marca{height:auto}
+.top .top-tx small{display:none}
+.top .top-tx .top-hi{font-size:15px}
+#v-reto .reto-title{display:flex;gap:12px;align-items:center}
+.reto-title .mk{width:46px;height:35px}
+#v-inicio .athlete .h-big{gap:16px;align-items:center;margin:8px 0 18px}
+#v-inicio .h-big b{font:700 clamp(46px,14vw,62px)/1.1 Oswald,sans-serif!important;letter-spacing:-.035em}
+#v-inicio .h-big small{font-size:14px;line-height:1.4}
+#v-inicio #h-tr-chip{display:none}
+#v-inicio #go-week{margin-top:18px}
+#v-inicio .rings{margin-top:14px;gap:10px}
+@media(max-width:370px){
+  .top .wrap{gap:7px}
+  .top .wrap .ef-marca{width:49px}
+  #v-inicio .athlete .h-big{gap:11px}
+  #v-inicio .h-big small{font-size:13px}
+}
+
+/* El hueco y el botón activo comparten el centro de su columna. */
+html:root body .nav{
+  background:none!important;border:0!important;box-shadow:none!important;
+  border-radius:0!important;overflow:visible!important;backdrop-filter:none!important;
+}
+.nav .wrap{--eje:10%;overflow:visible!important;grid-template-columns:repeat(5,1fr)!important;padding:0;height:66px}
+.nav .wrap:has([data-v=semana].on){--eje:30%}
+.nav .wrap:has([data-v=reto].on){--eje:50%}
+.nav .wrap:has([data-v=comunidad].on){--eje:70%}
+.nav .wrap:has([data-v=progreso].on){--eje:90%}
+.nav .wrap::before{
+  content:"";position:absolute;inset:0;border-radius:23px;
+  background:#121212;border:1px solid #ffffff25;
+  -webkit-mask-image:radial-gradient(circle at var(--eje) 2px,transparent 28px,#000 29px);
+  mask-image:radial-gradient(circle at var(--eje) 2px,transparent 28px,#000 29px)
+}
+.nav .wrap:not(:has(.on))::before{mask-image:none}
+.nav .wrap .nav-pill{display:none}
+html:root .nav .wrap button{
+  mix-blend-mode:normal!important;background:none!important;color:#8C8C8C!important;
+  height:66px;gap:4px;justify-content:flex-end;padding-bottom:9px;overflow:visible;
+  font:500 clamp(10px,2.85vw,12px)/15px Poppins,sans-serif
+}
+html:root .nav .wrap button.on{color:white!important}
+.nav .wrap button.on svg{position:absolute;top:-19px;width:46px;height:46px;padding:11px;border-radius:50%;background:#E6454D}
+.nav .wrap button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+
+/* Puntajes de la edición, sin puestos calculados en el teléfono. */
+#rank-list .diaria,.mis-puntos{background:color-mix(in srgb,currentColor 7%,transparent);border-radius:22px;margin:12px 0;overflow:hidden}
+#rank-list table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;text-align:left}
+#rank-list :is(th,td){padding:9px 12px;border-bottom:1px solid color-mix(in srgb,currentColor 10%,transparent)}
+#rank-list thead th,.diaria small,.diaria p{font-size:12px;font-weight:400;opacity:.82}
+#rank-list th{overflow-wrap:anywhere;text-align:left}
+#rank-list tr>:last-child,.mis-puntos td{text-align:right}
+.diaria small{display:block}
+.diaria td:first-child,.diaria td:last-child{font:600 20px Oswald,sans-serif}
+.diaria td:first-child{width:20%;text-align:center}
+.diaria .propio,.mis-puntos summary{background:#A13036;color:white}
+.diaria p{margin:0;padding:14px 16px;line-height:1.55}
+.mis-puntos summary{display:flex;align-items:center;gap:12px;cursor:pointer;font-size:12px;padding:14px}
+.mis-puntos summary b{font:600 19px Oswald,sans-serif;margin-right:auto}
+.mis-puntos summary strong{font:600 18px Oswald,sans-serif}
+.mis-puntos summary::after{content:"+";font-size:18px}
+.mis-puntos[open] summary::after{content:"−"}
+.mis-puntos tbody th{font-weight:400}
+
+/* El original queda intacto. La presentación usa el acabado neutro. */
+.resultado-final img,.resultado-perfil img{object-fit:contain;filter:grayscale(1)}
+.resultado-final::backdrop{background:#000}
+dialog.resultado-final{color:white;background:#121212;border:0;border-radius:32px;text-align:center;padding:30px 20px;width:min(92vw,420px);max-height:93dvh;margin:auto}
+.resultado-final p{font-size:12px;letter-spacing:.18em;font-weight:600;margin:0}
+.resultado-final img{display:block;margin:8px auto;width:min(74vw,43dvh,330px);aspect-ratio:1}
+.resultado-final h2{font:700 44px/1.15 Oswald,sans-serif;margin:0 0 14px}
+.resultado-final div{font:400 15px/1.6 Poppins,sans-serif;text-wrap:balance}
+.resultado-final button{margin-top:26px;background:#A13036;color:white;font:600 17px Poppins,sans-serif;border-radius:32px;padding:14px;width:100%;border:0}
+.resultado-perfil{background:#121212;color:white;display:flex;align-items:center;gap:14px;border-radius:24px;margin:14px 0;padding:16px}
+.resultado-perfil img{width:30%}
+.resultado-perfil h2{font:600 27px Oswald,sans-serif;margin:4px 0}
+
+.diaria .puestos{max-height:clamp(180px,calc(100svh - 452px),540px);overflow:auto}
+.diaria .puestos thead{position:sticky;top:0;background:#212121;color:white}
+html[data-theme=light] .diaria .puestos thead{background:#eee;color:#121212}
+@media(max-height:700px){
+  #rank-list .diaria,.mis-puntos{margin:5px 0}
+  #rank-list .diaria :is(th,td){padding:6px 10px}
+  .diaria p{padding:10px 12px;line-height:1.45}
+  .mis-puntos summary{padding:10px 12px}
+}
+.coleccion-prueba{padding:0 8px 16px}
+.coleccion-prueba summary{cursor:pointer;font-weight:600}
+.coleccion-prueba ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));padding:0;gap:10px}
+.coleccion-prueba li{display:grid;justify-items:center;background:#121212;color:white;min-width:0;border-radius:16px;padding:12px 4px;font-size:13px}
+.coleccion-prueba img{object-fit:contain;filter:grayscale(1)}

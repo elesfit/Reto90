@@ -41,7 +41,7 @@ export async function readWeeklyProgress(env,token,week,{dependencies=defaults}=
   const {data,revision}=storedWeeklyProgress(doc,access.groupId,week,stageOf(env,access.now));
   return {ok:true,enabled:true,data,revision};
 }
-export async function writeWeeklyProgress(env,token,week,input,{dependencies=defaults}={}){
+export async function writeWeeklyProgress(env,token,week,input,{dependencies=defaults,onDuplicate}={}){
   if(!weeklySyncEnabled(env))return {ok:false,status:503};
   const access=await dependencies.authorize(env,token,{write:true});if(!access.ok)return access;
   if(!allowedWeek(access,week))return {ok:false,status:403};
@@ -65,5 +65,6 @@ export async function writeWeeklyProgress(env,token,week,input,{dependencies=def
   if(!result.committed)return {ok:false,status:409};
   const saved=storedWeeklyProgress(await dependencies.getPrivateDocument(env,path),access.groupId,week,stage);
   if(!saved.data||JSON.stringify(saved.data)!==JSON.stringify(data))return {ok:false,status:409};
+  if(JSON.stringify(prior.data)===JSON.stringify(data))onDuplicate?.();
   return {ok:true,enabled:true,data:saved.data,revision:saved.revision};
 }

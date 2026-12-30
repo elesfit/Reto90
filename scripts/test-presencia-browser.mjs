@@ -1,0 +1,167 @@
+// Prueba integral local. Identidad y persistencia ficticias, servicios y app reales.
+import {store,env,uid} from "../backend/tests/privacy-store.js";
+import {readDaily} from "../backend/lib/eps-daily.js";
+import {ownDemo,publishDemo} from "../backend/lib/eps-demo-result.js";
+import {weeklyProgressPath} from "../backend/lib/weekly-progress-service.js";
+import {projectTrainingWeek} from "../mapa/data/weekly-progress-sync.js";
+
+import {chromium} from "playwright";
+import http from 'node:http';
+import {readFile} from 'node:fs/promises';
+import path from 'node:path';
+import assert from "node:assert/strict";
+const root=process.cwd(),shot=process.env.SHOT_DIR;
+let browser;
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
+const server=http.createServer(async(req,res)=>{const url=new URL(req.url,'http://x');const file=path.resolve(root,'.'+decodeURIComponent(url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname));
+  try{if(!file.startsWith(root+path.sep))throw Error();const body=await readFile(file);res.setHeader('content-type',mime[path.extname(file)]||'application/octet-stream');res.end(body);}catch{res.statusCode=404;res.end();}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const base=`http://127.0.0.1:${server.address().port}`,API='https://api-staging.elesfit.com.ar',KEY='elesfit-mapa-v1:elesfit-90-staging:test-user:ELESFIT_90';
+const fixture={...env,EPS_DEMO_UIDS:uid,EPS_REVIEWER_UID:"reviewer",EPS_RANKING_ENABLED:"true",WEEKLY_SYNC_ENABLED:"true"};
+let now="2027-02-09T16:00:00Z";
+let db;
+try {
+  browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
+  const errors=[];
+  const rafiGuidePending=false;
+  async function phone(vp){
+    const context=await browser.newContext({viewport:vp,serviceWorkers:'block',deviceScaleFactor:1});context.setDefaultTimeout(8000);const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+    await page.route('**/*',async route=>{
+      const request=route.request(),url=new URL(request.url());
+      if(url.href===base+'/mapa/firebase-config.js')return route.fulfill({contentType:'text/javascript',body:`export const firebaseConfig={projectId:'elesfit-90-staging'};export const apiBase='${API}';`});
+      if(url.origin===base)return route.continue();
+      const headers={'access-control-allow-origin':base,'access-control-allow-headers':'authorization, content-type','access-control-allow-methods':'GET, POST, OPTIONS'};
+      if(url.pathname.endsWith('firebase-app.js'))return route.fulfill({headers,contentType:'text/javascript',body:'export const initializeApp=x=>x;'});
+      if(url.pathname.endsWith('firebase-auth.js'))return route.fulfill({headers,contentType:'text/javascript',body:`const user={uid:'test-user',getIdToken:async()=>'synthetic-token'};const auth={currentUser:user};export const getAuth=()=>auth;export const setPersistence=async()=>{};export const browserLocalPersistence={};export const onIdTokenChanged=(a,cb)=>{queueMicrotask(()=>cb(auth.currentUser));return ()=>{};};export const signInWithCustomToken=async()=>{};export const signOut=async()=>{};`});
+      if(!url.hostname.endsWith('elesfit.com.ar'))return route.abort();
+      if(request.method()==='OPTIONS')return route.fulfill({headers,status:204});
+      const body=request.method()==='POST'&&request.postData()?request.postDataJSON():undefined,json=x=>x?route.fulfill({headers,json:x}):route.fulfill({headers,status:409,json:{ok:false}});
+      if(url.pathname==='/v1/reto90/eps/ranking')return json(await readDaily(fixture,"",db.dependencies));
+      if(url.pathname==='/v1/reto90/eps/demo-result')return json(await ownDemo(fixture,"",request.method()==="POST",db.dependencies));
+      if(url.pathname==='/v1/ranking/consent'){
+        if(body)db.docs.get("participants/"+uid).fields.rankingConsent.booleanValue=body.consent;
+        return json({ok:true,consent:db.docs.get("participants/"+uid).fields.rankingConsent.booleanValue,displayName:"Ana"});
+      }
+      if(url.pathname==='/v1/platform/access')return json({ok:true,serverNow:now,modules:{reto90:{rafiGuidePending,editionId:'ELESFIT_90',state:now<'2027-05-02T03'?'read-write':'read-only',groupId:'ene27',startAt:'2027-02-01T03:00:00Z',endAt:'2027-05-02T03:00:00Z'},coaching:{state:'development',allowed:false},reto90Editions:[]}});
+      return json({ok:true,enabled:false,rows:[],profile:null,posts:[],seen:true});
+    });
+    return page;
+  }
+  const open=async(page,wins=false)=>{if(!wins)await page.addLocatorHandler(page.locator('.streak-cel,.rf-fiesta'),()=>page.locator('#sc-continue').click(),{noWaitAfter:true});await page.goto(base+'/mapa/');await page.waitForFunction(()=>document.body.classList.contains('authorized'));};
+const seed=(page,state)=>page.addInitScript(([k,s])=>{
+  if(!sessionStorage.getItem('seeded')){
+    sessionStorage.setItem('seeded','1');
+    localStorage.setItem(k,JSON.stringify(s));
+    localStorage.setItem(k.replace('test-user','other'),'intacto');
+  }
+},[KEY,state]);
+for(const size of [[360,640],[390,844]]){
+  now="2027-02-09T16:00:00Z";
+  db=store();
+  const groupId="ene27",endAt="2027-05-02T03:00:00Z";
+  Object.assign(db.dependencies,{
+    now:()=>Date.parse(now),authorizeAdmin:async()=>"reviewer",
+    authorize:async()=>({ok:true,uid,groupId,now:Date.parse(now),endAt}),
+    batchGetPrivateDocuments:async(_,paths)=>new Map(paths.map(p=>[p,db.docs.get(p)]))
+  });
+  for(const [id,name,count] of [["first","Valen",3],[uid,"Ana",2],["third","Nico",1],["empty","Luz",0]]){
+    db.put("participants/"+id,{accountStatus:"active",rankingConsent:true,rankingDisplayName:name});
+    db.put("enrollments/ELESFIT_90_"+id,{groupId,status:"approved",editionId:"ELESFIT_90",uid:id});
+    if(count)for(const week of [1,2]){
+      const data=projectTrainingWeek({w:{[week]:{s:[1,+(count>1&&week===1),+(count>2&&week===1),0],p:[7500,8000,0,0,0,0,0],h:[1,1,0,0,0,0,0],ci:0}},L:{},sets:{}},week);
+      const p=weeklyProgressPath(id,week);
+      db.put(p,{groupId,schemaVersion:1,payload:JSON.stringify(data)});
+      db.docs.get(p).updateTime=now;
+    }
+  }
+  const vp={width:size[0],height:size[1]};
+  const g=await phone(vp);
+ await seed(g,{v:1,name:'Ana',lugar:'gym',goal:'muscle',w:{1:{s:[1,1,1,0],p:Array(7).fill(8300),h:Array(7).fill(1)},2:{s:[1,0,0,0],p:[7500,2400,0,0,0,0,0],h:[1,0,0,0,0,0,0]}},L:{},sets:{},c:{}})
+ await g.addInitScript(()=>{const n=new Date();localStorage.setItem("elesfit-boot-day",[n.getFullYear(),String(n.getMonth()+1).padStart(2,'0'),String(n.getDate()).padStart(2,'0')].join('-'))})
+ await open(g); await g.waitForTimeout(1300);
+ await g.locator('#go-week').click({trial:true})
+ await g.evaluate(()=>document.fonts.ready)
+  const capture=async(id,top=0)=>{
+    await g.evaluate(y=>scrollTo({top:y,behavior:"instant"}),top);
+    for (const theme of ["dark","light"]) {
+      await g.evaluate(t=>document.documentElement.dataset.theme=t,theme);
+      await g.waitForTimeout(400);
+      assert.ok(await g.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),id);
+      if(shot)await g.screenshot({path:path.join(shot,size.join("x")+"-"+theme+"-"+id+".png")});
+    }
+  };
+  await g.waitForTimeout(2500);
+  await capture("inicio");
+  await g.locator('.nav [data-v=reto]').click();
+  await g.locator('.mis-puntos').waitFor();
+  assert.equal(await g.locator('.diaria small').getByText("Provisional",{exact:true}).count(),3);
+  assert.equal(await g.locator(".diaria .propio td").first().innerText(),"2º");
+  assert.equal(await g.locator(".diaria tbody tr:last-child td").first().innerText(),"—");
+  await capture("ranking");
+  assert.ok(await g.locator(".diaria p").evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight-88),"aviso sobre la barra");
+  assert.equal(await g.locator(".nav .wrap button").count(),5);
+  await g.locator(".mis-puntos summary").click();
+  await capture("mis-puntos",await g.locator('.mis-puntos').evaluate(el=>el.getBoundingClientRect().top+scrollY-88));
+  assert.equal(await g.locator('[src*="monolito/"],.resultado-final').count(),0);
+  await g.locator(".rank-consent-card summary").click();
+  await g.locator("#rank-consent-off").click();
+  await g.waitForFunction(()=>document.querySelectorAll(".diaria tbody tr").length===3);
+  assert.equal(await g.locator(".propio").count(),0);
+  now="2027-05-24T15:00:00Z";
+  await g.reload();await g.waitForSelector("body.authorized");
+  await g.waitForTimeout(600);
+  assert.equal(await g.locator('[src*="monolito/"],.resultado-final').count(),0);
+  assert.ok((await publishDemo(fixture,"",{uid,reviewed:true,code:"FINISHER",delivery:"certificado"},db.dependencies)).ok);
+  await g.reload();await g.waitForSelector("dialog.resultado-final[open]");
+  await capture("revelacion");
+  await g.locator(".resultado-final button").click();
+  await g.reload();await g.waitForSelector("body.authorized");
+  await g.locator("#me-btn").click();await g.locator(".resultado-perfil").waitFor();
+  assert.equal(await g.locator(".resultado-final").count(),0);
+  await capture("perfil");
+  await g.locator(".coleccion-prueba summary").click();
+  assert.equal(await g.locator(".coleccion-prueba li").count(),15);
+  assert.equal(await g.locator('.coleccion-prueba img[src$="-earned.png"]').count(),1);
+  console.log(size,"OK");
+  await g.close();
+}
+// Montar la sección real del panel con una identidad administrativa simulada.
+const admin=await browser.newPage({viewport:{width:360,height:640}});
+await admin.route("**/*",route=>{
+  const url=new URL(route.request().url());
+  return url.origin===base&&!url.pathname.endsWith("/admin/admin.js")?route.continue():route.abort();
+});
+await admin.goto(base+"/mapa/admin/");
+await admin.evaluate(async()=>{
+  const {mountClosing}=await import("./closing.js");
+  const root=document.querySelector("#closing-panel");
+  document.querySelector("main").dataset.auth="1";
+  document.querySelector("#dashboard").hidden=false;document.querySelector("#login").hidden=true;
+  for(const el of document.querySelectorAll("[data-sec]"))el.hidden=el.dataset.sec!=="ranking";
+  root.hidden=false;
+  const make=(tag,cls="",text="")=>Object.assign(document.createElement(tag),{className:cls,textContent:text});
+  let allowed=false,seen=false;
+  const panel=mountClosing({root,make,isCurrent:()=>true,admin:{
+    async alerts(group,review){
+      if(!allowed)throw Error("Sin autorización");
+      if(review)seen=review.note==="Nota de prueba";
+      const item={date:"2027-02-11T12:00:00Z",reason:"Sincronización repetida",value:"Semana 2",id:"one"};
+      if(seen)Object.assign(item,{note:"Nota de prueba",reviewedAt:item.date});
+      return {items:[{name:"prueba",uid:"demo",alerts:[item]}]};
+    }
+  }});
+  await panel.loadAlerts();
+  if(!root.querySelector("#private-alerts").hidden)throw Error("Panel privado expuesto");
+  allowed=true;
+  await panel.loadAlerts();
+});
+await admin.locator("#private-alerts summary").click();
+await admin.locator("#private-alerts textarea").fill("Nota de prueba");
+await admin.locator("#private-alerts button").click();
+await admin.getByText("Revisada · Nota de prueba").waitFor({state:"attached"});
+await admin.locator("#private-alerts summary").click();
+await admin.locator("#private-alerts").scrollIntoViewIfNeeded();
+if(shot)await admin.screenshot({path:path.join(shot,"alertas-privadas.png")});
+console.log("Panel privado OK");
+assert.deepEqual(errors,[]);
+}finally{await browser?.close();server.close()}

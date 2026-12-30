@@ -357,7 +357,7 @@ html[data-theme="light"] body:after{opacity:.04}
 .tech{margin-top:8px;scroll-margin-top:120px}.tech summary{display:inline-flex;align-items:center;min-height:32px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--r);cursor:pointer}
 .tech-body{padding:2px 0 4px}.tech-text{background:var(--card2);border:1px solid var(--ln);border-radius:10px;padding:8px 10px;margin-bottom:8px}.tech-text b{font-size:12.5px}.tech-demos{margin:6px 0 2px;padding-left:16px;font-size:11.5px;color:var(--soft)}.tech-demos b{font-size:11.5px;color:var(--fg)}.tech-fig{margin:0 0 8px}.tech-steps{margin-top:8px}.tech-steps small{display:block;font-size:10px;letter-spacing:.04em;color:var(--soft);margin-bottom:4px}.tech-steps ol{margin:0;padding-left:18px;font-size:12.5px;line-height:1.45}.tech-steps li+li{margin-top:4px}.tech-body p{margin:4px 0}.tech-video{width:100%;border-radius:10px;background:#000;aspect-ratio:16/9}
 .tr-notes{margin-top:12px}.tr-notes textarea{min-height:64px}.tr-done{margin:12px 0 4px}.tr-done .tg{width:100%;min-height:52px;padding:10px 12px;border:1px solid var(--ln);border-radius:14px;background:var(--card)}
-/* Reto 90: ficha semanal */
+/* Ficha semanal */
 .btn.tr-go{width:100%;min-height:52px;margin:12px 0 10px;font-size:14px}.btn.tr-go svg{width:18px;height:18px;fill:currentColor;stroke:none}
 .wk-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin-bottom:6px}
 .wk-links button{min-height:44px;padding:6px 8px;border-radius:11px;border:1px solid var(--ln);background:var(--card);font-size:12px;font-weight:600;color:var(--fg)}.wk-links button.ok{border-color:#5BC98A;color:#5BC98A}
@@ -417,6 +417,7 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
 <link rel="stylesheet" href="ui/inicio-pasos.css">
 <link rel="stylesheet" href="ui/privacidad.css">
 <link rel="stylesheet" href="ui/objetos.css">
+<link rel="stylesheet" href="ui/presencia.css">
 </head>
 <body>
 <!-- Las cuatro ilustraciones comparten luz, sombra y onda. -->
@@ -622,15 +623,14 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
 </svg>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="m90" viewBox="200 300 856 653"><path fill="var(--m90-num,#E6454D)" fill-rule="evenodd" d="M293 945C256 939 224 912 212 876C207 862 207 854 207 824L207 797L254 796C280 796 307 796 313 796L325 796L325 808C325 815 325 823 326 826C327 833 331 839 337 842L341 844L409 844C454 845 480 844 483 844C491 842 496 838 499 832L502 827L501 766L501 704L415 704C368 704 324 705 317 705C295 706 277 703 260 695C230 680 211 653 207 620C206 616 206 568 205 507C205 410 205 399 207 392C216 348 246 318 290 308C296 306 311 306 401 306C458 306 511 306 518 306C537 308 551 312 567 321C589 334 605 355 613 379C618 396 618 383 618 630C618 841 618 860 616 867C608 902 586 929 553 941C537 947 541 947 414 946C350 946 296 946 293 945ZM720 945C707 944 687 936 678 929C653 911 640 887 636 854C635 848 635 778 635 624C635 383 634 396 640 378C654 337 688 310 731 307C741 306 921 306 947 307C972 308 996 319 1016 338C1032 353 1042 371 1047 394C1049 403 1049 404 1049 586L1050 769L1010 769C988 769 962 769 952 769C941 769 932 769 931 769L929 769L928 602L928 436L926 432C923 427 917 421 912 419C909 418 897 418 841 418C765 418 768 417 760 425C752 433 753 417 753 615C753 788 753 790 755 797C756 800 758 805 760 808C764 813 779 835 793 854C813 883 853 944 853 945C853 947 729 947 720 945ZM488 592C493 589 498 584 500 578C502 574 502 567 501 505C501 438 501 437 499 432C496 426 493 423 487 420L482 418L412 418L343 418L338 420C335 422 331 424 330 426C323 434 323 432 324 508C324 572 324 576 326 580C330 587 336 592 343 594C345 594 377 594 415 594C480 594 484 594 488 592Z"/><path fill="var(--m90-ef,#fff)" d="M775 787L880 787L897 818L793 818ZM897 787L1046 787L1027 820L916 820ZM897 787L934 787L990 886L974 913L969 913ZM832 835L1018 835L1001 866L849 866ZM829 883L935 883L952 913L846 913Z"/></symbol></svg>
-<div id="access-root" class="ef-ui" data-ef-theme="dark" role="main" aria-live="polite"><div class="auth-card"><div class="auth-status ef-boot" role="status" aria-busy="true"><span class="sr-only">Cargando ELESFIT</span><div class="ef-boot-rafaga" aria-hidden="true"><canvas></canvas></div><div class="ef-boot-logo-wrap" aria-hidden="true"><div class="ef-boot-logo"><svg viewBox="200 300 856 653"><use class="ef-logo-fill" href="#m90" x="200" y="300" width="856" height="653"/></svg></div></div></div></div></div>
+<div id="access-root" class="ef-ui" data-ef-theme="dark" role="main" aria-live="polite"><div class="auth-card"><div class="auth-status ef-boot" role="status" aria-busy="true"><span class="sr-only">Cargando ELESFIT</span><div class="ef-boot-rafaga" aria-hidden="true"><canvas></canvas></div><div class="ef-boot-logo-wrap" aria-hidden="true"><div class="ef-boot-logo"><img src="../assets/logo-elesfit.png" alt=""></div></div></div></div></div>
 <div class="orb a" aria-hidden="true"></div><div class="orb b" aria-hidden="true"></div>
 
 <header class="top">
   <div class="wrap">
     <button class="ib me-btn" id="me-btn" aria-label="Mi cuenta"><img id="me-img" alt="" hidden><span id="me-ini"><svg class="me-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></span></button>
+    <img class="ef-marca" src="../assets/logo-elesfit.png" alt="ELESFIT" width="64" height="31">
     <div class="top-tx" data-go="perfil"><h1 class="top-hi" id="h-name">Hola</h1><small aria-hidden="true">Mi cuenta</small></div>
-    <svg class="mk" viewBox="0 0 856 653" aria-hidden="true" focusable="false"><use href="#m90"/></svg>
-    <div class="ttl"><b>ELESFIT90</b></div>
     <a class="ib top-help" id="top-help" aria-label="Dudas · Escribir a Leandro" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></a>
     <button type="button" class="top-racha" id="top-racha" data-go="racha" aria-label="Mi racha"><span id="top-racha-ico" aria-hidden="true"></span><b id="top-racha-n">0</b><small id="top-racha-u">días</small></button>
   </div>
@@ -741,13 +741,13 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
 
 <section class="view" id="v-anatomia"><button class="pf-back" id="an-back">← Volver</button><div id="at-box"></div></section>
 
-<section class="view" id="v-reto"><h1 class="pf-title">Reto 90</h1>
+<section class="view" id="v-reto"><h1 class="pf-title reto-title"><svg class="mk" viewBox="0 0 856 653" aria-hidden="true" focusable="false"><use href="#m90"/></svg>Reto 90</h1>
   <div class="cm-sol desliza" role="tablist" aria-label="Reto 90"><button type="button" role="tab" data-reto="ranking" aria-selected="true">Ranking</button><button type="button" role="tab" data-reto="mapa" aria-selected="false">Mapa</button><button type="button" role="tab" data-reto="logros" aria-selected="false">Logros</button></div>
   <div class="ev-panel" data-reto-panel="ranking" role="tabpanel" id="v-ranking">
   <div class="rank-list" id="rank-list"></div>
   <details class="pcard rank-consent-card"><summary><span><b>Participación voluntaria</b><small>Tu nombre aparece solo si aceptás</small></span><em>Configurar ›</em></summary><p>Si aceptás, tu nombre público y puntaje aparecen en la tabla. Podés salir cuando quieras.</p><p class="small" id="rank-backup-note" hidden>El puntaje sale de tu respaldo. Al participar se activa y se guardan en tu cuenta tus entrenamientos, pasos, hábitos, objetivo, peso, medidas y pruebas. Las fotos no se suben.</p><label class="f" for="rank-display-name">Nombre público</label><input class="inp" id="rank-display-name" maxlength="40" placeholder="Cómo querés aparecer"><div class="stack"><button class="btn" id="rank-consent-on" type="button">Quiero participar</button><button class="btn-text" id="rank-consent-off" type="button">Retirar consentimiento</button></div><p class="small" id="rank-consent-status">La participación es voluntaria.</p></details>
   <div class="rank-meta"><span id="rank-updated">CLASIFICACIÓN PROVISIONAL</span><button class="btn ghost" id="rank-refresh" type="button">Actualizar</button></div>
-  <div id="eps-monolito-host" class="pcard" hidden aria-live="polite"></div>
+
   </div>
   <div class="ev-panel" data-reto-panel="mapa" role="tabpanel" id="v-mapa" hidden>
     <div class="cam-top"><div><h2>Mi camino</h2><p id="map-count"></p></div><button type="button" id="map-quien" aria-label="Cambiar el personaje del mapa">Personaje</button></div>
@@ -765,6 +765,7 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
 
 <section class="view" id="v-perfil">
   <div class="pf-head"><h1>Mi cuenta</h1></div>
+  <div id="eps-monolito-host" hidden></div>
   <div class="card me-card">
     <button type="button" class="me-big" id="me-pick" aria-label="Cambiar mi foto de perfil"><img id="me-big-img" alt="" hidden><span id="me-big-ini"><svg class="me-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></span><i>+</i></button>
     <div>

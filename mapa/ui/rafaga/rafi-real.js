@@ -93,14 +93,14 @@ function matrizCuerpo(c) {
 }
 
 // El encuadre modifica los rasgos originales alrededor de su centro, sin alterar el fuego.
-export function colocarRasgos(c, { escala, giro, foco, desplazamiento }) {
+export function colocarRasgos(c, { escala, giro, foco, desplazamiento, trazar }) {
   const centro = matrizCuerpo(c).inverse().transformPoint({ x: 1023, y: 411 * 1900 / 480 - 300 });
   const [dx, dy] = c.rasgos.match(/-?[\d.]+/g).map(Number);
   const origen = 1380 + desplazamiento;
   c.gesto = {
     x: 1023 + (centro.x - dx - 1023) * foco,
     y: origen + (centro.y - dy - origen) * foco,
-    giro, escala,
+    giro, escala, trazar,
   };
 }
 
@@ -115,6 +115,11 @@ function pintarRasgos(ctx, c, M, mira = [0, 0]) {
     ctx.rotate(giro);
     ctx.scale(escala, escala);
     ctx.translate(-1023, -1380);
+    if (c.gesto.trazar) {
+      c.gesto.trazar(ctx, c.expresion);
+      ctx.restore();
+      return;
+    }
   }
   const x = c.expresion, ojos = P2(x.ojos);
   ctx.fillStyle = '#fff'; ctx.fill(ojos, 'evenodd'); ctx.fill(P2(x.blanco)); ctx.fill(P2(x.boca), 'evenodd'); ctx.fillStyle = '#ff1f2b'; ctx.fill(P2(x.lengua)); ctx.restore();

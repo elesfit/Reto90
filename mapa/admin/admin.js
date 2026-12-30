@@ -363,6 +363,8 @@ const go = mountNavigation(destination => {
     if (counts.get("registros") === null) void load(true);
     if (isStaging) void loadBetaConsents();
   }
+  if (destination === "ranking" && isStaging) void closing.loadAlerts();
+  else closing.clear();
   if (destination === "mensajes") void loadChannel();
   if (destination === "retiros" && !withdrawalPage && !$("#withdrawal-items").children.length) void loadWithdrawals(true);
   if (["comunidad","fotos"].includes(destination)) {
@@ -900,7 +902,7 @@ try {
   await setPersistence(auth, browserLocalPersistence);
   let observedUid=auth.currentUser?.uid||null;
   onIdTokenChanged(auth,user=>{clearPrivateControl();const next=user?.uid||null;if(observedUid!==next){clearWithdrawals();clearEpsQueue();clearRankingReviewForm();$("#dashboard").hidden=$("#account-tools").hidden=$("#audit-panel").hidden=$("#ranking-review").hidden=true;$("#community-reports").hidden=$("#community-photos").hidden=$("#community-channel").hidden=true;location.reload();}observedUid=next;});
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){clearWithdrawals();clearEpsQueue();clearPrivateControl();clearRankingReviewForm();}else if(isStaging && auth.currentUser && !$("#dashboard").hidden) void loadWithdrawals(true);});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){clearWithdrawals();clearEpsQueue();clearPrivateControl();clearRankingReviewForm();}else if(isStaging && auth.currentUser && !$("#dashboard").hidden){void loadWithdrawals(true);if(!$("#closing-panel").classList.contains("sec-off"))void closing.loadAlerts();}});
   if (auth.currentUser) await showDashboard();
 } catch { loginStatus("No se pudo inicializar la sesión segura.", "error"); }
 

@@ -101,7 +101,7 @@ html .tr-switch button.done{color:var(--fg)}
 .set-head,.set-row{grid-template-columns:34px 1fr 1fr 44px!important}
 .set-done{width:44px;height:44px}
 
-/* ---------- Reto 90 (recorrido): sin halos dorados ---------- */
+/* ---------- Reto (recorrido): sin halos dorados ---------- */
 
 /* ---------- Evolución: calendario sin rojo para lo completado ---------- */
 .ev-dots i.ok{background:var(--pm-done)}
@@ -176,13 +176,13 @@ html[data-theme="light"] .rest-timer{background:#121212;color:#fff}
 @media (max-width:370px){.exr-fold>summary:has(.exf-n.has-th){grid-template-columns:44px minmax(0,1fr) 44px 44px 12px}.exf-n.has-th{width:44px;height:44px}.rest-timer{grid-template-columns:auto 40px 1fr 40px 40px;padding-left:10px}.rest-b,.rest-x{height:42px}}
 .set-head span{text-align:center}
 
-/* ===== Mapa con personajes arriba en «Reto 90»; el camino de 13 semanas queda como resumen ===== */
+/* ===== Mapa con personajes arriba en «Reto»; el camino de 13 semanas queda como resumen ===== */
 
 /* ===== Ajustes de la prueba en Android (9/12) ===== */
 /* Nutrición: el título va limpio, como en el resto de las pantallas (sin la tarjeta que lo recortaba). */
 #v-nutricion>.feature-hero{background:none!important;border:0!important;border-radius:0!important;padding:0 0 0 2px!important;overflow:visible!important}
 #v-nutricion>.feature-hero h1{font-size:27px;line-height:1.05;padding-right:4px}
-/* Reto 90: el mapa arranca arriba, sin el título «Mi recorrido», para verlo en un solo pantallazo. */
+/* Reto: el mapa arranca arriba, sin el título «Mi recorrido», para verlo en un solo pantallazo. */
 /* Candado de logros: el mismo candado de línea que usa la app, no el ícono 3D dorado. */
 .med .m.mimg .lk,.lk{width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.62)!important;filter:none!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 .lk::before{content:"";position:absolute;inset:7px;background:#fff;

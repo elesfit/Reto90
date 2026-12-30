@@ -7,7 +7,7 @@
 #access-root .auth-card.svc{width:min(520px,100%);min-height:100dvh;margin:0 auto;padding:0 0 calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;border:0;border-radius:0;background:#000;box-shadow:none;overflow:clip}
 #access-root .svc::before{display:none}
 #access-root .svc>.auth-brand{position:absolute;z-index:3;top:calc(18px + env(safe-area-inset-top));left:14px;margin:0;font-size:0}
-#access-root .svc>.auth-brand img{height:52px;width:auto;filter:brightness(0) invert(1)}
+#access-root .svc>.auth-brand img{height:52px;width:auto;filter:none}
 #access-root .svc>h1,#access-root .svc>h1+p{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 #access-root .svc .platform-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(330px,1fr);grid-auto-rows:auto;gap:10px;margin:0;padding:0 16px}
 #access-root .svc .platform-module{position:relative;isolation:isolate;overflow:hidden;min-width:0;min-height:76px;padding:14px 16px;border:0;border-radius:20px;background:var(--vidrio),#0c0c0c;box-shadow:var(--filo);color:#fff}

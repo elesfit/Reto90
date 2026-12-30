@@ -48,7 +48,7 @@ test("December and January approved QA configs explicitly opt in to form and syn
     const c=makeWorkerStagingConfig(input);
     for(const flag of ["WITHDRAWAL_FORM_ENABLED","BASELINE_SYNC_ENABLED","WEEKLY_SYNC_ENABLED","PHOTO_AUTO_REVIEW_ENABLED"])assert.equal(c.vars[flag],"true");
     for(const flag of ["MP_SANDBOX_ENABLED","ELESFIT_E02_ENABLED","BASELINE_PHOTOS_ENABLED","COMMUNITY_PURGE_ENABLED"])assert.equal(c.vars[flag],"false");
-    assert.deepEqual(c.triggers,{crons:[]});
+    assert.deepEqual(c.triggers,{crons:["0 9 * * *"]});
   }
   assert.throws(()=>makeWorkerStagingConfig({...env,ELESFIT_STAGING_INTERNAL_QA:"true",ELESFIT_STAGING_TEST_START_1:"2027-01-11",ELESFIT_STAGING_TEST_START_2:"2027-03-22"}));
   assert.throws(()=>makeWorkerStagingConfig({...env,ELESFIT_STAGING_INTERNAL_QA:"true",ELESFIT_STAGING_TEST_START_1:"2027-01-18",ELESFIT_STAGING_TEST_START_2:"2027-04-19"}));

@@ -60,7 +60,66 @@ export function mountClosing({ root, admin, make, isCurrent }) {
     const result = await admin.publishClosing($("#closing-group").value, "Publicación de la tabla provisional");
     await refresh(); say(`Tabla provisional publicada con ${result.participants} participantes.`, "success"); return true;
   }));
-  $("#closing-group").addEventListener("change", clear);
-  function clear() { list.replaceChildren(); say(""); $("#closing-publish").disabled = true; }
-  return { clear };
+  const alerts=$("#private-alerts");
+  let generation=0;
+  async function loadAlerts(){
+    const group=$("#closing-group").value, request=++generation;
+    alerts.hidden=true;
+    alerts.replaceChildren();
+    try{
+      const {items,demos=[]}=await admin.alerts(group);
+      if(request!==generation||!alive())return;
+      alerts.append(make("h3","","Alertas privadas"));
+      if(!items.length)alerts.append(make("p","","No hay alertas."));
+      for(const person of items){
+        const section=make("details");
+        section.append(make("summary","",person.name+" · "+person.alerts.length));
+        for(const item of person.alerts){
+          const date=new Date(item.date).toLocaleString("es-AR",{timeZone:"America/Argentina/Buenos_Aires"});
+          section.append(make("p","",date+" · "+item.reason+" · "+item.value));
+          if(item.reviewedAt){section.append(make("p","","Revisada · "+item.note));continue;}
+          const note=make("textarea"),button=make("button","secondary","Marcar como revisada");
+          note.placeholder="Nota privada";note.maxLength=300;note.setAttribute("aria-label","Nota privada");
+          button.type="button";
+          button.onclick=async()=>{
+            if(!note.value.trim()){note.focus();return;}
+            button.disabled=true;
+            try{
+              await admin.alerts(group,{uid:person.uid,id:item.id,note:note.value.trim()});
+              if(request===generation&&alive())await loadAlerts();
+            }catch{button.disabled=false;if(request===generation)say("No se pudo guardar la nota.","error");}
+          };
+          section.append(note,button);
+        }
+        alerts.append(section);
+      }
+      if(demos.length){
+        const choose=(label,options)=>{
+          const select=make("select");select.setAttribute("aria-label",label);
+          for(const [value,text] of options)select.add(new Option(text,value));
+          return select;
+        };
+        const target=choose("Cuenta ficticia",demos.map(d=>[d.uid,d.name]));
+        const code=choose("Resultado revisado",[["CHAMPION","Champion"],["ELITE","Elite"],["TOP_5","Top 5"],
+          ["TRANSFORMATION","Transformation"],["DISCIPLINE","Discipline"],["RESILIENCE","Resilience"],["FINISHER","Finisher"]]);
+        const delivery=choose("Entrega",[["","Sin entrega"],["certificado","Certificado"],["placa","Placa"],["remera","Remera"]]);
+        const button=make("button","secondary","Publicar resultado de prueba");
+        button.type="button";
+        button.onclick=async()=>{
+          if(!confirm("¿Terminaste la revisión y querés revelar este resultado a "+target.selectedOptions[0].text+"? Solo para la cuenta ficticia."))return;
+          button.disabled=true;
+          try{
+            await admin.publishDemo({uid:target.value,code:code.value,delivery:delivery.value,reviewed:true});
+            if(request===generation)say("Resultado ficticio publicado.","success");
+          }catch{if(request===generation)say("No se pudo publicar. Comprobá si ya se publicó.","error");}
+          finally{button.disabled=false;}
+        };
+        alerts.append(make("h3","","Simulación de cierre"),target,code,delivery,button);
+      }
+      alerts.hidden=false;
+    }catch{/* Sin acceso no se expone el panel. */}
+  }
+  $("#closing-group").addEventListener("change",()=>{clear();void loadAlerts();});
+  function clear() { ++generation;alerts.hidden=true;alerts.replaceChildren();list.replaceChildren(); say(""); $("#closing-publish").disabled = true; }
+  return { clear, loadAlerts };
 }
