@@ -20,3 +20,9 @@ Cada función pasaría a tener su propio interruptor, apagado por defecto. Nada 
 ## Error arreglado de paso
 
 La app no mostraba la tabla publicada desde el panel: decía «Todavía no hay una tabla disponible».
+
+## Estado del servidor de producción (consultado el 31/12, solo lectura)
+
+- `api.elesfit.com.ar/health` responde `"stage":"scaffold"`: es la versión inicial. Las rutas de acceso a la plataforma y de avance semanal dan 404.
+- La app publicada en `elesfit.com.ar/Reto90/mapa/` usa la caché `reto90-mapa-v16`; staging va por la v98.
+- Para el 3/1 no alcanza con subir la app: hay que publicar también el servidor completo, con claves, límites, reglas de datos, contador de cupos y tareas diarias, y probar un registro de punta a punta.
