@@ -7,6 +7,14 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 ---
 
+**Página de venta con el aspecto de la app · 31/12/2026 (Claude):** en `9b0aa5a` de `claude/presencia-elesfit`, **sin publicar**: falta el OK de Leandro. La web de prueba no sirve esta página.
+- Seis capturas reales de la app (cuenta de ejemplo «Atleta») en lugar del dibujo «Vista conceptual». Dibujos de la app en datos, funciones, reconocimientos y premios. Estilo en `assets/venta.css`.
+- El chat dice «Ejemplo de mensajes del grupo» y ya no usa nombres inventados. Precios, fechas, garantía y preguntas quedaron igual. Incluye el arreglo del texto «70 cupos» que no se leía en modo oscuro.
+- **Pruebas:** 360 internas y una nueva, `scripts/test-venta-browser.mjs` (celular y computadora, claro y oscuro, y los cuatro momentos de venta). Sin probar en un celular real.
+- **Fechas confirmadas por Leandro:** beta 11/1, app oficial a fines de enero, acceso para todos 1/2/2027.
+- **Clave Android:** creada bien (corrida 53031265092 del repo Reto90). El archivo cifrado dura 7 días en GitHub y **todavía no está guardado en `native/firma/`**: la red de la sesión bloquea `*.blob.core.windows.net`. No volver a correr `crear-clave`.
+- **Herramientas:** graphify 0.9.139 instalado en la sesión; youtube-skill-architect y last30days entregados como plugins para guardar.
+
 **Resto de pantallas compactas, Chispas y muro nuevos, velocidad · 31/12/2026 (Claude):** en `ec15fec` y `643df4b` de `claude/presencia-elesfit`, caché v106, **sin desplegar**. Lleva web y servidor (la comunidad entrega 15 publicaciones por página, antes 40; sin datos nuevos).
 - **Compactas:** Comunidad, perfil, Mi racha, Atlas, Nutrición, Todo, Mi cuenta, Marco, Editar perfil, Tu día y Semana. Peso y repeticiones muestran un lápiz y se escriben al tocarlos.
 - **Chispa de 24 h:** se crea sobre un lienzo 9:16 (Llenar u Original, arrastrar y zoom, texto y tarjeta opcionales) y se ve a pantalla completa; la foto apaisada va sobre su propio fondo borroso.
