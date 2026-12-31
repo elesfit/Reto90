@@ -29,6 +29,8 @@ Este archivo corrige y completa el plan de tareas. **Si algo del plan dice lo co
 
 ## Tarea 3: Ranking y podio
 
+> **En espera.** La forma y el texto legal están en [la propuesta](2026-12-31-propuesta-seguir-podio-perfil.md). No empezar sin el OK de Leandro.
+
 - Primer puesto: más alto y en rojo, **sin corona ni brillo dorado**. Subidas y bajadas en blanco y gris, sin verde.
 - El ranking del servidor hoy entrega nombre, puntos y cuál es la fila propia. **No entrega** foto, racha, puesto anterior, total semanal ni relación. Antes de programar, proponer qué campos agregar y esperar el OK.
 - Aceptar el ranking y sumarse a la comunidad son **dos permisos distintos**. Foto y perfil tocable solo si la persona aceptó ambos. Si no, inicial y fila sin enlace. Nunca enviar el `uid`: usar el identificador público de la comunidad.
@@ -79,6 +81,8 @@ No prometer descuentos, dinero ni productos. Cada par comparte tamaño y encuadr
 
 ## Tarea 5: Comunidad. Cambia «amigos» por «seguir»
 
+> **En espera.** La forma y el texto legal están en [la propuesta](2026-12-31-propuesta-seguir-podio-perfil.md). No empezar sin el OK de Leandro.
+
 Leandro prefiere **seguir** en lugar de pedir amistad.
 
 **Cómo funciona**
@@ -111,6 +115,8 @@ El estado vacío usa `amigos-empty.webp` y dice: «Todavía no seguís a nadie»
 
 ## Tarea 6: Perfil
 
+> **En espera.** La forma y el texto legal están en [la propuesta](2026-12-31-propuesta-seguir-podio-perfil.md). No empezar sin el OK de Leandro.
+
 - Botón de perfil ajeno: «Seguir», «Seguir también», «Siguiendo» o «Amigos», no «Agregar amigo».
 - Portada oscura con los fondos `fase-1.webp` a `fase-4.webp`. Reemplaza la portada pastel.
 - Los fondos, marcos y títulos se ganan con los cofres (ver Tarea 4). Sin ninguno ganado, degradado bordó y negro.
@@ -120,6 +126,8 @@ El estado vacío usa `amigos-empty.webp` y dice: «Todavía no seguís a nadie»
 ---
 
 ## Tarea 7 (nueva): Sacar los pasteles
+
+> **Hecha por Claude el 31/12** en `25a0041`. No repetirla.
 
 Conviene hacerla **antes de la Tarea 5**, porque Comunidad es donde más hay.
 
@@ -139,6 +147,8 @@ Hoy salen de `mapa/ui/social.css:3`: `--c-hueso #F3E9DD`, `--c-rosa #FF9C9C`, `-
 - Revisar el contraste: hay reglas que ponen texto oscuro sobre estos fondos (`social.css:182`, `.cm-dat`, `.cm-tar`).
 
 ## Tarea 8 (nueva): Publicaciones y cierres
+
+> **Hecha por Claude el 31/12** en `238504f`. No repetirla.
 
 Referencia visual: [publicaciones](../referencias/2026-12-31/publicaciones.png). Es la dirección aprobada por Leandro, ya sin fondos crema. Datos inventados.
 
@@ -161,8 +171,16 @@ No anticipar el Monolito ni el resultado final: siguen siendo sorpresa hasta la 
 
 ## Tarea 9 (nueva): Respaldo y Mi cuenta
 
+> **Hecha por Claude el 31/12** en `31f89aa`. No repetirla.
+
 - **Respaldo:** si no está activo, el avance queda solo en ese celular. Ofrecerlo el primer día, después del primer entreno guardado, explicando qué se guarda. **Activar siempre es decisión de la persona**: nunca venir marcado. Si dice que no, volver a ofrecerlo una sola vez a la semana.
 - **Mi cuenta** en secciones cerradas: Perfil, Entrenamiento, Respaldo y privacidad, Apariencia y sonido, Ayuda. «Guardar objetivo» deja de ser el botón más fuerte de la pantalla. No quitar ninguna opción, sobre todo borrar la cuenta y los permisos.
+
+## Tarea 10 (nueva): Guía de Rafi
+
+> **Hecha por Claude el 31/12** en `e6c70b8`. No repetirla.
+
+Seis pasos con «Paso n de 6», «Anterior», «Siguiente» y «Saltar». En cada paso se marca la pestaña de la que habla.
 
 ## Fuera de este pedido
 
@@ -170,7 +188,7 @@ Avisos al celular con la app cerrada: no existen hoy y necesitan permiso, servid
 
 ## Orden propuesto
 
-2 → 4 → 7 → 5 → 3 → 6 → 8 → 9. La 6 necesita los cofres de la 4 y el «seguir» de la 5.
+Hechas: 2, 4, 7, 8, 9 y 10. Faltan, con el OK de Leandro: 5 → 3 → 6. La 6 necesita los cofres de la 4 y el «seguir» de la 5.
 
 ## Qué comprobar en cada entrega
 

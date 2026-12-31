@@ -35,3 +35,14 @@ Trae un lenguaje propio, bibliotecas para React, Vue, Svelte, Angular, iOS y And
 
 **No se agrega a la app.** El Reto no tiene chat con inteligencia artificial, sumaría peso y necesita un modelo que se paga por uso.
 Puede servir si algún día se hace un asistente. Se descargó solo para leerlo: no se instaló ni se ejecutó nada.
+
+---
+
+# Dos videos más (31/12, segundo envío)
+
+Revisados por imágenes, sin escuchar el audio.
+
+| Video | Qué muestra | Qué aplica | Qué no |
+|---|---|---|---|
+| Asistente «Bolo» | Una mascota pregunta el nombre y reacciona, pide permisos de a uno con «Ahora no» y se asoma sobre las tarjetas | Rafi saluda por el nombre, progreso y «Anterior» en la guía (hecho), pedir cada permiso en su momento y explicando para qué, Rafi en pantallas vacías | Chat con inteligencia artificial, copiar el personaje o su estilo de peluche |
+| Mascotas de marcas (Duolingo y otras) | Un personaje con gestos humanos hace que la marca se recuerde | Rafi como voz constante: bienvenida, cierres de semana y de fase (hecho), regreso después de unos días. También en reels e historias | Culpa, enojo o cara triste para presionar. Las cifras del video no están verificadas |
