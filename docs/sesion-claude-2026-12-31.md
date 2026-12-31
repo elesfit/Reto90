@@ -27,7 +27,7 @@ Staging sigue en v87 (`44a7fbb`); la rama está en v90. Nada publicado en produc
 
 ## Hecho en `claude/presencia-elesfit`
 - Tarea 4 en **staging** con OK de Leandro: `b43fb28`.
-- Guía de Rafi con «Anterior» y seis pasos (`e6c70b8`).
+- Guía de Rafi con «Anterior» y seis pasos (`e6c70b8`), con los íconos del menú real (`f9cc761`).
 - Tarea 7, sin pasteles (`25a0041`). Tarea 8, historias, muro y cierres (`238504f`). Tarea 9, Mi cuenta y respaldo (`31f89aa`). Caché v91.
 - **Error encontrado en staging:** «Compartir» desde un cofre abre el editor detrás de la ventana. Arreglado en `238504f`, falta desplegar.
 - Propuesta de servidor y texto legal para 5, 3 y 6: `pedidos/2026-12-31-propuesta-seguir-podio-perfil.md`. Espera el OK.
@@ -37,4 +37,4 @@ Staging sigue en v87 (`44a7fbb`); la rama está en v90. Nada publicado en produc
 - Navegador, pasan: cierres 360 y 390, cofres (tres partes), entreno, comunidad, chispas, beta, privacidad, atlas, guía e inicio-pasos.
 - Fallan, y ya fallaban en `b43fb28`: `platform` (busca el Monolito en Mi cuenta), `e01-navigation` (mide la lente vieja del menú) y `backup` (no encuentra «9.100» en el ranking). No se siguió más allá de ese punto en cada una.
 - Sin probar: teléfono real.
-- `presencia` pasó en `25a0041`; no se repitió después de las Tareas 8 y 9.
+- `presencia` también pasa después de las Tareas 8 y 9.
