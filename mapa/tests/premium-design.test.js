@@ -50,7 +50,7 @@ test("detalles de referencia: anillo, series kg × reps, miniaturas y descanso",
   assert.ok(html.indexOf('src="ui/descanso.js"') > 0, "descanso.js cargado");
   // El descanso no toca el estado del reto: solo guarda su duración en este dispositivo.
   assert.doesNotMatch(rest, /elesfit-reto|S\.w|S\.sets|save\(/);
-  assert.match(rest, /navigator\.vibrate/);
+  assert.match(rest, /globalThis\.vibrar\?\.\(\[160, 80, 160\]\)/);
   assert.match(css, /prefers-reduced-motion:reduce\)\{\.rest-bar>i/);
   // «.rest» es el día de descanso del calendario de racha: el temporizador usa su propia clase.
   assert.match(rest, /el\.className = "rest-timer"/);

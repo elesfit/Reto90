@@ -1,5 +1,6 @@
 // Botones con respuesta: corazón con chispas, guardar que termina en tilde, número que rueda
 // y mantener apretado para confirmar. Con «reducir movimiento» todo funciona igual, sin animar.
+import { vibrar } from "./vibrar.js";
 const calma = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -53,7 +54,7 @@ const LARGO = 900;
 if (typeof document !== "undefined") {
   let apretado = null, reloj = 0, ultimo = 0;
   const soltar = () => { if (!apretado) return; clearTimeout(reloj); apretado.classList.remove("apretando"); apretado = null; };
-  const listo = (b) => { b.classList.remove("apretando"); try { navigator.vibrate?.([12, 40, 24]); } catch { /* sin vibración */ } b.dispatchEvent(new CustomEvent("mantenido", { bubbles: true })); };
+  const listo = (b) => { b.classList.remove("apretando"); vibrar([12, 40, 24]); b.dispatchEvent(new CustomEvent("mantenido", { bubbles: true })); };
   document.addEventListener("pointerdown", (e) => {
     const b = e.target.closest?.("[data-mantener]"); if (!b || e.button) return;
     ultimo = Date.now(); apretado = b; b.classList.add("apretando");

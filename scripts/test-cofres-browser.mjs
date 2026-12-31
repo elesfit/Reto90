@@ -82,6 +82,7 @@ try {
   if (!PARTE || PARTE === "final") {
     // Reto terminado: ya no se guarda avance, pero el cofre de 90 se abre y se usa.
     const page = await open([390, 844], "2027-05-05T16:00:00Z", estado(Array(13).fill(4), { cofres: { abiertos: [7, 30, 60], marco: 7, fondo: null, titulo: null } }));
+    await page.locator('dialog.gr [data-ci="seguir"]').click({ timeout: 15000 });
     await cer(page).waitFor({ timeout: 15000 }); assert.equal(await cer(page).locator("h2").innerText(), "90 días de racha"); await cer(page).locator('[data-cf="abrir"]').click(); await cer(page).locator('[data-cf="usar"]').click();
     assert.deepEqual(await guardado(page), { abiertos: [7, 30, 60, 90], marco: 90, fondo: 90, titulo: 90 }); await page.locator(".badge-cel #sc-continue").click();
     await page.locator("#me-btn").click(); await page.locator("#pf-premios .cf-brillo").waitFor(); await page.waitForTimeout(3600); await foto(page, "390x844-8-leyenda");
@@ -95,6 +96,7 @@ try {
       ["escudo", "2027-02-09T16:00:00Z", mia([4, 0], { p: Array(7).fill(0) }), "escudo", "", [360, 640]], ["cortada", "2027-02-12T16:00:00Z", mia([4, 0], { p: Array(7).fill(0) }), "apagada", "", [390, 844]],
       ["azul", "2027-03-08T16:00:00Z", mia(Array(6).fill(4)), "encendida", "azul", [390, 844]], ["violeta", "2027-04-07T16:00:00Z", mia(Array(10).fill(4)), "encendida", "violeta", [390, 844]], ["dorado", "2027-05-01T16:00:00Z", mia(Array(13).fill(4)), "encendida", "dorado", [390, 844]]]) {
       const page = await open(size, now, st); await page.waitForTimeout(1200);
+      if (id === "dorado") { await page.locator("dialog.gr[open]").waitFor({ timeout: 9000 }); await page.locator('dialog.gr [data-ci="seguir"]').click(); }
       if (await page.locator(".badge-cel").waitFor({ timeout: 6000 }).then(() => true, () => false)) await page.locator("#sc-continue").click();
       for (const tema of ["dark", "light"]) {
         await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, tema); await page.locator("#top-racha").click(); await page.locator(".rk-hero").waitFor();
@@ -116,7 +118,7 @@ try {
     await page.locator("#prox-cofre").click(); await page.locator("#v-racha.on .rk-cal").waitFor(); assert.match(await page.locator(".dd").innerText(), /^Hoy[\s\S]*Entrenaste[\s\S]*Comida cumplida/);
     await page.locator('[data-rk-dia="7"]').click(); assert.equal(await page.locator('[data-rk-dia="7"]').getAttribute("aria-pressed"), "true"); assert.match(await page.locator(".dd").innerText(), /Lunes 8 de febrero[\s\S]*Escudo/); assert.ok(await cabe(page, "button.rk-d,.dd button")); await ancho("racha");
     await page.locator("[data-rk-abrir]").click(); await page.locator('#sheet.on[data-mode="day"]').waitFor(); await page.locator("#sheet .day-ok").click(); await page.locator("#sheet.on").waitFor({ state: "detached" }).catch(() => {});
-    await page.locator('.nav [data-v="inicio"]').click(); await page.locator('.acc [data-go="todo"]').click(); await page.locator("#v-todo.on").waitFor(); assert.match(await page.locator("#todo-yo").innerText(), /Atleta de prueba[\s\S]*Día 24 de 90/); assert.ok(await page.locator(".todo-l > *").evaluateAll((l) => l.length === 5 && l.every((x) => x.offsetHeight >= 60 && x.offsetHeight <= 84))); await ancho("todo");
+    await page.locator('.nav [data-v="inicio"]').click(); await page.locator('.acc [data-go="todo"]').click(); await page.locator("#v-todo.on").waitFor(); assert.match(await page.locator("#todo-yo").innerText(), /Atleta de prueba[\s\S]*Día 24 de 90/); assert.ok(await page.locator(".todo > *").evaluateAll((l) => l.length === 9 && l.every((x) => x.offsetHeight >= 90))); await ancho("todo");
     await page.locator('.todo [data-go="insignias"]').click(); await page.locator(".lg-c").first().waitFor(); assert.equal(await page.locator(".lg-c").count(), 24); await page.locator('[data-logros="pas"]').click(); assert.equal(await page.locator(".lg-c").count(), 4); assert.ok(await cabe(page, '.lg-chips [aria-pressed="true"]')); await ancho("logros");
     await page.context().close();
   }

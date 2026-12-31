@@ -33,11 +33,6 @@
 #v-inicio .ring>small.ring-act{display:block;grid-column:2;min-height:0;padding:2px 0 0;text-align:left;font-weight:600;color:var(--fg)}#v-inicio .ring>.ring-act:empty{display:none}
 /* Accesos */
 #v-inicio .acc-t{margin:24px 4px 12px;color:var(--fg);font:600 20px/1.2 Oswald,sans-serif}
-.acc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-.acc button{display:grid;justify-items:center;align-content:start;gap:7px;min-width:0;min-height:84px;padding:0;color:var(--fg);font:500 12px/1.25 Poppins,sans-serif;text-align:center}
-.acc span{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--sup);transition:border-radius .35s var(--resorte)}
-.acc button:active span{border-radius:20px}
-:is(.acc,.todo) svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.900;stroke-linecap:round;stroke-linejoin:round}
 #v-inicio #ctl-card{margin-top:16px;background:none!important;box-shadow:none!important}
 #v-inicio #v2-home{margin:0 0 12px}#v-inicio .v2-day:not(.today){color:#d4d4d4!important}#v-inicio .v2-day:not(.ok,.part) b{background:rgba(255,255,255,.16);color:#fff}#v-inicio .v2-day.ok b{background:#fff;color:#170a0c}
 #v-inicio .v2-day b{width:38px;height:38px}
@@ -52,10 +47,6 @@ body:not(:has(#v-inicio.on)) .top-racha small{display:none}
 .top-racha b+small{margin-left:1px}
 body.authorized:has(#v-inicio.on).rd-scrolled .top,html[data-theme="light"] body.authorized:has(#v-inicio.on).rd-scrolled .top{background:rgba(18,10,11,.9)!important;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 html[data-theme="light"] body.rd-scrolled:has(#v-inicio.on) .top-hi{color:#fff}
-/* Todo: cada sección con su nombre */
-.todo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.todo :is(button,a){display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:20px;min-height:112px;padding:16px;border-radius:28px;background:var(--sup);color:var(--fg);text-align:left;text-decoration:none}
-.todo b{font:600 16px/1.25 Poppins,sans-serif}.todo .ancho{grid-column:1/-1;min-height:64px;flex-direction:row;justify-content:flex-start;align-items:center;gap:12px}
 
 /* ---------- Botones ---------- */
 /* Resorte: se aplasta con el dedo y vuelve con rebote. */

@@ -103,7 +103,7 @@
     ring.style.strokeDashoffset = CIRC.toFixed(2);
     skipBtn.textContent = "Empezar"; skipBtn.setAttribute("aria-label", "Empezar la próxima serie");
     live.textContent = "Terminó el descanso. Seguí con la próxima serie.";
-    try { if (navigator.vibrate) navigator.vibrate([160, 80, 160]); } catch (e) {}
+    globalThis.vibrar?.([160, 80, 160]);
     document.dispatchEvent(new CustomEvent("descanso-listo"));
     clearTimeout(doneT);
     doneT = setTimeout(stop, 3200);

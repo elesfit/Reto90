@@ -34,7 +34,7 @@ test("los dibujos existen y cada estado se dice con palabras", () => {
 });
 test("racha, cierre de semana, cofre e insignia salen en ese orden y de a uno; los premios no salen del celular", () => {
   const app = read("../legacy-app.js");
-  assert.match(app, /winQueue = \[.*semana:pasada.*fase:pasada.*\.\.\.nuevos\.map\(cofre => \(\{cofre\}\)\), \.\.\.\(fresh\.length/);
+  assert.match(app, /winQueue = \[.*semana:pasada.*fase:pasada.*\.\.\.nuevos\.filter\(x => !gradua \|\| x !== 90\)\.map\(cofre => \(\{cofre\}\)\), \.\.\.\(fresh\.length/); assert.match(app, /winQueue = \[\.\.\.\(gradua \? \[\{graduacion:true\}, \.\.\.nuevos\.filter\(x => x === 90\)/, "la graduación y su cofre van primero");
   assert.match(app, /if \(winsBusy\(\) \|\| winHeld\)/); assert.doesNotMatch(read("../data/account-backup.js") + read("../data/weekly-progress-sync.js"), /cofres/);
   assert.doesNotMatch(read("../ui/cofres.js"), /localStorage|fetch\(/);
 });

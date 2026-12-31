@@ -25,7 +25,7 @@ test("1. temporizador de descanso: anillo rojo 90s, Pausa, +15 s, Saltar, vibrac
   assert.match(rest, /data-act="pause"[^>]*>Pausa</);
   assert.match(rest, /data-act="add"[^>]*>\+15 s</);
   assert.match(rest, /data-act="skip"[^>]*>Saltar</);
-  assert.match(rest, /navigator\.vibrate/);
+  assert.match(rest, /globalThis\.vibrar\?\.\(\[160, 80, 160\]\)/);
   assert.doesNotMatch(rest, /localStorage|elesfit-reto|S\.w|S\.sets|save\(/);
   // Cada serie hecha reinicia el descanso; se apaga al desmarcar o al terminar la sesión.
   assert.match(app, /if\(z\.done&&!allDone\)window\.ElesfitRest\.start\(\);else window\.ElesfitRest\.stop\(\)/);
@@ -34,7 +34,7 @@ test("1. temporizador de descanso: anillo rojo 90s, Pausa, +15 s, Saltar, vibrac
 
 test("2. tick con rebote: resorte en palomita, vibración de 10 ms y contador animado", () => {
   assert.match(app, /b\.classList\.add\("pop"\)/);
-  assert.match(app, /navigator\.vibrate\(10\)/);
+  assert.match(app, /vibrar\(10\)/);
   assert.match(app, /ck\.classList\.add\("bump"\)/);
   assert.match(css, /\.set-done\.pop\{animation:ef-tick-btn/);
   assert.match(css, /\.set-done\.pop svg\{animation:ef-tick-svg/);

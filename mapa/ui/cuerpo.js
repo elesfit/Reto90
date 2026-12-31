@@ -22,4 +22,6 @@ export function cuerpo(vista, { a = [], b = [] } = {}, todas = null) {
   const img = (n, extra) => `<img src="${BASE}${vista}-${n.replace(" ", "_")}.webp" alt="" decoding="async"${extra}>`;
   return `<span class="musc" aria-hidden="true">${img("base", "")}${usar.map((g) => img(g, ` data-g="${g}" class="${a.includes(g) ? "a" : b.includes(g) ? "b" : ""}"`)).join("")}</span>`;
 }
+/** Las mismas capas para dibujar en una imagen: dirección y cuánta luz lleva cada una. */
+export const capasCuerpo = (vista, { a = [], b = [] }) => [{ src: `${BASE}${vista}-base.webp`, luz: 1 }, ...CAPAS[vista].filter((g) => a.includes(g) || b.includes(g)).map((g) => ({ src: `${BASE}${vista}-${g.replace(" ", "_")}.webp`, luz: a.includes(g) ? 1 : .42 }))];
 export function encender(raiz, { a, b }) { for (const x of raiz.querySelectorAll("[data-g]")) x.className = a.includes(x.dataset.g) ? "a" : b.includes(x.dataset.g) ? "b" : ""; }

@@ -3,7 +3,7 @@
    `abre`: desplegable que se abre para mostrarlo. */
 export const RECORRIDOS = Object.freeze({
   inicio: { espera: "#h-steps", pasos: [
-    { titulo: "Tu día en cuatro", texto: "Anotá tus pasos y marcá tu comida. Los entrenos y los minutos se cargan solos cuando entrenás.", foco: ".rings" },
+    { titulo: "Tu día de un vistazo", texto: "Marcá tu comida y anotá tus pasos. La racha, los entrenos y los minutos se cargan solos cuando entrenás.", foco: ".rings" },
     { titulo: "¿Un día difícil?", texto: "Hacé 15 minutos y tu racha sigue. Podés usarlo una vez por semana.", foco: "#h-dificil", si: "#h-dificil" },
     { titulo: "Todo a mano", texto: "Tu nutrición, el Atlas muscular, el canal de Leandro y, en «Ver todo», el resto de la app.", foco: ".acc", cara: "risa" },
   ] },

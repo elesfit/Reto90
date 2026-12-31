@@ -1,5 +1,6 @@
 /* Editor de imágenes para compartir (1080 × 1920, formato historia).
    Todo se dibuja en el celular: la foto elegida vive solo en memoria, no se sube ni se guarda. */
+import { capasCuerpo, mejorVista } from "./cuerpo.js";
 const W = 1080, H = 1920, M = 72, IN = W - M * 2;
 const RED = "#E6454D", DEEP = "#A13036", GREY = "#8C8C8C", SOFT = "#C9C9C9";
 export const HANDLE = "@elesfit.ar";
@@ -13,8 +14,9 @@ export const DISENOS = {
   insignia: ["insignia", "poster", "simple"],
   semana: ["semana", "anillo", "simple"],
   fase: ["jefe", "simple"],
+  graduacion: ["diploma", "anillo", "poster", "simple"],
 };
-const NOMBRE = { kilos: "Entreno", gigante: "Racha", dia: "Día", anillo: "90 días", semana: "Semana", jefe: "Fase", boleta: "Boleta", poster: "Póster", simple: "Simple", mapa: "Mapa", insignia: "Insignia" };
+const NOMBRE = { diploma: "Diploma", kilos: "Entreno", gigante: "Racha", dia: "Día", anillo: "90 días", semana: "Semana", jefe: "Fase", boleta: "Boleta", poster: "Póster", simple: "Simple", mapa: "Mapa", insignia: "Insignia" };
 
 const font = (g, w, px, f = "Oswald") => { g.font = `${w} ${px}px ${f}, sans-serif`; };
 const put = (g, t, x, y, color = "#fff", align = "left") => { g.fillStyle = color; g.textAlign = align; g.fillText(t, x, y); };
@@ -87,10 +89,24 @@ const draw = {
     if (s.flame) flame(g, s.flame, cx, cy + 170, 400);
     linea(g, d.llenos, 1470, { x: cx, align: "center" }); texto(g, "Cada marca es un día del reto.", 1530, { x: cx, align: "center" });
   },
+  // Nombre y totales. No es el resultado del reto: no lleva puesto ni puntaje.
+  diploma(g, d, s) {
+    g.fillStyle = s.photo ? "rgba(0,0,0,.66)" : "rgba(0,0,0,.5)"; g.fillRect(0, 0, W, H); brand(g);
+    g.strokeStyle = RED; g.lineWidth = 4; g.beginPath(); g.roundRect(M, 350, IN, 1240, 56); g.stroke();
+    if (s.flame) flame(g, s.flame, W / 2, 770, 340);
+    const c = { x: W / 2, align: "center", ancho: IN - 110 };
+    linea(g, "Diploma", 880, { ...c, px: 58, color: SOFT }); linea(g, d.nombre, 990, { ...c, px: 116, w: 700 });
+    font(g, 400, 36, "Poppins"); put(g, "Completó los 90 días del Reto ELESFIT 90", W / 2, 1052, "#fff", "center");
+    d.filas.forEach(([v, l], i) => { const y = 1160 + i * 88; g.fillStyle = "rgba(255,255,255,.22)"; g.fillRect(M + 56, y - 60, IN - 112, 2); font(g, 400, 34, "Poppins"); put(g, l, M + 56, y, SOFT); font(g, 700, 56); put(g, v, W - M - 56, y + 4, "#fff", "right"); });
+  },
   // La foto arriba; abajo lo que levantó y qué hizo.
   kilos(g, d, s) {
     shade(g, 0, .6, 430, 0); shade(g, 1230, .9, 620, 0); shade(g, H, .97, 1230, .9); brand(g);
     const rows = d.lines.slice(0, 5), y = 1560 - rows.length * 62, [u, ...r] = d.unit.split(" "); let px = fit(g, d.big, 700, 300); put(g, d.big, M, y - 130); const w = g.measureText(d.big).width; font(g, 600, Math.max(64, px * .34)); put(g, u, M + w + 24, y - 130);
+    // Los músculos que trabajó y Rafi festejando, en el lugar libre de arriba.
+    const alto = Math.min(620, y - 130 - px * .8 - 400), dos = alto > 300;
+    if (s.cuerpo) (dos && !s.photo ? ["front", "back"] : [s.cuerpo.mejor]).forEach((v, i) => { const im = s.cuerpo[v], w = alto * im.width / im.height; g.drawImage(im, s.photo ? W - M - w : M + i * (w + 34), 360, w, alto); });
+    if (s.flame && dos) { const cx = s.photo ? M + 130 : 830; flame(g, s.flame, cx, 360 + alto - 64, s.photo ? 210 : 330); font(g, 600, 34, "Poppins"); put(g, `${d.stats[1][0]} ${d.stats[1][1]}`, cx, 360 + alto, "#fff", "center"); }
     texto(g, [r.join(" "), d.sub].filter(Boolean).join(" · "), y - 66); g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(M, y - 28, IN, 2);
     rows.forEach(([a, b], i) => { const at = y + 34 + i * 62; font(g, 600, 32, "Poppins"); const bw = g.measureText(b).width; put(g, b, W - M, at, "#fff", "right"); font(g, 400, 32, "Poppins"); put(g, cut(g, a, IN - bw - 40), M, at); });
   },
@@ -170,6 +186,12 @@ export function paintCard(canvas, design, data, scene, scale = 1) {
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const load = (src) => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
+/** Frente y espalda con los músculos trabajados encendidos. */
+async function dibujarCuerpo(m) {
+  if (!m.a.length) return null;
+  const vista = async (v) => { const capas = capasCuerpo(v, m), ims = await Promise.all(capas.map((c) => load(c.src))), c = document.createElement("canvas"); c.width = ims[0].naturalWidth; c.height = ims[0].naturalHeight; const g = c.getContext("2d"); ims.forEach((im, i) => { g.globalAlpha = capas[i].luz; g.drawImage(im, 0, 0); }); return c; };
+  const [front, back] = await Promise.all([vista("front"), vista("back")]); return { front, back, mejor: mejorVista(m) };
+}
 let current = null, lastBack = "fase";
 export const studioOpen = () => !!current;
 export function closeStudio() { if (!current) return false; current(); return true; }
@@ -179,7 +201,7 @@ export function openStudio({ type, make, share, toast = () => {} }) {
   closeStudio();
   const back = document.activeElement, el = document.createElement("div"), list = DISENOS[type];
   let design = list[0], kilos = true, data = make({ kilos }), raf = 0, dead = false;
-  const scene = { photo: null, back: null, deFase: false, fase: null, badge: null, flame: null, view: { zoom: 1, x: 0, y: 0 } };
+  const scene = { photo: null, back: null, deFase: false, fase: null, badge: null, flame: null, cuerpo: null, view: { zoom: 1, x: 0, y: 0 } };
   el.className = "cs"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Compartir"); el.tabIndex = -1;
   el.innerHTML = `<header class="cs-top"><h2>Compartir</h2><button type="button" class="cs-x" data-cs="close" aria-label="Cerrar">×</button></header>
     <div class="cs-stage"><canvas class="cs-cv" role="img" aria-label="Vista previa de la imagen"></canvas></div>
@@ -242,5 +264,5 @@ export function openStudio({ type, make, share, toast = () => {} }) {
   document.addEventListener("keydown", key);
   current = () => { dead = true; current = null; cancelAnimationFrame(raf); document.removeEventListener("keydown", key); dropPhoto(); el.remove(); back?.isConnected && back.focus?.({ preventScroll: true }); };
   history.pushState({ ...(history.state || {}), compartir: 1 }, ""); el.focus();
-  return (async () => { try { await document.fonts?.ready; } catch { /* sigue con la letra del sistema */ } if (data.fase) { try { scene.fase = await load(data.fase); } catch { /* queda sobre negro */ } } if (!logo) { try { logo = await load("../assets/logo-elesfit.png"); } catch { /* sale el nombre */ } } if (data.badge) { try { scene.badge = await load(data.badge); } catch { /* sin dibujo */ } } if (data.flame) { try { scene.flame = { im: await load(data.flame.src), alto: data.flame.alto }; } catch { /* sin dibujo */ } } if (!dead) await setBack(lastBack); })();
+  return (async () => { try { await document.fonts?.ready; } catch { /* sigue con la letra del sistema */ } if (data.fase) { try { scene.fase = await load(data.fase); } catch { /* queda sobre negro */ } } if (!logo) { try { logo = await load("../assets/logo-elesfit.png"); } catch { /* sale el nombre */ } } if (data.badge) { try { scene.badge = await load(data.badge); } catch { /* sin dibujo */ } } if (data.flame) { try { scene.flame = { im: await load(data.flame.src), alto: data.flame.alto }; } catch { /* sin dibujo */ } } if (data.musculos) { try { scene.cuerpo = await dibujarCuerpo(data.musculos); } catch { /* sin dibujo */ } } if (!dead) await setBack(lastBack); })();
 }

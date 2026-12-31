@@ -87,7 +87,7 @@ for(const size of [[360,640],[390,844]]){
     });
   });
   await capture("inicio");
-  assert.equal(await g.locator("#v-inicio .obj-arte").count(),5);
+  assert.equal(await g.locator("#v-inicio .obj-arte").count(),10);
   assert.ok(await g.evaluate(()=>document.querySelector("#go-week .obj-arte").getBoundingClientRect().left-
     document.querySelector("#h-tr-title").getBoundingClientRect().right>=8));
   await capture("accesos",9999);
@@ -97,8 +97,8 @@ for(const size of [[360,640],[390,844]]){
   await g.locator("#v-todo.on").waitFor();
   await capture("todo");
   if (size[0]===360) await capture("todo-final",9999);
-  assert.equal(await g.locator("#v-todo .obj-arte").count(),9);
-  assert.ok(await g.locator(".todo .f-hueso").evaluate(b=>b.querySelector(".obj-arte").getBoundingClientRect().right<=b.getBoundingClientRect().right));
+  assert.equal(await g.locator("#v-todo .obj-arte").count(),8);
+  assert.ok(await g.locator(".todo .alto").evaluate(b=>b.querySelector(".obj-arte").getBoundingClientRect().right<=b.getBoundingClientRect().right));
   await g.locator("#v-todo .pf-back").click();
   await g.locator("#changes-open").click();
   const checks=g.locator(".change-consent input");

@@ -17,16 +17,6 @@
 /* Todo */
 .ty{margin:0 0 4px}.ty .cf-ret{flex:none}
 #v-todo .ty-t{grid-column:1/-1;margin:20px 4px 4px;font:600 18px/1.2 Oswald,sans-serif;text-transform:none}
-.todo small{display:block;color:rgba(255,255,255,.82);font:400 13px/1.35 Poppins,sans-serif}
-.todo>button{gap:2px;min-height:124px}.todo>button small{max-width:62%}.todo>button b{max-width:100%}
-.todo-l{grid-column:1/-1;border-radius:28px;background:var(--sup);overflow:hidden}
-.todo .todo-l :is(button,a){flex-direction:row;align-items:center;gap:14px;box-sizing:border-box;width:100%;min-height:66px;padding:10px 40px 10px 14px;border-radius:0;background:none!important;box-shadow:none}
-.todo .todo-l :is(button,a)+:is(button,a)::before{content:"";position:absolute;top:0;left:70px;right:16px;height:1px;background:rgba(140,140,140,.24)}
-.todo .todo-l :is(button,a)::after{content:"";position:absolute;right:20px;top:50%;width:8px;height:8px;border:solid currentColor;border-width:2px 2px 0 0;transform:translateY(-50%) rotate(45deg);opacity:.5}
-.todo .todo-l svg.obj-arte{position:static;flex:none;width:44px!important;height:44px!important;opacity:1}
-.todo .todo-l small{color:var(--pm-muted)}
-.todo .todo-l :is(button,a):active{background:rgba(140,140,140,.14)!important}
-html[data-theme="light"] .todo>button:not(.f-hueso,.f-bordo,.f-rosa,.f-palo) small{color:var(--pm-muted)}
 
 /* Logros */
 #v-reto .bd-sum{display:flex;gap:16px;align-items:center;padding:16px!important;border-radius:28px;background:var(--sup)!important}

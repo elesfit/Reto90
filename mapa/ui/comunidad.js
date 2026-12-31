@@ -3,6 +3,7 @@
    Toda la información pasa por el Worker (client.community). La vista previa sin
    cliente usa ejemplos marcados y no envía nada. */
 
+import { vibrar } from "./vibrar.js";
 import { REACCIONES_CHICAS as DIBUJO_CHICO, montarReaccion } from "./reacciones.js";
 import { bandejaDeReacciones, volarReaccion } from "./deslizar.js";
 import { fondo, iguales, nombreTitulo, retrato as conMarco, titulo } from "./cofres.js";
@@ -937,7 +938,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       for (const z of [root, host]) z.querySelectorAll(`[data-cid="${CSS.escape(k.id)}"] .cm-cor`).forEach((b) => { b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); b.querySelector("b").textContent = n || ""; if (salta) chispear(b); });
     };
     const antes = [!!k.myFuerza, Math.max(0, Number(k.fuerza) || 0)], on = !antes[0];
-    poner(on, Math.max(0, antes[1] + (on ? 1 : -1)), on); if (on) sonar("like"); if (on) try { navigator.vibrate?.(12); } catch { /* sin vibración */ }
+    poner(on, Math.max(0, antes[1] + (on ? 1 : -1)), on); if (on) sonar("like"); if (on) vibrar(12);
     try {
       const r = await api("fuerza", { query: { post: p.id }, body: { on, comment: k.id } }); if (!live()) return; poner(r.on, r.fuerza);
       // El mejor comentario del muro se actualiza; la lista abierta no se reordena mientras la estás leyendo.
@@ -948,7 +949,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   }
   /** Anima el dibujo del botón y, si la publicación tiene portada, lo muestra en grande. */
   function celebrate(sel, kind, hero = true) {
-    try { navigator.vibrate?.(14); } catch { /* sin vibración */ } sonar("like");
+    vibrar(14); sonar("like");
     root.querySelectorAll(`${sel} [data-act="fuerza"]`).forEach((b) => {
       const ic = b.querySelector(".cm-rx"); if (!ic || ic.dataset.vivo) return;
       ic.dataset.vivo = "1"; ic.replaceChildren(); const m = montarReaccion(ic, kind, { chica: true, automatico: false }); b.classList.add("pop"); m.elegida();

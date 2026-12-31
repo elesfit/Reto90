@@ -6,7 +6,7 @@
   const TICK = 14, BASE = "../assets/v/ejercicios/";
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const calm = () => !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
+  const vib = p => globalThis.vibrar?.(p);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
   let el = null, open = false, cur = 0, sel = 0, figTimer = 0, restRaf = 0, ignorePop = false, clipsP = null, from = null;

@@ -1,10 +1,10 @@
 /* Bandeja de reacciones: mantener apretado, deslizar y soltar. También se puede
    abrir con el botón de al lado y elegir con un toque o con el teclado. */
+import { vibrar } from "./vibrar.js";
 import { montarReaccion } from "./reacciones.js";
 
 const LADO = 92, ESPERA = 300;
 const PESO = [1.75, 1, .86, .78, .74, .72], SUBE = [10, 8, 3];
-const vibrar = (n) => { try { navigator.vibrate?.(n); } catch { /* sin vibración */ } };
 
 /** `onPick(barra, tipo, desde)` recibe el lugar de la figura elegida para que vuele al botón. */
 export function bandejaDeReacciones({ root, tipos, onPick }) {

@@ -61,7 +61,7 @@
       if (i < 0 || i >= ORDER.length) return;
       const key = Object.keys(TAB_OF).find(k => TAB_OF[k] === ORDER[i]);
       const btn = document.querySelector(`.nav button[data-v="${key}"]`);
-      if (btn) { try { navigator.vibrate && navigator.vibrate(8); } catch {} btn.click(); }
+      if (btn) { globalThis.vibrar?.(8); btn.click(); }
     }, { passive: true });
   }
 

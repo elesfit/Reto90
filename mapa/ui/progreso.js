@@ -1,3 +1,4 @@
+import { vibrar } from "./vibrar.js";
 import { rollNumber } from "./numeros.js";
 /* Gráfico de Progreso: una sola curva para peso, pasos y fuerza, que se recorre con el dedo.
    Solo dibuja los datos que recibe; no calcula puntajes ni guarda nada. */
@@ -57,7 +58,7 @@ export function mountProgressChart(root, { series, selected, onSelect = () => {}
   }
   function move(i) {
     i = Math.max(0, Math.min(cur.points.length - 1, i)); if (i === at) return;
-    at = i; try { navigator.vibrate?.(5); } catch { /* sin vibración */ }
+    at = i; vibrar(5);
     cancelAnimationFrame(raf); draw(); read();
   }
   const near = (e) => { const x = e.clientX - svg.getBoundingClientRect().left, X = xs(); let b = 0; X.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(X[b] - x)) b = i; }); move(b); };
