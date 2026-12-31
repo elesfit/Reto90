@@ -12,14 +12,14 @@ export const RAFAGA_BODY_BOUNDS = Object.freeze({
   vivo: { w: 250, top: 175, bottom: 508, eyesCy: 411 }, // el que se mueve en la presentación
   0:  { w: 178, top: 326, bottom: 502, eyesCy: 435 },
   1:  { w: 184, top: 325, bottom: 502, eyesCy: 432 },
-  3:  { w: 200, top: 263, bottom: 502, eyesCy: 429 },
-  7:  { w: 210, top: 228, bottom: 502, eyesCy: 426 },
-  14: { w: 227, top: 226, bottom: 503, eyesCy: 421 },
-  21: { w: 222, top: 221, bottom: 500, eyesCy: 416 },
+  3:  { w: 200, top: 262, bottom: 502, eyesCy: 429 },
+  7:  { w: 210, top: 226, bottom: 502, eyesCy: 426 },
+  14: { w: 227, top: 224, bottom: 503, eyesCy: 421 },
+  21: { w: 222, top: 220, bottom: 500, eyesCy: 416 },
   30: { w: 230, top: 163, bottom: 493, eyesCy: 406 },
-  60: { w: 252, top: 132, bottom: 491, eyesCy: 402 },
-  75: { w: 274, top: 156, bottom: 491, eyesCy: 398 },
-  90: { w: 318, ancho: 366, top: 125, bottom: 490, eyesCy: 389 },
+  60: { w: 250, ancho: 252, top: 132, bottom: 491, eyesCy: 402 },
+  75: { w: 264, ancho: 282, top: 156, bottom: 491, eyesCy: 398 },
+  90: { w: 296, ancho: 365, top: 125, bottom: 490, eyesCy: 389 },
 });
 
 export function localDayKey(date = new Date()) {

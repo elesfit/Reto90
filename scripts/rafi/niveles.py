@@ -69,12 +69,15 @@ def capas(im, m, caja, ancho, lados):
     # chispas sueltas
     lum = base.max(2); lejos = c < .02; det = (lum - cv2.GaussianBlur(np.where(lejos, lum, 0), (0, 0), 9) / np.maximum(cv2.GaussianBlur(lejos.astype(np.float32), (0, 0), 9), .05) > 26) & lejos & (nd.distance_transform_edt(c < .5) > 5)
     det = nd.binary_dilation(det, iterations=3); lc, nc = nd.label(det); ch = [(i + 1, s) for i, s in enumerate(nd.find_objects(lc)) if (lc[s] == i + 1).sum() > 50 and max(q.stop - q.start for q in s) < 56]
+    pie = np.where((c > .5).any(1))[0].max()
+    ch = [(i, s) for i, s in ch if s[0].stop < pie - 14 * k or not (c[s] > .02).any()]      # una mancha pegada al pie no es una chispa
     det = np.isin(lc, [i for i, _ in ch])
     luz = cv2.inpaint(base.astype(np.uint8), det.astype(np.uint8), 5, cv2.INPAINT_TELEA).astype(np.float32); luz = np.where(det[..., None], cv2.GaussianBlur(luz, (0, 0), 3), luz)
     sueltas = []
-    for _, s in ch:
-        s = tuple(slice(max(0, q.start - 2), min(L, q.stop + 2)) for q, L in zip(s, (600, 480)))
-        sueltas.append((s, np.clip(base[s] - luz[s], 0, 255)))
+    for i, s in ch:
+        s = tuple(slice(max(0, q.start - 6), min(L, q.stop + 6)) for q, L in zip(s, (600, 480)))
+        sueltas.append((s, base[s] * cv2.GaussianBlur((lc[s] == i).astype(np.float32), (0, 0), 2)[..., None]))
+    luz = luz * (1 - rampa(4, 36 * k, nd.distance_transform_edt(c < .5)))[..., None]      # el resplandor se apaga antes de llegar al vecino
     fijo = np.where(c[..., None] > .02, base, luz)
     return dict(base=fijo, c=c, ojos=ojos, boca=boca, chispas=sueltas, top=top, oy=oy, ojo=((x1, y1), (x2, y2)))
 
@@ -111,8 +114,10 @@ def cuadro(L, t, nivel, quieto=False):
 def nivel(args):
     n, im, m, caja, lados, salida = args; L = capas(im, m, caja, ANCHO[n], lados); dia = DIAS[n]
     foto = cuadro(L, 0, n, True); foto.save(f"{salida}/fijas/dia-{dia}.webp", quality=90, alpha_quality=95, method=5)
-    alto = PISO - L["top"]; lado = max(ANCHO[n] / 192, alto / 208) * 1.10; w, h = 192 * lado, 208 * lado; x0, y0 = 240 - w / 2, PISO + (h - alto) / 2 - h
-    foto.crop([round(z) for z in (x0, y0, x0 + w, y0 + h)]).resize((192, 208), Image.LANCZOS).save(f"{salida}/fijas/chico-dia-{dia}.webp", quality=90, alpha_quality=95, method=5)
+    alto = PISO - L["top"]; lado = max(ANCHO[n] / 192, alto / 208) * 1.16; w, h = 192 * lado, 208 * lado; x0, y0 = 240 - w / 2, PISO + (h - alto) / 2 - h
+    chico = np.array(foto.crop([round(z) for z in (x0, y0, x0 + w, y0 + h)]).resize((192, 208), Image.LANCZOS)).astype(np.float32)
+    by, bx = np.mgrid[:208, :192]; chico[..., 3] *= rampa(0, 13, np.minimum(np.minimum(bx, 191 - bx), np.minimum(by, 207 - by)))      # sin borde recto
+    Image.fromarray(chico.astype(np.uint8), "RGBA").save(f"{salida}/fijas/chico-dia-{dia}.webp", quality=90, alpha_quality=95, method=5)
     if dia:
         tira = Image.new("RGBA", (2160, 2400))
         for i in range(72): tira.paste(cuadro(L, i / 72, n).resize((240, 300), Image.LANCZOS), (i % 9 * 240, i // 9 * 300))
