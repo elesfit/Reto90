@@ -102,7 +102,7 @@ export function ceremonia({ dias, alAbrir, alUsar, alCompartir, alCerrar }) {
   }
   el.addEventListener("click", (e) => {
     const k = e.target.closest(".cf-caja") ? "abrir" : e.target.closest("[data-cf]")?.dataset.cf;
-    if (k === "abrir") abrir(); else if (k === "usar") { alUsar(); salir(); } else if (k === "despues" || k === "cerrar") salir(); else if (k === "compartir") alCompartir();
+    if (k === "abrir") abrir(); else if (k === "usar") { alUsar(); salir(); } else if (k === "despues" || k === "cerrar") salir(); else if (k === "compartir") { cerrar(); alCompartir(); alCerrar(); }
   });
   const x = document.createElement("button"); x.type = "button"; x.className = "cf-x"; x.dataset.cf = "cerrar"; x.setAttribute("aria-label", "Cerrar"); x.textContent = "×"; el.append(x);
   el.addEventListener("cancel", (e) => { e.preventDefault(); salir(); });

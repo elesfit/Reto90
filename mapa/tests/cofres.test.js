@@ -32,9 +32,9 @@ test("los dibujos existen y cada estado se dice con palabras", () => {
   for (const [f] of html.matchAll(/assets\/[\w/-]+\.webp/g)) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), f);
   assert.match(html, /Abierto\. Ver lo que ganaste/); assert.match(html, /Listo para abrir/); assert.match(html, /Se gana a los 60 días de racha/);
 });
-test("racha, cofre e insignia salen en ese orden y de a uno; los premios no salen del celular", () => {
+test("racha, cierre de semana, cofre e insignia salen en ese orden y de a uno; los premios no salen del celular", () => {
   const app = read("../legacy-app.js");
-  assert.match(app, /winQueue = \[\.\.\.nuevos\.map\(cofre => \(\{cofre\}\)\), \.\.\.\(fresh\.length/);
+  assert.match(app, /winQueue = \[.*semana:pasada.*fase:pasada.*\.\.\.nuevos\.map\(cofre => \(\{cofre\}\)\), \.\.\.\(fresh\.length/);
   assert.match(app, /if \(winsBusy\(\) \|\| winHeld\)/); assert.doesNotMatch(read("../data/account-backup.js") + read("../data/weekly-progress-sync.js"), /cofres/);
   assert.doesNotMatch(read("../ui/cofres.js"), /localStorage|fetch\(/);
 });

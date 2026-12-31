@@ -68,7 +68,7 @@ export function insigniaDe(ref) {
 /** Tarjeta grande de un logro. Devuelve "" si no hay nada que dibujar. */
 export function tarjeta({ kind, ref, color, detail }, { marco = "" } = {}) {
   const f = tiene(COLORES, color) ? color : PROPIO[kind], abre = (c) => `<div class="cm-tar t-${c} f-${f}" ${marco}>`; let m;
-  if (kind === "racha" && (m = /^R(\d+)$/.exec(ref || ""))) return `${abre("racha")}<h3>${m[1] === "1" ? "Día" : "Días"} de racha</h3><span class="num">${m[1]}</span><span class="per">${rafaga(+m[1], 1.9)}</span></div>`;
+  if (kind === "racha" && (m = /^R(\d+)$/.exec(ref || ""))) return `${abre("racha")}${f === "hueso" ? `<img class="arte" src="assets/banners/fase-${Math.min(4, Math.ceil(m[1] / 28)) || 1}.webp" alt="" loading="lazy" decoding="async">` : ""}<span class="num">${m[1]}</span><h3>${m[1] === "1" ? "día" : "días"} de racha</h3><span class="per">${rafaga(+m[1], 1.9)}</span></div>`;
   const l = kind === "entreno" ? leerDetalle(detail) : null;
   if (l && (m = /^S(\d+)-E(\d+)$/.exec(ref || ""))) {
     const g = juntar(l), rec = l.filter((x) => x.record).sort((x, y) => y.kg - x.kg), r = rec[0], series = l.reduce((n, x) => n + x.series, 0), n = (v, a, b) => `${v} ${v === 1 ? a : b}`;
@@ -76,7 +76,7 @@ export function tarjeta({ kind, ref, color, detail }, { marco = "" } = {}) {
       : r.kg ? `<div><b>${String(r.kg).replace(".", ",")} kg</b><span>Récord en ${esc(r.nombre.charAt(0).toLowerCase() + r.nombre.slice(1))}</span></div>` : `<div><b>${rec.length}</b><span>${rec.length === 1 ? `récord, en ${esc(r.nombre.charAt(0).toLowerCase() + r.nombre.slice(1))}` : "récords"}</span></div>`}<span class="ch">${n(l.length, "ejercicio", "ejercicios")}${r ? `, ${n(series, "serie", "series")}` : ""}</span></div></div>`;
   }
   if (kind === "entreno" && (m = /^S(\d+)-E(\d+)$/.exec(ref || ""))) return `${abre("entreno")}<h3>Entreno ${m[2]} hecho</h3><span class="per">${pose("fuerza", m[1] * 3 + +m[2])}</span><div class="pie"><b>Semana ${m[1]} de 13</b><div class="cm-13" aria-hidden="true">${Array.from({ length: 13 }, (_, i) => `<i${i < m[1] - 1 ? ' class="ya"' : i === m[1] - 1 ? ' class="hoy"' : ""}></i>`).join("")}</div></div></div>`;
-  if (kind === "semana" && (m = /^S(\d+)$/.exec(ref || ""))) return `${abre("semana")}<h3>Semana ${m[1]} completa</h3><span class="per">${pose("aplauso", +m[1])}</span><div class="pie cm-7" aria-hidden="true">${`<i>${TILDE}</i>`.repeat(7)}</div></div>`;
+  if (kind === "semana" && (m = /^S(\d+)$/.exec(ref || ""))) return `${abre("semana")}<span class="cifra" aria-hidden="true">${m[1]}</span><h3>Semana ${m[1]} completa</h3><span class="per">${pose("aplauso", +m[1])}</span><div class="pie cm-7" aria-hidden="true">${`<i>${TILDE}</i>`.repeat(7)}</div></div>`;
   if (kind === "insignia") { const b = insigniaDe(ref); return `${abre("insignia")}<h3>${esc(b?.nombre || "Insignia nueva")}</h3>${b ? `<p>Insignia de ${b.nivel.toLowerCase()}</p>` : ""}<span class="per"><img src="${b?.src || "../assets/v/insignias/insignia-total.webp"}" alt="" decoding="async"></span></div>`; }
   return "";
 }

@@ -11,6 +11,7 @@ import { figura, aspecto, avatar, selector } from "./ui/personajes.js";
 import { mountProgressChart } from "./ui/progreso.js";
 import { rollNumber } from "./ui/numeros.js";
 import { openStudio, closeStudio, studioOpen, HANDLE } from "./ui/compartir.js";
+import { cierreFase, cierrePendiente, cierreSemana, faseDe, resumenCierre } from "./ui/cierres.js";
 import { etapa, festejarRafaga, montarRafaga, rafagaCard, rafagaImg } from "./ui/racha.js";
 import { abrirCofre, avanceCofres, ceremonia, elegirPremios, estadoCofres, fondo, cofreSrc, leerCofres, pista, recuperarCofres, retrato, titulo, usarPieza } from "./ui/cofres.js";
 import { marcarHora, minutosDe, kilosMovidos, historial, resumenSesion, escribirDetalle, esRecord, kilos } from "./data/entreno-historial.js";
@@ -333,8 +334,20 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   // Si hay otro aviso esperando (cofre o insignia), sale cuando no tapa nada.
   var winHeld = false;
   // La primera insignia del día tiene su ventana; las que lleguen más tarde, un aviso chico.
-  const showWin = win => { if (win.cofre) showCofre(win.cofre); else if (win.chico) toast(win.list.length === 1 ? `Nueva insignia: ${win.list[0].name}` : `Ganaste ${win.list.length} insignias más`); else showBadgeCelebration(win); };
+  const showWin = win => { if (win.semana) showCierre(win.semana); else if (win.fase) showCierreFase(win.fase); else if (win.cofre) showCofre(win.cofre); else if (win.chico) toast(win.list.length === 1 ? `Nueva insignia: ${win.list[0].name}` : `Ganaste ${win.list.length} insignias más`); else showBadgeCelebration(win); };
   function nextWin(win){ winHeld = false; if (!win || disposed || !isCurrentSession()) return; if (winsBusy()) { winHeld = true; setTimeout(nextWin, 700, win); return; } showWin(win); }
+  const semanaCerrada = n => { const w = S.w[n] || {}; return resumenCierre({n, entrenos:(w.s || []).slice(0,3).filter(Boolean).length, meta:3, pasos:Array.from({length:7}, (_, i) => +w.p?.[i] || 0), dias:habitDays(n), pct:weekPct(n)}); };
+  const cerrarCierre = () => { streakCelClose = null; nextWin(winQueue.shift()); };
+  function showCierre(n){
+    const r = semanaCerrada(n); if (!r) { cerrarCierre(); return; }
+    streakCelClose = cierreSemana(r, {arte:arteFase(n), rafi:rafagaImg(streakDays(currentWeek()), false), alCompartir:() => shareSemana(r), alCerrar:cerrarCierre});
+    if (!streakCelClose) cerrarCierre();
+  }
+  function showCierreFase(n){
+    const f = faseDe(n), ganada = faseSuperada(f, currentWeek());
+    streakCelClose = cierreFase(f, ganada, {alCompartir:() => shareFase(f), alCerrar:cerrarCierre});
+    if (!streakCelClose) cerrarCierre(); else if (ganada) sonar("insignia");
+  }
   function openCelebration(el){
     document.body.appendChild(el);
     streakCelEl = el;
@@ -368,9 +381,10 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     // Cada cofre se ofrece una vez. Si no lo abre, queda esperando en Mi racha.
     const listos = cofres().filter(x => x.estado === "listo").map(x => x.dias), vistos = Array.isArray(seen?.cofres) ? seen.cofres : [], nuevos = listos.filter(x => !vistos.includes(x));
     const chico = !first && seen.badgeDay === day;
-    const next = {streak:st, badgeDay:fresh.length ? day : seen?.badgeDay ?? null, cofres:[...vistos, ...nuevos], celDay:up ? day : seen?.celDay ?? null, celStreak:up ? st : seen?.celStreak ?? 0, badges:[...new Set([...(first ? [] : seen.badges), ...won.map(b => b.key)])]};
+    const cierre = c.before || ENDED ? {mostrar:0, vista:seen?.cierre ?? 0} : cierrePendiente(c.n, seen?.cierre), pasada = cierre.mostrar;
+    const next = {cierre:cierre.vista, streak:st, badgeDay:fresh.length ? day : seen?.badgeDay ?? null, cofres:[...vistos, ...nuevos], celDay:up ? day : seen?.celDay ?? null, celStreak:up ? st : seen?.celStreak ?? 0, badges:[...new Set([...(first ? [] : seen.badges), ...won.map(b => b.key)])]};
     try { localStorage.setItem(winKey(), JSON.stringify(next)); } catch { return; }
-    winQueue = [...nuevos.map(cofre => ({cofre})), ...(fresh.length ? [{list:fresh, first, chico}] : [])];
+    winQueue = [...(pasada && semanaCerrada(pasada) ? [{semana:pasada}] : []), ...(pasada && faseDe(pasada) ? [{fase:pasada}] : []), ...nuevos.map(cofre => ({cofre})), ...(fresh.length ? [{list:fresh, first, chico}] : [])];
     if (up) {
       const pos = dayPos(c), base = Math.floor(pos / 7) * 7;
       showStreakCelebration(st, Math.max(0, seen.streak), ["L","M","M","J","V","S","D"].map((label, i) => ({label, done:base + i <= pos && dayHit(base + i), today:base + i === pos})), isTodayComplete());
@@ -489,26 +503,36 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   /* ---------- Compartir: imagen generada en el celular, sin enviar nada solo ---------- */
   // Los 90 días con las mismas reglas que Progreso.
   function shareDays(pos){ return Array.from({length:90}, (_, j) => { if (j > pos) return "fut"; if (j === pos) return "hoy"; if (dayDone(j)) return "ok"; const w = S.w[Math.floor(j/7)+1]; return dayTrained(j) || (w && ((w.p && w.p[j%7] > 0) || (w.h && w.h[j%7]))) ? "part" : "miss"; }); }
+  const arteFase = n => `assets/banners/fase-${n === 13 ? 4 : phaseOf(n)}.webp`;
   // Datos comunes a todas las imágenes. Nunca van nombre, peso corporal, medidas ni fotos de controles.
   function shareBase(){
     const c = currentWeek(), pos = c.before ? -1 : Math.min(89, dayPos(c)), day = pos + 1, st = c.before ? 0 : streakAt(pos);
     const sessions = Object.values(S.w).reduce((a,w) => a + (w.s||[]).filter(Boolean).length, 0), steps = Object.values(S.w).reduce((a,w) => a + (w.p||[]).reduce((x,y) => x + (+y||0), 0), 0);
-    return {c, pos, st, sessions, steps, days:shareDays(pos), day:day ? [`Día ${day}`, "de 90"] : ["90 días", "por delante"], kicker:day ? `Día ${day} de 90` : "Reto ELESFIT 90"};
+    const days = shareDays(pos), full = days.filter((v, j) => v === "ok" || (v === "hoy" && dayDone(j))).length;
+    return {c, pos, st, sessions, steps, days, full, flame:rafagaCard(st), dia:day, llenos:`${full} ${full === 1 ? "día completo" : "días completos"}`, fase:arteFase(c.n), day:day ? [`Día ${day}`, "de 90"] : ["90 días", "por delante"], kicker:day ? `Día ${day} de 90` : "Reto ELESFIT 90"};
   }
   const plural = (n, a, b) => n === 1 ? a : b;
   const studio = (type, make) => openStudio({type, make, share:shareFile, toast});
   function shareBadge(b){
     const o = shareBase();
-    return studio("insignia", () => ({...o, badge:b.src || `../assets/v/insignias/insignia-${BADGE_CAT[b.cat]}-${Math.min(3, b.lvl) + 1}.webp`, title:b.name, sub:"Insignia ganada", poster:["INSIGNIA", b.name.toUpperCase()],
+    return studio("insignia", () => ({...o, fase:arteFase(13), badge:b.src || `../assets/v/insignias/insignia-${BADGE_CAT[b.cat]}-${Math.min(3, b.lvl) + 1}.webp`, title:b.name, sub:"Insignia ganada", poster:["INSIGNIA", b.name.toUpperCase()],
       stats:[[o.sessions, plural(o.sessions,"entreno","entrenos")],[o.st, plural(o.st,"día de racha","días de racha")]], text:`Gané la insignia «${b.name}» en el Reto ELESFIT 90.`}));
   }
   function shareCofre(dias){
     const o = shareBase();
-    return studio("insignia", () => ({...o, badge:cofreSrc(dias, true), title:`Cofre de ${dias} días`, sub:"Ganado con mi racha", poster:["COFRE", `${dias} DÍAS`],
+    return studio("insignia", () => ({...o, fase:arteFase(13), badge:cofreSrc(dias, true), title:`Cofre de ${dias} días`, sub:"Ganado con mi racha", poster:["COFRE", `${dias} DÍAS`],
       stats:[[bestStreak(Math.max(0, o.pos)), "mejor racha"],[o.sessions, plural(o.sessions,"entreno","entrenos")]], text:`Abrí el cofre de ${dias} días de racha en el Reto ELESFIT 90.`}));
   }
+  function shareSemana(r){
+    const o = shareBase();
+    return studio("semana", () => ({...o, fase:arteFase(r.n), title:r.completa ? r.titulo : `Semana ${r.n}`, sub:`${r.filas[0].join(" ")} y ${r.filas[1].join(" ")}`, filas:r.filas, mejor:r.mejor, text:`Cerré la semana ${r.n} del Reto ELESFIT 90.`}));
+  }
+  function shareFase(f){
+    const o = shareBase();
+    return studio("fase", () => ({...o, fase:f.arte, badge:f.retrato, title:`Fase ${f.n} superada`, sub:`Le gané a ${f.jefe.nombre}`, text:`Superé la fase ${f.n} del Reto ELESFIT 90.`}));
+  }
   function shareProgress(){
-    const o = shareBase(), full = o.days.filter((v, j) => v === "ok" || (v === "hoy" && dayDone(j))).length;
+    const o = shareBase(), full = o.full;
     return studio("progreso", () => ({...o, big:String(o.pos + 1), unit:"días en el reto", title:o.kicker, sub:"Entrenamiento, pasos y hábitos", poster:o.pos < 0 ? ["90 DÍAS","ARRANCO"] : [`DÍA ${o.pos + 1}`,"DE 90"],
       stats:[[o.sessions, plural(o.sessions,"entreno","entrenos")],[full, plural(full,"día completo","días completos")],[o.st, plural(o.st,"día de racha","días de racha")]], text:o.pos < 0 ? "Arranco el Reto ELESFIT 90." : `Día ${o.pos + 1} de 90 en el Reto ELESFIT 90.`}));
   }
@@ -552,13 +576,13 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     if (!series) { toast("Marcá al menos una serie hecha para compartir"); return; }
     const o = shareBase(), kg = Math.round(vol), noKg = lines.map(([a,b]) => [a, b.replace(/ · [\d,]+ kg$/, "")]);
     studio("entreno", ({kilos}) => { const k = kilos && kg > 0;
-      return {...o, kilos:kg > 0, big:k ? nf(kg) : String(series), unit:k ? "kg levantados" : plural(series,"serie","series"), title:"Entrenamiento hecho", poster:["ENTRENO","HECHO"],
+      return {...o, fase:arteFase(5), kilos:kg > 0, big:k ? nf(kg) : String(series), unit:k ? "kg levantados" : plural(series,"serie","series"), title:"Entrenamiento hecho", poster:["ENTRENO","HECHO"],
         kicker:"Semana " + n + " · " + (s.opt ? "Extra" : "Sesión " + pos), sub:s.t.replace(" · mitad de las series","") + " · " + (casa ? "Casa" : "Gimnasio"), lines:k ? lines : noKg,
         stats:[k ? [series, plural(series,"serie","series")] : [lines.length, plural(lines.length,"ejercicio","ejercicios")],[o.st, plural(o.st,"día de racha","días de racha")],[o.sessions, plural(o.sessions,"entreno","entrenos")]], text:"Terminé mi entrenamiento del Reto ELESFIT 90."}; });
   }
   function shareStreak(){
     const o = shareBase(), best = bestStreak(Math.max(0, o.pos));
-    studio("racha", () => ({...o, flame:rafagaCard(o.st), big:String(o.st), unit:plural(o.st,"día de racha","días de racha"), title:`${o.st} ${plural(o.st,"día","días")} de racha`, sub:o.kicker, poster:[`${o.st} ${plural(o.st,"DÍA","DÍAS")}`,"DE RACHA"],
+    studio("racha", () => ({...o, big:String(o.st), unit:plural(o.st,"día de racha","días de racha"), title:`${o.st} ${plural(o.st,"día","días")} de racha`, sub:`${o.kicker}. ${o.sessions} ${plural(o.sessions,"entreno","entrenos")} y ${nf(o.steps)} pasos.`, poster:[`${o.st} ${plural(o.st,"DÍA","DÍAS")}`,"DE RACHA"],
       stats:[[best,"mejor racha"],[o.sessions, plural(o.sessions,"entreno","entrenos")],[nf(o.steps),"pasos"]], text:`Llevo ${o.st} ${plural(o.st,"día","días")} de racha en el Reto ELESFIT 90.`}));
   }
   function renderV2(c){

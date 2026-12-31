@@ -32,7 +32,7 @@ test("la tira de Rafi se recorre por tiempo con un dibujo por cuadro y vuelve al
 test("la racha se ve igual en toda la app y hay festejo simple si el celular no soporta el nuevo", () => {
   assert.equal(festejarRafaga({ st: 1, days: [] }), null);
   assert.match(app, /if \(streakCelClose\) return;[\s\S]{0,160}el\.className = "streak-cel"/);
-  assert.match(app, /dataset\.etapa !== String\(etapa\(st\)\)/); assert.match(app, /flame:rafagaCard\(o\.st\)/);
+  assert.match(app, /dataset\.etapa !== String\(etapa\(st\)\)/); assert.match(app, /flame:rafagaCard\(st\)/);
   assert.doesNotMatch(app + read("../ui/luz.css") + read("../index.html"), /ef-fire|fuego-1/);
 });
 test("solo colores de la marca y nada externo", () => {
