@@ -2,7 +2,7 @@ import { vibrar } from "./vibrar.js";
 import { rollNumber } from "./numeros.js";
 /* Gráfico de Progreso: una sola curva para peso, pasos y fuerza, que se recorre con el dedo.
    Solo dibuja los datos que recibe; no calcula puntajes ni guarda nada. */
-const H = 164, TOP = 24, BOTTOM = 34, SIDE = 18, GUIAS = 58;
+const H = 112, TOP = 14, BOTTOM = 24, SIDE = 18, GUIAS = 58;
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 /** Lleva los valores a la altura del dibujo, dejando lugar para la meta si existe. */
@@ -44,8 +44,8 @@ export function mountProgressChart(root, { series, selected, onSelect = () => {}
       ${cur.goal ? "" : guias(y.lo, y.hi).map((v) => `<line class="gu" x1="${GUIAS - 8}" x2="${w}" y1="${y(v)}" y2="${y(v)}"/><text class="gn" x="0" y="${y(v) + 4}">${v} ${esc(cur.unit)}</text>`).join("")}
       ${cur.goal ? `<line class="gl" x1="0" x2="${w}" y1="${y(cur.goal)}" y2="${y(cur.goal)}"/><text class="gt" x="${w - 2}" y="${y(cur.goal) - 6}" text-anchor="end">Meta ${esc(cur.goalLabel)}</text>` : ""}
       <line class="cr" x1="${X[at]}" x2="${X[at]}" y1="8" y2="${base}"/>
-      ${X.length > 1 ? `<path class="ln" d="${d}"/>` : ""}<circle class="pt" cx="${X[at]}" cy="${Y[at]}" r="8"/>
-      ${cur.ticks.map(([i, t]) => `<text x="${px(i)}" y="${H - 10}" text-anchor="middle"${cur.points[at].x === i ? ' class="on"' : ""}>${esc(t)}</text>`).join("")}`;
+      ${X.length > 1 ? `<path class="ln" d="${d}"/>` : ""}<circle class="pt" cx="${X[at]}" cy="${Y[at]}" r="7"/>
+      ${cur.ticks.map(([i, t]) => `<text x="${px(i)}" y="${H - 5}" text-anchor="middle"${cur.points[at].x === i ? ' class="on"' : ""}>${esc(t)}</text>`).join("")}`;
   }
   function read(spin) {
     const p = cur.points[at];

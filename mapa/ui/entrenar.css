@@ -1,0 +1,64 @@
+/* Entrenar compacto (pedido de Leandro, 31/12): pegado arriba, una fila de datos, filtros de 40 px y ejercicios de una línea.
+   Solo presentación. Se carga al final. */
+#s-atlas { display: none; }
+.sheet[data-mode="train"] { height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
+.sheet[data-mode="train"] .grab { padding: env(safe-area-inset-top) 0 0; }
+.sheet[data-mode="train"] .grab::before { display: none; }
+.sheet[data-mode="train"] .hd { gap: 6px; padding-block: 6px; }
+.sheet[data-mode="train"] .hd > div:first-child { flex: 1; min-width: 0; }
+.sheet[data-mode="train"] .hd h3 { white-space: nowrap; }
+.sheet[data-mode="train"] .hd .tk { width: 44px; height: 44px; font-size: 15px !important; }
+.sheet[data-mode="train"] #s-atlas { display: grid; flex: none; place-items: center; width: 44px; height: 44px; min-height: 0; padding: 0; }
+.sheet[data-mode="train"] #s-body { padding-top: 0; }
+
+.sheet[data-mode="train"] .tr-switch { margin: 8px 0 0; }
+.sheet[data-mode="train"] .tr-switch button { min-height: 44px; }
+/* Día y lugar a la izquierda; el selector, a la derecha. */
+html .tr-ses .tr-meta { flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; margin: 4px 0; padding: 0; font: 500 14px/1.3 Poppins, sans-serif; letter-spacing: 0; text-transform: none; color: var(--fg); }
+.tr-ses .tr-meta > span { min-width: 0; }
+.tr-ses .tr-meta > span:has(.tr-reloj:not([hidden])) { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.tr-ses .tr-meta .tr-reloj { margin: 0; padding: 3px 9px; font-size: 14px; }
+.tr-ses .tr-meta .tr-dia { flex: none; margin: 0; padding: 0; border: 0; background: none; }
+.tr-ses .tr-meta .tr-dia > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tr-ses .tr-meta .tr-dia select { width: auto; min-height: 44px; margin: 0; padding-block: 0; font-size: 14px; }
+
+/* Filtros por músculo: píldoras de 40 px. */
+html .tr-mus { gap: 6px; margin: 0 0 8px; padding: 0; }
+html .tr-mus button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: auto; height: 40px; min-height: 40px; padding: 0 13px 0 5px; border-radius: 99px; font-size: 13px; }
+html .tr-mus img { width: 32px; height: 32px; }
+html .tr-mus i { height: auto; padding-left: 8px; font-size: 16px; font-style: normal; }
+
+/* Ejercicios: 8 px arriba y abajo, 12 a los costados y foto de 48. */
+.tr-ses[data-mode] .exl { display: grid; gap: 6px; padding-block: 0; }
+html .tr-ses .exl > .exr-fold.exr-fold { margin: 0 !important; padding: 0 !important; border: 1px solid var(--pm-line) !important; border-radius: 16px !important; background: var(--pm-surface) !important; }
+html .tr-ses .exl > .exr-fold > summary { min-height: 64px !important; padding: 8px 12px !important; gap: 12px !important; }
+html .tr-ses .exl .exf-n.has-th.has-th { width: 48px !important; height: 48px !important; border-radius: 12px !important; }
+html .tr-ses .exl .exf-t b { font-size: 16px !important; line-height: 1.2 !important; }
+.tr-ses .exl .exf-t small { display: inline; margin: 0; font-size: 13px; line-height: 1.3; }
+.tr-ses .exl .exf-m { display: inline-flex; gap: 2px; margin: 0; padding: 0; background: none; color: var(--pm-muted); font: 400 13px/1.3 Poppins, sans-serif; white-space: nowrap; vertical-align: middle; }
+.tr-ses .exl .exf-m::before { content: "·"; margin: 0 3px 0 5px; }
+.tr-ses .exl .exf-m img { width: 20px; height: 20px; }
+.tr-ses .exl .exr-fold[open] > :not(summary) { margin-inline: 12px; }
+.tr-ses .exl .exr-fold[open] { padding-bottom: 10px !important; }
+
+html .tr-start { min-height: 52px !important; margin: 10px 0; }
+.sheet[data-mode="train"] .tr-auto-status { margin: 0; padding: 8px 12px; }
+.sheet .blk.tr-notes { margin-top: 10px; padding: 12px !important; }
+.tr-notes[hidden] { display: none; }
+.tr-notes h4 { font-size: 16px; }
+.sheet[data-mode="train"] .tr-auto-status { margin-top: 8px; border: 0; background: none; }
+.sheet[data-mode="train"] .tr-done { margin-top: 8px; }
+.sheet[data-mode="train"] .hd small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: 0; text-transform: none; font-size: 11.5px; line-height: 1.3; }
+.tr-start::after { clip-path: inset(25px 0 0); }
+html .tr-ses .exl .exf-t b { color: var(--fg); }
+.sheet[data-mode="train"] .exl .exf-ck { width: 38px; height: 38px; }
+@media (max-width: 374px) {
+  html .tr-ses .exl > .exr-fold:not([open]) > summary { padding-inline: 10px !important; gap: 9px !important; }
+  html .tr-ses .exl .exf-t b { font-size: 15px !important; }
+  .tr-ses[data-editable="1"] .exl .exf-chev { margin-inline: 2px 4px; }
+}
+/* La cabecera es negra en los dos temas. */
+.sheet[data-mode="train"] #s-atlas { background: #fff; color: #121212; }
+@media (max-width: 374px) { .sheet[data-mode="train"] .hd small { font-size: 10.5px; } }
+.sheet .blk.tr-notes textarea { min-height: 60px; height: 60px; margin-top: 6px; }
+.sheet .blk.tr-notes > .small { margin: 4px 0 0; }

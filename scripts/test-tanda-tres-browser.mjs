@@ -44,7 +44,7 @@ try {
     const hoy = { ...estado([4, 4, 4, 2]) }; Object.assign(hoy.w[4], { p: [9500, 9500, 400, 0, 0, 0, 0], h: [1, 1, 0, 0, 0, 0, 0], s: [1, 0, 0, 0] });
     // 21:30 de un miércoles, sin entrenar.
     let page = await open([360, 640], "2027-02-25T00:30:00Z", hoy, { avisos: VISTO }); await saltear(page); const r = page.locator("#rafi-hora");
-    assert.match(await r.innerText(), /Quedan 3 horas[\s\S]*Falta tu entreno/); assert.equal(await page.locator("#dia-hoy").isHidden(), true, "un solo aviso"); await ancho(page); await r.scrollIntoViewIfNeeded(); await foto(page, "rafi-21-entreno");
+    assert.match(await r.innerText(), /Quedan 3 horas[\s\S]*Falta tu entreno/); assert.equal(await page.locator("#hoy-caja.junta").count(), 0, "el aviso va en su propia tarjeta"); await ancho(page); await r.scrollIntoViewIfNeeded(); await foto(page, "rafi-21-entreno");
     await r.locator("button").click(); await page.locator("#sheet.on").waitFor(); await page.context().close();
     // Mismo horario con el entreno hecho: solo falta la comida y se marca con un toque.
     hoy.w[4].s = [1, 1, 0, 0]; page = await open([390, 844], "2027-02-25T00:30:00Z", hoy, { avisos: VISTO }); await saltear(page);

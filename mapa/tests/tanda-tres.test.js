@@ -22,7 +22,7 @@ test("Rafi avisa desde las 21 solo si falta algo, y siempre con un botón", () =
   assert.match(tarjetaMomento(momentoRafi(dia), () => "x.webp"), /data-rh="entreno"/);
 });
 test("los días sin pesas Rafi propone moverse suave", () => {
-  const m = momentoRafi({ ...dia, hora: 11, hayEntreno: false }); assert.equal(m.tipo, "suave"); assert.equal(m.ideas.length, 3); assert.match(tarjetaMomento(m, () => ""), /data-rh="dias"[^>]*>Cambiar mis días de entreno/); assert.equal((tarjetaMomento(m, () => "").match(/<button/g)).length, 1);
+  const m = momentoRafi({ ...dia, hora: 11, hayEntreno: false }); assert.equal(m.tipo, "suave"); assert.equal(m.ideas.length, 3); assert.match(tarjetaMomento(m, () => ""), /data-rh="dias"[^>]*aria-label="Cambiar mis días de entreno"[^>]*>Cambiar días/); assert.equal((tarjetaMomento(m, () => "").match(/<button/g)).length, 1);
   assert.equal(momentoRafi({ ...dia, hora: 11, hayEntreno: false, entrenado: true }), null, "si entrenó igual, no le pide descansar");
 });
 test("antes y después necesita dos fotos de la misma pose", () => {

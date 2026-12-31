@@ -3,18 +3,7 @@ import { COFRES, cofreSrc } from "./cofres.js";
 
 const nf = (n) => Math.round(n).toLocaleString("es-AR");
 const dias = (n) => `${n} ${n === 1 ? "día" : "días"}`;
-const juntar = (l) => l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} y ${l.at(-1)}`;
 
-/** Lo de hoy: el entreno solo cuenta como pendiente los días de entreno. `sumado`: el día ya está en la racha. */
-export function resumenHoy({ hayEntreno, entrenado, pasos, meta, comida, sumado }) {
-  const cosas = [...(hayEntreno ? [[entrenado, "entrenar"]] : []), [pasos >= meta, `${nf(Math.max(0, meta - pasos))} pasos`], [comida, "marcar tu comida"]];
-  const total = cosas.length, hechas = cosas.filter(([ok]) => ok).length, faltan = cosas.filter(([ok]) => !ok).map(([, t]) => t);
-  const titulo = hechas === total ? "Día completo" : sumado ? "Tu racha ya sumó hoy" : hechas ? "Vas bien" : "Tu día empieza acá";
-  const texto = hechas === total ? (hayEntreno ? "Entreno, pasos y comida al día." : "Pasos y comida al día.")
-    : sumado ? `Para completar el día te ${faltan.length > 1 || /pasos$/.test(faltan[0]) ? "faltan" : "falta"} ${juntar(faltan)}.`
-    : hayEntreno ? "Entrená hoy para sumar un día a tu racha." : `Te faltan ${nf(Math.max(0, meta - pasos))} pasos para sumar un día a tu racha.`;
-  return { hechas, total, titulo, texto };
-}
 /** Rafi según la hora. Desde las 21 avisa lo que falta, con un botón; en los días sin pesas propone moverse suave. */
 export function momentoRafi({ hora, hayEntreno, entrenado, pasos, meta, comida, sumado, racha }) {
   if (hora >= 21) {
@@ -25,10 +14,9 @@ export function momentoRafi({ hora, hayEntreno, entrenado, pasos, meta, comida, 
     return comida ? null : { tipo: "alerta", cara: "guino", titulo: queda, texto: "¿Cumpliste con la comida?", accion: "comida", boton: "Sí, marcarla" };
   }
   if (hayEntreno || entrenado) return null;
-  return { tipo: "suave", cara: "cerrados", titulo: "Ideas para recuperar", texto: "Movete suave, sin exigirte.", ideas: [["Estirá 5 minutos"], ["Salí a caminar", "pasos"], ["Tomá agua", "agua"]], accion: "dias", boton: "Cambiar mis días de entreno" };
+  return { tipo: "suave", cara: "cerrados", titulo: "Ideas para recuperar", texto: "", ideas: [["Estirá 5 min"], ["Salí a caminar", "pasos"], ["Tomá agua", "agua"]], accion: "dias", boton: "Cambiar días", rotulo: "Cambiar mis días de entreno" };
 }
-export const tarjetaMomento = ({ cara, titulo, texto, accion, boton, ideas }, dibujo) => `<img src="${dibujo(cara)}" alt=""><div><b>${titulo}</b><p>${texto}</p>${ideas ? `<ul>${ideas.map(([x, ico]) => `<li>${ico ? `<img src="assets/habitos/${ico}.webp" alt="" width="22" height="22">` : ""}${x}</li>`).join("")}</ul>` : ""}<button type="button" data-rh="${accion}"${ideas ? ' class="sec"' : ""}>${boton}</button></div>`;
-export const tarjetaHoy = ({ hechas, total, titulo, texto }) => `<span class="dh-anillo" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/><circle class="v" cx="32" cy="32" r="27" pathLength="100" stroke-dasharray="${hechas / total * 100} 100"${hechas ? "" : " hidden"}/></svg><b>${hechas}<i>/${total}</i></b></span><span><b>${titulo}</b><small>${texto}</small></span>`;
+export const tarjetaMomento = ({ cara, titulo, texto, accion, boton, rotulo, ideas }, dibujo) => `<img src="${dibujo(cara)}" alt=""><div><b>${titulo}</b>${texto ? `<p>${texto}</p>` : ""}${ideas ? `<ul>${ideas.map(([x, ico]) => `<li>${ico ? `<img src="assets/habitos/${ico}.webp" alt="" width="22" height="22">` : ""}${x}</li>`).join("")}</ul>` : ""}<button type="button" data-rh="${accion}"${rotulo ? ` class="sec" aria-label="${rotulo}"` : ""}>${boton}</button></div>`;
 
 /** El próximo cofre. Se gana con la mejor racha, así que lo que falta se cuenta desde la racha de hoy. */
 export function proximoCofre(racha, mejor) {
@@ -38,11 +26,11 @@ export function proximoCofre(racha, mejor) {
 /** Desafío de fin de semana. Se ve desde el viernes hasta el domingo. */
 export function tarjetaDesafio({ tipo, meta, hechos, i, guardado }) {
   const listo = hechos.every(Boolean), perdido = i === 6 && !hechos[0], dia = (x) => (x ? "hecho" : "pendiente");
-  const que = tipo === "pasos" ? `${nf(meta)} pasos el sábado y el domingo` : "Marcá tu comida el sábado y el domingo";
-  const pie = listo ? (guardado ? "Ganaste un Escudo extra. Se usa solo si lo necesitás." : "Desafío cumplido.") : perdido ? "Este no se dio. Pronto hay otro." : guardado ? "Ya tenés un Escudo extra guardado." : "Si lo cumplís, ganás un Escudo extra.";
+  const que = tipo === "pasos" ? `${nf(meta)} pasos sábado y domingo` : "Marcá tu comida sábado y domingo";
+  const pie = listo ? (guardado ? "Ganaste un Escudo extra. Se usa solo si lo necesitás." : "Desafío cumplido.") : perdido ? "Este no se dio. Pronto hay otro." : guardado ? "Ya tenés un Escudo extra guardado." : "Premio: un Escudo extra.";
   return `<img src="assets/medallas/escudo.webp" alt="" width="56" height="56"><span><b>${listo ? "Desafío cumplido" : "Desafío del fin de semana"}</b><small>${que}</small><small>${pie}</small></span><span class="fd-d"><i class="${hechos[0] ? "on" : ""}" aria-label="Sábado, ${dia(hechos[0])}">S</i><i class="${hechos[1] ? "on" : ""}" aria-label="Domingo, ${dia(hechos[1])}">D</i></span>`;
 }
-export const tarjetaCofre = (p) => `<img src="${cofreSrc(p.dias, false)}" alt="" width="64" height="64"><span><b>Próximo cofre: ${dias(p.dias)}</b><small>Te ${p.faltan === 1 ? "falta" : "faltan"} ${dias(p.faltan)} de racha</small><i class="pc-barra" aria-hidden="true"><i style="width:${p.avance}%"></i></i></span>`;
+export const tarjetaCofre = (p) => `<img src="${cofreSrc(p.dias, false)}" alt="" width="64" height="64"><small>Próximo cofre</small><b>${dias(p.dias)}</b><span class="hc-av"><i class="hp-barra" aria-hidden="true"><i style="width:${p.avance}%"></i></i><em>${p.avance}%</em></span>`;
 
 /* ---------- Logros ---------- */
 const CANDADO = '<svg class="lg-candado" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';

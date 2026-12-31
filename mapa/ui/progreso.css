@@ -187,3 +187,56 @@ html[data-theme=light] #v-progreso #prog .ev-ctls-card .ctls button.abierto span
 html[data-theme=light] .pg-marcas em{color:#176c37}html[data-theme=light] .pg-marcas b{color:#A13036}
 .sr-solo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #v-progreso .ev-key i.part{background:#8C8C8C;box-shadow:none}
+
+/* Reglas fijas de Leandro (31/12): 12 px de aire, 10 px entre secciones, títulos de 18 px, gráfico de 112 px, datos cortos en columnas. */
+html #v-progreso.view{padding-top:4px}
+#v-progreso .pg-cab{margin-bottom:0}#v-progreso .pg-cab h1{font-size:28px!important}
+.con-rafi>p{margin-bottom:8px;font-size:14px;line-height:1.4}
+.con-rafi>.pg-rafi{margin:-38px 0 8px}.pg-rafi img{width:56px}.pg-rafi em{padding:4px 10px}
+#v-progreso .pg-stats{gap:8px}
+#v-progreso .pg-stats>div{display:flex;align-items:baseline;gap:8px;padding:8px 12px;border-radius:16px}
+#v-progreso .pg-stats b{font-size:24px}#v-progreso .pg-stats div>span{margin:0}
+#v-progreso .pg-sec,#v-progreso .pg-top+.pg-sec,#v-progreso .pg-evo{margin-top:10px}
+#v-progreso .pg-caja.pg-caja{margin-top:10px;padding:10px 12px 12px;border-radius:18px}
+#v-progreso .pg-h{margin-bottom:6px}#v-progreso .pg-h h2{font-size:18px}
+#v-progreso .ev-ctls-card .ctls{gap:8px;margin:0}
+#v-progreso .ev-ctls-card .ctls button{min-height:48px;padding:4px}
+#v-progreso .ctls button b{font-size:15px!important}
+/* La tabla se abre desde el renglón del título. */
+#v-progreso .pg-sec:has(>.ev-ctls-card){position:relative}#v-progreso .pg-sec:has(>.ev-ctls-card)>.pg-h{min-height:32px}
+#v-progreso .ev-fold{margin:0}#v-progreso .ev-fold[open]{margin-top:8px}
+#v-progreso .ev-fold>summary{position:absolute;top:-6px;right:0;gap:6px;min-height:44px;padding:0;border:0;background:none;font-size:13px}
+#v-progreso .pg-evo .pg-h{min-height:40px}
+#v-progreso .pg-chips{top:8px;right:8px}
+.pg-read{min-height:0}.pg-read b{font-size:28px;line-height:1.1}
+.pg-chart{height:112px}
+.pg-chart text{font-size:11.5px}
+#pg-hero .pw-row-inline{margin-top:8px;padding:3px 3px 3px 12px;border-radius:14px}
+#pg-hero .pg-link{display:block}#pg-hero .pg-ej{margin-top:6px}#pg-hero .pg-ej select{min-height:44px}
+.pg-empty{margin:4px 0;font-size:14px}.pg-empty img{width:56px;height:64px;margin:0}
+#v-progreso .pg-mapa{gap:6px}#v-progreso .pg-90,#v-progreso .pg-dow{gap:4px}
+#v-progreso .pg-90 button{aspect-ratio:3/2;border-radius:5px}
+.pg-dia{margin-top:8px;padding:6px 12px;gap:12px;font-size:12.5px;line-height:1.4}
+.pg-dia b{font-size:13px}.pg-dia p{padding-left:12px}
+.pg-marcas{grid-template-columns:1fr 1fr}
+#v-progreso .pg-marcas>*{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 6px;min-height:0;padding:8px 12px}
+.pg-marcas span{grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.pg-marcas b{grid-area:2/1;font-size:16px}.pg-marcas em{grid-area:2/2;padding:3px 6px}
+@media(max-width:374px){#v-progreso .pg-chips{top:auto;right:auto}#v-progreso .pg-cab h1{font-size:26px!important}.pg-rafi img{width:52px}}
+
+#v-progreso .pg-top>p{font-size:13.5px;line-height:1.4}
+#v-progreso .ev-ctls-card{margin:0!important}
+#v-progreso .pg-90 button{aspect-ratio:5/3}
+#v-progreso .pg-90,#v-progreso .pg-dow{gap:3px}
+.pg-dia{grid-template-columns:minmax(0,1fr);gap:0;min-height:44px}
+.pg-dia b small{display:inline;margin-left:6px}
+.pg-dia p{padding:0;border:0;color:var(--pm-muted)}.pg-dia p span{display:inline}
+#v-progreso .pg-marcas>*{padding:6px 12px}
+/* El peso de la semana comparte renglón con el valor actual; en celulares angostos va debajo. */
+@media(min-width:375px){
+ .pg-hero:has(.pg-read:not([hidden])):has(.pw-row-inline) .pg-read{min-height:46px;padding-right:200px;align-items:center}
+ .pg-hero:has(.pg-read:not([hidden])):has(.pw-row-inline) .pg-read p{font-size:12px;line-height:1.3}
+ #pg-hero:has(.pg-read:not([hidden])) .pw-row-inline{position:absolute;top:56px;right:12px;width:196px;gap:6px;margin:0;padding:2px 2px 2px 10px}
+ #pg-hero .pw-row-inline label{font-size:12px;line-height:1.25}#pg-hero .pw-row-inline label small{font-size:10.5px;line-height:1.25}
+ #pg-hero:has(.pg-read:not([hidden])) .pw-row-inline input{width:58px;padding:0 4px;height:42px}
+}

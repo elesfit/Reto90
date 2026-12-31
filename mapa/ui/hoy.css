@@ -1,0 +1,117 @@
+/* Hoy compacto. Reglas fijas de Leandro (31/12): tarjetas con 12 px de aire, 10 px entre secciones,
+   títulos de 16 a 18 px, datos cortos en 2 o 3 columnas y dibujos de 64 px como máximo. Se carga al final. */
+html:root #v-inicio#v-inicio > .athlete { min-height: 0; padding-top: calc(var(--rd-top) + env(safe-area-inset-top) + 2px); padding-bottom: 0; }
+html #v-inicio.view, html #v-progreso.view { padding-bottom: 0; }
+body.authorized:has(:is(#v-inicio, #v-progreso).on) { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+#v-inicio .h-big { display: flex !important; align-items: center; gap: 10px; margin: 0 !important; }
+#v-inicio .h-big b { font-size: 36px !important; line-height: 1.15 !important; }
+#v-inicio .h-big small { padding: 0 !important; font-size: 13px !important; line-height: 1.3 !important; }
+html #v-inicio #v2-home { margin: 0 !important; }
+html #v-inicio .v2-day { gap: 2px; padding-block: 2px; }
+html #v-inicio .v2-day b { width: 34px; height: 34px; }
+
+/* Descanso e ideas: una sola tarjeta, con una línea fina en el medio */
+#v-inicio .hoy-caja { margin-top: 8px; }
+html:root #v-inicio .hoy-caja .v2-hoy.v2-hoy { margin: 0 !important; padding: 12px !important; border-radius: 20px; }
+html:root #v-inicio#v-inicio #go-week .obj-fila { min-height: 0; }
+#v-inicio#v-inicio #go-week #h-tr-title { margin: 0; font-size: 20px !important; line-height: 1.2; }
+#v-inicio#v-inicio #go-week .v2-tags { margin: 0; }
+html:root #v-inicio#v-inicio #go-week .obj-arte.obj-arte { top: 4px; right: 8px; width: 64px; height: 64px; opacity: 1; background-size: contain; background-position: center; background-repeat: no-repeat; -webkit-mask: none; mask: none; }
+html:root #v-inicio#v-inicio #go-week .week-action { min-height: 44px; margin-top: 10px; padding: 0 12px; font-size: 15px; }
+#v-inicio .hoy-caja.junta {
+  position: relative; border: 1px solid transparent; border-radius: 20px; color: #fff; overflow: hidden;
+  background: linear-gradient(168deg, rgb(255 255 255 / 12%), transparent 30%) padding-box, radial-gradient(70% 50% at 96% 0%, rgb(196 24 38 / 45%), transparent 72%) padding-box, radial-gradient(70% 45% at 100% 100%, rgb(196 24 38 / 34%), transparent 74%) padding-box, linear-gradient(#1c1c22, #0f0f13) padding-box, linear-gradient(155deg, rgb(255 255 255 / 52%), rgb(255 255 255 / 10%) 45%, rgb(255 92 100 / 50%)) border-box;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 38%), inset 0 2px 1px rgb(255 255 255 / 24%), 0 14px 26px -18px rgb(196 24 38 / 60%);
+}
+html:root #v-inicio .hoy-caja.junta .v2-hoy.v2-hoy { padding-bottom: 10px !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+html:root #v-inicio .rh.rh { gap: 10px; margin: 10px 0 0; padding: 12px; border-radius: 20px; }
+html:root #v-inicio .rh.rh > img { width: 60px; height: 64px; margin: 0; }
+html:root #v-inicio .hoy-caja.junta .rh.rh { display: block; position: relative; width: auto; margin: 0 12px; padding: 4px 0 12px; border: 0; border-top: 1px solid rgb(255 255 255 / 16%); border-radius: 0; background: none !important; box-shadow: none !important; color: #fff; }
+html:root #v-inicio .hoy-caja.junta .rh.rh > img { position: absolute; left: -4px; top: 3px; width: 38px; height: 44px; }
+#v-inicio .hoy-caja.junta .rh b { padding: 0 96px 0 40px; font-size: 15px; line-height: 44px; }
+html:root #v-inicio .hoy-caja.junta .rh button.sec { position: absolute; top: 6px; right: 0; min-height: 44px; margin: 0; color: #fff; font: 500 12.5px/1 Poppins, sans-serif; }
+#v-inicio .hoy-caja.junta .rh ul { flex-wrap: nowrap; gap: 6px; margin: 0; overflow-x: auto; scrollbar-width: none; }
+#v-inicio .hoy-caja.junta .rh ul::-webkit-scrollbar { display: none; }
+#v-inicio .hoy-caja.junta .rh li { display: flex; flex: 1 0 auto; align-items: center; justify-content: center; gap: 3px; min-height: 32px; padding: 2px 7px; background: rgb(255 255 255 / 11%); font-size: 12px; white-space: nowrap; }
+@media (max-width: 374px) { #v-inicio .hoy-caja.junta .rh li { padding-inline: 5px; font-size: 11px; } #v-inicio .hoy-caja.junta .rh li img { width: 18px; height: 18px; } }
+#v-inicio .h-dificil { margin: -6px 0 -14px; }
+
+/* Control pendiente: una línea, arriba de todo lo demás */
+html #v-inicio #ctl-card { margin: 0; }
+html #v-inicio #ctl-card .hoy-row { margin: 10px 0 0; border-radius: 18px; }
+html #v-inicio #ctl-card .hoy-main { min-height: 48px; padding: 4px 8px 4px 12px; gap: 10px; }
+html #v-inicio #ctl-card .hoy-ck { flex: none; width: 4px; min-width: 0; height: 24px; border: 0; border-radius: 4px; background: var(--ef-red); }
+#v-inicio #ctl-card .hoy-ck svg { display: none; }
+html #v-inicio #ctl-card .hoy-tx { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+html #v-inicio #ctl-card .hoy-tx b { font-size: 14px; }
+html #v-inicio #ctl-card .hoy-tx small { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; }
+html #v-inicio #ctl-card .hoy-act { flex: none; padding: 8px 13px; border-radius: 99px; background: linear-gradient(#d23a42, #b32f37); color: #fff; font: 600 13px/1.2 Poppins, sans-serif; }
+#v-inicio .fd { gap: 10px; margin-top: 10px; padding: 6px 12px; border-radius: 18px; }
+#v-inicio .fd > img { width: 44px; height: 44px; }
+#v-inicio .fd > span:not(.fd-d) { gap: 0; }
+#v-inicio .fd b { font-size: 14px; line-height: 1.35; white-space: nowrap; }
+#v-inicio .fd small { font-size: 12px; }
+#v-inicio .fd-d i { width: 28px; height: 28px; }
+
+/* Comida y pasos; entrenos, minutos y cofre */
+html #v-inicio#v-inicio .rings { gap: 8px; margin: 10px 0 0; }
+html #v-inicio#v-inicio .rings > :is(#h-food-btn, #h-steps-row) { grid-column: span 3; }
+html #v-inicio#v-inicio .rings:has(> #h-steps-row[hidden]) > #h-food-btn { grid-column: span 6; }
+html #v-inicio#v-inicio .rings:has(> #prox-cofre[hidden]) > :is(#h-week-ring, #h-min) { grid-column: span 3; }
+html:root #v-inicio#v-inicio .rings .ring.ring:not([hidden]) { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; box-sizing: border-box; width: 100%; height: 100%; min-height: 0; padding: 12px; border-radius: 18px; }
+html:root #v-inicio#v-inicio .rings .ring .rg { display: none; }
+html:root #v-inicio#v-inicio .rings .ring .obj-arte.obj-arte { top: 8px; right: 8px; bottom: auto; left: auto; width: 56px; height: 56px; opacity: 1; background-size: contain; background-position: center; background-repeat: no-repeat; -webkit-mask: none; mask: none; }
+html:root #v-inicio#v-inicio #h-food-btn.ring { justify-content: center; gap: 6px; }
+html:root #v-inicio#v-inicio #h-food-btn > b { margin: 0; font-size: 18px; }
+html:root #v-inicio#v-inicio #h-food-btn > small { position: static; margin: 0; padding: 5px 11px; font-size: 12px; }
+html:root #v-inicio#v-inicio .rings #h-food-btn .obj-arte.obj-arte { top: 50%; right: 6px; width: 58px; height: 58px; transform: translateY(-50%); }
+#v-inicio .hp-n { display: grid; justify-items: start; }
+#v-inicio#v-inicio #h-steps .hp-n b { font: 600 24px/1.1 Oswald, sans-serif; }
+html:root #v-inicio#v-inicio #h-steps small { margin: 0; font: 400 12px/1.35 Poppins, sans-serif; white-space: nowrap; }
+.hp-barra { display: block; width: 100%; height: 6px; border-radius: 99px; background: rgb(140 140 140 / 34%); overflow: hidden; }
+.hp-barra > i { display: block; height: 100%; border-radius: inherit; background: var(--ef-red); transition: width .4s; }
+#v-inicio#v-inicio #h-steps .hp-barra { margin: 7px 0 5px; }
+.hp-pie { display: flex; justify-content: space-between; gap: 4px; width: 100%; }
+html:root #v-inicio#v-inicio #h-steps .ring-act { display: block; width: auto; min-height: 0; padding: 0; color: #ff6b72; font-weight: 600; }
+html[data-theme="light"]:root #v-inicio#v-inicio #h-steps .ring-act { color: #A13036; }
+html:root #v-inicio#v-inicio .rings > :is(#h-week-ring, #h-min, #prox-cofre).ring:not([hidden]) { min-height: 94px; padding: 8px 10px; }
+html:root #v-inicio#v-inicio .rings > :is(#h-week-ring, #h-min) > b { margin: 0; font-size: 18px; line-height: 1.25; }
+html:root #v-inicio#v-inicio .rings > :is(#h-week-ring, #h-min) > small { margin: 0; font-size: 12px; white-space: nowrap; }
+html:root #v-inicio#v-inicio .rings > :is(#h-week-ring, #h-min) .obj-arte.obj-arte { top: 6px; right: auto; left: 8px; width: 42px; height: 42px; }
+html:root #v-inicio#v-inicio #prox-cofre > img { position: absolute; top: 0; left: 8px; width: 38px; height: 38px; margin: 0; object-fit: contain; filter: drop-shadow(0 0 8px rgb(255 58 68 / 45%)); }
+html:root #v-inicio#v-inicio #prox-cofre > small { margin: 0; font-size: 11.5px; line-height: 1.3; white-space: nowrap; }
+html:root #v-inicio#v-inicio #prox-cofre > b { margin: 0; font-size: 17px; line-height: 1.2; }
+.hc-av { display: flex; align-items: center; gap: 5px; width: 100%; margin-top: 3px; }
+.hc-av em { color: var(--pm-muted); font: 400 11px/1 Poppins, sans-serif; }
+
+/* Accesos: tres arriba y dos abajo, bajos */
+html #v-inicio .acc-t { height: 38px; min-height: 0; margin: 2px 0 0; font-size: 18px !important; }
+html #v-inicio .acc { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: auto; gap: 8px; margin: 0; }
+html:root #v-inicio .acc > button.alto, html:root #v-inicio .acc > button { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; grid-column: span 2; grid-row: auto; box-sizing: border-box; min-height: 90px; height: auto; padding: 8px 10px; border-radius: 18px; }
+html:root #v-inicio .acc > button.bajo { grid-column: span 3; min-height: 54px; justify-content: center; padding: 6px 12px; }
+html:root #v-inicio .acc > button .obj-arte.obj-arte { inset: auto; top: 4px; left: 8px; width: 42px; height: 42px; opacity: 1; background-size: contain; background-position: center; background-repeat: no-repeat; -webkit-mask: none; mask: none; }
+html:root #v-inicio .acc > button.bajo .obj-arte.obj-arte { top: 50%; right: 8px; left: auto; width: 42px; height: 42px; transform: translateY(-50%); }
+html:root #v-inicio .acc > button b { margin: 0; font-size: 14px; line-height: 1.3; }
+html:root #v-inicio .acc > button small { margin: 0; font-size: 12px; line-height: 1.3; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .hp-barra > i { transition: none; } }
+
+/* Aviso de respaldo en una línea */
+html:root #v-inicio #bk-alert:not([hidden]) { min-height: 48px; margin: 10px 0 0; padding: 2px 6px 2px 12px; border-radius: 18px; }
+#v-inicio #bk-alert span { font-size: 12.5px; line-height: 1.35; }
+
+@media (max-width: 374px) {
+  html:root #v-inicio#v-inicio .rings #h-food-btn .obj-arte.obj-arte { right: 4px; width: 44px; height: 44px; }
+  html:root #v-inicio#v-inicio .rings #h-steps .obj-arte.obj-arte { top: 4px; right: 4px; width: 46px; height: 46px; }
+}
+
+/* Aviso de la noche: una fila. Mientras está, el recordatorio de respaldo espera a la mañana. */
+html:root #v-inicio .rh.rh.alerta { padding: 8px 12px; }
+html:root #v-inicio .rh.rh.alerta > img { width: 44px; height: 48px; }
+#v-inicio .rh.alerta > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
+#v-inicio .rh.alerta b { font-size: 15px; line-height: 1.3; }
+#v-inicio .rh.alerta p { margin: 0; font-size: 12px; line-height: 1.35; }
+#v-inicio .rh.alerta button { grid-area: 1 / 2 / 3 / 3; margin: 0; padding: 0 14px; font-size: 13px; }
+html:root #v-inicio:has(#rafi-hora.alerta:not([hidden])) #bk-alert { display: none; }
+#v-inicio:has(#rafi-hora.alerta:not([hidden])) .fd { padding-block: 4px; }
+#v-inicio:has(#rafi-hora.alerta:not([hidden])) .fd small + small { display: none; }
+#v-inicio:has(#rafi-hora.alerta:not([hidden])) .fd > img { width: 34px; height: 34px; }

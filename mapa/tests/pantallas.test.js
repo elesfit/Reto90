@@ -1,16 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bandas, detalleDia, listaLogros, proximoCofre, resumenHoy, tarjetaLogro } from "../ui/pantallas.js";
+import { bandas, detalleDia, listaLogros, proximoCofre, tarjetaLogro } from "../ui/pantallas.js";
 
-const hoy = { hayEntreno: true, entrenado: false, pasos: 0, meta: 7000, comida: false, sumado: false };
-test("Hoy: cuenta lo hecho y dice qué falta para la racha", () => {
-  assert.deepEqual([resumenHoy(hoy).hechas, resumenHoy(hoy).total], [0, 3]);
-  assert.equal(resumenHoy({ ...hoy, pasos: 9000, comida: true }).texto, "Entrená hoy para sumar un día a tu racha.", "los pasos no reemplazan el entreno");
-  assert.equal(resumenHoy({ ...hoy, entrenado: true, sumado: true, pasos: 6400 }).texto, "Para completar el día te faltan 600 pasos y marcar tu comida.");
-  assert.equal(resumenHoy({ ...hoy, entrenado: true, sumado: true, pasos: 7000 }).texto, "Para completar el día te falta marcar tu comida.");
-  const descanso = resumenHoy({ ...hoy, hayEntreno: false, pasos: 5000 }); assert.equal(descanso.total, 2); assert.equal(descanso.texto, "Te faltan 2.000 pasos para sumar un día a tu racha.");
-  assert.equal(resumenHoy({ ...hoy, entrenado: true, sumado: true, pasos: 7000, comida: true }).titulo, "Día completo");
-});
 test("el próximo cofre depende de la mejor racha y lo que falta, de la actual", () => {
   assert.deepEqual(proximoCofre(3, 3), { dias: 7, faltan: 4, avance: 43 }); assert.deepEqual(proximoCofre(2, 12), { dias: 30, faltan: 28, avance: 7 }); assert.equal(proximoCofre(5, 90), null);
 });

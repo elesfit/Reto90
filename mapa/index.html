@@ -423,6 +423,8 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
 <link rel="stylesheet" href="ui/cierres.css">
 <link rel="stylesheet" href="ui/cristal.css">
 <link rel="stylesheet" href="ui/reto.css">
+<link rel="stylesheet" href="ui/hoy.css">
+<link rel="stylesheet" href="ui/entrenar.css">
 </head>
 <body>
 <!-- Dibujos de línea: gris del texto y rojo de la marca. Se ven bien con los dos temas. -->
@@ -454,28 +456,28 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
 <div class="athlete">
   <div class="beta-bar" id="beta-bar" hidden aria-live="polite"></div>
   <div class="h-big" id="h-big" aria-hidden="true"></div>
-  <div class="h-bar" aria-hidden="true"><i id="h-bar"></i></div>
   <p id="h-day">Tu evolución continúa.</p>
   <div class="v2" id="v2-home"></div>
+  <div class="hoy-caja" id="hoy-caja">
   <button class="v2-hoy" id="go-week">
     <span class="obj-fila">
       <span class="obj-info"><span class="v2-chip" id="h-tr-chip">Te toca</span><strong id="h-tr-title">Mi entrenamiento</strong><small id="h-st"></small><span class="v2-tags" id="h-tr-tags"></span></span>
       <span class="obj-espacio"><i class="obj-arte arte" data-arte="mancuerna" aria-hidden="true"></i></span>
     </span>
     <span class="week-action">Empezar</span></button>
+  <div class="rh" id="rafi-hora" hidden></div>
+  </div>
   <button type="button" class="h-dificil" id="h-dificil" hidden></button>
 </div>
 
 <div class="alert" id="last-call" hidden><span>Hoy es el último día para cargar el día 90, la semana 13 y tu control final. Cierra a las 23:59.</span><button type="button" id="last-call-go">Cargar</button></div>
-<div class="rh" id="rafi-hora" hidden></div>
-<div class="dh" id="dia-hoy" hidden></div>
+<div class="hoy-list" id="ctl-card"></div>
 <div class="fd" id="finde" hidden></div>
 <div class="rings" role="group" aria-label="Lista de hoy">
-  <button type="button" class="bx bx-racha" id="h-racha" data-go="racha"></button>
   <button type="button" class="ring" id="h-food-btn" aria-pressed="false"><span class="rg" aria-hidden="true"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="40"/><circle class="v" id="h-food-arc" cx="46" cy="46" r="40" pathLength="100"/><path class="ck" d="m33 47 9 9 17-19"/></svg><svg class="ic" viewBox="0 0 24 24"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-3 2-3 8 0 10v8"/></svg></span><b>Comida</b><small id="h-food-st">Marcar</small>
     <i class="obj-arte arte" data-arte="comida" aria-hidden="true"></i>
   </button>
-  <div class="ring-cell" id="h-steps-row"><button type="button" class="ring" id="h-steps" aria-live="polite"><span class="rg" aria-hidden="true"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="40"/><circle class="v" id="h-steps-fill" cx="46" cy="46" r="40" pathLength="100"/><path class="ck" d="m33 47 9 9 17-19"/></svg><svg class="ic" viewBox="0 0 24 24"><path d="M4 15c0-3 1-6 3-9l4 3 1 3 6 2c2 .6 3 2 3 4H5c-1 0-1-1-1-3zM4 15h9"/></svg></span><b id="h-steps-n">0</b><small id="h-steps-meta">de 7.000 pasos</small><small class="ring-act" id="h-steps-st"></small>
+  <div class="ring-cell" id="h-steps-row"><button type="button" class="ring" id="h-steps" aria-live="polite"><span class="rg" aria-hidden="true"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="40"/><circle class="v" id="h-steps-fill" cx="46" cy="46" r="40" pathLength="100"/><path class="ck" d="m33 47 9 9 17-19"/></svg><svg class="ic" viewBox="0 0 24 24"><path d="M4 15c0-3 1-6 3-9l4 3 1 3 6 2c2 .6 3 2 3 4H5c-1 0-1-1-1-3zM4 15h9"/></svg></span><span class="hp-n"><b id="h-steps-n">0</b><small id="h-steps-meta">de 7.000 pasos</small></span><i class="hp-barra" aria-hidden="true"><i id="h-steps-bar"></i></i><span class="hp-pie"><small id="h-steps-falta"></small><small class="ring-act" id="h-steps-st"></small></span>
     <i class="obj-arte arte" data-arte="pasos" aria-hidden="true"></i>
   </button></div>
   <button type="button" class="ring" id="h-week-ring" data-go="semana"><span class="rg" aria-hidden="true"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="40"/><circle class="v" id="h-week-arc" cx="46" cy="46" r="40" pathLength="100"/><path class="ck" d="m33 47 9 9 17-19"/></svg><svg class="ic" viewBox="0 0 24 24"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></svg></span><b id="h-week-n">0</b><small id="h-week-st">Entrenos</small>
@@ -484,17 +486,16 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
   <button type="button" class="ring" id="h-min" data-go="progreso"><span class="rg" aria-hidden="true"></span><b id="h-min-n">– min</b><small>esta semana</small>
     <i class="obj-arte arte" data-arte="cronometro" aria-hidden="true"></i>
   </button>
+  <button type="button" class="ring" id="prox-cofre" data-go="racha" hidden></button>
 </div>
-<button type="button" class="pc" id="prox-cofre" data-go="racha" hidden></button>
 <h2 class="acc-t">Accesos<button id="changes-open" type="button" data-go="cambios">Cambios RETO ELESFIT 90</button></h2>
 <div class="acc">
-  <button type="button" class="alto" data-go="anatomia"><i class="obj-arte arte" data-arte="torso" aria-hidden="true"></i><b>Atlas</b><small>Músculos y ejercicios</small></button>
-  <button type="button" data-go="nutricion"><i class="obj-arte arte" data-arte="nutricion" aria-hidden="true"></i><b>Nutrición</b><small>Comidas y recetas</small></button>
+  <button type="button" class="alto" data-go="anatomia"><i class="obj-arte arte" data-arte="torso" aria-hidden="true"></i><b>Atlas</b><small>Músculos</small></button>
+  <button type="button" data-go="nutricion"><i class="obj-arte arte" data-arte="nutricion" aria-hidden="true"></i><b>Nutrición</b><small>Recetas</small></button>
   <button type="button" data-go="insignias"><i class="obj-arte arte" data-arte="logros" aria-hidden="true"></i><b>Logros</b><small id="h-logros">Tus insignias</small></button>
   <button type="button" class="bajo" data-ir="canal"><i class="obj-arte arte" data-arte="canal" aria-hidden="true"></i><b>Leandro</b><small>Sus avisos</small></button>
-  <button type="button" class="bajo" data-go="todo"><i class="obj-arte arte" data-arte="todo" aria-hidden="true"></i><b>Ver todo</b><small>El resto de la app</small></button>
+  <button type="button" class="bajo" data-go="todo"><i class="obj-arte arte" data-arte="todo" aria-hidden="true"></i><b>Ver todo</b><small>Más secciones</small></button>
 </div>
-<div class="hoy-list" id="ctl-card"></div>
 
 <div class="alert" id="bk-alert" hidden><span id="bk-alert-text">Hace días que no guardás un respaldo.</span><button id="bk-now">Guardar</button></div>
 
@@ -682,7 +683,7 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
 
 <div class="sheet-bg" id="sbg"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="s-title">
-  <div class="grab"><div class="wrap hd"><div><small id="s-sub"></small><h3 id="s-title">Semana</h3></div><div class="tk" id="s-pct">0%</div><button class="ib" id="s-close" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>
+  <div class="grab"><div class="wrap hd"><div><small id="s-sub"></small><h3 id="s-title">Semana</h3></div><button type="button" class="tr-atlas" id="s-atlas" data-go="anatomia" aria-label="Atlas muscular"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2.3"/><path d="M4.5 10h15M9 10v11M15 10v11M9 16h6"/></svg></button><div class="tk" id="s-pct">0%</div><button class="ib" id="s-close" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>
   <div class="wrap" id="s-body"></div>
 </div>
 

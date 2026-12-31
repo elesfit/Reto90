@@ -3,14 +3,14 @@
    `abre`: desplegable que se abre para mostrarlo. */
 export const RECORRIDOS = Object.freeze({
   inicio: { espera: "#h-steps", pasos: [
-    { titulo: "Tu día de un vistazo", texto: "Marcá tu comida y anotá tus pasos. La racha, los entrenos y los minutos se cargan solos cuando entrenás.", foco: ".rings" },
+    { titulo: "Tu día de un vistazo", texto: "Marcá tu comida y anotá tus pasos. Los entrenos, los minutos y tu próximo cofre se actualizan solos.", foco: ".rings" },
     { titulo: "¿Un día difícil?", texto: "Hacé 15 minutos y tu racha sigue. Podés usarlo una vez por semana.", foco: "#h-dificil", si: "#h-dificil" },
     { titulo: "Todo a mano", texto: "Tu nutrición, el Atlas muscular, el canal de Leandro y, en «Ver todo», el resto de la app.", foco: ".acc", cara: "risa" },
   ] },
   semana: { espera: "#s-body .tr-switch", pasos: [
     { titulo: "Elegí tu sesión", texto: "Tenés tres por semana. Cada una se puede cargar desde su día.", foco: "#s-body .tr-switch" },
     { titulo: "Anotá cada serie", texto: "Poné los kilos y las repeticiones, y marcá el círculo al terminar. La próxima vez vas a ver tu marca anterior.", foco: "#s-body .exr-fold", abre: "#s-body .exr-fold" },
-    { titulo: "¿Dudas con un ejercicio?", texto: "El Atlas te muestra qué músculos trabajás.", foco: "#s-body .tr-atlas" },
+    { titulo: "¿Dudas con un ejercicio?", texto: "El Atlas te muestra qué músculos trabajás.", foco: "#s-atlas" },
     { titulo: "Pantalla completa", texto: "Con «Empezar» te llevo ejercicio por ejercicio, con los descansos.", foco: "#s-body .tr-start", si: "#s-body .tr-start", cara: "risa" },
   ] },
   reto: { espera: "#rank-list .rt-puntos", pasos: [

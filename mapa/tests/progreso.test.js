@@ -28,7 +28,7 @@ test("hojas nuevas sin verde ni amarillo", () => { assert.doesNotMatch(css, /gre
 
 test("curva: medio kilo no ocupa toda la altura, y un cambio grande sí se nota", () => {
   const y = scale([84.5, 84], 0, 5); assert.ok(Math.abs(y(84.5) - y(84)) < 20);
-  const g = scale([90, 80], 0, 5); assert.ok(Math.abs(g(90) - g(80)) > 95);
+  const g = scale([90, 80], 0, 5); assert.ok(Math.abs(g(90) - g(80)) > 65);
 });
 test("Progreso abre con cómo venís, los controles y la curva; después los 90 días", () => {
   const out = summary.slice(summary.lastIndexOf("return `"));

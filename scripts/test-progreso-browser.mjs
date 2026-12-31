@@ -82,10 +82,16 @@ try {
     assert.match(await page.locator(".pg-rafi em").innerText(), /83 % cumplido/);
     assert.match(await page.locator(".pg-stats").innerText(), /5\/6[\s\S]*entrenamientos[\s\S]*días? completos?/i);
 
-    // Controles en una línea y la tabla justo debajo.
+    // Regla fija de alto: gráfico de 112 px y toda la pantalla en 1,2 altos de celular.
+    assert.equal((await caja(".pg-chart")).h, 112);
+    if (width === 390) { const alto = await page.evaluate(() => document.documentElement.scrollHeight); assert.ok(alto <= height * 1.2, `Progreso mide ${alto}`); }
+
+    // Controles en una línea y la tabla se abre desde el renglón del título.
     const ctl = await page.locator("#prog .ctls [data-ctl]").evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().top)));
     assert.equal(ctl.length, 4); assert.equal(new Set(ctl).size, 1);
-    assert.ok((await caja(".ev-fold")).y > (await caja("#prog .ctls")).b - 1);
+    assert.ok((await caja(".ev-fold > summary")).x >= (await caja(".pg-sec h2")).r && (await caja(".ev-fold > summary")).b <= (await caja("#prog .ctls")).y + 4);
+    await page.locator(".ev-fold > summary").tap(); assert.ok((await caja(".ev-fold-body")).y >= (await caja("#prog .ctls")).b); await page.locator(".ev-fold > summary").tap();
+    const cargar = await caja("#pg-hero .pw-row-inline"), leer = await caja(".pg-read p"), sel = await caja(".pg-chips"); assert.ok(cargar.y >= sel.b && (cargar.x >= leer.r || cargar.y >= leer.b), "cargar el peso no pisa nada");
 
     // Tu evolución: todo adentro de la misma tarjeta, con líneas de referencia rotuladas.
     const evo = await caja(".pg-evo");

@@ -58,7 +58,7 @@ try {
   page = await open([390, 844], "2027-02-09T22:00:00Z", hecho, { avisos: VISTO }); await saltear(page);
   assert.equal(await page.locator("#go-week").getAttribute("data-dia"), "hecho"); assert.match(await page.locator("#go-week").innerText(), /Ya entrenaste hoy[\s\S]*Próximo entreno: viernes/); assert.doesNotMatch(await page.locator("#go-week").innerText(), /Empezar/i); await foto(page, "dias-hecho"); await page.context().close();
   page = await open([390, 844], "2027-02-10T14:00:00Z", hecho, { avisos: VISTO }); await saltear(page); assert.equal(await page.locator("#go-week").getAttribute("data-dia"), "descanso", "el miércoles ya está hecho"); assert.match(await page.locator("#go-week").innerText(), /Próximo entreno: viernes/); await page.context().close();
-  page = await open([390, 844], "2027-02-11T14:00:00Z", hecho, { avisos: VISTO }); await saltear(page); assert.equal(await page.locator("#h-racha").getAttribute("data-racha"), "encendida", "adelantar el miércoles no gasta el Escudo");
+  page = await open([390, 844], "2027-02-11T14:00:00Z", hecho, { avisos: VISTO }); await saltear(page); assert.equal(await page.locator("#top-racha").getAttribute("data-racha"), "encendida", "adelantar el miércoles no gasta el Escudo");
   // Cambiar los días desde Mi cuenta: la semana empezada conserva los suyos.
   await abrirDias(page); const dia = (d) => page.locator(`#pf-dias [data-d="${d}"]`);
   assert.ok(await page.locator("#pf-dias button").evaluateAll((l) => l.every((b) => b.offsetHeight >= 40 && b.getBoundingClientRect().right <= innerWidth)));
