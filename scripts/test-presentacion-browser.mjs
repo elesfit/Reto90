@@ -127,7 +127,7 @@ try {
           top = Math.min(top,y); bottom = Math.max(bottom,y+1);
           left = Math.min(left,i%480); right = Math.max(right,i%480);
         }
-        const { eyesCy, ...esperado } = RAFAGA_BODY_BOUNDS[d];
+        const { eyesCy, ancho, ...cuerpo } = RAFAGA_BODY_BOUNDS[d], esperado = { ...cuerpo, w: ancho ?? cuerpo.w };
         return { esperado, real:{ top, bottom, w:right-left+1 } };
       }, day);
       assert.deepEqual(medidas.real, medidas.esperado);

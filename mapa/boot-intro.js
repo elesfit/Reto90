@@ -7,14 +7,15 @@ export const BOOT_DURATION_MS = 2800;
 export const RAFAGA_STAGES = etapas;
 
 // WebP 480 × 600, alfa > 210 sin el halo. El último píxel del cuerpo queda antes de bottom.
+// `w` es el cuerpo, que tapa la pantalla; `ancho` suma las llamas de los costados.
 export const RAFAGA_BODY_BOUNDS = Object.freeze({
   0:  { w: 251, top: 263, bottom: 507, eyesCy: 418 },
-  1:  { w: 251, top: 261, bottom: 508, eyesCy: 411 },
-  7:  { w: 251, top: 258, bottom: 508, eyesCy: 411 },
-  14: { w: 251, top: 236, bottom: 508, eyesCy: 411 },
-  30: { w: 251, top: 214, bottom: 508, eyesCy: 411 },
-  60: { w: 250, top: 194, bottom: 508, eyesCy: 411 },
-  90: { w: 250, top: 175, bottom: 508, eyesCy: 411 },
+  1:  { w: 171, top: 339, bottom: 507, eyesCy: 441 },
+  7:  { w: 226, top: 283, bottom: 507, eyesCy: 420 },
+  14: { w: 251, ancho: 273, top: 216, bottom: 508, eyesCy: 411 },
+  30: { w: 251, ancho: 352, top: 155, bottom: 508, eyesCy: 411 },
+  60: { w: 250, ancho: 385, top: 107, bottom: 508, eyesCy: 411 },
+  90: { w: 250, ancho: 427, top: 49, bottom: 508, eyesCy: 411 },
 });
 
 export function localDayKey(date = new Date()) {
@@ -82,7 +83,7 @@ export function computeRafagaLayout(stage, width, height) {
   const bodyWidth = Math.max(width * 1.75, height * .91);
   const eyesY = height * .76;
   const scale = bodyWidth / body.w;
-  return { bodyWidth, eyesY, scale, offscreenY: height - eyesY + 345 * scale,
+  return { bodyWidth, eyesY, scale, offscreenY: height - eyesY + Math.max(345, body.eyesCy - body.top + 10) * scale,
     tipY: eyesY - (body.eyesCy - body.top) * scale, faceCenterDy: height / 2 - eyesY };
 }
 
