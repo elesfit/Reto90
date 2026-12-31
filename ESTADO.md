@@ -7,10 +7,10 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 ---
 
-**Íconos parejos · 31/12/2026 (Claude):** listo en `ce565aa` de `claude/presencia-elesfit`, caché v105, **sin desplegar**. Solo web.
-- **Nuevos de Leandro:** medalla (Logros) y cuadros (Ver todo). **Reutilizados:** manos (perfil en la comunidad), diana (Mi cuenta), Rafi (Mi racha) y mancuerna (sesión del día).
-- **Tono:** mismo metal y mismo rojo en los once íconos (`scripts/parejo.py` en `referencias/2026-12-31-mapa-musculos-y-poses/`). Agrandados desde la esquina; más chicos en pantallas angostas.
-- **Faltan dibujos:** Mi respaldo y Escribir a Leandro.
+**Íconos parejos · 31/12/2026 (Claude):** en la web de prueba desde `2b2dc3f` (corrida 53006449161), caché v105. Solo web.
+- **Nuevos de Leandro:** medalla (Logros), cuadros (Ver todo), busto (perfil en la comunidad), nube con escudo (Mi respaldo), globo (Escribir a Leandro) y engranaje con huella (Mi cuenta). **Reutilizados:** Rafi (Mi racha) y mancuerna (sesión del día).
+- **Tono:** mismo metal y mismo rojo en los trece íconos (`scripts/parejo.py` en `referencias/2026-12-31-mapa-musculos-y-poses/`). Agrandados desde la esquina; más chicos en pantallas angostas.
+- Ya no quedan tarjetas con dibujo de línea en Inicio ni en Ver todo. Sin probar en un celular real.
 
 **Atlas y cronómetro · 31/12/2026 (Claude):** en staging: `155c244` de `claude/presencia-elesfit`, caché v104, con OK de Leandro (web 53004404353), verificado por HTTP. Solo web.
 - **Cronómetro:** reemplaza el ícono plano de los minutos de la semana.
