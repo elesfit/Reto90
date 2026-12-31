@@ -25,7 +25,7 @@ let down = false;
 async function call(uid, action, { query: q = {}, body } = {}) {
   if (down) return { ok: false, status: 503 };
   const o = as(uid), w = body !== undefined;
-  try { return await { profile: () => (w ? svc.setCommunityProfile({}, 't', body, o) : svc.getCommunityProfile({}, 't', o)), feed: () => svc.readCommunityFeed({}, 't', { ...o, after: q.after }), chispas: () => svc.readCommunityChispas({}, 't', o), 'post/delete': () => svc.deleteCommunityPost({}, 't', q.post, o), friends: () => svc.readCommunityFriends({}, 't', o), person: () => svc.readCommunityPerson({}, 't', q.who, { ...o, after: q.after }), relation: () => svc.changeCommunityRelation({}, 't', body, o), photo: () => svc.readCommunityPhoto({}, 't', q.post, o),
+  try { return await { profile: () => (w ? svc.setCommunityProfile({}, 't', body, o) : svc.getCommunityProfile({}, 't', o)), feed: () => svc.readCommunityFeed({}, 't', { ...o, after: q.after }), chispas: () => svc.readCommunityChispas({}, 't', o), 'post/delete': () => svc.deleteCommunityPost({}, 't', q.post, o), friends: () => svc.readCommunityFriends({}, 't', o), person: () => svc.readCommunityPerson({}, 't', q.who, { ...o, after: q.after }), relation: () => svc.changeCommunityRelation({}, 't', body, o), face: () => svc.readCommunityFace({}, 't', q.who, o), photo: () => svc.readCommunityPhoto({}, 't', q.post, o),
     channel: () => readCommunityChannel({}, 't', o), 'channel/react': () => svc.setChannelReaction({}, 't', q.message, body, o), post: () => svc.createCommunityPost({}, 't', body, o),
     fuerza: () => svc.setCommunityFuerza({}, 't', q.post, body, o), comments: () => (w ? svc.addCommunityComment({}, 't', q.post, body, o) : svc.readCommunityComments({}, 't', q.post, o)),
     'comments/edit': () => svc.editCommunityComment({}, 't', q.post, q.comment, body, o), 'comments/delete': () => svc.deleteCommunityComment({}, 't', q.post, q.comment, o), report: () => svc.reportCommunityContent({}, 't', body, o) }[action](); }
@@ -51,19 +51,45 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ['--no-sandbox'] });
 try {
   const errors = [];
-  const open = async (uid, width = 360, height = 640, ctx, cerrada = false) => {
+  const open = async (uid, width = 360, height = 640, ctx, cerrada = false, alias = "") => {
     const page = ctx ? await ctx.newPage() : await browser.newPage({ viewport: { width, height }, deviceScaleFactor: shots ? 2 : 1 }); page.setDefaultTimeout(5000);
     page.on('pageerror', (e) => errors.push(e.message)); page.on('dialog', (d) => d.accept());
     await page.exposeFunction('servicio', (a, o) => call(uid, a, o)); await page.goto(`http://127.0.0.1:${server.address().port}/mapa/prueba`);
-    await page.evaluate(async (readOnly) => { const { mountCommunity } = await import('/mapa/ui/comunidad.js');
-      const c = window.com = mountCommunity({ readOnly, root: document.querySelector('#v-comunidad'), client: { community: async (a, o) => { const r = await window.servicio(a, o); if (!r.ok) throw Object.assign(new Error('x'), { status: r.status }); return r; } } });
-      addEventListener('popstate', () => c.closeSheet()); await c.refresh(); }, cerrada);
+    await page.evaluate(async ([readOnly, nombre]) => { const { mountCommunity } = await import('/mapa/ui/comunidad.js');
+      const c = window.com = mountCommunity({ readOnly, ownName: () => nombre, root: document.querySelector('#v-comunidad'), client: { community: async (a, o) => { const r = await window.servicio(a, o); if (!r.ok) throw Object.assign(new Error('x'), { status: r.status }); return r; } } });
+      addEventListener('popstate', () => c.closeSheet()); await c.refresh(); }, [cerrada, alias]);
     return page;
   };
   const shot = async (page, name) => { if (shots) { await page.waitForTimeout(450); await page.screenshot({ path: `${shots}/com-${name}.png` }); } };
   const fits = async (page) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nada desborda a lo ancho');
 
   const caro = await open('caro'), card = caro.locator('.cm-post'), like = card.locator('[data-act="fuerza"]');
+  assert.match(await card.locator('.cm-who small').innerText(), /Ed\. Feb 2027/);
+  // El alias local no modifica el perfil compartido y una foto rechazada nunca se usa.
+  const caraPrueba = await caro.evaluate(() => {
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 180;
+    const ctx = canvas.getContext('2d'); ctx.fillStyle = '#A13036'; ctx.fillRect(0, 0, 180, 180);
+    ctx.fillStyle = 'white'; ctx.font = '80px sans-serif'; ctx.fillText('C', 60, 118);
+    return canvas.toDataURL('image/jpeg').split(',')[1];
+  });
+  const retrato = (veredicto) => svc.setCommunityFace({}, 't', { photo: caraPrueba }, {
+    dependencies: { ...as('caro').dependencies, reviewPhoto: async () => veredicto }
+  });
+  assert.equal((await retrato('rechazar')).status, 422);
+  assert.ok(!(await call('caro', 'profile')).look?.foto);
+  assert.ok((await retrato('aprobar')).ok);
+  const propia = await open('caro', 360, 640, undefined, false, 'Carolina');
+  await propia.locator('.cm-cab [data-act="yo"]').click();
+  await propia.locator('.cm-retrato img.cara').waitFor();
+  await propia.locator('.cm-retrato img.cara').evaluate(img => img.decode());
+  assert.equal(await propia.locator('.cm-nom h2').innerText(), 'Carolina');
+  assert.equal((await call('caro', 'profile')).displayName, 'Caro');
+  assert.ok(await propia.locator('.cm-retrato').evaluate(el => {
+    const foto = el.getBoundingClientRect(), tapa = el.parentElement.getBoundingClientRect();
+    return Math.abs(foto.left + foto.right - tapa.left - tapa.right) < 2 && foto.bottom < tapa.bottom - 30;
+  }), 'la foto queda centrada y entera sobre el nombre');
+  await shot(propia, 'foto'); await propia.close();
+  assert.ok((await svc.setCommunityFace({}, 't', { photo: null }, as('caro'))).ok);
   assert.match(await caro.locator('.cm-msg .cm-mtxt').innerText(), /<img src=x/, 'el texto se muestra tal cual');
   assert.equal(await caro.locator('.cm-msg .cm-mtxt img').count(), 0);
   assert.equal(await caro.locator('.cm-msg a').getAttribute('href'), 'https://meet.example/abc-def');

@@ -407,7 +407,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     box.innerHTML = `<div class="rk-hero"><div><b>${st}</b><span>${st===1?"día de racha":"días de racha"}</span><small>Mejor racha: ${best} ${best===1?"día":"días"}</small></div><div class="rk-raf${st ? " lit" : ""}"></div></div>
       <p class="rk-rule">Los días de entreno suman si <b>entrenás</b>. Los de descanso suman si llegás a tu <b>meta de pasos</b>; si no llegás, no la cortan. Solo se corta si faltás a un entreno.</p>
       <div class="rk-card"><div class="rk-h"><b>Premios de racha</b><small>${nx ? "Te faltan " + (nx - st) + (nx-st===1?" día":" días") : "¡Completaste todos!"}</small></div><div class="rk-track"><i style="width:${fill}%"></i>${track}</div></div>
-      <div class="rk-card"><div class="rk-h"><button type="button" class="rk-nav" data-rk="-1" ${mi<=0?"disabled":""} aria-label="Mes anterior">‹</button><b class="rk-m">${label}</b><button type="button" class="rk-nav" data-rk="1" ${mi>=months.length-1?"disabled":""} aria-label="Mes siguiente">›</button></div>
+      <div class="rk-card"><div class="rk-h"><button type="button" class="rk-nav" data-rk="-1" ${mi<=0?"disabled":""} aria-label="Mes anterior">‹</button><b class="rk-m">${label[0].toUpperCase()+label.slice(1)}</b><button type="button" class="rk-nav" data-rk="1" ${mi>=months.length-1?"disabled":""} aria-label="Mes siguiente">›</button></div>
       <div class="rk-cal"><em>L</em><em>M</em><em>M</em><em>J</em><em>V</em><em>S</em><em>D</em>${cells}</div>
       <div class="rk-leg"><span><i class="hit"></i>Cumplido</span><span><i class="miss"></i>Sin cumplir</span><span><i class="rest"></i>Descanso</span></div></div>
       <button type="button" class="btn ghost rk-share" data-share="racha">Compartir mi racha</button>`;
@@ -1280,9 +1280,18 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const pedidoParticipacion=rankingClient?.getRankingConsent?.();
     const pedidoTabla=conTabla ? rankingClient.getEpsRanking(uid) : null;
 
-    if($("#rank-updated"))$("#rank-updated").textContent=conTabla?"PROVISIONAL":"PRÓXIMAMENTE";
+    if($("#rank-updated"))$("#rank-updated").textContent=conTabla?"":"PRÓXIMAMENTE";
     if(!root.dataset.rankingBound){
       root.dataset.rankingBound="1";
+      list?.addEventListener("error", e => {
+        if(e.target.matches?.(".rt-ilustracion"))e.target.remove();
+      },true);
+      list?.addEventListener("click", e => {
+        if(!e.target.closest(".rt-provisional"))return;
+        const note=$("#rt-revision");
+        note.focus({preventScroll:true});
+        note.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+      });
       $("#rank-consent-on")?.addEventListener("click",async()=>{
         if(ENDED){if(status)status.textContent="Esta edición está cerrada y no admite cambios.";return;}
         const displayName=name?.value.trim()||"";
@@ -1310,10 +1319,10 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       });
       $("#rank-refresh")?.addEventListener("click",()=>void renderRanking());
     }
-    if(list&&conTabla)iniciarCarga(list,()=>rankingGris(true,""));
+    if(list&&conTabla)iniciarCarga(list,()=>panelProvisional(rankingGris(true,"")));
     if(list&&!conTabla){
       quitarAviso(list);
-      list.innerHTML='<p class="rt-nota">El ranking arranca el primer día del reto.</p>'+puntosCard();
+      list.innerHTML=panelProvisional('<p>El ranking arranca el primer día del reto.</p>')+puntosCard();
       list.setAttribute("aria-busy","false");
     }
     consentCard?.setAttribute("aria-busy","true");
@@ -1337,7 +1346,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       // Las posiciones son exclusivamente las enviadas por el servidor.
       list.innerHTML=(table?.provisional===true&&Array.isArray(table.rows)
         ? tablaDiaria(table)
-        : '<p class="rt-nota">Todavía no hay una tabla disponible.</p>')+puntosCard();
+        : panelProvisional('<p>Todavía no hay una tabla disponible.</p>'))+puntosCard();
     }
     const fallo=resultado.status==="rejected" || participacion.status==="rejected";
     terminarCarga(list,fallo ? "No se pudo actualizar el ranking." : "",renderRanking);
@@ -1346,13 +1355,18 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const items=rows.filter(r=>typeof r?.name==="string").map(r=>{
       const ranked=Number.isInteger(r.rank)&&r.rank>0&&Number.isInteger(r.total)&&r.total>0&&r.total<=10000;
       return `<tr class="${r.me?"propio":""}"><td>${ranked?r.rank+"º":"—"}</td>
-        <th scope="row">${esc(r.name)}${r.me?" · vos":""}<small>${ranked?"Provisional":esc(r.reason||"Sin datos verificados")}</small></th>
+        <th scope="row">${esc(r.me && S.name || r.name)}${r.me?" · vos":""}${ranked?"":`<small>${esc(r.reason||"Sin datos verificados")}</small>`}</th>
         <td>${ranked?nf(r.total):"—"}</td></tr>`;
     });
-    return misPuntos(mine)+`<section class="diaria"><div class="puestos" tabindex="0" role="region" aria-label="Posiciones"><table aria-label="Tabla provisional">
+    return misPuntos(mine)+panelProvisional(`<div class="puestos" tabindex="0" role="region" aria-label="Posiciones"><table aria-label="Tabla provisional">
       <thead><tr><th>Puesto</th><th>Participante</th><th>Puntos</th></tr></thead>
-      <tbody>${items.join("")||'<tr><td colspan="3">Todavía no hay participantes.</td></tr>'}</tbody></table></div>
-      <p>Posición provisional. Puede cambiar después de la revisión final del reto.</p></section>`;
+      <tbody>${items.join("")||'<tr><td colspan="3">Todavía no hay participantes.</td></tr>'}</tbody></table></div>`);
+  }
+  function panelProvisional(contenido){
+    return `<section class="diaria">
+      <div class="rt-cabecera"><b>Posiciones</b><button type="button" class="rt-provisional" aria-describedby="rt-revision">Provisional <span aria-hidden="true">ⓘ</span></button></div>
+      ${contenido}
+      <p id="rt-revision" tabindex="-1">Posición provisional. Puede cambiar después de la revisión final del reto.</p></section>`;
   }
   function misPuntos(mine){
     if(!mine?.today||!mine.week)return '<p class="rt-nota">Mis puntos · Sin datos verificados para mostrar.</p>';
@@ -1372,7 +1386,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     ];
     return `<h2 class="rt-h">Qué suma puntos</h2><div class="rt-puntos">${fichas.map(([clase, titulo, texto, objeto]) =>
       `<div class="${clase}"><b>${titulo}</b>${texto}
-        <svg class="obj-ondas" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><use href="#obj-fondo"/></svg>
+        <img class="rt-ilustracion" src="assets/cards/${titulo.toLowerCase()}.webp" alt="" decoding="async">
         <svg class="obj-arte" aria-hidden="true" focusable="false"><use href="#obj-${objeto}"/></svg>
       </div>`).join("")}</div><p class="rt-nota">El peso, las fotos y el aspecto no suman puntos. El puntaje máximo es de 10.000 puntos.</p>`;
   };
@@ -1807,7 +1821,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const st=c.before?0:streakDays(c);if(st>0)out.push({label:`Racha de ${Math.min(st,91)} ${st===1?"día":"días"}`,body:{kind:"racha",days:Math.min(st,91)}});
     return out;
   }
-  const community=mountCommunity({root:$("#v-comunidad"),cara:caraApp,client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",racha:()=>{const c=currentWeek();return c.before?null:streakDays(c);},vistas:{leer(){try{return JSON.parse(localStorage.getItem(`${KEY}:chispas-vistas`)||"[]");}catch{return[];}},guardar(l){try{localStorage.setItem(`${KEY}:chispas-vistas`,JSON.stringify(l));}catch{/* sin lugar: vuelven a aparecer como nuevas */}}},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
+  const community=mountCommunity({root:$("#v-comunidad"),cara:caraApp,ownName:()=>S.name,client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",racha:()=>{const c=currentWeek();return c.before?null:streakDays(c);},vistas:{leer(){try{return JSON.parse(localStorage.getItem(`${KEY}:chispas-vistas`)||"[]");}catch{return[];}},guardar(l){try{localStorage.setItem(`${KEY}:chispas-vistas`,JSON.stringify(l));}catch{/* sin lugar: vuelven a aparecer como nuevas */}}},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
 
   /* ---------- navegación ---------- */
   function go(v){

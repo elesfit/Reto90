@@ -99,3 +99,39 @@ html[data-theme=light] .diaria .puestos thead{background:#eee;color:#121212}
 .coleccion-prueba ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));padding:0;gap:10px}
 .coleccion-prueba li{display:grid;justify-items:center;background:#121212;color:white;min-width:0;border-radius:16px;padding:12px 4px;font-size:13px}
 .coleccion-prueba img{object-fit:contain;filter:grayscale(1)}
+
+/* Reservar también la parte de la pestaña que sobresale de la barra. */
+body.authorized{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
+.rt-cabecera{display:flex;align-items:center;justify-content:space-between;padding:0 14px;gap:8px}
+.rt-cabecera b{font:600 18px Oswald,sans-serif}
+.rt-provisional{
+  display:flex;gap:6px;align-items:center;min-height:44px;
+  font:500 12px Poppins,sans-serif;color:var(--pm-text);
+  background:color-mix(in srgb,var(--pm-red) 14%,transparent);
+  border:9px solid transparent;background-clip:padding-box;border-radius:24px;
+  margin-right:-9px;padding:0 10px;cursor:pointer
+}
+.rt-provisional span{font:600 15px/1 sans-serif}
+#rt-revision:focus{outline:2px solid var(--pm-red);outline-offset:-3px;border-radius:12px}
+.diaria .puestos{max-height:clamp(130px,calc(100svh - 498px),510px)}
+#rank-list .rt-puntos>div{
+  --arte:clamp(88px,25vw,114px);
+  padding:15px 14px calc(var(--arte) + 4px);
+  border:1px solid var(--pm-line);box-shadow:none;
+  color:var(--pm-text)!important;
+  background:radial-gradient(ellipse at 88% 95%,rgb(161 48 54 / 26%),transparent 70%),var(--pm-surface-2)!important
+}
+html[data-theme=light] #rank-list .rt-puntos>div{
+  background:radial-gradient(ellipse at 88% 95%,rgb(230 69 77 / 10%),transparent 72%),var(--pm-surface)!important
+}
+#rank-list .rt-puntos b{font-size:21px;margin-bottom:6px}
+.rt-ilustracion{position:absolute;right:4px;bottom:3px;width:var(--arte);height:var(--arte);object-fit:contain;pointer-events:none}
+.rt-ilustracion + .obj-arte{display:none}
+html:not([data-theme=light]) .rt-puntos .obj-arte{color:white;--onda:white}
+.tapa .cm-retrato{position:absolute;inset:0 0 24px;margin:auto;width:min(50vw,190px);height:min(50vw,190px)}
+.cm-pf .cm-status:not(:empty){
+  top:calc(16px + env(safe-area-inset-top));bottom:auto;
+  left:8px;right:8px;max-width:calc(100% - 132px);
+  padding:8px 14px;border-radius:12px;background:#121212;color:white;
+  border:1px solid #ffffff30;font-size:13px;pointer-events:none
+}

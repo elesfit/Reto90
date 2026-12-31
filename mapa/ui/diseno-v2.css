@@ -348,7 +348,7 @@ html[data-theme="light"] .ev-dots i.now{background:var(--fg)}
 .rk-r small{font-size:11px;color:var(--g)}
 .rk-nav{width:34px;height:34px;border-radius:50%;border:1px solid var(--ln);background:none;color:inherit;font-size:20px;line-height:1}
 .rk-nav:disabled{opacity:.3}
-.rk-m{text-transform:capitalize!important}
+.rk-m{text-transform:none!important}
 .rk-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
 .rk-cal em{font-style:normal;font-size:11px;color:var(--g)}
 .rk-d{aspect-ratio:1;display:grid;place-items:center;border-radius:50%;font:500 15px Teko;color:var(--g)}

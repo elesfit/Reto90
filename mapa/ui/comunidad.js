@@ -88,7 +88,8 @@ export function kindLine(kind, ref, badgeName = (id) => "") {
 }
 
 /** Edición en la que estaba quien publicó: así quien llega después sabe de cuándo es. */
-export function editionLabel(group) {
+export function editionLabel(group, breve = false) {
+  if (breve) return { ene27: "Ed. Feb 2027", abr27: "Ed. May 2027" }[group] || "";
   return { ene27: "Edición febrero 2027", abr27: "Edición mayo 2027" }[group] || "";
 }
 
@@ -174,7 +175,7 @@ const EXAMPLE = (() => {
   };
 })();
 
-export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", racha = () => null, vistas = { leer: () => [], guardar() {} }, isCurrent = ()=>true, onBadges = () => {},
+export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", ownName = () => "", racha = () => null, vistas = { leer: () => [], guardar() {} }, isCurrent = ()=>true, onBadges = () => {},
   // Foto o personaje de la app: es el mismo en los dos lados.
   cara = { look: () => null, foto: async () => null, guardar() {}, adoptar() {}, elegir: null, rechazada() {}, subida() {} } }) {
   if (!root || root.dataset.cm) return { refresh() {}, puedePublicar: () => false, publicar() {}, check() {}, showBadges() {}, canal() {}, perfil() {}, closeSheet: () => false, aspecto: async () => {}, foto: async () => {} };
@@ -275,12 +276,14 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     return reactionBar(p, { disabled: p.mine, extra: `<button type="button" class="cm-act cm-coms" data-act="comments" aria-haspopup="dialog" aria-label="${n ? `${n} ${n === 1 ? "comentario" : "comentarios"}` : "Comentar"}">${ICON.com}<b>${n || ""}</b></button>` }); };
   /** El mejor comentario, con su propio corazón. */
   const mejor = (p) => p.top ? `<div class="cm-top" data-cid="${esc(p.top.id)}"><button type="button" data-act="comments"><b>${esc(p.top.name)}</b> ${esc(p.top.text)}</button>${corazon(p.top)}</div>` : "";
+  // El alias local es solo para quien está mirando. Los formularios conservan el nombre público.
+  const nombreVisible = (x) => (mia(x.who) && ownName()) || x.name;
   function postCard(p) {
     const feat = p.id === st.featured, hero = portada(p);
-    const meta = [ago(p.createdAt), editionLabel(p.edition).replace(/^Edición (.)(..)\S*/, (_, a, b) => a.toUpperCase() + b), p.audience === "amigos" ? "solo amigos" : ""].filter(Boolean).join(" · ");
+    const meta = [ago(p.createdAt), editionLabel(p.edition, true), p.audience === "amigos" ? "solo amigos" : ""].filter(Boolean).join(" · ");
     return `<article class="cm-post${hero ? "" : " is-text"}${p.hidden ? " is-hidden" : ""}${feat ? " is-feat" : ""}" data-id="${esc(p.id)}" data-who="${esc(p.who)}">
       ${feat ? `<p class="cm-featlabel">${ICON.trophy}Destacada de la semana</p>` : ""}
-      <header><button type="button" class="cm-quien" data-act="person">${avatar(p.look, p.who)}<span class="cm-who"><b>${esc(p.name)}</b><small>${esc(meta)}</small></span></button>
+      <header><button type="button" class="cm-quien" data-act="person">${avatar(p.look, p.who)}<span class="cm-who"><b>${esc(nombreVisible(p))}</b><small>${esc(meta)}</small></span></button>
       <button type="button" class="cm-more" data-act="menu" aria-label="Más opciones" aria-expanded="false">${ICON.more}</button></header>
       ${p.hidden ? '<p class="cm-flag">Oculta por reportes. Solo vos la ves hasta que Leandro la revise.</p>' : ""}
       ${p.photoStatus === "pendiente" ? '<p class="cm-flag soft">Foto en revisión: solo vos la ves hasta que ELESFIT la apruebe.</p>' : ""}
@@ -294,8 +297,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
 
   function commentRow(p, k) {
     const editing = st.editing && st.editing.post === p.id && st.editing.cid === k.id;
-    return `<div class="cm-c" data-cid="${esc(k.id)}" data-who="${esc(k.who)}"><button type="button" class="cm-cav" data-act="person" aria-label="Ver el perfil de ${esc(k.name)}">${avatar(k.look, k.who, "sm")}</button>
-      <div class="cm-cb"><p class="cm-cn"><b>${esc(k.name)}</b> <small>${esc(ago(k.createdAt))}${k.edited ? " · editado" : ""}${k.hidden ? " · oculto por reportes" : ""}</small></p>${editing
+    return `<div class="cm-c" data-cid="${esc(k.id)}" data-who="${esc(k.who)}"><button type="button" class="cm-cav" data-act="person" aria-label="Ver el perfil de ${esc(nombreVisible(k))}">${avatar(k.look, k.who, "sm")}</button>
+      <div class="cm-cb"><p class="cm-cn"><b>${esc(nombreVisible(k))}</b> <small>${esc(ago(k.createdAt))}${k.edited ? " · editado" : ""}${k.hidden ? " · oculto por reportes" : ""}</small></p>${editing
         ? `<form class="cm-eform"><input class="inp" maxlength="280" value="${esc(k.text)}" aria-label="Editar comentario"><button class="btn" type="submit">Guardar</button><button class="btn ghost" type="button" data-act="cancel">Cancelar</button></form>`
         : `${k.featured ? `<i class="cm-tag">Comentario destacado</i>` : ""}${k.reply?.gone ? '<small class="cm-q">El comentario original ya no está.</small>' : ""}<p class="cm-ct">${k.reply && !k.reply.gone ? `<em>${esc(k.reply.name)}</em> ` : ""}${esc(k.text)}</p>
       <div class="cm-cacts">${readOnly || k.hidden || p.chispa ? "" : '<button type="button" data-act="creply">Responder</button>'}<button type="button" class="cm-more" data-act="cmenu" aria-label="Más opciones del comentario de ${esc(k.name)}" aria-expanded="false">${ICON.more}</button></div>`}</div>${editing ? "" : corazon(k)}</div>`;
@@ -418,8 +421,13 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   function paintPerson(l) {
     const x = l.data || conocida(l.who), box = l.el.querySelector(".cm-perfil"), a = aspecto(x.look, l.who), mine = mia(l.who), posts = x.posts || [], dias = mine ? racha() : null; l.tab ||= "pub";
     const num = (n, uno, varios) => n === null || n === undefined ? "" : `<div><b>${n}</b><span>${n === 1 ? uno : varios}</span></div>`, ig = IG_OK.test(x.instagram || "") ? x.instagram : "";
-    box.innerHTML = `<div class="tapa f-${a.color}"><button type="button" class="per" data-act="gesto" data-k="${a.avatar}" aria-label="Cambiar el gesto del personaje">${figura(a.avatar, 14, 1.7)}</button><button type="button" data-act="closesheet" aria-label="Volver">${ICON.back}</button>${mine || l.gone || st.example ? "" : `<button type="button" class="mas" data-act="pmenu" aria-label="Más opciones" aria-expanded="false">${ICON.more}</button>`}</div>
-      <div class="cuerpo">${l.gone ? "<h2>Este perfil ya no está</h2><p>La persona salió de la comunidad o no podés verla.</p>" : `<div class="cm-nom"><div><h2>${esc(x.name)}</h2><p>${esc(editionLabel(x.edition) || "Comunidad ELESFIT")}</p></div>${mine ? '<button type="button" class="cm-ami ya" data-act="ajustes">Editar perfil</button>' : readOnly ? "" : botonAmigo(x.relation)}</div>
+    // Solo la versión que Comunidad autorizó. La foto local puede ser privada.
+    const lookPublico = mine && !l.data ? st.profile?.look : x.look;
+    const retrato = !l.gone && lookPublico?.foto
+      ? avatar(lookPublico, l.who, "cm-retrato")
+      : `<button type="button" class="per" data-act="gesto" data-k="${a.avatar}" aria-label="Cambiar el gesto del personaje">${figura(a.avatar, 14, 1.7)}</button>`;
+    box.innerHTML = `<div class="tapa f-${a.color}">${retrato}<button type="button" data-act="closesheet" aria-label="Volver">${ICON.back}</button>${mine || l.gone || st.example ? "" : `<button type="button" class="mas" data-act="pmenu" aria-label="Más opciones" aria-expanded="false">${ICON.more}</button>`}</div>
+      <div class="cuerpo">${l.gone ? "<h2>Este perfil ya no está</h2><p>La persona salió de la comunidad o no podés verla.</p>" : `<div class="cm-nom"><div><h2>${esc(nombreVisible({ who: l.who, name: x.name }))}</h2><p>${esc(editionLabel(x.edition) || "Comunidad ELESFIT")}</p></div>${mine ? '<button type="button" class="cm-ami ya" data-act="ajustes">Editar perfil</button>' : readOnly ? "" : botonAmigo(x.relation)}</div>
       ${x.bio ? `<p class="cm-bio">${esc(x.bio)}</p>` : mine && conBio() ? '<button type="button" class="cm-sumar" data-act="ajustes">Sumá una presentación</button>' : ""}
       ${ig ? `<a class="cm-ig" href="https://www.instagram.com/${ig}/" target="_blank" rel="noopener noreferrer" aria-label="Instagram de ${esc(x.name)}: ${ig}">${ICON.ig}${ig}</a>` : ""}
       ${mine && st.profile?.introHidden ? '<p class="cm-flag">Tu presentación está oculta por reportes. Solo vos la ves hasta que Leandro la revise.</p>' : ""}

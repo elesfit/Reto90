@@ -40,7 +40,7 @@ try {
       if(url.pathname==='/v1/reto90/eps/demo-result')return json(await ownDemo(fixture,"",request.method()==="POST",db.dependencies));
       if(url.pathname==='/v1/ranking/consent'){
         if(body)db.docs.get("participants/"+uid).fields.rankingConsent.booleanValue=body.consent;
-        return json({ok:true,consent:db.docs.get("participants/"+uid).fields.rankingConsent.booleanValue,displayName:"Ana"});
+        return json({ok:true,consent:db.docs.get("participants/"+uid).fields.rankingConsent.booleanValue,displayName:"Anita"});
       }
       if(url.pathname==='/v1/platform/access')return json({ok:true,serverNow:now,modules:{reto90:{rafiGuidePending,editionId:'ELESFIT_90',state:now<'2027-05-02T03'?'read-write':'read-only',groupId:'ene27',startAt:'2027-02-01T03:00:00Z',endAt:'2027-05-02T03:00:00Z'},coaching:{state:'development',allowed:false},reto90Editions:[]}});
       return json({ok:true,enabled:false,rows:[],profile:null,posts:[],seen:true});
@@ -64,7 +64,7 @@ for(const size of [[360,640],[390,844]]){
     authorize:async()=>({ok:true,uid,groupId,now:Date.parse(now),endAt}),
     batchGetPrivateDocuments:async(_,paths)=>new Map(paths.map(p=>[p,db.docs.get(p)]))
   });
-  for(const [id,name,count] of [["first","Valen",3],[uid,"Ana",2],["third","Nico",1],["empty","Luz",0]]){
+  for(const [id,name,count] of [["first","Valen",3],[uid,"Anita",2],["third","Nico",1],["empty","Luz",0]]){
     db.put("participants/"+id,{accountStatus:"active",rankingConsent:true,rankingDisplayName:name});
     db.put("enrollments/ELESFIT_90_"+id,{groupId,status:"approved",editionId:"ELESFIT_90",uid:id});
     if(count)for(const week of [1,2]){
@@ -94,12 +94,32 @@ for(const size of [[360,640],[390,844]]){
   await capture("inicio");
   await g.locator('.nav [data-v=reto]').click();
   await g.locator('.mis-puntos').waitFor();
-  assert.equal(await g.locator('.diaria small').getByText("Provisional",{exact:true}).count(),3);
+  assert.equal(await g.locator(".rt-provisional").count(),1);
+  assert.doesNotMatch(await g.locator(".diaria tbody").innerText(),/provisional/i);
+  assert.equal(await g.locator("#rank-updated").textContent(),"");
+  assert.equal(await g.locator("#rt-revision").innerText(),"Posición provisional. Puede cambiar después de la revisión final del reto.");
+  assert.equal(await g.locator(".diaria .propio th").innerText(),"Ana · vos");
+  assert.equal(await g.locator("#rank-display-name").inputValue(),"Anita");
   assert.equal(await g.locator(".diaria .propio td").first().innerText(),"2º");
   assert.equal(await g.locator(".diaria tbody tr:last-child td").first().innerText(),"—");
   await capture("ranking");
   assert.ok(await g.locator(".diaria p").evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight-88),"aviso sobre la barra");
   assert.equal(await g.locator(".nav .wrap button").count(),5);
+  await g.locator(".rt-provisional").click();
+  assert.ok(await g.locator("#rt-revision").evaluate(x=>x===document.activeElement));
+  const cards=g.locator(".rt-puntos .rt-ilustracion");
+  assert.equal(await cards.count(),4);
+  await cards.evaluateAll(images=>Promise.all(images.map(i=>i.decode())));
+  await capture("puntos",await g.locator(".rt-h").evaluate(e=>e.getBoundingClientRect().top+scrollY-76));
+  assert.ok(await cards.evaluateAll(images=>images.every(i=>{
+    const card=i.parentElement.getBoundingClientRect(), img=i.getBoundingClientRect();
+    const range=document.createRange();
+    range.selectNodeContents(i.previousElementSibling.nextSibling);
+    return img.top>=range.getBoundingClientRect().bottom && img.right<=card.right && img.bottom<=card.bottom;
+  })));
+  await cards.first().evaluate(el=>el.src="data:image/webp;base64,AAAA");
+  await g.locator(".rt-puntos .obj-arte").first().waitFor({state:"visible"});
+  await g.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
   await g.locator(".mis-puntos summary").click();
   await capture("mis-puntos",await g.locator('.mis-puntos').evaluate(el=>el.getBoundingClientRect().top+scrollY-88));
   assert.equal(await g.locator('[src*="monolito/"],.resultado-final').count(),0);
