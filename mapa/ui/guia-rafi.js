@@ -25,6 +25,8 @@ const FIJAS_RESPALDO = [
 ];
 const GRIS_SRC = rafiFijaSrc({ dia: 0 });
 
+// Los mismos íconos que el menú de verdad: se copian de ahí para que no queden distintos.
+const iconoDelMenu = (i) => document.querySelectorAll?.(".nav button .nav-inactivo")[i]?.outerHTML.replace(/ class="[^"]*"/, "");
 const ICONO_CUENTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>';
 const TABS_APP = [
   ["Hoy", '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>'],
@@ -142,7 +144,7 @@ export function crearControladorGuia({
       <p class="gr-paso" role="status"></p>
       <div class="gr-botones"><button type="button" class="gr-antes" hidden>Anterior</button><button type="button" class="gr-ir"></button></div>
     </div>
-    <div class="gr-barra" hidden aria-hidden="true"><div class="gr-barra-wrap">${TABS_APP.map(([label, path]) => `<span class="gr-tab"><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg><span>${label}</span></span>`).join("")}</div></div>`;
+    <div class="gr-barra" hidden aria-hidden="true"><div class="gr-barra-wrap">${TABS_APP.map(([label, path], i) => `<span class="gr-tab">${iconoDelMenu(i) || `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`}<span>${label}</span></span>`).join("")}</div></div>`;
 
     const inertes = [];
     for (const hijo of [...host.children]) {
