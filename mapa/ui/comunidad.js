@@ -3,7 +3,7 @@
    Toda la información pasa por el Worker (client.community). La vista previa sin
    cliente usa ejemplos marcados y no envía nada. */
 
-import { pedestal, CORONA } from "./podio.js";
+import { CORONA } from "./podio.js";
 import { vibrar } from "./vibrar.js";
 import { REACCIONES_CHICAS as DIBUJO_CHICO, montarReaccion } from "./reacciones.js";
 import { bandejaDeReacciones, volarReaccion } from "./deslizar.js";
@@ -182,7 +182,7 @@ const EXAMPLE = (() => {
   };
 })();
 
-export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", ownName = () => "", premios = { leer: () => null, respaldo: () => "", emparejar: () => false, guardados() {}, activarRespaldo() {} }, puesto = async () => null, vistas = { leer: () => [], guardar() {} }, isCurrent = ()=>true, onBadges = () => {},
+export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", ownName = () => "", premios = { leer: () => null, respaldo: () => "", emparejar: () => false, guardados() {}, activarRespaldo() {} }, puesto = async () => null, jefes = () => "", vistas = { leer: () => [], guardar() {} }, isCurrent = ()=>true, onBadges = () => {},
   // Foto o personaje de la app: es el mismo en los dos lados.
   cara = { look: () => null, foto: async () => null, guardar() {}, adoptar() {}, elegir: null, rechazada() {}, subida() {} } }) {
   if (!root || root.dataset.cm) return { refresh() {}, puedePublicar: () => false, publicar() {}, check() {}, showBadges() {}, repintarPersona() {}, canal() {}, perfil() {}, elegirCara() {}, caraElegida() {}, miPerfil: async () => false, quienSoy: async () => null, closeSheet: () => false, aspecto: async () => {}, foto: async () => {} };
@@ -444,7 +444,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   function vitrina(l, x, mine) {
     const ins = (mine ? st.profile?.badges || [] : x.badges || []).filter((b) => badgeLevel(b)); if (!ins.length || l.tab === "ins") return "";
     const top = [...ins].sort((a, b) => badgeLevel(b) - badgeLevel(a)).slice(0, 3);
-    return `<section class="cm-vit" aria-label="Vitrina de insignias"><header><h3>Vitrina</h3><button type="button" class="cm-link" data-act="vitrina">Ver todas (${ins.length})</button></header><div>${top.map((b) => `<figure><img src="${badgeSrc(b)}" alt="" decoding="async">${pedestal(0)}<figcaption>${esc(b.name)}<small class="r${badgeLevel(b)}">${BADGE_TIER[badgeLevel(b)]}</small></figcaption></figure>`).join("")}</div></section>`;
+    return `<section class="cm-vit" aria-label="Vitrina de insignias"><header><h3>Vitrina</h3><button type="button" class="cm-link" data-act="vitrina">Ver todas (${ins.length})</button></header><div>${top.map((b) => `<figure><img src="${badgeSrc(b)}" alt="" decoding="async"><figcaption>${esc(b.name)}<small class="r${badgeLevel(b)}">${BADGE_TIER[badgeLevel(b)]}</small></figcaption></figure>`).join("")}</div></section>`;
   }
   function paintPerson(l) {
     const x = l.data || conocida(l.who), box = l.el.querySelector(".cm-perfil"), a = aspecto(x.look, l.who), mine = mia(l.who), posts = x.posts || []; l.tab ||= "pub";
@@ -464,7 +464,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       ${faltan ? `<p class="cm-flag soft">${esc(porQueNoSeVen())}${premios.respaldo() === "apagado" ? ' <button type="button" class="cm-link" data-act="respaldo">Activar</button>' : ""}</p>` : ""}
       ${mine && st.profile?.introHidden ? '<p class="cm-flag">Tu presentación está oculta por reportes. Solo vos la ves hasta que Leandro la revise.</p>' : ""}
       ${comoVa(l, x, mine)}
-      ${vitrina(l, x, mine)}
+      ${mine && !st.example && l.tab !== "ins" ? jefes(false) : ""}${vitrina(l, x, mine)}
       <div class="cm-cif">${num(posts.length >= 30 ? "30+" : posts.length, "publicación", "publicaciones")}${num(x.followers, "seguidor", "seguidores", "seguidores")}${num(x.following, "siguiendo", "siguiendo", "siguiendo")}</div>
       <div class="cm-tabs desliza" role="tablist" aria-label="Qué ver del perfil">${PESTANAS.map(([k, t]) => `<button type="button" role="tab" data-pf="${k}" aria-selected="${l.tab === k}">${t}</button>`).join("")}</div>
       <div class="cm-pp" role="tabpanel">${panelPerfil(l, x)}</div>

@@ -552,10 +552,17 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   const winImg = b => b.src ? `<img class="bd-img" src="${esc(b.src)}" alt="" decoding="async">` : badgeImg(b.cat, b.lvl, true);
   const badgeImg = (cat, lvl, on) => `<img class="bd-img ${on?"":"off"}" src="../assets/v/insignias/${cat ? `insignia-${BADGE_CAT[cat]}-${Math.min(3, lvl) + 1}` : "insignia-total"}.webp" alt="" decoding="async">`;
   let filtroLogros = "";
+  /** Un trofeo por jefe. No suma a la cuenta de insignias: sale de las mismas fases ganadas. */
+  function estanteJefes(tocable = true){
+    const c = currentWeek(), l = FASES.map(f => ({n:f.semanas.at(-1), on:faseSuperada(f, c)})), van = l.filter(x => x.on).length;
+    return `<section class="lg-jefes" aria-label="Jefes vencidos"><h3>Jefes vencidos <small>${van} de ${l.length}</small></h3><div>${l.map(({n, on}) => { const est = on ? "vencido" : "sin vencer", dentro = `<img src="assets/logros/trofeo-${JEFES[n].nivel}.webp" alt="" width="256" height="256" decoding="async"><b>${JEFES[n].nombre}</b>`;
+      return tocable ? `<button type="button" class="tf${on ? " on" : ""}" data-trofeo="${n}" aria-label="${JEFES[n].nombre}: ${est}. Ver ficha">${dentro}</button>` : `<span class="tf${on ? " on" : ""}">${dentro}<span class="rk-oculto">: ${est}</span></span>`; }).join("")}</div></section>`;
+  }
   function renderBadges(){
     const box = $("#bd-box"); if (!box) return;
     const cats = badgeData(currentWeek()), all = cats.flatMap(c => c.items), won = all.filter(x => x.on).length, pct = Math.round(won/all.length*100);
     box.innerHTML = `<div class="bd-sum"><span class="dh-anillo" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/><circle class="v" cx="32" cy="32" r="27" pathLength="100" stroke-dasharray="${pct} 100"${won ? "" : " hidden"}/></svg><b>${pct}<i>%</i></b></span><div><h2>${won} de ${all.length} insignias</h2><p>${won ? "Seguí sumando: cada una dice cómo se gana." : "Tu primer entrenamiento ya suma una."}</p></div><img class="lg-copa" src="assets/medallas/copa.webp" alt="" width="84" height="84"></div>
+      ${filtroLogros ? "" : estanteJefes()}
       ${chipsLogros(cats, filtroLogros)}
       <ul class="lg-g">${listaLogros(cats, filtroLogros).map(x => tarjetaLogro(x, badgeImg(x.cat, x.nivel, x.on), esc)).join("")}</ul>`;
   }
@@ -1050,7 +1057,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       ${vencido || abierta ? barraVida(vidaJefe(media, vencido), JEFES[n].nombre) : ""}
       ${abierta ? `<h4 class="cam-h">Para derrotarlo</h4><ul class="cam-req">${req(media >= 80, "Promedio de la fase: 80 % o más", `${media} %`)}${fase.semanas.length > 1 ? req(ultima >= 80, `Semana ${n}: 80 % o más. Si no, se define cuando termina`, `${ultima} %`) : ""}</ul>
       <p class="cam-nota">Cada entreno, los hábitos y los controles le sacan vida.${yaEmpezo ? "" : " Se activa cuando empiece la fase."}</p>` : ""}
-      ${n < 13 ? `<h4 class="cam-h">${vencido ? "Lo que ganaste" : "Si le ganás"}</h4><div class="cam-gana"><img src="../assets/v/insignias/insignia-fases-${Math.min(4, fase.n + 1)}.webp" alt=""><p><b>Insignia ${n === 12 ? "de la fase 3, al terminar el día 90" : `Fase ${fase.n}`}</b>Queda en tus logros y la podés compartir.</p></div>` : ""}
+      <h4 class="cam-h">${vencido ? "Lo que ganaste" : "Si le ganás"}</h4><div class="cam-gana"><img src="assets/logros/trofeo-${JEFES[n].nivel}.webp" alt=""><p><b>Trofeo ${JEFES[n].nombre}</b>${n < 12 ? `También la insignia Fase ${fase.n}. Quedan en tus logros.` : "Queda en tus logros."}</p></div>
       ${k ? `<button type="button" class="btn" data-act="entrenar-hoy" data-i="${k.i}" data-n="${k.n}">Ir a entrenar</button>` : ""}
       <button type="button" class="btn${k ? " ghost" : ""}" data-act="week">Ver semana ${n}</button>`);
   }
@@ -1443,6 +1450,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     else if (viewNow === "anatomia" && anatomyBack.rutina) { go(anatomyBack.v); go("semana"); }
     else if (viewNow !== "inicio" && !history.state?.tab) go("inicio");
   });
+  $("#bd-box").addEventListener("click", e => { const t = e.target.closest("[data-trofeo]"); if (t) verJefe(+t.dataset.trofeo); });
   $("#path").addEventListener("click", e => {
     const jefe = e.target.closest("[data-jefe]"), nodo = e.target.closest("[data-w]");
     if (jefe) verJefe(+jefe.dataset.jefe);
@@ -2187,7 +2195,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const st=c.before?0:streakDays(c);if(st>0)out.push({label:`Racha de ${Math.min(st,91)} ${st===1?"día":"días"}`,body:{kind:"racha",days:Math.min(st,91)}});
     return out;
   }
-  const community=mountCommunity({root:$("#v-comunidad"),puesto:puestoDe,premios:{leer:()=>leerCofres(S),respaldo:()=>!accountBackup?.view().enabled?"":accountBackup.view().on?"activo":"apagado",emparejar:cuentaTiene=>{const antes=JSON.stringify(S.cofres),mandar=emparejarPremios(S,cuentaTiene);if(JSON.stringify(S.cofres)!==antes)guardarCofres();return mandar;},guardados:()=>{premiosEnCuenta(S);guardarCofres();},activarRespaldo:()=>verRespaldo()},cara:caraApp,ownName:()=>S.name,client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",vistas:{leer(que="chispas"){try{return JSON.parse(localStorage.getItem(`${KEY}:${que}-vistas`)||"[]");}catch{return[];}},guardar(l,que="chispas"){try{localStorage.setItem(`${KEY}:${que}-vistas`,JSON.stringify(l));}catch{/* sin lugar: vuelven a aparecer como nuevas */}}},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
+  const community=mountCommunity({root:$("#v-comunidad"),puesto:puestoDe,jefes:estanteJefes,premios:{leer:()=>leerCofres(S),respaldo:()=>!accountBackup?.view().enabled?"":accountBackup.view().on?"activo":"apagado",emparejar:cuentaTiene=>{const antes=JSON.stringify(S.cofres),mandar=emparejarPremios(S,cuentaTiene);if(JSON.stringify(S.cofres)!==antes)guardarCofres();return mandar;},guardados:()=>{premiosEnCuenta(S);guardarCofres();},activarRespaldo:()=>verRespaldo()},cara:caraApp,ownName:()=>S.name,client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",vistas:{leer(que="chispas"){try{return JSON.parse(localStorage.getItem(`${KEY}:${que}-vistas`)||"[]");}catch{return[];}},guardar(l,que="chispas"){try{localStorage.setItem(`${KEY}:${que}-vistas`,JSON.stringify(l));}catch{/* sin lugar: vuelven a aparecer como nuevas */}}},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
 
   /* ---------- navegación ---------- */
   function go(v){

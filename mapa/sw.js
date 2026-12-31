@@ -1,4 +1,4 @@
-const C = "reto90-shell-v101";
+const C = "reto90-shell-v102";
 const SHELL = [
   "./",
   "./index.html",
@@ -53,6 +53,7 @@ const ON_DEMAND = [
   "./ui/rafaga/fondo-rasgos.webp",
   ...["vivo","dia-1","dia-3","dia-7","dia-14","dia-21","dia-30","dia-60","dia-75","dia-90"].map(name => "./ui/rafaga/tiras/"+name+".webp"),
   ...["atlas","nutricion","racha","logros","canal","comunidad","respaldo","escribir","cuenta","mancuerna","discos","reloj","zapatilla"].flatMap(n => [n,n+"-claro"]).map(n => "./assets/placas/"+n+".webp"),
+  ...["podio-1","podio-2","podio-3","marco-0","marco-1","marco-2","marco-3"].map(f => "./assets/podio/"+f+".webp"), ...["mancuerna","brazo","rayo","reloj","trofeo-1","trofeo-2","trofeo-3","trofeo-4"].map(f => "./assets/logros/"+f+".webp"),
   ...["copa","escudo","rafi-escudo","medalla-7","medalla-30","medalla-60","medalla-90"].map(f => "./assets/medallas/"+f+".webp"),
   ...["calma","risa","triste","medio","sorpresa","guino","decidido"].map(cara => "./ui/rafaga/fijas/cara-"+cara+".webp"),
 ];

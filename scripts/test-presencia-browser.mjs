@@ -128,6 +128,8 @@ for(const size of [[360,640],[390,844]]){
   await g.locator(".rk-l1 button").click();await g.locator('.cm-perfil [data-act=seguir]').click();
   await g.locator('.cm-perfil').getByRole("button",{name:/^Siguiendo/}).waitFor();assert.equal(await g.locator(".cm-perfil .cm-puesto").innerText(),"Puesto 1\nde 3 · provisional");await capture("perfil-desde-ranking");
   await g.goBack();assert.equal(await g.locator(".cm-perfil").count(),0);assert.ok(await g.locator("#v-ranking").isVisible(),"Atrás vuelve al ranking");
+  // El perfil propio muestra el estante de jefes; el ajeno no.
+  await g.locator(".rk-pod .yo button").click();await g.locator('.cm-perfil .lg-jefes').waitFor();assert.equal(await g.locator('.cm-perfil .lg-jefes .tf').count(),4);assert.equal(await g.locator('.cm-perfil .lg-jefes button').count(),0);await g.locator('.cm-perfil .lg-jefes').scrollIntoViewIfNeeded();await capture("perfil-propio");await g.goBack();
   await g.locator("#rank-refresh").click();await g.locator('.rk-pod').waitFor();await g.locator('[data-rk=siguiendo]').click();
   assert.match(await g.locator(".rk-tabla tbody").innerText(),/1º[\s\S]*Valen[\s\S]*2º[\s\S]*Ana · vos/);await capture("siguiendo");
   await g.locator('[data-rk=todos]').click();await g.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
@@ -203,6 +205,11 @@ for(const size of [[360,640],[390,844]]){
   assert.equal(await g.locator('#s-pct').innerText(),'21%', 'promedio de la fase, no porcentaje de la última semana');
   await capture('desafio',await g.evaluate(()=>scrollY));
   await g.locator('#s-close').click();
+  await g.locator('[data-reto=logros]').click();await g.locator('.lg-jefes').waitFor();
+  assert.deepEqual(await g.locator('.lg-jefes b').allInnerTexts(),['El Sillón','El Sin Tiempo','El Estancado','Tu versión anterior']);assert.equal(await g.locator('.lg-jefes .on').count(),0);
+  assert.ok(await g.locator('.lg-jefes img').evaluateAll(l=>Promise.all(l.map(i=>i.decode().then(()=>i.naturalWidth===256))).then(r=>r.every(Boolean))));
+  await capture('logros');
+  await g.locator('[data-trofeo="8"]').click();await g.locator('#sheet.on .cam-gana').waitFor();assert.match(await g.locator('.cam-gana').innerText(),/Trofeo El Sin Tiempo[\s\S]*insignia Fase 2/);await g.locator('#s-close').click();
   await g.locator('[data-reto=ranking]').click();
   await g.locator('.rk-cuerpo :is(.propio,.yo)').waitFor();
   await g.locator(".rank-consent-card summary").click();

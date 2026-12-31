@@ -20,7 +20,8 @@ test("cuánto falta: contra el puesto de arriba más cercano", () => {
 test("sin los dos permisos va la inicial y no se puede tocar; sin comunidad no hay filtro", () => {
   const a = tabla([f(1, 900, { name: "<b>Eva" }), f(2, 800), f(3, 700), f(4, 600)]);
   assert.doesNotMatch(a, /<button|data-persona|data-rk|<b>Eva/); assert.match(a, /&#60;b&#62;Eva/);
-  assert.equal((a.match(/rk-corona/g) || []).length, 1, "una sola corona: la del primero"); assert.match(a.slice(a.indexOf("rk-n1"), a.indexOf("rk-n2")), /rk-laurel[\s\S]*rk-corona/);
+  assert.deepEqual(a.match(/marco-\d/g), ["marco-1", "marco-2", "marco-3"], "un marco por puesto"); assert.deepEqual(a.match(/podio-\d/g), ["podio-1", "podio-2", "podio-3"]);
+  assert.match(tabla([f(1, 900), f(2, 800), f(3, 700), f(4, 600, { me: true })]), /class="propio"[\s\S]*marco-0/, "la fila propia lleva el marco de grafito");
   assert.match(tabla([f(1, 900, { me: true })], {}, "Ana", { cara: () => "<i>mi foto</i>" }), /mi foto/, "mi foto se ve aunque el servidor no mande perfil");
   assert.doesNotMatch(a, /racha|▲|▼|↑|↓/);
   const b = tabla([f(1, 900, { who: "aaaaaaaaaaaa", look: null, relation: "enviada" }), f(2, 800)]);

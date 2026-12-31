@@ -80,11 +80,6 @@ html:root .nav .wrap button:not(.on) { color: #b4b4b8 !important; }
 /* Podio */
 .rk-cara { position: relative; display: block; width: fit-content; margin: 0 auto; }
 .rk-cara > :is(.cm-av, .rk-ini) { width: 62px; height: 62px; margin: 0 auto 10px; }
-.rk-n1 .rk-cara { padding: 26px 12px 0; }
-.rk-n1 .rk-cara > :is(.cm-av, .rk-ini) { width: 84px; height: 84px; margin-bottom: 14px; box-shadow: 0 0 0 3px #f2b632, 0 0 0 5px rgb(0 0 0 / 60%), 0 0 30px 2px rgb(255 190 60 / 45%); }
-.rk-n2 .rk-cara > :is(.cm-av, .rk-ini) { box-shadow: 0 0 0 3px #c9cdd3; }
-.rk-n3 .rk-cara > :is(.cm-av, .rk-ini) { box-shadow: 0 0 0 3px #c98a5b; }
-.rk-laurel { position: absolute; z-index: 1; left: 50%; top: 8px; width: 124px; height: 124px; transform: translateX(-50%); filter: drop-shadow(0 2px 3px rgb(0 0 0 / 60%)); pointer-events: none; }
 .rk-corona { position: absolute; z-index: 2; left: 50%; top: -4px; width: 46px; height: 35px; transform: translateX(-50%); filter: drop-shadow(0 2px 4px rgb(0 0 0 / 70%)); }
 .cm-av.mi-foto > .cara { display: block; }
 
