@@ -1,0 +1,95 @@
+/* Página de venta con el aspecto de la app: vidrio oscuro, bordes redondeados, botones píldora,
+   títulos en minúscula y dibujos de metal. Se carga después del estilo de index.html. Solo presentación. */
+:root{--vd:linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.028) 45%,rgba(255,255,255,.045)),#100b0c;--filo:inset 0 1px 0 rgba(255,255,255,.13),inset 0 0 0 1px rgba(255,255,255,.07);--sombra:0 26px 60px -40px rgba(230,69,77,.75);--rc:24px;--bg:#050304}
+html[data-theme="light"]{--bg:#fff;--vd:linear-gradient(160deg,#fff,#f6f4f4);--filo:inset 0 0 0 1px rgba(0,0,0,.09);--sombra:0 22px 50px -38px rgba(80,10,16,.5)}
+body{background:radial-gradient(80vw 620px at 100% 1100px,rgba(125,26,35,.36),transparent 70%),radial-gradient(80vw 700px at 0 2500px,rgba(125,26,35,.32),transparent 70%),radial-gradient(80vw 700px at 100% 4100px,rgba(125,26,35,.3),transparent 70%),radial-gradient(80vw 700px at 0 5600px,rgba(125,26,35,.28),transparent 70%),var(--bg)}
+html[data-theme="light"] body{background:var(--bg)}
+.sec{padding:40px 0}
+
+/* Tipografía y botones de la app */
+h1,h2,h3,.phases b{text-transform:none}
+.h2{font-size:clamp(32px,4.6vw,54px);font-weight:600}
+.hed h1,.fin h2{font-weight:600}
+.btn{border-radius:999px;background:linear-gradient(180deg,#dd4851,#c8323a);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 16px 34px -20px rgba(230,69,77,.95)}
+.thm{border:0;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05)),rgba(12,7,8,.72);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.08)}
+.art{object-fit:contain;flex:none}
+
+/* Portada con luz roja */
+.hed{background:radial-gradient(75% 46% at 86% 26%,rgba(161,48,54,.6),transparent 72%),#050304}
+.hed-im img{filter:grayscale(.45) contrast(1.05) brightness(.8)}
+.hed-im::before{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(70% 70% at 78% 40%,rgba(161,48,54,.45),transparent 75%);mix-blend-mode:screen}
+.hed-im::after{z-index:2;background:linear-gradient(180deg,rgba(5,3,4,.55) 0,rgba(5,3,4,0) 30%,rgba(5,3,4,0) 58%,#0a0506 100%)}
+.hed-w{z-index:3}
+.hed-cta{padding:16px;border-radius:var(--rc);background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.04)),rgba(14,8,9,.86);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.07),0 24px 50px -30px rgba(230,69,77,.9)}
+#fin-cta{max-width:440px}
+
+/* Superficies de vidrio */
+.regl li,.inc li,.case,.plan,.guar,.steps,details,.by{background:var(--vd);border:0!important;border-radius:var(--rc);box-shadow:var(--filo),var(--sombra)}
+
+/* Pantallas reales */
+.shots{padding-bottom:26px}
+.shots figure{flex-basis:min(64vw,260px)}
+.marco{padding:6px;border-radius:34px;background:linear-gradient(160deg,#3a3233,#141011 40%,#2a1417);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 34px 60px -34px rgba(230,69,77,.85)}
+.shots .marco img{border:0;border-radius:28px;background:#0b0607}
+.shots figcaption{padding:0 4px}
+.shots+.wrap{margin-top:0}
+
+/* Reglas y lo que incluye */
+.regl,.inc{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.regl li,.inc li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center;padding:14px 16px 14px 12px}
+.regl li{position:relative}
+.regl li::before{position:absolute;left:14px;top:10px;font-size:22px;font-weight:600}
+.regl .art,.inc .art{width:76px;height:76px}
+.inc h3{font-size:20px}.inc p{font-size:15px;line-height:1.5}
+.regl p{font-size:15px}
+
+/* Medallas */
+.meda{margin-top:12px;max-width:none;border-radius:var(--rc);color:var(--fg);background:radial-gradient(80% 120% at 50% 0,rgba(212,175,55,.14),transparent 65%),var(--vd);box-shadow:var(--filo),var(--sombra)}
+.meda p{color:var(--soft)}
+.meda .art{width:min(100%,104px);aspect-ratio:1;height:auto}
+
+/* Desplegables */
+.rules,.faq,.mas>div{display:grid;gap:8px}
+.rules{margin-top:12px;max-width:none}
+details,details:last-child{padding:0 16px;border-radius:18px}
+summary{padding:16px 0}
+.mas{margin-top:8px;padding:0!important;background:none!important;box-shadow:none!important}
+.mas>summary{padding:16px}
+.week li{border:0;border-radius:16px;background:rgba(255,255,255,.06);background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.week small,.week span{font-size:13px;letter-spacing:0;text-transform:none}
+.bars i,.bars i::after{border-radius:9px}
+.rec{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:8px}
+.rec .art{width:64px;height:64px}.rec p{margin:0!important}
+
+/* Resultados: las fotos reales no se tocan, solo el marco */
+.case{padding:10px 10px 14px}
+.pair figure{border-radius:16px;overflow:hidden}
+.pair span{left:8px;bottom:8px;border-radius:999px;padding:7px 11px;font-size:13px;font-weight:500;letter-spacing:0;text-transform:none}
+.case figcaption{padding:0 6px}
+.cases{padding-bottom:20px}
+.by{padding:16px 18px;max-width:640px}
+
+/* Precio */
+.plan{padding:24px 20px;color:#fff;--fg:#fff;--soft:rgba(255,255,255,.92);--line:rgba(255,255,255,.22);background:radial-gradient(120% 70% at 100% 0,rgba(200,50,60,.55),transparent 65%),linear-gradient(165deg,#8f2830,#54131a 55%,#26070b);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 34px 70px -40px rgba(230,69,77,1)}
+.plan .btn{background:#fff;color:#170a0c;box-shadow:0 16px 34px -22px rgba(255,255,255,.6)}
+.amt{font-size:68px;font-weight:600}
+.steps{padding:10px 18px}
+.guar{padding:16px 18px;margin-top:12px}
+
+/* Cierre y barra fija */
+.fin{background:none;padding:12px 0 44px}
+.fin .wrap{padding:36px 22px;border-radius:32px;background:radial-gradient(90% 80% at 100% 0,rgba(230,69,77,.42),transparent 70%),linear-gradient(165deg,#3a0d13,#120708);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),var(--sombra)}
+.fin .hed-cta{padding:0;background:none;box-shadow:none}
+@media(max-width:859px){.mbar{background:rgba(12,7,8,.94);border-top:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}.mbar small{font-size:13px}}
+@media(min-width:860px){
+.regl,.inc,.rules{grid-template-columns:1fr 1fr}.rules{align-items:start}
+.sec{padding:56px 0}
+.regl .art,.inc .art{width:96px;height:96px}.regl li,.inc li{grid-template-columns:96px minmax(0,1fr);padding:18px 22px 18px 16px}
+.shots{gap:22px}.shots figure{flex-basis:250px}
+.meda{padding:26px}.meda .art{width:120px}
+#precio .wrap{display:grid;grid-template-columns:1.1fr 1fr;column-gap:16px;align-items:start}#precio .h2{grid-column:1/-1}#precio .plan{grid-row:2/4;max-width:none;margin-top:28px}#precio .steps{margin-top:28px}
+.fin .wrap{padding:56px}
+}
+@media(min-width:960px){.hed-im::after{background:linear-gradient(90deg,#070405 0,rgba(5,3,4,0) 42%),linear-gradient(180deg,rgba(5,3,4,.5) 0,rgba(5,3,4,0) 22%,rgba(5,3,4,0) 72%,#050304 100%)}}
+.regl .art{transform:translate(7px,5px) scale(.88)}
+#precio .guar{align-self:start}
