@@ -7,6 +7,16 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 ---
 
+**Resto de pantallas compactas, Chispas y muro nuevos, velocidad · 31/12/2026 (Claude):** en `ec15fec` y `643df4b` de `claude/presencia-elesfit`, caché v106, **sin desplegar**. Lleva web y servidor (la comunidad entrega 15 publicaciones por página, antes 40; sin datos nuevos).
+- **Compactas:** Comunidad, perfil, Mi racha, Atlas, Nutrición, Todo, Mi cuenta, Marco, Editar perfil, Tu día y Semana. Peso y repeticiones muestran un lápiz y se escriben al tocarlos.
+- **Chispa de 24 h:** se crea sobre un lienzo 9:16 (Llenar u Original, arrastrar y zoom, texto y tarjeta opcionales) y se ve a pantalla completa; la foto apaisada va sobre su propio fondo borroso.
+- **Muro:** arranca limpio; solo texto, solo foto o ambos; privacidad en un toque; botón siempre visible.
+- **Fotos:** vista previa inmediata y achique a 1080 px y hasta 300 KB. Van en JPEG porque el servidor y el control de fotos no aceptan WebP.
+- **Pestañas:** ya quedaban montadas; ahora conservan la altura (10 a 19 ms en el navegador de prueba). La comunidad se precarga de fondo.
+- **No se hizo:** caché persistente de Firestore, porque la app no usa ese cliente (habla con el Worker). Tampoco se guardan publicaciones ajenas en el celular.
+- **movekit-dev/exercise-database** (revisado en `a7d7720`, sin incorporar): 850 ejercicios, 697 con nombre y descripción en español, datos CC BY 4.0 con crédito a MoveKit. Videos con marca de agua, solo para evaluar; sin marca, packs de US$199 a 399.
+- **Pruebas:** 360 internas, 393 de servidor y todas las de navegador en verde. Sin probar en un celular real. Capturas en `capturas/compacto/`.
+
 **Hoy, Progreso, Entrenar y Reto 90 compactos · 31/12/2026 (Claude):** en `d8319be` de `claude/presencia-elesfit`, caché v106, **sin desplegar**. Solo web.
 - Reglas fijas de Leandro para estas pantallas y las próximas: `docs/reglas-pantallas-compactas.md`.
 - **Hoy:** descanso e ideas en una tarjeta, pasos con barra y botón juntos, control arriba, sin tarjetas repetidas.
