@@ -70,6 +70,8 @@ export const CHANNEL_TEXT_MAX = 600;
 export const COMMUNITY_AVATARS = Object.freeze(["rafaga", ...REACTIONS]);
 export const COMMUNITY_COLORS = Object.freeze(["hueso", "rosa", "palo", "bordo"]);
 /** Personaje y, si subió una, la versión de su foto. `null` si todavía no eligió: la app muestra uno de partida. */
+/** Nombre para buscar: sin tildes ni mayúsculas. Sale del nombre visible, no agrega ningún dato. */
+export const searchName = (name) => String(name || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim().replace(/\s+/g, " ").slice(0, 60);
 export function lookOf(profile) {
   const look = COMMUNITY_AVATARS.includes(profile?.communityAvatar) && COMMUNITY_COLORS.includes(profile?.communityColor)
     ? { avatar: profile.communityAvatar, color: profile.communityColor } : null;

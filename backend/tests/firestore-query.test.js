@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import { queryPrivateDocuments } from "../lib/firestore-rest.js";
+import { queryPrivateDocuments, prefixPrivateDocuments, countPrivateDocuments } from "../lib/firestore-rest.js";
 
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
@@ -22,4 +22,18 @@ test("consulta acotada: sigue después de un documento y puede filtrar por un ca
   rows = [{ readTime: "x" }]; assert.deepEqual(await queryPrivateDocuments(env, "communityGroups/general/posts"), { documents: [] });
   for (const bad of [{ after: "../otra" }, { limit: 500 }, { equal: { field: "a.b", value: "x" } }]) await assert.rejects(queryPrivateDocuments(env, "communityGroups/general/posts", bad));
   await assert.rejects(queryPrivateDocuments(env, "communityGroups/general"));
+  // Comienzo de un texto: rango y orden sobre el mismo campo, sin índice compuesto.
+  rows = [{ document: { name: "x/b" } }];
+  assert.deepEqual(await prefixPrivateDocuments(env, "editions/E/communityMembers", { field: "communitySearch", prefix: "an", after: { value: "ana", id: "u1" }, limit: 40 }), { documents: [{ name: "x/b" }] });
+  const p = calls.at(-1).body.structuredQuery;
+  assert.deepEqual(p.where.compositeFilter.filters.map(({ fieldFilter: f }) => [f.field.fieldPath, f.op, f.value.stringValue]), [["communitySearch", "GREATER_THAN_OR_EQUAL", "an"], ["communitySearch", "LESS_THAN", "an\uf8ff"]]);
+  assert.deepEqual(p.orderBy.map((o) => o.field.fieldPath), ["communitySearch", "__name__"]);
+  assert.equal(p.startAt.values[0].stringValue, "ana"); assert.match(p.startAt.values[1].referenceValue, /editions\/E\/communityMembers\/u1$/);
+  await prefixPrivateDocuments(env, "editions/E/communityMembers", { field: "communitySearch" }); assert.equal(calls.at(-1).body.structuredQuery.where, undefined);
+  for (const bad of [{ field: "a.b" }, { field: "a", limit: 101 }, { field: "a", after: { value: "x", id: "../u" } }]) await assert.rejects(prefixPrivateDocuments(env, "editions/E/communityMembers", bad));
+  // Conteo sin leer los documentos.
+  rows = [{ result: { aggregateFields: { total: { integerValue: "7" } } } }];
+  assert.equal(await countPrivateDocuments(env, "a/b/with", { field: "state", values: ["amigo", "enviada"] }), 7);
+  assert.match(calls.at(-1).url, /a\/b:runAggregationQuery$/); assert.equal(calls.at(-1).body.structuredAggregationQuery.structuredQuery.where.fieldFilter.op, "IN");
+  rows = [{}]; await assert.rejects(countPrivateDocuments(env, "a/b/with", { field: "state", values: ["amigo"] }));
 });

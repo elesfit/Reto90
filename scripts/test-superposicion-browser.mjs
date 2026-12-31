@@ -11,6 +11,7 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { firestoreFields } from "../backend/lib/firestore-rest.js";
+import { textQueries } from "../backend/tests/text-queries.js";
 import * as svc from "../backend/lib/community-service.js";
 import { readCommunityChannel, publishChannelMessage } from "../backend/lib/community-channel-service.js";
 
@@ -43,6 +44,7 @@ const mem = {
     }
     return { committed: true };
   },
+  ...textQueries(docs),
   queryPrivateDocuments: async (_e, col, { after = "", limit = 100, equal = null } = {}) => ({
     documents: [...docs.keys()].filter((p) => p.startsWith(col + "/") && p.split("/").length === col.split("/").length + 1).sort()
       .filter((p) => (!after || p > `${col}/${after}`) && (!equal || docs.get(p).fields[equal.field]?.stringValue === equal.value))

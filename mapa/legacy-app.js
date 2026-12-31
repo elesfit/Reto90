@@ -1939,7 +1939,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     }
   }
   
-  /* ---------- Comunidad: muro, comentarios, fuerza y amigos ---------- */
+  /* ---------- Comunidad: muro, comentarios, fuerza y a quién seguís ---------- */
   // Lo que se puede compartir sale del progreso real; el servidor solo acepta estos datos acotados.
   function resumenDe(n,i){
     const s=slots(n)[i],{mode}=sessionMode(n,i);if(!s||!s.r)return null;
@@ -1972,7 +1972,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const st=c.before?0:streakDays(c);if(st>0)out.push({label:`Racha de ${Math.min(st,91)} ${st===1?"día":"días"}`,body:{kind:"racha",days:Math.min(st,91)}});
     return out;
   }
-  const community=mountCommunity({root:$("#v-comunidad"),premios:()=>leerCofres(S),cara:caraApp,ownName:()=>S.name,client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",racha:()=>{const c=currentWeek();return c.before?null:streakDays(c);},vistas:{leer(){try{return JSON.parse(localStorage.getItem(`${KEY}:chispas-vistas`)||"[]");}catch{return[];}},guardar(l){try{localStorage.setItem(`${KEY}:chispas-vistas`,JSON.stringify(l));}catch{/* sin lugar: vuelven a aparecer como nuevas */}}},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
+  const community=mountCommunity({root:$("#v-comunidad"),premios:()=>leerCofres(S),cara:caraApp,ownName:()=>S.name,client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",vistas:{leer(que="chispas"){try{return JSON.parse(localStorage.getItem(`${KEY}:${que}-vistas`)||"[]");}catch{return[];}},guardar(l,que="chispas"){try{localStorage.setItem(`${KEY}:${que}-vistas`,JSON.stringify(l));}catch{/* sin lugar: vuelven a aparecer como nuevas */}}},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
 
   /* ---------- navegación ---------- */
   function go(v){

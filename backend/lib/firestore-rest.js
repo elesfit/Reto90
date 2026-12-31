@@ -179,6 +179,49 @@ export async function queryPrivateDocuments(env, collectionPath, { after = "", l
   return { documents: (await response.json()).flatMap((row) => (row.document ? [row.document] : [])) };
 }
 
+async function runFirestoreQuery(env, collectionPath, action, body) {
+  const parts = typeof collectionPath === "string" ? collectionPath.split("/") : [];
+  if (!parts.length || parts.length % 2 !== 1 || parts.some((part) => !part || part === "." || part === ".." || part.length > 150)) throw new Error("Invalid internal Firestore collection path");
+  const { root } = firestoreContext(env);
+  const token = await getGoogleAccessToken(env), parent = parts.slice(0, -1).map(encodeURIComponent).join("/");
+  const response = await fetch(`${root}${parent ? `/${parent}` : ""}:${action}`, {
+    method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body([{ collectionId: parts.at(-1) }])),
+  });
+  if (!response.ok) throw new Error("Firestore query failed");
+  return response.json();
+}
+const FIELD_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+/**
+ * Documents ordered by a text field and starting with `prefix` (empty: all that have the field).
+ * `after` is `{ value, id }` of the last one seen. Range and order use the same field, so the
+ * automatic index is enough.
+ */
+export async function prefixPrivateDocuments(env, collectionPath, { field, prefix = "", after = null, limit = 30 } = {}) {
+  if (!FIELD_NAME.test(field || "") || typeof prefix !== "string" || prefix.length > 100 || !Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error("Invalid Firestore query filter");
+  if (after && (typeof after.value !== "string" || !/^[A-Za-z0-9_-]{1,150}$/.test(after.id || ""))) throw new Error("Invalid Firestore query cursor");
+  const { projectId } = firestoreContext(env), fieldPath = { fieldPath: field };
+  const limitOf = (op, stringValue) => ({ fieldFilter: { field: fieldPath, op, value: { stringValue } } });
+  const rows = await runFirestoreQuery(env, collectionPath, "runQuery", (from) => ({ structuredQuery: {
+    from,
+    ...(prefix ? { where: { compositeFilter: { op: "AND", filters: [limitOf("GREATER_THAN_OR_EQUAL", prefix), limitOf("LESS_THAN", `${prefix}\uf8ff`)] } } } : {}),
+    orderBy: [{ field: fieldPath, direction: "ASCENDING" }, { field: { fieldPath: "__name__" }, direction: "ASCENDING" }],
+    ...(after ? { startAt: { values: [{ stringValue: after.value }, { referenceValue: `projects/${projectId}/databases/${DATABASE_ID}/documents/${collectionPath}/${after.id}` }], before: false } } : {}),
+    limit,
+  } }));
+  return { documents: rows.flatMap((row) => (row.document ? [row.document] : [])) };
+}
+/** How many documents have one of these values in a text field, without reading them. */
+export async function countPrivateDocuments(env, collectionPath, { field, values } = {}) {
+  if (!FIELD_NAME.test(field || "") || !Array.isArray(values) || !values.length || values.length > 10 || values.some((v) => typeof v !== "string")) throw new Error("Invalid Firestore query filter");
+  const rows = await runFirestoreQuery(env, collectionPath, "runAggregationQuery", (from) => ({ structuredAggregationQuery: {
+    structuredQuery: { from, where: { fieldFilter: { field: { fieldPath: field }, op: "IN", value: { arrayValue: { values: values.map((stringValue) => ({ stringValue })) } } } } },
+    aggregations: [{ alias: "total", count: {} }],
+  } }));
+  const total = Number(rows.find((row) => row.result)?.result.aggregateFields?.total?.integerValue);
+  if (!Number.isInteger(total) || total < 0) throw new Error("Firestore query failed");
+  return total;
+}
+
 /**
  * Read many fixed-path documents in one request per 100, so a large group does
  * not exhaust the Worker's subrequest limit. Returns Map(path -> document|null)

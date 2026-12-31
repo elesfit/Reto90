@@ -34,7 +34,7 @@ import {readAdminEpsQueue} from "./lib/eps-admin-queue-service.js";
 import { submitWithdrawal, withdrawalEnabled } from "./lib/withdrawal-service.js";
 import { listAdminWithdrawals } from "./lib/admin-service.js";
 import { listCommunityReports, resolveCommunityReport, listCommunityPhotos, readCommunityPhotoForReview, decideCommunityPhoto } from "./lib/community-admin-service.js";
-import { getCommunityProfile, setCommunityProfile, setCommunityFace, readCommunityFace, readCommunityFeed, readCommunityChispas, createCommunityPost, deleteCommunityPost, readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, setChannelReaction, readCommunityPhoto, reportCommunityContent, readCommunityFriends, readCommunityPerson, changeCommunityRelation } from "./lib/community-service.js";
+import { getCommunityProfile, setCommunityProfile, setCommunityFace, readCommunityFace, readCommunityFeed, readCommunityChispas, createCommunityPost, deleteCommunityPost, readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, setChannelReaction, readCommunityPhoto, reportCommunityContent, readCommunityFriends, readCommunityPerson, listCommunityPeople, changeCommunityRelation } from "./lib/community-service.js";
 import { readCommunityChannel, listChannelMessages, publishChannelMessage, deleteChannelMessage } from "./lib/community-channel-service.js";
 import { validateClientErrorPayload, queueErrorAlert, recordAndAlertError } from "./lib/error-notice.js";
 import { getBetaSocialConsent, setBetaSocialConsent, listAdminBetaSocialConsents } from "./lib/beta-consent-service.js";
@@ -47,7 +47,7 @@ const COMMUNITY_ROUTES = {
   "post:POST": [[], 480 * 1024], "post/delete:POST": [["post"], 64], "photo:GET": [["post"], 0], "face:POST": [[], 256 * 1024], "face:GET": [["who"], 0],
   "comments:GET": [["post"], 0], "comments:POST": [["post"], 2048], "comments/delete:POST": [["post", "comment"], 64],
   "comments/edit:POST": [["post", "comment"], 2048],
-  "fuerza:POST": [["post"], 128], "channel:GET": [[], 0], "channel/react:POST": [["message"], 128], "report:POST": [[], 256], "friends:GET": [[], 0], "person:GET": [["who"], 0, ["after"]], "relation:POST": [[], 256],
+  "fuerza:POST": [["post"], 128], "channel:GET": [[], 0], "channel/react:POST": [["message"], 128], "report:POST": [[], 256], "friends:GET": [[], 0], "person:GET": [["who"], 0, ["after"]], "relation:POST": [[], 256], "people:POST": [[], 256],
 };
 async function communityAction(env, token, action, q, body) {
   switch (action) {
@@ -70,6 +70,7 @@ async function communityAction(env, token, action, q, body) {
     case "report:POST": return reportCommunityContent(env, token, body);
     case "person:GET": return readCommunityPerson(env, token, q.who, { after: q.after });
     case "friends:GET": return readCommunityFriends(env, token);
+    case "people:POST": return listCommunityPeople(env, token, body);
     case "relation:POST": return changeCommunityRelation(env, token, body);
   }
   return { ok: false, status: 404 };
@@ -217,6 +218,8 @@ export async function handleApiRequest(request, env, ctx) {
     if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging"||env?.FIREBASE_PROJECT_ID!=="elesfit-90-staging")return response({ok:false},404,origin);
     const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
     let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","community-"+(request.method==="GET"?"read":"write"),request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    // Seguir y buscar tienen además su propio tope por sesión, para que nadie recorra la lista ni siga en masa.
+    if(action==="people:POST"||action==="relation:POST"){try{allowed=await limitRequest(env,"ADMIN_LIMITER","community-"+action,request,token);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);}
     const [names,max,extra=[]]=spec,params=[...requestUrl.searchParams.entries()],q={};
     for(const [k,v] of params){if(!(names.includes(k)||extra.includes(k))||Object.hasOwn(q,k)||!/^[A-Za-z0-9_-]{8,40}$/.test(v))return genericFailure(origin,400);q[k]=v;}
     if(names.some(k=>!Object.hasOwn(q,k)))return genericFailure(origin,400);

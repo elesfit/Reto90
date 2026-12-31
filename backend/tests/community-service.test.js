@@ -4,8 +4,9 @@ import { firestoreFields } from "../lib/firestore-rest.js";
 import {
   getCommunityProfile, setCommunityProfile, readCommunityFeed, createCommunityPost, deleteCommunityPost,
   readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, readCommunityPhoto,
-  reportCommunityContent, readCommunityFriends, readCommunityPerson, changeCommunityRelation, readCommunityChispas, setCommunityFace, readCommunityFace,
+  reportCommunityContent, readCommunityFriends, readCommunityPerson, listCommunityPeople, changeCommunityRelation, readCommunityChispas, setCommunityFace, readCommunityFace,
 } from "../lib/community-service.js";
+import { textQueries } from "./text-queries.js";
 import { cleanText, cleanPost, canSee, postId, commentId, encodeBase64 } from "../lib/community-policy.js";
 import { listCommunityPhotos, decideCommunityPhoto, readCommunityPhotoForReview, listCommunityReports, resolveCommunityReport } from "../lib/community-admin-service.js";
 import { purgeExpiredCommunityMembers, drainCommunityCleanup, purgeExpiredChispas } from "../lib/community-purge.js";
@@ -19,7 +20,7 @@ function fakeStore() {
   const stamp = () => `2026-12-09T00:00:${String(++tick).padStart(2, "0")}Z`;
   const put = (path, fields) => docs.set(path, { name: `x/${path}`, updateTime: stamp(), fields });
   return {
-    docs, put,
+    docs, put, ...textQueries(docs),
     getPrivateDocument: async (_env, path) => docs.get(path) ? structuredClone(docs.get(path)) : null,
     batchGetPrivateDocuments: async (_env, paths) => { assert.equal(new Set(paths).size, paths.length); return new Map(paths.map((p) => [p, docs.get(p) ? structuredClone(docs.get(p)) : null])); },
     commitPrivateWrites: async (_env, writes) => {
@@ -112,7 +113,7 @@ test("el muro es de toda la comunidad, respeta «solo amigos» y nunca expone ui
   assert.equal((await readCommunityFeed({}, "ok", as("ana"))).posts.length, 1);
   // Amistad: Ana pide, Beto acepta, y ahora Ana lo ve.
   assert.equal((await changeCommunityRelation({}, "ok", { who: beto, action: "pedir" }, as("ana"))).state, "enviada");
-  assert.deepEqual((await readCommunityFriends({}, "ok", as("beto"))).people, [{ who: ana, name: "Ana", state: "recibida", look: null }]);
+  assert.deepEqual((await readCommunityFriends({}, "ok", as("beto"))).people, [{ who: ana, name: "Ana", state: "recibida", look: null, edition: "ene27" }]);
   assert.equal((await changeCommunityRelation({}, "ok", { who: ana, action: "aceptar" }, as("beto"))).state, "amigo");
   assert.deepEqual((await readCommunityFeed({}, "ok", as("ana"))).posts.map((p) => p.name), ["Beto", "Ana"]);
   // La amistad suma a la insignia Conexión de los dos.
@@ -362,7 +363,7 @@ test("personaje y color: listas cerradas, se ven en el muro, los comentarios y l
   assert.deepEqual([seen.look, seen.color], [look, "palo"]);
   assert.deepEqual((await readCommunityComments({}, "ok", post.id, as("beto"))).comments[0].look, look);
   await changeCommunityRelation({}, "ok", { who: ana, action: "pedir" }, as("beto"));
-  assert.deepEqual((await readCommunityFriends({}, "ok", as("beto"))).people, [{ who: ana, name: "Ana", state: "enviada", look }]);
+  assert.deepEqual((await readCommunityFriends({}, "ok", as("beto"))).people, [{ who: ana, name: "Ana", state: "enviada", look, edition: "ene27" }]);
 });
 
 test("presentación e Instagram: filtro, quién los ve y borrado", async () => {
@@ -395,7 +396,7 @@ test("perfil ajeno: solo lo que quien mira puede ver, sin uid ni datos privados"
   await createCommunityPost({}, "ok", { kind: "racha", days: 2 }, as("caro"));
   const see = (uid, who = ana) => readCommunityPerson({}, "ok", who, as(uid));
   let r = await see("beto");
-  assert.deepEqual(Object.keys(r).sort(), ["badges", "bio", "edition", "friends", "instagram", "look", "mine", "name", "next", "ok", "posts", "relation", "who"]);
+  assert.deepEqual(Object.keys(r).sort(), ["badges", "bio", "edition", "followers", "following", "friends", "instagram", "look", "mine", "name", "next", "ok", "posts", "relation", "who"]);
   assert.deepEqual([r.name, r.edition, r.mine, r.relation, r.friends, r.posts.map((p) => p.kind)], ["Ana", "ene27", false, null, 0, ["semana"]]);
   assert.deepEqual(r.badges, [{ id: "primera", art: "publicar", name: "Publicar", detail: "Publicaciones en la comunidad", level: 1 }]);
   assert.doesNotMatch(JSON.stringify(r), /"uid"|"ana"|participants/);
@@ -594,4 +595,88 @@ test("quien fue bloqueado no puede sacarse el bloqueo bloqueando y desbloqueando
   assert.equal(await ve("beto"), 0, "el bloqueo de Ana sigue"); assert.equal((await rel("beto", ana, "pedir")).ok, false); assert.equal((await readCommunityPerson({}, "ok", ana, as("beto"))).ok, false);
   assert.equal((await rel("ana", beto, "desbloquear")).ok, true); assert.equal(await ve("beto"), 1, "solo Ana lo levanta");
   await rel("ana", beto, "bloquear"); await rel("beto", ana, "bloquear"); await rel("ana", beto, "desbloquear"); assert.equal(await ve("beto"), 0, "si se bloquearon los dos, queda el otro bloqueo");
+});
+
+const rel = (as, uid, who, action) => changeCommunityRelation({}, "ok", { who, action }, as(uid));
+const cuantos = async (as, uid, who) => { const r = await readCommunityPerson({}, "ok", who, as(uid)); return [r.followers, r.following, r.friends, r.relation]; };
+
+test("seguir: al instante, sin pedir permiso; si los dos se siguen son amigos y al dejar queda un solo lado", async () => {
+  const { as, db } = world();
+  const ana = await join(as, "ana", "Ana"), beto = await join(as, "beto", "Beto");
+  await createCommunityPost({}, "ok", { kind: "racha", days: 3, audience: "amigos" }, as("ana"));
+  assert.equal((await rel(as, "beto", ana, "seguir")).state, "enviada");
+  assert.equal((await rel(as, "beto", ana, "seguir")).state, "enviada", "repetir no cambia nada");
+  assert.deepEqual(await cuantos(as, "beto", ana), [1, 0, 0, "enviada"]);
+  assert.equal((await readCommunityFeed({}, "ok", as("beto"))).posts.length, 0, "seguir no abre «Solo amigos»");
+  assert.equal((await rel(as, "ana", beto, "seguir")).state, "amigo");
+  assert.deepEqual(await cuantos(as, "beto", ana), [1, 1, 1, "amigo"]);
+  assert.equal((await readCommunityFeed({}, "ok", as("beto"))).posts.length, 1);
+  // Beto deja de seguir a Ana: Ana lo sigue siguiendo a él.
+  assert.equal((await rel(as, "beto", ana, "dejar")).state, "recibida");
+  assert.deepEqual(await cuantos(as, "beto", ana), [0, 1, 0, "recibida"]); assert.deepEqual(await cuantos(as, "ana", beto), [1, 0, 0, "enviada"]);
+  assert.equal((await rel(as, "beto", ana, "dejar")).state, "recibida", "no lo seguía: nada que dejar");
+  assert.equal((await readCommunityFeed({}, "ok", as("beto"))).posts.length, 0);
+  // Beto quita a Ana de sus seguidores: no queda nada entre los dos.
+  assert.equal((await rel(as, "beto", ana, "quitar-seguidor")).state, null);
+  assert.deepEqual(await cuantos(as, "ana", beto), [0, 0, 0, null]); assert.ok(![...db.docs.keys()].some((p) => p.includes("/links/")));
+  // Quitar un seguidor entre amigos deja lo mío como estaba.
+  await rel(as, "ana", beto, "seguir"); await rel(as, "beto", ana, "seguir");
+  assert.equal((await rel(as, "ana", beto, "quitar-seguidor")).state, "enviada"); assert.deepEqual(await cuantos(as, "beto", ana), [0, 1, 0, "recibida"]);
+  assert.equal((await rel(as, "beto", ana, "quitar-seguidor")).state, null);
+  await assert.rejects(rel(as, "ana", beto, "espiar"), /inválida/);
+});
+
+test("bloquear corta los dos lados y descuenta la amistad; sin permiso de escritura se puede dejar pero no seguir", async () => {
+  const { as } = world();
+  const ana = await join(as, "ana", "Ana"), beto = await join(as, "beto", "Beto");
+  await rel(as, "ana", beto, "seguir"); await rel(as, "beto", ana, "seguir");
+  await rel(as, "ana", beto, "bloquear");
+  assert.equal((await rel(as, "beto", ana, "seguir")).status, 404);
+  await rel(as, "ana", beto, "desbloquear");
+  assert.deepEqual(await cuantos(as, "beto", ana), [0, 0, 0, null]);
+  assert.equal((await getCommunityProfile({}, "ok", as("beto"))).badges.find((x) => x.id === "conexion").level, 1, "lo ganado no se pierde");
+  await rel(as, "ana", beto, "seguir");
+  const cerrada = (uid) => { const o = as(uid), a = o.dependencies.authorize; o.dependencies.authorize = async (e, t, x) => x?.write ? { ok: false, status: 403 } : a(e, t, x); return o; };
+  assert.equal((await rel(cerrada, "beto", ana, "seguir")).status, 403); assert.equal((await rel(cerrada, "ana", beto, "dejar")).state, null);
+});
+
+test("borrar a quien salió hace 30 días descuenta la amistad a la otra persona una sola vez", async () => {
+  const { as, db, advance } = world();
+  const ana = await join(as, "ana", "Ana"), beto = await join(as, "beto", "Beto"); await join(as, "caro", "Caro");
+  await rel(as, "ana", beto, "seguir"); await rel(as, "beto", ana, "seguir");
+  await setCommunityProfile({}, "ok", { consent: false }, as("ana"));
+  assert.deepEqual((await readCommunityFriends({}, "ok", as("beto"))).people, [], "quien salió no figura");
+  advance(31 * 86_400_000);
+  await purgeExpiredCommunityMembers({}, as("beto"));
+  assert.deepEqual(await cuantos(as, "caro", beto), [0, 0, 0, null]); assert.ok(![...db.docs.keys()].some((p) => p.includes("/links/")));
+});
+
+test("buscador: comunidad activa por comienzo del nombre, sin bloqueos, sin uid y de a 30", async () => {
+  const { as, db } = world();
+  const ana = await join(as, "ana", "Ángela Ruiz"), beto = await join(as, "beto", "Beto"); await join(as, "caro", "Caro"); await join(as, "dani", "Dani");
+  const busca = async (uid, name = "", after) => listCommunityPeople({}, "ok", { name, ...(after ? { after } : {}) }, as(uid));
+  let r = await busca("beto", "ANG");
+  assert.deepEqual(r, { ok: true, people: [{ who: ana, name: "Ángela Ruiz", look: null, edition: "ene27", state: null }], next: "" });
+  assert.deepEqual((await busca("beto", "ruiz")).people, [], "solo el comienzo");
+  assert.deepEqual((await busca("beto")).people.map((x) => x.name), ["Ángela Ruiz", "Caro", "Dani"], "sin uno mismo y por orden alfabético");
+  await rel(as, "beto", ana, "seguir"); assert.equal((await busca("beto", "ang")).people[0].state, "enviada");
+  await rel(as, "ana", beto, "bloquear");
+  assert.deepEqual((await busca("beto", "ang")).people, []); assert.deepEqual((await busca("ana", "beto")).people, []);
+  await setCommunityProfile({}, "ok", { consent: false }, as("caro")); assert.deepEqual((await busca("beto")).people.map((x) => x.name), ["Dani"]);
+  db.put("participants/dani", firestoreFields({ accountStatus: "suspended" })); assert.deepEqual((await busca("beto")).people, []);
+  assert.equal((await busca("caro")).status, 403, "hay que estar en la comunidad");
+  await assert.rejects(busca("beto", "a".repeat(41)), /inválida/); await assert.rejects(listCommunityPeople({}, "ok", { uid: "ana" }, as("beto")), /inválida/);
+  // 75 personas más: tres tandas, sin repetir ni saltear, y ningún uid en la respuesta.
+  for (let i = 0; i < 75; i++) { db.put(`participants/oculto${i}`, firestoreFields({ accountStatus: "active" })); await join(as, `oculto${i}`, `Persona ${i % 7}`); }
+  const vistos = []; let next = "", tandas = 0;
+  do { r = await busca("beto", "persona", next); assert.ok(!JSON.stringify(r).includes("oculto") || JSON.stringify(r).includes('"who":"oculto')); vistos.push(...r.people); next = r.next; tandas++; } while (next && tandas < 9);
+  assert.deepEqual([vistos.length, new Set(vistos.map((x) => x.who)).size, tandas], [75, 75, 3]);
+  for (const x of vistos) assert.deepEqual(Object.keys(x).sort(), ["edition", "look", "name", "state", "who"]);
+});
+
+test("quien se sumó antes del buscador aparece la próxima vez que abre la comunidad", async () => {
+  const { as, db } = world(); await join(as, "ana", "Ana"); await join(as, "beto", "Beto");
+  const path = [...db.docs.keys()].find((p) => p.endsWith("communityMembers/ana")), f = { ...db.docs.get(path).fields }; delete f.communitySearch; db.put(path, f);
+  const hay = async () => (await listCommunityPeople({}, "ok", { name: "an" }, as("beto"))).people.length;
+  assert.equal(await hay(), 0); await getCommunityProfile({}, "ok", as("ana")); assert.equal(await hay(), 1);
 });

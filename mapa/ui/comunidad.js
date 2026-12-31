@@ -24,6 +24,7 @@ const ICON = {
   ig: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.600"/><path d="M16.500 7.500v.01" stroke-width="2.600"/></svg>',
   plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  buscar: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
   star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
   flag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
   trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8 20h8"/></svg>',
@@ -87,6 +88,9 @@ export function kindLine(kind, ref, badgeName = (id) => "") {
   if (kind === "insignia") return `Ganó la insignia ${badgeName(ref) || insigniaDe(ref)?.nombre || ""}`.trim();
   return "";
 }
+
+/** Lo que guarda el servidor: «enviada» lo sigo, «recibida» me sigue, «amigo» nos seguimos los dos. */
+const SIGO = ["enviada", "amigo"], ME_SIGUE = ["recibida", "amigo"];
 
 /** Edición en la que estaba quien publicó: así quien llega después sabe de cuándo es. */
 export function editionLabel(group, breve = false) {
@@ -176,13 +180,13 @@ const EXAMPLE = (() => {
   };
 })();
 
-export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", ownName = () => "", racha = () => null, premios = () => null, vistas = { leer: () => [], guardar() {} }, isCurrent = ()=>true, onBadges = () => {},
+export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", ownName = () => "", premios = () => null, vistas = { leer: () => [], guardar() {} }, isCurrent = ()=>true, onBadges = () => {},
   // Foto o personaje de la app: es el mismo en los dos lados.
   cara = { look: () => null, foto: async () => null, guardar() {}, adoptar() {}, elegir: null, rechazada() {}, subida() {} } }) {
   if (!root || root.dataset.cm) return { refresh() {}, puedePublicar: () => false, publicar() {}, check() {}, showBadges() {}, repintarPersona() {}, canal() {}, perfil() {}, closeSheet: () => false, aspecto: async () => {}, foto: async () => {} };
   root.dataset.cm = "1";
   const box = root.querySelector("#cm-box");
-  const st = { profile: null, channel: [], reply: null, visto: new Set(), abiertos: new Set(), openMe: "", posts: [], next: "", buscando: false, chispas: [], chispasVistas: new Set(vistas.leer()), featured: null, people: [], tab: "muro", example: false, comments: new Map(),
+  const st = { seguidoresVistos: new Set(vistas.leer("seguidores")), gente: { tab: "buscar", q: "", lista: null, next: "", turno: 0, estado: "" }, profile: null, channel: [], reply: null, visto: new Set(), abiertos: new Set(), openMe: "", posts: [], next: "", buscando: false, chispas: [], chispasVistas: new Set(vistas.leer()), featured: null, people: [], tab: "muro", example: false, comments: new Map(),
     busy: false, photos: new Map(), destapadas: new Set(), editing: null, draft: { text: "", share: null, color: null, audience: null, photo: null, chispa: false } };
   let disposed=false;
   const live=()=>!disposed&&isCurrent();
@@ -206,7 +210,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
         <button type="button" role="radio" data-aud="comunidad" aria-checked="${aud === "comunidad"}">Toda la comunidad</button>
         <button type="button" role="radio" data-aud="amigos" aria-checked="${aud === "amigos"}">Solo amigos</button>
       </div>
-      <details class="cm-rules-fold"><summary>¿Quién ve lo que publico y cómo se moderan las fotos?</summary><p class="small cm-rules">Lo que publiques para «Toda la comunidad» lo ve cualquier persona de la comunidad ELESFIT, también quienes se sumen en próximas ediciones. Un control automático revisa cada foto: si muestra desnudez o violencia no se publica, y si hay dudas sale tapada. Si el control no responde, la foto espera a que ELESFIT la apruebe. Sin enlaces, teléfonos ni correos. Si tres personas reportan algo, se oculta hasta que Leandro lo revise. Si alguien de la comunidad toca tu nombre, ve tu personaje, tus insignias de comunidad, cuántos amigos tenés y lo que publicaste para esa persona. Nunca tu peso, tus medidas ni tus controles.</p></details>
+      <p class="small">Tus amigos son las personas que seguís y que también te siguen.</p>
+      <details class="cm-rules-fold"><summary>¿Quién ve lo que publico y cómo se moderan las fotos?</summary><p class="small cm-rules">Lo que publiques para «Toda la comunidad» lo ve cualquier persona de la comunidad ELESFIT, también quienes se sumen en próximas ediciones. Un control automático revisa cada foto: si muestra desnudez o violencia no se publica, y si hay dudas sale tapada. Si el control no responde, la foto espera a que ELESFIT la apruebe. Sin enlaces, teléfonos ni correos. Si tres personas reportan algo, se oculta hasta que Leandro lo revise. Si alguien de la comunidad toca tu nombre, ve tu personaje, tus insignias de comunidad, cuántas personas te siguen y a cuántas seguís, y lo que publicaste para esa persona. Nunca tu peso, tus medidas ni tus controles.</p></details>
       <div class="stack"><button class="btn" type="button" id="cm-save">${p.consent ? "Guardar cambios" : "Unirme a la comunidad"}</button>
       ${p.consent ? '<button class="btn-text" type="button" id="cm-leave">Salir de la comunidad</button>' : ""}</div></div>`;
   }
@@ -271,8 +276,9 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     return sil ? `<div class="cm-hero has-photo con-sil" data-hero>${foto(p)}${sil}</div>` : p.photo ? `<div class="cm-hero has-photo" data-hero>${foto(p)}${line ? `<p class="cm-kind">${esc(line)}</p>` : ""}</div>` : tarjeta(p, { marco: "data-hero" }); };
   const ejercicios = (p) => { const l = p.kind === "entreno" && leerDetalle(p.detail); if (!l) return ""; const t = l.length === 1 ? "Ver el ejercicio" : `Ver los ${l.length} ejercicios`;
     return `<button type="button" class="cm-verej" data-act="ejercicios" data-t="${t}" aria-expanded="false">${t}</button><ul class="cm-ej" hidden>${l.map((x) => `<li><span>${esc(x.nombre)}</span>${x.record ? '<em class="exf-re">Récord</em>' : ""}<b>${x.series} ${x.series === 1 ? "serie" : "series"}${x.kg ? `<br>${esc(String(x.kg).replace(".", ","))} kg` : ""}</b></li>`).join("")}</ul>`; };
-  const botonAmigo = (rel) => rel === "amigo" ? '<span class="cm-ya">Son amigos</span>' : rel === "enviada" ? `<button type="button" class="cm-ami ya" data-act="unfriend" aria-label="Pedido enviado. Tocá para cancelarlo">Pedido enviado</button>`
-    : rel === "recibida" ? '<button type="button" class="cm-ami" data-act="accept">Aceptar</button>' : `<button type="button" class="cm-ami" data-act="friend">Agregar</button>`;
+  /** Un solo botón que dice cómo están: «amigo» es que se siguen los dos. */
+  const botonSeguir = (rel) => SIGO.includes(rel) ? `<button type="button" class="cm-ami ya" data-act="dejar" aria-label="${rel === "amigo" ? "Son amigos: se siguen los dos" : "Siguiendo"}. Tocá para dejar de seguir">${rel === "amigo" ? "Amigos" : "Siguiendo"}</button>`
+    : `<button type="button" class="cm-ami" data-act="seguir">${rel === "recibida" ? "Seguir también" : "Seguir"}</button>`;
   const pieDe = (p) => { const n = Number(p.comments) || 0;
     return reactionBar(p, { disabled: p.mine, extra: `<button type="button" class="cm-act cm-coms" data-act="comments" aria-haspopup="dialog" aria-label="${n ? `${n} ${n === 1 ? "comentario" : "comentarios"}` : "Comentar"}">${ICON.com}<b>${n || ""}</b></button>` }); };
   /** El mejor comentario, con su propio corazón. */
@@ -337,7 +343,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (l.kind === "comentarios") paintSheet(l);
     else if (l.kind === "persona") paintPerson(l);
     else if (l.kind === "chispas") l.visor?.pinta();
-    else if (des) des.innerHTML = { publicar: composer, amigos: friendsView, ajustes: editarPerfil, personaje: elegirPersonaje }[l.kind]();
+    else if (des) des.innerHTML = { publicar: composer, gente: genteView, ajustes: editarPerfil, personaje: elegirPersonaje }[l.kind]();
     hydratePhotos(l.el);
   }
   function paintSheet(l) {
@@ -390,8 +396,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   function conocida(who) {
     const p = st.posts.find((x) => x.who === who), f = st.people.find((x) => x.who === who), k = [...st.comments.values()].flat().find((x) => x.who === who), x = p || f || k || {};
     const posts = st.posts.filter((y) => y.who === who);
-    if (mia(who)) return { ...yo(), mine: true, bio: st.profile?.bio || "", instagram: st.profile?.instagram || "", edition: posts[0]?.edition || "", friends: st.people.filter((y) => y.state === "amigo").length, badges: st.profile?.badges || [], posts };
-    return { who, name: x.name || "", bio: "", instagram: "", look: x.look || null, edition: p?.edition || "", relation: f ? f.state : p?.relation || null, posts, badges: null, friends: null };
+    if (mia(who)) return { ...yo(), mine: true, bio: st.profile?.bio || "", instagram: st.profile?.instagram || "", edition: posts[0]?.edition || "", followers: st.people.filter((y) => ME_SIGUE.includes(y.state)).length, following: st.people.filter((y) => SIGO.includes(y.state)).length, badges: st.profile?.badges || [], posts };
+    return { who, name: x.name || "", bio: "", instagram: "", look: x.look || null, edition: p?.edition || "", relation: f ? f.state : p?.relation || null, posts, badges: null, followers: null, following: null };
   }
   function openPerson(who) {
     if (!who || capa("persona")?.who === who) return;
@@ -420,8 +426,9 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     return posts.length || x.next ? `<div class="cm-gri">${posts.map(tile).join("")}</div>${botonAntes(x.next, "antes-persona", "Ver más")}` : vacia(mine ? "Todavía no publicaste nada." : "Todavía no publicó nada.");
   }
   function paintPerson(l) {
-    const x = l.data || conocida(l.who), box = l.el.querySelector(".cm-perfil"), a = aspecto(x.look, l.who), mine = mia(l.who), posts = x.posts || [], dias = mine ? racha() : null; l.tab ||= "pub";
-    const num = (n, uno, varios) => n === null || n === undefined ? "" : `<div><b>${n}</b><span>${n === 1 ? uno : varios}</span></div>`, ig = IG_OK.test(x.instagram || "") ? x.instagram : "";
+    const x = l.data || conocida(l.who), box = l.el.querySelector(".cm-perfil"), a = aspecto(x.look, l.who), mine = mia(l.who), posts = x.posts || []; l.tab ||= "pub";
+    // Las listas de personas son privadas: en el perfil ajeno se ve solo la cantidad.
+    const num = (n, uno, varios, abre = "") => n === null || n === undefined ? "" : mine && abre && !st.example ? `<button type="button" data-act="gente" data-gente="${abre}"><b>${n}</b><span>${n === 1 ? uno : varios}</span></button>` : `<div><b>${n}</b><span>${n === 1 ? uno : varios}</span></div>`, ig = IG_OK.test(x.instagram || "") ? x.instagram : "";
     // Solo la versión que Comunidad autorizó. La foto local puede ser privada.
     const lookPublico = mine && !l.data ? st.profile?.look : x.look;
     // Los premios de los cofres: por ahora solo en el perfil propio. Para los demás hace falta que el servidor los compruebe.
@@ -430,11 +437,11 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       ? avatar(lookPublico, l.who, "cm-retrato")
       : `<button type="button" class="per" data-act="gesto" data-k="${a.avatar}" aria-label="Cambiar el gesto del personaje">${figura(a.avatar, 14, 1.7)}</button>`;
     box.innerHTML = `<div class="tapa f-${a.color}${px.fondo ? " con-fondo" : ""}">${fondo(px.fondo)}${retrato}<button type="button" data-act="closesheet" aria-label="Volver">${ICON.back}</button>${mine || l.gone || st.example ? "" : `<button type="button" class="mas" data-act="pmenu" aria-label="Más opciones" aria-expanded="false">${ICON.more}</button>`}</div>
-      <div class="cuerpo">${l.gone ? "<h2>Este perfil ya no está</h2><p>La persona salió de la comunidad o no podés verla.</p>" : `<div class="cm-nom"><div><h2>${esc(nombreVisible({ who: l.who, name: x.name }))}</h2><p>${esc(editionLabel(x.edition) || "Comunidad ELESFIT")}</p>${titulo(px.titulo)}</div>${mine ? '<button type="button" class="cm-ami ya" data-act="ajustes">Editar perfil</button>' : readOnly ? "" : botonAmigo(x.relation)}</div>
+      <div class="cuerpo">${l.gone ? "<h2>Este perfil ya no está</h2><p>La persona salió de la comunidad o no podés verla.</p>" : `<div class="cm-nom"><div><h2>${esc(nombreVisible({ who: l.who, name: x.name }))}</h2><p>${esc(editionLabel(x.edition) || "Comunidad ELESFIT")}</p>${titulo(px.titulo)}</div>${mine ? '<button type="button" class="cm-ami ya" data-act="ajustes">Editar perfil</button>' : readOnly && !SIGO.includes(x.relation) ? "" : botonSeguir(x.relation)}</div>
       ${x.bio ? `<p class="cm-bio">${esc(x.bio)}</p>` : mine && conBio() ? '<button type="button" class="cm-sumar" data-act="ajustes">Sumá una presentación</button>' : ""}
       ${ig ? `<a class="cm-ig" href="https://www.instagram.com/${ig}/" target="_blank" rel="noopener noreferrer" aria-label="Instagram de ${esc(x.name)}: ${ig}">${ICON.ig}${ig}</a>` : ""}
       ${mine && st.profile?.introHidden ? '<p class="cm-flag">Tu presentación está oculta por reportes. Solo vos la ves hasta que Leandro la revise.</p>' : ""}
-      <div class="cm-cif">${num(posts.length >= 30 ? "30+" : posts.length, "publicación", "publicaciones")}${num(x.friends, "amigo", "amigos")}${dias !== null && dias !== undefined ? num(dias, "día de racha", "días de racha") : x.badges ? num(x.badges.filter((b) => badgeLevel(b)).length, "insignia", "insignias") : ""}</div>
+      <div class="cm-cif">${num(posts.length >= 30 ? "30+" : posts.length, "publicación", "publicaciones")}${num(x.followers, "seguidor", "seguidores", "seguidores")}${num(x.following, "siguiendo", "siguiendo", "siguiendo")}</div>
       <div class="cm-tabs desliza" role="tablist" aria-label="Qué ver del perfil">${PESTANAS.map(([k, t]) => `<button type="button" role="tab" data-pf="${k}" aria-selected="${l.tab === k}">${t}</button>`).join("")}</div>
       <div class="cm-pp" role="tabpanel">${panelPerfil(l, x)}</div>
       <p class="small cm-nota">Solo se ve lo que cada persona publicó. El peso corporal, las medidas y las fotos de control nunca aparecen acá.</p>`}</div>`;
@@ -510,21 +517,58 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
 
   function menu(p) {
     const items = (p.mine ? [["del", "Borrar publicación"]] : [
-      p.relation === "amigo" ? ["unfriend", "Quitar de amigos"] : p.relation === "enviada" ? ["unfriend", "Cancelar solicitud"]
-        : p.relation === "recibida" ? ["accept", "Aceptar solicitud"] : ["friend", "Agregar a amigos"],
-      ...(p.persona ? (conBio() ? [["prep", "Reportar perfil"]] : []) : [["report", "Reportar"]]), ["block", "Bloquear"]]).filter(([a]) => !readOnly || !["friend", "accept"].includes(a));
+      SIGO.includes(p.relation) ? ["dejar", "Dejar de seguir"] : ["seguir", p.relation === "recibida" ? "Seguir también" : "Seguir"],
+      ...(ME_SIGUE.includes(p.relation) ? [["quitar", "Quitar de mis seguidores"]] : []),
+      ...(p.persona ? (conBio() ? [["prep", "Reportar perfil"]] : []) : [["report", "Reportar"]]), ["block", "Bloquear"]]).filter(([a]) => !readOnly || a !== "seguir");
     return `<div class="cm-menu" role="menu">${items.map(([a, t]) => `<button type="button" role="menuitem" data-act="${a}">${t}</button>`).join("")}</div>`;
   }
 
-  function friendsView() {
-    const g = (s) => st.people.filter((x) => x.state === s);
-    const row = (x, acts) => `<div class="cm-person" data-who="${esc(x.who)}"><button type="button" class="cm-quien" data-act="person">${avatar(x.look, x.who)}<b>${esc(x.name)}</b></button><span class="cm-pacts">${acts}</span></div>`;
-    const sec = (title, list, acts) => list.length ? `<h3>${title}</h3>${list.map((x) => row(x, acts)).join("")}` : "";
-    const all = sec("Quieren sumarte", g("recibida"), '<button class="cm-ami" data-act="accept" type="button">Aceptar</button><button class="cm-ami ya" data-act="unfriend" type="button">Rechazar</button>')
-      + sec("Tus amigos", g("amigo"), '<button class="cm-ami ya" data-act="unfriend" type="button">Quitar</button>')
-      + sec("Pedidos que enviaste", g("enviada"), '<button class="cm-ami ya" data-act="unfriend" type="button">Cancelar</button>')
-      + sec("Bloqueados", g("bloqueaste"), '<button class="cm-ami ya" data-act="unblock" type="button">Desbloquear</button>');
-    return (all || '<p class="cm-ayuda">Todavía no tenés amigos en la comunidad. Tocá el nombre de alguien en el muro y después «Agregar».</p>') + '<button type="button" class="cm-ami ya cm-inv" data-invite>Invitar a alguien al reto</button>';
+  /* ---------- Personas: buscar, a quién seguís y quién te sigue ---------- */
+  const seguidoresNuevos = () => st.people.filter((x) => ME_SIGUE.includes(x.state) && !st.seguidoresVistos.has(x.who));
+  function abrirGente(tab = "") {
+    const g = st.gente; g.tab = tab || (seguidoresNuevos().length ? "seguidores" : "buscar"); g.q = ""; g.lista = null; g.next = ""; g.estado = "";
+    abrir("gente", "Personas"); if (g.tab === "buscar") void buscarGente();
+  }
+  /** Ver la lista cuenta como visto, pero el aviso «Nuevo» queda hasta cerrar. */
+  function verSeguidores(l) {
+    l.nuevos ||= new Set(seguidoresNuevos().map((x) => x.who));
+    st.seguidoresVistos = new Set(st.people.filter((x) => ME_SIGUE.includes(x.state)).map((x) => x.who)); vistas.guardar([...st.seguidoresVistos], "seguidores");
+  }
+  const filaPersona = (x, botones, extra = "") => `<div class="cm-person" data-who="${esc(x.who)}"><button type="button" class="cm-quien" data-act="person">${avatar(x.look, x.who)}<span class="cm-who"><b>${esc(x.name)}</b><small>${extra || esc(editionLabel(x.edition, true))}</small></span></button><span class="cm-pacts">${botones}</span></div>`;
+  function genteView() {
+    const g = st.gente, l = capa("gente"); if (g.tab === "seguidores") verSeguidores(l);
+    const nuevos = seguidoresNuevos().length;
+    return `<div class="cm-sol desliza cm-gtabs" role="tablist" aria-label="Personas">${[["buscar", "Buscar"], ["siguiendo", "Siguiendo"], ["seguidores", "Seguidores"]].map(([k, t]) => `<button type="button" role="tab" data-gtab="${k}" aria-selected="${g.tab === k}">${t}${k === "seguidores" && nuevos ? '<i class="cm-punto" aria-label="Hay seguidores nuevos"></i>' : ""}</button>`).join("")}</div>
+      ${g.tab === "buscar" ? `<label class="cm-busca">${ICON.buscar}<input class="inp" id="cm-q" type="search" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="search" placeholder="Nombre" aria-label="Buscar personas por nombre" value="${esc(g.q)}"></label>` : ""}
+      <div class="cm-lista" aria-live="polite">${listaGente()}</div>
+      <button type="button" class="cm-ami ya cm-inv" data-invite>Invitar a alguien al reto</button>`;
+  }
+  function listaGente() {
+    const g = st.gente, l = capa("gente"), puede = (x) => readOnly && !SIGO.includes(x.state) ? "" : botonSeguir(x.state);
+    if (g.tab === "buscar") {
+      if (g.estado === "error") return '<p class="cm-ayuda">No se pudo buscar. <button type="button" class="cm-link" data-act="reintentar-gente">Reintentar</button></p>';
+      if (!g.lista) return '<p class="cm-ayuda" role="status">Buscando…</p>';
+      const lista = g.lista.filter((x) => x.state !== "bloqueaste");
+      return lista.length ? lista.map((x) => filaPersona(x, puede(x))).join("") + (g.next ? '<button type="button" class="cm-antes" data-act="mas-gente">Ver más</button>' : "")
+        : `<p class="cm-ayuda">${g.q.trim() ? `No encontramos a nadie que empiece con «${esc(g.q.trim())}».` : "Todavía no hay otras personas en la comunidad."}</p>`;
+    }
+    const sigue = g.tab === "siguiendo", lista = st.people.filter((x) => (sigue ? SIGO : ME_SIGUE).includes(x.state)).sort((a, b) => (l?.nuevos?.has(b.who) || 0) - (l?.nuevos?.has(a.who) || 0) || String(a.name).localeCompare(b.name, "es"));
+    const bloq = sigue ? [] : st.people.filter((x) => x.state === "bloqueaste");
+    return (lista.map((x) => sigue ? filaPersona(x, puede(x)) : filaPersona(x, `${SIGO.includes(x.state) ? "" : puede(x)}<button type="button" class="cm-ami ya" data-act="quitar" aria-label="Quitar a ${esc(x.name)} de tus seguidores">Quitar</button>`, x.state === "amigo" ? "Son amigos" : l?.nuevos?.has(x.who) ? '<em class="cm-nuevo">Nuevo</em>' : "")).join("")
+      || (sigue ? sinSeguir() : '<p class="cm-ayuda">Todavía no te sigue nadie. Cuando alguien lo haga, lo vas a ver acá.</p>'))
+      + (bloq.length ? `<h3>Bloqueados</h3>${bloq.map((x) => filaPersona(x, '<button type="button" class="cm-ami ya" data-act="unblock">Desbloquear</button>')).join("")}` : "");
+  }
+  /** Redibuja la lista sin tocar el campo: el teclado no se cierra. */
+  const pintarGente = () => { const x = capa("gente")?.el.querySelector(".cm-lista"); if (x) { x.innerHTML = listaGente(); hydratePhotos(); } };
+  async function buscarGente(mas = false) {
+    const g = st.gente, turno = ++g.turno; if (st.example) { g.lista = []; pintarGente(); return; }
+    if (!mas) { g.estado = ""; g.next = ""; }
+    try {
+      const name = g.q.trim(), r = await api("people", { body: { ...(name ? { name } : {}), ...(mas ? { after: g.next } : {}) } });
+      if (!live() || turno !== g.turno) return;
+      const ya = new Set(mas ? g.lista.map((x) => x.who) : []); g.lista = [...(mas ? g.lista : []), ...(r.people || []).filter((x) => !ya.has(x.who))]; g.next = r.next || ""; g.estado = "";
+    } catch (e) { if (turno !== g.turno) return; if (mas) toast("No se pudieron traer más. Probá de nuevo."); else g.estado = "error"; if (e?.status === 429) toast("Demasiadas búsquedas seguidas. Esperá un momento."); }
+    pintarGente();
   }
 
   /** La destacada de la semana va primero; el resto, de la más nueva a la más vieja. */
@@ -591,9 +635,9 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (layers.includes(v.l) && !v.l.visor.sacar()) cerrarCapa("chispas");
   }
 
-  /** Arriba del muro: publicar, amigos y quienes compartieron hace poco. El aro rojo es lo que todavía no abriste. */
+  /** Arriba del muro: publicar, seguidores y quienes compartieron hace poco. El aro rojo es lo que todavía no abriste. */
   function gente() {
-    const m = new Map(); for (const x of [...st.people.filter((y) => y.state === "recibida"), ...st.posts, ...st.people.filter((y) => y.state === "amigo")]) if (!mia(x.who) && !x.mine && x.state !== "bloqueaste" && !m.has(x.who)) m.set(x.who, x);
+    const m = new Map(); for (const x of [...st.people.filter((y) => ME_SIGUE.includes(y.state)), ...st.posts, ...st.people.filter((y) => SIGO.includes(y.state))]) if (!mia(x.who) && !x.mine && x.state !== "bloqueaste" && !m.has(x.who)) m.set(x.who, x);
     const con = new Set(st.posts.map((p) => p.who));
     return `<div class="cm-gente" data-noswipe>${readOnly ? "" : `<button type="button" class="yo" data-act="compose"><span class="aro">${avatar(yo().look, yo().who)}<i>${ICON.plus}</i></span>Publicar</button>`}${[...m.values()].slice(0, 20).map((x) => `<button type="button" data-act="person" data-who="${esc(x.who)}"><span class="aro${con.has(x.who) && !st.visto.has(x.who) ? " nuevo" : ""}">${avatar(x.look, x.who)}</span><span class="nom">${esc(String(x.name).split(" ")[0])}</span></button>`).join("")}</div>`;
   }
@@ -601,14 +645,14 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   const botonAntes = (hay, act, texto) => hay ? `<button type="button" class="cm-antes" data-act="${act}">${texto}</button>` : "";
   async function verAnteriores(t) {
     if (!live() || st.buscando || !st.next) return;
-    const turno = cargaMuro, amigos = st.tab === "amigos"; let vistos = 0; st.buscando = true; t.disabled = true; t.textContent = "Buscando…";
+    const turno = cargaMuro, siguiendo = st.tab === "siguiendo"; let vistos = 0; st.buscando = true; t.disabled = true; t.textContent = "Buscando…";
     try {
-      // Una tanda puede venir sin nada para mostrar acá (por ejemplo, en «Amigos»): sigue un poco más antes de volver a preguntar.
+      // Una tanda puede venir sin nada para mostrar acá (por ejemplo, en «Siguiendo»): sigue un poco más antes de volver a preguntar.
       for (let i = 0; i < 4 && st.next && !vistos; i++) {
         const r = await api("feed", { query: { after: st.next } });
         if (!live() || turno !== cargaMuro) return;
         const ya = new Set(st.posts.map((p) => p.id)), mas = (r.posts || []).filter((p) => !ya.has(p.id));
-        st.posts = [...st.posts, ...mas]; st.next = r.next || ""; vistos = mas.filter((p) => !amigos || p.relation === "amigo").length;
+        st.posts = [...st.posts, ...mas]; st.next = r.next || ""; vistos = mas.filter((p) => !siguiendo || SIGO.includes(p.relation)).length;
       }
       toast.muro = ""; paint(); if (!vistos) toast(st.next ? "Todavía no apareció nada. Podés seguir buscando." : "No hay publicaciones más viejas.");
       box.querySelector(".cm-antes")?.focus({ preventScroll: true });
@@ -625,20 +669,21 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     finally { l.buscando = false; }
     if (live() && layers.includes(l)) { l.el.querySelector(".cm-pp").innerHTML = panelPerfil(l, l.data); hydratePhotos(l.el); }
   }
+  const sinSeguir = () => `<div class="cm-nadie"><img src="assets/cards/amigos-empty.webp" alt="" decoding="async"><h3>Todavía no seguís a nadie</h3><p>Buscá a quienes entrenan con vos y mirá acá lo que publican.</p>${readOnly ? "" : '<button type="button" class="btn" data-act="gente" data-gente="buscar">Buscar personas</button>'}</div>`;
   const vacio = (t, d, boton = "") => `<div class="cm-vacio f-palo"><h3>${t}</h3><p>${d}</p>${boton}<span class="per"><img src="ui/rafi/fijas/cara-risa.webp" alt=""></span></div>`;
   let pintada = 0;
   function paint() {
     if(!live())return;
-    const member = !!st.profile?.consent, ver = member || st.example, pend = st.people.filter((x) => x.state === "recibida").length;
-    const head = fresh(), lista = st.tab === "amigos" ? ordered().filter((p) => p.relation === "amigo") : ordered(), x = root.querySelector(".cm-gente")?.scrollLeft || 0;
-    box.innerHTML = `<div class="cm-cab"><h1>Comunidad</h1>${ver ? `<button type="button" data-act="amigos" aria-label="Amigos y pedidos${pend ? `: ${pend} sin responder` : ""}">${ICON.people}${pend ? `<em>${pend}</em>` : ""}</button>` : ""}${member ? `<button type="button" class="yo" data-act="yo" aria-label="Tu perfil">${avatar(yo().look, yo().who)}</button>` : ""}</div>
+    const member = !!st.profile?.consent, ver = member || st.example, nuevos = seguidoresNuevos().length;
+    const head = fresh(), lista = st.tab === "siguiendo" ? ordered().filter((p) => SIGO.includes(p.relation)) : ordered(), x = root.querySelector(".cm-gente")?.scrollLeft || 0;
+    box.innerHTML = `<div class="cm-cab"><h1>Comunidad</h1>${ver ? `<button type="button" data-act="gente" aria-label="Buscar personas y ver a quién seguís${nuevos ? `. ${nuevos === 1 ? "1 seguidor nuevo" : `${nuevos} seguidores nuevos`}` : ""}">${ICON.people}${nuevos ? "<em></em>" : ""}</button>` : ""}${member ? `<button type="button" class="yo" data-act="yo" aria-label="Tu perfil">${avatar(yo().look, yo().who)}</button>` : ""}</div>
       ${st.example ? '<p class="cm-example">EJEMPLO · Así se va a ver. La comunidad se activa cuando el servicio esté disponible; no se envía nada.</p>' : ""}
       ${ver ? "" : st.tab === "canal" ? st.channel.slice(0, 3).map(channelCard).join("") + joinCard() : joinCard() + st.channel.slice(0, 3).map(channelCard).join("")}
-      ${ver ? `${conChispas() ? filaChispas() : gente()}<div class="cm-sol desliza" role="tablist" aria-label="Qué ver">${[["muro", "Todos"], ["amigos", "Amigos"], ["canal", "Leandro"]].map(([k, t]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${st.tab === k}">${t}</button>`).join("")}</div>
-      ${st.tab === "canal" ? channelView() : (st.tab === "muro" && head ? channelCard(head) : "") + (lista.length ? lista.map(postCard).join("") : st.tab === "amigos" ? vacio("Acá ves solo a tus amigos", "Tocá el nombre de alguien en el muro y después «Agregar».", '<button type="button" class="cm-ami" data-act="amigos">Ver mis pedidos</button>')
+      ${ver ? `${conChispas() ? filaChispas() : gente()}<div class="cm-sol desliza" role="tablist" aria-label="Qué ver">${[["muro", "Todos"], ["siguiendo", "Siguiendo"], ["canal", "Leandro"]].map(([k, t]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${st.tab === k}">${t}</button>`).join("")}</div>
+      ${st.tab === "canal" ? channelView() : (st.tab === "muro" && head ? channelCard(head) : "") + (lista.length ? lista.map(postCard).join("") : st.tab === "siguiendo" ? st.people.some((x) => SIGO.includes(x.state)) ? vacio("Todavía no hay publicaciones", "Cuando alguien que seguís publique algo, lo ves acá.", '<button type="button" class="cm-ami" data-act="gente" data-gente="buscar">Buscar personas</button>') : sinSeguir()
         : vacio("Todavía no hay publicaciones", "Compartí tu primer entreno y arrancá el muro.", readOnly ? "" : '<button type="button" class="cm-ami" data-act="compose">Publicar</button>')) + botonAntes(st.next, "antes", "Ver publicaciones anteriores")}` : ""}
       <p class="small cm-status" id="cm-status" role="status">${esc(toast.muro || "")}</p>`;
-    const g = root.querySelector(".cm-gente"), k = ["muro", "amigos", "canal"].indexOf(st.tab); if (g) g.scrollLeft = x;
+    const g = root.querySelector(".cm-gente"), k = ["muro", "siguiendo", "canal"].indexOf(st.tab); if (g) g.scrollLeft = x;
     if (k !== pintada) { viajar(box.querySelector(".cm-sol"), pintada); pintada = k; }
     hydratePhotos(); tray.preparar(box); verMas();
   }
@@ -766,7 +811,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
             api("feed").then(r => {
               if (live() && turno === cargaMuro && st.tab !== "canal") {
                 for (const p of r.posts || []) {
-                  if (st.tab === "amigos" && p.relation !== "amigo") continue;
+                  if (st.tab === "siguiendo" && !SIGO.includes(p.relation)) continue;
                   if (p.photo) pedirFoto(p.id);
                   if (p.who && p.look?.foto) void pedirCara(p.who, p.look.foto);
                 }
@@ -775,7 +820,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
             }),
             api("friends").then(r => {
               if (live() && turno === cargaMuro && !conCh) {
-                for (const x of (r.people || []).filter(y => y.state === "recibida" || y.state === "amigo").slice(0, 20)) {
+                for (const x of (r.people || []).filter(y => y.state !== "bloqueaste").slice(0, 20)) {
                   if (x.who && x.look?.foto) void pedirCara(x.who, x.look.foto);
                 }
               }
@@ -803,14 +848,14 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       if (canal.status === "fulfilled") st.channel = canal.value.messages || [];
       if (!perfil.consent) { if (eraMiembro || st.posts.length) limpiarMuro(); }
       else {
-        const [feed, amigos, chispas] = datos;
+        const [feed, gente, chispas] = datos;
         if (feed.status === "fulfilled") {
           st.posts = feed.value.posts || []; st.next = feed.value.next || ""; st.featured = feed.value.featured || null;
         } else if (box.querySelector("[data-carga]")) {
           terminarCarga(box, "No se pudo cargar el muro.", load);
           return;
         }
-        if (amigos.status === "fulfilled") st.people = amigos.value.people || [];
+        if (gente.status === "fulfilled") st.people = gente.value.people || [];
         if (!capa("chispas") && chispas.status === "fulfilled") st.chispas = chispas.value?.people || [];
       }
       if ([canal, ...datos].some(r => r.status === "rejected")) error = "No se pudo actualizar toda la comunidad.";
@@ -957,7 +1002,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       return guard(async () => { st.profile = await conBoton(t, () => api("profile", { body: { consent: true, displayName, audience, ...intro, ...(!eraMiembro && nuevo() && cara.look() ? { look: { avatar: cara.look().avatar, color: cara.look().color } } : {}) } })); if (!eraMiembro) st.tab = "muro"; cerrarCapa("ajustes"); await load(); const l = capa("persona"); if (l && mia(l.who)) void traerPersona(l); if (!eraMiembro && live() && nuevo() && !st.profile.look) abrir("personaje", "Elegí tu personaje"); }, eraMiembro ? "Cambios guardados." : "Listo, ya sos parte de la comunidad.", "Revisá el texto: no se permiten enlaces, teléfonos ni correos.");
     }
     if (t.id === "cm-leave") {
-      if (!confirm(readOnly ? "¿Salir de la comunidad? Lo que publicaste deja de verse ya y en 30 días se borra para siempre. Como tu edición terminó, no vas a poder volver a entrar, salvo que te sumes a otra antes." : "¿Salir de la comunidad? Lo que publicaste deja de verse ya. Si no volvés en 30 días, se borra para siempre (publicaciones, fotos, comentarios y amigos).")) return;
+      if (!confirm(readOnly ? "¿Salir de la comunidad? Lo que publicaste deja de verse ya y en 30 días se borra para siempre. Como tu edición terminó, no vas a poder volver a entrar, salvo que te sumes a otra antes." : "¿Salir de la comunidad? Lo que publicaste deja de verse ya. Si no volvés en 30 días, se borra para siempre (publicaciones, fotos, comentarios y a quiénes seguís).")) return;
       return siempre(async () => { await api("profile", { body: { consent: false } }); st.tab = "muro"; if (layers.length) history.go(-layers.length); st.profile = { consent: false }; limpiarMuro(); paint(); await load(); }, readOnly ? "Saliste. En 30 días se borra para siempre." : "Saliste. Si volvés antes de 30 días, recuperás todo; después se borra para siempre.");
     }
     if (t.dataset.act === "compose" || t.dataset.act === "mas" || t.dataset.act === "chispa") {
@@ -968,7 +1013,9 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (t.dataset.act === "pesos") { st.draft.pesos = !st.draft.pesos; dibujar(capa("publicar")); capa("publicar").el.querySelector("[data-act=pesos]")?.focus({ preventScroll: true }); return; }
     if (t.dataset.act === "ejercicios") { const ab = t.getAttribute("aria-expanded") !== "true"; t.setAttribute("aria-expanded", String(ab)); t.nextElementSibling.hidden = !ab; t.textContent = ab ? "Ocultar los ejercicios" : t.dataset.t; return; }
     if (t.dataset.act === "destapar") { st.destapadas.add(t.dataset.foto); for (const f of document.querySelectorAll(`[data-photo="${CSS.escape(t.dataset.foto)}"]`)) { f.classList.remove("tapada"); f.querySelector("img").alt = "Foto"; f.querySelector("button")?.remove(); } return; }
-    if (t.dataset.act === "amigos") { abrir("amigos", "Amigos"); return; }
+    if (t.dataset.act === "gente") return abrirGente(t.dataset.gente);
+    if (t.dataset.gtab) { const g = st.gente; g.tab = t.dataset.gtab; dibujar(capa("gente")); if (g.tab === "buscar" && !g.lista) void buscarGente(); return; }
+    if (t.dataset.act === "mas-gente") return buscarGente(true);
     if (t.dataset.act === "yo") { openPerson(st.profile?.handle); return; }
     if (t.dataset.act === "mifoto") { cara.elegir?.(); return; }
     if (t.dataset.act === "personaje") { abrir("personaje", "Tu personaje"); return; }
@@ -1020,20 +1067,33 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (act === "crep" && k) { if (!confirm("¿Reportar este comentario?")) return; return siempre(async () => { await api("report", { body: { post: p.id, comment: k.id } }); }, "Gracias. Lo vamos a revisar."); }
     const who = t.closest("[data-who]")?.dataset.who;
     if (act === "prep" && who) { if (!confirm("¿Reportar este perfil? Leandro va a revisar el nombre y la presentación.")) return; return siempre(async () => { const r = await api("report", { body: { who } }); const l = capa("persona"); if (r.hidden && l) void traerPersona(l); }, "Gracias. Lo vamos a revisar."); }
-    const rel = { friend: "pedir", accept: "aceptar", unfriend: "quitar", block: "bloquear", unblock: "desbloquear" }[act];
+    if (act === "reintentar-gente") { st.gente.lista = null; st.gente.estado = ""; pintarGente(); return buscarGente(); }
+    const rel = { seguir: "seguir", dejar: "dejar", quitar: "quitar-seguidor", block: "bloquear", unblock: "desbloquear" }[act];
     if (rel && who) {
-      if (rel === "bloquear" && !confirm("¿Bloquear a esta persona? No van a ver sus publicaciones entre ustedes.")) return;
-      const msg = { pedir: "Solicitud enviada.", aceptar: "Ahora son amigos.", quitar: "Listo.", bloquear: "Persona bloqueada.", desbloquear: "Persona desbloqueada." }[rel];
-      return (rel === "pedir" || rel === "aceptar" ? guard : siempre)(async () => {
-        const r = await api("relation", { body: { who, action: rel } });
-        for (const p of [...st.posts, ...layers.flatMap((l) => l.data?.posts || [])]) if (p.who === who) p.relation = r.state ?? null;
-        const l = capa("persona"); if (l?.who === who) { if (rel === "bloquear") history.back(); else if (l.data) l.data.relation = r.state ?? null; }
-        await load(); if (l && layers.includes(l) && l.who === who) void traerPersona(l);
-      }, msg);
+      const antes = relacionCon(who), quien = nombreDe(who);
+      if (rel === "bloquear" && !confirm("¿Bloquear a esta persona? No van a ver sus publicaciones entre ustedes ni van a poder seguirse.")) return;
+      if (rel === "dejar" && antes === "amigo" && !confirm(`¿Dejar de seguir a ${quien}? Dejan de ser amigos y no vas a ver lo que publica para «Solo amigos».`)) return;
+      if (rel === "quitar-seguidor" && !confirm(`¿Quitar a ${quien} de tus seguidores? No le avisamos.`)) return;
+      return (rel === "seguir" ? guard : siempre)(async () => {
+        const { state = null } = await api("relation", { body: { who, action: rel } });
+        for (const p of [...st.posts, ...layers.flatMap((l) => l.data?.posts || [])]) if (p.who === who) p.relation = state;
+        const x = st.people.find((y) => y.who === who) || st.gente.lista?.find((y) => y.who === who) || conocida(who);
+        st.people = [...st.people.filter((y) => y.who !== who), ...(state ? [{ who, name: x.name, look: x.look, edition: x.edition || "", state }] : [])];
+        for (const y of st.gente.lista || []) if (y.who === who) y.state = state;
+        const l = capa("persona"); if (l?.who === who) { if (rel === "bloquear") history.back(); else if (l.data) l.data.relation = state; }
+        // Al empezar o dejar de ser amigos, o al bloquear, cambia lo que se puede ver: ahí sí se vuelve a pedir todo.
+        if (antes === "amigo" || state === "amigo" || /bloquear/.test(rel)) await load(); else { paint(); pintarGente(); }
+        if (l && layers.includes(l) && l.who === who && rel !== "bloquear") { paintPerson(l); void traerPersona(l); }
+        return { seguir: state === "amigo" ? `Se siguen los dos: ya son amigos.` : `Seguís a ${quien}.`, dejar: `Dejaste de seguir a ${quien}.`, "quitar-seguidor": `${quien} ya no te sigue.`, bloquear: "Persona bloqueada.", desbloquear: "Persona desbloqueada." }[rel];
+      });
     }
   };
+  const relacionCon = (who) => st.people.find((x) => x.who === who)?.state || layers.find((l) => l.who === who)?.data?.relation || st.posts.find((p) => p.who === who)?.relation || null;
+  const nombreDe = (who) => [...st.people, ...(st.gente.lista || []), ...layers.map((l) => l.who === who && l.data).filter(Boolean), conocida(who)].find((x) => x.who === who && x.name)?.name || "esta persona";
 
+  let esperaBusqueda = 0;
   const onInput = (e) => {
+    if (e.target.id === "cm-q") { st.gente.q = e.target.value; clearTimeout(esperaBusqueda); esperaBusqueda = setTimeout(() => buscarGente(), 350); return; }
     if (e.target.id === "cm-bio") { host.querySelector("#cm-bio-n").textContent = [...e.target.value].length; return; }
     if (e.target.id !== "cm-text") return;
     st.draft.text = e.target.value;
@@ -1082,5 +1142,5 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     /** La app avisa que cambió el personaje o la foto. */
     async aspecto(look) { if (await conPerfil()) { poner(look); try { await api("profile", { body: { consent: true, displayName: st.profile.displayName, audience: st.profile.audience === "amigos" ? "amigos" : "comunidad", look } }); } catch { toast("No se pudo cambiar en la comunidad."); } } },
     async foto() { return await conPerfil() ? subirFoto() : ""; },
-    puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = "ins"; }, repintarPersona() { const l = capa("persona"); if (l && mia(l.who)) { paintPerson(l); hydratePhotos(l.el); } }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;removeEventListener("scroll",verMas);mas.remove();for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();carasEnVuelo.clear();carasBlob.clear();quitarAviso(box);box.removeAttribute("aria-busy");box.replaceChildren();} };
+    puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = "ins"; }, repintarPersona() { const l = capa("persona"); if (l && mia(l.who)) { paintPerson(l); hydratePhotos(l.el); } }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;removeEventListener("scroll",verMas);mas.remove();for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);clearTimeout(esperaBusqueda);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();carasEnVuelo.clear();carasBlob.clear();quitarAviso(box);box.removeAttribute("aria-busy");box.replaceChildren();} };
 }

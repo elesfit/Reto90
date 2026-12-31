@@ -6,6 +6,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { firestoreFields } from '../backend/lib/firestore-rest.js';
+import { textQueries } from '../backend/tests/text-queries.js';
 import * as svc from '../backend/lib/community-service.js';
 import { readCommunityChannel, listChannelMessages, publishChannelMessage, deleteChannelMessage } from '../backend/lib/community-channel-service.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -18,6 +19,7 @@ const base = { firestoreFields, now: () => (clock += 1000), random: (l) => `r${+
   batchGetPrivateDocuments: async (_e, ps) => new Map(ps.map((p) => [p, docs.get(p) ? structuredClone(docs.get(p)) : null])),
   commitPrivateWrites: async (_e, w) => { for (const x of w) { const c = docs.get(x.path); if ((x.mode === 'create' && c) || (x.mode === 'update' && c?.updateTime !== x.updateTime)) return { committed: false }; }
     for (const x of w) { if (x.mode === 'delete') docs.delete(x.path); else put(x.path, { ...(x.mode === 'update' ? docs.get(x.path).fields : {}), ...x.fields }); } return { committed: true }; },
+  ...textQueries(docs),
   queryPrivateDocuments: async (_e, col, { after = '', limit = 100, equal = null } = {}) => ({ documents: [...docs.keys()].filter((p) => p.startsWith(col + '/') && p.split('/').length === col.split('/').length + 1).sort().filter((p) => (!after || p > `${col}/${after}`) && (!equal || docs.get(p).fields[equal.field]?.stringValue === equal.value)).slice(0, limit).map((p) => docs.get(p)) }),
   listPrivateDocuments: async (_e, col, size) => ({ documents: [...docs.keys()].filter((p) => p.startsWith(col + '/') && p.split('/').length === col.split('/').length + 1).sort().slice(0, size).map((p) => docs.get(p)) }) };
 const as = (uid) => ({ dependencies: { ...base, authorize: async () => ({ ok: true, uid, groupId: 'ene27' }) } });
@@ -25,7 +27,7 @@ let down = false;
 async function call(uid, action, { query: q = {}, body } = {}) {
   if (down) return { ok: false, status: 503 };
   const o = as(uid), w = body !== undefined;
-  try { return await { profile: () => (w ? svc.setCommunityProfile({}, 't', body, o) : svc.getCommunityProfile({}, 't', o)), feed: () => svc.readCommunityFeed({}, 't', { ...o, after: q.after }), chispas: () => svc.readCommunityChispas({}, 't', o), 'post/delete': () => svc.deleteCommunityPost({}, 't', q.post, o), friends: () => svc.readCommunityFriends({}, 't', o), person: () => svc.readCommunityPerson({}, 't', q.who, { ...o, after: q.after }), relation: () => svc.changeCommunityRelation({}, 't', body, o), face: () => svc.readCommunityFace({}, 't', q.who, o), photo: () => svc.readCommunityPhoto({}, 't', q.post, o),
+  try { return await { profile: () => (w ? svc.setCommunityProfile({}, 't', body, o) : svc.getCommunityProfile({}, 't', o)), feed: () => svc.readCommunityFeed({}, 't', { ...o, after: q.after }), chispas: () => svc.readCommunityChispas({}, 't', o), 'post/delete': () => svc.deleteCommunityPost({}, 't', q.post, o), friends: () => svc.readCommunityFriends({}, 't', o), person: () => svc.readCommunityPerson({}, 't', q.who, { ...o, after: q.after }), people: () => svc.listCommunityPeople({}, 't', body, o), relation: () => svc.changeCommunityRelation({}, 't', body, o), face: () => svc.readCommunityFace({}, 't', q.who, o), photo: () => svc.readCommunityPhoto({}, 't', q.post, o),
     channel: () => readCommunityChannel({}, 't', o), 'channel/react': () => svc.setChannelReaction({}, 't', q.message, body, o), post: () => svc.createCommunityPost({}, 't', body, o),
     fuerza: () => svc.setCommunityFuerza({}, 't', q.post, body, o), comments: () => (w ? svc.addCommunityComment({}, 't', q.post, body, o) : svc.readCommunityComments({}, 't', q.post, o)),
     'comments/edit': () => svc.editCommunityComment({}, 't', q.post, q.comment, body, o), 'comments/delete': () => svc.deleteCommunityComment({}, 't', q.post, q.comment, o), report: () => svc.reportCommunityContent({}, 't', body, o) }[action](); }
@@ -105,7 +107,7 @@ try {
   await caro.locator('#cm-box[aria-busy="false"]').waitFor();
   assert.equal(await caro.locator('.carga-aviso').count(), 0);
   // Un toque: Fuerza. Otro toque: la saca.
-  await like.click(); await caro.waitForFunction(() => document.querySelector('.cm-post .cm-act.on') && document.querySelector('.cm-post .cm-act.on b').textContent === '2' && document.querySelector('.cm-post .cm-coms b').textContent === '1'); assert.match(await like.getAttribute('aria-label'), /^Fuerza\. 2 reacciones/); assert.equal(await card.locator('footer button').count(), 3, 'una sola fila de acciones'); assert.equal(await card.locator('[data-act="friend"]').count(), 0, 'agregar está en el perfil');
+  await like.click(); await caro.waitForFunction(() => document.querySelector('.cm-post .cm-act.on') && document.querySelector('.cm-post .cm-act.on b').textContent === '2' && document.querySelector('.cm-post .cm-coms b').textContent === '1'); assert.match(await like.getAttribute('aria-label'), /^Fuerza\. 2 reacciones/); assert.equal(await card.locator('footer button').count(), 3, 'una sola fila de acciones'); assert.equal(await card.locator('[data-act="seguir"]').count(), 0, 'seguir está en el perfil');
   await like.click(); await caro.waitForFunction(() => !document.querySelector('.cm-post .cm-act.on'));
   // Mantener apretado: abre las seis y no cuenta como toque.
   await like.scrollIntoViewIfNeeded(); const r = await like.boundingBox(); await caro.mouse.move(r.x + 20, r.y + 20); await caro.mouse.down(); await caro.waitForTimeout(500); await caro.mouse.up();
@@ -165,13 +167,24 @@ try {
 
   // Perfil de otra persona: se abre desde el muro, permite agregar y Atrás vuelve al muro.
   await caro.locator('[data-tab="muro"]').click(); await caro.locator('.cm-post [data-act="person"]').first().click(); const perfil = caro.locator('.cm-perfil');
-  await perfil.getByRole('heading', { name: 'Ana' }).waitFor(); await caro.waitForFunction(() => /1\s*publicación[\s\S]*0\s*amigos/.test(document.querySelector('.cm-cif')?.innerText || '')); assert.match(await perfil.innerText(), /nunca aparecen acá/); assert.equal(await perfil.locator('.cm-gri button').count(), 1);
-  await perfil.locator('[data-act="friend"]').click(); await perfil.locator('[data-act="unfriend"]').waitFor(); assert.equal((await call('ana', 'friends')).people[0].state, 'recibida'); await fits(caro); await caro.waitForTimeout(350); await shot(caro, 'perfil');
+  await perfil.getByRole('heading', { name: 'Ana' }).waitFor(); await caro.waitForFunction(() => /1\s*publicación[\s\S]*0\s*seguidores[\s\S]*0\s*siguiendo/.test(document.querySelector('.cm-cif')?.innerText || '')); assert.match(await perfil.innerText(), /nunca aparecen acá/); assert.equal(await perfil.locator('.cm-gri button').count(), 1);
+  assert.equal(await perfil.locator('.cm-cif button').count(), 0, 'las listas ajenas no se abren');
+  await perfil.locator('[data-act="seguir"]').click(); await perfil.getByRole('button', { name: /^Siguiendo/ }).waitFor(); await caro.waitForFunction(() => /1\s*seguidor/.test(document.querySelector('.cm-cif').innerText)); assert.equal((await call('ana', 'friends')).people[0].state, 'recibida'); await fits(caro); await caro.waitForTimeout(350); await shot(caro, 'perfil');
   // Tocar el personaje de la portada le cambia el gesto, uno distinto cada vez.
   const gestos = []; for (let i = 0; i < 3; i += 1) { await perfil.locator('[data-act="gesto"]').click(); gestos.push(await perfil.locator('.pose').getAttribute('src')); assert.ok(await perfil.locator('.pose').evaluate(async (x) => { await x.decode(); return x.naturalWidth > 0; })); } assert.equal(new Set(gestos).size, 3); await caro.waitForTimeout(600); await shot(caro, 'gesto');
   await perfil.locator('[data-act="tile"]').click(); await caro.locator('.cm-panel .cm-tar').waitFor(); await caro.goBack(); assert.equal(await perfil.count(), 1, 'Atrás cierra solo los comentarios'); await caro.goBack(); assert.equal(await perfil.count(), 0); 
-  // Ana ve el pedido arriba del muro y lo acepta.
-  const ana = await open('ana', 393, 800); assert.equal(await ana.locator('.cm-cab em').innerText(), '1'); await ana.locator('.cm-cab [data-act="amigos"]').click(); await ana.locator('.cm-des [data-act="accept"]').click(); await ana.locator('.cm-des').getByText('Tus amigos').waitFor(); assert.equal((await call('caro', 'friends')).people[0].state, 'amigo'); await ana.goBack();
+  // «Siguiendo» muestra lo de quienes seguís; el buscador encuentra por el comienzo del nombre.
+  await caro.locator('[data-tab="siguiendo"]').click(); assert.equal(await card.count(), 1); await caro.locator('[data-tab="muro"]').click();
+  await caro.locator('.cm-cab [data-act="gente"]').click(); const gente = caro.locator('.cm-person'); await gente.first().waitFor(); assert.deepEqual(await gente.locator('b').allInnerTexts(), ['Ana', 'Beto']); await shot(caro, 'buscar');
+  await caro.locator('#cm-q').fill('BÉ'); await caro.waitForFunction(() => document.querySelectorAll('.cm-person').length === 1); assert.equal(await gente.locator('b').innerText(), 'Beto'); assert.ok(await caro.evaluate(() => document.activeElement.id === 'cm-q'), 'el teclado no se cierra al buscar');
+  await caro.locator('#cm-q').fill('zz'); await caro.getByText('No encontramos a nadie que empiece con «zz»').waitFor(); await fits(caro); await caro.locator('#cm-q').fill(''); await gente.nth(1).waitFor();
+  down = true; await caro.locator('#cm-q').fill('b'); await caro.getByRole('button', { name: 'Reintentar' }).last().waitFor(); down = false; await caro.getByRole('button', { name: 'Reintentar' }).last().click(); await gente.first().waitFor();
+  await gente.locator('[data-act="seguir"]').click(); await gente.getByRole('button', { name: /^Siguiendo/ }).waitFor(); await gente.locator('[data-act="dejar"]').click(); await gente.locator('[data-act="seguir"]').waitFor(); assert.equal((await call('beto', 'friends')).people.length, 0);
+  await caro.locator('[data-gtab="siguiendo"]').click(); assert.deepEqual(await gente.locator('b').allInnerTexts(), ['Ana']); await fits(caro); await shot(caro, 'siguiendo'); await caro.goBack();
+  // Ana ve el aviso de seguidora nueva y la sigue también: quedan como amigas.
+  const ana = await open('ana', 393, 800); assert.equal(await ana.locator('.cm-cab em').count(), 1); await ana.locator('[data-tab="siguiendo"]').click(); await ana.getByText('Todavía no seguís a nadie').waitFor(); await ana.locator('.cm-nadie img').evaluate((x) => x.decode()); await fits(ana); await shot(ana, 'sin-seguir'); await ana.locator('[data-tab="muro"]').click();
+  await ana.locator('.cm-cab [data-act="gente"]').click(); assert.equal(await ana.locator('[data-gtab="seguidores"]').getAttribute('aria-selected'), 'true'); assert.equal(await ana.locator('.cm-nuevo').count(), 1); await shot(ana, 'seguidores');
+  await ana.locator('.cm-des [data-act="seguir"]').click(); await ana.locator('.cm-des').getByText('Son amigos').waitFor(); assert.equal(await ana.locator('.cm-cab em').count(), 0, 'ya la vio'); assert.equal((await call('caro', 'friends')).people[0].state, 'amigo'); await ana.goBack();
   // Editar perfil: presentación, Instagram (se acepta el enlace pegado y queda solo el usuario) y quién lo ve.
   await ana.locator('.cm-cab [data-act="yo"]').click(); await ana.locator('[data-act="ajustes"]').first().click(); await ana.locator('#cm-bio').fill('Escribime a ana@correo.com'); assert.equal(await ana.locator('#cm-bio-n').innerText(), '26'); await ana.locator('#cm-save').click();
   await ana.waitForFunction(() => /no se permiten enlaces/.test(document.querySelector('.cm-panel .cm-status').textContent)); assert.equal(await ana.locator('#cm-bio').inputValue(), 'Escribime a ana@correo.com', 'lo escrito no se pierde');
@@ -214,7 +227,7 @@ try {
   { const suya = (await call('caro', 'post', { body: { kind: 'mensaje', text: 'La mía, para borrar' } })).post.id;
     const p = await open('caro', 390, 844, undefined, true); const mia = p.locator(`.cm-post[data-id="${suya}"]`); await mia.waitFor(); assert.equal(await p.locator('.cm-escribir,[data-act="compose"],[data-act="chispa"]').count(), 0, 'no ofrece publicar'); assert.equal(await p.locator('[data-act="antes"]').count(), 1);
     await fits(p); await shot(p, 'terminada'); await mia.locator('[data-act="menu"]').click(); await p.locator('.cm-menu [data-act="del"]').click(); await mia.waitFor({ state: 'detached' }); assert.ok(!(await call('caro', 'feed')).posts.some((x) => x.id === suya));
-    const ajena = p.locator('.cm-post').filter({ hasNot: p.locator('[data-act="del"]') }).first(); await ajena.locator('[data-act="menu"]').click(); assert.equal(await p.locator('.cm-menu [data-act="friend"]').count(), 0); assert.equal(await p.locator('.cm-menu [data-act="block"]').count(), 1); await p.close(); }
+    const ajena = p.locator('.cm-post').filter({ hasNot: p.locator('[data-act="del"]') }).first(); await ajena.locator('[data-act="menu"]').click(); assert.equal(await p.locator('.cm-menu [data-act="seguir"]').count(), 0); assert.equal(await p.locator('.cm-menu [data-act="block"]').count(), 1); await p.close(); }
 
   // Panel: Leandro publica y borra. Firebase y la API están simulados; el canal es el servicio real.
   const panelPage = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: shots ? 2 : 1 }); panelPage.setDefaultTimeout(5000); let accept = true;

@@ -1,7 +1,7 @@
 /**
  * Comunidad del Reto: un muro único para toda la comunidad ELESFIT (todas las
  * ediciones), comentarios con «fuerza», fotos con aprobación, destacados,
- * insignias, amigos, bloqueos y reportes. Solo el Worker lee y escribe
+ * insignias, seguidores, bloqueos y reportes. Solo el Worker lee y escribe
  * (cuenta de servicio); las reglas de Firestore niegan todo acceso directo.
  *
  * Privacidad: la app nunca recibe un uid. Cada persona se identifica con un
@@ -9,13 +9,13 @@
  * Las insignias de comunidad no suman puntos EPS ni tocan el ranking.
  */
 import { authorizeCurrentGoal } from "./account-service.js";
-import { batchGetPrivateDocuments, getPrivateDocument, commitPrivateWrites, listPrivateDocuments, queryPrivateDocuments, firestoreFields } from "./firestore-rest.js";
+import { batchGetPrivateDocuments, getPrivateDocument, commitPrivateWrites, listPrivateDocuments, queryPrivateDocuments, prefixPrivateDocuments, countPrivateDocuments, firestoreFields } from "./firestore-rest.js";
 import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
 import { sanitizeInitialJpeg } from "./initial-photo-service.js";
 import { reviewPhoto } from "./photo-review.js";
 import {
   cleanText, cleanDisplayName, cleanAudience, cleanPost, isHandle, isDocId, decodePhoto,
-  postId as makePostId, chispaId, isChispaId, chispaCreatedAt, chispaLive, CHISPA_MS, CHISPA_WAIT_MS, CHISPAS_ACTIVE_MAX, commentId as makeCommentId, canSee, COMMUNITY_REPORTS_TO_HIDE, COMMUNITY_BADGES, badgeFlag, cleanLook, lookOf, cleanBio, cleanInstagram, INSTAGRAM_VIEWERS, instagramViewers,
+  postId as makePostId, chispaId, isChispaId, chispaCreatedAt, chispaLive, CHISPA_MS, CHISPA_WAIT_MS, CHISPAS_ACTIVE_MAX, commentId as makeCommentId, canSee, COMMUNITY_REPORTS_TO_HIDE, COMMUNITY_BADGES, badgeFlag, cleanLook, lookOf, searchName, cleanBio, cleanInstagram, INSTAGRAM_VIEWERS, instagramViewers,
   FEATURED_COMMENT_MIN, FEATURED_COMMENT_BADGE, FEATURED_WEEK_MIN, REACTIONS, QUOTE_MAX, reactionCounts, reactionOf, shiftReaction, weekStart, weekKey, WEEK_MS,
 } from "./community-policy.js";
 
@@ -62,7 +62,7 @@ function introFor(p, mine, link) {
   return { bio: p.communityBio || "", instagram: ig ? p.communityInstagram || "" : "" };
 }
 const PERSON_POSTS = 30;
-const FEED_SIZE = 40, SCAN_SIZE = 100, COMMENTS_SIZE = 100, LINKS_SIZE = 100;
+const FEED_SIZE = 40, SCAN_SIZE = 100, COMMENTS_SIZE = 100, LINKS_SIZE = 100, LINKS_PAGES = 20, PEOPLE_SIZE = 30;
 
 function randomId(length) {
   const bytes = crypto.getRandomValues(new Uint8Array(length));
@@ -71,7 +71,7 @@ function randomId(length) {
 }
 const defaults = {
   authorize: authorizeCurrentGoal,
-  getPrivateDocument, batchGetPrivateDocuments, commitPrivateWrites, listPrivateDocuments, queryPrivateDocuments, firestoreFields,
+  getPrivateDocument, batchGetPrivateDocuments, commitPrivateWrites, listPrivateDocuments, queryPrivateDocuments, prefixPrivateDocuments, countPrivateDocuments, firestoreFields,
   now: () => Date.now(), random: randomId, reviewPhoto,
 };
 
@@ -154,7 +154,7 @@ async function listAll(env, deps, path, size, pages = 1) {
 
 async function linksOf(env, deps, c) {
   const map = new Map();
-  for (const d of await listAll(env, deps, `${G}/links/${c.uid}/with`, LINKS_SIZE, 3)) {
+  for (const d of await listAll(env, deps, `${G}/links/${c.uid}/with`, LINKS_SIZE, LINKS_PAGES)) {
     const f = fieldsOf(d);
     map.set(idOf(d), f);
   }
@@ -244,6 +244,10 @@ export async function getCommunityProfile(env, idToken, { dependencies = default
   const deps = { ...defaults, ...dependencies };
   const c = await context(env, idToken, deps, { member: false });
   if (!c.ok) return c;
+  // Quien se sumó antes del buscador todavía no tiene el nombre para buscar. Si falla, queda para la próxima.
+  if (c.active && c.profile.communitySearch !== searchName(c.profile.communityDisplayName) && c.profileDocument?.updateTime) {
+    try { await deps.commitPrivateWrites(env, [{ mode: "update", path: c.profilePath, updateTime: c.profileDocument.updateTime, fields: deps.firestoreFields({ communitySearch: searchName(c.profile.communityDisplayName) }) }]); } catch { /* no impide ver el perfil */ }
+  }
   return c.active
     ? { ok: true, consent: true, handle: c.profile.communityHandle, displayName: c.profile.communityDisplayName,
       audience: c.profile.communityAudience === "amigos" ? "amigos" : "comunidad", badges: badgesOf(c.profile), look: lookOf(c.profile), detail: true, chispas: true, respuestas: true, ...ownIntro(c.profile) }
@@ -276,7 +280,7 @@ export async function setCommunityProfile(env, idToken, input, { dependencies = 
   const intro = { ...(input.bio === undefined ? {} : { communityBio: cleanBio(input.bio) }), ...(input.instagram === undefined ? {} : { communityInstagram: cleanInstagram(input.instagram) }),
     ...(input.instagramViewers === undefined ? {} : { communityInstagramViewers: input.instagramViewers }) };
   const handle = isHandle(c.profile.communityHandle) ? c.profile.communityHandle : deps.random(12);
-  const writes = [save({ communityConsent: true, communityDisplayName: displayName, groupId: c.groupId,
+  const writes = [save({ communityConsent: true, communityDisplayName: displayName, communitySearch: searchName(displayName), groupId: c.groupId,
     communityAudience: audience, communityHandle: handle, ...look, ...intro, communityUpdatedAt: new Date(deps.now()) })];
   if (handle !== c.profile.communityHandle) {
     writes.push({ mode: "create", path: `${G}/handles/${handle}`, fields: deps.firestoreFields({ uid: c.uid }) });
@@ -784,7 +788,45 @@ export async function reportCommunityContent(env, idToken, input, { dependencies
   return { ok: true, hidden: committed.committed ? hide : target.hidden === true };
 }
 
-/* ---------- Amigos y bloqueos ---------- */
+/* ---------- Seguir y bloquear ----------
+   Estados guardados, siempre de a pares: «enviada» lo sigo, «recibida» me sigue, «amigo» nos seguimos,
+   «bloqueaste» y «te-bloqueo». Solo «amigo» abre lo de «Solo amigos». */
+const FOLLOWING = ["enviada", "amigo"], FOLLOWERS = ["recibida", "amigo"];
+const publicPerson = (p, state) => ({ who: p.communityHandle, name: p.communityDisplayName, look: lookOf(p), edition: p.groupId || "", state: state || null });
+
+/** Buscador: gente con la comunidad activa, por comienzo del nombre. Sin bloqueos de ningún lado, sin uid y sin datos de actividad. */
+export async function listCommunityPeople(env, idToken, input, { dependencies = defaults } = {}) {
+  const deps = { ...defaults, ...dependencies };
+  if (!input || typeof input !== "object" || Object.keys(input).some((k) => !["name", "after"].includes(k)) || typeof (input.name ?? "") !== "string" || (input.name || "").length > 40 ||
+    (input.after !== undefined && !isHandle(input.after))) throw new Error("Búsqueda inválida");
+  const c = await context(env, idToken, deps);
+  if (!c.ok) return c;
+  const prefix = searchName(input.name), folder = memberPath("x").slice(0, -2), active = authorCheck(env, deps), people = [];
+  let after = null;
+  if (input.after !== undefined) {
+    // La marca de página es pública (el identificador): el uid no sale del servidor.
+    const uid = fieldsOf(await deps.getPrivateDocument(env, handlePath(input.after))).uid;
+    const value = typeof uid === "string" ? fieldsOf(await deps.getPrivateDocument(env, memberPath(uid))).communitySearch : null;
+    if (typeof value !== "string") return fail(409);
+    after = { value, id: uid };
+  }
+  let next = "";
+  for (let i = 0; i < 4 && people.length < PEOPLE_SIZE; i++) {
+    const size = PEOPLE_SIZE + 10, { documents } = await deps.prefixPrivateDocuments(env, folder, { field: "communitySearch", prefix, after, limit: size });
+    const uids = documents.map(idOf), others = uids.filter((uid) => uid !== c.uid), links = await readMany(env, deps, others.map((uid) => `${G}/links/${c.uid}/with/${uid}`));
+    await active.load(others);
+    const stateOf = new Map(others.map((uid, k) => [uid, fieldsOf(links[k]).state]));
+    let k = 0;
+    for (; k < documents.length && people.length < PEOPLE_SIZE; k++) {
+      const uid = uids[k], f = fieldsOf(documents[k]), state = stateOf.get(uid);
+      after = { value: f.communitySearch, id: uid }; if (isHandle(f.communityHandle)) next = f.communityHandle;
+      const profile = uid !== c.uid && state !== "bloqueaste" && state !== "te-bloqueo" && await active(uid);
+      if (profile && isHandle(profile.communityHandle)) people.push(publicPerson(profile, state));
+    }
+    if (k === documents.length && documents.length < size) return { ok: true, people, next: "" };
+  }
+  return { ok: true, people, next };
+}
 
 export async function readCommunityFriends(env, idToken, { dependencies = defaults } = {}) {
   const deps = { ...defaults, ...dependencies };
@@ -795,8 +837,14 @@ export async function readCommunityFriends(env, idToken, { dependencies = defaul
     if (!isHandle(f.otherWho) || f.state === "te-bloqueo") continue;
     people.push({ uid, who: f.otherWho, name: f.otherName || "", state: f.state });
   }
-  const members = await readMany(env, deps, people.map(({ uid }) => memberPath(uid)));
-  return { ok: true, people: people.map(({ uid, ...x }, i) => ({ ...x, look: lookOf(fieldsOf(members[i])) })) };
+  const active = authorCheck(env, deps); await active.load(people.map(({ uid }) => uid));
+  const out = [];
+  for (const { uid, ...x } of people) {
+    const profile = await active(uid);
+    // A quien bloqueaste lo seguís viendo para poder desbloquearlo; el resto sale solo si sigue en la comunidad.
+    if (profile) out.push({ ...x, name: profile.communityDisplayName || x.name, look: lookOf(profile), edition: profile.groupId || "" }); else if (x.state === "bloqueaste") out.push({ ...x, look: null, edition: "" });
+  }
+  return { ok: true, people: out };
 }
 
 /**
@@ -821,19 +869,21 @@ export async function readCommunityPerson(env, idToken, who, { after = "", depen
     .filter(({ id, p }) => isDocId(id) && p.uid === uid && canSee({ post: p, viewerUid: c.uid, link, authorActive: true })), own = seen.slice(0, PERSON_POSTS);
   const reactions = await myReactions(env, deps, c, own.map(({ id }) => id));
   const look = lookOf(profile), relation = mine ? null : link || null;
+  const [followers, following] = await Promise.all([FOLLOWERS, FOLLOWING].map((values) => deps.countPrivateDocuments(env, `${G}/links/${uid}/with`, { field: "state", values })));
   return { ok: true, who, name: profile.communityDisplayName || "", edition: profile.groupId || "", look, mine, relation, ...introFor(profile, mine, link),
-    friends: Math.max(0, profile.friendsCount || 0),
+    friends: Math.max(0, profile.friendsCount || 0), followers, following,
     badges: badgesOf(profile).filter((b) => b.earned).map(({ id, art, name, detail, level }) => ({ id, art, name, detail, level })),
     next: nextCursor(seen, PERSON_POSTS, page.documents),
     posts: own.map(({ id, p }, i) => publicPost(id, p, c, { myFuerza: Boolean(reactions[i]), myReaction: reactions[i], relation, top: null, look })) };
 }
 
-const ACTIONS = { pedir: 1, aceptar: 1, quitar: 1, bloquear: 1, desbloquear: 1 };
+// «pedir», «aceptar» y «quitar» quedan para las apps que todavía no se actualizaron.
+const ACTIONS = { seguir: 1, dejar: 1, "quitar-seguidor": 1, pedir: 1, aceptar: 1, quitar: 1, bloquear: 1, desbloquear: 1 };
 
 export async function changeCommunityRelation(env, idToken, input, { dependencies = defaults } = {}) {
   const deps = { ...defaults, ...dependencies };
   if (!input || !isHandle(input.who) || !Object.hasOwn(ACTIONS, input.action) || Object.keys(input).length !== 2) throw new Error("Relación inválida");
-  const c = await context(env, idToken, deps, { write: input.action === "pedir" || input.action === "aceptar" });
+  const c = await context(env, idToken, deps, { write: ["seguir", "pedir", "aceptar"].includes(input.action) });
   if (!c.ok) return c;
   if (input.who === c.profile.communityHandle) return fail(400);
   const handle = fieldsOf(await deps.getPrivateDocument(env, `${G}/handles/${input.who}`));
@@ -858,7 +908,7 @@ export async function changeCommunityRelation(env, idToken, input, { dependencie
     .filter(([, doc]) => doc?.updateTime).map(([path, doc]) => counterWrite(deps, path, doc, { friendsCount: delta }));
   let writes, result;
   switch (input.action) {
-    case "pedir":
+    case "seguir": case "pedir":
       if (!otherActive || state === "bloqueaste" || state === "te-bloqueo") return fail(404);
       if (state === "amigo" || state === "enviada") return { ok: true, state };
       if (state === "recibida") return changeCommunityRelation(env, idToken, { who: input.who, action: "aceptar" }, { dependencies: deps });
@@ -868,13 +918,21 @@ export async function changeCommunityRelation(env, idToken, input, { dependencie
       if (state !== "recibida") return fail(409);
       writes = [put(minePath, mineDoc, { ...them, state: "amigo" }), put(theirsPath, theirsDoc, { ...me, state: "amigo" }), ...friends(1)];
       result = "amigo"; break;
+    case "dejar": case "quitar-seguidor": {
+      // De los dos, el lado que se corta: lo sigo yo, o me sigue la otra persona.
+      const [cut, mineLeft, theirsLeft] = input.action === "dejar" ? ["enviada", "recibida", "enviada"] : ["recibida", "enviada", "recibida"];
+      if (state === "amigo") writes = [put(minePath, mineDoc, { ...them, state: mineLeft }), put(theirsPath, theirsDoc, { ...me, state: theirsLeft }), ...friends(-1)];
+      else if (state === cut) writes = [...del(minePath, mineDoc), ...del(theirsPath, theirsDoc)];
+      else return { ok: true, state };
+      result = state === "amigo" ? mineLeft : null; break;
+    }
     case "quitar":
       if (!["amigo", "enviada", "recibida"].includes(state)) return { ok: true, state: state === "bloqueaste" ? state : null };
       writes = [...del(minePath, mineDoc), ...del(theirsPath, theirsDoc), ...(state === "amigo" ? friends(-1) : [])];
       result = null; break;
     case "bloquear":
       if (state === "bloqueaste") return { ok: true, state };
-      writes = [put(minePath, mineDoc, { ...them, state: "bloqueaste" }), ...(theyBlock ? [] : [put(theirsPath, theirsDoc, { ...me, state: "te-bloqueo" })])];
+      writes = [put(minePath, mineDoc, { ...them, state: "bloqueaste" }), ...(theyBlock ? [] : [put(theirsPath, theirsDoc, { ...me, state: "te-bloqueo" })]), ...(state === "amigo" ? friends(-1) : [])];
       result = "bloqueaste"; break;
     case "desbloquear":
       if (state !== "bloqueaste") return { ok: true, state };

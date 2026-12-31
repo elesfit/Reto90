@@ -162,6 +162,14 @@ export async function purgeCommunityMember(env, uid, { dependencies = defaults }
     await deleteAll(env, deps, [`${profilePath}/trail/${idOf(entry)}`]);
   }
   const links = await listAll(env, deps, `${SPACE_PATH}/links/${uid}/with`);
+  // Quien era amigo pierde una amistad en su cuenta. Primero la cuenta y el lazo juntos, así un reintento no la baja dos veces.
+  for (const d of links) if (fieldsOf(d).state === "amigo") {
+    const other = idOf(d), doc = await deps.getPrivateDocument(env, memberPath(other));
+    if (!doc?.updateTime) continue;
+    const cut = await deps.commitPrivateWrites(env, [{ mode: "delete", path: `${SPACE_PATH}/links/${uid}/with/${other}` }, { mode: "delete", path: `${SPACE_PATH}/links/${other}/with/${uid}` },
+      { mode: "update", path: memberPath(other), updateTime: doc.updateTime, fields: deps.firestoreFields({ friendsCount: Math.max(0, (fieldsOf(doc).friendsCount || 0) - 1) }) }]);
+    if (!cut.committed) return false;
+  }
   const linkPaths = links.flatMap((d) => [`${SPACE_PATH}/links/${uid}/with/${idOf(d)}`, `${SPACE_PATH}/links/${idOf(d)}/with/${uid}`]);
   await deleteAll(env, deps, linkPaths);
   if ((await deps.listPrivateDocuments(env, `${profilePath}/trail`, 1, "")).documents?.length) return false;
