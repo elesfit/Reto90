@@ -6,7 +6,7 @@ svg.obj-arte { fill: none; pointer-events: none; user-select: none; color: var(-
 #go-week .week-action { position: relative; margin-top: 0; }
 .obj-info { min-width: 0; }
 .obj-espacio { flex: 1; min-width: 74px; padding-left: 10px; display: grid; justify-items: end; pointer-events: none; }
-#go-week .obj-arte { width: min(136px, 100%); height: 84px; background-image: url("../assets/placas/mancuerna.webp"); filter: grayscale(1) brightness(1.9); }
+#go-week .obj-arte { width: min(136px, 100%); height: 84px; }
 
 /* Racha y Comida medianas; pasos, entrenos y minutos en la fila de abajo. */
 #v-inicio .rings { grid-template-columns: repeat(6, minmax(0, 1fr)); scroll-margin-block: calc(var(--rd-top) + 12px) calc(100px + env(safe-area-inset-bottom)); }
@@ -67,18 +67,10 @@ html #v-inicio .rings .bx-racha { --brasa: radial-gradient(circle at 78% 40%, va
 
 /* Dibujos de las placas: versión clara y oscura. */
 .arte { display: block; background: center / contain no-repeat; font-style: normal; pointer-events: none; }
-.arte[data-arte="racha"] { background-image: url("../assets/placas/racha.webp"); }
-html[data-theme="light"] .arte[data-arte="racha"] { background-image: url("../assets/placas/racha-claro.webp"); }
-.arte[data-arte="logros"] { background-image: url("../assets/placas/logros.webp"); }
-html[data-theme="light"] .arte[data-arte="logros"] { background-image: url("../assets/placas/logros-claro.webp"); }
-.arte[data-arte="comunidad"] { background-image: url("../assets/placas/comunidad.webp"); }
-html[data-theme="light"] .arte[data-arte="comunidad"] { background-image: url("../assets/placas/comunidad-claro.webp"); }
 .arte[data-arte="respaldo"] { background-image: url("../assets/placas/respaldo.webp"); }
 html[data-theme="light"] .arte[data-arte="respaldo"] { background-image: url("../assets/placas/respaldo-claro.webp"); }
 .arte[data-arte="escribir"] { background-image: url("../assets/placas/escribir.webp"); }
 html[data-theme="light"] .arte[data-arte="escribir"] { background-image: url("../assets/placas/escribir-claro.webp"); }
-.arte[data-arte="cuenta"] { background-image: url("../assets/placas/cuenta.webp"); }
-html[data-theme="light"] .arte[data-arte="cuenta"] { background-image: url("../assets/placas/cuenta-claro.webp"); }
 .arte[data-arte="mancuerna"] { background-image: url("../assets/placas/mancuerna.webp"); }
 html[data-theme="light"] .arte[data-arte="mancuerna"] { background-image: url("../assets/placas/mancuerna-claro.webp"); }
 .arte[data-arte="zapatilla"] { background-image: url("../assets/placas/zapatilla.webp"); }
@@ -110,7 +102,9 @@ html[data-theme="light"] :is(.acc, .todo) .alto { --brasa: radial-gradient(90% 7
 .todo .ancho .pc-barra { width: 100%; margin: 9px 0 6px; }
 .todo .pc-barra i { box-shadow: 0 0 12px rgb(230 69 77 / 60%); }
 /* La llama de la racha lleva el número adentro. */
-.todo .arte[data-arte="racha"] { display: grid; place-items: end center; box-sizing: border-box; width: 64px; height: 80px; padding-bottom: 11px; background-position: center; color: var(--fg); font: 600 26px/1 Oswald, sans-serif; font-variant-numeric: tabular-nums; filter: drop-shadow(0 0 10px rgb(255 48 59 / 55%)); }
+.arte[data-arte="racha"] { background-image: url("../assets/rafi/celebra.webp"); }
+.arte[data-arte="racha"].sin { background-image: url("../assets/rafi/enfocado.webp"); }
+.todo .arte[data-arte="racha"] { top: -4px; right: -14px; width: 112px; height: 112px; background-position: center; }
 
 /* Rafi según la hora. */
 .rh { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; margin: 14px 0 0; padding: 14px 16px 14px 10px; border-radius: 28px; background: var(--sup); color: var(--fg); --pm-muted: #b8b8b8; }
@@ -152,17 +146,28 @@ html[data-theme="light"] .fd { --pm-muted: #595959; }
 .arte[data-arte="comida"] { background-image: url("../assets/habitos/comida.webp"); }
 .arte[data-arte="pasos"] { background-image: url("../assets/habitos/pasos.webp"); }
 html #v-inicio .rings #h-food-btn .obj-arte[data-arte="comida"] { top: 8px; right: 6px; width: 92px; height: 92px; opacity: 1; background-position: center; -webkit-mask: none; mask: none; }
-html #v-inicio .rings .ring:not(#h-food-btn) .obj-arte:is([data-arte="pasos"], [data-arte="pesa"]) { top: 4px; right: 2px; width: 58px; height: 58px; opacity: 1; background-position: center; -webkit-mask: none; mask: none; }
+html #v-inicio .rings .ring:not(#h-food-btn) .obj-arte:is([data-arte="pasos"], [data-arte="pesa"]) { top: 0; right: -9px; width: 66px; height: 66px; opacity: 1; background-position: center; -webkit-mask: none; mask: none; }
 .arte[data-arte="pesa"] { background-image: url("../assets/habitos/mancuerna.webp"); }
 .arte[data-arte="torso"] { background-image: url("../assets/habitos/torso.webp"); }
 html :is(.acc, .todo) .alto .arte[data-arte="torso"] { inset: 8px -6px 60px; opacity: 1; -webkit-mask: none; mask: none; }
 .arte[data-arte="nutricion"] { background-image: url("../assets/habitos/nutricion.webp"); }
 .arte[data-arte="canal"] { background-image: url("../assets/habitos/avisos.webp"); }
-html:root:root :is(.acc, .todo) > :is(button, a):not(.alto) .obj-arte:is([data-arte="nutricion"], [data-arte="canal"]) { top: 6px; right: 6px; width: 92px; height: 92px; opacity: 1; background-position: center; -webkit-mask: none; mask: none; }
-html:root:root:root .acc > .bajo:not(.ancho, .alto) .obj-arte[data-arte="canal"] { width: 72px; height: 72px; }
+.arte[data-arte="logros"] { background-image: url("../assets/habitos/logros.webp"); }
+.arte[data-arte="todo"] { background-image: url("../assets/habitos/todo.webp"); }
+.arte[data-arte="comunidad"] { background-image: url("../assets/habitos/comunidad.webp"); }
+.arte[data-arte="cuenta"] { background-image: url("../assets/habitos/cuenta.webp"); }
+/* Accesos: el dibujo agrandado sale de la esquina, sin fundido y sin llegar al texto. */
+html:root:root :is(.acc, .todo) > :is(button, a):not(.alto) .obj-arte:is([data-arte="nutricion"], [data-arte="canal"], [data-arte="logros"], [data-arte="todo"], [data-arte="comunidad"], [data-arte="cuenta"]) { top: -14px; right: -26px; width: 128px; height: 128px; opacity: 1; translate: none; background-position: center; -webkit-mask: none; mask: none; }
+html:root:root:root :is(.acc, .todo) > .bajo .obj-arte:is([data-arte="nutricion"], [data-arte="canal"], [data-arte="logros"], [data-arte="todo"], [data-arte="comunidad"], [data-arte="cuenta"]) { top: -14px; right: -20px; width: 98px; height: 98px; }
+html:root:root:root .todo > .ancho .obj-arte:is([data-arte="nutricion"], [data-arte="canal"], [data-arte="logros"], [data-arte="todo"], [data-arte="comunidad"], [data-arte="cuenta"]) { top: 50%; right: -22px; width: 140px; height: 140px; translate: none; transform: translateY(-50%); }
+@media (max-width: 370px) {
+  html:root:root:root :is(.acc, .todo) > :is(button, a):not(.alto, .bajo, .ancho) .obj-arte:is([data-arte="nutricion"], [data-arte="canal"], [data-arte="logros"], [data-arte="todo"], [data-arte="comunidad"]) { width: 104px; height: 104px; }
+  html:root:root:root:root :is(.acc, .todo) > .bajo:not(.ancho) .obj-arte:is([data-arte="nutricion"], [data-arte="canal"], [data-arte="logros"], [data-arte="todo"], [data-arte="comunidad"]) { width: 80px; height: 80px; }
+}
 .arte[data-arte="cronometro"] { background-image: url("../assets/habitos/cronometro.webp"); }
 html #v-inicio .rings .ring:not(#h-food-btn) .obj-arte[data-arte="cronometro"] { top: 6px; right: auto; left: 8px; width: 60px; height: 60px; opacity: 1; background-position: center; -webkit-mask: none; mask: none; }
 #v-inicio #h-min .rg { visibility: hidden; }
+html #v-inicio #go-week:not([data-dia="descanso"]) .obj-arte { top: -26px; right: -30px; width: 150px; height: 150px; background-image: url("../assets/habitos/mancuerna.webp"); background-position: center; opacity: 1; filter: none; -webkit-mask: none; mask: none; }
 html #v-inicio #go-week[data-dia="descanso"] .obj-arte { top: 2px; right: 2px; width: 76px; height: 76px; background-image: url("../assets/habitos/descanso.webp"); background-position: center; opacity: 1; filter: none; -webkit-mask: none; mask: none; }
 .rh li:has(img) { display: inline-flex; align-items: center; gap: 6px; padding-block: 4px; padding-left: 6px; }
 html #v-inicio .bx-racha[data-racha="peligro"] > img { top: -2px; right: 0; width: 74px; height: 88px; }

@@ -287,7 +287,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const c = currentWeek(), pos = dayPos(c), st = streakAt(pos), dia = c.before ? 0 : Math.min(90, c.day), items = badgeData(c).flatMap(x => x.items);
     yo.innerHTML = `${retrato(caraPremio(), leerCofres(S).marco)}<span><b>${esc((S.name || "").trim() || "Tu perfil")}</b><small>${c.before ? `Arrancás en ${c.before} ${c.before === 1 ? "día" : "días"}` : c.day > 91 ? "Reto terminado" : `Día ${dia} de 90 · Fase ${phaseOf(c.n)}`}</small><i class="pc-barra" aria-hidden="true"><i style="width:${Math.round(dia / 90 * 100)}%"></i></i></span>`;
     $("#todo-racha").textContent = st ? `${st} ${st === 1 ? "día" : "días"}` : "Empezá hoy"; $("#todo-logros").textContent = `${items.filter(x => x.on).length} de ${items.length}`;
-    $("#todo-logros-b").style.width = `${items.length ? items.filter(x => x.on).length / items.length * 100 : 0}%`; $("#todo-llama").textContent = st || "";
+    $("#todo-logros-b").style.width = `${items.length ? items.filter(x => x.on).length / items.length * 100 : 0}%`; $("#todo-llama").classList.toggle("sin", !st);
   }
   function comoVaLaRacha(){
     const pos = dayPos(currentWeek()), r = recorrido(semanaDe, pos);
