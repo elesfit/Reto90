@@ -91,3 +91,14 @@ html[data-theme="light"] .rh { --pm-muted: #595959; }
 .rt-puntos .obj-arte { position: absolute; z-index: -1; width: 88px; height: 62px; bottom: 10px; right: 10px; }
 .carga-puntos .rt-puntos > div { background-image: none !important; box-shadow: none; }
 .carga-puntos .rt-puntos svg { display: none; }
+/* Desafío de fin de semana */
+.fd { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; margin: 8px 0 0; padding: 14px 16px; border-radius: 28px; background: var(--sup); color: var(--fg); --pm-muted: #b8b8b8; }
+html[data-theme="light"] .fd { --pm-muted: #595959; }
+.fd[hidden] { display: none; }
+.fd img { flex: none; object-fit: contain; }
+.fd > span:not(.fd-d) { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.fd b { font-weight: 600; }
+.fd small { color: var(--pm-muted); font-size: 13px; line-height: 1.35; }
+.fd-d { display: flex; gap: 6px; }
+.fd-d i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 2px solid rgba(140, 140, 140, .5); font-style: normal; font-weight: 600; font-size: 13px; }
+.fd-d i.on { background: #E6454D; border-color: #E6454D; color: #fff; }

@@ -15,9 +15,9 @@ import { mountProgressChart } from "./ui/progreso.js";
 import { rollNumber } from "./ui/numeros.js";
 import { openStudio, closeStudio, studioOpen, HANDLE } from "./ui/compartir.js";
 import { cierreFase, cierrePendiente, cierreSemana, faseDe, resumenCierre } from "./ui/cierres.js";
-import { DIA_DE_SESION, PASOS_META, cuenta, dificil, entreno, esDiaDeEntreno, faseDe as faseDeSemana, mejorRacha, puedeSerDificil, rachaEn, recorrido, tramoDe } from "./data/racha.js";
+import { DESAFIOS, DIA_DE_SESION, PASOS_META, cuenta, cumpleDesafio, diaDesafio, dificil, entreno, esDiaDeEntreno, faseDe as faseDeSemana, mejorRacha, puedeSerDificil, rachaEn, recorrido, tramoDe } from "./data/racha.js";
 import { tabla as tablaRanking } from "./ui/podio.js";
-import { bandas, chipsLogros, detalleDia, listaLogros, momentoRafi, proximoCofre, resumenHoy, tarjetaCofre, tarjetaHoy, tarjetaLogro, tarjetaMomento } from "./ui/pantallas.js";
+import { bandas, chipsLogros, detalleDia, listaLogros, momentoRafi, proximoCofre, resumenHoy, tarjetaCofre, tarjetaHoy, tarjetaLogro, tarjetaDesafio, tarjetaMomento } from "./ui/pantallas.js";
 import { colorDe } from "./ui/rafaga/rafi.js";
 import { estadoRacha, etapa, festejarRafaga, montarRafaga, rafagaCard, rafagaImg, rafagaSrc } from "./ui/racha.js";
 import { abrirCofre, avanceCofres, ceremonia, elegirPremios, emparejarPremios, estadoCofres, fondo, cofreSrc, leerCofres, pista, premiosEnCuenta, recuperarCofres, retrato, titulo, usarPieza } from "./ui/cofres.js";
@@ -109,7 +109,9 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   function monolitoVisibility(){if(document.visibilityState==="visible")void final.refresh();else clearMonolito();}
   document.addEventListener("visibilitychange",monolitoVisibility);
   let accountBackup = null; // se crea al final, cuando la pantalla ya existe
-  const save = () => { if (READ_ONLY) return; accountBackup?.touch(); maybeCelebrateStreak(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast("No se pudo guardar en este navegador"); } };
+  // El desafío vale con lo cargado entre el sábado y el domingo: el lunes ya no cambia.
+  const anotarFinde = () => { const t = today(), n = Math.floor(t / 7) + 1, w = S.w?.[n]; if (!w || !DESAFIOS[n] || t % 7 < 5) return; if (cumpleDesafio(k => S.w[k], n)) w.finde = 1; else if (w.finde) w.finde = 0; };
+  const save = () => { if (READ_ONLY) return; anotarFinde(); accountBackup?.touch(); maybeCelebrateStreak(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast("No se pudo guardar en este navegador"); } };
   // Marca breve «Guardado ✓» junto al campo que se acaba de guardar (el guardado es automático).
   const savedMark = host => { if (READ_ONLY || !host) return; let m = host.querySelector(".svd"); if (!m) { m = document.createElement("span"); m.className = "svd"; m.setAttribute("aria-live", "polite"); host.appendChild(m); } m.textContent = "Guardado ✓"; m.classList.add("on"); clearTimeout(m._t); m._t = setTimeout(() => m.classList.remove("on"), 1800); };
   const W = n => { const w = (S.w[n] = S.w[n] || {s:[0,0,0,0], h:[0,0,0,0,0,0,0], ci:0, ct:0, nt:""}); w.p = w.p || [0,0,0,0,0,0,0]; return w; };
@@ -216,9 +218,11 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   function pintarDia(){
     const t = todaySlot(), box = $("#dia-hoy"), cofre = $("#prox-cofre"); if (!box || !cofre) return;
     const momento = $("#rafi-hora"); pintarBento();
-    box.hidden = !t; cofre.hidden = true; if (!t) { if (momento) momento.hidden = true; return; }
+    box.hidden = !t; cofre.hidden = true; if (!t) { for (const x of [momento, $("#finde")]) if (x) x.hidden = true; return; }
     const j = (t.n - 1) * 7 + t.i, w = S.w[t.n] || {}, r = recorrido(semanaDe, j), px = proximoCofre(r.racha, r.mejor);
     const hoy = {hayEntreno:planDay(j), entrenado:dayTrained(j), sumado:dayHit(j), pasos:+(w.p?.[t.i] || 0), meta:PASOS[phaseOf(t.n)-1], comida:!!w.h?.[t.i]};
+    const finde = $("#finde"), desafio = finde && !READ_ONLY && t.i >= 4 ? DESAFIOS[t.n] : null;
+    if (finde) { finde.hidden = !desafio; if (desafio) finde.innerHTML = tarjetaDesafio({tipo:desafio, meta:hoy.meta, hechos:[5,6].map(i => diaDesafio(semanaDe, t.n, i)), i:t.i, guardado:r.extra}); }
     const m = READ_ONLY || !momento ? null : momentoRafi({...hoy, hora:horaArg(), racha:r.racha}), html = tarjetaHoy(resumenHoy(hoy));
     if (momento) {
       const dibujo = m ? tarjetaMomento(m, cara => rafagaSrc(1, false, cara)) : "";
@@ -254,7 +258,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   function comoVaLaRacha(){
     const pos = dayPos(currentWeek()), r = recorrido(semanaDe, pos);
     const cuentaDesde = j => { for (let x = j + 1; x <= pos; x++) if (dayHit(x)) return true; return false; };
-    return estadoRacha({racha:r.racha, reservas:r.reservas, pos, cuentaDesde, hoyFalta:!ENDED && planDay(pos) && !dayHit(pos), hora:horaArg()});
+    return estadoRacha({racha:r.racha, reservas:r.reservas, extras:r.extras, pos, cuentaDesde, hoyFalta:!ENDED && planDay(pos) && !dayHit(pos), hora:horaArg()});
   }
   function paintTopStreak(){
     const btn = $("#top-racha"); if (!btn) return;
@@ -523,7 +527,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   let streakMonth = null, diaVisto = null;
   function renderStreak(){
     const box = $("#rk-box"); if (!box) return;
-    const c = currentWeek(), pos = dayPos(c), {racha:st, mejor:best, cumplidos, reservas} = recorrido(semanaDe, pos), usada = reservas[tramoDe(Math.max(0, pos))], nx = [7,30,60,90].find(t => t > best);
+    const c = currentWeek(), pos = dayPos(c), {racha:st, mejor:best, cumplidos, reservas:propias, extra, extras} = recorrido(semanaDe, pos), reservas = [...propias, ...extras], usada = reservas[tramoDe(Math.max(0, pos))], nx = [7,30,60,90].find(t => t > best);
     const s0 = startDate(), dOf = j => new Date(s0.getTime() + j*864e5), months = [];
     for (let j = 0; j <= 90; j += 1) { const d = dOf(j), key = d.getFullYear()*12 + d.getMonth(); if (!months.includes(key)) months.push(key); }
     const curKey = (() => { const d = dOf(Math.max(0, pos)); return d.getFullYear()*12 + d.getMonth(); })();
@@ -544,12 +548,12 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     if (diaVisto !== null) { const j = diaVisto, n = Math.floor(j/7)+1, i = j%7, w = S.w[n] || {}, t = j === pos ? "Hoy" : dOf(j).toLocaleDateString("es-AR",{weekday:"long", day:"numeric", month:"long"}).replace(",", "");
       detalle = `<div class="rk-card dd">${detalleDia({titulo:t[0].toUpperCase()+t.slice(1), plan:planDay(j), entrenado:dayTrained(j), dificil:dificil(semanaDe, j), escudo:reservas.includes(j), hoy:j===pos, pasos:+(w.p?.[i]||0), meta:PASOS[phaseOf(n)-1], comida:!!w.h?.[i], hit:dayHit(j)})}<button type="button" class="btn-text" data-rk-abrir="${j}">${ENDED ? "Ver el día" : "Abrir el día"}</button></div>`; }
     const label = first.toLocaleDateString("es-AR",{month:"long", year:"numeric"}), mi = months.indexOf(streakMonth);
-    const va = comoVaLaRacha(), d = diaDificil(), aviso = va.estado === "peligro" ? (usada === null ? "Hoy te falta entrenar. Si no llegás, tu Escudo cuida la racha." : "Hoy te falta entrenar para que la racha siga.")
+    const va = comoVaLaRacha(), d = diaDificil(), aviso = va.estado === "peligro" ? (usada === null || extra ? "Hoy te falta entrenar. Si no llegás, tu Escudo cuida la racha." : "Hoy te falta entrenar para que la racha siga.")
       : va.estado === "escudo" ? `Tu Escudo cuidó la racha el ${fmt(dOf(va.dia))}. Seguimos desde hoy.` : "";
     box.innerHTML = `<div class="rk-hero" data-racha="${va.estado}" data-color="${colorDe(st)}"><div><b>${st}</b><span>${st===1?"día de racha":"días de racha"}</span><small>Mejor racha: ${best} ${best===1?"día":"días"}</small></div>${va.estado === "escudo" ? '<img class="rk-hielo" src="assets/medallas/rafi-escudo.webp" alt="" width="150" height="168">' : `<div class="rk-raf${st ? " lit" : ""}"></div>`}</div>
       ${aviso ? `<div class="rk-aviso" data-racha="${va.estado}"><p>${aviso}</p>${va.estado === "peligro" ? `<button type="button" class="btn" data-racha-ir="entrenar">Entrenar hoy</button>${d && !d.hecho ? '<button type="button" class="btn-text" data-racha-ir="dificil">Hacer solo 15 minutos</button>' : ""}` : ""}</div>` : ""}
-      <p class="rk-rule">Los días de entreno suman si <b>entrenás</b>. Los de descanso suman si llegás a tu <b>meta de pasos</b>; si no llegás, no la cortan. Si faltás a un entreno, tu <b>Escudo</b> la cuida una vez cada 30 días.</p>
-      <div class="rk-duo"><div class="rk-esc${usada === null ? "" : " usado"}"><img src="assets/medallas/escudo.webp" alt="" width="52" height="52"><b>${usada === null ? "Disponible" : "Usado"}</b><small>${usada === null ? "Tu Escudo de estos 30 días" : `Escudo usado el ${fmt(dOf(usada))}`}</small></div><div><b>${cumplidos} de ${Math.max(0, pos + 1)}</b><small>${cumplidos === 1 ? "Día cumplido" : "Días cumplidos"}</small></div></div>
+      <p class="rk-rule">Los días de entreno suman si <b>entrenás</b>. Los de descanso suman si llegás a tu <b>meta de pasos</b>; si no llegás, no la cortan. Si faltás a un entreno, tu <b>Escudo</b> la cuida una vez cada 30 días. Los desafíos de fin de semana te dan uno extra.</p>
+      <div class="rk-duo"><div class="rk-esc${usada === null ? "" : " usado"}"><img src="assets/medallas/escudo.webp" alt="" width="52" height="52"><b>${usada === null ? "Disponible" : "Usado"}</b><small>${usada === null ? "Tu Escudo de estos 30 días" : `Escudo usado el ${fmt(dOf(usada))}`}${extra ? ". Tenés un Escudo extra" : ""}</small></div><div><b>${cumplidos} de ${Math.max(0, pos + 1)}</b><small>${cumplidos === 1 ? "Día cumplido" : "Días cumplidos"}</small></div></div>
       <div class="rk-card"><div class="rk-h"><b>Cofres de racha</b><small>${nx ? "Al próximo le faltan " + (nx - st) + (nx-st===1?" día":" días") : "Los ganaste todos"}</small></div><div class="rk-track"><i style="width:${avanceCofres(best) * .75}%"></i>${pista(S, best)}</div></div>
       <div class="rk-card"><div class="rk-h"><button type="button" class="rk-nav" data-rk="-1" ${mi<=0?"disabled":""} aria-label="Mes anterior">‹</button><b class="rk-m">${label[0].toUpperCase()+label.slice(1)}</b><button type="button" class="rk-nav" data-rk="1" ${mi>=months.length-1?"disabled":""} aria-label="Mes siguiente">›</button></div>
       <div class="rk-cal"><em>L</em><em>M</em><em>M</em><em>J</em><em>V</em><em>S</em><em>D</em>${cells}</div>

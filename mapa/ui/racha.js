@@ -7,9 +7,9 @@ const ALTO = { 0: 244, 1: 247, 7: 250, 14: 272, 30: 294, 60: 314, 90: 333 };
 export const rafagaCard = st => ({ src: rafagaSrc(st), alto: ALTO[etapa(st)] });
 
 /** Cómo está la racha hoy. `cuentaDesde(j)`: si algún día después de j ya sumó. En peligro: a la tarde y sin entrenar un día de entreno. */
-export function estadoRacha({ racha, reservas, pos, cuentaDesde, hoyFalta, hora }) {
+export function estadoRacha({ racha, reservas, extras = [], pos, cuentaDesde, hoyFalta, hora }) {
   if (!racha) return { estado: "apagada" };
-  const cuidada = reservas.filter((j) => j !== null).pop();
+  const cuidada = [...reservas.filter((j) => j !== null), ...extras].sort((a, b) => a - b).pop();
   if (cuidada !== undefined && pos - cuidada <= 3 && !cuentaDesde(cuidada)) return { estado: "escudo", dia: cuidada };
   return { estado: hoyFalta && hora >= 18 ? "peligro" : "encendida" };
 }

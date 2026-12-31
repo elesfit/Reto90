@@ -1,4 +1,5 @@
 import { validateProgress } from "./progress-repository.js";
+import { DESAFIOS } from "./racha.js";
 
 // Training-only projection of the CURRENT authenticated map's data. This is a
 // pure preparation step, not an importer, ranking source, or cloud write.
@@ -84,9 +85,12 @@ export function projectTrainingWeek(state, week) {
   // Día Difícil: uno por semana, en un día de entreno con rutina. No es una sesión: no suma puntos.
   const hard=source?.dificil;
   if(hard!==undefined)requireValid(Array.isArray(hard)&&hard.length===7&&Array.from(hard).every((v,i)=>flag(v)&&(!v||[0,2,4].includes(i)&&(week!==13||i<4)))&&hard.filter(Boolean).length<=1);
+  // Desafío de fin de semana cumplido a tiempo. No suma puntos.
+  const weekend=source?.finde;
+  if(weekend!==undefined)requireValid(flag(weekend)&&(!weekend||Object.hasOwn(DESAFIOS,week)));
   const modalities=source?.sessionModalities;
   if(modalities!==undefined)requireValid(Array.isArray(modalities)&&modalities.length===4&&Array.from(modalities).every((v,i)=>v===null||(["gym","casa"].includes(v)&&scheduledRoutine(week,i)!==null)));
-  return validateProgress({ day: (week-1)*7+1, sessions: [...s], habits: { daily: [...h], steps: [...p], checkIn: source?.ci ?? 0,...(sources===undefined?{}:{stepSources:[...sources]}),...(recorded===undefined?{}:{habitRecorded:[...recorded]}),...(hard===undefined?{}:{hard:[...hard]}) }, loads,...(modalities===undefined?{}:{sessionModalities:[...modalities]}) });
+  return validateProgress({ day: (week-1)*7+1, sessions: [...s], habits: { daily: [...h], steps: [...p], checkIn: source?.ci ?? 0,...(sources===undefined?{}:{stepSources:[...sources]}),...(recorded===undefined?{}:{habitRecorded:[...recorded]}),...(hard===undefined?{}:{hard:[...hard]}),...(weekend===undefined?{}:{weekend}) }, loads,...(modalities===undefined?{}:{sessionModalities:[...modalities]}) });
 }
 
 function canonical(value) {
@@ -106,9 +110,9 @@ function snapshot(value) {
 // extra fields, measurements, notes, private records or implicit defaults.
 export function normalizeTrainingWeek(data, week) {
   weekNumber(week);
-  requireValid(record(data) && Object.keys(data).every(k=>["day","sessions","habits","loads","sessionModalities"].includes(k)) && data.day===(week-1)*7+1 && record(data.habits) && Object.keys(data.habits).every(k=>["daily","steps","checkIn","stepSources","habitRecorded","hard"].includes(k)) && record(data.loads));
-  const {daily,steps,checkIn,stepSources,habitRecorded,hard}=data.habits;
-  const state={w:{[week]:{s:data.sessions,h:daily,p:steps,ci:checkIn,...(stepSources===undefined?{}:{stepSources}),...(habitRecorded===undefined?{}:{habitRecorded}),...(hard===undefined?{}:{dificil:hard}),...(data.sessionModalities===undefined?{}:{sessionModalities:data.sessionModalities})}},L:{},sets:{}};
+  requireValid(record(data) && Object.keys(data).every(k=>["day","sessions","habits","loads","sessionModalities"].includes(k)) && data.day===(week-1)*7+1 && record(data.habits) && Object.keys(data.habits).every(k=>["daily","steps","checkIn","stepSources","habitRecorded","hard","weekend"].includes(k)) && record(data.loads));
+  const {daily,steps,checkIn,stepSources,habitRecorded,hard,weekend}=data.habits;
+  const state={w:{[week]:{s:data.sessions,h:daily,p:steps,ci:checkIn,...(stepSources===undefined?{}:{stepSources}),...(habitRecorded===undefined?{}:{habitRecorded}),...(hard===undefined?{}:{dificil:hard}),...(weekend===undefined?{}:{finde:weekend}),...(data.sessionModalities===undefined?{}:{sessionModalities:data.sessionModalities})}},L:{},sets:{}};
   requireValid(data.sessions!==undefined && daily!==undefined && steps!==undefined && checkIn!==undefined);
   for(const [key,value] of Object.entries(data.loads)){
     requireValid(record(value) && Object.keys(value).length>0 && Object.keys(value).every(k=>k==="load"||k==="sets"));
@@ -131,6 +135,7 @@ export function restoreTrainingWeek(state, week, wire) {
   if(data.habits.stepSources)next.w[week].stepSources=data.habits.stepSources;else delete next.w[week].stepSources;
   if(data.habits.habitRecorded)next.w[week].habitRecorded=data.habits.habitRecorded;else delete next.w[week].habitRecorded;
   if(data.habits.hard)next.w[week].dificil=data.habits.hard;else delete next.w[week].dificil;
+  if(data.habits.weekend!==undefined)next.w[week].finde=data.habits.weekend;else delete next.w[week].finde;
   if(data.sessionModalities)next.w[week].sessionModalities=data.sessionModalities;else delete next.w[week].sessionModalities;
   for(const map of [next.L,next.sets])for(const key of Object.keys(map))if(key.split("|")[2]===String(week))delete map[key];
   for(const [key,value] of Object.entries(data.loads)){if(Object.hasOwn(value,"load"))next.L[key]=value.load;if(Object.hasOwn(value,"sets"))next.sets[key]=value.sets;}

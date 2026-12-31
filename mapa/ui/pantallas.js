@@ -35,6 +35,13 @@ export function proximoCofre(racha, mejor) {
   const c = COFRES.find((x) => x.dias > mejor);
   return c ? { dias: c.dias, faltan: c.dias - racha, avance: Math.round(racha / c.dias * 100) } : null;
 }
+/** Desafío de fin de semana. Se ve desde el viernes hasta el domingo. */
+export function tarjetaDesafio({ tipo, meta, hechos, i, guardado }) {
+  const listo = hechos.every(Boolean), perdido = i === 6 && !hechos[0], dia = (x) => (x ? "hecho" : "pendiente");
+  const que = tipo === "pasos" ? `${nf(meta)} pasos el sábado y el domingo` : "Marcá tu comida el sábado y el domingo";
+  const pie = listo ? (guardado ? "Ganaste un Escudo extra. Se usa solo si lo necesitás." : "Desafío cumplido.") : perdido ? "Este no se dio. Pronto hay otro." : guardado ? "Ya tenés un Escudo extra guardado." : "Si lo cumplís, ganás un Escudo extra.";
+  return `<img src="assets/medallas/escudo.webp" alt="" width="56" height="56"><span><b>${listo ? "Desafío cumplido" : "Desafío del fin de semana"}</b><small>${que}</small><small>${pie}</small></span><span class="fd-d"><i class="${hechos[0] ? "on" : ""}" aria-label="Sábado, ${dia(hechos[0])}">S</i><i class="${hechos[1] ? "on" : ""}" aria-label="Domingo, ${dia(hechos[1])}">D</i></span>`;
+}
 export const tarjetaCofre = (p) => `<img src="${cofreSrc(p.dias, false)}" alt="" width="64" height="64"><span><b>Próximo cofre: ${dias(p.dias)}</b><small>Te ${p.faltan === 1 ? "falta" : "faltan"} ${dias(p.faltan)} de racha</small><i class="pc-barra" aria-hidden="true"><i style="width:${p.avance}%"></i></i></span>`;
 
 /* ---------- Logros ---------- */

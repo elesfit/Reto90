@@ -85,6 +85,17 @@ try {
     if (shot) await import("node:fs").then(async (fs) => fs.writeFileSync(path.join(shot, "tarjeta.png"), Buffer.from((await page.evaluate(() => document.querySelector(".cs-cv").toDataURL())).split(",")[1], "base64")));
     await page.context().close();
   }
+  if (parte("finde")) {
+    const sem = { ...estado([4, 1]) }; Object.assign(sem.w[2], { p: [0, 0, 0, 0, 0, 7200, 0], h: Array(7).fill(0), s: [1, 1, 1, 0] });
+    // Domingo de la semana 2: falta el domingo; al cargar los pasos se gana.
+    let page = await open([360, 640], "2027-02-14T18:00:00Z", sem, { avisos: VISTO }); await saltear(page); const d = page.locator("#finde");
+    assert.match(await d.innerText(), /Desafío del fin de semana[\s\S]*7\.000 pasos[\s\S]*Escudo extra/); assert.equal(await d.locator(".fd-d .on").count(), 1); await ancho(page); await d.scrollIntoViewIfNeeded(); await foto(page, "finde");
+    await page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k)); s.w[2].p[6] = 7000; localStorage.setItem(k, JSON.stringify(s)); }, KEY); await entrar(page); await page.locator("#sc-continue").click();
+    await page.locator("#h-food-btn").click(); assert.match(await d.innerText(), /Desafío cumplido[\s\S]*Ganaste un Escudo extra/); assert.equal(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).w[2].finde, KEY), 1);
+    await d.scrollIntoViewIfNeeded(); await foto(page, "finde-ganado"); await page.locator("#top-racha").click(); assert.match(await page.locator(".rk-esc").innerText(), /Escudo extra/); await foto(page, "finde-racha"); await page.context().close();
+    // Lunes: cumplir ahora no alcanza. Y un sábado sin desafío no muestra nada.
+    sem.w[2].p[6] = 7000; page = await open([360, 640], "2027-02-15T18:00:00Z", sem, { avisos: VISTO }); await saltear(page); await page.locator("#h-food-btn").click(); assert.equal(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).w[2].finde ?? 0, KEY), 0); assert.equal(await page.locator("#finde").isHidden(), true); await page.context().close();
+  }
   if (parte("graduacion")) {
     const lleno = estado(Array(13).fill(4), { sets: { "f1a|0|1": [{ kg: "50", reps: "10", done: 1 }], "f1a|0|1|0": [{ kg: "50", reps: "10", done: 1 }] }, cofres: { abiertos: [7, 30, 60], marco: null, fondo: null, titulo: null } });
     // Un día antes no aparece.

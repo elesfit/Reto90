@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { cuenta, esDiaDeEntreno, mejorRacha, rachaEn, recorrido } from "../data/racha.js";
+import { DESAFIOS, cuenta, cumpleDesafio, desafioGanado, esDiaDeEntreno, mejorRacha, rachaEn, recorrido } from "../data/racha.js";
 import { emparejarPremios, leerCofres, usarPieza } from "../ui/cofres.js";
 
 const semanas = (w) => (k) => w[k];
@@ -46,4 +46,16 @@ test("premios en dos celulares: lo pendiente se manda; si no, manda la cuenta", 
   const otro = { cofres: { abiertos: [7], marco: 7, fondo: null, titulo: null } };
   assert.equal(emparejarPremios(otro, { marco: 30, fondo: 30, titulo: null }), false); assert.deepEqual(leerCofres(otro), { abiertos: [7, 30], marco: 30, fondo: 30, titulo: null });
   const nuevo = {}; assert.equal(emparejarPremios(nuevo, null), false); assert.equal(nuevo.cofres, undefined);
+});
+
+test("desafío de fin de semana: da un Escudo extra, de a uno, y se usa después del propio", () => {
+  const w = (s, x = {}) => ({ s: [...s, 0], p: [0, 0, 0, 0, 0, 7000, 7000], h: Array(7).fill(0), ...x });
+  const base = { 1: w([1, 1, 1]), 2: w([1, 1, 1], { finde: 1 }), 3: w([0, 1, 1]), 4: w([0, 1, 1], { h: [0, 0, 0, 0, 0, 1, 1], finde: 1 }) };
+  const r = recorrido(semanas(base), 26); assert.deepEqual([r.reservas[0], r.extras, r.extra, r.racha > 0], [14, [21], false, true], "primero el de los 30 días, después el extra");
+  assert.equal(recorrido(semanas(base), 27).extra, true, "el domingo se gana el siguiente"); assert.equal(recorrido(semanas(base), 12).extra, false, "el sábado todavía no");
+  const tarde = { ...base, 2: w([1, 1, 1]) }; assert.equal(cumpleDesafio(semanas(tarde), 2), true); assert.equal(desafioGanado(semanas(tarde), 2), false, "cargado fuera de plazo");
+  assert.equal(recorrido(semanas(tarde), 21 + 1).racha, 0); assert.equal(desafioGanado(semanas({ 3: w([1, 1, 1], { finde: 1 }) }), 3), false, "esa semana no hay desafío");
+  assert.equal(desafioGanado(semanas({ 6: w([1, 1, 1], { finde: 1 }) }), 6), false, "en la semana 6 la meta es 8.000"); assert.deepEqual(Object.keys(DESAFIOS), ["2", "4", "6", "8", "10", "12"]);
+  const dos = { 1: w([1, 1, 1]), 2: w([1, 1, 1], { finde: 1 }), 3: w([1, 1, 1]), 4: w([1, 1, 1], { h: [0, 0, 0, 0, 0, 1, 1], finde: 1 }), 5: w([1, 0, 0]) };
+  assert.equal(recorrido(semanas(dos), 33).racha, 0 + recorrido(semanas(dos), 32).racha); assert.deepEqual(recorrido(semanas({ ...dos, 6: w([0, 1, 1]) }), 37).extras.length, 1, "se guarda de a uno");
 });

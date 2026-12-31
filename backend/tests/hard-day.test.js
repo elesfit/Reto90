@@ -22,6 +22,14 @@ test("Día Difícil: no suma puntos", () => {
   assert.deepEqual(puntos({ dificil: el(2) }), puntos({})); assert.ok(puntos({}).total > 0);
 });
 
+test("Desafío de fin de semana: viaja en el respaldo, solo en sus semanas, y no suma puntos", () => {
+  const data = projectTrainingWeek(estado(2, { finde: 1 }), 2); assert.equal(data.habits.weekend, 1); assert.equal(normalizeTrainingWeek(data, 2).habits.weekend, 1); assert.equal(restoreTrainingWeek({ w: {} }, 2, data).w[2].finde, 1);
+  assert.equal("weekend" in projectTrainingWeek(estado(2), 2).habits, false, "los datos anteriores no cambian"); assert.equal(restoreTrainingWeek({ w: { 2: { finde: 1 } } }, 2, projectTrainingWeek(estado(2), 2)).w[2].finde, undefined);
+  for (const [n, v] of [[3, 1], [2, 2], [2, "1"]]) assert.throws(() => projectTrainingWeek(estado(n, { finde: v }), n));
+  const puntos = (extra) => computeClosing({ reviews: readReviews(null, "ene27"), assessments: [{ milestone: 1, response: { ok: true, data: null, revision: null } }], throughDay: 14, weeks: [1, 2].map((week) => ({ week, response: { ok: true, enabled: true, revision: "2027-02-05T12:00:00Z", data: projectTrainingWeek(estado(week, week === 2 ? extra : {}), week) } })) });
+  assert.deepEqual(puntos({ finde: 1 }), puntos({}));
+});
+
 const env = { ...staging, EPS_RANKING_ENABLED: "true", WEEKLY_SYNC_ENABLED: "true", EPS_REVIEWER_UID: "reviewer" };
 function mundo(day) {
   const { put, docs, dependencies } = store(), now = () => Date.parse("2027-02-01T03:00:00Z") + (day - 1) * 86400000;

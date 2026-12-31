@@ -26,6 +26,8 @@ export function normalizeWeeklySource({week,response,observedThrough}){
   if(h.habitRecorded!==undefined)check(Array.isArray(h.habitRecorded)&&h.habitRecorded.length===7&&h.habitRecorded.every((v,i)=>typeof v==='boolean'&&(v||!h.daily[i])),'Invalid habit presence');
   // El Día Difícil cuida la racha y no suma puntos: acá solo se revisa que esté bien formado.
   if(h.hard!==undefined)check(Array.isArray(h.hard)&&h.hard.length===7&&h.hard.every(flag),'Invalid hard day');
+  // El desafío de fin de semana da un Escudo y tampoco suma puntos.
+  if(h.weekend!==undefined)check(flag(h.weekend),'Invalid weekend challenge');
   const modalities=data.sessionModalities;
   if(modalities!==undefined)check(Array.isArray(modalities)&&modalities.length===4&&modalities.every((m,i)=>m===null||(['gym','casa'].includes(m)&&routine(week,i)!==null&&start+slots[i]<=observedThrough)),'Invalid session modality');
   const training=[],activity=[],legacyLoads=[];
