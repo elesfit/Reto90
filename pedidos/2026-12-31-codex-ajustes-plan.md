@@ -49,7 +49,7 @@ Este archivo corrige y completa el plan de tareas. **Si algo del plan dice lo co
 
 **Guardar qué cofres se abrieron:** `winKey()` vive solo en ese celular. El estado «abierto» tiene que viajar con el respaldo de la cuenta. Revisar antes que el validador del servidor acepte el campo nuevo y no rompa respaldos anteriores. Si hay que cambiar el servidor, avisar.
 
-**Contenido de cada cofre.** Fondos confirmados por Leandro y marcos pedidos por él el 31/12. **Títulos y efectos: esperar su OK.** Referencia: [perfiles](../referencias/2026-12-31/perfiles-cofres.png), con nombres inventados.
+**Contenido de cada cofre.** **Fondos, marcos, títulos y efectos confirmados por Leandro el 31/12.** Referencia: [perfiles](../referencias/2026-12-31/perfiles-cofres.png), con nombres inventados.
 
 | Cofre | Fondo | Marco | Título | Efecto |
 |---|---|---|---|---|
