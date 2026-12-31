@@ -34,7 +34,7 @@ const SHELL = [
   ...["dia-0","dia-14","dia-30","cara-calma","cara-risa","chico-calma"].map(name => "./ui/rafi/fijas/"+name+".webp"),
   ...["athlete","challenge","training","food","progress","welcome","store","coach"].map(name => "../assets/v/app/"+name+".webp"),
   "./ui/eps-monolito.css",
-  "./ui/social.css", "./ui/cristal.css", "./ui/reto.css", "./ui/hoy.css", "./ui/entrenar.css", "./ui/reto-compacto.css", "./ui/comunidad-compacta.css", "./ui/racha-compacta.css", "./ui/atlas-compacto.css", "./ui/nutricion-compacta.css", "./ui/cuenta-compacta.css", "./ui/hojas-compactas.css",
+  "./ui/social.css", "./ui/cristal.css", "./ui/reto.css", "./ui/hoy.css", "./ui/entrenar.css", "./ui/reto-compacto.css", "./ui/comunidad-compacta.css", "./ui/racha-compacta.css", "./ui/atlas-compacto.css", "./ui/nutricion-compacta.css", "./ui/cuenta-compacta.css", "./ui/hojas-compactas.css", "./ui/publicar.css", "./ui/encuadre.js",
   "./ui/entreno.css",
   "./ui/vidrio.css",
   "./ui/privacidad.css", "./ui/borrar-cuenta.js", "./ui/cambios.js",

@@ -1,0 +1,82 @@
+/* «Compartir»: muro y chispa sin formulario, y visor de chispas a pantalla completa (pedido de Leandro, 31/12). */
+.cm-panel:has(.pu) { max-height: 97%; }
+.cm-panel:has(.pu) .cm-sheet-hd { padding-top: 6px; padding-bottom: 2px; }
+.cm-panel:has(.pu) .cm-des { padding-bottom: 0; }
+.pu .cm-fijo { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.pu .cm-pub { margin: 0; }
+.pu-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.pu-cab .cm-donde { flex: 1; min-width: 0; margin: 0; }
+.pu .seg button { min-height: 44px; padding: 0 4px; font-size: 13px; white-space: nowrap; }
+.cm-panel .pu-cab:has(.pu-aud) .cm-donde button { padding: 0; font-size: 12px !important; letter-spacing: -.01em; }
+@media (max-width: 379px) { .cm-panel .pu-cab:has(.pu-aud) .cm-donde button { font-size: 11.5px !important; } .pu-aud { padding: 0 9px; font-size: 12px; } }
+.pu-aud { display: flex; align-items: center; gap: 5px; flex: none; min-height: 44px; margin-left: auto; padding: 0 12px; border-radius: 22px; background: var(--sup2); color: var(--fg); font: 500 12.5px/1 Poppins, sans-serif; }
+.pu svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.pu-aud svg { width: 15px; height: 15px; }
+.pu .cm-text { margin: 0 0 10px; }
+.pu-nota { margin: 6px 0 10px; font-size: 12.5px; text-align: center; }
+.pu-her { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin-bottom: 8px; }
+.pu-her > :is(label, button) { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 14px; background: var(--sup2); color: var(--fg); font: 500 14px/1.1 Poppins, sans-serif; cursor: pointer; }
+.pu-her [aria-expanded="true"] { box-shadow: inset 0 0 0 2px #E6454D; }
+.pu .cm-photo-rules { margin: 0 0 6px; font-size: 12px; }
+.pu .cm-fijo { display: grid; gap: 8px; }
+.pu .cm-tar { min-height: 0 !important; height: min(300px, 38svh); }
+.pu-tar { position: relative; margin-bottom: 10px; }
+.pu .cm-colores { margin: 8px 0 10px; }
+.pu .cm-tog { min-height: 52px; margin: 0 0 10px; padding: 8px 12px; }
+/* Desplegable de tarjetas: entreno, racha, insignia. */
+.pu-menu { display: grid; gap: 6px; margin-bottom: 10px; padding: 8px; border: 1px solid var(--pm-line, #2a2a2d); border-radius: 16px; background: var(--sup); }
+.pu-ops { display: grid; gap: 4px; max-height: 190px; overflow-y: auto; overscroll-behavior: contain; }
+.pu-ops button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: none; color: var(--fg); font: 500 14px/1.25 Poppins, sans-serif; text-align: left; }
+.pu-ops button[aria-pressed="true"] { background: #E6454D; color: #fff; }
+.pu-menu .cm-tog, .pu-menu .cm-colores { margin: 0; }
+/* Lienzo de la foto. Lo de encima se dibuja al tamaño real de un celular y se achica entero: así se ve igual que publicado. */
+.lz { position: relative; margin: 0 auto 10px; overflow: hidden; border-radius: 16px; background: #18181b; color: #fff; touch-action: pan-y; }
+.lz:focus-visible { outline: 3px solid #FF6068; outline-offset: 2px; }
+.lz.lz-ch { aspect-ratio: 9 / 16; height: min(68svh, 100svh - 290px); min-height: 280px; }
+.lz.lz-mu { aspect-ratio: 4 / 5; height: min(300px, 38svh); }
+.lz.lz-mu.original { width: 100%; aspect-ratio: auto; }
+.lz.mueve { touch-action: none; cursor: grab; }
+.lz-foto { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; -webkit-user-drag: none; user-select: none; }
+.lz.original .lz-foto { width: 100%; height: 100%; object-fit: contain; }
+.lz-fondo { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); max-width: none; object-fit: cover; filter: blur(40px) brightness(.5); }
+.lz .lz-capa { position: absolute; left: 0; top: 0; width: var(--base, 390px); max-width: none; height: calc(100% / var(--k, 1)); transform: scale(var(--k, 1)); transform-origin: 0 0; animation: none; pointer-events: none; }
+.lz-capa .ver-som { background: linear-gradient(#0c0405b8, #0c040500 24%, #0c040500 58%, #0c0405e0); }
+.lz-capa > p:not([class]) { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 50px 20px 18px; background: linear-gradient(transparent, #000c); font: 600 28px/1.1 Oswald, sans-serif; }
+.lz-rev { position: absolute; left: 0; right: 0; bottom: 24px; margin: 0; text-align: center; font: 500 13px/1.3 Poppins, sans-serif; }
+.lz.lz-ch .lz-capa.ver :is(.ver-c, .sil-n) { bottom: 72px; }
+.lz.lz-ch .lz-capa.ver .sil:has(.sil-n) + .ver-c { bottom: 144px; }
+.lz .lz-capa .sil .sil-t { top: calc(58px / var(--k, 1)); }
+.lz-modo, .lz-ico { position: absolute; z-index: 3; display: grid; place-items: center; min-height: 44px; border-radius: 22px; background: #000a; color: #fff; font: 600 12.5px/1 Poppins, sans-serif; cursor: pointer; }
+.lz-modo { left: 8px; top: 8px; padding: 0 12px; }
+.lz-der { position: absolute; z-index: 3; right: 8px; top: 8px; display: grid; gap: 8px; }
+.lz-der .lz-ico { position: static; width: 44px; font-size: 16px; }
+.lz-der .lz-ico[aria-pressed="true"], .lz-der .lz-ico[aria-expanded="true"] { background: #E6454D; }
+.lz.lz-mu .lz-ico { right: 8px; top: 8px; width: 44px; font-size: 22px; font-weight: 400; }
+.lz-elegir { position: absolute; z-index: 2; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 60px 14px 0; text-align: center; font: 600 17px/1.3 Poppins, sans-serif; cursor: pointer; }
+.lz-elegir svg { width: 44px; height: 44px; stroke-width: 1.5; }
+.lz-elegir small { color: #c8c8c8; font: 400 12px/1.45 Poppins, sans-serif; }
+.lz .cm-text { position: absolute; z-index: 4; left: 10px; right: 10px; bottom: 26px; width: auto; min-height: 0; margin: 0; padding: 10px 12px; border: 0; border-radius: 14px; background: #000b; color: #fff; font: 500 16px/1.4 Poppins, sans-serif; resize: none; }
+.lz .cm-text::placeholder { color: #ddd; }
+.lz #cm-count { position: absolute; z-index: 4; right: 14px; bottom: 6px; color: #fff; font-size: 12px; }
+.lz.escribe .lz-capa :is(.ver-tx, .lz-rev) { visibility: hidden; }
+.lz .pu-menu { position: absolute; z-index: 5; left: 8px; right: 8px; bottom: 8px; max-height: calc(100% - 16px); margin: 0; border-color: #ffffff2e; background: #161618f5; overflow-y: auto; }
+.lz .pu-menu { --fg: #fff; --soft: #c8c8c8; --pm-muted: #c8c8c8; color: #fff; }
+.lz .pu-ops { max-height: 150px; }
+.lz .pu-menu .cm-tog small { display: none; }
+.pu-listo { min-height: 44px; border-radius: 22px; background: #fff; color: #111; font: 600 14px/1 Poppins, sans-serif; }
+.lz .pu-menu .cm-tog { min-height: 48px; padding: 6px 10px; background: #26262a; }
+.lz-tip { position: absolute; z-index: 2; left: 50%; bottom: 40%; translate: -50% 0; width: max-content; max-width: 80%; margin: 0; padding: 8px 14px; border-radius: 18px; background: #000a; font: 500 13px/1.3 Poppins, sans-serif; text-align: center; pointer-events: none; animation: lz-tip 3.2s ease both; }
+@keyframes lz-tip { 0%, 70% { opacity: 1; } to { opacity: 0; } }
+/* Visor: la foto ocupa toda la pantalla. Si no es vertical, se ve entera sobre la misma foto desenfocada. */
+.cm-visor .ver { max-width: none; }
+.ver footer { grid-template-columns: minmax(0, 1fr); }
+.ver .cm-photo { background: #000; }
+.ver .cm-photo img { position: relative; width: 100%; height: 100%; max-height: none; object-fit: cover; }
+.cm-photo.ancha { overflow: hidden; }
+.cm-photo.ancha::before { content: ""; position: absolute; inset: -40px; background: var(--foto) center / cover; filter: blur(40px) brightness(.5); }
+.cm-photo.ancha:not(.tapada) img { position: relative; object-fit: contain !important; }
+.ver > .ver-f + .ver-som { background: linear-gradient(rgb(0 0 0 / 70%), transparent 24%, transparent 58%, rgb(0 0 0 / 78%)); }
+.ver-mia.rev { padding: 8px 14px; background: none; font-size: 13px; text-align: center; text-shadow: 0 1px 4px #000; }
+/* Mientras una foto o un dibujo carga, el lugar ya tiene su tamaño y un fondo oscuro. */
+html:not([data-theme="light"]) :is(.cm-photo, .nu-foto, .ta-stage, .exf-th) { background-color: #18181b; }
+@media (prefers-reduced-motion: reduce) { .lz-tip { animation-duration: 6s; } }

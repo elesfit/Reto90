@@ -9,7 +9,7 @@ function recetas(hora) {
   const ya = momentoDe(hora), orden = [...MOMENTOS].sort((a, b) => (b[0] === ya) - (a[0] === ya));
   return orden.map(([id, nombre]) => { const l = RECETAS.filter((x) => x.momento === id); return `<section class="nu-g"><h2>${nombre}</h2><div class="nu-car" data-noswipe role="group" aria-label="${nombre}">${l.map(tarjeta).join("")}</div></section>`; }).join("");
 }
-const plato = () => `<figure class="nu-foto"><img src="../assets/v/app/plate.webp" alt="Plato con mitad de verduras, un cuarto de pollo y un cuarto de papas con arroz"></figure>
+const plato = () => `<figure class="nu-foto"><img src="../assets/v/app/plate.webp" decoding="async" alt="Plato con mitad de verduras, un cuarto de pollo y un cuarto de papas con arroz"></figure>
   <p class="nu-p">Sirve para almuerzo y cena. Es una referencia, no hace falta que cada comida sea perfecta. Tocá un grupo para ver opciones.</p>
   <div class="nu-pl">${PLATO.map(([f, n, m, d, o]) => `<details><summary><span class="fr">${f}</span><span><b>${n}</b><small>${d}</small></span><em>${m}</em><i class="nu-ir" aria-hidden="true">›</i></summary><p>${o}</p></details>`).join("")}</div>
   <p class="nu-n">Las medidas son con tu mano: palma, puño y pulgar.</p>`;
@@ -33,7 +33,7 @@ export function pintarNutricion(box, { hora = new Date().getHours() } = {}) {
 export function pintarReceta(box, id) {
   const x = RECETAS.find((y) => y.id === id); if (!x) return false;
   const momento = MOMENTOS.find(([k]) => k === x.momento)[1], otras = RECETAS.filter((y) => y.momento === x.momento && y !== x);
-  box.innerHTML = `<figure class="nu-foto alta"><img src="${x.foto}" alt="${x.nombre}"></figure><h1 class="nu-t">${x.nombre}</h1><p class="nu-m">${momento}</p>
+  box.innerHTML = `<figure class="nu-foto alta"><img src="${x.foto}" alt="${x.nombre}" decoding="async"></figure><h1 class="nu-t">${x.nombre}</h1><p class="nu-m">${momento}</p>
     <section class="nu-g"><h2>Ingredientes</h2><ul class="nu-l">${x.ingredientes.map((i) => `<li>${i}</li>`).join("")}</ul></section>
     <section class="nu-g"><h2>Preparación</h2><p class="nu-pr">${x.preparacion}</p></section>
     <section class="nu-g"><h2>Más ideas para ${x.momento === "cena" ? "la" : "el"} ${x.momento}</h2><div class="nu-gr${otras.length % 2 ? " impar" : ""}">${otras.map(tarjeta).join("")}</div></section>`;

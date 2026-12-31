@@ -11,6 +11,7 @@ import { fondo, iguales, nombreTitulo, retrato as conMarco, titulo } from "./cof
 import { COLORES, INSIGNIA_COM, aspecto, avatar as avatarDe, dibujo, figura, insigniaDe, pose, tarjeta, tarjetita, caras, selector } from "./personajes.js";
 import { leerDetalle } from "../data/entreno-historial.js";
 import { CHISPAS, chispear, completar, viajar } from "./botones.js";
+import { compressImage, montarEncuadre, prepararFoto, soltarFoto, verFoto } from "./encuadre.js";
 import { escena, queda, silueta, visor } from "./chispas.js";
 import { iniciarCarga, terminarCarga, quitarAviso, avisoCarga, muroGris, comentariosGris } from "./carga.js";
 import { sonar } from "./sonidos.js";
@@ -24,6 +25,9 @@ const ICON = {
   camera: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
   heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15 4 9.500A4 4 0 0 1 12 8a4 4 0 0 1 8 1.500C20 15 12 20 12 20z"/></svg>',
   ig: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.600"/><path d="M16.500 7.500v.01" stroke-width="2.600"/></svg>',
+  llama: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a6.500 6.500 0 0 0 6.500-6.500c0-4.500-4-6-4.500-11-3 1.500-4.500 4.500-4 7.500-1-.5-1.700-1.500-1.800-2.800C6.500 10 5.500 12 5.500 14.500A6.500 6.500 0 0 0 12 21z"/></svg>',
+  mundo: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c3 2.500 3 14.500 0 17M12 3.500c-3 2.500-3 14.500 0 17"/></svg>',
+  x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
   buscar: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
@@ -132,30 +136,6 @@ export const refDe = (b) => b?.kind === "entreno" ? `S${b.week}-E${b.session}` :
 const toBase64 = (bytes) => { let b = ""; for (let i = 0; i < bytes.length; i += 0x8000) b += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(b); };
 const fromBase64 = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 
-/**
- * Achica la foto en el teléfono (lado mayor 1280 px, hasta 300 KB) y la vuelve a
- * codificar como JPEG: así viaja liviana y sin los datos de ubicación de la cámara.
- */
-export async function shrinkPhoto(file, { max = 1280, limit = 300 * 1024 } = {}) {
-  if (!file || !/^image\//.test(file.type || "")) throw new Error("no es imagen");
-  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => createImageBitmap(file));
-  let side = max, quality = 0.82, blob = null;
-  try {
-    for (let i = 0; i < 8; i++) {
-      const k = Math.min(1, side / Math.max(bmp.width, bmp.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(bmp.width * k)); canvas.height = Math.max(1, Math.round(bmp.height * k));
-      const ctx = canvas.getContext("2d"); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-      blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", quality));
-      if (blob && blob.size <= limit) break;
-      if (quality > 0.62) quality -= 0.1; else side = Math.round(side * 0.8);
-    }
-  } finally { bmp.close?.(); }
-  if (!blob || blob.size > limit) throw new Error("foto grande");
-  return { b64: toBase64(new Uint8Array(await blob.arrayBuffer())), url: URL.createObjectURL(blob) };
-}
-
 // Datos de ejemplo: solo para mostrar cómo se ve cuando no hay servicio. Nunca se envían.
 const EXAMPLE = (() => {
   const h = (min) => new Date(Date.now() - min * 60000).toISOString();
@@ -185,7 +165,7 @@ const EXAMPLE = (() => {
 export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", ownName = () => "", premios = { leer: () => null, respaldo: () => "", emparejar: () => false, guardados() {}, activarRespaldo() {} }, puesto = async () => null, jefes = () => "", vistas = { leer: () => [], guardar() {} }, isCurrent = ()=>true, onBadges = () => {},
   // Foto o personaje de la app: es el mismo en los dos lados.
   cara = { look: () => null, foto: async () => null, guardar() {}, adoptar() {}, elegir: null, rechazada() {}, subida() {} } }) {
-  if (!root || root.dataset.cm) return { refresh() {}, puedePublicar: () => false, publicar() {}, check() {}, showBadges() {}, repintarPersona() {}, canal() {}, perfil() {}, elegirCara() {}, caraElegida() {}, miPerfil: async () => false, quienSoy: async () => null, closeSheet: () => false, aspecto: async () => {}, foto: async () => {} };
+  if (!root || root.dataset.cm) return { refresh() {}, entrar() {}, precargar() {}, puedePublicar: () => false, publicar() {}, check() {}, showBadges() {}, repintarPersona() {}, canal() {}, perfil() {}, elegirCara() {}, caraElegida() {}, miPerfil: async () => false, quienSoy: async () => null, closeSheet: () => false, aspecto: async () => {}, foto: async () => {} };
   root.dataset.cm = "1";
   const box = root.querySelector("#cm-box");
   const st = { seguidoresVistos: new Set(vistas.leer("seguidores")), gente: { tab: "buscar", q: "", lista: null, next: "", turno: 0, estado: "" }, profile: null, channel: [], reply: null, visto: new Set(), abiertos: new Set(), openMe: "", posts: [], next: "", buscando: false, chispas: [], chispasVistas: new Set(vistas.leer()), featured: null, people: [], tab: "muro", example: false, comments: new Map(),
@@ -253,30 +233,62 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   // El servidor nuevo avisa que acepta Chispas y los números del entreno; al anterior no se le manda nada de eso.
   const conChispas = () => st.profile?.chispas === true;
   const numerosDe = (o, d) => (conChispas() && o?.detalle ? { ...(o.minutos ? { minutes: o.minutos } : {}), ...(d.pesos && o.kilos ? { volume: o.kilos } : {}) } : {});
+  const ICO_KIND = { entreno: ICON.fuerza, racha: ICON.llama, semana: ICON.flag, insignia: ICON.star };
+  /** Entreno, racha o insignia: se suma solo si la persona lo elige. Lo que es propio de esa tarjeta va acá mismo. */
+  function menuTarjetas(d, o, color, vista) {
+    const conPesos = o && detalleDe(o, d) && o.conPesos !== o.detalle;
+    const op = (id, on, ico, t) => `<button type="button" data-share="${esc(id)}" aria-pressed="${on}">${ico}<span>${esc(t)}</span></button>`;
+    return `<div class="pu-menu" id="pu-menu"><div class="pu-ops" role="group" aria-label="Qué sumás">${op("", !o, ICON.x, d.chispa ? "Solo foto" : "Sin tarjeta")}${opciones().filter((x) => d.chispa || !x.soloChispa).map((x) => op(claveDe(x), x === o, x.soloChispa ? ICON.trophy : ICO_KIND[x.body.kind] || ICON.star, x.label)).join("")}</div>${d.chispa ? `${extras(d, o, color, conPesos)}<button type="button" class="pu-listo" data-act="tarjetas">Listo</button>` : ""}</div>`;
+  }
+  const extras = (d, o, color, conPesos) => `${conPesos ? `<button type="button" class="cm-tog" role="switch" aria-checked="${!!d.pesos}" data-act="pesos"><span>Mostrar mis pesos<small>Si no, se ven solo los ejercicios${o.minutos && conChispas() ? ", las series y los minutos" : " y las series"}.</small></span><i></i></button>` : ""}${o && !d.photo && nuevo() ? `<div class="cm-colores" role="group" aria-label="Color de la tarjeta">${COLORES.map(([id, n]) => `<button type="button" class="f-${id}" data-color="${id}" aria-pressed="${color === id}" aria-label="${n}"></button>`).join("")}</div>` : ""}`;
+  const LLENAR = { chispa: "Llenar 9:16", muro: "4:5 Vertical" };
+  /** La foto tal como va a quedar: encuadre, fondo desenfocado y lo que lleve encima. */
+  function marcoFoto(d, encima) {
+    const f = d.photo, tipo = d.chispa ? "chispa" : "muro", llena = f?.modo === "llenar", url = f ? esc(verFoto(f)) : "";
+    return `<div class="lz ${d.chispa ? "lz-ch" : "lz-mu"}${f ? (llena ? " mueve" : " original") : ""}${d.escribe && d.chispa ? " escribe" : ""}"${llena ? ' tabindex="0" role="group" aria-label="Encuadre de la foto. Arrastrá para moverla y acercá con dos dedos. Con teclado, flechas y más o menos."' : ""}>
+      ${f ? `${llena ? "" : `<img class="lz-fondo" src="${url}" alt="">`}<img class="lz-foto" src="${url}" alt="Foto elegida" draggable="false">` : ""}${encima}
+      ${f ? `<button type="button" class="lz-modo" data-act="encuadre" aria-label="Formato: ${llena ? LLENAR[tipo] : "Original"}. Tocá para cambiarlo">${llena ? LLENAR[tipo] : "Original"}</button>${llena && !f.movida ? '<p class="lz-tip">Arrastrá o acercá con dos dedos</p>' : ""}` : ""}</div>`;
+  }
+  const botonFoto = (d, clase, texto) => `<label class="${clase}"${texto ? "" : ` aria-label="${d.photo ? "Cambiar foto" : "Elegir foto"}"`}>${ICON.camera}${texto}<input type="file" id="cm-file" accept="image/*" hidden></label>`;
   function composer() {
-    const opts = opciones(), d = st.draft, o = elegida(d), kind = o?.body.kind, member = !!st.profile?.consent;
-    const aud = d.audience || (st.profile?.audience === "amigos" ? "amigos" : "comunidad");
+    const d = st.draft, o = elegida(d), kind = o?.body.kind, member = !!st.profile?.consent;
+    const aud = d.audience || (st.profile?.audience === "amigos" ? "amigos" : "comunidad"), amigos = aud === "amigos";
     const color = d.color || { racha: "hueso", entreno: "palo", semana: "rosa", insignia: "bordo" }[kind];
-    const tope = d.chispa ? 120 : 280, vista = o && { kind, ref: refDe(o.body), color, detail: detalleDe(o, d), chispa: d.chispa, ...numerosDe(o, d) };
-    return `${conChispas() ? `<div class="seg desliza cm-donde" role="radiogroup" aria-label="Dónde lo compartís"><button type="button" role="radio" data-donde="muro" aria-checked="${!d.chispa}">En el muro</button><button type="button" role="radio" data-donde="chispa" aria-checked="${!!d.chispa}">Chispa de 24 h</button></div>` : ""}
-      <div class="cm-chips" role="group" aria-label="Qué compartís">${opts.filter((x) => d.chispa || !x.soloChispa).map((x) => { const id = claveDe(x); return `<button type="button" class="cm-chip" data-share="${esc(id)}" aria-pressed="${x === o || d.share === id}">${esc(x.label)}</button>`; }).join("")}<button type="button" class="cm-chip" data-share="" aria-pressed="${!o}">${d.chispa ? "Solo foto" : "Solo texto"}</button></div>
-      ${d.photo ? `<div class="cm-prev${o && silueta(vista) ? " con-sil" : ""}"><img src="${esc(d.photo.url)}" alt="Foto elegida">${o ? silueta(vista) || `<p>${esc(kindLine(kind, refDe(o.body), badgeName))}</p>` : ""}<button type="button" class="cm-x" data-act="unphoto" aria-label="Quitar foto">×</button></div><p class="small">Tu foto se va a ver cuando ELESFIT la apruebe${d.chispa ? ". Las 24 horas empiezan ahí" : ""}.</p>`
-        : o ? tarjeta(vista) + (nuevo() ? `<div class="cm-colores" role="group" aria-label="Color de la tarjeta">${COLORES.map(([id, n]) => `<button type="button" class="f-${id}" data-color="${id}" aria-pressed="${color === id}" aria-label="${n}"></button>`).join("")}</div>` : "") : ""}
-      ${o && detalleDe(o, d) && o.conPesos !== o.detalle ? `<button type="button" class="cm-tog" role="switch" aria-checked="${!!d.pesos}" data-act="pesos"><span>Mostrar mis pesos<small>Si no, se ven solo los ejercicios${o.minutos && conChispas() ? ", las series y los minutos" : " y las series"}.</small></span><i></i></button>` : ""}
-      <textarea class="inp cm-text" id="cm-text" maxlength="${tope}" rows="${d.chispa ? 2 : 3}" aria-label="Mensaje" placeholder="${d.chispa ? "Sumale una frase, si querés" : o || d.photo ? "Contá algo, si querés" : "Contale algo a la comunidad"}">${esc(d.text)}</textarea>
-      <div class="cm-compose-ft"><label class="cm-cam">${ICON.camera}<span>${d.photo ? "Cambiar foto" : "Sumar foto"}</span><input type="file" id="cm-file" accept="image/*" hidden></label><span class="small" id="cm-count">${[...d.text].length}/${tope}</span></div>
-      <div class="seg desliza cm-paud" role="radiogroup" aria-label="Quién lo ve">
-        <button type="button" role="radio" data-paud="comunidad" aria-checked="${aud === "comunidad"}">Toda la comunidad</button>
-        <button type="button" role="radio" data-paud="amigos" aria-checked="${aud === "amigos"}">${ICON.lock}Solo amigos</button>
-      </div>
-      <button class="btn cm-pub${member ? "" : " ghost"}" type="button" id="cm-pub">${d.chispa ? "Subir mi chispa" : "Publicar"}</button>
-      <p class="small cm-photo-rules">Fotos entrenando o de tu equipo. Sin terceros sin permiso, menores ni datos personales.</p>`;
+    const vista = o && { kind, ref: refDe(o.body), color, detail: detalleDe(o, d), chispa: d.chispa, ...numerosDe(o, d) };
+    const donde = conChispas() ? `<div class="seg desliza cm-donde" role="radiogroup" aria-label="Dónde lo compartís"><button type="button" role="radio" data-donde="muro" aria-checked="${!d.chispa}">En el muro</button><button type="button" role="radio" data-donde="chispa" aria-checked="${!!d.chispa}">Chispa de 24 h</button></div>` : "";
+    const menu = d.menu ? menuTarjetas(d, o, color, vista) : "";
+    const subir = (t) => `<button class="btn cm-pub${member ? "" : " ghost"}" type="button" id="cm-pub">${t}</button>`;
+    const cuenta = (tope) => `<span class="small" id="cm-count">${[...d.text].length}/${tope}</span>`;
+    if (d.chispa) {
+      const x = { ...(vista || { kind: "mensaje", ref: "", chispa: true }), photo: !!d.photo, text: d.text.trim() }, hay = d.photo || o;
+      const encima = `<div class="ver lz-capa">${hay ? escena(x, "") : ""}${d.photo ? '<p class="lz-rev">En revisión · Las 24 h empiezan al aprobarse</p>' : ""}</div>
+        ${hay ? "" : botonFoto(d, "lz-elegir", "<span>Elegí una foto</span><small>Entrenando o de tu equipo. Sin terceros sin permiso, menores ni datos personales.</small>")}
+        <div class="lz-der"><button type="button" class="lz-ico" data-act="escribir" aria-label="Escribir una frase" aria-pressed="${!!d.escribe}">Aa</button><button type="button" class="lz-ico" data-act="tarjetas" aria-label="Sumar entreno, racha o insignia" aria-expanded="${!!d.menu}" aria-controls="pu-menu">${ICON.llama}</button>${hay ? botonFoto(d, "lz-ico", "") : ""}${d.photo ? '<button type="button" class="lz-ico" data-act="unphoto" aria-label="Quitar foto">×</button>' : ""}</div>
+        ${d.escribe && !d.menu ? `<textarea class="inp cm-text" id="cm-text" maxlength="120" rows="2" aria-label="Frase sobre la foto" placeholder="Escribí una frase">${esc(d.text)}</textarea>${cuenta(120)}` : ""}${menu}`;
+      return `<div class="pu"><div class="pu-cab">${donde}</div>${marcoFoto(d, encima)}
+        <div class="cm-fijo"><div class="seg desliza cm-paud" role="radiogroup" aria-label="Quién lo ve"><button type="button" role="radio" data-paud="comunidad" aria-checked="${!amigos}">Toda la comunidad</button><button type="button" role="radio" data-paud="amigos" aria-checked="${amigos}">${ICON.lock}Solo amigos</button></div>${subir("Subir mi chispa")}</div></div>`;
+    }
+    const conPesos = o && detalleDe(o, d) && o.conPesos !== o.detalle;
+    const encima = `${o ? `<div class="lz-capa">${silueta(vista) || `<p>${esc(kindLine(kind, refDe(o.body), badgeName))}</p>`}</div>` : ""}<button type="button" class="lz-ico" data-act="unphoto" aria-label="Quitar foto">×</button>`;
+    return `<div class="pu"><div class="pu-cab">${donde}<button type="button" class="pu-aud" data-act="audiencia" aria-label="Lo ve ${amigos ? "solo quien es amigo" : "toda la comunidad"}. Tocá para cambiarlo">${amigos ? `${ICON.lock}Solo amigos` : `${ICON.mundo}Comunidad`}</button></div>
+      <textarea class="inp cm-text" id="cm-text" maxlength="280" rows="${d.photo || o ? 2 : 4}" aria-label="Mensaje" placeholder="Contá cómo te fue hoy...">${esc(d.text)}</textarea>
+      ${d.photo ? `${marcoFoto(d, encima)}<p class="small pu-nota">Tu foto se va a ver cuando ELESFIT la apruebe.</p>` : o ? `<div class="pu-tar">${tarjeta(vista)}</div>` : ""}
+      ${extras(d, o, color, conPesos)}
+      <div class="pu-her">${botonFoto(d, "", `<span>${d.photo ? "Cambiar" : "Foto"}</span>`)}<button type="button" data-act="tarjetas" aria-expanded="${!!d.menu}" aria-controls="pu-menu">${ICON.llama}<span>${o ? "Cambiar logro/entreno" : "Sumar logro/entreno"}</span></button></div>${menu}
+      <p class="small cm-photo-rules">Fotos entrenando o de tu equipo. Sin terceros sin permiso, menores ni datos personales. ${cuenta(280)}</p>
+      <div class="cm-fijo">${subir("Publicar en el muro")}</div></div>`;
+  }
+  /** Después de dibujar: encuadre con el dedo y lo de encima a escala. */
+  function prepararLienzo(l) {
+    const caja = l.el.querySelector(".lz"); if (!caja) return; const d = st.draft, img = caja.querySelector(".lz-foto"), base = d.chispa ? 390 : 358;
+    const escala = () => { caja.style.setProperty("--base", `${base}px`); caja.style.setProperty("--k", caja.clientWidth / base); }; escala(); new ResizeObserver(escala).observe(caja);
+    if (img && d.photo.modo === "llenar") { montarEncuadre(caja, img, d.photo); caja.addEventListener("pointerdown", () => { d.photo && (d.photo.movida = true); }, { once: true }); }
   }
 
   /* ---------- Muro ---------- */
   const tapada = (p) => p.tapada && !p.mine && !st.destapadas.has(p.id);
   const foto = (p, boton = true) => p.photo ? (p.examplePhoto ? '<div class="cm-photo is-example"><span>FOTO DE EJEMPLO</span></div>'
-    : `<div class="cm-photo${tapada(p) ? " tapada" : ""}" data-photo="${esc(p.id)}"><img alt="${tapada(p) ? "Foto tapada" : `Foto de ${esc(p.name)}`}" loading="lazy">${tapada(p) && boton ? `<button type="button" data-act="destapar" data-foto="${esc(p.id)}">Puede ser sensible<b>Ver la foto</b></button>` : ""}</div>`) : "";
+    : `<div class="cm-photo${tapada(p) ? " tapada" : ""}" data-photo="${esc(p.id)}"><img alt="${tapada(p) ? "Foto tapada" : `Foto de ${esc(p.name)}`}" loading="lazy" decoding="async">${tapada(p) && boton ? `<button type="button" data-act="destapar" data-foto="${esc(p.id)}">Puede ser sensible<b>Ver la foto</b></button>` : ""}</div>`) : "";
   /** El logro es la imagen: tarjeta de color con personaje. Con foto, el texto va encima. */
   const portada = (p) => { const line = kindLine(p.kind, p.ref, badgeName), sil = p.photo && silueta(p);
     return sil ? `<div class="cm-hero has-photo con-sil" data-hero>${foto(p)}${sil}</div>` : p.photo ? `<div class="cm-hero has-photo" data-hero>${foto(p)}${line ? `<p class="cm-kind">${esc(line)}</p>` : ""}</div>` : tarjeta(p, { marco: "data-hero" }); };
@@ -350,6 +362,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     else if (l.kind === "persona") paintPerson(l);
     else if (l.kind === "chispas") l.visor?.pinta();
     else if (des) des.innerHTML = { publicar: composer, gente: genteView, ajustes: editarPerfil, personaje: elegirPersonaje }[l.kind]();
+    if (l.kind === "publicar") prepararLienzo(l);
     hydratePhotos(l.el);
   }
   function paintSheet(l) {
@@ -390,6 +403,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const l = layers.pop(); if (!l) return false;
     if (l.kind === "comentarios") st.reply = st.editing = null;
     l.visor?.parar();
+    if (l.kind === "publicar") { soltarFoto(st.draft.photo); st.draft.menu = st.draft.escribe = false; } // la memoria se libera; si vuelve, la foto elegida sigue
     l.el.remove(); if (layers.length) dibujar(layers.at(-1));
     if (live()) paint();
     if (l.back?.isConnected) l.back.focus({ preventScroll: true });
@@ -669,17 +683,15 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     // Mantener apretado frena; al soltar sigue la misma, no pasa a la otra.
     caja.addEventListener("click", (e) => { const z = e.target.closest("[data-paso]"); if (!z) return; const largo = desdeCuando && Date.now() - desdeCuando > 350; desdeCuando = 0; if (!largo && !caja.querySelector(".cm-menu")) l.visor.mover(+z.dataset.paso); });
     caja.addEventListener("contextmenu", (e) => e.preventDefault());
-    // Una foto apaisada se ve entera; una vertical llena la pantalla.
-    caja.addEventListener("load", (e) => { if (e.target.naturalWidth > e.target.naturalHeight) e.target.closest(".cm-photo")?.classList.add("ancha"); }, true);
     caja.addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); l.visor.mover(d); caja.focus({ preventScroll: true }); } });
     l.visor.empezar();
   }
   /** Abajo: las seis reacciones, o en la propia lo que recibió y cuánto le queda. */
   function pieChispa(g, x) {
     if (!g.mine) return `<div class="ver-rea" role="group" aria-label="Reaccionar">${REACCIONES.map(([k, n]) => `<button type="button" data-rea="${k}" aria-label="${n}" aria-pressed="${x.myReaction === k}"><img src="${dibujo(k)}" alt=""></button>`).join("")}</div>${readOnly || !st.profile?.respuestas ? "" : `<form class="ver-res"><input maxlength="280" autocomplete="off" enterkeyhint="send" placeholder="Respondele a ${esc(String(g.name).split(" ")[0])}" aria-label="Tu respuesta. Solo la ve ${esc(g.name)}"><button type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>`}`;
-    const estado = x.photoStatus === "pendiente" ? "En revisión. Las 24 horas empiezan cuando ELESFIT la apruebe." : x.photoStatus === "rechazada" ? `La foto no se aprobó${x.photoNote ? `: ${esc(x.photoNote)}` : ""}.` : x.hidden ? "Oculta por reportes hasta que Leandro la revise." : queda(x.until);
+    const estado = x.photoStatus === "pendiente" ? "En revisión · Las 24 h empiezan al aprobarse" : x.photoStatus === "rechazada" ? `La foto no se aprobó${x.photoNote ? `: ${esc(x.photoNote)}` : ""}.` : x.hidden ? "Oculta por reportes hasta que Leandro la revise." : queda(x.until);
     const r = REACCIONES.filter(([k]) => x.reactions?.[k] > 0);
-    return `<p class="ver-mia">${r.length ? `<span class="cm-mix" role="img" aria-label="${r.map(([k, n]) => `${n}: ${x.reactions[k]}`).join(", ")}">${r.map(([k]) => `<i><img src="${dibujo(k)}" alt=""></i>`).join("")}</span><b>${x.fuerza}</b>` : ""}<span>${estado}</span></p>${x.comments ? `<button type="button" class="ver-leer" data-act="verresp">${x.comments === 1 ? "1 respuesta" : `${x.comments} respuestas`}</button>` : ""}`;
+    return `<p class="ver-mia${x.photoStatus === "pendiente" ? " rev" : ""}">${r.length ? `<span class="cm-mix" role="img" aria-label="${r.map(([k, n]) => `${n}: ${x.reactions[k]}`).join(", ")}">${r.map(([k]) => `<i><img src="${dibujo(k)}" alt=""></i>`).join("")}</span><b>${x.fuerza}</b>` : ""}<span>${estado}</span></p>${x.comments ? `<button type="button" class="ver-leer" data-act="verresp">${x.comments === 1 ? "1 respuesta" : `${x.comments} respuestas`}</button>` : ""}`;
   }
   const deChispa = () => { const l = layers.at(-1); return l?.visor ? { l, ...l.visor.en } : null; };
   function reaccionarChispa(kind) {
@@ -812,6 +824,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     }).catch(() => { if (!live()) return; st.photos.set(id, "error"); for (const x of todas(`[data-photo="${CSS.escape(id)}"]`)) falloFoto(x); });
   }
 
+  // Las fotos del muro se piden cuando están por aparecer: una pantalla antes.
+  const cerca = "IntersectionObserver" in globalThis ? new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { cerca.unobserve(x.target); pedirFoto(x.target.dataset.photo); } }, { rootMargin: "900px 0px" }) : null;
   /** Las fotos se piden con la sesión y se muestran como imagen local; nunca hay una URL pública. */
   function hydratePhotos(scope) {
     const origen = scope ? [scope] : [root, host];
@@ -825,13 +839,13 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       if (typeof have === "string" && have !== "cargando" && have !== "error") { img.src = have; continue; }
       if (have === "error") { falloFoto(holder); continue; }
       if (have === "cargando" || st.example) continue;
-      pedirFoto(id);
+      if (cerca && holder.closest(".cm-post")) cerca.observe(holder); else pedirFoto(id);
     }
   }
 
   // Avisa las insignias ganadas. Quien monta la comunidad recuerda cuáles ya mostró.
   const tellBadges = () => { if (live() && !st.example && st.profile?.consent) onBadges(badgeWins(st.profile.badges)); };
-  let cargaMuro = 0;
+  let cargaMuro = 0, cargadoEn = 0;
   async function checkBadges() {
     if (!live() || box.getAttribute("aria-busy") === "true") return;
     const turno = cargaMuro;
@@ -870,9 +884,10 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
           const datos = await Promise.allSettled([
             api("feed").then(r => {
               if (live() && turno === cargaMuro && st.tab !== "canal") {
+                let fotos = 0;
                 for (const p of r.posts || []) {
                   if (st.tab === "siguiendo" && !SIGO.includes(p.relation)) continue;
-                  if (p.photo) pedirFoto(p.id);
+                  if (p.photo && fotos++ < 3) pedirFoto(p.id); // las de más abajo se piden al acercarse
                   if (p.who && p.look?.foto) void pedirCara(p.who, p.look.foto);
                 }
               }
@@ -921,7 +936,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       if ([canal, ...datos].some(r => r.status === "rejected")) error = "No se pudo actualizar toda la comunidad.";
     }
     if (!st.example && st.profile?.consent) cara.nombre?.(st.profile.displayName); // un solo nombre: el que ven los demás
-    terminarCarga(box, error, load);
+    terminarCarga(box, error, load); if (!error) cargadoEn = Date.now();
     void emparejar(); void emparejarPremios();
     paint(); for (const l of layers) if (l.kind !== "publicar" && l.kind !== "ajustes" && l.kind !== "chispas") dibujar(l); tellBadges();
     // Desde el aviso de una insignia ganada o desde «Mi perfil»: abre el perfil propio.
@@ -1029,7 +1044,16 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const p = findPost(c), k = p && findComment(p, c); if (!k || k.mine) return;
     if (k.myFuerza) { const b = c.querySelector(".cm-cor"); if (b) chispear(b); } else void gustar(p, k);
   });
-  const resetDraft = () => { if (st.draft.photo) URL.revokeObjectURL(st.draft.photo.url); st.draft = { text: "", share: null, color: null, audience: st.draft.audience, photo: null, chispa: false }; };
+  const resetDraft = () => { soltarFoto(st.draft.photo); st.draft = { text: "", share: null, color: null, audience: st.draft.audience, photo: null, chispa: false }; };
+
+  const enfocar = (q) => capa("publicar")?.el.querySelector(q)?.focus({ preventScroll: true });
+  /** Encuadra y achica recién al publicar, con el botón girando. */
+  async function conFoto(body, foto, esChispa, guardar) {
+    if (!foto) return body;
+    let blob; try { blob = await compressImage(await foto.base, foto.modo === "llenar" ? { razon: esChispa ? 9 / 16 : 4 / 5, marco: foto.marco } : {}); }
+    catch { throw Object.assign(new Error("foto"), { texto: "No se pudo usar esa foto. Probá con otra." }); }
+    guardar(blob); return { ...body, photo: toBase64(new Uint8Array(await blob.arrayBuffer())) };
+  }
 
   const onClick = async (e) => {
     const t = e.target.closest("button"), held = tray.consumir();
@@ -1044,8 +1068,12 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (t.dataset.act === "vitrina") { const pest = capa("persona").el.querySelector('.cm-tabs [data-pf="ins"]'); pest.click(); pest.scrollIntoView({ block: "start" }); pest.focus({ preventScroll: true }); return; }
     if (t.dataset.pf) { const l = capa("persona"); if (l.tab === t.dataset.pf) return; l.tab = t.dataset.pf; l.el.querySelectorAll(".cm-tabs [data-pf]").forEach((b) => b.setAttribute("aria-selected", String(b === t))); l.el.querySelector(".cm-pp").innerHTML = panelPerfil(l, l.data || conocida(l.who)); hydratePhotos(); return; }
     if (t.dataset.paud) { st.draft.audience = t.dataset.paud; t.parentElement.querySelectorAll("[data-paud]").forEach((b) => b.setAttribute("aria-checked", String(b === t))); return; }
-    if (t.dataset.share !== undefined) { st.draft.share = t.dataset.share || null; dibujar(capa("publicar")); return; }
-    if (t.dataset.donde) { st.draft.chispa = t.dataset.donde === "chispa"; dibujar(capa("publicar")); return; }
+    if (t.dataset.share !== undefined) { const d = st.draft, o = (d.share = t.dataset.share || null, elegida(d)); d.menu = d.chispa && !!o && ((!!detalleDe(o, d) && o.conPesos !== o.detalle) || (!d.photo && nuevo())); dibujar(capa("publicar")); enfocar("[data-act=tarjetas]"); return; }
+    if (t.dataset.donde) { st.draft.chispa = t.dataset.donde === "chispa"; st.draft.menu = st.draft.escribe = false; dibujar(capa("publicar")); return; }
+    if (t.dataset.act === "audiencia") { const d = st.draft, antes = d.audience || (st.profile?.audience === "amigos" ? "amigos" : "comunidad"); d.audience = antes === "amigos" ? "comunidad" : "amigos"; dibujar(capa("publicar")); enfocar("[data-act=audiencia]"); return; }
+    if (t.dataset.act === "tarjetas") { const d = st.draft; d.menu = !d.menu; d.escribe = false; dibujar(capa("publicar")); enfocar("[data-act=tarjetas]"); return; }
+    if (t.dataset.act === "escribir") { const d = st.draft; d.escribe = !d.escribe; d.menu = false; dibujar(capa("publicar")); enfocar(d.escribe ? "#cm-text" : "[data-act=escribir]"); return; }
+    if (t.dataset.act === "encuadre") { const f = st.draft.photo; f.modo = f.modo === "llenar" ? "original" : "llenar"; dibujar(capa("publicar")); enfocar("[data-act=encuadre]"); return; }
     if (t.dataset.chispa !== undefined) { verChispas(+t.dataset.chispa); return; }
     if (t.dataset.act === "antes") return verAnteriores(t);
     if (t.dataset.act === "antes-persona") return verMasDePersona(t, capa("persona"));
@@ -1068,7 +1096,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       return siempre(async () => { await api("profile", { body: { consent: false } }); st.tab = "muro"; if (layers.length) history.go(-layers.length); st.profile = { consent: false }; limpiarMuro(); paint(); await load(); }, readOnly ? "Saliste. En 30 días se borra para siempre." : "Saliste. Si volvés antes de 30 días, recuperás todo; después se borra para siempre.");
     }
     if (t.dataset.act === "compose" || t.dataset.act === "mas" || t.dataset.act === "chispa") {
-      const d = st.draft; d.chispa = t.dataset.act === "chispa"; if (!d.text && !d.photo && d.share === null) { const o = opciones().find((x) => !x.soloChispa && !(d.chispa ? st.chispas.filter((g) => g.mine).flatMap((g) => g.items) : st.posts).some((p) => p.mine && p.kind === x.body.kind && p.ref === refDe(x.body))); d.share = o ? claveDe(o) : null; }
+      st.draft.chispa = t.dataset.act === "chispa"; // arranca limpio: entreno, racha o insignia se suman solo si la persona quiere
       abrir("publicar", "Compartir"); return;
     }
     if (t.dataset.act === "gesto") { const n = Number(t.dataset.n || 0); t.dataset.n = n + 1; t.innerHTML = pose(t.dataset.k, n); return; }
@@ -1084,20 +1112,20 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (t.dataset.act === "usarfoto") { cara.compartir?.(); return guard(async () => subirFoto()); }
     if (t.dataset.act === "personaje") { abrir("personaje", "Tu foto o personaje"); return; }
     if (t.dataset.act === "ajustes") { abrir("ajustes", "Editar perfil"); return; }
-    if (t.dataset.act === "unphoto") { URL.revokeObjectURL(st.draft.photo.url); st.draft.photo = null; dibujar(capa("publicar")); return; }
+    if (t.dataset.act === "unphoto") { soltarFoto(st.draft.photo); st.draft.photo = null; dibujar(capa("publicar")); return; }
     if (t.id === "cm-pub") {
       const d = st.draft, text = d.text.trim();
       const base = elegida(d)?.body;
-      if (d.chispa && !base && !d.photo) { toast("Elegí qué compartir o sumá una foto."); return; }
-      if (!base && !text && !d.photo) { toast("Elegí qué compartir, escribí un mensaje o sumá una foto."); return; }
+      if (d.chispa && !base && !d.photo) { toast("Elegí una foto o sumá tu entreno, racha o insignia."); return; }
+      if (!base && !text && !d.photo) { toast("Escribí un mensaje, sumá una foto o elegí un logro."); return; }
       if (d.chispa && [...text].length > 120) { toast("En una chispa entran hasta 120 letras."); return; }
       const audience = d.audience || (st.profile?.audience === "amigos" ? "amigos" : "comunidad");
-      const body = { ...(base || { kind: "mensaje" }), ...(text ? { text } : {}), audience, ...(base && d.color && !d.photo && nuevo() ? { color: d.color } : {}), ...(detalleDe(elegida(d), d) ? { detail: detalleDe(elegida(d), d), ...numerosDe(elegida(d), d) } : {}), ...(d.chispa ? { chispa: true } : {}), ...(d.photo ? { photo: d.photo.b64 } : {}) };
-      const hadPhoto = Boolean(d.photo), esChispa = !!d.chispa;
+      const body = { ...(base || { kind: "mensaje" }), ...(text ? { text } : {}), audience, ...(base && d.color && !d.photo && nuevo() ? { color: d.color } : {}), ...(detalleDe(elegida(d), d) ? { detail: detalleDe(elegida(d), d), ...numerosDe(elegida(d), d) } : {}), ...(d.chispa ? { chispa: true } : {}) };
+      const f0 = d.photo, hadPhoto = Boolean(f0), esChispa = !!d.chispa; let lista = null;
       return guard(async () => {
-        const r = await conBoton(t, () => api("post", { body }).catch((e) => { throw esChispa && e?.status === 429 ? Object.assign(e, { texto: "Ya tenés varias chispas prendidas. Esperá a que se apague una o borrala." }) : e?.status === 422 ? Object.assign(e, { texto: "Esa foto no se puede publicar: el control automático detectó desnudez o violencia. Probá con otra." }) : e; }));
+        const r = await conBoton(t, () => conFoto(body, f0, esChispa, (b) => { lista = b; }).then((b) => api("post", { body: b })).catch((e) => { throw esChispa && e?.status === 429 ? Object.assign(e, { texto: "Ya tenés varias chispas prendidas. Esperá a que se apague una o borrala." }) : e?.status === 422 ? Object.assign(e, { texto: "Esa foto no se puede publicar: el control automático detectó desnudez o violencia. Probá con otra." }) : e; }));
         const f = hadPhoto && r.post.photoStatus === "aprobada" ? (r.post.tapada ? "Publicado. La foto sale tapada y se toca para verla." : esChispa ? "Listo. Tu chispa se ve por 24 horas." : "Publicado.") : "";
-        if (hadPhoto) { st.photos.set(r.post.id, d.photo.url); st.draft.photo = null; }
+        if (hadPhoto) st.photos.set(r.post.id, URL.createObjectURL(lista));
         resetDraft();
         if (esChispa) { sonar("chispa"); const g = st.chispas.find((x) => x.mine); if (g) g.items.push(r.post); else st.chispas.unshift({ ...yo(), mine: true, relation: null, items: [r.post] }); cerrarCapa("publicar"); paint(); scrollTo({ top: 0 }); return f; }
         st.posts.unshift(r.post); st.tab = "muro"; cerrarCapa("publicar"); paint(); scrollTo({ top: 0 }); counted("primera"); return f;
@@ -1169,9 +1197,11 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const file = e.target.files?.[0]; e.target.value = "";
     if (!file) return;
     if (st.example) { toast("Es un ejemplo: la comunidad todavía no está conectada."); return; }
-    toast("Preparando la foto…");
-    try { const photo = await shrinkPhoto(file); if (st.draft.photo) URL.revokeObjectURL(st.draft.photo.url); st.draft.photo = photo; if (capa("publicar")) dibujar(capa("publicar")); }
-    catch { sonar("error"); toast("No se pudo usar esa foto. Probá con otra."); }
+    // Se ve al instante; achicarla corre aparte mientras la persona encuadra.
+    let photo; const mal = () => { sonar("error"); toast("No se pudo usar esa foto. Probá con otra."); };
+    try { photo = prepararFoto(file); } catch { mal(); return; }
+    soltarFoto(st.draft.photo); st.draft.photo = photo; st.draft.menu = false; if (capa("publicar")) dibujar(capa("publicar"));
+    try { await photo.base; } catch { if (!live() || st.draft.photo !== photo) return; soltarFoto(photo); st.draft.photo = null; if (capa("publicar")) dibujar(capa("publicar")); mal(); }
   };
   const onSubmit = (e) => {
     e.preventDefault();
@@ -1198,12 +1228,18 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     });
   };
   document.body.append(host);
+  // La foto vertical llena la pantalla o la tarjeta. Si es más ancha, se ve entera sobre la misma foto desenfocada, sin franjas negras.
+  const alCargar = (e) => { const i = e.target, f = i.parentElement; if (!f?.matches?.("[data-photo]")) return; const ancha = i.naturalWidth / i.naturalHeight > (f.closest(".ver") ? 0.62 : 1.05); f.classList.toggle("ancha", ancha); if (ancha) f.style.setProperty("--foto", `url("${i.src}")`); };
+  for (const x of [root, host]) x.addEventListener("load", alCargar, true);
   for (const x of [root, host]) { x.addEventListener("click", onClick); x.addEventListener("submit", onSubmit); x.addEventListener("input", onInput); x.addEventListener("change", onChange); }
   document.addEventListener("keydown", onKey); window.visualViewport?.addEventListener("resize", fitSheet); window.visualViewport?.addEventListener("scroll", fitSheet);
 
   const puedePublicar = () => !st.example && !readOnly && !!st.profile?.consent && conDetalle();
   function publicar(ref) { if (!puedePublicar()) return; st.draft.share = `entreno|${ref}`; st.draft.pesos = false; st.draft.chispa = false; abrir("publicar", "Compartir"); }
-  return { refresh: load, avisoPremios, async premiosGuardados() { if (iguales(premios.leer(), st.profile?.premios)) return; await conPerfil(); if (live()) await emparejarPremios(); },
+  // Volver a la pestaña no vuelve a pedir todo: se refresca si pasó un minuto o si hay que abrir algo.
+  const entrar = () => { if (st.openMe || Date.now() - cargadoEn > 60_000) void load(); else paint(); };
+  const precargar = () => { if (live() && client?.community && !cargadoEn && box.getAttribute("aria-busy") !== "true") void load(); };
+  return { refresh: load, entrar, precargar, avisoPremios, async premiosGuardados() { if (iguales(premios.leer(), st.profile?.premios)) return; await conPerfil(); if (live()) await emparejarPremios(); },
     /** Desde el ranking: abre el perfil de alguien y completa las fotos de esa tabla. */
     async verPersona(who) { if (await conPerfil()) openPerson(who); else if (live()) toast("No se pudo abrir el perfil. Probá de nuevo."); }, caras: hydratePhotos,
     /** La app avisa que cambió el personaje o la foto. */
@@ -1214,5 +1250,5 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     /** Mi cuenta abre el mismo perfil que ve la comunidad, sin salir de la pantalla. */
     async miPerfil(editar = false) { if (!await conPerfil() || !live()) return false; openPerson(st.profile.handle); if (editar) abrir("ajustes", "Editar perfil"); return true; },
     async quienSoy() { return await conPerfil() && live() ? { nombre: st.profile.displayName || "" } : null; },
-    puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = "ins"; }, repintarPersona() { const l = capa("persona"); if (l && mia(l.who)) { paintPerson(l); hydratePhotos(l.el); } }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;mas.remove();for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);clearTimeout(esperaBusqueda);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();carasEnVuelo.clear();carasBlob.clear();quitarAviso(box);box.removeAttribute("aria-busy");box.replaceChildren();} };
+    puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = "ins"; }, repintarPersona() { const l = capa("persona"); if (l && mia(l.who)) { paintPerson(l); hydratePhotos(l.el); } }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;cerca?.disconnect();mas.remove();for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);clearTimeout(esperaBusqueda);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();carasEnVuelo.clear();carasBlob.clear();quitarAviso(box);box.removeAttribute("aria-busy");box.replaceChildren();} };
 }

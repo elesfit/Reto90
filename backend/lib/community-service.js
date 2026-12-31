@@ -62,7 +62,8 @@ function introFor(p, mine, link) {
   return { bio: p.communityBio || "", instagram: ig ? p.communityInstagram || "" : "" };
 }
 const PERSON_POSTS = 30;
-const FEED_SIZE = 40, SCAN_SIZE = 100, COMMENTS_SIZE = 100, LINKS_SIZE = 100, LINKS_PAGES = 20, PEOPLE_SIZE = 30;
+// Se leen hasta 100 para saber cuáles puede ver esta persona y cuál es la destacada; al celular viajan de a 15. Las más viejas se leen de a 30.
+const FEED_SIZE = 15, OLDER_SCAN = 30, SCAN_SIZE = 100, COMMENTS_SIZE = 100, LINKS_SIZE = 100, LINKS_PAGES = 20, PEOPLE_SIZE = 30;
 
 function randomId(length) {
   const bytes = crypto.getRandomValues(new Uint8Array(length));
@@ -364,7 +365,7 @@ async function closeLastWeek(env, deps, items, complete, now) {
  * Desde dónde sigue lo anterior: la última que se mostró o, si entraron todas, la última
  * leída. Vacío cuando ya no hay nada más viejo.
  */
-const nextCursor = (visible, size, documents) => visible.length > size ? visible[size - 1].id : documents.length === SCAN_SIZE ? idOf(documents.at(-1)) : "";
+const nextCursor = (visible, size, documents, scan = SCAN_SIZE) => visible.length > size ? visible[size - 1].id : documents.length === scan ? idOf(documents.at(-1)) : "";
 
 /** El muro, de lo más nuevo a lo más viejo. Con `after` sigue desde esa publicación hacia atrás, sin límite de antigüedad. */
 export async function readCommunityFeed(env, idToken, { after = "", dependencies = defaults } = {}) {
@@ -372,7 +373,8 @@ export async function readCommunityFeed(env, idToken, { after = "", dependencies
   const deps = { ...defaults, ...dependencies };
   const c = await context(env, idToken, deps);
   if (!c.ok) return c;
-  const [page, links] = await Promise.all([after ? deps.queryPrivateDocuments(env, `${G}/posts`, { after, limit: SCAN_SIZE }) : deps.listPrivateDocuments(env, `${G}/posts`, SCAN_SIZE, ""), linksOf(env, deps, c)]);
+  const scan = after ? OLDER_SCAN : SCAN_SIZE;
+  const [page, links] = await Promise.all([after ? deps.queryPrivateDocuments(env, `${G}/posts`, { after, limit: scan }) : deps.listPrivateDocuments(env, `${G}/posts`, SCAN_SIZE, ""), linksOf(env, deps, c)]);
   const docs = page.documents || [];
   const all = docs.map((d) => ({ id: idOf(d), p: fieldsOf(d) })).filter(({ id, p }) => isDocId(id) && typeof p.uid === "string");
   const now = deps.now();
@@ -396,7 +398,7 @@ export async function readCommunityFeed(env, idToken, { after = "", dependencies
   // Si quien mira ya le dio me gusta al comentario destacado: una sola consulta para todos.
   const withTop = shown.flatMap(({ id }, i) => (tops[i] && !tops[i].mine ? [{ i, path: `${G}/posts/${id}/comments/${tops[i].id}/fuerza/${c.uid}` }] : []));
   if (withTop.length) (await readMany(env, deps, withTop.map((x) => x.path))).forEach((d, n) => { tops[withTop[n].i].myFuerza = Boolean(d); });
-  return { ok: true, featured: featured?.id || null, next: nextCursor(visible, FEED_SIZE, docs), posts: shown.map(({ id, p, link }, i) =>
+  return { ok: true, featured: featured?.id || null, next: nextCursor(visible, FEED_SIZE, docs, scan), posts: shown.map(({ id, p, link }, i) =>
     publicPost(id, p, c, { myFuerza: Boolean(mineFuerza[i]), myReaction: mineFuerza[i], relation: p.uid === c.uid ? null : link || null, top: tops[i], look: looks[i] })) };
 }
 

@@ -116,6 +116,11 @@ try {
     await page.locator("#todo-yo").tap(); await page.locator("#v-perfil.on .pf-hero").waitFor(); await page.waitForTimeout(500); await foto("cuenta");
     const av = await caja("#pf-premios .sin-marco"); assert.equal(av.h, 96); const [e1, e2] = [await caja("#pf-sec-entreno"), await caja("#pf-sec-respaldo")]; console.log(width, "Entrenamiento hasta", Math.round(e1.b), "Respaldo hasta", Math.round(e2.b)); if (height === 844) assert.ok(e2.b <= await barra(), "los dos ajustes entran");
     await fin(); await foto("cuenta-fin"); const ult = await page.locator("#v-perfil").evaluate((v) => Math.max(...[...v.children].filter((e) => e.offsetHeight).map((e) => e.getBoundingClientRect().bottom))); assert.ok(ult <= await barra() - 8, `el final de la cuenta queda libre: ${ult}`); await ancho("cuenta");
+    // La barra de abajo: cambia al instante y cada pantalla sigue donde estaba; tocarla de nuevo sube.
+    const ir = (v) => page.evaluate((v) => { const b = document.querySelector(`.nav button[data-v="${v}"]`), t = performance.now(); b.click(); return performance.now() - t; }, v), altura = () => page.evaluate(() => scrollY), tiempos = {};
+    await ir("progreso"); await page.waitForTimeout(300); await page.evaluate(() => scrollTo({ top: 120, behavior: "instant" })); const y0 = await altura(); assert.ok(y0 > 0);
+    for (const v of ["inicio", "reto", "comunidad", "progreso"]) { tiempos[v] = Math.round(await ir(v)); if (v === "progreso") assert.equal(await altura(), y0, "conserva la altura"); await page.waitForTimeout(250); }
+    await ir("progreso"); assert.equal(await altura(), 0, "tocar la misma pestaña sube"); console.log("Cambio de pestaña en ms", JSON.stringify(tiempos)); await ir("inicio"); await page.waitForTimeout(400);
     // Tu día: «Listo» siempre a la vista, por encima de la barra
     await page.locator("#top-racha").tap(); await page.locator(".rk-d.today").tap(); await page.locator("[data-rk-abrir]").tap(); await page.locator('#sheet.on[data-mode="day"] .day-ok').waitFor(); await page.waitForTimeout(600); await foto("dia");
     const listo = () => page.locator(".day-ok").evaluate((b) => { const r = b.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.bottom <= innerHeight && (t === b || b.contains(t)); });

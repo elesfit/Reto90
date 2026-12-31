@@ -1169,7 +1169,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       const clips = ids.map(id => d.clips && d.clips[id]).filter(c => c && named.has(c.exerciseId) && SLUG.test(c.slug) && Array.isArray(c.frames) && c.frames.length && c.frames.length <= 7 && new Set(c.frames).size === c.frames.length && c.frames.every(f => Number.isInteger(f) && f >= 1 && f <= 7) && clipSeq(c));
       return clips.map(c => {
         const title = demos.length > 1 ? named.get(c.exerciseId) : "";
-        return `<figure class="tech-fig tech-anim${c.frames.length === 1 ? " still" : ""}" data-ex="${esc(c.exerciseId)}" data-seq="${clipSeq(c).map(x => x.join(":")).join(",")}"><button type="button" class="ta-stage" ${c.frames.length === 1 ? "disabled " : ""}aria-label="${c.frames.length === 1 ? "Posición para sostener" : "Pausar o seguir la animación"}${title ? ": " + esc(title) : ""}">${c.frames.map(f => `<img src="../assets/v/ejercicios/${c.slug}/f${f}.webp" alt="" decoding="async">`).join("")}<i class="ta-st" aria-hidden="true"></i></button>${title ? `<figcaption class="small"><b>${esc(title)}</b></figcaption>` : ""}</figure>`;
+        return `<figure class="tech-fig tech-anim${c.frames.length === 1 ? " still" : ""}" data-ex="${esc(c.exerciseId)}" data-seq="${clipSeq(c).map(x => x.join(":")).join(",")}"><button type="button" class="ta-stage" ${c.frames.length === 1 ? "disabled " : ""}aria-label="${c.frames.length === 1 ? "Posición para sostener" : "Pausar o seguir la animación"}${title ? ": " + esc(title) : ""}">${c.frames.map(f => `<img src="../assets/v/ejercicios/${c.slug}/f${f}.webp" alt="" loading="lazy" decoding="async">`).join("")}<i class="ta-st" aria-hidden="true"></i></button>${title ? `<figcaption class="small"><b>${esc(title)}</b></figcaption>` : ""}</figure>`;
       }).join("");
     } catch (e) { framesP = null; return ""; }
   }
@@ -1193,7 +1193,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
         const n = c && det.closest(".exr-fold").querySelector(".exf-n");
         if (!n || n.querySelector(".exf-th")) return;
         n.classList.add("has-th");
-        n.insertAdjacentHTML("afterbegin", `<img class="exf-th" src="../assets/v/ejercicios/${c.slug}/f${c.frames[0]}.webp" alt="" decoding="async">`);
+        n.insertAdjacentHTML("afterbegin", `<img class="exf-th" src="../assets/v/ejercicios/${c.slug}/f${c.frames[0]}.webp" alt="" loading="lazy" decoding="async">`);
       });
     } catch (e) { /* sin miniatura: queda el número */ }
   }
@@ -2234,19 +2234,23 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   const community=mountCommunity({root:$("#v-comunidad"),puesto:puestoDe,jefes:estanteJefes,premios:{leer:()=>leerCofres(S),respaldo:()=>!accountBackup?.view().enabled?"":accountBackup.view().on?"activo":"apagado",emparejar:cuentaTiene=>{const antes=JSON.stringify(S.cofres),mandar=emparejarPremios(S,cuentaTiene);if(JSON.stringify(S.cofres)!==antes)guardarCofres();return mandar;},guardados:()=>{premiosEnCuenta(S);guardarCofres();},activarRespaldo:()=>verRespaldo()},cara:caraApp,ownName:()=>S.name,client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",vistas:{leer(que="chispas"){try{return JSON.parse(localStorage.getItem(`${KEY}:${que}-vistas`)||"[]");}catch{return[];}},guardar(l,que="chispas"){try{localStorage.setItem(`${KEY}:${que}-vistas`,JSON.stringify(l));}catch{/* sin lugar: vuelven a aparecer como nuevas */}}},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
 
   /* ---------- navegación ---------- */
-  function go(v){
-   if(v==="reto"||v==="ranking"){retoTab="ranking";v="reto";}
+  // Las pantallas quedan armadas: al volver con la barra de abajo, cada una sigue donde estaba.
+  const alturas={};
+  function go(v,volver=false){
+   if(!$("#sheet").classList.contains("on"))alturas[viewNow]=scrollY;
+   if(v==="reto"&&volver&&viewNow!=="reto"&&alturas.reto!==undefined){/* sigue en la pestaña que miraba */}
+   else if(v==="reto"||v==="ranking"){retoTab="ranking";v="reto";}
    if(v==="mapa"){retoTab="mapa";v="reto";}
    if(v==="insignias"){retoTab="logros";v="reto";}
    if(v==="anatomia"&&viewNow!=="anatomia")anatomyBack={v:viewNow,rutina:$("#sheet").classList.contains("on")};
    if(v==="semana"){if(meBtn)meBtn.classList.remove("on");openTraining(currentWeek().n);if(!guiando)explicar("semana");return}
-   closeSheet();viewNow=v;
+   const altura=volver&&viewNow!==v?alturas[v]||0:0;closeSheet();viewNow=v;
    $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
-   scrollTo(0,0);
    if(v==="cambios") changes.load();
    const navKey=v==="cambios"||v==="nutricion"||v==="receta"||v==="todo"?"inicio":v==="racha"?"inicio":v==="perfil"||v==="anatomia"?"":v;
    if(meBtn)meBtn.classList.toggle("on",v==="perfil"||v==="anatomia");
-   paintTopStreak();if(v==="todo")pintarTodo();if(v==="inicio"){renderHome();betaUi?.refresh();}if(v==="progreso")renderProg();if(v==="nutricion")pintarNutricion($("#nu-box"));if(v==="perfil"){renderPerfil();betaUi?.refresh();}renderReto();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.refresh();
+   paintTopStreak();if(v==="todo")pintarTodo();if(v==="inicio"){renderHome();betaUi?.refresh();}if(v==="progreso")renderProg();if(v==="nutricion")pintarNutricion($("#nu-box"));if(v==="perfil"){renderPerfil();betaUi?.refresh();}renderReto();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.entrar();
+   scrollTo({top:altura,behavior:"instant"});
    $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===navKey));
    syncTab();if(!guiando)explicar(v);
   }
@@ -2255,7 +2259,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   document.addEventListener("click",e=>{if(!e.target.closest("#an-back"))return;const {v,rutina}=anatomyBack;go(v);if(rutina)go("semana");});
   function openAnatomy(){const f=atlasFrom;atlasFrom=null;const pos=dayPos(currentWeek()),sesiones=[];for(let j=Math.max(0,pos-7);j<=pos;j++)if(dayTrained(j)){const n=Math.floor(j/7)+1,i=sesionDe(semanaDe,j),s=slots(n)[i];if(s?.r)sesiones.push({dias:pos-j,rutina:s.r,lugar:sessionMode(n,i).mode==="casa"?"casa":"gym"});}
     montarAtlas($("#at-box"),{alElegir:()=>{vibrar(25);void sonarEfecto("toque");},lugar:S.lugar==="casa"?"casa":"gym",sesiones:pos<0?null:sesiones,desde:f&&{routine:f.routine,slot:f.slot-1,context:f.context==="home"?"casa":"gym",label:f.label}});}
-  $$(".nav button").forEach(b=>b.onclick=()=>{void sonarEfecto("toque");go(b.dataset.v);});
+  $$(".nav button").forEach(b=>b.onclick=()=>{void sonarEfecto("toque");go(b.dataset.v,true);});
   $("#go-map").onclick=()=>go("mapa");document.addEventListener("click",e=>{const b=e.target.closest("[data-receta]");if(b&&pintarReceta($("#nu-receta"),b.dataset.receta))go("receta");});
   document.addEventListener("click",e=>{
     const rk=e.target.closest("[data-rk]");if(rk){streakMonth+=+rk.dataset.rk;diaVisto=null;renderStreak();return;}
@@ -2456,6 +2460,8 @@ const card = $("#welcome"), name = $("#w-name");
     saludarAlVolver(); setTimeout(explicar, 2600, "inicio");
     maybeCelebrateStreak(1200);
     setTimeout(() => { if (!disposed) void community.check(); }, 2500);
+    // El muro se trae con la app quieta: al tocar «Comunidad» ya está. Con ahorro de datos se espera a que entre.
+    setTimeout(() => { if (!disposed && viewNow !== "comunidad" && !navigator.connection?.saveData) community.precargar(); }, 4000);
     if (LAST_CALL) { document.addEventListener("visibilitychange", lastCallEnd); lastCallTimer = setInterval(lastCallEnd, 30000); }
     if (!S.name) welcome();
     betaUi = mountBetaExperience({

@@ -20,7 +20,7 @@ test("comunidad: conectada en la app, escapa todo y no guarda nada local", () =>
   const app = readFileSync(new URL("../legacy-app.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(app, /import \{ mountCommunity \} from "\.\/ui\/comunidad\.js"/);
-  assert.match(app, /if\(v==="comunidad"\)community\.refresh\(\)/);
+  assert.match(app, /if\(v==="comunidad"\)community\.entrar\(\)/);
   assert.match(html, /<section class="view" id="v-comunidad">[\s\S]*?<div id="cm-box"><\/div><\/section>/);
   // Todo lo que viene de otras personas pasa por esc(); sin localStorage ni innerHTML con datos crudos.
   assert.doesNotMatch(ui, /localStorage|sessionStorage/);
@@ -42,7 +42,7 @@ test("comunidad v2: toda la comunidad, fotos privadas, destacados, edición e in
   assert.match(ui, /URL\.createObjectURL\(new Blob/);
   assert.match(ui, /control automático revisa cada foto/);
   // Se achica y se vuelve a codificar en el teléfono (sin datos de ubicación).
-  assert.match(ui, /canvas\.toBlob\(r, "image\/jpeg"/);
+  assert.match(readFileSync(new URL("../ui/encuadre.js", import.meta.url), "utf8"), /toBlob\(ok, "image\/jpeg", q\)/);
   // Comentarios: editar, fuerza, destacado; insignias sin puntos.
   assert.match(ui, /api\("comments\/edit"/);
   assert.match(ui, /comment: k\.id/);

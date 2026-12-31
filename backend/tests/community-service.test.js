@@ -431,7 +431,7 @@ test("un muro lleno no gasta una consulta por publicación ni por autor", async 
   for (const uid of people) await addCommunityComment({}, "ok", id, { text: "Vamos" }, as(uid));
   const counted = as("mira");
   for (const k of ["getPrivateDocument", "batchGetPrivateDocuments", "listPrivateDocuments", "queryPrivateDocuments", "commitPrivateWrites"]) { const f = counted.dependencies[k]; counted.dependencies[k] = (...a) => { calls++; return f(...a); }; }
-  const feed = await readCommunityFeed({}, "ok", counted); assert.equal(feed.posts.length, 40); assert.ok(calls <= 12, `muro: ${calls}`);
+  const feed = await readCommunityFeed({}, "ok", counted); assert.equal(feed.posts.length, 15); assert.ok(calls <= 12, `muro: ${calls}`);
   calls = 0; assert.equal((await readCommunityComments({}, "ok", id, counted)).comments.length, 45); assert.ok(calls <= 12, `comentarios: ${calls}`);
   calls = 0; assert.equal((await readCommunityPerson({}, "ok", feed.posts[0].who, counted)).ok, true); assert.ok(calls <= 12, `perfil: ${calls}`);
 });
@@ -443,7 +443,7 @@ test("lo publicado se puede ver un año después, de a tandas y sin repetir", as
   const privada = (await createCommunityPost({}, "ok", { kind: "mensaje", text: "Solo amigos", audience: "amigos" }, as("h0"))).post.id;
   for (let i = 0; i < 129; i++) { advance(3 * 86_400_000); ids.push((await createCommunityPost({}, "ok", { kind: "racha", days: 3 }, as(people[1 + (i % 25)]))).post.id); }
   const seen = []; let after = "", vueltas = 0;
-  do { const r = await readCommunityFeed({}, "ok", { ...as("mira"), after }); assert.equal(r.ok, true); assert.ok(r.posts.length <= 40); if (after) assert.equal(r.featured, null); seen.push(...r.posts.map((p) => p.id)); after = r.next; } while (after && ++vueltas < 10);
+  do { const r = await readCommunityFeed({}, "ok", { ...as("mira"), after }); assert.equal(r.ok, true); assert.ok(r.posts.length <= 15); if (after) assert.equal(r.featured, null); seen.push(...r.posts.map((p) => p.id)); after = r.next; } while (after && ++vueltas < 20);
   assert.deepEqual(seen, [...ids].reverse(), "todas, de la más nueva a la más vieja"); assert.ok(!seen.includes(privada), "lo de amigos sigue privado");
   const h0 = (await readCommunityFeed({}, "ok", { ...as("mira"), after: ids[1] })).posts[0]; assert.equal(h0.id, vieja);
   const perfil = await readCommunityPerson({}, "ok", h0.who, as("mira")); assert.deepEqual(perfil.posts.map((p) => p.id), [vieja], "el perfil no se vacía con el tiempo"); assert.equal(perfil.next, "");
