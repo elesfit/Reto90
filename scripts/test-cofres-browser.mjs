@@ -107,5 +107,18 @@ try {
       await page.context().close();
     }
   }
+  if (!PARTE || PARTE === "pantallas") for (const size of [[360, 640], [390, 844]]) {
+    // Hoy, Todo, Logros y calendario: datos reales de la semana y nada cortado.
+    const st = estado([4, 0, 4, 2], { cofres: { abiertos: [7], marco: null, fondo: null, titulo: null } }); Object.assign(st.w[4], { p: [9500, 9500, 6400, 0, 0, 0, 0], h: [1, 1, 0, 0, 0, 0, 0] });
+    const page = await open(size, "2027-02-24T16:00:00Z", st), ancho = async (que) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), que); await page.waitForTimeout(1500);
+    if (await page.locator(".badge-cel").waitFor({ timeout: 5000 }).then(() => true, () => false)) await page.locator("#sc-continue").click();
+    assert.match(await page.locator("#dia-hoy").innerText(), /1\/3[\s\S]*600 pasos y marcar tu comida/); await page.locator("#h-food-btn").click(); await page.waitForFunction(() => /2\/3/.test(document.querySelector("#dia-hoy").innerText));
+    await page.locator("#prox-cofre").click(); await page.locator("#v-racha.on .rk-cal").waitFor(); assert.match(await page.locator(".dd").innerText(), /^Hoy[\s\S]*Entrenaste[\s\S]*Comida cumplida/);
+    await page.locator('[data-rk-dia="7"]').click(); assert.equal(await page.locator('[data-rk-dia="7"]').getAttribute("aria-pressed"), "true"); assert.match(await page.locator(".dd").innerText(), /Lunes 8 de febrero[\s\S]*Escudo/); assert.ok(await cabe(page, "button.rk-d,.dd button")); await ancho("racha");
+    await page.locator("[data-rk-abrir]").click(); await page.locator('#sheet.on[data-mode="day"]').waitFor(); await page.locator("#sheet .day-ok").click(); await page.locator("#sheet.on").waitFor({ state: "detached" }).catch(() => {});
+    await page.locator('.nav [data-v="inicio"]').click(); await page.locator('.acc [data-go="todo"]').click(); await page.locator("#v-todo.on").waitFor(); assert.match(await page.locator("#todo-yo").innerText(), /Atleta de prueba[\s\S]*Día 24 de 90/); assert.ok(await page.locator(".todo-l > *").evaluateAll((l) => l.length === 5 && l.every((x) => x.offsetHeight >= 60 && x.offsetHeight <= 84))); await ancho("todo");
+    await page.locator('.todo [data-go="insignias"]').click(); await page.locator(".lg-c").first().waitFor(); assert.equal(await page.locator(".lg-c").count(), 24); await page.locator('[data-logros="pas"]').click(); assert.equal(await page.locator(".lg-c").count(), 4); assert.ok(await cabe(page, '.lg-chips [aria-pressed="true"]')); await ancho("logros");
+    await page.context().close();
+  }
   assert.deepEqual(errors, []); console.log("Cofres: OK");
 } finally { await browser.close(); server.close(); }

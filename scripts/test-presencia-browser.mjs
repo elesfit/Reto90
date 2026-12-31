@@ -87,7 +87,7 @@ for(const size of [[360,640],[390,844]]){
   db.put(com.handlePath("v".repeat(12)),{uid:"first"});db.put(com.handlePath("a".repeat(12)),{uid});
   const vp={width:size[0],height:size[1]};
   const g=await phone(vp);
- await seed(g,{v:1,name:'Ana',lugar:'gym',goal:'muscle',w:{1:{s:[1,1,1,0],p:Array(7).fill(8300),h:Array(7).fill(1)},2:{s:[1,0,0,0],p:[7500,2400,0,0,0,0,0],h:[1,0,0,0,0,0,0]}},L:{},sets:{},c:{}})
+ await seed(g,{v: 1, guiaRafi: 2, name:'Ana',lugar:'gym',goal:'muscle',w:{1:{s:[1,1,1,0],p:Array(7).fill(8300),h:Array(7).fill(1)},2:{s:[1,0,0,0],p:[7500,2400,0,0,0,0,0],h:[1,0,0,0,0,0,0]}},L:{},sets:{},c:{}})
  await g.addInitScript(()=>{const n=new Date();localStorage.setItem("elesfit-boot-day",[n.getFullYear(),String(n.getMonth()+1).padStart(2,'0'),String(n.getDate()).padStart(2,'0')].join('-'))})
  await open(g); await g.waitForTimeout(1300);
  await g.locator('#go-week').click({trial:true})

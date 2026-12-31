@@ -14,6 +14,7 @@ import { openStudio, closeStudio, studioOpen, HANDLE } from "./ui/compartir.js";
 import { cierreFase, cierrePendiente, cierreSemana, faseDe, resumenCierre } from "./ui/cierres.js";
 import { PASOS_META, cuenta, dificil, entreno, esDiaDeEntreno, faseDe as faseDeSemana, mejorRacha, puedeSerDificil, rachaEn, recorrido, tramoDe } from "./data/racha.js";
 import { tabla as tablaRanking } from "./ui/podio.js";
+import { bandas, chipsLogros, detalleDia, listaLogros, proximoCofre, resumenHoy, tarjetaCofre, tarjetaHoy, tarjetaLogro } from "./ui/pantallas.js";
 import { colorDe } from "./ui/rafaga/rafi.js";
 import { estadoRacha, etapa, festejarRafaga, montarRafaga, rafagaCard, rafagaImg } from "./ui/racha.js";
 import { abrirCofre, avanceCofres, ceremonia, elegirPremios, emparejarPremios, estadoCofres, fondo, cofreSrc, leerCofres, pista, premiosEnCuenta, recuperarCofres, retrato, titulo, usarPieza } from "./ui/cofres.js";
@@ -205,6 +206,22 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     btn.setAttribute("aria-pressed", String(done));
     st.textContent = !t ? (currentWeek().before ? "Desde el día 1" : LAST_CALL ? "Cargar ›" : "Terminado") : done ? "Cumplida hoy" : "Marcar";
     setRing(btn, $("#h-food-arc"), done ? 100 : 0);
+    pintarDia();
+  }
+  /** Arriba de Hoy: qué falta hoy y cuánto falta para el próximo cofre. */
+  function pintarDia(){
+    const t = todaySlot(), box = $("#dia-hoy"), cofre = $("#prox-cofre"); if (!box || !cofre) return;
+    box.hidden = !t; cofre.hidden = true; if (!t) return;
+    const j = (t.n - 1) * 7 + t.i, w = S.w[t.n] || {}, r = recorrido(semanaDe, j), px = proximoCofre(r.racha, r.mejor);
+    const html = tarjetaHoy(resumenHoy({hayEntreno:planDay(j), entrenado:dayTrained(j), sumado:dayHit(j), pasos:+(w.p?.[t.i] || 0), meta:PASOS[phaseOf(t.n)-1], comida:!!w.h?.[t.i]}));
+    if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
+    if (px) { cofre.innerHTML = tarjetaCofre(px); cofre.hidden = false; }
+  }
+  function pintarTodo(){
+    const yo = $("#todo-yo"); if (!yo) return;
+    const c = currentWeek(), pos = dayPos(c), st = streakAt(pos), dia = c.before ? 0 : Math.min(90, c.day), items = badgeData(c).flatMap(x => x.items);
+    yo.innerHTML = `${retrato(caraPremio(), leerCofres(S).marco)}<span><b>${esc((S.name || "").trim() || "Tu perfil")}</b><small>${c.before ? `Arrancás en ${c.before} ${c.before === 1 ? "día" : "días"}` : c.day > 91 ? "Reto terminado" : `Día ${dia} de 90 · Fase ${phaseOf(c.n)}`}</small><i class="pc-barra" aria-hidden="true"><i style="width:${Math.round(dia / 90 * 100)}%"></i></i></span>`;
+    $("#todo-racha").textContent = st ? `${st} ${st === 1 ? "día" : "días"}` : "Empezá hoy"; $("#todo-logros").textContent = `${items.filter(x => x.on).length} de ${items.length}`;
   }
   function comoVaLaRacha(){
     const pos = dayPos(currentWeek()), r = recorrido(semanaDe, pos);
@@ -465,16 +482,16 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   }
   const winImg = b => b.src ? `<img class="bd-img" src="${esc(b.src)}" alt="" decoding="async">` : badgeImg(b.cat, b.lvl, true);
   const badgeImg = (cat, lvl, on) => `<img class="bd-img ${on?"":"off"}" src="../assets/v/insignias/${cat ? `insignia-${BADGE_CAT[cat]}-${Math.min(3, lvl) + 1}` : "insignia-total"}.webp" alt="" decoding="async">`;
+  let filtroLogros = "";
   function renderBadges(){
     const box = $("#bd-box"); if (!box) return;
     const cats = badgeData(currentWeek()), all = cats.flatMap(c => c.items), won = all.filter(x => x.on).length, pct = Math.round(won/all.length*100);
-    const row = (x,l,cat) => `<li class="${x.on?"on":""}">${badgeImg(cat,l,x.on)}<span><b>${esc(x.name)}</b><small>${esc(x.how)}</small><em>${x.on ? (x.date ? "Ganada el " + x.date : "Ganada") : esc(x.prog || "Bloqueada")}</em></span></li>`;
-    box.innerHTML = `<div class="bd-sum"><div class="bd-trophy">${badgeImg(null, 0, won > 0)}<b>${pct}%</b></div><div><h2>${won} de ${all.length} insignias</h2><p>${won ? "Seguí sumando: cada insignia muestra cómo se gana." : "Todavía no ganaste ninguna. Tu primer entrenamiento ya suma una."}</p></div></div>
-      <div class="bd-grid">${cats.map(c => { const last = c.items.map((x,l)=>[x,l]).filter(([x])=>x.on).pop(), show = last || [c.items[0],0], [x,l] = show, n = c.items.filter(i=>i.on).length;
-        return `<div class="bd-cat" data-cat="${c.id}"><h3>${c.t}</h3>${badgeImg(c.id, l, x.on)}<b class="bd-name">${esc(x.name)}</b><small class="bd-txt">${x.on ? (x.date ? x.date : "Ganada") : esc(x.how)}</small><button type="button" class="bd-more" data-bd="${c.id}"><span>${n} de 4</span>Mostrar todo</button><ul class="bd-list">${c.items.map((x,l) => row(x,l,c.id)).join("")}</ul></div>`; }).join("")}</div>`;
+    box.innerHTML = `<div class="bd-sum"><span class="dh-anillo" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/><circle class="v" cx="32" cy="32" r="27" pathLength="100" stroke-dasharray="${pct} 100"${won ? "" : " hidden"}/></svg><b>${pct}<i>%</i></b></span><div><h2>${won} de ${all.length} insignias</h2><p>${won ? "Seguí sumando: cada una dice cómo se gana." : "Tu primer entrenamiento ya suma una."}</p></div><img class="lg-copa" src="assets/medallas/copa.webp" alt="" width="84" height="84"></div>
+      ${chipsLogros(cats, filtroLogros)}
+      <ul class="lg-g">${listaLogros(cats, filtroLogros).map(x => tarjetaLogro(x, badgeImg(x.cat, x.nivel, x.on), esc)).join("")}</ul>`;
   }
   /* ---------- Pantalla de racha: número, premios y calendario del mes ---------- */
-  let streakMonth = null;
+  let streakMonth = null, diaVisto = null;
   function renderStreak(){
     const box = $("#rk-box"); if (!box) return;
     const c = currentWeek(), pos = dayPos(c), {racha:st, mejor:best, cumplidos, reservas} = recorrido(semanaDe, pos), usada = reservas[tramoDe(Math.max(0, pos))], nx = [7,30,60,90].find(t => t > best);
@@ -484,11 +501,19 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     if (streakMonth === null || !months.includes(streakMonth)) streakMonth = curKey;
     const y = Math.floor(streakMonth/12), m = streakMonth%12, first = new Date(y, m, 1), lead = (first.getDay()+6)%7, dim = new Date(y, m+1, 0).getDate();
     const s0d = new Date(s0.getFullYear(), s0.getMonth(), s0.getDate());
-    let cells = "";
+    let cells = ""; const dias = [];
     for (let x = 0; x < lead; x++) cells += "<i></i>";
     for (let d = 1; d <= dim; d++) { const j = Math.round((new Date(y, m, d) - s0d)/864e5);
       let cl = "out"; if (j >= 0 && j <= 90) cl = j > pos ? "fut" : dayHit(j) ? "hit" : j === pos ? "now" : reservas.includes(j) ? "res" : planDay(j) ? "miss" : "rest"; if (j === pos) cl += " today";
-      cells += `<span class="rk-d ${cl}">${cl.startsWith("hit") ? ICK : d}</span>`; }
+      dias.push({d, j, cl}); }
+    const enMes = dias.filter(x => x.j >= 0 && x.j <= Math.min(90, pos));
+    if (!enMes.some(x => x.j === diaVisto)) diaVisto = enMes.length ? enMes.at(-1).j : null;
+    const banda = bandas(dias.map(x => x.cl.split(" ")[0]), lead);
+    cells += dias.map(({d, j, cl}, i) => { const ver = j >= 0 && j <= Math.min(90, pos), dentro = cl.startsWith("res") ? '<img src="assets/medallas/escudo.webp" alt="" width="30" height="30">' : `<b>${d}</b>`, que = {hit:"cumplido", res:"cuidado por tu Escudo", miss:"sin cumplir", rest:"descanso", now:"hoy"}[cl.split(" ")[0]];
+      return ver ? `<button type="button" class="rk-d ${cl}${banda[i]}" data-rk-dia="${j}" aria-pressed="${j === diaVisto}" aria-label="${d}, ${que}">${dentro}</button>` : `<span class="rk-d ${cl}">${dentro}</span>`; }).join("");
+    let detalle = "";
+    if (diaVisto !== null) { const j = diaVisto, n = Math.floor(j/7)+1, i = j%7, w = S.w[n] || {}, t = j === pos ? "Hoy" : dOf(j).toLocaleDateString("es-AR",{weekday:"long", day:"numeric", month:"long"}).replace(",", "");
+      detalle = `<div class="rk-card dd">${detalleDia({titulo:t[0].toUpperCase()+t.slice(1), plan:planDay(j), entrenado:dayTrained(j), dificil:dificil(semanaDe, j), escudo:reservas.includes(j), hoy:j===pos, pasos:+(w.p?.[i]||0), meta:PASOS[phaseOf(n)-1], comida:!!w.h?.[i], hit:dayHit(j)})}<button type="button" class="btn-text" data-rk-abrir="${j}">${ENDED ? "Ver el día" : "Abrir el día"}</button></div>`; }
     const label = first.toLocaleDateString("es-AR",{month:"long", year:"numeric"}), mi = months.indexOf(streakMonth);
     const va = comoVaLaRacha(), d = diaDificil(), aviso = va.estado === "peligro" ? (usada === null ? "Hoy te falta entrenar. Si no llegás, tu Escudo cuida la racha." : "Hoy te falta entrenar para que la racha siga.")
       : va.estado === "escudo" ? `Tu Escudo cuidó la racha el ${fmt(dOf(va.dia))}. Seguimos desde hoy.` : "";
@@ -499,7 +524,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       <div class="rk-card"><div class="rk-h"><b>Cofres de racha</b><small>${nx ? "Al próximo le faltan " + (nx - st) + (nx-st===1?" día":" días") : "Los ganaste todos"}</small></div><div class="rk-track"><i style="width:${avanceCofres(best) * .75}%"></i>${pista(S, best)}</div></div>
       <div class="rk-card"><div class="rk-h"><button type="button" class="rk-nav" data-rk="-1" ${mi<=0?"disabled":""} aria-label="Mes anterior">‹</button><b class="rk-m">${label[0].toUpperCase()+label.slice(1)}</b><button type="button" class="rk-nav" data-rk="1" ${mi>=months.length-1?"disabled":""} aria-label="Mes siguiente">›</button></div>
       <div class="rk-cal"><em>L</em><em>M</em><em>M</em><em>J</em><em>V</em><em>S</em><em>D</em>${cells}</div>
-      <div class="rk-leg"><span><i class="hit"></i>Cumplido</span><span><i class="miss"></i>Sin cumplir</span><span><i class="rest"></i>Descanso</span>${reservas.some(x => x !== null) ? '<span><i class="res"></i>Escudo</span>' : ""}</div></div>
+      <div class="rk-leg"><span><i class="hit"></i>Cumplido</span><span><i class="miss"></i>Sin cumplir</span><span><i class="rest"></i>Descanso</span>${reservas.some(x => x !== null) ? '<span><i class="res"></i>Escudo</span>' : ""}</div></div>${detalle}
       <button type="button" class="btn ghost rk-share" data-share="racha">Compartir mi racha</button>`;
     montarRafaga(box.querySelector(".rk-raf"), st);
     for (const b of box.querySelectorAll("[data-racha-ir]")) b.onclick = () => b.dataset.rachaIr === "dificil" ? abrirDificil() : $("#go-week").click();
@@ -1397,6 +1422,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const plugin=nativeStepCounter(),st=$("#h-steps-st");
     box.dataset.state=state||(plugin?(S.stepAuto?"on":"off"):"web");
     $("#h-steps-meta").textContent=!v&&box.dataset.state==="web"?"Cargar pasos\u00a0›":`de ${nf(meta)} pasos`;
+    pintarDia();
     st.textContent={on:"Contando ●",off:"Activar",web:"",busy:"Activando…",conflict:"Manual ›"}[box.dataset.state]||"";
   }
   // Suena una vez por día, cuando los pasos cruzan la meta.
@@ -2036,7 +2062,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
    if(v==="cambios") changes.load();
    const navKey=v==="cambios"||v==="nutricion"||v==="receta"||v==="todo"?"inicio":v==="racha"?"inicio":v==="perfil"||v==="anatomia"?"":v;
    if(meBtn)meBtn.classList.toggle("on",v==="perfil"||v==="anatomia");
-   paintTopStreak();if(v==="inicio"){renderHome();betaUi?.refresh();}if(v==="progreso")renderProg();if(v==="nutricion")pintarNutricion($("#nu-box"));if(v==="perfil"){renderPerfil();betaUi?.refresh();}renderReto();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.refresh();
+   paintTopStreak();if(v==="todo")pintarTodo();if(v==="inicio"){renderHome();betaUi?.refresh();}if(v==="progreso")renderProg();if(v==="nutricion")pintarNutricion($("#nu-box"));if(v==="perfil"){renderPerfil();betaUi?.refresh();}renderReto();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.refresh();
    $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===navKey));
    syncTab();if(!guiando)explicar(v);
   }
@@ -2047,8 +2073,10 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   $$(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
   $("#go-map").onclick=()=>go("mapa");document.addEventListener("click",e=>{const b=e.target.closest("[data-receta]");if(b&&pintarReceta($("#nu-receta"),b.dataset.receta))go("receta");});
   document.addEventListener("click",e=>{
-    const bd=e.target.closest("[data-bd]");if(bd){const c=bd.closest(".bd-cat");c.classList.toggle("open");bd.lastChild.textContent=c.classList.contains("open")?"Ocultar":"Mostrar todo";return;}
-    const rk=e.target.closest("[data-rk]");if(rk){streakMonth+=+rk.dataset.rk;renderStreak();return;}
+    const rk=e.target.closest("[data-rk]");if(rk){streakMonth+=+rk.dataset.rk;diaVisto=null;renderStreak();return;}
+    const dv=e.target.closest("[data-rk-dia]");if(dv){diaVisto=+dv.dataset.rkDia;renderStreak();$(`[data-rk-dia="${diaVisto}"]`)?.focus({preventScroll:true});return;}
+    const ab=e.target.closest("[data-rk-abrir]");if(ab){const j=+ab.dataset.rkAbrir;openDay(Math.floor(j/7)+1,j%7);return;}
+    const lg=e.target.closest("[data-logros]");if(lg){filtroLogros=lg.dataset.logros;const x=lg.parentElement.scrollLeft;renderBadges();const n=$(`[data-logros="${filtroLogros}"]`);n.parentElement.scrollLeft=x;n.focus({preventScroll:true});return;}
     if(e.target.closest("[data-share='racha']")){shareStreak();return;}if(e.target.closest("[data-share='progreso']")){shareProgress();return;}
     if(e.target.closest("#pf-invite,[data-invite]")){shareInvite();return;}
   });

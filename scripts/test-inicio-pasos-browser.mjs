@@ -207,6 +207,7 @@ try {
 
   // Comprobar que los valores de 4.1 ya aparecen en el control inicial (Cuerpo ya queda Listo ✓ y no se piden dos veces)
   await p1.page.locator('.nav [data-v="progreso"]').click();
+  await p1.page.locator("#guia-rafi .gr-saltar").click(); // recorrido corto de Progreso, la primera vez
   await p1.page.locator('#v-progreso [data-ctl="1"]').click();
   await p1.page.locator('#s-body details.ct-part[data-part="0"].ok').waitFor();
   await p1.page.locator('#s-body details.ct-part[data-part="0"] summary').click();
@@ -280,7 +281,7 @@ try {
     width: 390,
     height: 844,
     nativeSensor: true,
-    seed: { v: 1, name: "Santi", lugar: "gym", w: { 1: { s: [0, 0, 0, 0], h: [0, 0, 0, 0, 0, 0, 0], p: [0, 4200, 0, 0, 0, 0, 0], ci: 0 } }, L: {}, sets: {}, c: {} },
+    seed: { v: 1, guiaRafi: 2, name: "Santi", lugar: "gym", w: { 1: { s: [0, 0, 0, 0], h: [0, 0, 0, 0, 0, 0, 0], p: [0, 4200, 0, 0, 0, 0, 0], ci: 0 } }, L: {}, sets: {}, c: {} },
   });
   await pNative.page.locator('.nav [data-v="reto"]').click();
   await pNative.page.locator('[data-reto="mapa"]').click();

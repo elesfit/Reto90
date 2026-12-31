@@ -57,7 +57,7 @@ try{
   const state=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
   const week={s:[1,0,0,0],h:[1,0,0,0,0,0,0],p:[8200,0,0,0,0,0,0],ci:0,ct:0,nt:'nota privada',stepSources:['manual',null,null,null,null,null,null],habitRecorded:[true,false,false,false,false,false,false]};
   // 1. Celular con avance: se ofrece, no sube nada hasta que la persona lo activa.
-  const a=await phone();await seed(a,{v:1,name:'Ana',lugar:'gym',goal:'muscle',w:{1:week},L:{},sets:{'f1a|0|1|0':[{kg:'20',reps:'8',done:1}]},c:{1:{peso:'75',flex:'10'}}});await open(a);
+  const a=await phone();await seed(a,{v: 1, guiaRafi: 2, name:'Ana',lugar:'gym',goal:'muscle',w:{1:week},L:{},sets:{'f1a|0|1|0':[{kg:'20',reps:'8',done:1}]},c:{1:{peso:'75',flex:'10'}}});await open(a);
   await a.locator('#bk-alert').getByText('Tu avance está solo en este celular.').waitFor();assert.equal(docs.size,0);
   if(shot)await a.screenshot({path:shot+'/respaldo-inicio.png'});
   await a.locator('#bk-now').click();await a.locator('#backup-card').getByRole('button',{name:'Activar respaldo'}).waitFor();assert.equal(await a.locator('#bk-card').isHidden(),true);assert.equal(await a.locator('#weekly-sync-card').isHidden(),true);
@@ -78,9 +78,9 @@ try{
   await b.evaluate(()=>[...document.querySelectorAll('#backup-acts button')].find(x=>x.textContent==='Recuperar mi avance').click());
   await b.waitForFunction(k=>JSON.parse(localStorage.getItem(k)||'{}').c?.[1]?.peso==='75',KEY);const restored=await state(b);assert.equal(restored.w[1].p[0],8200);assert.equal(restored.sets['f1a|0|1|0'][0].kg,'20');assert.equal(restored.goal,'fitness');
   // 4. Interruptor apagado en el servidor: no aparece nada nuevo.
-  backupEnabled=false;const c=await phone();await seed(c,{v:1,name:'Caro',lugar:'casa',w:{1:week},L:{},sets:{}});await open(c);await profile(c);await c.waitForTimeout(300);assert.equal(await c.locator('#backup-card').isHidden(),true);backupEnabled=true;
+  backupEnabled=false;const c=await phone();await seed(c,{v: 1, guiaRafi: 2, name:'Caro',lugar:'casa',w:{1:week},L:{},sets:{}});await open(c);await profile(c);await c.waitForTimeout(300);assert.equal(await c.locator('#backup-card').isHidden(),true);backupEnabled=true;
   // 5. 2 de mayo: un día más para la última carga; el 3 ya es solo lectura.
-  now='2027-05-02T15:00:00Z';docs.clear();const f=await phone();await seed(f,{v:1,name:'Ana',lugar:'gym',goal:'muscle',w:{1:week},L:{},sets:{},c:{}});await open(f);
+  now='2027-05-02T15:00:00Z';docs.clear();const f=await phone();await seed(f,{v: 1, guiaRafi: 2, name:'Ana',lugar:'gym',goal:'muscle',w:{1:week},L:{},sets:{},c:{}});await open(f);
   await f.locator('#last-call').waitFor();assert.equal(await f.evaluate(()=>document.body.classList.contains('read-only')),false);if(shot)await f.screenshot({path:shot+'/ult-inicio.png'});
   await f.locator('#last-call-go').click();await f.locator('#dy-in').fill('9500');await f.locator('#dy-in').blur();await f.locator('[data-act=food]').click();await f.waitForTimeout(500);if(shot)await f.screenshot({path:shot+'/ult-semana.png'});await f.locator('[data-act=close-day]').click();
   await f.evaluate(()=>document.querySelector('#bk-now').click());await f.getByRole('button',{name:'Activar respaldo'}).dispatchEvent('click');await f.getByText('Tu avance se guarda solo.').waitFor();
@@ -89,7 +89,7 @@ try{
   assert.equal(await f.evaluate(()=>document.body.classList.contains('read-only')),true);assert.equal(await f.locator('#last-call').isHidden(),true);assert.equal((await state(f)).w[13].p[5],9500);
   // 6. Racha e insignias: hacer el sábado la sesión del viernes también se festeja.
   now='2027-02-06T21:00:00Z';docs.clear();const set={kg:'20',reps:'10',done:1},g=await phone();
-  await seed(g,{v:1,name:'Ana',lugar:'gym',goal:'muscle',w:{1:{...week,s:[1,1,0,0],p:[0,0,0,0,0,0,0],stepSources:[null,null,null,null,null,null,null],sessionModalities:['gym','gym','gym',null]}},L:{'f1a|0|1|2':'20 × 10','f1a|1|1|2':'20 × 10'},sets:{'f1a|0|1|2':[set],'f1a|1|1|2':[set]},c:{1:{sent:'30',pla:'45',peso:'75.5',gob:'12',gkg:'20'}}});await open(g,true);
+  await seed(g,{v: 1, guiaRafi: 2, name:'Ana',lugar:'gym',goal:'muscle',w:{1:{...week,s:[1,1,0,0],p:[0,0,0,0,0,0,0],stepSources:[null,null,null,null,null,null,null],sessionModalities:['gym','gym','gym',null]}},L:{'f1a|0|1|2':'20 × 10','f1a|1|1|2':'20 × 10'},sets:{'f1a|0|1|2':[set],'f1a|1|1|2':[set]},c:{1:{sent:'30',pla:'45',peso:'75.5',gob:'12',gkg:'20'}}});await open(g,true);
   await g.locator('.badge-cel').getByText('Primer entrenamiento').waitFor();if(shot)await g.screenshot({path:shot+'/insignia.png'});await g.locator('#sc-continue').click();await g.waitForTimeout(700);assert.equal(await g.locator('.streak-cel,.rf-fiesta').count(),0,'no se repite');
   await g.locator('#h-week-ring').click();await g.locator('[data-set="f1a|2|1|2"][data-si="0"][data-field="kg"]').waitFor({state:'attached'});
   await g.evaluate(()=>{for(const [f,v] of [['kg','30'],['reps','10']]){const i=document.querySelector(`[data-set="f1a|2|1|2"][data-si="0"][data-field="${f}"]`);i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));}});
@@ -122,7 +122,7 @@ try{
   await d.locator('#closing-items summary').dispatchEvent('click');if(shot)await d.locator('#closing-panel').screenshot({path:shot+'/ranking-panel.png'});await d.getByRole('button',{name:'Lograda',exact:true}).dispatchEvent('click');await d.getByText('Decisión guardada.').waitFor();assert.equal(reviews[0].outcome,'full');assert.equal(reviews[0].username,'ana01');
   await d.locator('#closing-prepare').click();await d.waitForFunction(()=>!document.querySelector('#closing-publish').disabled);await d.locator('#closing-publish').click();await d.getByText('Tabla provisional publicada con 2 participantes.').waitFor();
   assert.equal(await d.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-  const e=await phone();await seed(e,{v:1,name:'Beto',lugar:'gym',w:{1:week},L:{},sets:{}});await open(e);await e.locator('nav button[data-v="reto"]').click();
+  const e=await phone();await seed(e,{v: 1, guiaRafi: 2, name:'Beto',lugar:'gym',w:{1:week},L:{},sets:{}});await open(e);await e.locator('nav button[data-v="reto"]').click();
   await e.locator('#rank-list').getByText('9.100').first().waitFor();assert.equal(await e.locator('#rank-list .rk-p b b,#rank-list li b b').count(),0);assert.equal(await e.locator('#rank-list .rk-p.me').count(),1);if(shot)await e.locator('#rank-list').screenshot({path:shot+'/ranking-tabla.png'});
   assert.deepEqual([...hosts],['api.elesfit.com.ar']);assert.deepEqual(errors,[]);
   console.log('Backup browser: production build offers, saves, survives offline, restores on a new phone, stays hidden when off; ranking closing calculates, reviews, publishes and shows.');

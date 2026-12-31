@@ -25,7 +25,7 @@ const server = createServer(async (req, res) => {
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 const STORE = "elesfit-mapa-v1:elesfit-90-staging:test-user:ELESFIT_90";
-const SEED = { v: 1, name: "Atleta de prueba", lugar: "gym", grupo: "ene27", w: {}, L: {}, shop: {}, bk: 0, sets: {}, c: {} };
+const SEED = { v: 1, guiaRafi: 2, name: "Atleta de prueba", lugar: "gym", grupo: "ene27", w: {}, L: {}, shop: {}, bk: 0, sets: {}, c: {} };
 
 async function openApp(context) {
   const page = await context.newPage();

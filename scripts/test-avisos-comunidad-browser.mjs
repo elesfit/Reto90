@@ -46,7 +46,7 @@ try{
       }
       return route.fulfill({headers,status:404,json:{ok:false}});
     });
-    await page.addInitScript(k=>{if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify({v:1,name:'Ana',lugar:'gym',w:{},L:{},sets:{}}));},KEY);
+    await page.addInitScript(k=>{if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify({v: 1, guiaRafi: 2, name:'Ana',lugar:'gym',w:{},L:{},sets:{}}));},KEY);
     page.calls=()=>calls;return page;
   }
   const open=async p=>{await p.goto(base+'/mapa/');await p.waitForFunction(()=>document.body.classList.contains('authorized'));};

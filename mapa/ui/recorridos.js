@@ -41,7 +41,8 @@ export const RECORRIDOS = Object.freeze({
   racha: { espera: "#rk-box .rk-hero", pasos: [
     { titulo: "Tu racha", texto: "Suma cuando entrenás y, en los días de descanso, cuando llegás a tu meta de pasos.", foco: "#rk-box .rk-hero", cara: "racha" },
     { titulo: "Tu Escudo", texto: "Si faltás a un entreno, cuida tu racha. Tenés uno cada 30 días y se usa solo.", foco: "#rk-box .rk-duo" },
-    { titulo: "Cofres", texto: "Hay uno a los 7, 30, 60 y 90 días, con marcos y fondos para tu perfil.", foco: "#rk-box .rk-track", cara: "risa" },
+    { titulo: "Cofres", texto: "Hay uno a los 7, 30, 60 y 90 días, con marcos y fondos para tu perfil.", foco: "#rk-box .rk-track" },
+    { titulo: "Tu calendario", texto: "Los días seguidos se unen. Tocá uno para ver qué hiciste.", foco: "#rk-box .rk-cal", cara: "risa" },
   ] },
   perfil: { espera: "#pf-premios .pf-hero", pasos: [
     { titulo: "Este es tu perfil", texto: "Tu foto y tu nombre son los mismos en toda la app. Tocá la cámara para cambiarlos.", foco: "#pf-premios .pf-hero" },

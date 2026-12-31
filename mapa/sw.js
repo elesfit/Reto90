@@ -1,4 +1,4 @@
-const C = "reto90-shell-v93";
+const C = "reto90-shell-v94";
 const SHELL = [
   "./",
   "./index.html",
@@ -11,6 +11,8 @@ const SHELL = [
   "./ui/cinematic.css",
   "./ui/boot-intro.css",
   "./ui/presencia.css",
+  "./ui/pantallas.css",
+  "./ui/pantallas.js",
   "./ui/cierres.css",
   "./ui/cierres.js",
   "./ui/cofres.css",
@@ -51,7 +53,7 @@ const ON_DEMAND = [
   "./ui/rafaga/fondo-rasgos.webp",
   ...[1,7,14,90].map(day => "./ui/rafaga/tiras/dia-"+day+".webp"),
   ...["azul","violeta","dorado"].flatMap(c => ["tira","dia","chico"].map(f => "./ui/rafaga/color/"+f+"-"+c+".webp")),
-  ...["escudo","rafi-escudo","medalla-7","medalla-30","medalla-60","medalla-90"].map(f => "./assets/medallas/"+f+".webp"),
+  ...["copa","escudo","rafi-escudo","medalla-7","medalla-30","medalla-60","medalla-90"].map(f => "./assets/medallas/"+f+".webp"),
   ...["calma","risa","triste","medio","sorpresa","guino","decidido"].map(cara => "./ui/rafaga/fijas/cara-"+cara+".webp"),
 ];
 const SHELL_URLS = new Set([...SHELL, ...ON_DEMAND].map(path => new URL(path, self.registration.scope).href));

@@ -40,7 +40,7 @@ await svc.setCommunityProfile({}, "t", { consent: true, displayName: "Ana" }, op
 const DATE = "2027-03-15T15:00:00Z"; // lunes de la semana 7
 const wk = (s, m) => ({ s, ci: 0, ct: 0, nt: "", p: [0, 0, 0, 0, 0, 0, 0], h: [0, 0, 0, 0, 0, 0, 0], ...(m ? { sessionModalities: m } : {}) });
 const z = (kg, reps) => ({ kg, reps, done: 1 });
-const SEED = { v: 1, name: "Atleta de prueba", lugar: "gym", grupo: "ene27", shop: {}, bk: 0, cofres: { abiertos: [7] }, c: {}, L: {},
+const SEED = { v: 1, guiaRafi: 2, name: "Atleta de prueba", lugar: "gym", grupo: "ene27", shop: {}, bk: 0, cofres: { abiertos: [7] }, c: {}, L: {},
   sets: { "f2a|0|5|2": [z("40", "10"), z("40", "10"), z("40", "9")], "f2a|1|5|2": [z("14", "12"), z("14", "11"), z("14", "10")], "f2a|2|5|2": [z("35", "12"), z("35", "11"), z("35", "10")] },
   w: Object.fromEntries(Array.from({ length: 13 }, (_, k) => [k + 1, k === 4 ? wk([1, 1, 1, 0], ["gym", "gym", "gym", null]) : wk(k < 6 ? [1, 1, 1, 0] : [0, 0, 0, 0])])) };
 let oldServer = false;
@@ -199,7 +199,7 @@ async function hoy(width, height, tema) {
   assert.deepEqual(salto, ["bien", "bien", "bien"]);
   await page.locator(".acc").evaluate((e) => e.scrollIntoView({ block: "start", behavior: "instant" })); await page.evaluate(() => scrollBy({ top: -120, behavior: "instant" })); await shot(page, `hoy-${width}${tema || ""}-b`);
   await page.locator('.acc [data-ir="canal"]').click(); await en("v-comunidad"); await page.waitForFunction(() => document.querySelector('[data-tab="canal"]')?.getAttribute("aria-selected") === "true"); await page.goBack(); await en("v-inicio");
-  await page.locator('.acc [data-go="todo"]').click(); await en("v-todo"); await page.waitForTimeout(500); await fits(page); await shot(page, `todo-${width}${tema || ""}`); assert.equal(await page.locator(".todo>*").count(), 9);
+  await page.locator('.acc [data-go="todo"]').click(); await en("v-todo"); await page.waitForTimeout(500); await fits(page); await shot(page, `todo-${width}${tema || ""}`); assert.equal(await page.locator(".todo .obj-arte").count(), 9);
   assert.match(await page.locator("#todo-wa").getAttribute("href"), /^https:\/\/wa\.me\//);
   await page.locator('.todo [data-ir="perfil"]').click(); await page.locator(".cm-perfil h2", { hasText: "Ana" }).waitFor(); assert.match(await page.locator(".cm-cif").innerText(), /seguidores\s+0\s+siguiendo/); await shot(page, `perfil-${width}${tema || ""}`); await page.goBack(); await page.goBack(); await en("v-inicio");
   await page.locator('.acc [data-go="todo"]').click(); await page.locator('.todo [data-ir="respaldo"]').click(); await en("v-perfil"); await page.waitForTimeout(600); assert.ok(await page.evaluate(() => [...document.querySelectorAll("#backup-card,#bk-card")].some((x) => { const r = x.getBoundingClientRect(); return r.height && r.top < innerHeight && r.bottom > 0; })), "el respaldo queda a la vista");

@@ -100,7 +100,7 @@ const STORE = "elesfit-mapa-v1:elesfit-90-staging:test-user:ELESFIT_90";
 const wk = (s, m) => ({ s, ci: 0, ct: 0, nt: "", p: [8000, 8200, 7500, 8100, 0, 0, 0], h: [1, 1, 1, 1, 0, 0, 0], ...(m ? { sessionModalities: m } : {}) });
 const z = (kg, reps) => ({ kg, reps, done: 1 });
 const SEED = {
-  v: 1, name: "Sofi Prueba", lugar: "gym", grupo: "ene27", shop: {}, bk: 0, c: { 1: { peso: "64", cin: "72", cad: "96" }, 5: { peso: "63.2", cin: "71", cad: "95.5" } }, L: {},
+  v: 1, guiaRafi: 2, name: "Sofi Prueba", lugar: "gym", grupo: "ene27", shop: {}, bk: 0, c: { 1: { peso: "64", cin: "72", cad: "96" }, 5: { peso: "63.2", cin: "71", cad: "95.5" } }, L: {},
   sets: {
     "f2a|0|5|2": [z("40", "10"), z("40", "10"), z("40", "9")],
     "f2a|1|5|2": [z("14", "12"), z("14", "11"), z("14", "10")],
