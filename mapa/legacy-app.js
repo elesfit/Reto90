@@ -585,16 +585,16 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const label = first.toLocaleDateString("es-AR",{month:"long", year:"numeric"}), mi = months.indexOf(streakMonth);
     const va = comoVaLaRacha(), d = diaDificil(), aviso = va.estado === "peligro" ? (usada === null || extra ? "Hoy te falta entrenar. Si no llegás, tu Escudo cuida la racha." : "Hoy te falta entrenar para que la racha siga.")
       : va.estado === "escudo" ? `Tu Escudo cuidó la racha el ${fmt(dOf(va.dia))}. Seguimos desde hoy.` : "";
+    const como = !!box.querySelector(".rk-como")?.open; // cambiar de mes no cierra la explicación
     box.innerHTML = `<div class="rk-hero" data-racha="${va.estado}" data-color="${colorDe(st)}"><div><b>${st}</b><span>${st===1?"día de racha":"días de racha"}</span><small>Mejor racha: ${best} ${best===1?"día":"días"}</small></div>${va.estado === "escudo" ? '<img class="rk-hielo" src="assets/medallas/rafi-escudo.webp" alt="" width="150" height="168">' : `<div class="rk-raf${st ? " lit" : ""}"></div>`}</div>
       ${aviso ? `<div class="rk-aviso" data-racha="${va.estado}">${va.estado === "peligro" ? '<img src="assets/rafi/alerta.webp" alt="" width="60" height="72">' : ""}<p>${aviso}</p>${va.estado === "peligro" ? `<button type="button" class="btn" data-racha-ir="entrenar">Entrenar hoy</button>${d && !d.hecho ? '<button type="button" class="btn-text" data-racha-ir="dificil">Hacer solo 15 minutos</button>' : ""}` : ""}</div>` : ""}
-      <p class="rk-rule">Los días de entreno suman si <b>entrenás</b>. Los de descanso suman si llegás a tu <b>meta de pasos</b>; si no llegás, no la cortan. Si faltás a un entreno, tu <b>Escudo</b> la cuida una vez cada 30 días. Los desafíos de fin de semana te dan uno extra.</p>
+      <details class="rk-como"${como ? " open" : ""}><summary>¿Cómo funciona? <span aria-hidden="true">ⓘ</span></summary><p class="rk-rule">Los días de entreno suman si <b>entrenás</b>. Los de descanso suman si llegás a tu <b>meta de pasos</b>; si no llegás, no la cortan. Si faltás a un entreno, tu <b>Escudo</b> la cuida una vez cada 30 días. Los desafíos de fin de semana te dan uno extra.</p></details>
       <div class="rk-duo"><div class="rk-esc${usada === null ? "" : " usado"}"><img src="assets/medallas/escudo.webp" alt="" width="52" height="52"><b>${usada === null ? "Disponible" : "Usado"}</b><small>${usada === null ? "Tu Escudo de estos 30 días" : `Escudo usado el ${fmt(dOf(usada))}`}${extra ? ". Tenés un Escudo extra" : ""}</small></div><div><b>${cumplidos} de ${Math.max(0, pos + 1)}</b><small>${cumplidos === 1 ? "Día cumplido" : "Días cumplidos"}</small></div></div>
       <div class="rk-card"><div class="rk-h"><b>Rafi crece con tu racha</b><small>Nivel ${nivelDe(st)} de 10</small></div>${nivelesRafi(st, best)}</div>
       <div class="rk-card"><div class="rk-h"><b>Cofres de racha</b><small>${nx ? "Al próximo le faltan " + (nx - st) + (nx-st===1?" día":" días") : "Los ganaste todos"}</small></div><div class="rk-track"><i style="width:${avanceCofres(best) * .75}%"></i>${pista(S, best)}</div></div>
       <div class="rk-card"><div class="rk-h"><button type="button" class="rk-nav" data-rk="-1" ${mi<=0?"disabled":""} aria-label="Mes anterior">‹</button><b class="rk-m">${label[0].toUpperCase()+label.slice(1)}</b><button type="button" class="rk-nav" data-rk="1" ${mi>=months.length-1?"disabled":""} aria-label="Mes siguiente">›</button></div>
       <div class="rk-cal"><em>L</em><em>M</em><em>M</em><em>J</em><em>V</em><em>S</em><em>D</em>${cells}</div>
-      <div class="rk-leg"><span><i class="hit"></i>Cumplido</span><span><i class="miss"></i>Sin cumplir</span><span><i class="rest"></i>Descanso</span>${reservas.some(x => x !== null) ? '<span><i class="res"></i>Escudo</span>' : ""}</div></div>${detalle}
-      <button type="button" class="btn ghost rk-share" data-share="racha">Compartir mi racha</button>`;
+      <div class="rk-leg"><span><i class="hit"></i>Cumplido</span><span><i class="miss"></i>Sin cumplir</span><span><i class="rest"></i>Descanso</span><span><img src="assets/medallas/escudo.webp" alt="" width="18" height="18">Escudo</span></div></div>${detalle}`;
     montarRafaga(box.querySelector(".rk-raf"), st);
     for (const b of box.querySelectorAll("[data-racha-ir]")) b.onclick = () => b.dataset.rachaIr === "dificil" ? abrirDificil() : $("#go-week").click();
   }
@@ -1032,7 +1032,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const dd = new Date(weekStart(n).getTime() + i*864e5), t = todaySlot(), isToday = !!t && t.n === n && t.i === i;
     const date = dd.toLocaleDateString("es-AR", {weekday:"long", day:"numeric", month:"long"}).replace(",", "");
     showSheet("day", isToday ? "Tu día" : date.charAt(0).toUpperCase() + date.slice(1), isToday ? date : "Semana " + n,
-      `<div class="dayed" id="dayed"></div><button type="button" class="btn day-ok" data-act="close-day">Listo</button><button type="button" class="day-week" data-act="week">Ver toda la semana ›</button>`);
+      `<div class="dayed" id="dayed"></div><button type="button" class="day-week" data-act="week">Ver toda la semana ›</button><div class="dy-fijo"><button type="button" class="btn day-ok" data-act="close-day">Listo</button></div>`);
     dayEditor(i, false);
   }
   /* ---------- Reto: ficha semanal ---------- */
@@ -1110,7 +1110,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     h += '<div class="blk" id="wk-ci"><h4>Seguimiento</h4>';
     h += `<div class="line"><button class="chk ${w.ci?"on":""}" data-act="ci" aria-label="Marcar check-in hecho">${ICK}</button><div class="lbl"><b>Check-in del domingo</b><span>Se marca al mandarle tu semana a Leandro.</span></div></div>`;
     h += `<button class="btn ghost" data-act="send" style="width:100%;margin-top:4px"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Mandar mi semana a Leandro</button><p class="small">Peso, medidas y fotos: Progreso → Resumen.</p></div>`;
-    h += `<div class="blk"><h4>Notas de la semana</h4><textarea data-act="nt" placeholder="Cómo te sentiste, qué te costó, qué querés preguntar...">${esc(w.nt||"")}</textarea></div>`;
+    h += `<details class="blk wk-notas"><summary><span>Notas de la semana</span><small class="no">Agregar</small><small class="si">Tenés una nota</small></summary><textarea data-act="nt" aria-label="Notas de la semana" placeholder="Cómo te sentiste, qué te costó, qué querés preguntar...">${esc(w.nt||"")}</textarea></details>`;
     showSheet("week", "Semana " + n, weekRange(n), resumen + h);
   }
   /* ---------- Evolución → Controles: ficha del día 1, 30, 60 o 90 ---------- */

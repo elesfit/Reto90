@@ -1,0 +1,53 @@
+/* Comunidad, perfil y chispas compactos (pedido de Leandro, 31/12). Se carga al final. */
+/* Muro: la foto como mucho a 380 px, para que cada publicación entre completa en una vista. */
+.cm-cab { margin: 0 0 8px; }
+.cm-cab h1 { font-size: 28px; }
+.cm-sol { margin-bottom: 12px; }
+.cm-post, .carga-post { margin-bottom: 14px; }
+.cm-post > header, .carga-post > header { padding-top: 8px; padding-bottom: 8px; }
+.cm-post .cm-hero.has-photo, .cm-post .cm-hero.con-sil { width: auto; height: min(380px, 56svh); min-height: 0; max-height: 380px; aspect-ratio: auto; border-radius: 20px; }
+.cm-post .cm-hero .cm-photo img { object-fit: cover; }
+.cm-post .cm-tar { min-height: 300px; max-height: 380px; padding: 16px; border-radius: 20px; }
+.cm-post .cm-tar.t-cuerpo { min-height: 330px !important; }
+/* El «+» siempre visible: al final del muro queda lugar para que no tape ningún botón. */
+#v-comunidad:has(.cm-mas:not([hidden])) #cm-box { padding-bottom: 72px; }
+
+/* Perfil: portada de 112 px y secciones cada 12 px. */
+.tapa { height: calc(112px + env(safe-area-inset-top)); }
+.tapa:has(.cm-menu) { z-index: 5; overflow: visible; }
+.tapa > button:not(.per):not(.camb) { top: calc(8px + env(safe-area-inset-top)); width: 44px; height: 44px; }
+.tapa .per, .tapa button.per { top: calc(2px + env(safe-area-inset-top)); width: 98px; height: 98px; }
+.tapa .cm-retrato { inset: calc(5px + env(safe-area-inset-top)) 0 auto; width: 88px; height: 88px; margin: 0 auto; }
+.tapa .cf-retrato { --cf: 104px; top: calc(-1px + env(safe-area-inset-top)); }
+.tapa > button.camb { inset: auto auto 16px calc(50% + 34px); }
+.tapa > .per ~ button.camb { left: calc(50% + 58px); }
+.tapa .cm-menu { top: calc(56px + env(safe-area-inset-top)); }
+.cm-perfil > .cuerpo { min-height: calc(100% - 98px); margin-top: -14px; padding-top: 12px; border-radius: 20px 20px 0 0; }
+.cm-perfil .cm-nom h2 { font-size: 24px; }
+.cm-perfil .cm-nom p { margin: 0; font-size: 13px; }
+.cm-perfil .cm-nom .cm-ami { min-height: 44px; padding: 0 16px; font-size: 14px; }
+.cm-perfil .cuerpo > .cm-bio { margin-top: 8px; font-size: 15px; }
+.cm-perfil .cm-sumar { margin-top: 0; }
+.cm-perfil .cm-va { margin-top: 10px; }
+.cm-perfil .cm-va > div { padding: 8px; border-radius: 14px; }
+.cm-perfil .cm-va b { min-height: 22px; font-size: 16px; }
+.cm-perfil .cm-va span { margin-top: 0; font-size: 12px; }
+.cm-perfil .lg-jefes, .cm-perfil .cm-vit { margin: 12px 0 0; padding: 12px; border-radius: 18px; background: var(--sup); }
+.cm-perfil .lg-jefes h3, .cm-perfil .cm-vit h3 { margin: 0; font-size: 17px; }
+.cm-perfil .lg-jefes h3 { margin-bottom: 6px; }
+.cm-perfil .lg-jefes img, .cm-perfil .cm-vit img { width: 60px; max-width: 60px; margin: 0 auto; }
+.cm-perfil .lg-jefes b { font-size: 12px; line-height: 1.2; }
+.cm-perfil .cm-vit header button { min-height: 44px; margin: -12px 0; }
+.cm-perfil .cm-vit > div { margin-top: 6px; }
+.cm-perfil .cm-vit figcaption { margin-top: 2px; font-size: 12px; line-height: 1.25; }
+.cm-perfil .cm-vit small { font-size: 11.5px; }
+.cm-perfil .cm-cif { margin-top: 10px; text-align: center; }
+.cm-perfil .cm-cif button { text-align: center; }
+.cm-perfil .cm-cif b { font-size: 22px; }
+.cm-perfil .cm-tabs { margin: 10px 0 12px; }
+
+/* Cuerpo en gris grafito (#27272a de promedio), como el Atlas. El filo claro lo separa de los fondos oscuros. */
+:is(.cm-tar, .sil) .musc img:not([data-g]) { filter: grayscale(1) brightness(.36) contrast(1.35) drop-shadow(0 0 1.5px rgb(255 255 255 / 60%)); }
+.sil .musc img:not([data-g]) { opacity: .8; }
+:is(.cm-tar, .sil) .musc .a { filter: saturate(1.15) drop-shadow(0 0 6px rgb(255 48 59 / 65%)); }
+:is(.cm-tar, .sil) .musc .b { opacity: .55; }

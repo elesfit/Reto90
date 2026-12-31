@@ -252,6 +252,8 @@ try {
   assert.equal(stateSteps.w[1].p[1], 8400, "pasos manuales se guardan aunque falte captura");
   const scCard = p1.page.locator('[data-sc-card="sc-1"]');
   await scCard.waitFor();
+  assert.equal(await scCard.locator(".ip-sc-rec").isVisible(), false, "la explicación larga arranca plegada"); assert.match(await scCard.innerText(), /Subí una captura semanal de tu app de salud/);
+  await scCard.locator(".ip-sc-mas summary").click();
   const scTextBefore = await scCard.innerText();
   assert.ok(scTextBefore.includes("Falta tu captura"));
   assert.ok(scTextBefore.includes("Podés usar la app que ya trae tu celular: Salud en iPhone, Samsung Health en Samsung o Google Fit en otros Android. Más adelante vamos a sumar la conexión automática."));

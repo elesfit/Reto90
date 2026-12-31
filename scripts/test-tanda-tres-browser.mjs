@@ -56,7 +56,7 @@ try {
     // Sonidos por tipo y vibración.
     await page.locator("#me-btn").click(); await page.locator("#pf-sec-apariencia > summary").click(); await page.locator("#snd").scrollIntoViewIfNeeded(); assert.equal(await page.locator("#snd-l li").count(), 5);
     await page.locator('[data-snd="comunidad"]').click(); assert.equal(await page.locator('[data-snd="comunidad"]').getAttribute("aria-checked"), "false"); await page.locator('[data-probar="logros"]').click();
-    assert.ok(await page.locator("#snd-l button").evaluateAll((l) => l.every((b) => b.offsetHeight >= 44 && b.getBoundingClientRect().right <= innerWidth))); await page.locator("#vib").click(); assert.equal(await page.evaluate(() => localStorage.getItem("elesfit-vibrar")), "no"); await page.waitForTimeout(400); await foto(page, "sonidos");
+    assert.ok(await page.locator("#snd-l button").evaluateAll((l) => l.every((b) => b.offsetHeight >= 44 && b.getBoundingClientRect().right <= innerWidth))); await page.locator("#vib").evaluate((b) => b.scrollIntoView({ block: "center", behavior: "instant" })); await page.locator("#vib").click(); assert.equal(await page.evaluate(() => localStorage.getItem("elesfit-vibrar")), "no"); await page.waitForTimeout(400); await foto(page, "sonidos");
     await page.locator("#snd").click(); assert.equal(await page.locator("#snd-l").isHidden(), true); await page.context().close();
   }
   if (parte("fotos")) {

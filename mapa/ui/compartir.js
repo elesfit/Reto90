@@ -188,10 +188,16 @@ export function paintCard(canvas, design, data, scene, scale = 1) {
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const load = (src) => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
+/** El cuerpo base en gris grafito (#27272a de promedio), igual que el Atlas y las tarjetas de la comunidad. */
+function grafito(g, w, h) {
+  const d = g.getImageData(0, 0, w, h), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const v = Math.max(0, ((p[i] * .213 + p[i + 1] * .715 + p[i + 2] * .072) * .36 - 128) * 1.35 + 128); p[i] = p[i + 1] = v; p[i + 2] = v + 3; }
+  g.putImageData(d, 0, 0);
+}
 /** Frente y espalda con los músculos trabajados encendidos. */
 async function dibujarCuerpo(m) {
   if (!m.a.length) return null;
-  const vista = async (v) => { const capas = capasCuerpo(v, m), ims = await Promise.all(capas.map((c) => load(c.src))), c = document.createElement("canvas"); c.width = ims[0].naturalWidth; c.height = ims[0].naturalHeight; const g = c.getContext("2d"); ims.forEach((im, i) => { g.globalAlpha = capas[i].luz; g.drawImage(im, 0, 0); }); return c; };
+  const vista = async (v) => { const capas = capasCuerpo(v, m), ims = await Promise.all(capas.map((c) => load(c.src))), c = document.createElement("canvas"); c.width = ims[0].naturalWidth; c.height = ims[0].naturalHeight; const g = c.getContext("2d"); ims.forEach((im, i) => { g.globalAlpha = capas[i].luz; g.drawImage(im, 0, 0); if (!i) grafito(g, c.width, c.height); }); return c; };
   const [front, back] = await Promise.all([vista("front"), vista("back")]); return { front, back, mejor: mejorVista(m) };
 }
 let current = null, lastBack = "fase";

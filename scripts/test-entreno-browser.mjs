@@ -139,6 +139,8 @@ async function completa() {
   await page.locator(".tr-start").click(); await big.waitFor(); assert.equal(await t.locator(".pl-last").innerText(), "La última vez: 40 kg × 10"); assert.equal(await t.locator("#pl-kg-v").inputValue(), "40");
   const skip = async () => { const s = t.locator('.pl-rest.on [data-pl="skip"]'); if (await s.count()) await s.click(); };
   await big.click(); await page.locator(".pl-rest.on").waitFor(); await t.locator('[data-pl="menos"]').click(); assert.ok(await page.evaluate(() => window.ElesfitRest.state().left) <= 75); await shot(page, "2e-descanso-guiado"); await skip();
+  // Tocar el número lo abre para escribir un salto grande; la regla acompaña y se sigue pudiendo deslizar.
+  await t.locator("#pl-kg-v").click(); assert.equal(await page.evaluate(() => document.activeElement.id), "pl-kg-v"); assert.equal(await t.locator(".pl-lapiz").count(), 2); await shot(page, "2-escribir-peso"); await t.locator("#pl-kg-v").fill("119"); await page.keyboard.press("Enter"); assert.equal(await t.locator("#pl-kg-v").inputValue(), "119"); assert.equal(await t.locator("#pl-kg").evaluate((e) => Math.round(e.scrollLeft / 14)), 119);
   await t.locator("#pl-kg-v").fill("42,5"); await t.locator("#pl-kg-v").blur(); await big.click(); await page.locator("#record.on").waitFor(); await shot(page, "3-record-descanso");
   // El aviso no tapa los botones del descanso.
   const [a, b] = await Promise.all([page.locator("#record").boundingBox(), t.locator('[data-pl="skip"]').boundingBox()]); assert.ok(a.y + a.height <= b.y);

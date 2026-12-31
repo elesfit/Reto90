@@ -49,7 +49,7 @@
   }
 
   /* ---------- Reglas ---------- */
-  const rulerHTML = (id, unit, label) => `<div class="pl-rl"><label class="pl-lab"><input class="pl-num" id="pl-${id}-v" type="text" inputmode="${id === "kg" ? "decimal" : "numeric"}" autocomplete="off" aria-label="${label}"><span>${unit}</span></label><div class="pl-ruler" id="pl-${id}" aria-hidden="true"></div></div>`;
+  const rulerHTML = (id, unit, label) => `<div class="pl-rl"><label class="pl-lab"><input class="pl-num" id="pl-${id}-v" type="text" inputmode="${id === "kg" ? "decimal" : "numeric"}" autocomplete="off" enterkeyhint="done" aria-label="${label}"><svg class="pl-lapiz" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg><span>${unit}</span></label><div class="pl-ruler" id="pl-${id}" aria-hidden="true"></div></div>`;
   function ruler(id, max, value) {
     const track = $("#pl-" + id, el), out = $("#pl-" + id + "-v", el);
     let byHand = false, last = -1;

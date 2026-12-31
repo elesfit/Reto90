@@ -24,7 +24,7 @@ export const RECORRIDOS = Object.freeze({
   ] },
   comunidad: { espera: "#cm-box .cm-post, #cm-box .cm-vacio", pasos: [
     { titulo: "Subí tu chispa", texto: "Es una foto o tu entreno de hoy. Se ve durante 24 horas.", foco: ".cm-gente .yo", si: "#cm-box .cm-gente [data-act=chispa]" },
-    { titulo: "Contá cómo te fue", texto: "Compartí un entreno, tu racha, una insignia o una foto.", foco: ".cm-escribir", si: ".cm-escribir" },
+    { titulo: "Contá cómo te fue", texto: "Tocá el + y compartí un entreno, tu racha, una insignia o una foto.", foco: ".cm-mas", si: ".cm-mas:not([hidden])" },
     { titulo: "Elegí qué ver", texto: "Todos, solo a quienes seguís, o los avisos de Leandro.", foco: "#cm-box .cm-sol", si: "#cm-box .cm-sol" },
     { titulo: "Reaccioná", texto: "Tocá para alentar. Si mantenés apretado, elegís entre seis reacciones.", foco: "#cm-box .cm-post footer", si: "#cm-box .cm-post footer", cara: "risa" },
   ] },

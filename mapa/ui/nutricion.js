@@ -7,15 +7,15 @@ const plegable = ([t, d]) => `<details class="nu-d"><summary>${t}</summary><p>${
 
 function recetas(hora) {
   const ya = momentoDe(hora), orden = [...MOMENTOS].sort((a, b) => (b[0] === ya) - (a[0] === ya));
-  return orden.map(([id, nombre]) => { const l = RECETAS.filter((x) => x.momento === id); return `<section class="nu-g"><h2>${nombre}</h2><div class="nu-gr${l.length % 2 ? " impar" : ""}">${l.map(tarjeta).join("")}</div></section>`; }).join("");
+  return orden.map(([id, nombre]) => { const l = RECETAS.filter((x) => x.momento === id); return `<section class="nu-g"><h2>${nombre}</h2><div class="nu-car" data-noswipe role="group" aria-label="${nombre}">${l.map(tarjeta).join("")}</div></section>`; }).join("");
 }
 const plato = () => `<figure class="nu-foto"><img src="../assets/v/app/plate.webp" alt="Plato con mitad de verduras, un cuarto de pollo y un cuarto de papas con arroz"></figure>
   <p class="nu-p">Sirve para almuerzo y cena. Es una referencia, no hace falta que cada comida sea perfecta. Tocá un grupo para ver opciones.</p>
-  <div class="nu-pl">${PLATO.map(([f, n, m, d, o]) => `<details><summary><span class="fr">${f}</span><span><b>${n}</b><small>${d}</small></span><em>${m}</em></summary><p>${o}</p></details>`).join("")}</div>
+  <div class="nu-pl">${PLATO.map(([f, n, m, d, o]) => `<details><summary><span class="fr">${f}</span><span><b>${n}</b><small>${d}</small></span><em>${m}</em><i class="nu-ir" aria-hidden="true">›</i></summary><p>${o}</p></details>`).join("")}</div>
   <p class="nu-n">Las medidas son con tu mano: palma, puño y pulgar.</p>`;
 const dudas = () => `<section class="nu-g"><h2>Cambios fáciles</h2>${CAMBIOS.map(plegable).join("")}</section>
   <section class="nu-g"><h2>Entre comidas</h2>${ENTRE_COMIDAS.map(plegable).join("")}</section>
-  <section class="nu-g"><h2>Comer afuera</h2><ul class="nu-l">${AFUERA.map((x) => `<li>${x}</li>`).join("")}</ul></section>`;
+  <section class="nu-g"><h2>Comer afuera</h2><ul class="nu-l nu-af">${AFUERA.map((x) => `<li>${x}</li>`).join("")}</ul></section>`;
 
 let abierta = "recetas";
 export function pintarNutricion(box, { hora = new Date().getHours() } = {}) {
@@ -26,7 +26,7 @@ export function pintarNutricion(box, { hora = new Date().getHours() } = {}) {
     const p = box.querySelector("#nu-panel"); p.setAttribute("aria-labelledby", `nu-t-${abierta}`); p.innerHTML = abierta === "plato" ? plato() : abierta === "dudas" ? dudas() : recetas(hora);
     box.querySelectorAll("[data-nu]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.nu === abierta)));
   };
-  box.onclick = (e) => { const t = e.target.closest("[data-nu]"); if (t) { abierta = t.dataset.nu; ver(); } };
+  box.onclick = (e) => { const t = e.target.closest("[data-nu]"); if (t) { abierta = t.dataset.nu; ver(); scrollTo({ top: 0, behavior: "instant" }); } }; // la barra es fija: cada pestaña empieza desde arriba
   ver();
 }
 /** Una receta entera. Devuelve false si el código no existe. */

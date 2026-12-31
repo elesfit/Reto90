@@ -153,7 +153,7 @@ async function measureScreen(page, screenName, { scopeSelector = null, scrollBot
     });
 
     const findings = [];
-    const fixedGroup = (el) => el.closest(".nav") ? "nav" : el.closest(".top") ? "top" : el.closest("#v-reto > .cm-sol") ? "pestañas" : el.closest(".cm-mas") ? "mas" : el.closest(".grab") ? "grab" : el.closest(".cm-sheet-hd") ? "shd" : el.closest(".cm-cform") ? "cform" : "";
+    const fixedGroup = (el) => el.closest(".nav") ? "nav" : el.closest(".top") ? "top" : el.closest("#v-reto > .cm-sol, #nu-box > .cm-sol") ? "pestañas" : el.closest(".cm-fijo, .cf-fijo, .dy-fijo") ? "accion fija" : el.closest(".cm-mas") ? "mas" : el.closest(".grab") ? "grab" : el.closest(".cm-sheet-hd") ? "shd" : el.closest(".cm-cform") ? "cform" : "";
 
     for (let i = 0; i < items.length; i++) {
       for (let j = i + 1; j < items.length; j++) {
@@ -455,7 +455,7 @@ try {
       }
 
       // Publicar
-      await page.locator(".cm-escribir").click();
+      await page.locator(".cm-mas").click();
       await page.locator(".cm-panel").waitFor();
       await audit(page, cfg, "publicar", { scopeSelector: ".cm-panel" });
       await page.keyboard.press("Escape");

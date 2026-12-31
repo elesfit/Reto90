@@ -475,15 +475,15 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   function editarPerfil() {
     const p = st.profile || {}, aud = p.audience === "amigos" ? "amigos" : "comunidad", ve = p.instagramViewers || "amigos";
     const opciones = (dato, sel, ops) => ops.map(([v, t]) => `<button type="button" role="radio" data-${dato}="${v}" aria-checked="${sel === v}">${t}</button>`).join("");
-    return `<div class="cm-join cm-editar">${nuevo() ? `<div class="cm-ed-pj">${avatar(yo().look, yo().who)}<button type="button" class="cm-ami ya" data-act="personaje">Cambiar foto o personaje</button></div>` : ""}
-      ${premios.leer() ? '<button type="button" class="btn ghost cm-px" data-premios>Marco, fondo y título</button>' : ""}
+    const marco = premios.leer() ? '<button type="button" class="cm-ami ya" data-premios>Marco, fondo y título</button>' : "";
+    return `<div class="cm-join cm-editar">${nuevo() ? `<div class="cm-ed-pj cm-ed-fila">${avatar(yo().look, yo().who)}<button type="button" class="cm-ami ya" data-act="personaje" aria-label="Cambiar foto o personaje">Cambiar foto</button>${marco}</div>` : marco && `<div class="cm-ed-fila">${marco}</div>`}
       <label class="f" for="cm-name">Nombre que van a ver</label><input class="inp" id="cm-name" maxlength="40" autocomplete="nickname" value="${esc(p.displayName || "")}">
       ${conBio() ? `<label class="f" for="cm-bio">Presentación</label><textarea class="inp" id="cm-bio" maxlength="120" rows="2" placeholder="Contá algo de vos, si querés">${esc(p.bio)}</textarea><p class="small cm-der"><span id="cm-bio-n">${[...(p.bio || "")].length}</span>/120. Sin enlaces, teléfonos ni correos.</p>
       <label class="f" for="cm-ig">Instagram, si querés compartirlo</label><div class="cm-ig-in">${ICON.ig}<input class="inp" id="cm-ig" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(p.instagram)}" placeholder="tu.usuario"></div>
       <label class="f">Quién ve tu Instagram</label><div class="seg desliza cm-igv" role="radiogroup" aria-label="Quién ve tu Instagram">${opciones("igv", ve, [["nadie", "Nadie"], ["amigos", "Mis amigos"], ["comunidad", "Todos"]])}</div>
       <p class="small">La presentación la ve cualquiera de la comunidad que abra tu perfil.</p>` : ""}
       <label class="f">Quién ve lo que publicás</label><div class="seg desliza cm-aud" role="radiogroup" aria-label="Quién ve lo que publicás">${opciones("aud", aud, [["comunidad", "Toda la comunidad"], ["amigos", "Solo amigos"]])}</div>
-      <div class="stack"><button class="btn" type="button" id="cm-save">Guardar</button><button class="btn-text" type="button" id="cm-leave">Salir de la comunidad</button></div></div>`;
+      <button class="btn-text cm-salir" type="button" id="cm-leave">Salir de la comunidad</button><div class="cm-fijo"><button class="btn" type="button" id="cm-save">Guardar</button></div></div>`;
   }
   /** Por qué los demás todavía ven el personaje y no la foto. */
   const porQueNoSeVe = () => ({ no: "El control automático no aprobó tu foto para la comunidad. Vos la ves; los demás ven tu personaje.", si: "Tu foto espera el control automático. Mientras tanto, los demás ven tu personaje." })[cara.estado?.()] || "Esta foto la ves solo vos. Los demás ven tu personaje.";
@@ -645,7 +645,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const otros = st.chispas.filter((g) => !g.mine), mia = st.chispas.find((g) => g.mine);
     const cara = (g, k) => `<button type="button" data-chispa="${k}" aria-label="${g.mine ? "Tu chispa" : `Chispa de ${esc(g.name)}`}${nuevas(g) ? ", sin ver" : ""}"><span class="aro${nuevas(g) ? " nuevo" : ""}">${avatar(g.look, g.who)}</span><span class="nom">${g.mine ? "La tuya" : esc(String(g.name).split(" ")[0])}</span></button>`;
     const fila = `<div class="cm-gente" data-noswipe>${readOnly ? "" : `<button type="button" class="yo" data-act="chispa" aria-label="Subí tu chispa"><span class="aro">${avatar(yo().look, yo().who)}<i>${ICON.plus}</i></span>Subir</button>`}${st.chispas.map((g, k) => (g === mia ? cara(g, k) : "")).join("")}${st.chispas.map((g, k) => (g === mia ? "" : cara(g, k))).join("")}${otros.length || mia || readOnly ? "" : '<p class="cm-gente-i"><b>Subí tu chispa</b>Tu entreno de hoy, por 24 horas.</p>'}</div>`;
-    return fila + (readOnly ? "" : `<button type="button" class="cm-escribir" data-act="compose"><span>Contale algo a la comunidad</span>${ICON.camera}</button>`);
+    return fila;
   }
   function verChispas(desde) {
     if (!st.chispas[desde]) return;
@@ -748,11 +748,10 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (k !== pintada) { viajar(box.querySelector(".cm-sol"), pintada); pintada = k; }
     hydratePhotos(); tray.preparar(box); verMas();
   }
-  /** «+» para publicar desde cualquier parte: aparece cuando la barra de escribir quedó arriba, fuera de la pantalla. */
+  /** «+» para publicar, siempre a mano sobre la barra de abajo. No aparece si todavía no participa o si la edición terminó. */
   const mas = document.createElement("button");
   mas.type = "button"; mas.className = "cm-mas"; mas.dataset.act = "mas"; mas.hidden = true; mas.setAttribute("aria-label", "Publicar en la comunidad"); mas.innerHTML = ICON.plus; root.append(mas);
-  function verMas() { const barra = box.querySelector(".cm-escribir"), r = barra?.getBoundingClientRect(); mas.hidden = !r?.height || r.bottom > 64; }
-  addEventListener("scroll", verMas, { passive: true });
+  function verMas() { mas.hidden = readOnly || !(st.profile?.consent || st.example); }
   /** Redibuja solo las reacciones: el resto de la pantalla no parpadea. */
   const pedidas = new Set(), carasEnVuelo = new Map(), carasBlob = new Map();
   const todas = (q) => [root, host].flatMap((x) => [...x.querySelectorAll(q)]);
@@ -1215,5 +1214,5 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     /** Mi cuenta abre el mismo perfil que ve la comunidad, sin salir de la pantalla. */
     async miPerfil(editar = false) { if (!await conPerfil() || !live()) return false; openPerson(st.profile.handle); if (editar) abrir("ajustes", "Editar perfil"); return true; },
     async quienSoy() { return await conPerfil() && live() ? { nombre: st.profile.displayName || "" } : null; },
-    puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = "ins"; }, repintarPersona() { const l = capa("persona"); if (l && mia(l.who)) { paintPerson(l); hydratePhotos(l.el); } }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;removeEventListener("scroll",verMas);mas.remove();for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);clearTimeout(esperaBusqueda);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();carasEnVuelo.clear();carasBlob.clear();quitarAviso(box);box.removeAttribute("aria-busy");box.replaceChildren();} };
+    puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = "ins"; }, repintarPersona() { const l = capa("persona"); if (l && mia(l.who)) { paintPerson(l); hydratePhotos(l.el); } }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;mas.remove();for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);clearTimeout(esperaBusqueda);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();carasEnVuelo.clear();carasBlob.clear();quitarAviso(box);box.removeAttribute("aria-busy");box.replaceChildren();} };
 }

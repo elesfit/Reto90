@@ -1,0 +1,31 @@
+/* Hojas «Tu día» y «Semana» compactas, y números del entrenamiento que se escriben (pedido de Leandro, 31/12). */
+/* Captura semanal de pasos: una línea, y la explicación completa detrás de la ⓘ. */
+.ip-sc-card { gap: 6px; margin: 8px 0 4px; padding: 12px; }
+.ip-sc-mas summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin: -6px 0; color: var(--soft, #c8c8c8); font: 400 13px/1.35 Poppins, sans-serif; list-style: none; cursor: pointer; }
+.ip-sc-mas summary::-webkit-details-marker { display: none; }
+.ip-sc-mas summary i { flex: none; color: var(--fg); font: 500 18px/1 Poppins, sans-serif; }
+.ip-sc-mas p { margin: 8px 0 0; }
+.ip-sc-card .pic.wide { min-height: 52px; padding: 8px 12px; }
+.sheet[data-mode="week"] .ip-sc-card { padding: 10px; }
+.sheet[data-mode="week"] .ip-sc-mas summary { font-size: 12px; }
+/* «Tu día»: «Listo» fijo, por encima de la barra de abajo. */
+.sheet[data-mode="day"] { padding-bottom: 0 !important; }
+.dy-fijo { position: sticky; bottom: 0; z-index: 3; margin: 0 -16px; padding: 8px 16px calc(104px + env(safe-area-inset-bottom)); background: var(--bg); }
+html:not([data-theme="light"]) .sheet[data-mode="day"], html:not([data-theme="light"]) .sheet[data-mode="day"] .grab, html:not([data-theme="light"]) .dy-fijo { background: #161618; }
+.sheet .dy-fijo .day-ok { min-height: 52px; margin: 0; }
+/* «Semana»: tarjetas de 12 px y notas plegadas. */
+.sheet[data-mode="week"] .blk { padding: 12px; border-radius: 18px; }
+.sheet .blk > h4 { font-size: 17px; }
+.wk-notas summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; margin: -6px 0; color: var(--fg); font: 600 17px/1.2 Oswald, sans-serif; list-style: none; cursor: pointer; }
+.wk-notas summary::-webkit-details-marker { display: none; }
+.wk-notas summary small { margin-left: auto; color: var(--pm-muted); font: 400 13px/1 Poppins, sans-serif; }
+.wk-notas:has(textarea:placeholder-shown) .si, .wk-notas:not(:has(textarea:placeholder-shown)) .no { display: none; }
+.wk-notas summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border: solid var(--pm-muted); border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate .25s; }
+.wk-notas[open] summary::after { rotate: -135deg; }
+.wk-notas textarea { width: 100%; margin-top: 10px; }
+/* Entrenamiento: el lápiz avisa que el número se toca y se escribe. */
+.pl-lab { cursor: text; }
+.pl-lapiz { position: absolute; left: calc(50% - 92px); bottom: 17px; width: 18px; height: 18px; fill: none; stroke: #aaa; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#player .pl-num:focus { background: #1f1f22; outline: 2px solid #E6454D; outline-offset: 0; }
+@media (max-height: 700px) { .pl-lapiz { bottom: 13px; } }
+@media (prefers-reduced-motion: reduce) { .wk-notas summary::after { transition: none; } }

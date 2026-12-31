@@ -35,7 +35,6 @@ export function muroGris(soloLectura) {
   return `<div data-carga aria-hidden="true">
     <div class="cm-cab"><h1>Comunidad</h1><i class="carga-gris"></i><i class="carga-gris"></i></div>
     <div class="carga-gente">${historia.repeat(6)}</div>
-    ${soloLectura ? "" : '<div class="carga-escribir"><i class="carga-gris"></i><i class="carga-gris"></i></div>'}
     <div class="cm-sol carga-tabs">${'<i class="carga-gris"></i>'.repeat(3)}</div>${post.repeat(2)}</div>`;
 }
 

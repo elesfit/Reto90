@@ -90,10 +90,11 @@ export function manualStepScreenshotMarkup({ weekNumber, weekStateValue, hasNati
       <h5 class="ip-sc-title">Captura semanal de pasos</h5>
       <span class="ip-sc-badge${info.loaded ? " ok" : ""}" data-sc-status="${key}" role="status">${info.label}</span>
     </div>
+    <details class="ip-sc-mas"><summary><span>Subí una captura semanal de tu app de salud</span><i role="img" aria-label="Más información">ⓘ</i></summary>
     <p class="ip-sc-desc">Cargás tus pasos a mano. Subí una captura por semana del resumen de otra app donde se vean los días y los pasos. Tus pasos se guardan igual aunque todavía no la cargues.</p>
-    ${pick}
     <p class="ip-sc-rec">${STEPS_APP_RECOMMENDATION}</p>
-    <p class="ip-sc-foot">La captura queda en tu celular y se incluye cuando tocás «Mandar mi semana a Leandro».</p>
+    <p class="ip-sc-foot">La captura queda en tu celular y se incluye cuando tocás «Mandar mi semana a Leandro».</p></details>
+    ${pick}
   </div>`;
 }
 

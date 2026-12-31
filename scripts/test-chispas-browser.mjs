@@ -109,19 +109,22 @@ try {
   await ana.locator('[data-act="vermenu"]').click(); await ana.locator('[data-act="verdel"]').click(); await dice(ana, /Chispa borrada/); assert.equal(await ana.locator('.ver-seg i').count(), 2); await ana.goBack(); assert.equal((await suyas('caro', 'Ana')).length, 2);
 
   // En el muro, la foto de un entreno lleva la silueta.
-  await ana.locator('.cm-escribir').click(); assert.equal(await ana.locator('[data-donde="muro"]').getAttribute('aria-checked'), 'true'); assert.equal(await ana.locator('.cm-chip', { hasText: 'Récord' }).count(), 0); await ana.locator('.cm-chip', { hasText: 'Entreno 2' }).click(); await ana.locator('#cm-file').setInputFiles(FOTO); await ana.locator('.cm-prev .sil').waitFor(); await capas(ana, '.cm-prev'); await ana.locator('#cm-pub').click(); await dice(ana, /Publicado/); await aprobarTodo();
+  await ana.locator('.cm-mas').click(); assert.equal(await ana.locator('[data-donde="muro"]').getAttribute('aria-checked'), 'true'); assert.equal(await ana.locator('.cm-chip', { hasText: 'Récord' }).count(), 0); await ana.locator('.cm-chip', { hasText: 'Entreno 2' }).click(); await ana.locator('#cm-file').setInputFiles(FOTO); await ana.locator('.cm-prev .sil').waitFor(); await capas(ana, '.cm-prev'); await ana.locator('#cm-pub').click(); await dice(ana, /Publicado/); await aprobarTodo();
   const beto = await open('beto'); await beto.locator('.cm-hero .sil').waitFor(); await capas(beto, '.cm-hero'); assert.match(await beto.locator('.cm-hero').innerText(), /52\s*minutos/); assert.doesNotMatch(await beto.locator('.cm-hero').innerText(), /kg/, 'sin prender los pesos no se ven'); assert.ok(await beto.locator('.cm-hero .musc img[data-g].a').count() > 0); await fits(beto); await beto.locator('.cm-hero').scrollIntoViewIfNeeded(); await beto.waitForFunction(() => document.querySelector('.cm-hero .cm-photo img')?.naturalWidth > 0); await shot(beto, 'muro');
 
   // Control automático: la dudosa sale tapada hasta tocarla; la indebida no se publica.
-  const sube = async () => { await ana.locator('.cm-escribir').click(); await ana.locator('#cm-text').fill('Con foto'); await ana.locator('#cm-file').setInputFiles(FOTO); await ana.locator('.cm-prev img').first().waitFor(); await ana.locator('#cm-pub').click(); };
+  const sube = async () => { await ana.locator('.cm-mas').click(); await ana.locator('#cm-text').fill('Con foto'); await ana.locator('#cm-file').setInputFiles(FOTO); await ana.locator('.cm-prev img').first().waitFor(); await ana.locator('#cm-pub').click(); };
   base.reviewPhoto = async () => 'tapar'; await sube(); await dice(ana, /sale tapada/); assert.equal(await ana.locator('.tapada').count(), 0, 'la propia se ve');
   await beto.evaluate(() => window.com.refresh()); const tapa = beto.locator('.cm-post .tapada'); await tapa.waitFor(); await tapa.scrollIntoViewIfNeeded(); assert.match(await tapa.locator('img').evaluate((i) => getComputedStyle(i).filter), /blur/); await shot(beto, 'tapada');
   await tapa.locator('button').click(); assert.equal(await beto.locator('.tapada').count(), 0); await beto.evaluate(() => window.com.refresh()); assert.equal(await beto.locator('.tapada').count(), 0, 'no se vuelve a tapar');
   base.reviewPhoto = async () => 'rechazar'; await sube(); await dice(ana, /no se puede publicar/); await ana.goBack(); delete base.reviewPhoto;
 
-  // «+»: solo cuando la barra de escribir ya no se ve, y abre lo mismo.
-  assert.equal(await beto.locator('.cm-mas:visible').count(), 0); await beto.evaluate(() => { document.body.style.minHeight = '3000px'; scrollTo({ top: 700, behavior: 'instant' }); }); await beto.locator('.cm-mas').waitFor(); await shot(beto, 'mas'); await beto.locator('.cm-mas').click(); await beto.locator('.cm-panel #cm-text').waitFor(); await beto.goBack();
-  await beto.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await beto.locator('.cm-mas').waitFor({ state: 'hidden' });
+  // «+»: siempre a mano arriba y abajo, sin la caja larga, y abre el mismo formulario.
+  assert.equal(await beto.locator('.cm-escribir').count(), 0); assert.equal(await beto.getByText('Contale algo a la comunidad').count(), 0);
+  await beto.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); assert.ok(await beto.locator('.cm-mas').isVisible(), 'arriba de todo'); await shot(beto, 'arriba');
+  await beto.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })); assert.ok(await beto.locator('.cm-mas').isVisible(), 'abajo de todo'); await shot(beto, 'mas');
+  assert.ok(await beto.locator('.cm-post .cm-hero').evaluateAll((l) => l.length && l.every((e) => { const i = e.querySelector('.cm-photo img'); return e.getBoundingClientRect().height <= 380 && (!i || getComputedStyle(i).objectFit === 'cover'); })), 'fotos de 380 px como máximo');
+  await beto.locator('.cm-mas').click(); await beto.locator('.cm-panel #cm-text').waitFor(); await beto.goBack();
 
   // La foto de la app es la de la comunidad: aprobada se ve en los dos lados; con dudas queda el personaje.
   await ana.evaluate(async (url) => { const { mountCommunity } = await import('/mapa/ui/comunidad.js'); window.com.dispose(); const root = document.querySelector('#v-comunidad'); delete root.dataset.cm; const dicho = window.dicho = [];
@@ -142,7 +145,7 @@ try {
   // Con movimiento reducido no avanza sola.
   const calma = await open('caro', 393, 800, { reducedMotion: 'reduce' }); await calma.locator('[data-chispa]').last().click(); await calma.waitForTimeout(500); assert.ok((await segs(calma)).every((v) => Number(v) === 0 || Number(v) === 1)); await calma.locator('.ver-z').nth(1).click(); await calma.goBack();
   // Tema claro: la opción elegida se lee (fondo de la pastilla y letra distintos).
-  await calma.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await calma.locator('.cm-escribir').click(); await calma.waitForTimeout(400);
+  await calma.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); await calma.locator('.cm-mas').click(); await calma.waitForTimeout(400);
   assert.deepEqual(await calma.locator('.cm-panel .desliza [aria-checked="true"]').evaluateAll((l) => l.map((b) => [getComputedStyle(b).backgroundColor, getComputedStyle(b).color === getComputedStyle(b.parentElement, '::before').backgroundColor])), [['rgba(0, 0, 0, 0)', false], ['rgba(0, 0, 0, 0)', false]]); await shot(calma, 'claro'); await calma.goBack();
   if (shots) { // Solo para mirar: las que van sin foto.
     await call('caro', 'post', { body: { ...ENTRENO.body, detail: DETALLE, chispa: true } }); await call('caro', 'post', { body: { kind: 'insignia', badge: 'racha-1', chispa: true } });

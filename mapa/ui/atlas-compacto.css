@@ -1,0 +1,18 @@
+/* Atlas muscular compacto (pedido de Leandro, 31/12): cuerpos de 240 px y resumen en una tarjeta. */
+#v-anatomia #at-box { padding-bottom: 12px; }
+.at-cu { gap: 18px; padding-bottom: 4px; }
+.at-cu figure { width: calc(min(240px, 38svh) * .514); }
+.at-cu figcaption { margin-top: 5px; }
+.at-zo { gap: 6px 8px; margin-top: 10px; }
+#v-anatomia .at-in { min-height: 0; margin-top: 12px; padding: 14px; border: 1px solid rgb(39 39 42 / 80%); border-radius: 16px; background: #161618; }
+html[data-theme="light"] #v-anatomia .at-in { border-color: rgb(0 0 0 / 8%); background: var(--sup); }
+#v-anatomia .at-in h2 { font: 700 16px/1.3 Poppins, sans-serif !important; }
+.at-in p { margin-top: 6px; font-size: 13px; line-height: 1.4; }
+.at-in .at-dias { margin-top: 4px; }
+.at-dias li { gap: 10px; padding: 6px 0; }
+.at-dias i { width: 12px; height: 12px; }
+.at-dias b { font-size: 14px; }
+.at-dias small { font-size: 13px; line-height: 1.35; }
+.at-in h3 { margin: 10px 0 0; font-size: 13px; }
+.at-ej button { min-height: 44px; padding: 6px 0; font-size: 15px; }
+.at-ej button:last-child { border-bottom: 0; }

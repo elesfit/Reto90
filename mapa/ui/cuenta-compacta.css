@@ -1,0 +1,51 @@
+/* «Todo» y «Mi cuenta» compactas (pedido de Leandro, 31/12). */
+html #v-todo.view { padding-top: 6px; }
+#v-todo > .pf-back { min-height: 44px; margin: 0; }
+#v-todo > .pf-title { display: flex; align-items: center; min-height: 44px; margin: -44px 0 6px 100px; font-size: 24px; }
+#v-todo .ty { padding-block: 12px; margin-bottom: 10px; }
+#v-todo .todo > :is([data-go="nutricion"], [data-go="racha"]) { min-height: 141px; }
+/* Mi cuenta */
+html #v-perfil.view { padding-top: 6px; }
+#v-perfil .pf-head { margin: 0; }
+#v-perfil .pf-head h1 { font-size: 24px; }
+#v-perfil #pf-premios { margin: 6px 0 10px; }
+#v-perfil #pf-premios .pf-hero { gap: 10px; padding: 16px; border-radius: 20px; }
+#v-perfil #pf-premios .pf-hero h2 { font-size: 22px; }
+#v-perfil #pf-premios .pf-hero .pf-va { margin-top: -6px; font-size: 13px; }
+#v-perfil #pf-premios .cf-quien { --cf: 140px; }
+#v-perfil #pf-premios .cf-quien.sin-marco { --cf: 96px; width: 96px; height: 96px; }
+#v-perfil #pf-premios .sin-marco > :is(.cm-av, .cf-foto, .cf-ini) { width: 96px; height: 96px; font-size: 40px; }
+#v-perfil #pf-premios .sin-marco .camb { right: -12px; bottom: -8px; }
+#v-perfil .pf-cifras { margin-top: 0; }
+#v-perfil .pf-cifras button { min-height: 48px; padding: 0 4px; }
+#v-perfil #pf-premios .pf-dos { margin-top: 0; }
+#v-perfil #pf-premios .btn { min-height: 44px; margin-top: 0; }
+#v-perfil .card { margin-top: 10px; padding: 12px 14px; }
+#v-perfil .pf-sec > summary { min-height: 44px; font-size: 17px; }
+/* Modal «Marco, fondo y título»: vista previa de 144 px y «Listo» siempre a la vista. */
+.cf-elegir .cf-hoja { padding-bottom: 0; }
+.cf-elegir .cf-hoja header { margin-bottom: 4px; }
+.cf-elegir .cf-hoja h2 { font-size: 20px; }
+.cf-elegir .cf-vista { height: 144px; min-height: 0; gap: 3px; padding: 6px; border-radius: 18px; }
+.cf-elegir .cf-vista h4 { font-size: 18px; }
+.cf-elegir .cf-quien { --cf: 88px; }
+.cf-elegir .cf-quien > :is(.cm-av, .cf-foto, .cf-ini) { width: 72px; height: 72px; font-size: 32px; }
+.cf-elegir .cf-vista .cf-titulo { padding: 4px 12px; font-size: 12px; }
+.cf-elegir .cf-nota { margin-top: 6px; }
+.cf-elegir .cf-filas section { margin: 6px 0 10px; }
+.cf-elegir .cf-filas h3 { margin-bottom: 6px; font-size: 16px; }
+.cf-fijo, .cm-fijo { position: sticky; bottom: 0; z-index: 3; padding: 8px 0 calc(16px + env(safe-area-inset-bottom)); }
+.cf-fijo { margin: 0 -16px; padding-inline: 16px; background: var(--pm-surface); }
+html:not([data-theme="light"]) :is(dialog.cf-elegir, .cf-fijo) { background: #161618; }
+:is(.cf-fijo, .cm-fijo) .btn { width: 100%; margin: 0; }
+/* Modal «Editar perfil»: foto y marco en una fila, campos cada 12 px y «Guardar» fijo. */
+.cm-ed-fila { display: flex; align-items: center; gap: 8px; margin: 0; }
+.cm-ed-pj.cm-ed-fila .cm-av { flex: none; width: 60px; height: 60px; }
+.cm-ed-fila .cm-ami { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 10px; font-size: 13px; line-height: 1.2; }
+.cm-editar .f { margin: 12px 0 5px; }
+.cm-editar .small { margin-top: 4px; font-size: 12px; }
+.cm-editar .cm-salir { display: block; width: 100%; min-height: 44px; margin-top: 8px; }
+.cm-panel .cm-fijo { margin: 0 -20px; padding-inline: 20px; background: #161414; }
+html[data-theme="light"] .cm-panel .cm-fijo { background: #fff; }
+/* «Todo»: mismo tamaño de título que las otras pantallas. */
+#v-todo > h1.pf-title { font-size: 24px !important; }

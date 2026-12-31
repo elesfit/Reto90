@@ -91,7 +91,7 @@ try {
   assert.equal((await call('caro', 'profile')).displayName, 'Caro');
   assert.ok(await propia.locator('.cm-retrato').evaluate(el => {
     const foto = el.getBoundingClientRect(), tapa = el.parentElement.getBoundingClientRect();
-    return Math.abs(foto.left + foto.right - tapa.left - tapa.right) < 2 && foto.bottom < tapa.bottom - 30;
+    return Math.abs(foto.left + foto.right - tapa.left - tapa.right) < 2 && foto.bottom <= tapa.bottom - 14; // el panel sube 14 px sobre la portada
   }), 'la foto queda centrada y entera sobre el nombre');
   await shot(propia, 'foto'); await propia.close();
   assert.ok((await svc.setCommunityFace({}, 't', { photo: null }, as('caro'))).ok);
@@ -191,7 +191,9 @@ try {
   // Editar perfil: presentación, Instagram (se acepta el enlace pegado y queda solo el usuario) y quién lo ve.
   await ana.locator('.cm-cab [data-act="yo"]').click(); await ana.locator('[data-act="ajustes"]').first().click(); await ana.locator('#cm-bio').fill('Escribime a ana@correo.com'); assert.equal(await ana.locator('#cm-bio-n').innerText(), '26'); await ana.locator('#cm-save').click();
   await ana.waitForFunction(() => /no se permiten enlaces/.test(document.querySelector('.cm-panel .cm-status').textContent)); assert.equal(await ana.locator('#cm-bio').inputValue(), 'Escribime a ana@correo.com', 'lo escrito no se pierde');
-  await ana.locator('#cm-bio').fill('Mamá de dos. Vuelvo a entrenar <b>después</b> de años.'); await ana.locator('#cm-ig').fill('https://www.instagram.com/Ana.Entrena/?hl=es'); await ana.waitForTimeout(300); await fits(ana); await shot(ana, 'editar'); await ana.locator('#cm-save').click(); await ana.locator('#cm-save').waitFor({ state: 'detached' });
+  await ana.locator('#cm-bio').fill('Mamá de dos. Vuelvo a entrenar <b>después</b> de años.'); await ana.locator('#cm-ig').fill('https://www.instagram.com/Ana.Entrena/?hl=es'); await ana.waitForTimeout(300); await fits(ana); await shot(ana, 'editar');
+  assert.ok(await ana.locator('#cm-save').evaluate((b) => { const r = b.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.bottom <= innerHeight && (t === b || b.contains(t)); }), '«Guardar» siempre a la vista');
+  assert.ok(await ana.locator('.cm-ed-fila').evaluate((f) => { const c = [...f.children].map((x) => x.getBoundingClientRect()).map((r) => r.top + r.height / 2); return c.length === 3 && Math.max(...c) - Math.min(...c) < 2; }), 'avatar, foto y marco en una fila'); await ana.locator('#cm-leave').scrollIntoViewIfNeeded(); await shot(ana, 'editar-fin'); await ana.locator('#cm-save').click(); await ana.locator('#cm-save').waitFor({ state: 'detached' });
   assert.deepEqual((({ bio, instagram, instagramViewers }) => [bio, instagram, instagramViewers])(await call('ana', 'profile')), ['Mamá de dos. Vuelvo a entrenar <b>después</b> de años.', 'ana.entrena', 'amigos']);
   assert.match(await ana.locator('.cm-bio').innerText(), /<b>después<\/b>/, 'se muestra como texto'); assert.equal(await ana.locator('.cm-ig').getAttribute('href'), 'https://www.instagram.com/ana.entrena/'); await ana.waitForTimeout(300); await shot(ana, 'mi-perfil');
   assert.equal(await ana.locator('.cm-perfil .cf-marco').count(), 1, 'los premios de los cofres se ven en el perfil propio'); assert.equal(await ana.locator('.cm-perfil .cf-titulo').innerText(), 'Imparable');
@@ -212,7 +214,7 @@ try {
   const suyo = await call('ana', 'profile'); assert.deepEqual(suyo.look, { avatar: 'crack', color: 'rosa', marco: 30, titulo: 30 }, 'cambiar de personaje no saca el marco'); assert.equal(suyo.displayName, 'Ana'); await shot(ana, 'personaje');
   down = true; await ana.locator('[data-pj="risa"]').click(); await ana.waitForFunction(() => document.querySelector('[data-pj="crack"]').getAttribute('aria-pressed') === 'true'); down = false; await ana.goBack(); await ana.goBack(); await ana.goBack();
   // Publicar un logro con tarjeta y color elegido.
-  await ana.locator('.cm-escribir').click(); await ana.locator('.cm-chip', { hasText: 'Insignia Publicar' }).click(); await ana.locator('[data-color="palo"]').click(); await ana.locator('#cm-text').fill('Mi primera'); await shot(ana, 'publicar'); await ana.locator('#cm-pub').click();
+  await ana.locator('.cm-mas').click(); await ana.locator('.cm-chip', { hasText: 'Insignia Publicar' }).click(); await ana.locator('[data-color="palo"]').click(); await ana.locator('#cm-text').fill('Mi primera'); await shot(ana, 'publicar'); await ana.locator('#cm-pub').click();
   await ana.locator('.cm-post .t-insignia.f-palo').waitFor(); assert.equal(await ana.locator('.cm-panel').count(), 0); assert.deepEqual((({ kind, ref, color }) => [kind, ref, color])((await call('ana', 'feed')).posts.find((x) => x.kind === 'insignia')), ['insignia', 'com-primera-1', 'palo']);
   // Con varias respuestas se ve una; el resto se abre y se vuelve a cerrar.
   const raiz = (await call('ana', 'comments', { query: { post }, body: { text: 'Gracias' } })).comment.id; for (const u of ['caro', 'beto', 'caro']) await call(u, 'comments', { query: { post }, body: { text: `Respuesta de ${u}`, reply: raiz } });
@@ -236,7 +238,7 @@ try {
     await vieja.locator('[data-act="person"]').first().click(); await p.locator('.cm-gri button').first().waitFor(); const mas = p.locator('[data-act="antes-persona"]'); await mas.click(); await p.locator(`.cm-gri [data-id="${primera}"]`).waitFor(); assert.equal(await mas.count(), 0); await fits(p); await p.close(); }
   // Quien terminó sigue mirando, sin publicar, y conserva el control de lo suyo.
   { const suya = (await call('caro', 'post', { body: { kind: 'mensaje', text: 'La mía, para borrar' } })).post.id;
-    const p = await open('caro', 390, 844, undefined, true); const mia = p.locator(`.cm-post[data-id="${suya}"]`); await mia.waitFor(); assert.equal(await p.locator('.cm-escribir,[data-act="compose"],[data-act="chispa"]').count(), 0, 'no ofrece publicar'); assert.equal(await p.locator('[data-act="antes"]').count(), 1);
+    const p = await open('caro', 390, 844, undefined, true); const mia = p.locator(`.cm-post[data-id="${suya}"]`); await mia.waitFor(); assert.equal(await p.locator('.cm-mas:visible,.cm-escribir,[data-act="compose"],[data-act="chispa"]').count(), 0, 'no ofrece publicar'); assert.equal(await p.locator('[data-act="antes"]').count(), 1);
     await fits(p); await shot(p, 'terminada'); await mia.locator('[data-act="menu"]').click(); await p.locator('.cm-menu [data-act="del"]').click(); await mia.waitFor({ state: 'detached' }); assert.ok(!(await call('caro', 'feed')).posts.some((x) => x.id === suya));
     const ajena = p.locator('.cm-post').filter({ hasNot: p.locator('[data-act="del"]') }).first(); await ajena.locator('[data-act="menu"]').click(); assert.equal(await p.locator('.cm-menu [data-act="seguir"]').count(), 0); assert.equal(await p.locator('.cm-menu [data-act="block"]').count(), 1); await p.close(); }
 

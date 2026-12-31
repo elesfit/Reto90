@@ -141,7 +141,7 @@ export function elegirPremios({ leer, cara, nombre, alCambiar, aviso = async () 
   if (typeof HTMLDialogElement === "undefined" || !HTMLDialogElement.prototype.showModal) return null;
   const el = ventana("cf-elegir", "Marco, fondo y título"); let cerrado = false;
   el.innerHTML = `<div class="cf-hoja"><header><h2>Marco, fondo y título</h2><button type="button" class="cf-x" data-listo aria-label="Cerrar">×</button></header>
-    <div class="cf-vista"></div><p class="cf-nota" role="status"></p><div class="cf-filas"></div><button type="button" class="btn" data-listo>Listo</button></div>`;
+    <div class="cf-vista"></div><p class="cf-nota" role="status"></p><div class="cf-filas"></div><div class="cf-fijo"><button type="button" class="btn" data-listo>Listo</button></div></div>`;
   const grupo = (pieza, nom, sin, dibujo) => { const g = leer();
     return `<section><h3>${nom}</h3><div class="cf-ops" role="group" aria-label="${nom}"><button type="button" data-pieza="${pieza}" data-dias="" aria-pressed="${g[pieza] === null}"><span class="cf-op cf-sin"></span>${sin}</button>${COFRES.map((c) => { const si = g.abiertos.includes(c.dias);
       return `<button type="button" data-pieza="${pieza}" data-dias="${c.dias}" aria-pressed="${g[pieza] === c.dias}" ${si ? "" : 'aria-disabled="true"'} aria-label="${c[pieza]}. ${si ? "" : pistaDe(c.dias)}"><span class="cf-op">${dibujo(c)}${si ? "" : `<i>${CANDADO}</i>`}</span>${c.dias} días</button>`; }).join("")}</div></section>`; };
