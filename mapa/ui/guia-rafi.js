@@ -1,35 +1,31 @@
-/* Guía de inicio de Rafi (3 pantallas).
+/* Guía de inicio de Rafi (6 pantallas, una por función).
    - Usa el módulo reutilizable ./rafi.js (un solo contexto WebGL, liberado al cerrar).
    - Los textos aparecen de inmediato sin esperar a Rafi; fallback a ui/rafi/fijas/ si falta WebGL o algún archivo.
    - Accesible: diálogo modal, trampa de foco, foco en título al cambiar pantalla, soporte de botón Atrás y lector de pantalla. */
 import { cargarDatosRafi, capasRafi, crearRafi, rafiFijaSrc } from "./rafi.js";
 
+/** Título, texto, botón y qué señala Rafi: una pestaña de la barra (0 a 4) o «ayuda» (Mi cuenta, arriba). */
 export const TEXTOS_GUIA = Object.freeze([
-  Object.freeze([
-    "Hola, soy Rafi",
-    "Te voy a acompañar los 90 días del reto. Te muestro lo básico en 3 pantallas.",
-    "Empezar",
-  ]),
-  Object.freeze([
-    "Tu racha me enciende",
-    "Los días de entreno, sumás cuando entrenás. Los de descanso, sumás si llegás a tu meta de pasos. Solo se corta si faltás a un día de entreno.",
-    "Seguir",
-  ]),
-  Object.freeze([
-    "Todo empieza en Hoy",
-    "Ahí ves tu entrenamiento, cargás tus pasos y marcás tu comida. ¿Tenés una duda? Tocá «Mi cuenta», arriba, y después «Escribir a Leandro».",
-    "Ir a Hoy",
-  ]),
-]);
+  ["Hola, soy Rafi", "Te voy a acompañar los 90 días del reto. Te muestro la app en 6 pasos cortos.", "Empezar"],
+  ["Tu racha me enciende", "Los días de entreno, sumás cuando entrenás. Los de descanso, si llegás a tu meta de pasos. Solo se corta si faltás a un entreno. A los 7, 30, 60 y 90 días ganás un cofre.", "Siguiente"],
+  ["Todo empieza en Hoy", "Ahí ves qué te toca, cargás tus pasos y marcás tu comida.", "Siguiente", 0],
+  ["Entrená paso a paso", "En Entrenar está tu semana. Cada ejercicio te muestra cómo se hace, y vos anotás kilos y repeticiones.", "Siguiente", 1],
+  ["Mirá cómo vas", "En Reto está el ranking, tu mapa de 13 semanas y tus logros. En Progreso, tu cambio desde el primer día.", "Siguiente", 2],
+  ["El grupo te acompaña", "En Comunidad compartís con el grupo, solo si querés sumarte. ¿Tenés una duda? Tocá «Mi cuenta», arriba, y después «Escribir a Leandro».", "Ir a Hoy", 3],
+].map(Object.freeze));
+const ULTIMO = TEXTOS_GUIA.length - 1;
 
 const FIJAS_RESPALDO = [
   rafiFijaSrc({ cara: "risa" }),
   rafiFijaSrc({ dia: 30 }),
   rafiFijaSrc({ cara: "calma" }),
+  rafiFijaSrc({ dia: 14 }),
+  rafiFijaSrc({ dia: 60 }),
+  rafiFijaSrc({ cara: "risa" }),
 ];
 const GRIS_SRC = rafiFijaSrc({ dia: 0 });
 
-const ICONO_AYUDA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
+const ICONO_CUENTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>';
 const TABS_APP = [
   ["Hoy", '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>'],
   ["Entrenar", '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'],
@@ -47,7 +43,7 @@ export const T3 = 5.2;
 
 /** Qué hace Rafi en cada pantalla (tiempos y movimientos aprobados). */
 export function actuarGuia(n, t) {
-  const e = { cara: "calma", llama: 1, mira: [0, 0], y: 0, ex: 1, ey: 1, gris: 0, focoHoy: 0, focoAyuda: 0 };
+  const e = { cara: "calma", llama: 1, mira: [0, 0], y: 0, ex: 1, ey: 1, gris: 0, focoTab: 0, focoAyuda: 0 };
   if (n === 0) {
     const r = resorte(t - 0.1);
     e.y = (1 - r) * 620;
@@ -64,19 +60,20 @@ export function actuarGuia(n, t) {
     e.ex = 1 - s * 0.7;
     e.cara = t < 1.55 ? "cerrados" : t < 1.63 ? "medio" : t > 2.1 && t < 3.9 ? "risa" : parpadeo(t % 4, 1) || "calma";
   }
-  if (n === 2) {
-    const u = ((t % T3) + T3) % T3;
-    const hoy = entre(u, 0.5, 2);
-    const ayuda = entre(u, 2.6, 4.1);
-    e.mira = [-0.62 * hoy + 0.95 * ayuda, 1 * hoy - 1 * ayuda];
+  if (n >= 2) {
+    // Mira la pestaña que se explica. En la última, además, el botón de Mi cuenta.
+    const u = ((t % T3) + T3) % T3, ultimo = n === ULTIMO;
+    const tab = ultimo ? entre(u, 0.5, 2) : entre(u, 0.5, 3.6), ayuda = ultimo ? entre(u, 2.6, 4.1) : 0;
+    const lado = (TEXTOS_GUIA[n][3] - 2) * 0.31;
+    e.mira = [lado * tab + (-0.95) * ayuda, tab - ayuda];
     e.cara = parpadeo(u, 0.5) || parpadeo(u, 2.55) || parpadeo(u, 4.3) || "calma";
-    e.focoHoy = hoy;
+    e.focoTab = tab;
     e.focoAyuda = ayuda;
   }
   return e;
 }
 
-const CUADRO_QUIETO = [3, 3, 0];
+const CUADRO_QUIETO = [3, 3, 1, 1, 1, 1];
 
 /** Controlador de la guía de inicio. Mantiene a lo sumo una instancia y un contexto WebGL abiertos. */
 export function crearControladorGuia({
@@ -130,9 +127,9 @@ export function crearControladorGuia({
     el.dataset.paso = "0";
     el.innerHTML = `<div class="gr-marco">
       <div class="gr-arriba">
-        <div class="gr-puntos" aria-hidden="true"><i></i><i></i><i></i></div>
+        <span class="gr-ayuda" hidden aria-hidden="true">${ICONO_CUENTA}</span>
+        <div class="gr-puntos" aria-hidden="true">${"<i></i>".repeat(TEXTOS_GUIA.length)}</div>
         <button type="button" class="gr-saltar">Saltar</button>
-        <span class="gr-ayuda" hidden aria-hidden="true">${ICONO_AYUDA}</span>
       </div>
       <div class="gr-escena" aria-hidden="true">
         <canvas width="480" height="600" hidden aria-hidden="true"></canvas>
@@ -142,9 +139,10 @@ export function crearControladorGuia({
         <h1 id="gr-titulo" tabindex="-1"></h1>
         <p id="gr-desc"></p>
       </div>
-      <button type="button" class="gr-ir"></button>
+      <p class="gr-paso" role="status"></p>
+      <div class="gr-botones"><button type="button" class="gr-antes" hidden>Anterior</button><button type="button" class="gr-ir"></button></div>
     </div>
-    <div class="gr-barra" hidden aria-hidden="true"><div class="gr-barra-wrap">${TABS_APP.map(([label, path], idx) => `<span class="gr-tab${idx === 0 ? " on" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg><span>${label}</span></span>`).join("")}</div></div>`;
+    <div class="gr-barra" hidden aria-hidden="true"><div class="gr-barra-wrap">${TABS_APP.map(([label, path]) => `<span class="gr-tab"><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg><span>${label}</span></span>`).join("")}</div></div>`;
 
     const inertes = [];
     for (const hijo of [...host.children]) {
@@ -161,7 +159,10 @@ export function crearControladorGuia({
     const h1 = q("#gr-titulo");
     const desc = q("#gr-desc");
     const btnIr = q(".gr-ir");
+    const btnAntes = q(".gr-antes");
     const btnSaltar = q(".gr-saltar");
+    const pasoEl = q(".gr-paso");
+    const tabs = [...el.querySelectorAll(".gr-tab")];
     const ayudaEl = q(".gr-ayuda");
     const barraEl = q(".gr-barra");
     const textoEl = q(".gr-texto");
@@ -235,8 +236,8 @@ export function crearControladorGuia({
         ctx.globalCompositeOperation = "source-over";
       }
 
-      if (n === 2) {
-        barraEl.classList.toggle("foco", e.focoHoy > 0.35);
+      if (n >= 2) {
+        barraEl.classList.toggle("foco", e.focoTab > 0.35);
         ayudaEl.classList.toggle("foco", e.focoAyuda > 0.35);
       } else {
         barraEl.classList.remove("foco");
@@ -283,7 +284,7 @@ export function crearControladorGuia({
     }
 
     function irAPaso(i) {
-      estado.paso = Math.max(0, Math.min(TEXTOS_GUIA.length - 1, i));
+      estado.paso = Math.max(0, Math.min(ULTIMO, i));
       estado.t0 = performance.now();
       const [titulo, parrafo, boton] = TEXTOS_GUIA[estado.paso];
       el.dataset.paso = String(estado.paso);
@@ -292,10 +293,13 @@ export function crearControladorGuia({
       btnIr.textContent = boton;
       textoEl.scrollTop = 0;
       puntos.forEach((d, k) => d.classList.toggle("si", k === estado.paso));
-      const esFinal = estado.paso === TEXTOS_GUIA.length - 1;
+      const esFinal = estado.paso === ULTIMO, tab = TEXTOS_GUIA[estado.paso][3];
+      pasoEl.textContent = `Paso ${estado.paso + 1} de ${TEXTOS_GUIA.length}`;
+      btnAntes.hidden = estado.paso === 0;
+      tabs.forEach((x, k) => x.classList.toggle("on", k === tab || (tab === 2 && k === 4)));
       btnSaltar.hidden = esFinal;
       ayudaEl.hidden = !esFinal;
-      barraEl.hidden = !esFinal;
+      barraEl.hidden = tab === undefined;
       barraEl.classList.remove("foco");
       ayudaEl.classList.remove("foco");
       if (!estado.usandoCanvas) mostrarFija(estado.paso);
@@ -307,10 +311,11 @@ export function crearControladorGuia({
     irAPaso(0);
 
     btnIr.addEventListener("click", () => {
-      if (estado.paso < TEXTOS_GUIA.length - 1) irAPaso(estado.paso + 1);
+      if (estado.paso < ULTIMO) irAPaso(estado.paso + 1);
       else cerrar("terminar");
     }, { signal });
 
+    btnAntes.addEventListener("click", () => irAPaso(estado.paso - 1), { signal });
     btnSaltar.addEventListener("click", () => cerrar("saltar"), { signal });
 
     // Trampa de foco y Escape dentro del diálogo.
@@ -318,11 +323,11 @@ export function crearControladorGuia({
       if (!estado.viva) return;
       if (e.key === "Escape") {
         e.preventDefault();
-        cerrar(estado.paso === TEXTOS_GUIA.length - 1 ? "terminar" : "saltar");
+        cerrar(estado.paso === ULTIMO ? "terminar" : "saltar");
         return;
       }
       if (e.key !== "Tab") return;
-      const enfocables = [btnSaltar, btnIr].filter((b) => b && !b.hidden && !b.disabled);
+      const enfocables = [btnSaltar, btnAntes, btnIr].filter((b) => b && !b.hidden && !b.disabled);
       if (!enfocables.length) return;
       const primero = enfocables[0];
       const ultimo = enfocables[enfocables.length - 1];

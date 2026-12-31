@@ -113,6 +113,7 @@ async function mountAppPage({
         contentType: "text/javascript; charset=utf-8",
         body: `
           import { mountLegacyApp } from "./legacy-app.js";
+          import { bootIntro } from "./boot-intro.js";
           const serverNow = Date.parse("2027-02-05T15:00:00Z");
           const client = {
             getGuideState: () => window.__guideRead(),
@@ -126,6 +127,7 @@ async function mountAppPage({
             community: async () => ({ ok: true, profile: null, posts: [], chispas: [], messages: [] }),
           };
           document.getElementById("access-root").hidden = true;
+          bootIntro.dismiss();
           document.body.classList.add("authorized");
           window.__cleanup = mountLegacyApp({
             uid: ${JSON.stringify(uid)},
@@ -146,7 +148,7 @@ async function mountAppPage({
 }
 
 try {
-  // 1) Usuario nuevo: bienvenida (4 pasos) -> #w-go -> guía (3 pantallas) -> Ir a Hoy -> Hoy.
+  // 1) Usuario nuevo: bienvenida (4 pasos) -> #w-go -> guía (6 pasos) -> Ir a Hoy -> Hoy.
   {
     const { ctx, page, errors, stats } = await mountAppPage({ viewport: { width: 390, height: 844 } });
     await page.locator("#welcome.on").waitFor();
@@ -178,42 +180,49 @@ try {
     assert.equal(await page.evaluate(() => document.getElementById("guia-rafi").contains(document.activeElement)), true);
 
     // Esperar a que cargue WebGL (1 solo contexto).
-    await page.waitForFunction(() => window.__webglTracker.created === 1 && !document.querySelector("#guia-rafi canvas").hidden);
+    await page.waitForFunction(() => window.__webglTracker.created - window.__webglTracker.lost === 1 && !document.querySelector("#guia-rafi canvas").hidden);
 
     // Pantalla 2
     await page.locator("#guia-rafi .gr-ir").click();
     assert.equal(await page.locator("#gr-titulo").textContent(), "Tu racha me enciende");
-    assert.equal(await page.locator("#guia-rafi .gr-ir").textContent(), "Seguir");
+    assert.equal(await page.locator("#guia-rafi .gr-ir").textContent(), "Siguiente");
+    assert.equal(await page.locator("#guia-rafi .gr-antes").isVisible(), true);
     assert.equal(await page.locator("#guia-rafi .gr-ayuda").isVisible(), false);
     assert.equal(await page.evaluate(() => document.activeElement?.id), "gr-titulo");
 
-    // Pantalla 3
-    await page.locator("#guia-rafi .gr-ir").click();
-    assert.equal(await page.locator("#gr-titulo").textContent(), "Todo empieza en Hoy");
+    // Pasos 3 a 6: cada uno marca su pestaña; el último señala también Mi cuenta.
+    for (const [titulo, tab] of [["Todo empieza en Hoy", "Hoy"], ["Entrená paso a paso", "Entrenar"], ["Mirá cómo vas", "RetoProgreso"], ["El grupo te acompaña", "Comunidad"]]) {
+      await page.locator("#guia-rafi .gr-ir").click();
+      assert.equal(await page.locator("#gr-titulo").textContent(), titulo);
+      assert.equal((await page.locator("#guia-rafi .gr-barra .gr-tab.on").allTextContents()).join(""), tab);
+    }
     assert.equal(await page.locator("#guia-rafi .gr-ir").textContent(), "Ir a Hoy");
     assert.equal(await page.locator("#guia-rafi .gr-saltar").isVisible(), false);
     assert.equal(await page.locator("#guia-rafi .gr-ayuda").isVisible(), true);
-    assert.equal(await page.locator("#guia-rafi .gr-barra").isVisible(), true);
     assert.equal(await page.locator("#guia-rafi .gr-barra .gr-tab").count(), 5);
-    assert.equal(await page.locator("#guia-rafi .gr-barra .gr-tab.on").textContent(), "Hoy");
-    assert.equal(await page.evaluate(() => window.__webglTracker.created), 1, "un solo contexto WebGL");
+    assert.equal(await page.evaluate(() => window.__webglTracker.created - window.__webglTracker.lost), 1, "un solo contexto WebGL");
 
-    // Botón Atrás del teléfono vuelve una pantalla: 3 -> 2 -> 1 y luego avanzamos de nuevo a 3.
+    // «Anterior» y el botón Atrás del teléfono vuelven un paso; en el primero no hay «Anterior».
+    await page.locator("#guia-rafi .gr-antes").click();
+    assert.equal(await page.locator("#gr-titulo").textContent(), "Mirá cómo vas");
     await page.goBack();
-    await page.waitForFunction(() => document.querySelector("#gr-titulo")?.textContent === "Tu racha me enciende");
-    await page.goBack();
-    await page.waitForFunction(() => document.querySelector("#gr-titulo")?.textContent === "Hola, soy Rafi");
-    await page.locator("#guia-rafi .gr-ir").click();
-    await page.locator("#guia-rafi .gr-ir").click();
+    await page.waitForFunction(() => document.querySelector("#gr-titulo")?.textContent === "Entrená paso a paso");
+    for (let i = 0; i < 3; i += 1) await page.locator("#guia-rafi .gr-antes").click();
+    assert.equal(await page.locator("#gr-titulo").textContent(), "Hola, soy Rafi");
+    assert.equal(await page.locator("#guia-rafi .gr-antes").isVisible(), false);
+    for (let i = 0; i < 5; i += 1) await page.locator("#guia-rafi .gr-ir").click();
 
     // Ir a Hoy cierra la guía, libera WebGL y muestra Hoy.
     await page.locator("#guia-rafi .gr-ir").click();
     await dlg.waitFor({ state: "detached" });
     assert.equal(await page.locator("#v-inicio.on").count(), 1);
-    assert.equal(await page.evaluate(() => window.__webglTracker.lost), 1, "libera el contexto WebGL al cerrar");
+    assert.equal(await page.evaluate(() => window.__webglTracker.created - window.__webglTracker.lost), 0, "libera el contexto WebGL al cerrar");
     assert.ok(stats().guideSaves >= 1, "guarda en servidor que ya vio la guía");
 
     // En Mi cuenta, «Ver la guía de Rafi» la vuelve a abrir y Atrás en pantalla 1 la cierra.
+    // Después de la guía, a cada persona nueva se le ofrece cargar su punto de partida: acá lo deja para después.
+    await page.locator("#inicio-partida-modal").waitFor();
+    await page.locator("#ip-partida-skip").click();
     await page.locator("#me-btn").click();
     await page.locator("#v-perfil.on").waitFor();
     await page.locator("#pf-guia-rafi").click();

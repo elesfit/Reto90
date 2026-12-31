@@ -5,23 +5,14 @@ import { TEXTOS_GUIA, actuarGuia, T3 } from "../ui/guia-rafi.js";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-test("guia-rafi: textos aprobados intactos y exactamente 3 pantallas", () => {
-  assert.equal(TEXTOS_GUIA.length, 3);
-  assert.deepEqual(TEXTOS_GUIA[0], [
-    "Hola, soy Rafi",
-    "Te voy a acompañar los 90 días del reto. Te muestro lo básico en 3 pantallas.",
-    "Empezar",
-  ]);
-  assert.deepEqual(TEXTOS_GUIA[1], [
-    "Tu racha me enciende",
-    "Los días de entreno, sumás cuando entrenás. Los de descanso, sumás si llegás a tu meta de pasos. Solo se corta si faltás a un día de entreno.",
-    "Seguir",
-  ]);
-  assert.deepEqual(TEXTOS_GUIA[2], [
-    "Todo empieza en Hoy",
-    "Ahí ves tu entrenamiento, cargás tus pasos y marcás tu comida. ¿Tenés una duda? Tocá «Mi cuenta», arriba, y después «Escribir a Leandro».",
-    "Ir a Hoy",
-  ]);
+test("guia-rafi: seis pasos que recorren las cinco pestañas, con textos cortos", () => {
+  assert.equal(TEXTOS_GUIA.length, 6);
+  assert.match(TEXTOS_GUIA[0][1], /6 pasos/);
+  assert.deepEqual(TEXTOS_GUIA.map((x) => x[3]), [undefined, undefined, 0, 1, 2, 3]);
+  const todo = TEXTOS_GUIA.map((x) => x[1]).join(" ");
+  for (const nombre of ["Entrenar", "Reto", "Comunidad", "Progreso", "Mi cuenta", "Escribir a Leandro"]) assert.ok(todo.includes(nombre), nombre);
+  for (const [titulo, texto] of TEXTOS_GUIA) assert.ok(titulo.length <= 32 && texto.length <= 180, titulo);
+  assert.equal(TEXTOS_GUIA.at(-1)[2], "Ir a Hoy");
 });
 
 test("guia-rafi: movimientos y tiempos de las 3 pantallas", () => {
@@ -40,11 +31,11 @@ test("guia-rafi: movimientos y tiempos de las 3 pantallas", () => {
   assert.ok(p2Vivo.llama > 0.95);
   assert.equal(p2Vivo.cara, "risa");
 
-  // Pantalla 3: mira primero hacia Hoy (abajo-izquierda) y luego hacia Ayuda (arriba-derecha).
-  const p3Hoy = actuarGuia(2, 1.2);
-  const p3Ayuda = actuarGuia(2, 3.3);
-  assert.ok(p3Hoy.mira[0] < -0.5 && p3Hoy.mira[1] > 0.8, "mira a Hoy");
-  assert.ok(p3Ayuda.mira[0] > 0.8 && p3Ayuda.mira[1] < -0.8, "mira a Ayuda");
+  // Desde el paso 3 mira la pestaña que explica; en el último, también Mi cuenta (arriba a la izquierda).
+  assert.ok(actuarGuia(2, 1.2).mira[0] < -0.5 && actuarGuia(2, 1.2).mira[1] > 0.8, "mira a Hoy");
+  assert.ok(actuarGuia(5, 1.2).mira[0] > 0.2, "mira a Comunidad");
+  const cuenta = actuarGuia(5, 3.3);
+  assert.ok(cuenta.mira[0] < -0.8 && cuenta.mira[1] < -0.8, "mira a Mi cuenta");
   assert.deepEqual(actuarGuia(2, 1.2).mira, actuarGuia(2, 1.2 + T3).mira, "bucle exacto de T3");
 });
 
