@@ -7,6 +7,8 @@ set -euo pipefail
 umask 077
 : "${ELESFIT_ANDROID_CLAVE:?Falta el secreto ELESFIT_ANDROID_CLAVE}"
 if [ "$(printf %s "$ELESFIT_ANDROID_CLAVE" | wc -m)" -lt 24 ]; then echo "La contraseña tiene que tener 24 caracteres o más" >&2; exit 1; fi
+# keytool solo acepta letras sin acentos ni ñ. El archivo interno usa la huella de la frase; el cifrado de afuera, la frase tal cual.
+CLAVE_INTERNA="$(printf %s "$ELESFIT_ANDROID_CLAVE" | openssl dgst -sha256 -r | cut -d' ' -f1)"; export CLAVE_INTERNA
 tmp="$(mktemp -d)"; trap 'rm -rf -- "$tmp"' EXIT
 cifrar=(-aes-256-cbc -pbkdf2 -iter 1000000 -md sha256 -salt -pass env:ELESFIT_ANDROID_CLAVE)
 huella() { openssl x509 -in "$1" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d : | tr 'A-F' 'a-f'; }
@@ -18,8 +20,8 @@ case "${1:-}" in
     if [ -e "$dir/clave.enc" ]; then echo "Ya existe una clave; no se reemplaza" >&2; exit 1; fi
     mkdir -p "$dir"
     keytool -genkeypair -storetype PKCS12 -keystore "$tmp/k" -alias elesfit -keyalg RSA -keysize 4096 -sigalg SHA256withRSA \
-      -validity 12000 -dname "CN=ELESFIT" -storepass:env ELESFIT_ANDROID_CLAVE 2>/dev/null
-    keytool -exportcert -rfc -keystore "$tmp/k" -alias elesfit -storepass:env ELESFIT_ANDROID_CLAVE 2>/dev/null > "$dir/certificado.txt"
+      -validity 12000 -dname "CN=ELESFIT" -storepass:env CLAVE_INTERNA 2>/dev/null
+    keytool -exportcert -rfc -keystore "$tmp/k" -alias elesfit -storepass:env CLAVE_INTERNA 2>/dev/null > "$dir/certificado.txt"
     openssl enc -e "${cifrar[@]}" -in "$tmp/k" | base64 -w 76 > "$dir/clave.enc"
     huella "$dir/certificado.txt" > "$dir/huella.txt"
     # Comprobación: lo guardado se puede volver a abrir.
@@ -30,7 +32,7 @@ case "${1:-}" in
     dir="$2"
     base64 -d "$dir/clave.enc" | openssl enc -d "${cifrar[@]}" > "$tmp/k" || { echo "La contraseña no abre la clave guardada" >&2; exit 1; }
     signer="${APKSIGNER:-$(ls -d "${ANDROID_HOME:?}"/build-tools/*/apksigner | sort -V | tail -1)}"
-    "$signer" sign --ks "$tmp/k" --ks-type PKCS12 --ks-key-alias elesfit --ks-pass env:ELESFIT_ANDROID_CLAVE --out "$4" "$3"
+    "$signer" sign --ks "$tmp/k" --ks-type PKCS12 --ks-key-alias elesfit --ks-pass env:CLAVE_INTERNA --out "$4" "$3"
     got="$("$signer" verify --print-certs "$4" | grep -i 'certificate SHA-256' | head -1 | awk '{print $NF}')"
     if [ "$got" != "$(cat "$dir/huella.txt")" ]; then echo "La firma no coincide con la huella guardada" >&2; exit 1; fi
     echo "Firmado con la clave de ELESFIT ($got)" ;;

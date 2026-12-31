@@ -153,7 +153,7 @@ jobs:
       - name: Firmar con una clave descartable
         if: inputs.accion == 'ensayo'
         run: |
-          ELESFIT_ANDROID_CLAVE="$(openssl rand -hex 24)"; export ELESFIT_ANDROID_CLAVE
+          ELESFIT_ANDROID_CLAVE="ñandú $(openssl rand -hex 24)"; export ELESFIT_ANDROID_CLAVE
           bash native/scripts/firma.sh crear "$RUNNER_TEMP/ensayo"
           if bash native/scripts/firma.sh crear "$RUNNER_TEMP/ensayo"; then echo "Reemplazó una clave existente" >&2; exit 1; fi
           bash native/scripts/firma.sh firmar "$RUNNER_TEMP/ensayo" native/android/app/build/outputs/apk/release/app-release-unsigned.apk elesfit.apk
