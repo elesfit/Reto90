@@ -11,7 +11,8 @@ export const JEFES = {
   12: { id: "fase3", nombre: "El Estancado", frase: "Pesa más cuando dejás de avanzar.", nivel: 3 },
   13: { id: "final", nombre: "Tu versión anterior", frase: "Te conoce mejor que nadie.", nivel: 4 },
 };
-const BANDA = 118, PASO = 146, PASO_JEFE = 250;
+// Dejá sitio para tocar al jefe sin pisar la parada anterior, y para su ficha debajo.
+const BANDA = 118, PASO = 146, APOYO_JEFE = 165, PASO_JEFE = APOYO_JEFE + 321;
 
 /** Posición de cada parada: `x` en % del ancho, `y` en px. */
 export function trazado() {
@@ -20,16 +21,35 @@ export function trazado() {
     bandas.push({ ...f, y }); y += BANDA;
     for (const n of f.semanas) {
       const jefe = Boolean(JEFES[n]), alto = jefe ? PASO_JEFE : PASO;
-      paradas.push({ n, x: jefe ? LADOS[3] : LADOS[(n - 1) % 4], y: y + (jefe ? 105 : alto / 2), jefe }); y += alto;
+      paradas.push({ n, x: jefe ? LADOS[3] : LADOS[(n - 1) % 4], y: y + (jefe ? APOYO_JEFE : alto / 2), jefe }); y += alto;
     }
   }
-  return { paradas, bandas, alto: y + 235 };
+  return { paradas, bandas, alto: y + 56 };
 }
 const curva = (ps) => ps.map((b, i) => { if (!i) return `M${b.x},${b.y}`; const a = ps[i - 1], m = (a.y + b.y) / 2; return `C${a.x},${m} ${b.x},${m} ${b.x},${b.y}`; }).join(" ");
 
 const nombreJefe = j => j.id === "final" ? "jefe-final" : `jefe${j.nivel}`;
 const fondo = nombre => `url("${D}${nombre}.webp")`;
 const paradasWebp = { lista: "superada", pasada: "incompleta", actual: "actual", futura: "pendiente" };
+
+export const estrellas = pct => [30, 65, 90].filter(min => pct >= min).length;
+
+function anillo(pct) {
+  return `<svg class="cam-anillo" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="47"/>
+    <circle cx="50" cy="50" r="47" pathLength="100" stroke-dasharray="${pct} 100" transform="rotate(-90 50 50)"/>
+  </svg>`;
+}
+function logros(pct) {
+  const cantidad = estrellas(pct);
+  const estrella = '<svg viewBox="0 0 24 24"><path d="M12 1 15.4 8l7.6 1-5.5 5.4 1.3 7.6L12 18.4 5.2 22l1.3-7.6L1 9l7.6-1Z"/></svg>';
+  return cantidad ? `<span class="cam-estrellas">${estrella.repeat(cantidad)}</span>` : "";
+}
+
+export function detalleJefe(n, estado, diferir = false) {
+  const j = JEFES[n];
+  return `<img class="cara" alt="" ${diferir ? `data-dibujo="${nombreJefe(j)}-retrato"` : `src="${D}${nombreJefe(j)}-retrato.webp"`}><div><b>${j.nombre}</b><p>${j.frase}</p><small>Dificultad ${j.nivel} de 4<span aria-hidden="true">${[1, 2, 3, 4].map(x => `<i${x <= j.nivel ? ' class="on"' : ""}></i>`).join("")}</span></small><em>${estado}</em></div>`;
+}
 
 // El mismo Bézier que dibuja el SVG, en porcentajes de ancho y píxeles de alto.
 export function pasoEntre(a, b, t) {
@@ -38,25 +58,19 @@ export function pasoEntre(a, b, t) {
 }
 
 /** La app maneja las visitas y los toques en data-w. Pintar no registra una visita. */
-export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita }) {
+export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita, candado }) {
   const { paradas, bandas, alto } = trazado();
   const reducir = matchMedia("(prefers-reduced-motion: reduce)");
   const quienSoy = () => (leerQuien() === "f" ? "mujer" : "hombre");
-  let actual, atleta, cerca, visible, mira, entrada, avance;
+  let actual, atleta, cerca, visible, entrada, avance;
   const tira = nombre => `<i class="tira" data-dibujo="${nombre}" aria-hidden="true"></i>`;
 
-  function ficha(n, estado) {
-    const j = JEFES[n], caja = el.querySelector(".cam-ficha"); if (!caja) return;
-    caja.classList.toggle("on", Boolean(j)); if (!j || caja.dataset.n === String(n)) return;
-    caja.dataset.n = n;
-    caja.innerHTML = `<img class="cara" alt="" src="${D}${nombreJefe(j)}-retrato.webp"><div><b>${j.nombre}</b><p>${j.frase}</p><small>Dificultad ${j.nivel} de 4<span aria-hidden="true">${[1, 2, 3, 4].map((x) => `<i${x <= j.nivel ? ' class="on"' : ""}></i>`).join("")}</span></small><em>${estado}</em></div>`;
-  }
-
   function cargar(target) {
-    target.style.backgroundImage = fondo(target.dataset.dibujo);
+    if (target.tagName === "IMG") target.src = D + target.dataset.dibujo + ".webp";
+    else target.style.backgroundImage = fondo(target.dataset.dibujo);
   }
 
-  function observar(jefeDice) {
+  function observar() {
     cerca = new IntersectionObserver(xs => {
       for (const { target, isIntersecting } of xs) {
         if (!isIntersecting || !el.contains(target)) continue;
@@ -67,45 +81,50 @@ export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita }) {
     visible = new IntersectionObserver(xs => {
       for (const { target, isIntersecting } of xs) target.classList.toggle("visible", isIntersecting);
     }, { rootMargin: "-60px 0px -75px 0px" });
-    let visto = 0;
-    mira = new IntersectionObserver(xs => {
-      for (const x of xs) {
-        const n = +x.target.dataset.jefe;
-        if (x.intersectionRatio >= .55) { visto = n; ficha(n, jefeDice(n)); }
-        else if (visto === n) { visto = 0; ficha(0); }
-      }
-    }, { rootMargin: "-64px 0px -240px 0px", threshold: .55 });
     el.querySelectorAll("[data-dibujo]").forEach(x => cerca.observe(x));
-    el.querySelectorAll(".tira").forEach(x => visible.observe(x));
-    el.querySelectorAll("[data-jefe]").forEach(x => mira.observe(x));
+    el.querySelectorAll(".tira, .cam-sem.hoy").forEach(x => visible.observe(x));
   }
 
-  function pintar({ semanas, actual: semana, antes }, centrar = false) {
+  function pintar({ semanas, actual: semana, antes, terminado = false, vencidos = [] }, centrar = false) {
     limpiar();
     actual = semana;
     const pct = (n) => semanas[n - 1].pct, aca = paradas[actual - 1];
     const estadoDe = (n) => (pct(n) === 100 ? "lista" : !antes && n < actual ? "pasada" : n === actual ? "actual" : "futura");
-    const dicho = { lista: "Completa", pasada: "Incompleta", actual: antes ? "Primera parada" : "Estás acá", futura: "" };
-    const jefeDice = (n) => ({ lista: "Vencido", pasada: "Quedó en pie", actual: "Lo vencés si completás esta semana", futura: `Te espera en la semana ${n}` })[estadoDe(n)];
+    const estadoTexto = (n,e) => {
+      const k = semanas[n-1].faltan;
+      if (e === "lista") return "Completa";
+      if (e === "futura") return "Por venir";
+      if (e === "pasada" || terminado) return k === 1 ? "Parcial · falta 1 cosa" : `Parcial · faltan ${k} cosas`;
+      return antes ? "Primera parada" : `Estás acá · ${pct(n)} %`;
+    };
+    const jefeDice = n => vencidos.includes(n) ? "Vencido" : "Meta · 80 % de promedio de fase";
     el.style.height = `${alto}px`;
     el.innerHTML = `${bandas.map((f, i) => {
-      const v = Math.round(f.semanas.reduce((a, n) => a + pct(n), 0) / f.semanas.length);
+      const v = Math.floor(f.semanas.reduce((a, n) => a + pct(n), 0) / f.semanas.length);
       return `<div class="cam-suelo" aria-hidden="true" data-dibujo="suelo-${JEFES[f.semanas.at(-1)].id}" style="top:${f.y}px;height:${(bandas[i+1]?.y ?? alto) - f.y}px"></div>
         <header class="cam-fase" style="top:${f.y}px"><h3>${f.n < 4 ? `Fase ${f.n}: ${f.titulo}` : f.titulo}</h3><span>${v} %</span></header>`;
     }).join("")}
-      <svg class="cam-linea" viewBox="0 0 100 ${alto}" preserveAspectRatio="none" aria-hidden="true"><path d="${curva(paradas)}"/><path class="hecho" d="${curva(paradas.slice(0, actual))}"/></svg>
-      ${paradas.map((p) => { const e = estadoDe(p.n), j = JEFES[p.n], lado = p.x > 50 ? "izq" : "der";
-        return `${j ? `<div class="cam-jefe ${e}" data-jefe="${p.n}" style="top:${p.y}px"><i class="cam-base" data-dibujo="plataforma-jefe" aria-hidden="true"></i>${tira(nombreJefe(j) + "-quieto")}</div>` : ""}
-        <button type="button" class="cam-sem ${e}" data-w="${p.n}" data-dibujo="semana-${paradasWebp[e]}" style="left:${p.x}%;top:${p.y}px" aria-label="Semana ${p.n}, ${pct(p.n)} por ciento${dicho[e] ? `. ${dicho[e]}` : ""}${j ? `. Jefe: ${j.nombre}` : ""}">${e === "lista" || p.n === actual ? "" : p.n}</button>
-        <p class="cam-txt ${j ? "jefe" : lado}" style="top:${p.y}px;--x:${p.x}%" aria-hidden="true"><b>Semana ${p.n}</b>${semanas[p.n - 1].fecha}${dicho[e] ? `<br>${dicho[e]}` : ""}${e !== "futura" && e !== "lista" ? ` · ${pct(p.n)} %` : ""}</p>`; }).join("")}
-      <div class="cam-yo" style="left:${aca.x}%;top:${aca.y}px">${tira(quienSoy() + "-quieto")}</div>
-      <aside class="cam-ficha" aria-live="polite"></aside>`;
+      <svg class="cam-linea" viewBox="0 0 100 ${alto}" preserveAspectRatio="none" aria-hidden="true"><path class="pendiente" d="${curva(paradas.slice(actual - 1))}"/><path class="hecho" d="${curva(paradas.slice(0, actual))}"/></svg>
+      ${paradas.map(p => {
+        const n = p.n, e = estadoDe(n), j = JEFES[n], lado = p.x > 50 ? "izq" : "der";
+        const hoy = n === actual && !antes, avance = pct(n);
+        const dicho = estadoTexto(n,e);
+        const texto = e === "futura" ? "" : `<span>${dicho}</span>`;
+        return `${j ? `<button type="button" class="cam-jefe${vencidos.includes(n) ? " lista" : ""}" data-jefe="${n}" style="top:${p.y}px" aria-label="Jefe de la semana ${n}, ${j.nombre}. Ver desafío"><i class="cam-base" data-dibujo="plataforma-jefe" aria-hidden="true"></i>${tira(nombreJefe(j) + "-quieto")}</button>` : ""}
+        <button type="button" class="cam-sem ${e}${hoy ? " hoy" : ""}" data-w="${n}" data-dibujo="semana-${paradasWebp[e]}" style="left:${p.x}%;top:${p.y}px"${hoy ? ' aria-current="step"' : ""} aria-label="Semana ${n}, ${avance} por ciento. ${dicho}${j ? `. Jefe: ${j.nombre}` : ""}">
+          ${hoy || e === "pasada" ? anillo(avance) : ""}${e === "lista" || n === actual ? "" : n}
+          ${e === "futura" ? `<span class="cam-candado" aria-hidden="true">${candado}</span>` : ""}
+        </button>
+        <p class="cam-txt ${j ? "jefe" : lado} ${e}" style="top:${p.y}px;--x:${p.x}%" aria-hidden="true"><b>Semana ${n}</b>${semanas[n - 1].fecha}${texto}${n < actual || terminado ? logros(avance) : ""}</p>
+        ${j ? `<aside class="cam-ficha" data-ficha="${n}" style="top:${p.y + 154}px">${detalleJefe(n, jefeDice(n), true)}</aside>` : ""}`;
+      }).join("")}
+      <div class="cam-yo" style="left:${aca.x}%;top:${aca.y}px">${tira(quienSoy() + "-quieto")}</div>`;
     atleta = el.querySelector(".cam-yo");
-    // Esperar al centrado antes de pedir los fondos y las tiras de la zona visible.
+    // Pedir solo los fondos, retratos y tiras próximos a la zona visible.
     entrada = requestAnimationFrame(() => {
       if (!el.getClientRects().length) return;
       if (centrar && !document.hidden) entrar();
-      observar(jefeDice);
+      observar();
     });
   }
 
@@ -181,8 +200,10 @@ export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita }) {
     if (Number.isInteger(desde) && desde > 0 && desde < actual && !reducir.matches) {
       caminar(desde);
     } else {
-      const p = paradas[actual - 1];
-      scrollBy({ top: el.getBoundingClientRect().top + p.y - alturaObjetivo(p), behavior: "instant" });
+      const nodo = el.querySelector(`[data-w="${actual}"]`);
+      // Dejar a la vista también la ficha del jefe en teléfonos bajos.
+      if (JEFES[actual]) nodo.style.scrollMarginBottom = Math.max(0, innerHeight - 2 * alturaObjetivo(paradas[actual - 1]) + 18) + "px";
+      nodo.scrollIntoView({ behavior: reducir.matches ? "instant" : "smooth", block: "center" });
     }
   }
   function cambiarQuien() {
@@ -196,7 +217,7 @@ export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita }) {
   function limpiar() {
     cancelAnimationFrame(entrada);
     detener();
-    cerca?.disconnect(); visible?.disconnect(); mira?.disconnect();
+    cerca?.disconnect(); visible?.disconnect();
   }
   function visibilidad() {
     el.classList.toggle("pausado", document.hidden);

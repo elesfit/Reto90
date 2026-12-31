@@ -2,7 +2,7 @@ import { projectTrainingWeek, planWeeklyReconciliation, restoreTrainingWeek, nor
 import { sonar, sonidosActivos, ponerSonidos, prepararSonidos } from "./ui/sonidos.js";
 import { pintarNutricion, pintarReceta } from "./ui/nutricion.js";
 import { montarAtlas } from "./ui/atlas.js";
-import { montarCamino } from "./ui/camino.js";
+import { montarCamino, detalleJefe, FASES } from "./ui/camino.js";
 import { PROFILE_GOALS } from "./prelaunch.js";
 import { createDevicePlatform } from "./device-platform.js";
 import { iniciarCarga, terminarCarga, quitarAviso, rankingGris } from "./ui/carga.js";
@@ -140,11 +140,24 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     if (p === 3) out.push({d:"Sábado · opcional", t:"Día C · 30 minutos", r:"fc", opt:1});
     return out;
   }
+  // La ficha, el anillo y el porcentaje usan los mismos requisitos.
+  function requisitosSemana(n) {
+    const w = S.w[n], dias = habitDays(n);
+    const items = slots(n).slice(0,3).map(({r},i) => ({
+      texto: r ? "Entreno " + (i+1) : "Pruebas finales", hecho: !!w?.s[i],
+      accion: r ? `data-act="train" data-i="${i}"` : 'data-act="control"'
+    }));
+    items.push(
+      { texto:dias >= 5 ? `Hábitos · ${dias} días` : `Hábitos · ${dias}/5 días`, hecho:dias >= 5, accion:'data-act="jump" data-to="wk-habits"' },
+      { texto:"Check-in", hecho:!!w?.ci, accion:'data-act="jump" data-to="wk-ci"' }
+    );
+    if (CONTROL[n]) items.push({ texto:"Control " + CONTROL[n].toLowerCase(), hecho:!!w && ctDone(n), accion:'data-act="control"' });
+    return items;
+  }
   function weekPct(n){
-    const w = S.w[n]; if (!w) return 0;
-    let tot = 5, ok = (w.s[0]?1:0) + (w.s[1]?1:0) + (w.s[2]?1:0) + (habitDays(n) >= 5 ? 1 : 0) + (w.ci?1:0);
-    if (CONTROL[n]) { tot++; ok += ctDone(n)?1:0; }
-    return Math.round(ok/tot*100);
+    if (!S.w[n]) return 0;
+    const requisitos = requisitosSemana(n);
+    return Math.round(requisitos.filter(r => r.hecho).length/requisitos.length*100);
   }
   const phasePct = p => { const ws = p===1?[1,2,3,4]:p===2?[5,6,7,8]:[9,10,11,12,13]; return Math.round(ws.reduce((a,n)=>a+weekPct(n),0)/ws.length); };
   const totalPct = () => { let a=0; for (let n=1;n<=13;n++) a+=weekPct(n); return Math.round(a/13); };
@@ -156,6 +169,9 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   // Medalla de fase (regla de Leandro, 26/12): promedio de la fase de 80% o más. Sale al cierre:
   // cuando la última semana también llega a 80% o cuando ya terminó.
   const phaseWon = (pcts, ended) => pcts.reduce((a, b) => a + b, 0) / pcts.length >= 80 && (ended || pcts[pcts.length-1] >= 80);
+  function faseSuperada(fase,c){
+    return phaseWon(fase.semanas.map(weekPct), c.n > fase.semanas.at(-1) || ENDED);
+  }
   function medals(){
     const w1 = S.w[1], t = n => S.w[n] ? S.w[n].s.slice(0,3).filter(Boolean).length : 0;
     const won = ws => phaseWon(ws.map(weekPct), currentWeek().n > ws[ws.length-1]);
@@ -540,7 +556,9 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   // Preferencia de visualización local, separada del avance y del respaldo.
   const visitaMapa = `${KEY}:mapa-visto:${authorization.groupId}`;
   let ultimaVisita;
+  const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
   const camino = montarCamino($("#path"), {
+    candado: LOCK_SVG,
     registrarVisita: semana => {
       let previa = ultimaVisita;
       try {
@@ -554,7 +572,12 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     guardarQuien: v => { try { localStorage.setItem("e90-hero", v); } catch {} }
   });
   function renderPath(c, centrar = false){
-    camino.pintar({ semanas: Array.from({length:13}, (_, i) => ({ n:i+1, pct:weekPct(i+1), fecha:fmt(weekStart(i+1)) })), actual:c.n, antes:!!c.before }, centrar);
+    const semanas = Array.from({length:13}, (_,i) => {
+      const n = i+1;
+      return { n, pct:weekPct(n), fecha:fmt(weekStart(n)), faltan:requisitosSemana(n).filter(r=>!r.hecho).length };
+    });
+    const vencidos = FASES.filter(f => faseSuperada(f,c)).map(f => f.semanas.at(-1));
+    camino.pintar({ semanas, vencidos, actual:c.n, antes:!!c.before, terminado:READ_ONLY }, centrar);
     const hechas = Array.from({length:13}, (_, i) => weekPct(i+1) === 100).filter(Boolean).length;
     $("#map-count").textContent = `${hechas} de 13 semanas · ${totalPct()} %`;
   }
@@ -612,7 +635,6 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   /* ---------- hoja de la semana ---------- */
   let openW = 0;
   function prevLoad(r,i,n,slot,mode){for(let k=n;k>=1;k--){if(SESSION_RECORDS){for(let s=k===n?slot-1:3;s>=0;s--){const v=S.L[trainingKey(r,i,k,s)];if(v&&S.w[k]?.sessionModalities?.[s]===mode)return v;}}else if(k<n){const v=S.L[`${r}|${i}|${k}`];if(v)return v;}}return "";}
-  const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
   var popping = false, viewNow = "inicio";
   const sheetMode = () => $("#sheet").dataset.mode || "";
   function showSheet(mode, title, sub, html){
@@ -763,7 +785,41 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     dayEditor(i, false);
   }
   /* ---------- Reto: ficha semanal ---------- */
+  // Solo la última semana informada por el ranking. No estimar puntos con el porcentaje local.
+  let puntosSemana = null;
+  function resumenSemana(n) {
+    const w = S.w[n], dias = n === 13 ? 6 : 7;
+    const entrenados = routineSlots(n).filter(slot => w?.s?.[slot.i]).length;
+    const pasos = (w?.p || []).slice(0,dias).reduce((s,v) => s + Number(v || 0),0);
+    const puntos = S.rankingConsent && puntosSemana?.n === n ? puntosSemana.total : null;
+    return `<div><dt>Días entrenados</dt><dd>${entrenados}</dd></div>
+      <div><dt>Pasos</dt><dd>${nf(pasos)}</dd></div>
+      ${Number.isInteger(puntos) ? `<div><dt>Puntos</dt><dd>${nf(puntos)}</dd></div>` : ""}`;
+  }
+  function listaRequisitos(n) {
+    return requisitosSemana(n).map(({texto,hecho,accion}) =>
+      `<li><span>${texto}</span>${hecho ? '<b>Hecho</b>' : READ_ONLY ? '<span>Pendiente</span>' :
+        `<button type="button" ${accion} aria-label="Pendiente. Ver ${texto}">Pendiente <span aria-hidden="true">›</span></button>`}</li>`
+    ).join("");
+  }
+  function verJefe(n){
+    openW = n;
+    const fase = FASES.find(f=>f.semanas.at(-1)===n);
+    const reto = faseSuperada(fase,currentWeek()) ? "Vencido · Alcanzaste el 80 % de promedio de fase."
+      : READ_ONLY || currentWeek().n > n ? "La meta era promediar al menos un 80 % en la fase."
+      : "Promediá un 80 % o más en la fase. Antes del cierre, también necesitás un 80 % en la última semana.";
+    showSheet("jefe", "Semana " + n, "Promedio de fase",
+      `<div class="cam-ficha cam-desafio">${detalleJefe(n,reto)}</div>
+      <button type="button" class="btn" data-act="week">Ver semana ${n}</button>`);
+  }
   function openWeek(n){
+    const resumen = weekState(n) === "fut" ? "" : `<dl class="cam-resumen"></dl>
+      <section class="cam-requisitos"><h4>Qué suma al avance</h4><ul></ul></section>`;
+    if (READ_ONLY) {
+      openW = n;
+      showSheet("week", "Semana " + n, weekRange(n), resumen);
+      return;
+    }
     openW = n; const w = W(n), p = phaseOf(n), pick = pickTraining(n), pk = pick.n === n ? pick.i : routineSlots(n)[0].i;
     let h = `<button class="btn tr-go" data-act="train" data-i="${pk}"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Ir a la rutina</button>`;
     h += `<div class="wk-links"><button data-act="jump" data-to="wk-habits">Hábitos</button><button data-act="jump" data-to="wk-steps">Pasos</button><button data-act="jump" data-to="wk-ci">Check-in</button>${CONTROL[n]?`<button data-act="control" class="${ctDone(n)?"ok":""}">Control ${CONTROL[n].toLowerCase()}</button>`:""}</div>`;
@@ -785,7 +841,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     h += `<div class="line"><button class="chk ${w.ci?"on":""}" data-act="ci" aria-label="Marcar check-in hecho">${ICK}</button><div class="lbl"><b>Check-in del domingo</b><span>Se marca al mandarle tu semana a Leandro.</span></div></div>`;
     h += `<button class="btn ghost" data-act="send" style="width:100%;margin-top:4px"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Mandar mi semana a Leandro</button><p class="small">Peso, medidas y fotos: Progreso → Resumen.</p></div>`;
     h += `<div class="blk"><h4>Notas de la semana</h4><textarea data-act="nt" placeholder="Cómo te sentiste, qué te costó, qué querés preguntar...">${esc(w.nt||"")}</textarea></div>`;
-    showSheet("week", "Semana " + n, weekRange(n), h);
+    showSheet("week", "Semana " + n, weekRange(n), resumen + h);
   }
   /* ---------- Evolución → Controles: ficha del día 1, 30, 60 o 90 ---------- */
   function controlForm(n){
@@ -966,17 +1022,27 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     };
     load.onclick=()=>void run("load");persist.onclick=()=>void run("save");
   }
-  function updSheet(){ const v = weekPct(openW), e = $("#s-pct"); e.textContent = v + "%"; e.style.setProperty("--p", v); }
+  function updSheet(){
+    const fase = $("#sheet").dataset.mode === "jefe" && FASES.find(f=>f.semanas.at(-1)===openW);
+    const v = fase ? Math.floor(fase.semanas.reduce((total,n)=>total+weekPct(n),0)/fase.semanas.length) : weekPct(openW);
+    const e = $("#s-pct");
+    e.textContent = v + "%"; e.style.setProperty("--p", v);
+    const resumen = $("#s-body .cam-resumen");
+    if (resumen) {
+      resumen.innerHTML = resumenSemana(openW);
+      $("#s-body .cam-requisitos ul").innerHTML = listaRequisitos(openW);
+    }
+  }
   function closeSheet(fromPop){ if (!$("#sheet").classList.contains("on")) return; stopPedometer(false); $("#sheet").classList.remove("on"); $("#sbg").classList.remove("on"); renderHome(); if (viewNow === "reto" && retoTab === "mapa") renderPath(currentWeek()); if (!fromPop && history.state && history.state.sheet) { popping = true; history.back(); } }
   $("#s-body").addEventListener("click", e => {
     const b = e.target.closest("[data-act]"); if (!b) return;
+    if (b.dataset.act === "week") { openWeek(openW); return; }
     const w = W(openW), a = b.dataset.act, before = medals().filter(m=>m.on).length, wpBefore = weekPct(openW);
     if (a === "pick" || a === "train") { openTraining(openW, +b.dataset.i); return; }
     if (a === "control") { openControl(openW); return; }
     if (a === "close-day") { closeSheet(); return; }
-    if (a === "week") { openWeek(openW); return; }
     if (a === "add-steps") { const inp = b.closest(".dayed").querySelector("[data-steps]"); inp.value = String(Math.min(99999, (Number(inp.value) || 0) + Number(b.dataset.n))); inp.dispatchEvent(new Event("input", {bubbles:true})); vib(); return; }
-    if (a === "jump") { const el = document.getElementById(b.dataset.to); if (el) el.scrollIntoView({behavior:"smooth", block:"start"}); return; }
+    if (a === "jump") { const el = document.getElementById(b.dataset.to); if (el) el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth", block:"start"}); return; }
     if (a === "send") { sendWeek(openW); return; }
     if (a === "play") { e.preventDefault(); e.stopPropagation(); const f = b.closest(".exr-fold"), t = f && f.querySelector("details.tech"); if (!f || !t) return; const willOpen = !(f.open && t.open); if (willOpen) { f.open = true; t.open = true; b.classList.add("on"); setTimeout(() => t.scrollIntoView({behavior:"smooth", block:"start"}), 60); } else { t.open = false; b.classList.remove("on"); } return; }
         if (a === "atlas") { atlasFrom = { routine: b.dataset.r, slot: Number(b.dataset.slot), context: b.dataset.ctx, label: b.dataset.label }; go("anatomia"); return; }
@@ -1114,7 +1180,11 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     else if (viewNow === "anatomia" && anatomyBack.rutina) { go(anatomyBack.v); go("semana"); }
     else if (viewNow !== "inicio" && !history.state?.tab) go("inicio");
   });
-  $("#path").addEventListener("click", e => { const n = e.target.closest("[data-w]"); if (n) openWeek(+n.dataset.w); });
+  $("#path").addEventListener("click", e => {
+    const jefe = e.target.closest("[data-jefe]"), nodo = e.target.closest("[data-w]");
+    if (jefe) verJefe(+jefe.dataset.jefe);
+    else if (nodo) openWeek(+nodo.dataset.w);
+  });
   // Empezar va directo al ejercicio a pantalla completa; si la sesión no se puede cargar, queda la lista.
   $("#last-call-go").onclick = () => openDay(13, 5);
   // En táctil, :active puede llegar recién al soltar, cuando ya cambia la vista.
@@ -1343,6 +1413,11 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     if(!list)return;
     if(conTabla){
       const table=resultado.value;
+      puntosSemana = participacion.value?.consent && table?.provisional === true &&
+        Number.isInteger(table.throughDay) && table.throughDay > 0 && table.throughDay <= 90 &&
+        Number.isInteger(table.mine?.week?.total)
+        ? {n:Math.ceil(table.throughDay/7), total:table.mine.week.total} : null;
+      if ($("#sheet.on .cam-resumen")) updSheet();
       // Las posiciones son exclusivamente las enviadas por el servidor.
       list.innerHTML=(table?.provisional===true&&Array.isArray(table.rows)
         ? tablaDiaria(table)

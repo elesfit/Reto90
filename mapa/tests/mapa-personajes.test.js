@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { trazado, pasoEntre, FASES, JEFES } from "../ui/camino.js";
+import { trazado, pasoEntre, FASES, JEFES, estrellas } from "../ui/camino.js";
 
 const lee = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
 
@@ -13,6 +13,11 @@ test("un solo mapa: 13 paradas en orden y un jefe al cierre de cada fase", () =>
   assert.equal(bandas.length, 4);
   assert.deepEqual(FASES.map((f) => f.semanas.at(-1)), Object.keys(JEFES).map(Number));
   assert.deepEqual(Object.values(JEFES).map((j) => j.nivel), [1, 2, 3, 4]);
+  // Extremos táctiles con el mayor tamaño de las tiras y de la parada actual.
+  for (const jefe of paradas.filter(x => x.jefe)) {
+    const anterior = paradas[jefe.n - 2];
+    assert.ok(jefe.y - 178 * 290 / 320 > anterior.y + 108 * (1 - 107 / 256) + 8);
+  }
   // La parada del jefe deja lugar a su texto antes de la fase siguiente.
   for (const f of bandas.slice(1)) assert.ok(f.y - paradas[f.semanas[0] - 2].y >= 120);
 });
@@ -69,4 +74,8 @@ test("la caminata baja de una parada a la siguiente sin salir del tramo", () => 
       anterior = p;
     }
   }
+});
+
+test("el reconocimiento de una semana sigue los umbrales del mapa", () => {
+  assert.deepEqual([0,29,30,64,65,89,90,100].map(estrellas), [0,0,1,1,2,2,3,3]);
 });
