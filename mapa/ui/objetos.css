@@ -67,16 +67,10 @@ html #v-inicio .rings .bx-racha { --brasa: radial-gradient(circle at 78% 40%, va
 
 /* Dibujos de las placas: versión clara y oscura. */
 .arte { display: block; background: center / contain no-repeat; font-style: normal; pointer-events: none; }
-.arte[data-arte="atlas"] { background-image: url("../assets/placas/atlas.webp"); }
-html[data-theme="light"] .arte[data-arte="atlas"] { background-image: url("../assets/placas/atlas-claro.webp"); }
-.arte[data-arte="nutricion"] { background-image: url("../assets/placas/nutricion.webp"); }
-html[data-theme="light"] .arte[data-arte="nutricion"] { background-image: url("../assets/placas/nutricion-claro.webp"); }
 .arte[data-arte="racha"] { background-image: url("../assets/placas/racha.webp"); }
 html[data-theme="light"] .arte[data-arte="racha"] { background-image: url("../assets/placas/racha-claro.webp"); }
 .arte[data-arte="logros"] { background-image: url("../assets/placas/logros.webp"); }
 html[data-theme="light"] .arte[data-arte="logros"] { background-image: url("../assets/placas/logros-claro.webp"); }
-.arte[data-arte="canal"] { background-image: url("../assets/placas/canal.webp"); }
-html[data-theme="light"] .arte[data-arte="canal"] { background-image: url("../assets/placas/canal-claro.webp"); }
 .arte[data-arte="comunidad"] { background-image: url("../assets/placas/comunidad.webp"); }
 html[data-theme="light"] .arte[data-arte="comunidad"] { background-image: url("../assets/placas/comunidad-claro.webp"); }
 .arte[data-arte="respaldo"] { background-image: url("../assets/placas/respaldo.webp"); }
@@ -87,8 +81,6 @@ html[data-theme="light"] .arte[data-arte="escribir"] { background-image: url("..
 html[data-theme="light"] .arte[data-arte="cuenta"] { background-image: url("../assets/placas/cuenta-claro.webp"); }
 .arte[data-arte="mancuerna"] { background-image: url("../assets/placas/mancuerna.webp"); }
 html[data-theme="light"] .arte[data-arte="mancuerna"] { background-image: url("../assets/placas/mancuerna-claro.webp"); }
-.arte[data-arte="discos"] { background-image: url("../assets/placas/discos.webp"); }
-html[data-theme="light"] .arte[data-arte="discos"] { background-image: url("../assets/placas/discos-claro.webp"); }
 .arte[data-arte="zapatilla"] { background-image: url("../assets/placas/zapatilla.webp"); }
 html[data-theme="light"] .arte[data-arte="zapatilla"] { background-image: url("../assets/placas/zapatilla-claro.webp"); }
 
@@ -160,7 +152,14 @@ html[data-theme="light"] .fd { --pm-muted: #595959; }
 .arte[data-arte="comida"] { background-image: url("../assets/habitos/comida.webp"); }
 .arte[data-arte="pasos"] { background-image: url("../assets/habitos/pasos.webp"); }
 html #v-inicio .rings #h-food-btn .obj-arte[data-arte="comida"] { top: 8px; right: 6px; width: 92px; height: 92px; opacity: 1; background-position: center; -webkit-mask: none; mask: none; }
-html #v-inicio .rings .ring:not(#h-food-btn) .obj-arte[data-arte="pasos"] { top: 4px; right: 2px; width: 58px; height: 58px; opacity: 1; background-position: center; -webkit-mask: none; mask: none; }
+html #v-inicio .rings .ring:not(#h-food-btn) .obj-arte:is([data-arte="pasos"], [data-arte="pesa"]) { top: 4px; right: 2px; width: 58px; height: 58px; opacity: 1; background-position: center; -webkit-mask: none; mask: none; }
+.arte[data-arte="pesa"] { background-image: url("../assets/habitos/mancuerna.webp"); }
+.arte[data-arte="torso"] { background-image: url("../assets/habitos/torso.webp"); }
+html :is(.acc, .todo) .alto .arte[data-arte="torso"] { inset: 8px -6px 60px; opacity: 1; -webkit-mask: none; mask: none; }
+.arte[data-arte="nutricion"] { background-image: url("../assets/habitos/nutricion.webp"); }
+.arte[data-arte="canal"] { background-image: url("../assets/habitos/avisos.webp"); }
+html:root:root :is(.acc, .todo) > :is(button, a):not(.alto) .obj-arte:is([data-arte="nutricion"], [data-arte="canal"]) { top: 6px; right: 6px; width: 92px; height: 92px; opacity: 1; background-position: center; -webkit-mask: none; mask: none; }
+html:root:root:root .acc > .bajo:not(.ancho, .alto) .obj-arte[data-arte="canal"] { width: 72px; height: 72px; }
 .arte[data-arte="cronometro"] { background-image: url("../assets/habitos/cronometro.webp"); }
 html #v-inicio .rings .ring:not(#h-food-btn) .obj-arte[data-arte="cronometro"] { top: 6px; right: auto; left: 8px; width: 60px; height: 60px; opacity: 1; background-position: center; -webkit-mask: none; mask: none; }
 #v-inicio #h-min .rg { visibility: hidden; }
