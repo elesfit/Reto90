@@ -22,6 +22,11 @@ Este archivo corrige y completa el plan de tareas. **Si algo del plan dice lo co
 - La condición para vencer al jefe sale de la regla vigente `phaseWon`: promedio de la fase de 80 % o más. No inventar otra.
 - No mostrar la semana de los amigos: es un dato que el servidor no comparte y nadie autorizó publicar.
 
+**Tarea 2 aprobada el 31/12 en `fb0d203`.** Dos correcciones, en un commit aparte y antes de la Tarea 4:
+
+1. En `listaRequisitos`, si `weekState(n)` es `"closed"`, los entrenos y hábitos sin hacer muestran «No completado», sin botón ni flecha: hoy llevan a algo que ya no se puede marcar. El check-in y el control conservan el botón solo si todavía se pueden completar. En el mapa, una semana cerrada dice «Parcial · 67 %» en lugar de «faltan 2 cosas».
+2. `scripts/test-entreno-browser.mjs:202` espera «Ana». Desde la Tarea 1 el perfil propio muestra «Atleta de prueba». Actualizar la prueba, no la app.
+
 ## Tarea 3: Ranking y podio
 
 - Primer puesto: más alto y en rojo, **sin corona ni brillo dorado**. Subidas y bajadas en blanco y gris, sin verde.
@@ -44,16 +49,25 @@ Este archivo corrige y completa el plan de tareas. **Si algo del plan dice lo co
 
 **Guardar qué cofres se abrieron:** `winKey()` vive solo en ese celular. El estado «abierto» tiene que viajar con el respaldo de la cuenta. Revisar antes que el validador del servidor acepte el campo nuevo y no rompa respaldos anteriores. Si hay que cambiar el servidor, avisar.
 
-**Contenido (propuesta, Leandro la confirma antes de la Tarea 4):** cada cofre desbloquea un fondo de perfil para la Tarea 6.
+**Contenido de cada cofre.** Fondos confirmados por Leandro y marcos pedidos por él el 31/12. **Títulos y efectos: esperar su OK.** Referencia: [perfiles](../referencias/2026-12-31/perfiles-cofres.png), con nombres inventados.
 
-| Cofre | Imágenes en `mapa/assets/cards/` | Premio |
-|---|---|---|
-| 7 días | `cofre-7-cerrado.webp`, `cofre-7-abierto.webp` | Fondo `fase-1` |
-| 30 días | `cofre-30-cerrado.webp`, `cofre-30-abierto.webp` | Fondo `fase-2` |
-| 60 días | `cofre-60-cerrado.webp`, `cofre-60-abierto.webp` | Fondo `fase-3` |
-| 90 días | `cofre-90-cerrado.webp`, `cofre-90-abierto.webp` | Fondo `fase-4` |
+| Cofre | Fondo | Marco | Título | Efecto |
+|---|---|---|---|---|
+| 7 días | `fase-1` | `marco-7.webp` | Constante | Ninguno |
+| 30 días | `fase-2` | `marco-30.webp` | Imparable | Un brillo recorre el marco |
+| 60 días | `fase-3` | `marco-60.webp` | De acero | Chispas rojas en la portada |
+| 90 días | `fase-4` | `marco-90.webp` | Leyenda | Brillo, chispas y borde propio en sus publicaciones |
 
-Imágenes subidas en `6b05666`. Los ocho comparten encuadre: [cofres](../referencias/2026-12-31/cofres.png).
+- Cofres: `mapa/assets/cards/cofre-{7,30,60,90}-{cerrado,abierto}.webp`. Marcos: `mapa/assets/cards/`, subidos en `8de1db8`.
+- Los marcos miden 512 × 512 y comparten centro. La foto o el personaje va **detrás**, circular, con el 63 % del ancho. El marco no recibe toques.
+- Al abrir el cofre se muestran las piezas ganadas y dos botones: «Usar ahora» y «Después». **No poner nada en el perfil público sin que la persona lo elija**: el marco deja ver cuántos días de racha alcanzó.
+- Lo ganado no se pierde si se corta la racha. En «Editar perfil» se combinan libremente las piezas ganadas y se puede elegir «Sin marco». Las que faltan se ven apagadas, con candado y «Se gana a los 30 días de racha».
+- Tarea 4: ganar, guardar y ver el premio en el perfil propio. Tarea 6: que lo vean los demás en perfil, publicaciones y comentarios.
+- **Servidor (Tarea 6):** hoy no recibe los premios ni comprueba la racha. Hacen falta campos nuevos para marco, fondo y título, con lista cerrada de valores, y comprobar que la persona los ganó con los datos sincronizados de su cuenta. Si no se puede comprobar, no mostrarlo a los demás. Proponer la forma y esperar el OK antes de programarla.
+- En tamaños chicos (menos de 40 px) mostrar solo un aro del color del marco. Los efectos van solo en el perfil abierto, no en listas, y se apagan con movimiento reducido.
+- No dan puntos ni cambian el ranking.
+
+Cofres subidos en `6b05666`. Los ocho comparten encuadre: [cofres](../referencias/2026-12-31/cofres.png).
 
 No prometer descuentos, dinero ni productos. Cada par comparte tamaño y encuadre: superponer las dos imágenes y cambiar la opacidad, sin mover la caja. Los `premio-*.webp` anteriores dejan de usarse. No borrarlos sin comprobar que nadie más los carga.
 
@@ -97,7 +111,7 @@ El estado vacío usa `amigos-empty.webp` y dice: «Todavía no seguís a nadie»
 
 - Botón de perfil ajeno: «Seguir», «Seguir también», «Siguiendo» o «Amigos», no «Agregar amigo».
 - Portada oscura con los fondos `fase-1.webp` a `fase-4.webp`. Reemplaza la portada pastel.
-- Los fondos se ganan con los cofres. Sin ninguno ganado, degradado bordó y negro.
+- Los fondos, marcos y títulos se ganan con los cofres (ver Tarea 4). Sin ninguno ganado, degradado bordó y negro.
 - «Marcas» hoy solo muestra entrenos publicados con «Mostrar mis pesos». El ajuste nuevo puede ocultar más, nunca mostrar algo que esa opción ocultaba.
 - El puesto del ranking aparece en el perfil solo si la persona aceptó el ranking.
 
