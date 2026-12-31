@@ -145,10 +145,10 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const w = S.w[n], dias = habitDays(n);
     const items = slots(n).slice(0,3).map(({r},i) => ({
       texto: r ? "Entreno " + (i+1) : "Pruebas finales", hecho: !!w?.s[i],
-      accion: r ? `data-act="train" data-i="${i}"` : 'data-act="control"'
+      accion: r ? `data-act="train" data-i="${i}"` : 'data-act="control"', vence: !!r
     }));
     items.push(
-      { texto:dias >= 5 ? `Hábitos · ${dias} días` : `Hábitos · ${dias}/5 días`, hecho:dias >= 5, accion:'data-act="jump" data-to="wk-habits"' },
+      { texto:dias >= 5 ? `Hábitos · ${dias} días` : `Hábitos · ${dias}/5 días`, hecho:dias >= 5, vence:true, accion:'data-act="jump" data-to="wk-habits"' },
       { texto:"Check-in", hecho:!!w?.ci, accion:'data-act="jump" data-to="wk-ci"' }
     );
     if (CONTROL[n]) items.push({ texto:"Control " + CONTROL[n].toLowerCase(), hecho:!!w && ctDone(n), accion:'data-act="control"' });
@@ -574,7 +574,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   function renderPath(c, centrar = false){
     const semanas = Array.from({length:13}, (_,i) => {
       const n = i+1;
-      return { n, pct:weekPct(n), fecha:fmt(weekStart(n)), faltan:requisitosSemana(n).filter(r=>!r.hecho).length };
+      return { n, pct:weekPct(n), fecha:fmt(weekStart(n)), cerrada:weekState(n) === "closed", faltan:requisitosSemana(n).filter(r=>!r.hecho).length };
     });
     const vencidos = FASES.filter(f => faseSuperada(f,c)).map(f => f.semanas.at(-1));
     camino.pintar({ semanas, vencidos, actual:c.n, antes:!!c.before, terminado:READ_ONLY }, centrar);
@@ -797,8 +797,10 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       ${Number.isInteger(puntos) ? `<div><dt>Puntos</dt><dd>${nf(puntos)}</dd></div>` : ""}`;
   }
   function listaRequisitos(n) {
-    return requisitosSemana(n).map(({texto,hecho,accion}) =>
-      `<li><span>${texto}</span>${hecho ? '<b>Hecho</b>' : READ_ONLY ? '<span>Pendiente</span>' :
+    // Una semana cerrada ya no admite entrenos ni hábitos. El check-in y el control sí se pueden completar.
+    const cerrada = weekState(n) === "closed";
+    return requisitosSemana(n).map(({texto,hecho,accion,vence}) =>
+      `<li><span>${texto}</span>${hecho ? '<b>Hecho</b>' : READ_ONLY || (cerrada && vence) ? `<span>${cerrada || ENDED ? "No completado" : "Pendiente"}</span>` :
         `<button type="button" ${accion} aria-label="Pendiente. Ver ${texto}">Pendiente <span aria-hidden="true">›</span></button>`}</li>`
     ).join("");
   }

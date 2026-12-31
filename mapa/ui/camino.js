@@ -94,7 +94,8 @@ export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita, can
       const k = semanas[n-1].faltan;
       if (e === "lista") return "Completa";
       if (e === "futura") return "Por venir";
-      if (e === "pasada" || terminado) return k === 1 ? "Parcial · falta 1 cosa" : `Parcial · faltan ${k} cosas`;
+      if (terminado || (e === "pasada" && semanas[n-1].cerrada)) return `Parcial · ${pct(n)} %`;
+      if (e === "pasada") return k === 1 ? "Parcial · falta 1 cosa" : `Parcial · faltan ${k} cosas`;
       return antes ? "Primera parada" : `Estás acá · ${pct(n)} %`;
     };
     const jefeDice = n => vencidos.includes(n) ? "Vencido" : "Meta · 80 % de promedio de fase";
