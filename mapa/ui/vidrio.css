@@ -4,7 +4,7 @@
 
 /* ---------- Hoy ---------- */
 /* La foto queda solo en la portada, oscura, y se funde con el fondo de la app. */
-#v-inicio>.athlete,html[data-theme="light"] #v-inicio>.athlete{--fg:#fff;--pm-muted:#ded3d0;position:relative;isolation:isolate;min-height:0;margin-left:0;margin-right:0;padding:calc(var(--rd-top) + env(safe-area-inset-top) + 8px) 0 0;background:none;color:#fff;overflow:visible}
+#v-inicio>.athlete,html[data-theme="light"] #v-inicio>.athlete{--fg:#fff;--pm-muted:#d4d4d4;position:relative;isolation:isolate;min-height:0;margin-left:0;margin-right:0;padding:calc(var(--rd-top) + env(safe-area-inset-top) + 8px) 0 0;background:none;color:#fff;overflow:visible}
 #v-inicio>.athlete::before{content:"";position:absolute;z-index:-1;top:0;left:50%;width:100vw;max-width:var(--hoy-ancho,100vw);height:calc(100% - 96px);transform:translateX(-50%);background:linear-gradient(rgba(10,6,6,.8),rgba(10,6,6,.58) 30%,rgba(10,6,6,.7) 70%,rgba(10,6,6,.92)),url(../../assets/v/app/hoy-gimnasio.webp) 38% 22%/cover #140608;border-radius:0 0 34px 34px;opacity:1!important;filter:none!important;pointer-events:none}
 #v-inicio>.athlete::after{content:none!important}
 #v-inicio .h-big{padding:0 4px}
@@ -14,7 +14,7 @@
 #v-inicio .h-bar i{background:#fff}
 #v-inicio :is(.rings .ring,#v2-home .v2-card,.alert,.hoy-row){border:0!important;border-radius:28px!important;background:var(--sup)!important;box-shadow:none!important;color:var(--fg)}
 #v-inicio .v2-hoy{padding:16px 18px!important;border:0!important;border-radius:28px!important;background:var(--c-bordo)!important;box-shadow:none!important;color:#fff}
-#v-inicio .v2-tags em{color:#f3dcd8}
+#v-inicio .v2-tags em{color:#e4e4e4}
 #v-inicio .v2-hoy .week-action{background:#fff!important;color:#170a0c!important;box-shadow:none!important}
 #v-inicio .v2-hoy:active{transform:none}
 /* Fichas de hoy: cuatro iguales, con el avance alrededor del dibujo. */
@@ -39,13 +39,13 @@
 .acc button:active span{border-radius:20px}
 :is(.acc,.todo) svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.900;stroke-linecap:round;stroke-linejoin:round}
 #v-inicio #ctl-card{margin-top:16px;background:none!important;box-shadow:none!important}
-#v-inicio #v2-home{margin:0 0 12px}#v-inicio .v2-day:not(.today){color:#ded3d0!important}#v-inicio .v2-day:not(.ok,.part) b{background:rgba(255,255,255,.16);color:#fff}#v-inicio .v2-day.ok b{background:#fff;color:#170a0c}
+#v-inicio #v2-home{margin:0 0 12px}#v-inicio .v2-day:not(.today){color:#d4d4d4!important}#v-inicio .v2-day:not(.ok,.part) b{background:rgba(255,255,255,.16);color:#fff}#v-inicio .v2-day.ok b{background:#fff;color:#170a0c}
 #v-inicio .v2-day b{width:38px;height:38px}
 #v-inicio .v2-day.today b{box-shadow:0 0 0 2px #26070b,0 0 0 4px #fff}
 /* Cabecera de Hoy */
 .top-tx{display:none;flex:1;min-width:0;cursor:pointer}
 body:has(#v-inicio.on) .top-tx{display:block}
-.top-tx .top-hi{color:#fff;font-weight:600;line-height:1.25}.top-tx small{display:block;color:#eee3e0;font:400 13px/1.25 Poppins,sans-serif}
+.top-tx .top-hi{color:#fff;font-weight:600;line-height:1.25}.top-tx small{display:block;color:#e6e6e6;font:400 13px/1.25 Poppins,sans-serif}
 body:has(#v-inicio.on) .top-help{display:none}
 .top-racha small{font:500 13px/1 Poppins,sans-serif}
 body:not(:has(#v-inicio.on)) .top-racha small{display:none}
@@ -67,7 +67,7 @@ html[data-theme="light"] body.rd-scrolled:has(#v-inicio.on) .top-hi{color:#fff}
 [data-estado]{position:relative;min-width:0!important;margin-inline:auto!important;padding-inline:0!important;color:transparent!important;font-size:0!important;white-space:nowrap;overflow:hidden;pointer-events:none}
 [data-estado]>*{opacity:0}
 [data-estado="guardando"]::after{content:"";position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px;border-radius:50%;border:3px solid #fff;border-right-color:transparent;animation:bt-gira .7s linear infinite}
-[data-estado="hecho"],[data-estado="hecho"]:is(.btn){background:var(--c-hueso)!important}
+[data-estado="hecho"],[data-estado="hecho"]:is(.btn){background:#fff!important}
 [data-estado="hecho"]::after{content:"";position:absolute;left:50%;top:50%;width:11px;height:20px;margin:-13px 0 0 -6px;border:solid #A13036;border-width:0 4px 4px 0;border-radius:2px;transform:rotate(43deg);animation:bt-tilde .35s .12s cubic-bezier(.3,1.7,.5,1) both}
 @keyframes bt-gira{to{rotate:1turn}}@keyframes bt-tilde{from{opacity:0;scale:.2}}
 /* Pestaña que se desliza. */

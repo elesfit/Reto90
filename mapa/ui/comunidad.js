@@ -245,7 +245,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   function composer() {
     const opts = opciones(), d = st.draft, o = elegida(d), kind = o?.body.kind, member = !!st.profile?.consent;
     const aud = d.audience || (st.profile?.audience === "amigos" ? "amigos" : "comunidad");
-    const color = d.color || { racha: "hueso", entreno: "rosa", semana: "palo", insignia: "bordo" }[kind];
+    const color = d.color || { racha: "hueso", entreno: "palo", semana: "rosa", insignia: "bordo" }[kind];
     const tope = d.chispa ? 120 : 280, vista = o && { kind, ref: refDe(o.body), color, detail: detalleDe(o, d), chispa: d.chispa, ...numerosDe(o, d) };
     return `${conChispas() ? `<div class="seg desliza cm-donde" role="radiogroup" aria-label="Dónde lo compartís"><button type="button" role="radio" data-donde="muro" aria-checked="${!d.chispa}">En el muro</button><button type="button" role="radio" data-donde="chispa" aria-checked="${!!d.chispa}">Chispa de 24 h</button></div>` : ""}
       <div class="cm-chips" role="group" aria-label="Qué compartís">${opts.filter((x) => d.chispa || !x.soloChispa).map((x) => { const id = claveDe(x); return `<button type="button" class="cm-chip" data-share="${esc(id)}" aria-pressed="${x === o || d.share === id}">${esc(x.label)}</button>`; }).join("")}<button type="button" class="cm-chip" data-share="" aria-pressed="${!o}">${d.chispa ? "Solo foto" : "Solo texto"}</button></div>

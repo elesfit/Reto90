@@ -1,7 +1,7 @@
 /* Beta anticipada: barra chica en Hoy, avisos y permiso opcional de redes.
    Paleta de marca: negro, gris, blanco, rojo #E6454D y píldora bordó #A13036. */
 .beta-bar{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 12px;padding:7px 14px;border-radius:999px;background:#1a1a1a;border:1px solid rgba(255,255,255,.12);color:#fff;font:500 12.5px/1.3 Poppins,system-ui,sans-serif;text-align:center}
-html[data-theme="light"] .beta-bar{background:#f1eeec;border-color:rgba(0,0,0,.1);color:#121212}
+html[data-theme="light"] .beta-bar{background:#f1f1f1;border-color:rgba(0,0,0,.1);color:#121212}
 .beta-bar[hidden]{display:none!important}
 .beta-bar i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#E6454D;flex:none}
 .beta-modal{position:fixed;inset:0;z-index:160;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.82)}

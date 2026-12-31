@@ -95,6 +95,8 @@ html[data-theme="light"] .todo .f-rosa .obj-arte { opacity: 1; }
   --obj-cuerpo: url(#obj-tinta);
   --obj-tinta: #7d1a23;
 }
+/* Sobre los fondos oscuros de color fijo, el dibujo va en claro. */
+.todo :is(.f-hueso, .f-palo, .f-rosa, .f-bordo) { --obj-tinta: #fff; --obj-cuerpo: url(#obj-luz); --onda: #fff; }
 .todo .obj-arte { color: var(--obj-tinta); }
 html:not([data-theme="light"]) .todo :is(button, a):not(.f-palo, .f-hueso, .f-bordo, .f-rosa) {
   --obj-tinta: #fff;

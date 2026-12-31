@@ -90,7 +90,7 @@ async function lista() {
   await shot(page, "1-lista");
   // Tildar vacío carga lo que se ve en gris; no es récord.
   await rows.nth(0).locator(".set-done").click(); await page.waitForFunction((r) => !r.getAnimations({ subtree: true }).length, await rows.nth(0).elementHandle());
-  v = await look(rows.nth(0)); assert.deepEqual(v, { fondo: "rgb(230, 69, 77)", palomita: "1", fila: "rgb(243, 233, 221)" }, "hecha: círculo rojo, palomita y fila clara"); await oyo(page, ["serie"], assert);
+  v = await look(rows.nth(0)); assert.deepEqual(v, { fondo: "rgb(230, 69, 77)", palomita: "1", fila: "rgb(31, 31, 31)" }, "hecha: círculo rojo, palomita y fila gris"); await oyo(page, ["serie"], assert);
   assert.deepEqual(await sets(page, "f2a|0|7|0"), [{ kg: "40", reps: "10", done: 1 }]); assert.equal(await page.locator("#record.on").count(), 0);
   assert.equal(await rows.nth(0).locator(".set-done").getAttribute("aria-pressed"), "true");
   // Más peso que nunca: aviso en el momento, y no se repite con el mismo peso.

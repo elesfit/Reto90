@@ -6,8 +6,9 @@ import { leerDetalle } from "../data/entreno-historial.js";
 import { cuerpo, juntar, mejorVista } from "./cuerpo.js";
 
 export const PERSONAJES = [["rafaga", "Rafi"], ["fuerza", "Fuerza"], ["fuego", "Cometa"], ["aplauso", "Aplauso"], ["crack", "Crack"], ["abrazo", "Abrazo"], ["risa", "Risa"]];
-/** Fondos de tarjeta. Los tres primeros también sirven de fondo del personaje. */
-export const COLORES = [["hueso", "Hueso"], ["rosa", "Rosa"], ["palo", "Rosa claro"], ["bordo", "Bordó"]];
+/** Fondos de tarjeta. Las claves quedaron de la paleta anterior: están guardadas y el servidor las valida. */
+/** Los tres primeros también sirven de fondo del personaje. */
+export const COLORES = [["hueso", "Negro"], ["rosa", "Rojo"], ["palo", "Grafito"], ["bordo", "Bordó"]];
 export const INSIGNIA_COM = { primera: ["publicar", "Publicar"], voz: ["voz", "Voz del grupo"], alentador: ["alentador", "Alentador"], comentario: ["comentario", "Comentario destacado"], semana: ["semana", "Publicación de la semana"], conexion: ["conexion", "Conexión"], foto: ["foto", "Foto aprobada"] };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -59,7 +60,7 @@ export const selector = (a) => `<div class="cm-eli">${PERSONAJES.map(([k, n]) =>
   <div class="cm-colores"${a.foto ? " hidden" : ""} role="group" aria-label="Color de fondo">${COLORES.slice(0, 3).map(([id, n]) => `<button type="button" class="f-${id}" data-fondo="${id}" aria-pressed="${a.color === id}" aria-label="${n}"></button>`).join("")}</div>`;
 
 const TILDE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4.500 4.500L19 7"/></svg>';
-const PROPIO = { racha: "hueso", entreno: "rosa", semana: "palo", insignia: "bordo" };
+const PROPIO = { racha: "hueso", entreno: "palo", semana: "rosa", insignia: "bordo" };
 export function insigniaDe(ref) {
   const m = /^com-([a-z]+)-([1-4])$/.exec(ref || ""), x = m && Object.hasOwn(INSIGNIA_COM, m[1]) ? INSIGNIA_COM[m[1]] : null;
   return x ? { nombre: x[1], nivel: ["Bronce", "Plata", "Oro", "Rubí"][m[2] - 1], src: `../assets/v/insignias/comunidad/insignia-${x[0]}-${m[2]}.webp` } : null;

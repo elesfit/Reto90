@@ -16,7 +16,7 @@
   --ef-text:var(--ef-white);--ef-text-muted:var(--ef-gray);--ef-text-secondary:#c4c4c4;
   --ef-border:#454545;--ef-border-soft:#333333;--ef-focus:var(--ef-red);
   --ef-action:var(--ef-red-deep);--ef-action-text:var(--ef-white);--ef-accent:var(--ef-red);
-  --ef-error:#ff858a;--ef-success:var(--ef-white);
+  --ef-error:#FF6068;--ef-success:var(--ef-white);
 }
 /* Explicit opt-in. The existing access screen remains intentionally dark. */
 [data-ef-theme="light"] {
@@ -31,5 +31,5 @@
   --ef-surface:var(--ef-black);--ef-panel:var(--ef-charcoal);--ef-panel-raised:#1b1b1b;
   --ef-text:var(--ef-white);--ef-text-muted:var(--ef-gray);--ef-text-secondary:#c4c4c4;
   --ef-border:#454545;--ef-border-soft:#333333;--ef-focus:var(--ef-red);
-  --ef-accent:var(--ef-red);--ef-error:#ff858a;--ef-success:var(--ef-white);
+  --ef-accent:var(--ef-red);--ef-error:#FF6068;--ef-success:var(--ef-white);
 }

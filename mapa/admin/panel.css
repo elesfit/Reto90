@@ -1,4 +1,4 @@
-body { --bone:#f3e9dd; background:#080808; overflow-wrap:anywhere }
+body { --bone:#ededed; background:#080808; overflow-wrap:anywhere }
 .wrap { width:min(100% - 36px,920px); padding:0 0 calc(110px + env(safe-area-inset-bottom)) }
 header { height:66px; margin:0 0 21px; padding:0; gap:12px }
 .brand { font-size:20px; white-space:nowrap; gap:5px }
