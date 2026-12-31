@@ -498,6 +498,18 @@ try {
   await pAndroid.page.locator("#auth-form").waitFor();
   assert.equal(await pAndroid.page.locator("#auth-google").count(), 0, "oculto en Android WebView (ingreso)");
   assert.equal(await pAndroid.page.locator(".auth-divider").count(), 0);
+  assert.match(await pAndroid.page.locator(".auth-nota").innerText(), /entrás con tu usuario.*Olvidé mi contraseña/s, "la app explica cómo entra quien usó Google");
+  assert.equal(await pAndroid.page.locator(".app-nueva").count(), 0, "sin instalador nuevo no hay aviso");
+  await pAndroid.page.evaluate(async () => {
+    const { avisarVersion } = await import("./ui/version-app.js");
+    window.__aviso = () => avisarVersion({ document, localStorage, navigator: { userAgent: "ELESFIT-Android/5" } }, 9);
+    window.__aviso();
+  });
+  if (SHOT_DIR) await pAndroid.page.screenshot({ path: path.join(SHOT_DIR, "app_android_390.png") });
+  const caja = await pAndroid.page.locator(".app-nueva").boundingBox();
+  assert.ok(caja.x >= 0 && caja.x + caja.width <= 390 && caja.height < 130, "el aviso entra en la pantalla");
+  await pAndroid.page.locator(".app-nueva button").click();
+  assert.equal(await pAndroid.page.evaluate(() => { window.__aviso(); return document.querySelectorAll(".app-nueva").length; }), 0, "cerrado, no vuelve a salir el mismo día");
   await pAndroid.page.locator('[data-mode="register"]').click();
   assert.equal(await pAndroid.page.locator("#auth-google").count(), 0, "oculto en Android WebView (registro)");
   await pAndroid.ctx.close();

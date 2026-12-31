@@ -16,5 +16,6 @@ export function avisarVersion(host = globalThis, minima = MINIMA) {
   const d = doc.createElement("div"); d.className = "app-nueva"; d.setAttribute("role", "status");
   d.innerHTML = `<span><b>Hay una versión nueva</b>Instalala encima. No perdés tu avance.</span><a href="${DESCARGA}" target="_blank" rel="noopener">Actualizar</a><button type="button" aria-label="Cerrar">×</button>`;
   d.querySelector("button").addEventListener("click", () => { try { host.localStorage.setItem(CLAVE, `${minima}|${hoy}`); } catch { /* vuelve a aparecer */ } d.remove(); });
-  doc.body.append(d); return d;
+  // Fuera de <body>: antes de ingresar, la página oculta todo lo que no sea el acceso.
+  doc.documentElement.append(d); return d;
 }
