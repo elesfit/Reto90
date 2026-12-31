@@ -47,7 +47,7 @@ test("native summary includes the persisted calendar day, not an inferred curren
 test("staging Android app uses a separate installation identifier and its own generated activity",async()=>{
   const config=await readFile(new URL("../capacitor.config.ts",import.meta.url),"utf8"),prepare=await readFile(new URL("../scripts/prepare-android.sh",import.meta.url),"utf8");
   assert.match(config,/appId: staging \? 'com\.elesfit\.reto90\.staging' : 'com\.elesfit\.reto90'/);
-  assert.match(config,/appName: staging \? 'ELESFIT QA' : 'ELESFIT'/);
+  assert.match(config,/appName: staging \? 'ELESFIT Beta' : 'ELESFIT'/);
   assert.match(prepare,/Path\(\*app_id\.split\("\."\)\) \/ "MainActivity.java"/);
   assert.match(prepare,/cp -R plugin\/android\/com\/elesfit\/reto90\/steps/);
   assert.match(prepare,/El APK de staging debe tener un applicationId independiente/);

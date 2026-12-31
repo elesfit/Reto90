@@ -46,6 +46,7 @@ permissions = [
     "android.permission.FOREGROUND_SERVICE",
     "android.permission.FOREGROUND_SERVICE_HEALTH",
     "android.permission.POST_NOTIFICATIONS",
+    "android.permission.VIBRATE",
 ]
 for permission in permissions:
     tag = f'<uses-permission android:name="{permission}" />'
@@ -58,6 +59,19 @@ if "com.elesfit.reto90.steps.StepCounterService" not in source:
     source = source.replace("</application>", "    " + service + "\n</application>")
 
 manifest.write_text(source)
+
+# Android solo actualiza una app instalada si este número sube.
+version = os.environ.get("ELESFIT_ANDROID_VERSION")
+if version:
+    import re as _re
+    if not version.isdigit() or int(version) < 1:
+        raise SystemExit("ELESFIT_ANDROID_VERSION tiene que ser un número entero positivo")
+    gradle = Path("android/app/build.gradle")
+    text, codes = _re.subn(r"versionCode\s+\d+", f"versionCode {version}", gradle.read_text())
+    text, names = _re.subn(r'versionName\s+"[^"]*"', f'versionName "1.{version}"', text)
+    if codes != 1 or names != 1:
+        raise SystemExit("No se pudo fijar la versión en build.gradle")
+    gradle.write_text(text)
 
 # Register the locally copied Java plugin explicitly. Capacitor does not
 # discover a source file copied into the app module unless it is registered.

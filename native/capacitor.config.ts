@@ -7,9 +7,11 @@ const webUrl = staging
 
 const config: CapacitorConfig = {
   appId: staging ? 'com.elesfit.reto90.staging' : 'com.elesfit.reto90',
-  appName: staging ? 'ELESFIT QA' : 'ELESFIT',
+  appName: staging ? 'ELESFIT Beta' : 'ELESFIT',
   webDir: 'www',
   backgroundColor: '#000000',
+  // La web lee este número para avisar cuando hay un instalador nuevo (mapa/ui/version-app.js).
+  appendUserAgent: `ELESFIT-Android/${Number(process.env.ELESFIT_ANDROID_VERSION) || 1}`,
   server: { url: webUrl, cleartext: false, androidScheme: 'https' },
   plugins: { SplashScreen: { launchShowDuration: 0, backgroundColor: '#000000' } }
 };

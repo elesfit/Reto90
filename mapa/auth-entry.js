@@ -14,6 +14,7 @@ import {
   isStagingGoogleConfig, canShowGoogleAuth, googleButtonMarkup,
   suggestUsernameFromGoogle, startGoogleSignIn, linkGoogleToCurrentUser,
 } from "./google-auth.js";
+import { avisarVersion } from "./ui/version-app.js";
 
 const {
   getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, onIdTokenChanged,
@@ -29,6 +30,7 @@ const client = createAuthClient({ firebaseAuth: auth, signInWithCustomToken, api
 const devicePlatform = createDevicePlatform(window);
 const stagingGoogle = isStagingGoogleConfig({ projectId: firebaseConfig.projectId, apiBase });
 const showGoogleButton = canShowGoogleAuth({ projectId: firebaseConfig.projectId, apiBase, devicePlatform });
+avisarVersion();
 let mountedUid = null;
 let legacyCleanup = null;
 let formMode = "login";
@@ -95,7 +97,8 @@ function renderForm(mode = "login", message = "") {
   const intro = login ? "Ingresá con tu usuario y contraseña para acceder a tus servicios."
     : register ? "Creá tu solicitud. El acceso se habilita cuando tu inscripción sea aprobada."
     : "Ingresá tu usuario. Si la cuenta existe, recibirás instrucciones para recuperar el acceso.";
-  const googleSection = (login || register) && showGoogleButton ? googleButtonMarkup() : "";
+  const googleSection = (login || register) && showGoogleButton ? googleButtonMarkup()
+    : login && stagingGoogle && devicePlatform.native ? '<p class="auth-nota">¿Te registraste con Google? Dentro de la app entrás con tu usuario. Si todavía no tenés contraseña, tocá <b>Olvidé mi contraseña</b> y creala.</p>' : "";
   shell(`<button type="button" class="auth-back" data-auth-back>← Volver</button><h1>${title}</h1><p>${intro}</p>${googleSection}<form id="auth-form" novalidate>
     <div class="auth-field"><label for="auth-username">Usuario</label><input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="24" required></div>
     ${register ? '<div class="auth-field"><label for="auth-email">Correo electrónico</label><input id="auth-email" name="email" type="email" autocomplete="email" required></div>' : ""}

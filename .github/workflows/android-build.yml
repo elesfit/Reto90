@@ -21,6 +21,17 @@ on:
       - ".github/workflows/android-build.yml"
       - "mapa/legacy-app.js"
   workflow_dispatch:
+    inputs:
+      accion:
+        description: "compilar: revisión · ensayo: firma con una clave descartable · crear-clave: una sola vez · firmar: instalador para repartir"
+        type: choice
+        options: [compilar, ensayo, crear-clave, firmar]
+        default: compilar
+      entorno:
+        description: "A qué web apunta el instalador firmado"
+        type: choice
+        options: [prueba, produccion]
+        default: prueba
 
 permissions:
   contents: read
@@ -31,7 +42,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name != 'pull_request' || github.base_ref == 'main' || github.head_ref == 'qa/w2-community-dec11' || github.head_ref == 'qa/w0-e01-internal-dec17'
+    if: (github.event_name != 'workflow_dispatch' || inputs.accion == 'compilar') && (github.event_name != 'pull_request' || github.base_ref == 'main' || github.head_ref == 'qa/w2-community-dec11' || github.head_ref == 'qa/w0-e01-internal-dec17')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -82,3 +93,86 @@ jobs:
           path: native/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
+
+  clave:
+    # Crea la clave una sola vez y la deja cifrada. No publica nada: el resultado se revisa y se guarda aparte.
+    if: github.event_name == 'workflow_dispatch' && inputs.accion == 'crear-clave'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Crear la clave cifrada
+        env:
+          ELESFIT_ANDROID_CLAVE: ${{ secrets.ELESFIT_ANDROID_CLAVE }}
+        run: bash native/scripts/firma.sh crear native/firma
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elesfit-firma-cifrada
+          path: native/firma/
+          if-no-files-found: error
+          retention-days: 7
+
+  firmada:
+    if: github.event_name == 'workflow_dispatch' && (inputs.accion == 'firmar' || inputs.accion == 'ensayo')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ELESFIT_ANDROID_VERSION: ${{ github.run_number }}
+      ELESFIT_ANDROID_STAGING: ${{ inputs.entorno == 'prueba' && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Pruebas del contenedor nativo
+        working-directory: native
+        run: node --test tests/step-counter-contract.test.js
+      - name: Preparar el proyecto Android
+        working-directory: native
+        run: |
+          npm install --no-audit --no-fund --package-lock=false
+          bash scripts/prepare-android.sh
+      - name: Compilar
+        working-directory: native/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease
+      - name: Firmar con la clave de ELESFIT
+        if: inputs.accion == 'firmar'
+        env:
+          ELESFIT_ANDROID_CLAVE: ${{ secrets.ELESFIT_ANDROID_CLAVE }}
+        run: bash native/scripts/firma.sh firmar native/firma native/android/app/build/outputs/apk/release/app-release-unsigned.apk elesfit.apk
+      - name: Firmar con una clave descartable
+        if: inputs.accion == 'ensayo'
+        run: |
+          ELESFIT_ANDROID_CLAVE="$(openssl rand -hex 24)"; export ELESFIT_ANDROID_CLAVE
+          bash native/scripts/firma.sh crear "$RUNNER_TEMP/ensayo"
+          if bash native/scripts/firma.sh crear "$RUNNER_TEMP/ensayo"; then echo "Reemplazó una clave existente" >&2; exit 1; fi
+          bash native/scripts/firma.sh firmar "$RUNNER_TEMP/ensayo" native/android/app/build/outputs/apk/release/app-release-unsigned.apk elesfit.apk
+      - name: Verificar el instalador
+        env:
+          ENTORNO: ${{ inputs.entorno }}
+        run: |
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$tools/zipalign" -c -P 16 4 elesfit.apk
+          "$tools/aapt2" dump badging elesfit.apk > badging.txt
+          grep -E "^package|sdkVersion|targetSdkVersion|application-label:|uses-permission" badging.txt
+          grep -q "versionCode='$ELESFIT_ANDROID_VERSION'" badging.txt
+          grep -q "android.permission.VIBRATE" badging.txt
+          if grep -q "application-debuggable" badging.txt; then echo "El instalador quedó en modo de depuración" >&2; exit 1; fi
+          unzip -p elesfit.apk assets/capacitor.config.json | node -e 'let s="";process.stdin.on("data",v=>s+=v).on("end",()=>{const c=JSON.parse(s),p=process.env.ENTORNO==="prueba",id="com.elesfit.reto90"+(p?".staging":""),url="https://elesfit.com.ar/Reto90"+(p?"-staging":"")+"/mapa/";if(c.appId!==id||c.server?.url!==url||c.server?.cleartext!==false||c.appendUserAgent!=="ELESFIT-Android/"+process.env.ELESFIT_ANDROID_VERSION)throw Error("El instalador no coincide con el entorno pedido");console.log("Instalador verificado:",id,url)})'
+          sha256sum elesfit.apk; du -h elesfit.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elesfit-android-${{ inputs.accion }}-${{ inputs.entorno }}-${{ github.run_number }}
+          path: elesfit.apk
+          if-no-files-found: error
+          retention-days: 30
