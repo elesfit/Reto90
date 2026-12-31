@@ -7,7 +7,14 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 ---
 
-**Días a elección, cristal, podio y puertas de producción · 31/12/2026 (Claude):** listo en `07c9065` de `claude/presencia-elesfit`, caché v100, **sin desplegar**. Cambia el servidor: primero Worker, después web. El Worker anterior rechaza los datos nuevos.
+**Podio con pedestales, jefe y vitrina · 31/12/2026 (Claude):** listo en `0a49740` de `claude/presencia-elesfit`, caché v101, **sin desplegar**. Solo web; el servidor no cambia.
+- **Staging hoy:** `07c9065`, caché v100, con OK de Leandro (Worker 52979819037, web 52979978354), verificado por HTTP.
+- **Qué trae:** podio con pedestales y tabla en tarjetas; vida del jefe (baja con el promedio de la fase, 80 % para ganarle) en su ficha; semana por días; pantalla y tarjeta «Jefe derrotado»; reloj del entreno, datos y récord al terminar; vitrina de insignias en el perfil. Estilos en `ui/reto.css`.
+- **Sin hacer, espera decisión de Leandro:** ligas semanales con ascensos, puntos por ganarle al jefe, racha ajena visible, categorías al publicar, insignia «Rompe-Sofá».
+- **Música en Chispas (Audius), sin hacer:** la documentación pide clave en cada pedido, cada artista puede poner otros términos y los acuerdos de derechos de autor hallados son solo de Estados Unidos. Sin confirmar: unir música con foto o video, y Argentina (SADAIC). Guardaría un dato nuevo y conectaría el celular con un tercero.
+- **Pruebas:** 338 de app y todas las de navegador en verde. Las de servidor no se repitieron porque no cambió. Sin probar en un celular real. Capturas en `capturas/podio-y-jefe/`.
+
+**Días a elección, cristal, podio y puertas de producción · 31/12/2026 (Claude):** en staging: `07c9065`, caché v100. Cambia el servidor: primero Worker, después web. El Worker anterior rechaza los datos nuevos.
 - **Staging hoy:** `b637ac1`, caché v99, con OK de Leandro (Worker 52972872009, web 52973032264), verificado por HTTP.
 - **Dato nuevo en el respaldo semanal:** `trainingDays` (tres números de día elegidos) y `sessionDays` (día en que se hizo cada sesión). Los puntos no cambian. La semana ya empezada conserva sus días. En la semana 13 el viernes queda fijo por las pruebas finales.
 - **Hoy:** en descanso ya no dice «Empezar». Entrenar antes no gasta el Escudo; entrenar después sí cuenta la falta.
