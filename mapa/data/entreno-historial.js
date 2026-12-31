@@ -19,6 +19,22 @@ function anteriores(S, { rutina, ejercicio, semana, sesion, modo, porSesion }) {
   }
   return out.sort((a, b) => b.sem - a.sem || b.ses - a.ses);
 }
+/** Grupo principal de cada ejercicio, con su dibujo en assets/musculos. */
+export const GRUPOS = Object.freeze({ pecho: "Pecho", espalda: "Espalda", hombros: "Hombros", brazos: "Brazos", core: "Core", piernas: "Piernas" });
+const GRUPO_DE = { chest: "pecho", "middle back": "espalda", lats: "espalda", traps: "espalda", "lower back": "espalda", shoulders: "hombros", biceps: "brazos", triceps: "brazos", forearms: "brazos", abdominals: "core", quadriceps: "piernas", glutes: "piernas", hamstrings: "piernas", calves: "piernas", adductors: "piernas", abductors: "piernas" };
+export const grupoPrincipal = (rutina, lugar, j) => GRUPO_DE[datos(rutina, lugar, j)?.[1][0]] || null;
+/** Los kilos más altos de cada semana, por ejercicio. Primero los que tienen más semanas cargadas. */
+export function cargasPorEjercicio(S, { modo, porSesion }) {
+  const por = new Map();
+  for (const [clave, series] of Object.entries(S.sets || {})) {
+    const [r, j, n, s] = clave.split("|"), sem = +n; if (!(sem >= 1 && sem <= 13) || porSesion !== (s !== undefined)) continue;
+    const lugar = porSesion ? S.w?.[sem]?.sessionModalities?.[+s] : modo, nombre = lugar === "gym" || lugar === "casa" ? datos(r, lugar, +j)?.[0] : null; if (!nombre) continue;
+    const kg = Math.max(0, ...hechas(series).filter(Boolean).map((z) => kilos(z.kg))); if (!kg) continue;
+    const semanas = por.get(nombre) || new Map(); semanas.set(sem, Math.max(kg, semanas.get(sem) || 0)); por.set(nombre, semanas);
+  }
+  return [...por].map(([nombre, m]) => ({ nombre, puntos: [...m].sort((a, b) => a[0] - b[0]).map(([sem, kg]) => ({ sem, kg })) }))
+    .sort((a, b) => b.puntos.length - a.puntos.length || b.puntos.at(-1).kg - a.puntos.at(-1).kg || a.nombre.localeCompare(b.nombre, "es"));
+}
 /** `ultima`: series de la última vez, en orden. `marcas`: las repeticiones más altas de antes con cada peso; vacío si no hay historia. */
 export function historial(S, donde) {
   const antes = anteriores(S, donde), marcas = {};

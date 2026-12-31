@@ -8,7 +8,17 @@ export const TIPOS = [
   ["descanso", "Descanso", "Cuenta y final", ["cuenta", "descanso"]],
   ["logros", "Logros", "Racha, cofres y metas", ["meta", "racha", "insignia"]],
   ["comunidad", "Comunidad", "Reacciones y chispas", ["like", "chispa"]],
+  ["toques", "Mapa y botones", "Personajes, jefes y barra de abajo", ["toque", "sinTiempo", "estancado", "versionAnterior", "sillon", "personaje"]],
 ];
+/** Efectos generados por código, sin archivos: [onda, Hz inicial, Hz final, comienzo, duración, volumen]. */
+export const EFECTOS = {
+  toque: [["sine", 520, 180, 0, .06, .07]],
+  personaje: [["sawtooth", 220, 580, 0, .14, .1], ["triangle", 440, 880, .1, .16, .1]],
+  sillon: [["sine", 190, 75, 0, .25, .3], ["sine", 120, 62, .16, .26, .2]],
+  sinTiempo: [["square", 950, 950, 0, .04, .07], ["square", 760, 760, .09, .04, .07], ["square", 950, 950, .24, .04, .07], ["square", 760, 760, .33, .04, .07]],
+  estancado: [["sawtooth", 110, 42, 0, .24, .24], ["square", 1870, 1500, .02, .07, .035], ["square", 2430, 1900, .09, .06, .03], ["square", 1640, 1300, .16, .08, .03]],
+  versionAnterior: [["sawtooth", 140, 320, 0, .22, .15], ["sawtooth", 143, 327, 0, .3, .1]],
+};
 const CLAVE = "elesfit-sonidos", CLAVE_NO = "elesfit-sonidos-apagados", VOLUMEN = .8;
 const archivo = nombre => nombre === "racha" ? "meta" : nombre;
 const listos = new Map(), fuentes = new Set();
@@ -20,7 +30,7 @@ export const tipoActivo = (id) => !apagados().includes(id);
 export function ponerTipo(id, si) { const l = apagados().filter((x) => x !== id); try { localStorage.setItem(CLAVE_NO, JSON.stringify(si ? l : [...l, id])); } catch { /* sin almacenamiento */ } }
 const permitido = (nombre) => { const t = TIPOS.find((x) => x[3].includes(nombre)); return !t || tipoActivo(t[0]); };
 /** Para «Probar»: suena aunque ese tipo esté apagado. */
-export const probarTipo = (id) => reproducir(TIPOS.find((x) => x[0] === id)[3].at(-1));
+export const probarTipo = (id) => { const n = TIPOS.find((x) => x[0] === id)[3].at(-1); return EFECTOS[n] ? generar(n) : reproducir(n); };
 export const sonidosActivos = () => guardado() !== "no";
 export function ponerSonidos(si) {
   try { localStorage.setItem(CLAVE, si ? "si" : "no"); } catch { /* sin almacenamiento */ }
@@ -55,6 +65,28 @@ export async function sonar(nombre) {
   await null; if (pedido !== mio) return false;
   pedido = null;
   return reproducir(NOMBRES[mio.n]);
+}
+
+/** Toque corto en el mapa o en la barra. No pisa a los sonidos importantes: van por su cuenta y duran menos de medio segundo. */
+export async function sonarEfecto(nombre) {
+  if (!Object.hasOwn(EFECTOS, nombre) || !sonidosActivos() || !permitido(nombre) || globalThis.navigator?.userActivation?.hasBeenActive === false) return false;
+  return generar(nombre);
+}
+async function generar(nombre) {
+  prepararSonidos(); if (!ctx) return false;
+  try {
+    if (ctx.state !== "running") await ctx.resume();
+    if (!sonidosActivos()) return false;
+    const ya = ctx.currentTime || 0;
+    for (const [onda, de, a, desde, dura, vol] of EFECTOS[nombre]) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ya + desde;
+      o.type = onda; o.frequency.setValueAtTime(de, t); o.frequency.exponentialRampToValueAtTime(a, t + dura);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dura);
+      o.connect(g); g.connect(ctx.destination);
+      fuentes.add(o); o.onended = () => fuentes.delete(o); o.start(t); o.stop(t + dura);
+    }
+    return true;
+  } catch { return false; }
 }
 
 async function reproducir(nombre) {

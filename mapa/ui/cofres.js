@@ -121,7 +121,7 @@ export function ceremonia({ dias, alAbrir, alUsar, alCompartir, alCerrar }) {
   }
   function mostrar() {
     if (cerrado) return;
-    el.classList.add("abierto"); q(".cf-medalla").hidden = false; q(".cf-rafi").src = rafi("risa"); q(".cf-sub").textContent = "Esto ya es tuyo, aunque se corte la racha"; q(".cf-piezas").hidden = false;
+    el.classList.add("abierto"); q(".cf-medalla").hidden = false; q(".cf-rafi").src = "assets/rafi/celebra.webp"; q(".cf-sub").textContent = "Esto ya es tuyo, aunque se corte la racha"; q(".cf-piezas").hidden = false;
     acts.innerHTML = `<button type="button" class="sc-go" data-cf="usar">Usar ahora</button><button type="button" class="sc-go bc-next" data-cf="despues">Después</button><button type="button" class="bc-all" data-cf="compartir">Compartir</button>`;
     q('[data-cf="usar"]').focus({ preventScroll: true });
   }

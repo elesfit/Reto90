@@ -1,11 +1,12 @@
 import { projectTrainingWeek, planWeeklyReconciliation, restoreTrainingWeek, normalizeTrainingWeek,recordDailySteps,challengeDayIndex,captureSessionModality,hasSessionRecord } from "./data/weekly-progress-sync.js";
-import { TIPOS, ponerSonidos, ponerTipo, prepararSonidos, probarTipo, sonar, sonidosActivos, tipoActivo } from "./ui/sonidos.js";
+import { sonarEfecto, TIPOS, ponerSonidos, ponerTipo, prepararSonidos, probarTipo, sonar, sonidosActivos, tipoActivo } from "./ui/sonidos.js";
 import { hayVibracion, ponerVibracion, vibracionActiva, vibrar } from "./ui/vibrar.js";
 import { comparables, montarAntesDespues, tarjetaAntesDespues } from "./ui/antes-despues.js";
 import { abrirGraduacion, resumenGraduacion, seGradua } from "./ui/graduacion.js";
 import { pintarNutricion, pintarReceta } from "./ui/nutricion.js";
 import { montarAtlas } from "./ui/atlas.js";
-import { montarCamino, detalleJefe, barraVida, vidaJefe, FASES, JEFES } from "./ui/camino.js";
+import { PERSONAJES, fraseDe } from "./data/frases-mapa.js";
+import { montarCamino, poseJefe, tocarJefe, detalleJefe, barraVida, vidaJefe, FASES, JEFES } from "./ui/camino.js";
 import { PROFILE_GOALS } from "./prelaunch.js";
 import { createDevicePlatform } from "./device-platform.js";
 import { iniciarCarga, terminarCarga, quitarAviso, rankingGris } from "./ui/carga.js";
@@ -22,7 +23,7 @@ import { bandas, chipsLogros, detalleDia, listaLogros, momentoRafi, proximoCofre
 import { colorDe } from "./ui/rafaga/rafi.js";
 import { estadoRacha, etapa, festejarRafaga, montarRafaga, nivelDe, nivelesRafi, rafagaCard, rafagaImg, rafagaSrc } from "./ui/racha.js";
 import { abrirCofre, avanceCofres, ceremonia, elegirPremios, emparejarPremios, estadoCofres, fondo, cofreSrc, leerCofres, pista, premiosEnCuenta, recuperarCofres, retrato, titulo, usarPieza } from "./ui/cofres.js";
-import { marcarHora, enCurso, minutosDe, kilosMovidos, historial, resumenSesion, escribirDetalle, esRecord, kilos } from "./data/entreno-historial.js";
+import { marcarHora, enCurso, minutosDe, kilosMovidos, historial, cargasPorEjercicio, grupoPrincipal, GRUPOS, resumenSesion, escribirDetalle, esRecord, kilos } from "./data/entreno-historial.js";
 import { avisarRecord, cerrarRecord, recordAbierto } from "./ui/record.js";
 import { cuerpo, encender, juntar, nombres } from "./ui/cuerpo.js";
 import { RUTINA_MUSCULOS } from "./data/rutina-musculos.js";
@@ -252,7 +253,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     if (finde) { finde.hidden = !desafio; if (desafio) finde.innerHTML = tarjetaDesafio({tipo:desafio, meta:hoy.meta, hechos:[5,6].map(i => diaDesafio(semanaDe, t.n, i)), i:t.i, guardado:r.extra}); }
     const m = READ_ONLY || !momento ? null : momentoRafi({...hoy, hora:horaArg(), racha:r.racha}), html = tarjetaHoy(resumenHoy(hoy));
     if (momento) {
-      const dibujo = m ? tarjetaMomento(m, cara => rafagaSrc(1, false, cara)) : "";
+      const dibujo = m ? tarjetaMomento(m, cara => cara === "alerta" ? "assets/rafi/alerta.webp" : rafagaSrc(1, false, cara)) : "";
       momento.hidden = !m; momento.classList.toggle("alerta", m?.tipo === "alerta");
       if (momento.dataset.html !== dibujo) { momento.innerHTML = dibujo; momento.dataset.html = dibujo; }
     }
@@ -271,7 +272,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const b = $("#h-racha"); if (!b) return;
     const c = currentWeek(), st = streakDays(c), va = comoVaLaRacha().estado, color = colorDe(st);
     const texto = {apagada:"Tu racha empieza hoy", encendida:"Tu racha está viva", peligro:"Falta tu entreno de hoy", escudo:"Tu Escudo la cuidó"}[va];
-    const html = `<img src="${rafagaSrc(st)}" alt=""><b>${st}<i>${st === 1 ? "día" : "días"}</i></b><small>${texto}</small>`;
+    const html = `<img src="${va === "peligro" ? "assets/rafi/alerta.webp" : rafagaSrc(st)}" alt=""><b>${st}<i>${st === 1 ? "día" : "días"}</i></b><small>${texto}</small>`;
     b.dataset.racha = va; b.dataset.color = color;
     if (b.dataset.html !== html) { b.innerHTML = html; b.dataset.html = html; }
     const items = badgeData(c).flatMap(x => x.items), l = $("#h-logros"); if (l) l.textContent = `${items.filter(x => x.on).length} de ${items.length}`;
@@ -380,7 +381,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   function pintarCofres(){ paintTopStreak(); if (viewNow === "racha") renderStreak(); if (viewNow === "perfil") renderPremios(); community.repintarPersona(); }
   function showCofre(dias, desdeRacha = false){
     closeStreakCelebration();
-    const abrir = () => { abrirCofre(S, dias); guardarCofres(); sonar("insignia"); vib(); };
+    const abrir = () => { abrirCofre(S, dias); guardarCofres(); sonar("insignia"); vibrar([60, 40, 120]); };
     streakCelClose = ceremonia({dias, alAbrir:abrir, alCompartir:() => shareCofre(dias),
       alUsar:() => { for (const p of ["marco","fondo","titulo"]) usarPieza(S, p, dias); guardarCofres(); toast("Listo. Miralo en tu perfil"); void community.avisoPremios(); },
       alCerrar:() => { streakCelClose = null; if (!desdeRacha || winQueue.length) nextWin(winQueue.shift()); }});
@@ -455,7 +456,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const f = faseDe(n), ganada = faseSuperada(f, currentWeek());
     streakCelClose = cierreFase(f, ganada, {alCompartir:() => shareFase(f), alCerrar:cerrarCierre,
       escena:{quien:quienVa(), rafi:rafagaImg(Math.max(1, streakDays(currentWeek())), false), promedio:promedioFase(f)}});
-    if (!streakCelClose) cerrarCierre(); else if (ganada) sonar("insignia");
+    if (!streakCelClose) cerrarCierre(); else if (ganada) { sonar("insignia"); vibrar([60, 40, 120]); }
   }
   function openCelebration(el){
     document.body.appendChild(el);
@@ -594,7 +595,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const va = comoVaLaRacha(), d = diaDificil(), aviso = va.estado === "peligro" ? (usada === null || extra ? "Hoy te falta entrenar. Si no llegás, tu Escudo cuida la racha." : "Hoy te falta entrenar para que la racha siga.")
       : va.estado === "escudo" ? `Tu Escudo cuidó la racha el ${fmt(dOf(va.dia))}. Seguimos desde hoy.` : "";
     box.innerHTML = `<div class="rk-hero" data-racha="${va.estado}" data-color="${colorDe(st)}"><div><b>${st}</b><span>${st===1?"día de racha":"días de racha"}</span><small>Mejor racha: ${best} ${best===1?"día":"días"}</small></div>${va.estado === "escudo" ? '<img class="rk-hielo" src="assets/medallas/rafi-escudo.webp" alt="" width="150" height="168">' : `<div class="rk-raf${st ? " lit" : ""}"></div>`}</div>
-      ${aviso ? `<div class="rk-aviso" data-racha="${va.estado}"><p>${aviso}</p>${va.estado === "peligro" ? `<button type="button" class="btn" data-racha-ir="entrenar">Entrenar hoy</button>${d && !d.hecho ? '<button type="button" class="btn-text" data-racha-ir="dificil">Hacer solo 15 minutos</button>' : ""}` : ""}</div>` : ""}
+      ${aviso ? `<div class="rk-aviso" data-racha="${va.estado}">${va.estado === "peligro" ? '<img src="assets/rafi/alerta.webp" alt="" width="60" height="72">' : ""}<p>${aviso}</p>${va.estado === "peligro" ? `<button type="button" class="btn" data-racha-ir="entrenar">Entrenar hoy</button>${d && !d.hecho ? '<button type="button" class="btn-text" data-racha-ir="dificil">Hacer solo 15 minutos</button>' : ""}` : ""}</div>` : ""}
       <p class="rk-rule">Los días de entreno suman si <b>entrenás</b>. Los de descanso suman si llegás a tu <b>meta de pasos</b>; si no llegás, no la cortan. Si faltás a un entreno, tu <b>Escudo</b> la cuida una vez cada 30 días. Los desafíos de fin de semana te dan uno extra.</p>
       <div class="rk-duo"><div class="rk-esc${usada === null ? "" : " usado"}"><img src="assets/medallas/escudo.webp" alt="" width="52" height="52"><b>${usada === null ? "Disponible" : "Usado"}</b><small>${usada === null ? "Tu Escudo de estos 30 días" : `Escudo usado el ${fmt(dOf(usada))}`}${extra ? ". Tenés un Escudo extra" : ""}</small></div><div><b>${cumplidos} de ${Math.max(0, pos + 1)}</b><small>${cumplidos === 1 ? "Día cumplido" : "Días cumplidos"}</small></div></div>
       <div class="rk-card"><div class="rk-h"><b>Rafi crece con tu racha</b><small>Nivel ${nivelDe(st)} de 10</small></div>${nivelesRafi(st, best)}</div>
@@ -630,7 +631,12 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   let enComunidad = null;
   function renderPremios(){
     const box = $("#pf-premios"), px = leerCofres(S), esperan = cofres().filter(x => x.estado === "listo").length;
+    const c = currentWeek(), pos = dayPos(c), st = streakAt(pos), won = badgeData(c).flatMap(x => x.items).filter(x => x.on).length;
+    const entrenos = Object.values(S.w).reduce((a,w) => a + (w.s || []).filter(Boolean).length, 0); let cumplidos = 0; for (let j = 0; j <= pos; j++) if (dayHit(j)) cumplidos++;
+    const cifra = (n, t, ir) => `<button type="button" data-go="${ir}"><b>${n}</b><small>${t}</small></button>`;
     box.innerHTML = `<div class="pf-hero${px.fondo ? " con-fondo" : ""}">${fondo(px.fondo)}<div class="cf-quien${px.marco ? "" : " sin-marco"}">${retrato(caraPremio(), px.marco)}${READ_ONLY ? "" : '<button type="button" class="camb" id="me-pick" aria-label="Cambiar tu foto o personaje"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.500"/></svg></button>'}</div><h2>${esc(S.name || "Tu perfil")}</h2>${titulo(px.titulo)}
+      <p class="pf-va">${c.before ? `Arrancás en ${c.before} ${c.before === 1 ? "día" : "días"}` : c.day > 91 ? "Reto terminado" : `Día ${Math.min(90, c.day)} de 90 · Racha de ${st} ${st === 1 ? "día" : "días"}`}</p>
+      <div class="pf-cifras">${cifra(entrenos, entrenos === 1 ? "Entreno" : "Entrenos", "progreso")}${cifra(cumplidos, cumplidos === 1 ? "Día cumplido" : "Días cumplidos", "racha")}${cifra(`${won}<i>/24</i>`, "Insignias", "insignias")}</div>
       <div class="pf-dos">${enComunidad ? '<button type="button" class="btn ghost" data-ir="perfil">Ver mi perfil</button><button type="button" class="btn ghost" data-ir="editar">Editar perfil</button>' : '<button type="button" class="btn ghost" data-ir="perfil">Sumarme a la comunidad</button>'}</div>
       ${esperan || px.abiertos.length ? `<button type="button" class="btn" ${esperan ? 'data-go="racha"' : "data-premios"}>${esperan === 1 ? "Tenés un cofre para abrir" : esperan ? `Tenés ${esperan} cofres para abrir` : "Marco, fondo y título"}</button>` : ""}</div>`;
     if ($("#me-pick")) $("#me-pick").onclick = () => community.elegirCara();
@@ -790,7 +796,6 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   let ultimaVisita;
   const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
   const camino = montarCamino($("#path"), {
-    candado: LOCK_SVG,
     registrarVisita: semana => {
       let previa = ultimaVisita;
       try {
@@ -801,7 +806,8 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       return previa;
     },
     leerQuien: () => { try { return localStorage.getItem("e90-hero"); } catch { return null; } },
-    guardarQuien: v => { try { localStorage.setItem("e90-hero", v); } catch {} }
+    guardarQuien: v => { try { localStorage.setItem("e90-hero", v); } catch {} },
+    alTocar: (voz, patron) => { vibrar(patron); void sonarEfecto(voz); }
   });
   function renderPath(c, centrar = false){
     const semanas = Array.from({length:13}, (_,i) => {
@@ -809,7 +815,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       return { n, pct:weekPct(n), fecha:fmt(weekStart(n)), cerrada:weekState(n) === "closed", faltan:requisitosSemana(n).filter(r=>!r.hecho).length };
     });
     const vencidos = FASES.filter(f => faseSuperada(f,c)).map(f => f.semanas.at(-1));
-    camino.pintar({ semanas, vencidos, actual:c.n, antes:!!c.before, terminado:READ_ONLY }, centrar);
+    camino.pintar({ semanas, vencidos, actual:c.n, antes:!!c.before, terminado:READ_ONLY, entrenoHoy:!c.before && dayTrained(dayPos(c)) }, centrar);
     const hechas = Array.from({length:13}, (_, i) => weekPct(i+1) === 100).filter(Boolean).length;
     $("#map-count").textContent = `${hechas} de 13 semanas · ${totalPct()} %`;
   }
@@ -986,14 +992,24 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     return R[s.r].map((e,j) => {
       let pres = e[2]; if (s.half) pres = pres.replace(/^4 ×/,"2 ×").replace(/^3 ×/,"2 ×").replace(/^2 ×/,"1–2 ×");
       const key = trainingKey(s.r,j,n,i), v = S.L[key] || "", hist = historicalUnknown?{ultima:[],marcas:null}:historial(S,{rutina:s.r,ejercicio:j,semana:n,sesion:i,modo:mode,porSesion:SESSION_RECORDS}), pv = historicalUnknown?"":prevLoad(s.r,j,n,i,mode), count = Math.max(1, +(pres.match(/^(\d+)/)||[0,3])[1]);
-      const label = casa ? e[1] : e[0], lm = exerciseLogMode(label, pres);
+      const label = casa ? e[1] : e[0], grupo = grupoPrincipal(s.r, casa ? "casa" : "gym", j), lm = exerciseLogMode(label, pres);
       const savedSets = S.sets[key] || (v ? [/kg/.test(v)?{kg:(v.match(/([\d.,]+)/)||[])[1]||"",reps:(v.match(/×\s*(\d+)/)||[])[1]||"",done:0}:{kg:"",reps:(v.match(/^(\d+)/)||[])[1]||"",done:0}] : []);
       const repsHead = lm.kind === "time" ? "SEGUNDOS" : "REPS", sideHead = lm.perSide ? ` POR ${lm.perSide.toUpperCase()}` : "", noKg = lm.kind !== "load";
       const doneN = Array.from({length:count},(_,si)=>!!(savedSets[si]&&savedSets[si].done)).filter(Boolean).length, all = doneN === count;
       const open = !opened && !all && !canTrain(n,i); if (open) opened = true;
-      return `<details class="exr exr-sets exr-fold" data-count="${count}" data-marcas="${esc(JSON.stringify(hist.marcas))}" ${open?"open":""}><summary><span class="exf-n" data-n="${String(j+1).padStart(2,"0")}">${String(j+1).padStart(2,"0")}</span><span class="exf-t"><b>${esc(label)}</b><small>${esc(pres)}${s.half?" · mitad":""}</small></span><button type="button" class="exf-play" data-act="play" aria-label="Ver técnica y músculos: ${esc(label)}"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button><span class="exf-ck ${all?"on":""}" role="img" aria-label="${doneN} de ${count} series hechas">${all?ICK:`<em>${doneN}/${count}</em>`}</span><i class="exf-chev" aria-hidden="true"></i></summary><div class="ex-title"><b>${String(j+1).padStart(2,"0")} · ${esc(label)}</b><span>${esc(pres)}</span>${pv?`<small>Última vez: ${esc(pv)}</small>`:""}</div><div class="set-head${noKg?" set-nokg":""}"><span>SERIE</span>${noKg?"":"<span>PESO (KG)</span><span></span>"}<span>${repsHead}${sideHead}</span><span>HECHA</span></div>${Array.from({length:count},(_,si)=>{const z=savedSets[si]||{},cur=!z.done&&!Array.from({length:si},(_,k)=>!(savedSets[k]&&savedSets[k].done)).some(Boolean);const unit=lm.kind==="time"?"seg":"reps",u=hist.ultima[si];return `<div class="set-row${cur?" cur":""}${noKg?" set-nokg":""}"${u?` data-ukg="${noKg?"":esc(u.kg)}" data-ureps="${esc(u.reps)}"`:""}><b>${String(si+1).padStart(2,"0")}</b>${noKg?"":`<input inputmode="decimal" type="number" min="0" step="0.5" data-set="${key}" data-si="${si}" data-field="kg" data-kind="${lm.kind}" data-side="${lm.perSide}" value="${esc(z.kg||"")}" placeholder="${u&&u.kg?esc(u.kg):"kg"}" aria-label="${esc(label)}, serie ${si+1}, peso (opcional)"><i class="set-x" aria-hidden="true">×</i>`}<input inputmode="numeric" type="number" min="0" step="1" data-set="${key}" data-si="${si}" data-field="reps" data-kind="${lm.kind}" data-side="${lm.perSide}" value="${esc(z.reps||"")}" placeholder="${u&&u.reps?esc(u.reps):unit}" aria-label="${esc(label)}, serie ${si+1}, ${lm.kind==="time"?"segundos":"repeticiones"}${lm.perSide?" por "+lm.perSide:""}"><button class="set-done ${z.done?"on":""}" data-act="setdone" data-set-done="${key}" data-si="${si}" data-kind="${lm.kind}" data-side="${lm.perSide}" aria-pressed="${!!z.done}" aria-label="Serie ${si+1} hecha">${ICK}</button></div>`}).join("")}<details class="tech" data-tech="${s.r}|${j}|${casa?"home":"gym"}"><summary class="tech-sum-hidden">Ver técnica</summary><div class="tech-body"><div class="tech-media"><p class="small">Buscando la demostración…</p></div><div class="tech-text"><b>${esc(label)}</b><p class="small">${esc(pres)}${s.half?" · mitad de las series":""}</p></div><button type="button" class="tech-muscles-btn" data-act="atlas" data-r="${esc(s.r)}" data-slot="${j+1}" data-ctx="${casa?"home":"gym"}" data-label="${esc(label)}">Músculos trabajados · Ver en el atlas ›</button></div></details></details>`;
+      return `<details class="exr exr-sets exr-fold"${grupo ? ` data-grupo="${grupo}"` : ""} data-count="${count}" data-marcas="${esc(JSON.stringify(hist.marcas))}" ${open?"open":""}><summary><span class="exf-n" data-n="${String(j+1).padStart(2,"0")}">${String(j+1).padStart(2,"0")}</span><span class="exf-t"><b>${esc(label)}</b><small>${esc(pres)}${s.half?" · mitad":""}</small>${grupo ? `<em class="exf-m"><img src="assets/musculos/${grupo}.webp" alt="" width="28" height="28">${GRUPOS[grupo]}</em>` : ""}</span><button type="button" class="exf-play" data-act="play" aria-label="Ver técnica y músculos: ${esc(label)}"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></button><span class="exf-ck ${all?"on":""}" role="img" aria-label="${doneN} de ${count} series hechas">${all?ICK:`<em>${doneN}/${count}</em>`}</span><i class="exf-chev" aria-hidden="true"></i></summary><div class="ex-title"><b>${String(j+1).padStart(2,"0")} · ${esc(label)}</b><span>${esc(pres)}</span>${pv?`<small>Última vez: ${esc(pv)}</small>`:""}</div><div class="set-head${noKg?" set-nokg":""}"><span>SERIE</span>${noKg?"":"<span>PESO (KG)</span><span></span>"}<span>${repsHead}${sideHead}</span><span>HECHA</span></div>${Array.from({length:count},(_,si)=>{const z=savedSets[si]||{},cur=!z.done&&!Array.from({length:si},(_,k)=>!(savedSets[k]&&savedSets[k].done)).some(Boolean);const unit=lm.kind==="time"?"seg":"reps",u=hist.ultima[si];return `<div class="set-row${cur?" cur":""}${noKg?" set-nokg":""}"${u?` data-ukg="${noKg?"":esc(u.kg)}" data-ureps="${esc(u.reps)}"`:""}><b>${String(si+1).padStart(2,"0")}</b>${noKg?"":`<input inputmode="decimal" type="number" min="0" step="0.5" data-set="${key}" data-si="${si}" data-field="kg" data-kind="${lm.kind}" data-side="${lm.perSide}" value="${esc(z.kg||"")}" placeholder="${u&&u.kg?esc(u.kg):"kg"}" aria-label="${esc(label)}, serie ${si+1}, peso (opcional)"><i class="set-x" aria-hidden="true">×</i>`}<input inputmode="numeric" type="number" min="0" step="1" data-set="${key}" data-si="${si}" data-field="reps" data-kind="${lm.kind}" data-side="${lm.perSide}" value="${esc(z.reps||"")}" placeholder="${u&&u.reps?esc(u.reps):unit}" aria-label="${esc(label)}, serie ${si+1}, ${lm.kind==="time"?"segundos":"repeticiones"}${lm.perSide?" por "+lm.perSide:""}"><button class="set-done ${z.done?"on":""}" data-act="setdone" data-set-done="${key}" data-si="${si}" data-kind="${lm.kind}" data-side="${lm.perSide}" aria-pressed="${!!z.done}" aria-label="Serie ${si+1} hecha">${ICK}</button></div>`}).join("")}<details class="tech" data-tech="${s.r}|${j}|${casa?"home":"gym"}"><summary class="tech-sum-hidden">Ver técnica</summary><div class="tech-body"><div class="tech-media"><p class="small">Buscando la demostración…</p></div><div class="tech-text"><b>${esc(label)}</b><p class="small">${esc(pres)}${s.half?" · mitad de las series":""}</p></div><button type="button" class="tech-muscles-btn" data-act="atlas" data-r="${esc(s.r)}" data-slot="${j+1}" data-ctx="${casa?"home":"gym"}" data-label="${esc(label)}">Músculos trabajados · Ver en el atlas ›</button></div></details></details>`;
     }).join("");
   }
+  /** Filtro por músculo: solo los grupos de esta sesión. Esconde filas, no toca lo cargado. */
+  function filtroMusculos(r, mode){
+    const hay = new Set(R[r].map((_, j) => grupoPrincipal(r, mode === "casa" ? "casa" : "gym", j)).filter(Boolean)); if (hay.size < 2) return "";
+    return `<div class="tr-mus" role="group" aria-label="Ver ejercicios por músculo"><button type="button" data-grupo="" aria-pressed="true"><i aria-hidden="true">${R[r].length}</i>Todos</button>${Object.keys(GRUPOS).filter(g => hay.has(g)).map(g => `<button type="button" data-grupo="${g}" aria-pressed="false"><img src="assets/musculos/${g}.webp" alt="" width="60" height="60">${GRUPOS[g]}</button>`).join("")}</div>`;
+  }
+  $("#s-body").addEventListener("click", e => {
+    const b = e.target.closest(".tr-mus button"); if (!b) return;
+    b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $$("#s-body .exr-fold").forEach(f => { f.hidden = !!b.dataset.grupo && f.dataset.grupo !== b.dataset.grupo; });
+  });
   /* ---------- Entrenar: solo la rutina ---------- */
   function openTraining(n, i){
     if (i === undefined) ({n, i} = pickTraining(n));
@@ -1004,7 +1020,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const loads = loadsOf(s.r, n, i), need = needLoads(s.r), doneSets = sessionDoneSets(n, i);
     let h = `<div class="tr-switch" role="tablist" aria-label="Cambiar de rutina">${rs.map((x,k) => `<button role="tab" data-act="pick" data-i="${x.i}" aria-selected="${x.i===i}" class="${x.i===i?"on":""} ${w.s[x.i]?"done":""}">${w.s[x.i]?"✓ ":""}${x.opt?"Extra":"Sesión " + (k+1)}<small>${esc(x.t.replace(" · mitad de las series",""))}</small></button>`).join("")}</div>`;
     h += weekLock(n, true);
-    h += `<div class="ses tr-ses open" data-i="${i}" data-mode="${mode}" data-editable="${canTrain(n,i)?1:0}"><div class="tr-meta"><span>${esc(s.d)} · ${modeLabel}${s.half?" · mitad de las series":""}<b class="tr-reloj" role="timer" aria-label="Tiempo de entreno" hidden></b></span><button type="button" class="tr-atlas" data-go="anatomia"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2.3"/><path d="M4.5 10h15M9 10v11M15 10v11M9 16h6"/></svg>Atlas muscular</button></div>${selectorDia(n,i)}<div class="exl">${exerciseRows(n,i)}</div></div>`;
+    h += `<div class="ses tr-ses open" data-i="${i}" data-mode="${mode}" data-editable="${canTrain(n,i)?1:0}"><div class="tr-meta"><span>${esc(s.d)} · ${modeLabel}${s.half?" · mitad de las series":""}<b class="tr-reloj" role="timer" aria-label="Tiempo de entreno" hidden></b></span><button type="button" class="tr-atlas" data-go="anatomia"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2.3"/><path d="M4.5 10h15M9 10v11M15 10v11M9 16h6"/></svg>Atlas muscular</button></div>${selectorDia(n,i)}${filtroMusculos(s.r, mode)}<div class="exl">${exerciseRows(n,i)}</div></div>`;
     if (canTrain(n,i)) h += `<button type="button" class="btn tr-start">Empezar</button>`;
     h += `<p class="tr-auto-status${w.s[i]?" ok":""}" id="tr-auto-status">${w.s[i] ? "Sesión completada automáticamente ✓" : `Se marca hecha al cargar ${need} ejercicios (${loads}/${need})`}</p>`;
     h += `<div class="blk tr-notes"><h4>Notas de la sesión</h4><textarea data-sn="${sessionNoteKey(n,i)}" placeholder="Cómo te sentiste, molestias, ajustes de técnica...">${esc(S.sn[sessionNoteKey(n,i)]||"")}</textarea><p class="small tr-note-hint">Se guardan solo en este celular.</p></div>`;
@@ -1053,13 +1069,14 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const req = (hecho, texto, va) => `<li class="${hecho ? "ok" : ""}"><span>${texto}</span><b>${va}</b></li>`;
     const k = abierta && yaEmpezo ? pickTraining(c.n) : null;
     showSheet("jefe", "Semana " + n, "Promedio de fase",
-      `<div class="cam-ficha cam-desafio">${detalleJefe(n,reto)}</div>
+      `<div class="cam-ficha cam-desafio">${detalleJefe(n,reto).replace(/^<img[^>]*>/, poseJefe(n, vencido, quienVa())).replace("<p>", '<p class="cam-voz" aria-live="polite">')}</div>
       ${vencido || abierta ? barraVida(vidaJefe(media, vencido), JEFES[n].nombre) : ""}
       ${abierta ? `<h4 class="cam-h">Para derrotarlo</h4><ul class="cam-req">${req(media >= 80, "Promedio de la fase: 80 % o más", `${media} %`)}${fase.semanas.length > 1 ? req(ultima >= 80, `Semana ${n}: 80 % o más. Si no, se define cuando termina`, `${ultima} %`) : ""}</ul>
       <p class="cam-nota">Cada entreno, los hábitos y los controles le sacan vida.${yaEmpezo ? "" : " Se activa cuando empiece la fase."}</p>` : ""}
       <h4 class="cam-h">${vencido ? "Lo que ganaste" : "Si le ganás"}</h4><div class="cam-gana"><img src="assets/logros/trofeo-${JEFES[n].nivel}.webp" alt=""><p><b>Trofeo ${JEFES[n].nombre}</b>${n < 12 ? `También la insignia Fase ${fase.n}. Quedan en tus logros.` : "Queda en tus logros."}</p></div>
       ${k ? `<button type="button" class="btn" data-act="entrenar-hoy" data-i="${k.i}" data-n="${k.n}">Ir a entrenar</button>` : ""}
       <button type="button" class="btn${k ? " ghost" : ""}" data-act="week">Ver semana ${n}</button>`);
+    const jefe = $("#s-body .cam-pose"); jefe.onclick = () => { const voz = JEFES[n].voz; tocarJefe(jefe); $("#s-body .cam-voz").textContent = `«${fraseDe(voz, vencido)}»`; vibrar(PERSONAJES[voz].vibra); void sonarEfecto(voz); }; tocarJefe(jefe);
   }
   /** Los entrenos de la semana con su día, y cuánto le sacó esta semana al jefe de la fase. */
   function semanaDias(n){
@@ -1825,6 +1842,8 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const diff = d => Math.abs(d) < .05 ? "igual que al inicio" : `${d < 0 ? "−" : "+"}${kg(Math.abs(d))} kg desde el inicio`;
     const gob = [1,5,9,13].map((k,i) => [i, val(S.c[k] && S.c[k].gob), lab[k]]).filter(x => x[1] > 0);
     const nextCtl = ks.find(k => ctOpen(k) && !ctDone(k)) || 1;
+    const cargas = cargasPorEjercicio(S, {modo:S.lugar === "casa" ? "casa" : "gym", porSesion:SESSION_RECORDS}), carga = cargas.find(x => x.nombre === progEjercicio) || cargas[0];
+    const suba = v => { const d = v - carga.puntos[0].kg, p = Math.round(d / carga.puntos[0].kg * 1000) / 10; return !d ? "igual que al inicio" : `${d > 0 ? "+" : "−"}${kg(Math.abs(d))} kg (${d > 0 ? "+" : "−"}${String(Math.abs(p)).replace(".", ",")} %)`; };
     progSeries = [
       { id:"peso", label:"Peso", unit:"kg", span:13, minSpan:5, ticks:[[0,"S1"],[3,"S4"],[6,"S7"],[9,"S10"],[12,"S13"]], empty:"Anotá tu peso y acá vas a ver la curva.",
         points: pts.map(([k,v]) => ({x:k-1, y:v, text:kg(v), note:`Semana ${k}` + (pts.length > 1 && k !== pts[0][0] ? " · " + diff(v - pts[0][1]) : "")})),
@@ -1834,7 +1853,10 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
         foot:`<p class="pg-sum">Semana ${n}: ${nf(w.p.reduce((a,v) => a+(+v||0), 0))} pasos</p>` },
       { id:"fuerza", label:"Fuerza", unit:"reps", span:4, ticks:[[0,"Día 1"],[1,"Día 30"],[2,"Día 60"],[3,"Día 90"]], empty:"La sentadilla goblet se mide en cada control.",
         points: gob.map(([i,v,t]) => ({x:i, y:v, text:kg(v), note:`Sentadilla goblet · ${t}` + (gob.length > 1 && i !== gob[0][0] ? ` · ${v >= gob[0][1] ? "+" : "−"}${kg(Math.abs(v-gob[0][1]))} reps` : "")})),
-        foot: ctOpen(nextCtl) && !ctDone(nextCtl) ? `<button type="button" class="pg-link" data-ctl="${nextCtl}">Cargar el control del ${lab[nextCtl].toLowerCase()} ›</button>` : "" }];
+        foot: ctOpen(nextCtl) && !ctDone(nextCtl) ? `<button type="button" class="pg-link" data-ctl="${nextCtl}">Cargar el control del ${lab[nextCtl].toLowerCase()} ›</button>` : "" },
+      { id:"cargas", label:"Kilos", unit:"kg", span:13, minSpan:5, ticks:[[0,"S1"],[3,"S4"],[6,"S7"],[9,"S10"],[12,"S13"]], empty:"Anotá los kilos al entrenar y acá vas a ver cómo suben.",
+        points: carga ? carga.puntos.map((p,i) => ({x:p.sem-1, y:p.kg, text:kg(p.kg), note:`Semana ${p.sem}${i ? " · " + suba(p.kg) : ""}`})) : [],
+        foot: carga ? `<div class="pg-ej"><label for="pg-ej">Ejercicio</label><select class="inp" id="pg-ej">${cargas.map(x => `<option${x === carga ? " selected" : ""}>${esc(x.nombre)}</option>`).join("")}</select></div>` : "" }];
     // 3. Los 90 días: cada cuadrado se toca y cuenta qué pasó
     const cell = j => { const k = Math.floor(j/7)+1, i = j%7, wk = S.w[k], some = (wk && ((wk.p&&wk.p[i]>0)||(wk.h&&wk.h[i]))) || dayTrained(j);
       const cl = j > pos ? "fut" : dayDone(j) ? "ok" : some ? "part" : "miss"; return `<button type="button" class="${cl}${j===pos?" now":""}" data-dia="${j}" style="--c:${k}" aria-label="Día ${j+1}"></button>`; };
@@ -1846,7 +1868,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     let due = 0, done = 0; for (let k=1;k<=upTo;k++){ const req = routineSlots(k).filter(x=>!x.opt); due += req.length; done += req.filter(x => S.w[k] && S.w[k].s && S.w[k].s[x.i]).length; }
     const adh = due ? Math.round(done/due*100) : 0;
     const stat = (big, of, txt) => `<div><b><span data-roll="${txt.replace(/^días? /, "")}">${big}</span>${of ? `<small>/${of}</small>` : ""}</b><span>${txt}</span></div>`;
-    const adher = `<section class="pg-top"><p>${!due ? "Tu avance aparece acá cuando arranque el reto." : `<b>${adh>=80?"Muy bien.":adh>=50?"Vas bien.":"Seguimos desde hoy."}</b> Hiciste el ${adh}% de tus entrenamientos hasta hoy.`}</p><div class="pg-stats">${stat(done, due, "entrenamientos")}${stat(okDays, 0, okDays===1?"día completo":"días completos")}</div></section>`;
+    const adher = `<section class="pg-top">${due ? `<div class="pg-rafi"><img src="assets/rafi/${adh >= 80 ? "celebra" : "enfocado"}.webp" alt="" width="104" height="125" decoding="async"><em>${adh} %<small>cumplimiento</small></em></div>` : ""}<p>${!due ? "Tu avance aparece acá cuando arranque el reto." : `<b>${adh>=80?"Muy bien.":adh>=50?"Vas bien.":"Seguimos desde hoy."}</b> Hiciste el ${adh}% de tus entrenamientos hasta hoy.`}</p><div class="pg-stats">${stat(done, due, "entrenamientos")}${stat(okDays, 0, okDays===1?"día completo":"días completos")}</div></section>`;
     // 7. Marcas
     const best = {};
     for (const [key, arr] of Object.entries(S.sets || {})) { const [r, j] = key.split("|"); if (!R[r] || !R[r][+j] || !Array.isArray(arr)) continue;
@@ -1867,7 +1889,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const req = routineSlots(k).filter(x => !x.opt), hechos = req.filter(x => (wk.s||[])[x.i]).length;
     return `${when}<br>${out.join(", ")}.<br>Semana ${k}: ${hechos} de ${req.length} entrenamientos.`;
   }
-  let progSerie = "peso", progSeries = [], progPares = [];
+  let progEjercicio = "", progSerie = "peso", progSeries = [], progPares = [];
   /* ---------- Reto: ranking, mapa y logros ---------- */
   let retoTab = "ranking";
   $("#v-reto").addEventListener("click", e => { const t = e.target.closest("[data-reto]"); if (t) { retoTab = t.dataset.reto; renderReto(); } });
@@ -1896,10 +1918,17 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       W(+t.dataset.pwWeek).pw = t.value.replace(",", ".").trim(); save();
       savedMark(t.closest(".fld") && t.closest(".fld").querySelector("label"));
     };
+    el.onchange = async e => { if (e.target.id !== "pg-ej") return; progEjercicio = e.target.value; await progSummary(); pintarCurva(); $("#pg-ej")?.focus({preventScroll:true}); };
     el.innerHTML = await progSummary();
     montarAntesDespues(el, progPares, (k, p) => furl(`c${k}-${p}`), k => CONTROL[k]);
     el.querySelectorAll("[data-roll]").forEach(x => rollNumber(x, x.textContent, "prog-" + x.dataset.roll));
-    const hero = $("#pg-hero"); if (hero) mountProgressChart(hero, {series:progSeries, selected:progSerie, onSelect:id => { progSerie = id; }});
+    pintarCurva();
+  }
+  /** Se arma en una caja nueva: así no quedan toques repetidos de la curva anterior. */
+  function pintarCurva(){
+    const vieja = $("#pg-hero"); if (!vieja) return;
+    const hero = vieja.cloneNode(false); vieja.replaceWith(hero);
+    mountProgressChart(hero, {series:progSeries, selected:progSerie, onSelect:id => { progSerie = id; }});
   }
   
   /* ---------- perfil ---------- */
@@ -2219,7 +2248,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   document.addEventListener("click",e=>{if(!e.target.closest("#an-back"))return;const {v,rutina}=anatomyBack;go(v);if(rutina)go("semana");});
   function openAnatomy(){const f=atlasFrom;atlasFrom=null;const pos=dayPos(currentWeek()),sesiones=[];for(let j=Math.max(0,pos-7);j<=pos;j++)if(dayTrained(j)){const n=Math.floor(j/7)+1,i=sesionDe(semanaDe,j),s=slots(n)[i];if(s?.r)sesiones.push({dias:pos-j,rutina:s.r,lugar:sessionMode(n,i).mode==="casa"?"casa":"gym"});}
     montarAtlas($("#at-box"),{lugar:S.lugar==="casa"?"casa":"gym",sesiones:pos<0?null:sesiones,desde:f&&{routine:f.routine,slot:f.slot-1,context:f.context==="home"?"casa":"gym",label:f.label}});}
-  $$(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
+  $$(".nav button").forEach(b=>b.onclick=()=>{void sonarEfecto("toque");go(b.dataset.v);});
   $("#go-map").onclick=()=>go("mapa");document.addEventListener("click",e=>{const b=e.target.closest("[data-receta]");if(b&&pintarReceta($("#nu-receta"),b.dataset.receta))go("receta");});
   document.addEventListener("click",e=>{
     const rk=e.target.closest("[data-rk]");if(rk){streakMonth+=+rk.dataset.rk;diaVisto=null;renderStreak();return;}
@@ -2328,6 +2357,9 @@ const card = $("#welcome"), name = $("#w-name");
     let dias = [...misDias()]; montarDias($("#w-dias"), {elegidos:dias, alCambiar:p => { dias = p; $("#w-n3").disabled = p.length !== 3; }});
     $("#w-n3").disabled = false; $("#w-n3").onclick = () => { if (dias.length !== 3) return; $("#w-plan-dias").textContent = nombrarDias(dias)[0].toUpperCase() + nombrarDias(dias).slice(1); step(5); };
     pintarSelector();
+    const mapa = $("#w-mapa"), marcarQuien = () => mapa.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.quien === "f") === (quienVa() === "mujer"))));
+    mapa.onclick = e => { const b = e.target.closest("[data-quien]"); if (!b) return; try { localStorage.setItem("e90-hero", b.dataset.quien); } catch {} marcarQuien(); vib(); void sonarEfecto("toque"); };
+    marcarQuien();
     $("#w-back").onclick = () => step(Math.max(1, +card.dataset.step - 1));
     $("#w-go").onclick = async () => {
       if (!named()) return;
@@ -2353,7 +2385,7 @@ const card = $("#welcome"), name = $("#w-name");
   }
   const snd = $("#snd"); snd.setAttribute("aria-checked", String(sonidosActivos()));
   const tiposSonido = $("#snd-l"), pintarSonidos = () => {
-    const si = sonidosActivos(); snd.setAttribute("aria-checked", String(si)); tiposSonido.hidden = !si;
+    const si = sonidosActivos(); snd.setAttribute("aria-checked", String(si)); $("#map-son").setAttribute("aria-checked", String(si)); tiposSonido.hidden = !si;
     tiposSonido.querySelectorAll("[data-snd]").forEach(b => b.setAttribute("aria-checked", String(tipoActivo(b.dataset.snd))));
   };
   tiposSonido.innerHTML = TIPOS.map(([id, nombre, que]) => `<li><button type="button" class="cm-tog" data-snd="${id}" role="switch"><span>${nombre}<small>${que}</small></span><i></i></button><button type="button" class="snd-p" data-probar="${id}" aria-label="Probar el sonido de ${nombre.toLowerCase()}">Probar</button></li>`).join("");
@@ -2362,6 +2394,7 @@ const card = $("#welcome"), name = $("#w-name");
     if (t) { ponerTipo(t.dataset.snd, !tipoActivo(t.dataset.snd)); pintarSonidos(); } else if (p) void probarTipo(p.dataset.probar);
   };
   pintarSonidos();
+  $("#map-son").onclick = () => { const si = !sonidosActivos(); ponerSonidos(si); pintarSonidos(); if (si) void sonarEfecto("toque"); toast(si ? "Sonidos prendidos" : "Sonidos apagados"); };
   snd.onclick = () => { const si = !sonidosActivos(); ponerSonidos(si); pintarSonidos(); if (si) sonar("serie"); };
   const vibBtn = $("#vib"); vibBtn.hidden = !hayVibracion(); vibBtn.setAttribute("aria-checked", String(vibracionActiva()));
   vibBtn.onclick = () => { const si = !vibracionActiva(); ponerVibracion(si); vibBtn.setAttribute("aria-checked", String(si)); vibrar(30); };

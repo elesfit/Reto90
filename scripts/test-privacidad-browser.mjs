@@ -88,9 +88,9 @@ for(const size of [[360,640],[390,844]]){
   });
   await capture("inicio");
   assert.equal(await g.locator("#v-inicio .obj-arte").count(),10);
-  // El dibujo nace de la esquina, por detrás: se apaga hacia el texto y nunca queda encima.
+  // En descanso la luna se ve entera, dentro de la tarjeta, y nunca queda encima del texto ni del botón.
   assert.deepEqual(await g.evaluate(()=>{const arte=document.querySelector("#go-week .obj-arte"),texto=document.querySelector("#h-tr-title"),caja=document.querySelector("#go-week").getBoundingClientRect(),r=arte.getBoundingClientRect(),t=texto.getBoundingClientRect(),e=getComputedStyle(arte);
-    return {esquina:r.right>=caja.right&&r.top<=caja.top,seApaga:/linear-gradient/.test(e.maskImage||e.webkitMaskImage),arriba:!arte.contains(document.elementFromPoint(t.right-4,t.top+t.height/2)),entra:t.right<=caja.right-16};}),{esquina:true,seApaga:true,arriba:true,entra:true});
+    return {descanso:document.querySelector("#go-week").dataset.dia==="descanso"&&/descanso\.webp/.test(e.backgroundImage),dentro:r.right<=caja.right&&r.top>=caja.top,libre:r.bottom<=document.querySelector("#go-week .week-action").getBoundingClientRect().top+6,arriba:!arte.contains(document.elementFromPoint(t.right-4,t.top+t.height/2)),entra:t.right<=caja.right-16};}),{descanso:true,dentro:true,libre:true,arriba:true,entra:true});
   await capture("accesos",9999);
   await g.locator("#h-food-btn").evaluate((b)=>b.scrollIntoView({block:"center",behavior:"instant"}));
   assert.ok(await visibleRow(),"Minutos y Comida entre la cabecera y la barra");

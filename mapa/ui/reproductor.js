@@ -133,6 +133,7 @@
       <button type="button" class="pl-fig" data-pl="tech" aria-label="Ver técnica y músculos: ${esc(nameOf(f))}"></button>
       <div class="pl-body${anim ? " pl-slide" : ""}">
         <h2>${esc(nameOf(f))}</h2>
+        ${$(".exf-m", f) ? `<p class="pl-mus">${$(".exf-m", f).innerHTML}</p>` : ""}
         <div class="pl-meta"><span>${esc(presOf(f))}</span><button type="button" data-pl="tech">Técnica ›</button></div>
         <div class="pl-sets" role="group" aria-label="Series">${rows(f).map((_, i) => `<button type="button" data-pl="set" data-k="${i}"></button>`).join("")}</div>
         <p class="pl-last"${last ? "" : " hidden"}>${last ? esc(last.textContent) : ""}</p>

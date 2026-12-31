@@ -20,14 +20,14 @@ export function momentoRafi({ hora, hayEntreno, entrenado, pasos, meta, comida, 
   if (hora >= 21) {
     const queda = hora === 23 ? "Última hora del día" : `Quedan ${24 - hora} horas`, cuida = racha ? "cuidar tu racha" : "empezar tu racha";
     if (!sumado) return hayEntreno && !entrenado
-      ? { tipo: "alerta", cara: "sorpresa", titulo: queda, texto: `Falta tu entreno para ${cuida}.`, accion: "entreno", boton: "Cargar entreno" }
-      : { tipo: "alerta", cara: "sorpresa", titulo: queda, texto: `Te faltan ${nf(Math.max(0, meta - pasos))} pasos para ${cuida}.`, accion: "pasos", boton: "Cargar pasos" };
+      ? { tipo: "alerta", cara: "alerta", titulo: queda, texto: `Falta tu entreno para ${cuida}.`, accion: "entreno", boton: "Cargar entreno" }
+      : { tipo: "alerta", cara: "alerta", titulo: queda, texto: `Te faltan ${nf(Math.max(0, meta - pasos))} pasos para ${cuida}.`, accion: "pasos", boton: "Cargar pasos" };
     return comida ? null : { tipo: "alerta", cara: "guino", titulo: queda, texto: "¿Cumpliste con la comida?", accion: "comida", boton: "Sí, marcarla" };
   }
   if (hayEntreno || entrenado) return null;
-  return { tipo: "suave", cara: "cerrados", titulo: "Ideas para recuperar", texto: "Movete suave, sin exigirte.", ideas: ["Estirá 5 minutos", "Salí a caminar", "Tomá agua"], accion: "dias", boton: "Cambiar mis días de entreno" };
+  return { tipo: "suave", cara: "cerrados", titulo: "Ideas para recuperar", texto: "Movete suave, sin exigirte.", ideas: [["Estirá 5 minutos"], ["Salí a caminar", "pasos"], ["Tomá agua", "agua"]], accion: "dias", boton: "Cambiar mis días de entreno" };
 }
-export const tarjetaMomento = ({ cara, titulo, texto, accion, boton, ideas }, dibujo) => `<img src="${dibujo(cara)}" alt=""><div><b>${titulo}</b><p>${texto}</p>${ideas ? `<ul>${ideas.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}<button type="button" data-rh="${accion}"${ideas ? ' class="sec"' : ""}>${boton}</button></div>`;
+export const tarjetaMomento = ({ cara, titulo, texto, accion, boton, ideas }, dibujo) => `<img src="${dibujo(cara)}" alt=""><div><b>${titulo}</b><p>${texto}</p>${ideas ? `<ul>${ideas.map(([x, ico]) => `<li>${ico ? `<img src="assets/habitos/${ico}.webp" alt="" width="22" height="22">` : ""}${x}</li>`).join("")}</ul>` : ""}<button type="button" data-rh="${accion}"${ideas ? ' class="sec"' : ""}>${boton}</button></div>`;
 export const tarjetaHoy = ({ hechas, total, titulo, texto }) => `<span class="dh-anillo" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/><circle class="v" cx="32" cy="32" r="27" pathLength="100" stroke-dasharray="${hechas / total * 100} 100"${hechas ? "" : " hidden"}/></svg><b>${hechas}<i>/${total}</i></b></span><span><b>${titulo}</b><small>${texto}</small></span>`;
 
 /** El próximo cofre. Se gana con la mejor racha, así que lo que falta se cuenta desde la racha de hoy. */

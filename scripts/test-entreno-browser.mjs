@@ -90,6 +90,11 @@ async function lista() {
   assert.deepEqual(await rows.evaluateAll((l) => l.map((r) => [...r.querySelectorAll("input")].map((i) => i.placeholder).join("×"))), ["40×10", "40×10", "40×9"]);
   let v = await look(rows.nth(0)); assert.equal(v.fondo, "rgba(0, 0, 0, 0)", "pendiente: aro vacío"); assert.equal(v.palomita, "0", "pendiente: sin palomita");
   await shot(page, "1-lista");
+  // Filtro por músculo: esconde filas, no corre la hoja ni toca lo cargado.
+  const mus = (g) => page.locator(`.tr-mus [data-grupo="${g}"]`), visibles = () => page.locator("#s-body .exr-fold:visible").count(), total = await visibles();
+  await mus("pecho").click(); assert.equal(await visibles(), await page.locator('#s-body .exr-fold[data-grupo="pecho"]').count()); assert.ok(await visibles() < total); assert.equal(await mus("pecho").getAttribute("aria-pressed"), "true");
+  await mus("").click(); assert.equal(await visibles(), total);
+  assert.equal(await page.locator("#s-body").evaluate((b) => { for (let e = b; e; e = e.parentElement) if (e.scrollLeft) return e.className; return ""; }), "", "la hoja no se corre al costado");
   // Tildar vacío carga lo que se ve en gris; no es récord.
   await rows.nth(0).locator(".set-done").click(); await page.waitForFunction((r) => !r.getAnimations({ subtree: true }).length, await rows.nth(0).elementHandle());
   v = await look(rows.nth(0)); assert.deepEqual(v, { fondo: "rgb(230, 69, 77)", palomita: "1", fila: "rgb(31, 31, 31)" }, "hecha: círculo rojo, palomita y fila gris"); await oyo(page, ["serie"], assert);

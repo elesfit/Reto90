@@ -65,3 +65,15 @@ test("aunque tarde en cargar la racha, la insignia empieza cuando termina el aud
     assert.deepEqual(agenda, [["meta.mp3", 3], ["insignia.mp3", 3.5]]);
   } finally { resolver(); globalThis.AudioContext = Ctx; }
 });
+
+test("los efectos del mapa se generan sin archivos y respetan el silencio", async () => {
+  const notas = [];
+  class Osc extends Ctx { createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; }
+    createOscillator() { return { frequency: { setValueAtTime: (f) => notas.push(f), exponentialRampToValueAtTime() {} }, connect() {}, start() {}, stop() {} }; } }
+  globalThis.AudioContext = Osc; const audio = await import("../ui/sonidos.js?efectos"), bajados = pedidos.length;
+  assert.equal(await audio.sonarEfecto("sillon"), true); assert.deepEqual(notas, [190, 120]);
+  assert.equal(await audio.sonarEfecto("nada"), false);
+  audio.ponerTipo("toques", false); assert.equal(await audio.sonarEfecto("sillon"), false); assert.equal(await audio.probarTipo("toques"), true, "Probar suena igual"); audio.ponerTipo("toques", true);
+  audio.ponerSonidos(false); assert.equal(await audio.sonarEfecto("toque"), false); audio.ponerSonidos(true);
+  assert.ok(!pedidos.slice(bajados).some((u) => /sillon|toque|estancado/.test(u))); globalThis.AudioContext = Ctx;
+});

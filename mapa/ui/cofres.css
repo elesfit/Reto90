@@ -129,3 +129,13 @@ dialog.cf-elegir{position:fixed;inset:auto 0 0;width:100%;max-width:560px;max-he
 .cm-ed-pj>div{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
 .pf-nom{padding:16px}
 .tapa>.per~button.camb{left:calc(50% + 114px)}
+
+/* Mi cuenta: cómo va el reto, debajo del nombre. */
+#pf-premios .pf-hero .pf-va{margin:0;color:var(--pm-muted);font:400 14px/1.4 Poppins,sans-serif}
+.pf-cifras{display:grid;grid-template-columns:repeat(3,1fr);width:100%;margin-top:8px}
+.pf-cifras button{min-height:64px;padding:6px 4px;border:0;border-left:1px solid rgb(140 140 140 / 34%);background:none;color:inherit}
+.pf-cifras button:first-child{border-left:0}
+.pf-cifras b{display:block;font:600 26px/1.1 Oswald,sans-serif;font-variant-numeric:tabular-nums}
+.pf-cifras i{font-size:.6em;font-style:normal;opacity:.7}
+.pf-cifras small{display:block;margin-top:3px;font:400 12.5px/1.25 Poppins,sans-serif}
+html[data-theme="light"] #pf-premios .sin-marco .cf-ini{color:#121212}

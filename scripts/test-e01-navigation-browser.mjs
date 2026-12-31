@@ -213,7 +213,7 @@ try {
       assert.deepEqual(opacidades, Array(13).fill("1"));
       for (const n of [4, 8, 12, 13]) {
         const semana = await page.locator('#path [data-w="' + n + '"]').boundingBox();
-        const base = await page.locator('[data-jefe="' + n + '"] .cam-base').boundingBox();
+        const base = await page.locator('[data-tocar="' + n + '"] .cam-base').boundingBox();
         assert.ok(semana.x + semana.width < base.x, "Semana " + n + " sobre la plataforma a " + width);
       }
       await shot(page, "terminado-" + width + "-" + theme);

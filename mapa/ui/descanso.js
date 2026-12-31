@@ -27,7 +27,7 @@
           '<circle class="rest-arc" cx="31" cy="31" r="' + R + '" stroke-dasharray="' + CIRC.toFixed(2) + '" stroke-dashoffset="0"/>' +
         '</svg>' +
         '<img class="rest-rafi calma" src="ui/rafaga/fijas/chico-cerrados.webp" alt="">' +
-        '<img class="rest-rafi listo" src="ui/rafaga/fijas/cara-decidido.webp" alt="">' +
+        '<img class="rest-rafi listo" src="assets/rafi/enfocado.webp" alt="">' +
       '</div>' +
       '<div class="rest-meta">' +
         '<b class="rest-t">1:30</b>' +

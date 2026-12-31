@@ -203,3 +203,5 @@ html[data-theme="light"] .rk-hero:is([data-color="azul"],[data-color="violeta"],
 .rk-niv img{width:48px;height:52px;object-fit:contain}.rk-niv b{font:600 15px Oswald,sans-serif}.rk-niv small{color:var(--soft);font-size:11px}
 .rk-niv .hoy{background:rgba(230,69,77,.16);box-shadow:inset 0 0 0 1px rgba(230,69,77,.6)}.rk-niv .falta img{filter:brightness(.45) saturate(.5);opacity:.75}
 html[data-theme="light"] .rk-niv .falta img{filter:grayscale(1);opacity:.3}
+
+.rk-aviso:has(>img){display:grid;grid-template-columns:60px 1fr;align-items:center;column-gap:12px}.rk-aviso>img{margin:-8px 0}.rk-aviso:has(>img)>:not(img,p){grid-column:1/-1}

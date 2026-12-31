@@ -1,4 +1,5 @@
 /** Mapa del reto: un solo camino de 13 semanas, con tu personaje en la semana actual y un jefe al cierre de cada fase. */
+import { PERSONAJES, fraseDe } from "../data/frases-mapa.js";
 const D = "assets/camino/";
 const LADOS = [43, 69, 43, 25];
 export const FASES = [
@@ -6,10 +7,10 @@ export const FASES = [
   { n: 3, titulo: "Intensidad", semanas: [9, 10, 11, 12] }, { n: 4, titulo: "Cierre", semanas: [13] },
 ];
 export const JEFES = {
-  4: { id: "fase1", nombre: "El Sillón", frase: "«Cinco minutos más y arranco.»", nivel: 1 },
-  8: { id: "fase2", nombre: "El Sin Tiempo", frase: "Siempre tiene una excusa con horario.", nivel: 2 },
-  12: { id: "fase3", nombre: "El Estancado", frase: "Pesa más cuando dejás de avanzar.", nivel: 3 },
-  13: { id: "final", nombre: "Tu versión anterior", frase: "Te conoce mejor que nadie.", nivel: 4 },
+  4: { id: "fase1", voz: "sillon", nombre: "El Sillón", frase: "«Cinco minutos más y arranco.»", nivel: 1 },
+  8: { id: "fase2", voz: "sinTiempo", nombre: "El Sin Tiempo", frase: "Siempre tiene una excusa con horario.", nivel: 2 },
+  12: { id: "fase3", voz: "estancado", nombre: "El Estancado", frase: "Pesa más cuando dejás de avanzar.", nivel: 3 },
+  13: { id: "final", voz: "versionAnterior", nombre: "Tu versión anterior", frase: "Te conoce mejor que nadie.", nivel: 4 },
 };
 // Dejá sitio para tocar al jefe sin pisar la parada anterior, y para su ficha debajo.
 const BANDA = 118, PASO = 146, APOYO_JEFE = 165, PASO_JEFE = APOYO_JEFE + 321;
@@ -28,20 +29,23 @@ export function trazado() {
 }
 const curva = (ps) => ps.map((b, i) => { if (!i) return `M${b.x},${b.y}`; const a = ps[i - 1], m = (a.y + b.y) / 2; return `C${a.x},${m} ${b.x},${m} ${b.x},${b.y}`; }).join(" ");
 
-const nombreJefe = j => j.id === "final" ? "jefe-final" : `jefe${j.nivel}`;
-const fondo = nombre => `url("${D}${nombre}.webp")`;
+/** El último jefe sos vos: usa el mismo personaje que elegiste. */
+const nombreJefe = (j, quien) => j.id === "final" ? `jefe-final${quien === "mujer" ? "-f" : ""}` : `jefe${j.nivel}`;
+/** Las poses sueltas viven aparte de las tiras: "poses/jefe1-toque". */
+const ruta = nombre => nombre.startsWith("poses/") ? `assets/${nombre}.webp` : `${D}${nombre}.webp`;
+const fondo = nombre => `url("${ruta(nombre)}")`;
 const paradasWebp = { lista: "superada", pasada: "incompleta", actual: "actual", futura: "pendiente" };
 
 export const estrellas = pct => [30, 65, 90].filter(min => pct >= min).length;
 
-/** El borde de la plataforma tiene 16 bloques: se encienden en sentido horario. Con algo hecho hay uno, y el último espera al 100 %. */
+/** El aro de la plataforma se enciende en 16 tramos, en sentido horario. Con algo hecho hay uno, y el último espera al 100 %. */
 const BLOQUES = 16;
 export const bloquesDe = pct => pct >= 100 ? BLOQUES : pct <= 0 ? 0 : Math.max(1, Math.min(BLOQUES - 1, Math.round(pct / 100 * BLOQUES)));
-/** Ángulo real de la junta que cierra `n` bloques: la plataforma está en perspectiva (107 × 74 px en un dibujo de 256). */
-export const anguloDe = n => { const a = n / BLOQUES * 2 * Math.PI; return n >= BLOQUES ? 360 : (Math.atan2(107 * Math.sin(a), 74 * Math.cos(a)) * 180 / Math.PI + 360) % 360; };
-function bloques(pct) {
+/** Ángulo real donde termina el tramo `n`: el aro está en perspectiva (100 de ancho por 54 de alto). */
+export const anguloDe = n => { const a = n / BLOQUES * 2 * Math.PI; return n >= BLOQUES ? 360 : (Math.atan2(100 * Math.sin(a), 54 * Math.cos(a)) * 180 / Math.PI + 360) % 360; };
+function bloques(pct, hoy) {
   const n = bloquesDe(pct);
-  return n ? `<i class="cam-bloques" data-n="${n}" data-dibujo="semana-superada" style="--hasta:${anguloDe(n).toFixed(1)}deg" aria-hidden="true"></i>` : "";
+  return n ? `<i class="cam-bloques" data-n="${n}" data-dibujo="semana-aro${hoy ? "-oro" : ""}" style="--hasta:${anguloDe(n).toFixed(1)}deg" aria-hidden="true"></i>` : "";
 }
 function logros(pct) {
   const cantidad = estrellas(pct);
@@ -49,9 +53,19 @@ function logros(pct) {
   return cantidad ? `<span class="cam-estrellas">${estrella.repeat(cantidad)}</span>` : "";
 }
 
-export function detalleJefe(n, estado, diferir = false) {
+export function detalleJefe(n, estado, diferir = false, quien) {
   const j = JEFES[n];
-  return `<img class="cara" alt="" ${diferir ? `data-dibujo="${nombreJefe(j)}-retrato"` : `src="${D}${nombreJefe(j)}-retrato.webp"`}><div><b>${j.nombre}</b><p>${j.frase}</p><small>Dificultad ${j.nivel} de 4<span aria-hidden="true">${[1, 2, 3, 4].map(x => `<i${x <= j.nivel ? ' class="on"' : ""}></i>`).join("")}</span></small><em>${estado}</em></div>`;
+  return `<img class="cara" alt="" ${diferir ? `data-dibujo="${nombreJefe(j, quien)}-retrato"` : `src="${D}${nombreJefe(j, quien)}-retrato.webp"`}><div><b>${j.nombre}</b><p>${j.frase}</p><small>Dificultad ${j.nivel} de 4<span aria-hidden="true">${[1, 2, 3, 4].map(x => `<i${x <= j.nivel ? ' class="on"' : ""}></i>`).join("")}</span></small><em>${estado}</em></div>`;
+}
+
+/** El jefe en su ficha: al abrirla o tocarlo se sobresalta y después ataca. Si ya le ganaste, queda derrotado. */
+export function poseJefe(n, vencido, quien) {
+  const j = JEFES[n], img = pose => `<img class="${pose}" src="${ruta(`poses/${nombreJefe(j, quien)}-${pose}`)}" alt="" width="320" height="320">`;
+  return `<button type="button" class="cam-pose${vencido ? " vencido" : ""}" data-pose aria-label="Tocar a ${j.nombre}">${img("toque")}${img(vencido ? "derrotado" : "ataque")}</button>`;
+}
+export function tocarJefe(boton) {
+  boton.classList.remove("toca"); void boton.offsetWidth; boton.classList.add("toca");
+  clearTimeout(boton.espera); boton.espera = setTimeout(() => boton.classList.remove("toca"), 900);
 }
 
 /** Vida del jefe: empieza en 100 y llega a 0 cuando la fase está ganada. Baja con el promedio, contra la meta de 80 %. */
@@ -65,15 +79,16 @@ export function pasoEntre(a, b, t) {
 }
 
 /** La app maneja las visitas y los toques en data-w. Pintar no registra una visita. */
-export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita, candado }) {
+export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita, alTocar }) {
   const { paradas, bandas, alto } = trazado();
   const reducir = matchMedia("(prefers-reduced-motion: reduce)");
   const quienSoy = () => (leerQuien() === "f" ? "mujer" : "hombre");
   let actual, atleta, cerca, visible, entrada, avance;
+  const pose = (nombre, clase = "") => `<i class="cam-quieta ${clase}" data-dibujo="poses/${nombre}" aria-hidden="true"></i>`;
   const tira = nombre => `<i class="tira" data-dibujo="${nombre}" aria-hidden="true"></i>`;
 
   function cargar(target) {
-    if (target.tagName === "IMG") target.src = D + target.dataset.dibujo + ".webp";
+    if (target.tagName === "IMG") target.src = ruta(target.dataset.dibujo);
     else target.style.backgroundImage = fondo(target.dataset.dibujo);
   }
 
@@ -92,8 +107,12 @@ export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita, can
     el.querySelectorAll(".tira, .cam-sem.hoy").forEach(x => visible.observe(x));
   }
 
-  function pintar({ semanas, actual: semana, antes, terminado = false, vencidos = [] }, centrar = false) {
+  /** Semana completa o reto terminado: fuerza. Ya entrenó hoy: recupera el aliento. Si no, espera en movimiento. */
+  let gesto = "";
+  const figura = () => gesto ? pose(`${quienSoy()}-${gesto}`) : tira(quienSoy() + "-quieto");
+  function pintar({ semanas, actual: semana, antes, terminado = false, vencidos = [], entrenoHoy = false }, centrar = false) {
     limpiar();
+    gesto = antes ? "" : terminado || semanas[semana - 1].pct === 100 ? "fuerza" : entrenoHoy ? "descansa" : "";
     actual = semana;
     const pct = (n) => semanas[n - 1].pct, aca = paradas[actual - 1];
     const estadoDe = (n) => (pct(n) === 100 ? "lista" : !antes && n < actual ? "pasada" : n === actual ? "actual" : "futura");
@@ -118,15 +137,16 @@ export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita, can
         const hoy = n === actual && !antes, avance = pct(n);
         const dicho = estadoTexto(n,e);
         const texto = e === "futura" ? "" : `<span>${dicho}</span>`;
-        return `${j ? `<button type="button" class="cam-jefe${vencidos.includes(n) ? " lista" : ""}" data-jefe="${n}" style="top:${p.y}px" aria-label="Jefe de la semana ${n}, ${j.nombre}. Ver desafío"><i class="cam-base" data-dibujo="plataforma-jefe" aria-hidden="true"></i>${tira(nombreJefe(j) + "-quieto")}</button>` : ""}
-        <button type="button" class="cam-sem ${e}${hoy ? " hoy" : ""}" data-w="${n}" data-dibujo="semana-${hoy ? "pendiente" : paradasWebp[e]}" style="left:${p.x}%;top:${p.y}px"${hoy ? ' aria-current="step"' : ""} aria-label="Semana ${n}, ${avance} por ciento. ${dicho}${j ? `. Jefe: ${j.nombre}` : ""}">
-          ${hoy ? '<i class="cam-centro" data-dibujo="semana-actual" aria-hidden="true"></i>' : ""}${hoy || e === "pasada" ? bloques(avance) : ""}${e === "lista" || n === actual ? "" : n}
-          ${e === "futura" ? `<span class="cam-candado" aria-hidden="true">${candado}</span>` : ""}
+        return `${j ? `<button type="button" class="cam-jefe${vencidos.includes(n) ? " lista" : ""}" data-tocar="${n}" style="top:${p.y}px" aria-label="Tocar a ${j.nombre}"><i class="cam-base" data-dibujo="plataforma-jefe" aria-hidden="true"></i>${vencidos.includes(n) ? pose(nombreJefe(j, quienSoy()) + "-derrotado") : tira(nombreJefe(j, quienSoy()) + "-quieto")}</button>` : ""}
+        <button type="button" class="cam-sem ${e}${hoy ? " hoy" : ""}" data-w="${n}"${hoy ? "" : ` data-dibujo="semana-${paradasWebp[e]}"`} style="left:${p.x}%;top:${p.y}px"${hoy ? ' aria-current="step"' : ""} aria-label="Semana ${n}, ${avance} por ciento. ${dicho}${j ? `. Jefe: ${j.nombre}` : ""}">
+          ${hoy ? '<i class="cam-centro" data-dibujo="semana-actual" aria-hidden="true"></i>' : ""}${hoy || e === "pasada" ? bloques(avance, hoy) : ""}${e === "pasada" ? n : ""}
         </button>
         <p class="cam-txt ${j ? "jefe" : lado} ${e}" style="top:${p.y}px;--x:${p.x}%" aria-hidden="true"><b>Semana ${n}</b>${semanas[n - 1].fecha}${texto}${n < actual || terminado ? logros(avance) : ""}</p>
-        ${j ? `<aside class="cam-ficha" data-ficha="${n}" style="top:${p.y + 154}px">${detalleJefe(n, jefeDice(n), true)}</aside>` : ""}`;
+        ${j ? `<aside class="cam-ficha" data-ficha="${n}" style="top:${p.y + 154}px">${detalleJefe(n, jefeDice(n), true, quienSoy())}<button type="button" data-jefe="${n}" aria-label="Jefe de la semana ${n}, ${j.nombre}. Ver desafío"><span aria-hidden="true">›</span></button></aside>` : ""}`;
       }).join("")}
-      <div class="cam-yo" style="left:${aca.x}%;top:${aca.y}px">${tira(quienSoy() + "-quieto")}</div>`;
+      <div class="cam-yo" style="left:${aca.x}%;top:${aca.y}px">${figura()}</div>
+      <button type="button" class="cam-tocar" data-tocar="yo" style="left:${aca.x}%;top:${aca.y}px" aria-label="Tocar a tu personaje"></button>
+      <p class="cam-globo" role="status" hidden></p>`;
     atleta = el.querySelector(".cam-yo");
     // Pedir solo los fondos, retratos y tiras próximos a la zona visible.
     entrada = requestAnimationFrame(() => {
@@ -146,13 +166,23 @@ export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita, can
     cancelAnimationFrame(avance.id);
     avance.eventos.abort();
     avance.salida?.classList.remove("en-paso");
+    if (avance.gesto) { atleta.innerHTML = figura(); atleta.querySelectorAll("[data-dibujo]").forEach(cargar); }
     avance = null;
     ubicar(paradas[actual - 1]);
-    atleta.classList.remove("camina", "reflejo");
+    atleta.classList.remove("camina", "reflejo", "festeja");
     atleta.style.removeProperty("--pasos");
+  }
+  function llegar() {
+    detener();
+    const salto = document.createElement("i"); salto.className = "cam-quieta cam-salto"; salto.setAttribute("aria-hidden", "true");
+    salto.style.backgroundImage = fondo(`poses/${quienSoy()}-celebra`);
+    atleta.append(salto); atleta.classList.add("festeja"); const de = atleta;
+    setTimeout(() => { salto.remove(); de.classList.remove("festeja"); }, 1900);
   }
   function caminar(desde) {
     const viaje = avance = { eventos: new AbortController() };
+    if (gesto) { atleta.innerHTML = tira(quienSoy() + "-quieto"); viaje.gesto = true; }
+    new Image().src = ruta(`poses/${quienSoy()}-celebra`);
     const pasos = actual - desde, salida = paradas[desde - 1], llegada = paradas[actual - 1];
     const inicioMapa = el.getBoundingClientRect().top + scrollY;
     const medio = alturaObjetivo(llegada);
@@ -183,6 +213,7 @@ export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita, can
       function mover(ahora) {
         tiempo ??= ahora;
         const pos = (ahora - tiempo) / (pasos === 1 ? 1350 : 820);
+        if (pos >= pasos && atleta.getClientRects().length) return llegar();
         if (pos >= pasos || !atleta.getClientRects().length) return detener();
         const i = Math.floor(pos), a = paradas[desde - 1 + i], b = paradas[desde + i];
         if (viaje.tramo !== i) {
@@ -214,15 +245,47 @@ export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita, can
       nodo.scrollIntoView({ behavior: reducir.matches ? "instant" : "smooth", block: "center" });
     }
   }
+  /** Tocar a un personaje: se sobresalta, dice algo y vuelve solo a lo suyo. Solo hay uno hablando a la vez. */
+  let habla = null;
+  function callar() {
+    if (!habla) return;
+    clearTimeout(habla.paso); clearTimeout(habla.fin); habla.dibujo.remove(); habla.quien.classList.remove("habla");
+    el.querySelector(".cam-globo").hidden = true; habla = null;
+  }
+  function tocar(boton) {
+    detener(); callar();
+    const yo = boton.dataset.tocar === "yo", n = yo ? actual : +boton.dataset.tocar, j = JEFES[n], voz = yo ? "personaje" : j.voz;
+    const quien = yo ? atleta : boton, vencido = !yo && boton.classList.contains("lista"), base = yo ? quienSoy() : nombreJefe(j, quienSoy());
+    const poses = yo ? ["fuerza"] : vencido ? ["derrotado"] : ["toque", "ataque"];
+    poses.forEach(p => { new Image().src = ruta(`poses/${base}-${p}`); });
+    const dibujo = document.createElement("i"); dibujo.className = "cam-quieta cam-reaccion"; dibujo.setAttribute("aria-hidden", "true");
+    dibujo.style.backgroundImage = fondo(`poses/${base}-${poses[0]}`);
+    quien.append(dibujo); quien.classList.add("habla");
+    const globo = el.querySelector(".cam-globo"), caja = quien.getBoundingClientRect(), marco = el.getBoundingClientRect();
+    globo.hidden = false; globo.textContent = fraseDe(voz, vencido);
+    const medio = caja.left - marco.left + caja.width / 2, mitad = globo.offsetWidth / 2, x = Math.max(mitad + 8, Math.min(marco.width - mitad - 8, medio));
+    globo.style.left = x + "px"; globo.style.top = caja.top - marco.top + caja.height * (yo ? .02 : .08) + "px"; globo.style.setProperty("--pico", medio - x + "px");
+    habla = { quien, dibujo, paso: poses[1] && setTimeout(() => { dibujo.style.backgroundImage = fondo(`poses/${base}-${poses[1]}`); }, 900), fin: setTimeout(callar, 2800) };
+    alTocar?.(voz, PERSONAJES[voz].vibra);
+  }
+  const alClic = e => { const b = e.target.closest("[data-tocar]"); if (b) tocar(b); };
+  el.addEventListener("click", alClic);
   function cambiarQuien() {
     detener();
     guardarQuien(leerQuien() === "f" ? "m" : "f");
+    atleta.querySelector(".cam-salto")?.remove(); atleta.classList.remove("festeja");
+    callar();
+    for (const x of el.querySelectorAll('[data-dibujo*="jefe-final"]')) {
+      const antes = ruta(x.dataset.dibujo); x.dataset.dibujo = x.dataset.dibujo.replace(/jefe-final(-f)?/, nombreJefe(JEFES[13], quienSoy()));
+      if (x.getAttribute("src") === antes || x.style.backgroundImage) cargar(x);
+    }
     const t = atleta.firstElementChild;
-    t.dataset.dibujo = quienSoy() + "-quieto";
-    if (t.classList.contains("visible")) t.style.backgroundImage = fondo(t.dataset.dibujo);
+    t.dataset.dibujo = gesto ? `poses/${quienSoy()}-${gesto}` : quienSoy() + "-quieto";
+    if (gesto || t.classList.contains("visible")) t.style.backgroundImage = fondo(t.dataset.dibujo);
     else cerca?.observe(t);
   }
   function limpiar() {
+    callar();
     cancelAnimationFrame(entrada);
     detener();
     cerca?.disconnect(); visible?.disconnect();
@@ -235,6 +298,7 @@ export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita, can
   reducir.addEventListener("change", detener);
   return { pintar, cambiarQuien, quitar() {
     limpiar();
+    el.removeEventListener("click", alClic);
     document.removeEventListener("visibilitychange", visibilidad);
     reducir.removeEventListener("change", detener);
   } };

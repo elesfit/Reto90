@@ -16,7 +16,7 @@ export const RECORRIDOS = Object.freeze({
   reto: { espera: "#rank-list .rt-puntos", pasos: [
     { titulo: "Tres vistas del reto", texto: "El ranking, tu mapa de 13 semanas y tus logros.", vista: "reto", foco: "#v-reto .cm-sol" },
     { titulo: "Qué suma puntos", texto: "Entrenar, moverte, mejorar y hacer tus controles. Te comparás con tu propio plan.", vista: "reto", foco: "#rank-list .rt-puntos" },
-    { titulo: "Tu mapa", texto: "Cada semana es una plataforma. Los bloques se ponen rojos a medida que avanzás.", vista: "mapa", foco: "#path [aria-current=step]" },
+    { titulo: "Tu mapa", texto: "Cada semana es una plataforma. El aro se enciende a medida que avanzás.", vista: "mapa", foco: "#path [aria-current=step]" },
     { titulo: "Tus logros", texto: "Tus insignias y cómo se gana cada una.", vista: "insignias", foco: "#bd-box .bd-sum", cara: "risa" },
   ] },
   sumarse: { espera: "#cm-join", pasos: [

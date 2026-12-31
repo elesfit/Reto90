@@ -10,7 +10,7 @@ import { capasCuerpo } from "../ui/cuerpo.js";
 const store = new Map(), vibro = [];
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
 Object.defineProperty(globalThis, "navigator", { value: { vibrate: (p) => vibro.push(p) }, configurable: true });
-const { TIPOS, NOMBRES, ponerTipo, sonar, tipoActivo } = await import("../ui/sonidos.js");
+const { EFECTOS, TIPOS, NOMBRES, ponerTipo, sonar, tipoActivo } = await import("../ui/sonidos.js");
 const { ponerVibracion, vibrar } = await import("../ui/vibrar.js");
 
 const dia = { hora: 21, hayEntreno: true, entrenado: false, pasos: 400, meta: 7000, comida: false, sumado: false, racha: 5 };
@@ -38,7 +38,7 @@ test("la graduación sale al cumplir el día 90 o después, y no adelanta el res
   assert.equal(DISENOS.graduacion[0], "diploma");
 });
 test("cada tipo de sonido se apaga por separado y todos los sonidos tienen tipo", async () => {
-  const con = TIPOS.flatMap((x) => x[3]); assert.deepEqual([...NOMBRES].sort(), [...con, "error"].sort());
+  const con = TIPOS.flatMap((x) => x[3]); assert.deepEqual([...NOMBRES, ...Object.keys(EFECTOS)].sort(), [...con, "error"].sort());
   ponerTipo("comunidad", false); assert.equal(tipoActivo("comunidad"), false); assert.equal(tipoActivo("logros"), true); assert.equal(await sonar("like"), false); ponerTipo("comunidad", true); assert.equal(tipoActivo("comunidad"), true);
 });
 test("la vibración se puede apagar", () => { vibrar(9); ponerVibracion(false); vibrar(9); ponerVibracion(true); assert.deepEqual(vibro, [9]); });

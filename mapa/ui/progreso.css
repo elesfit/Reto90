@@ -106,3 +106,13 @@
 /* Sonidos por tipo */
 .snd-l{margin:0 0 6px;padding:0;list-style:none}.snd-l[hidden]{display:none}.snd-l li{display:flex;align-items:center;gap:8px;padding-left:14px}.snd-l .cm-tog{flex:1;min-width:0}
 .snd-p{flex:none;min-width:44px;min-height:44px;padding:0 14px;border:0;border-radius:99px;background:rgba(140,140,140,.2);color:var(--fg);font:600 13px/1 Poppins,sans-serif}
+
+/* Rafi y el cumplimiento, arriba de Progreso. */
+.pg-rafi{position:relative;float:right;display:grid;justify-items:center;width:112px;margin:-26px -4px 0 10px}
+.pg-rafi img{width:104px;height:auto}
+.pg-rafi em{margin-top:-14px;padding:5px 12px;border:1px solid rgb(230 69 77 / 60%);border-radius:99px;background:#26070b;color:#fff;font:600 16px/1.1 Oswald,sans-serif;text-align:center}
+.pg-rafi small{display:block;font:400 12px/1.2 Poppins,sans-serif}
+.pg-top .pg-stats{clear:both}
+.pg-ej{display:flex;align-items:center;gap:12px;margin-top:8px}
+.pg-ej label{font:500 14px Poppins,sans-serif}
+.pg-ej select{flex:1;min-width:0;min-height:46px;margin:0}

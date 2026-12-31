@@ -16,14 +16,11 @@
 .cam-sem{display:grid;place-items:center;width:94px;translate:-50% calc(-107 / 256 * 100%);padding:0 0 16px;height:94px;border:0;border-radius:50%;color:#fff;font:600 22px Oswald,sans-serif;text-shadow:0 1px 3px #000;line-height:1}
 body.read-only .view :is(.cam-sem,.cam-jefe){opacity:1;pointer-events:auto;cursor:pointer}
 .cam-sem.futura{opacity:.8}
-.cam-candado{position:absolute;bottom:9px;right:5px;display:grid;place-items:center;width:27px;height:27px;border:1px solid #8c8c8c;background:#121212;border-radius:50%}
-.cam-candado svg{width:17px;height:17px;fill:none;stroke:white;stroke-width:2;stroke-linejoin:round}
-/* Avance dentro de la plataforma: los bloques rojos son el dibujo de la semana completa, recortado hasta donde llegaste. */
+/* Avance dentro de la plataforma: el aro encendido se recorta hasta donde llegaste. */
 .cam-bloques,.cam-centro{position:absolute;inset:0;background:center/contain no-repeat;pointer-events:none}
-.cam-bloques{
-  --aro:radial-gradient(ellipse 36.7% 25.3% at 50% 42.7%,transparent 98%,#000 100%);--cuna:conic-gradient(from 0deg at 50% 42.8%,#000 var(--hasta),transparent 0);
-  -webkit-mask:var(--aro),var(--cuna);-webkit-mask-composite:source-in;mask:var(--aro),var(--cuna);mask-composite:intersect}
-.cam-centro{-webkit-mask:radial-gradient(ellipse 33% 22.6% at 50% 42.2%,#000 94%,transparent 100%);mask:radial-gradient(ellipse 33% 22.6% at 50% 42.2%,#000 94%,transparent 100%)}
+.cam-bloques{--cuna:conic-gradient(from 0deg at 50% 41.8%,#000 var(--hasta),transparent 0);-webkit-mask:var(--cuna);mask:var(--cuna)}
+/* La semana de hoy lleva el haz de luz: el dibujo es media plataforma más alto. */
+.cam-centro{inset:-50% 0 0}
 .cam-txt span{display:block}
 .cam-txt.pasada span,.cam-txt.lista span{font-weight:600;color:#fff}
 .cam-estrellas svg{width:16px;height:16px;fill:#E6454D;margin:3px 1px 0}
@@ -102,3 +99,46 @@ html:not([data-theme=light]) .cam-ficha small i.on{background:var(--pm-red)}
   .cam-requisitos button span{bottom:3px}
   #sheet .cam-requisitos + .tr-go{margin-top:10px;min-height:46px}
 }
+
+/* Poses sueltas: tu personaje y los jefes. */
+.cam-quieta{display:block;width:100%;aspect-ratio:1;background:center/contain no-repeat;transform-origin:50% 90%}
+.cam-jefe .cam-quieta{position:absolute;inset:0}.cam-jefe.lista .tira,.cam-jefe.lista .cam-quieta{opacity:1}
+.cam-yo.festeja .tira,.cam-yo.festeja .cam-quieta:not(.cam-salto){visibility:hidden}.cam-salto{position:absolute;inset:0}
+.cam-pose{position:relative;flex:none;width:118px;height:118px;padding:0;border:0;border-radius:22px;background:radial-gradient(circle at 50% 60%,#6d1019,#1a0b0d 72%);overflow:hidden}
+.cam-pose img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.cam-pose .toque{visibility:hidden}
+.cam-pose.toca .toque{visibility:visible}.cam-pose.toca .toque~img{visibility:hidden}
+.cam-pose:focus-visible{outline:2px solid var(--pm-red);outline-offset:2px}
+@media(max-height:720px){.cam-pose{width:92px;height:92px}}
+@media(prefers-reduced-motion:no-preference){
+  .camino:not(.pausado) .cam-yo .cam-quieta{animation:cam-respira 2.4s ease-in-out infinite}
+  .camino .cam-yo .cam-salto{animation:cam-salto .62s cubic-bezier(.3,.6,.4,1) 3}
+  .cam-jefe:active .tira{scale:1.06}
+  .cam-pose.toca .toque{animation:cam-susto .5s ease-out}
+  .cam-pose:not(.toca):not(.vencido) .ataque{transform-origin:50% 90%;animation:cam-respira 2.4s ease-in-out infinite}
+}
+@keyframes cam-salto{0%,100%{transform:none}45%{transform:translateY(-20px)}}
+@keyframes cam-susto{0%{transform:scale(.9)}30%{transform:scale(1.12) rotate(-3deg)}55%{transform:scale(1.04) rotate(3deg)}100%{transform:none}}
+
+/* Tocar a los personajes: reacción, globo y botón de la ficha. */
+.cam-tocar{position:absolute;width:62px;height:62px;translate:-50% -88px;padding:0;border:0;border-radius:24px;background:none;-webkit-tap-highlight-color:transparent}
+.cam-jefe{-webkit-tap-highlight-color:transparent}.cam-tocar:focus-visible{outline:3px solid #fff}
+.cam-reaccion{position:absolute;inset:0}.cam-yo.habla>:not(.cam-reaccion),.cam-jefe.habla>:is(.tira,.cam-quieta):not(.cam-reaccion){visibility:hidden}
+.cam-yo:is(.camina,.festeja)~.cam-tocar{pointer-events:none}
+.cam-globo{position:absolute;z-index:3;width:max-content;max-width:min(200px,54%);margin:0;translate:-50% -100%;padding:10px 14px;border:1px solid #E6454D;border-radius:16px;background:#161011;color:#fff;font:500 14px/1.35 Poppins,sans-serif;text-align:center;text-wrap:balance;box-shadow:0 6px 20px #0009;pointer-events:none}
+.cam-globo[hidden]{display:none}
+.cam-globo:after{content:"";position:absolute;bottom:-6px;left:calc(50% + var(--pico,0px));width:10px;height:10px;translate:-50% 0;rotate:45deg;background:#161011;border:solid #E6454D;border-width:0 1px 1px 0}
+.camino .cam-ficha>button{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding:0 14px;border:0;border-radius:inherit;background:none;color:#E6454D;font-size:28px;-webkit-tap-highlight-color:transparent}
+.camino .cam-ficha>button:focus-visible{outline:2px solid var(--pm-red)}.camino .cam-ficha{padding-right:32px}
+body.read-only .view .cam-ficha>button{opacity:1;pointer-events:auto;cursor:pointer}
+.cam-voz{min-height:2.7em}
+.cam-top>div{flex:1;min-width:0}#map-son{display:grid;place-items:center;width:44px;padding:0;color:var(--pm-red)}#map-son[aria-checked=false]{color:var(--pm-muted)}
+#map-son svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#map-son[aria-checked=true] .off,#map-son[aria-checked=false] .on{display:none}
+@media(prefers-reduced-motion:no-preference){.camino .cam-reaccion{animation:cam-susto .5s ease-out!important}.cam-globo{animation:cam-globo .22s cubic-bezier(.16,1,.3,1)}}
+@keyframes cam-globo{0%{opacity:0;transform:translateY(8px) scale(.88)}70%{opacity:1;transform:translateY(-2px) scale(1.03)}100%{transform:none}}
+
+/* Bienvenida: elegir a quién ves caminar el mapa. */
+.w-mapa{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.w-mapa p{grid-column:1/-1;margin:0;font-size:14px}.w-mapa p b{display:block;font-size:15px;color:#fff}
+.w-mapa button{height:clamp(92px,17vh,150px);padding:4px;border:1px solid #ffffff24;border-radius:20px;background:#141112;opacity:.6}
+.w-mapa button[aria-pressed=true]{border-color:#E6454D;background:radial-gradient(circle at 50% 70%,#6d1019,#1a0b0d 75%);opacity:1}
+.w-mapa button{overflow:hidden}.w-mapa img{width:100%;height:100%;object-fit:contain;scale:1.2}.w-mapa button:focus-visible{outline:3px solid #fff}

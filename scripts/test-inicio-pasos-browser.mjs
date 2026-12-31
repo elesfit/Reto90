@@ -347,7 +347,14 @@ try {
     await p360.page.locator("#w-n1").click();
     await p360.page.locator("#w-nc").click();
     await p360.page.locator("#w-n2").click(); await p360.page.locator("#w-n3").click();
+    // Personaje del mapa: se elige en la bienvenida y todo entra sin tapar el botón.
+    await p360.page.locator('#w-mapa [data-quien="f"]').click();
+    assert.equal(await p360.page.locator('#w-mapa [data-quien="f"]').getAttribute("aria-pressed"), "true");
+    assert.equal(await p360.page.evaluate(() => localStorage.getItem("e90-hero")), "f");
+    await p360.page.screenshot({ path: path.join(SHOT_DIR, "bienvenida-personaje-360.png") });
     await p360.page.locator("#w-go").click();
+    // Primero saluda Rafi; el punto de partida espera a que termine.
+    await p360.page.locator("#guia-rafi").getByText("Saltar", { exact: true }).click();
     await p360.page.locator("#inicio-partida-modal.on").waitFor();
     assert.equal(await p360.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "sin desborde en partida 360");
     await p360.page.screenshot({ path: path.join(SHOT_DIR, "t4_partida_360.png") });

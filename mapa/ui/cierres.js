@@ -49,7 +49,7 @@ const PAPELES = Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37 +
 function victoria(f, sigue, { quien, rafi, promedio }) {
   return `<div class="jv-luces" aria-hidden="true"></div><div class="jv-papel" aria-hidden="true">${PAPELES}</div><div class="ci-in"><h2>¡Jefe derrotado!</h2>
     <p class="jv-cinta"><span>Fase ${f.n} superada · ${promedio} % de promedio</span></p>
-    <div class="jv-esc" aria-hidden="true"><i class="jv-base"></i><i class="jv-atleta" style="background-image:url(assets/camino/${quien}-quieto.webp)"></i><span class="jv-rafi">${rafi}</span><i class="jv-jefe" style="background-image:url(assets/camino/jefe${f.jefe.nivel}-vencido.webp)"></i></div>
+    <div class="jv-esc" aria-hidden="true"><i class="jv-base"></i><i class="jv-atleta" style="background-image:url(assets/poses/${quien}-celebra.webp)"></i><span class="jv-rafi">${rafi}</span><i class="jv-jefe" style="background-image:url(assets/camino/jefe${f.jefe.nivel}-vencido.webp)"></i></div>
     <p>Le ganaste a ${f.jefe.nombre}. Ahora viene la fase ${sigue.n}, ${sigue.titulo}.</p>${botones}</div>`;
 }
 

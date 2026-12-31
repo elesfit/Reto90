@@ -162,7 +162,7 @@ for(const size of [[360,640],[390,844]]){
   await g.waitForTimeout(450);
   assert.equal(await semana.getAttribute('data-w'),'2');
   assert.equal(await semana.locator('.cam-bloques').getAttribute('data-n'),'3');
-  assert.equal(await g.locator('.cam-sem.futura .cam-candado').count(),11);
+  assert.equal(await g.locator('.cam-sem.futura[data-dibujo="semana-pendiente"]').count(),11);
   assert.equal(await g.locator('.cam-txt.pasada .cam-estrellas svg').count(),2);
   assert.match(await g.locator('.cam-txt.pasada').textContent(),/Parcial · faltan 2 cosas/);
   await capture('camino',await g.evaluate(()=>scrollY));
@@ -198,9 +198,24 @@ for(const size of [[360,640],[390,844]]){
     return texto.bottom<=rect.top && (!fase || rect.bottom<=fase.getBoundingClientRect().top);
   })), "las fichas dejan libres las paradas y la siguiente fase");
   await capture('jefe',await g.evaluate(()=>scrollY));
+  // Tocar al jefe o a tu personaje lo hace hablar ahí mismo; la ficha abre el desafío.
+  const globo=g.locator('.cam-globo'),dice=[];
+  for(const quien of ['4','4','yo']){const b=g.locator(`[data-tocar="${quien}"]`);await b.scrollIntoViewIfNeeded();await b.click();
+    assert.ok(await globo.isVisible());dice.push(await globo.innerText());assert.equal(await g.locator('.cam-reaccion').count(),1,'habla uno por vez');
+    const r=await globo.boundingBox();assert.ok(r.x>=0&&r.x+r.width<=g.viewportSize().width,'el globo entra en la pantalla');}
+  assert.notEqual(dice[0],dice[1],'no repite la frase');assert.equal(await g.locator('#sheet.on').count(),0);
+  await g.waitForFunction(()=>document.querySelector('.cam-globo').hidden&&!document.querySelector('.habla'));
+  // El último jefe es tu versión anterior: cambia con el personaje.
+  const final=()=>g.locator('[data-tocar="13"] .tira').getAttribute('data-dibujo');const antes=await final();await g.locator('#map-quien').click();
+  assert.deepEqual([antes,await final()].sort(),['jefe-final-f-quieto','jefe-final-quieto']);await g.locator('#map-quien').click();
+  await g.locator('#map-son').click();assert.equal(await g.locator('#map-son').getAttribute('aria-checked'),'false');assert.equal(await g.evaluate(()=>localStorage.getItem('elesfit-sonidos')),'no');await g.locator('#map-son').click();
   await jefe.click();
   await g.locator('#sheet.on .cam-desafio').waitFor();
   assert.match(await g.locator('.cam-desafio').innerText(),/80 % o más en la fase/);
+  // El jefe se sobresalta al tocarlo y vuelve solo a su pose.
+  const pose=g.locator('.cam-pose');await pose.click();assert.ok(await pose.evaluate(b=>b.classList.contains('toca')));
+  await g.waitForFunction(()=>!document.querySelector('.cam-pose').classList.contains('toca'));
+  assert.equal(await pose.locator('.toque').evaluate(i=>getComputedStyle(i).visibility),'hidden');assert.ok(await pose.locator('.ataque').evaluate(i=>i.naturalWidth===320&&getComputedStyle(i).visibility==='visible'));
   assert.match(await g.locator('.cam-vida').innerText(),/74 %/);assert.equal(await g.locator('.cam-req li').count(),2);
   assert.equal(await g.locator('#s-pct').innerText(),'21%', 'promedio de la fase, no porcentaje de la última semana');
   await capture('desafio',await g.evaluate(()=>scrollY));
