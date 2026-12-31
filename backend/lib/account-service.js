@@ -148,6 +148,31 @@ export async function loginWithUsername(env, usernameInput, password, { dependen
   return { ok: true, customToken };
 }
 
+/**
+ * Resend the verification email. The caller must prove the password, and the
+ * outward result never says whether the account, the password or the pending
+ * verification existed.
+ */
+export async function resendEmailVerification(env, usernameInput, password, { dependencies = defaultDependencies } = {}) {
+  const deps = dependencies;
+  try {
+    const username = normalizeUsername(usernameInput);
+    if (typeof password !== "string" || password.length < 1 || password.length > 128) return { ok: true };
+    const apiKey = requiredApiKey(env);
+    const uid = stringField(await deps.getPrivateDocument(env, `usernames/${username}`), "uid");
+    const email = uid && stringField(await deps.getPrivateDocument(env, `privateAccounts/${uid}`), "email");
+    if (!email) return { ok: true };
+    const signedIn = await deps.signInWithEmailAndPassword(apiKey, email, password);
+    const idToken = signedIn?.ok && signedIn.data?.localId === uid ? signedIn.data.idToken : "";
+    if (typeof idToken !== "string" || !idToken) return { ok: true };
+    const identity = await deps.verifyFirebaseIdToken(apiKey, idToken);
+    if (identity?.ok && identity.uid === uid && identity.emailVerified === false) await deps.sendEmailVerification(apiKey, idToken);
+  } catch {
+    // Deliberately swallow lookup/provider errors for a non-enumerating response.
+  }
+  return { ok: true };
+}
+
 /** Always return the same outward result to avoid username/email enumeration. */
 export async function requestPasswordReset(env, usernameInput, { dependencies = defaultDependencies } = {}) {
   const deps = dependencies;

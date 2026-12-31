@@ -1,4 +1,4 @@
-import { registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess } from "./lib/account-service.js";
+import { registerParticipant, loginWithUsername, requestPasswordReset, resendEmailVerification, authorizeParticipantEdition, getPlatformAccess } from "./lib/account-service.js";
 import { CURRENT_LEGAL_VERSION } from "./lib/account-policy.js";
 import { ownDemo, publishDemo } from "./lib/eps-demo-result.js";
 import { afterSync, dailyEnabled, privateAlerts, readDaily } from "./lib/eps-daily.js";
@@ -572,7 +572,7 @@ export async function handleApiRequest(request, env, ctx) {
     return response({ ok: false }, 404, origin);
   }
   if (![
-    "/auth/register", "/auth/login", "/auth/recovery", "/edition/authorize",
+    "/auth/register", "/auth/login", "/auth/recovery", "/auth/verification", "/edition/authorize",
     "/v1/ranking/consent", "/v1/ranking/progress",
     "/admin/enrollments/approve", "/admin/enrollments/reject",
     "/admin/enrollments/hold-link", "/admin/enrollments/release-link", "/admin/enrollments/withdraw", REINSTATEMENT_PATH,
@@ -610,6 +610,17 @@ export async function handleApiRequest(request, env, ctx) {
       catch { return rateLimitUnavailable(origin); }
       if (!allowed) return rateLimited(origin);
       return response(await loginWithUsername(env, body.username, body.password), 200, origin);
+    }
+
+    if (path === "/auth/verification") {
+      if (!validString(body.username, 3, 24) || !validString(body.password, 1, 128)) return genericFailure(origin, 400);
+      let allowed;
+      // Comparte el cupo de "login": este camino también prueba una contraseña.
+      try { allowed = await limitRequest(env, "LOGIN_LIMITER", "login", request, body.username) &&
+        await limitRequest(env, "RECOVERY_LIMITER", "verification", request, body.username); }
+      catch { return rateLimitUnavailable(origin); }
+      if (!allowed) return rateLimited(origin);
+      return response(await resendEmailVerification(env, body.username, body.password), 200, origin);
     }
 
     if (path === "/auth/recovery") {

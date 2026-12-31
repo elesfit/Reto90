@@ -105,12 +105,13 @@ function renderForm(mode = "login", message = "") {
     ${login ? `<label class="auth-mantener"><input id="auth-mantener" type="checkbox"${mantener() ? " checked" : ""}><span>Mantener la sesión abierta<small>Sacá el tilde si el celular no es tuyo.</small></span></label>` : ""}
     <button class="auth-primary" type="submit">${login ? "Ingresar" : register ? "Enviar solicitud" : "Solicitar recuperación"}</button>
     <p class="auth-error" id="auth-message" role="status"></p></form>
-    <nav class="auth-links" aria-label="Opciones de acceso">${login ? '<button type="button" data-mode="register">Crear cuenta</button><button type="button" data-mode="recover">Olvidé mi contraseña</button>' : '<button type="button" data-mode="login">Volver a ingresar</button>'}</nav>`);
+    <nav class="auth-links" aria-label="Opciones de acceso">${login ? '<button type="button" data-mode="register">Crear cuenta</button><button type="button" data-mode="recover">Olvidé mi contraseña</button><button type="button" data-reenviar hidden>Reenviar el correo de confirmación</button>' : '<button type="button" data-mode="login">Volver a ingresar</button>'}</nav>`);
   root.querySelector("#auth-message").textContent = message;
   root.querySelector("#auth-message").dataset.state = "notice";
   root.querySelector("[data-auth-back]")?.addEventListener("click", renderWelcomeAccess);
   root.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => renderForm(button.dataset.mode)));
   root.querySelector("#auth-form").addEventListener("submit", submitForm);
+  root.querySelector("[data-reenviar]")?.addEventListener("click", reenviarCorreo);
   root.querySelector("#auth-google")?.addEventListener("click", () => void handleGoogleSignInClick());
 }
 
@@ -310,14 +311,29 @@ async function submitForm(event) {
       const legalAccepted = form.querySelector("#auth-legal-accept")?.checked === true;
       if (!legalAccepted) throw new Error("Tenés que aceptar los Términos y condiciones y la Política de Privacidad.");
       await client.register({ username, email, password, legalAccepted: true, legalVersion: CURRENT_LEGAL_VERSION });
-      if(form.isConnected)renderForm("login", "Cuenta creada. Verificá tu correo para ingresar a ELESFIT. El reto se habilita cuando Leandro apruebe tu inscripción.");
+      if(form.isConnected){renderForm("login", "Cuenta creada. Abrí el correo que te mandamos y confirmá tu cuenta para ingresar. El reto se habilita cuando Leandro apruebe tu inscripción.");root.querySelector("[data-reenviar]").hidden=false;}
     } else {
       await client.recover(username);
       if(form.isConnected)renderForm("login", "Si la cuenta existe, recibirás instrucciones para recuperar el acceso.");
     }
   } catch (error) {
-    if(form.isConnected){message.dataset.state="error";message.textContent = error?.message || "No se pudo completar la operación. Intentá nuevamente.";button.disabled=false;form.removeAttribute("aria-busy");}
+    if(form.isConnected){message.dataset.state="error";message.textContent = error?.message || "No se pudo completar la operación. Intentá nuevamente.";button.disabled=false;form.removeAttribute("aria-busy");
+      // El servidor no dice cuál de las dos cosas pasó, para no revelar cuentas.
+      if(formMode==="login"&&error?.status===401){message.textContent="El usuario o la contraseña no coinciden, o todavía no confirmaste tu correo.";root.querySelector("[data-reenviar]").hidden=false;}}
   }
+}
+async function reenviarCorreo(event) {
+  const boton = event.currentTarget, form = root.querySelector("#auth-form"), message = form.querySelector("#auth-message");
+  const username = form.elements.username.value.trim().toLowerCase(), password = form.elements.password.value;
+  const decir = (estado, texto) => { message.dataset.state = estado; message.textContent = texto; };
+  if (!username || !password) { decir("error", "Escribí tu usuario y tu contraseña, y volvé a tocar «Reenviar el correo de confirmación»."); form.elements[username ? "password" : "username"].focus(); return; }
+  boton.disabled = true; decir("loading", "Procesando…");
+  try {
+    await client.resendVerification({ username, password });
+    if (form.isConnected) decir("notice", "Si los datos son correctos y falta confirmar el correo, te lo mandamos de nuevo. Revisá también la carpeta de spam.");
+  } catch (error) {
+    if (form.isConnected) decir("error", error?.status === 429 ? "Ya lo pediste varias veces. Esperá unos minutos y probá de nuevo." : "No se pudo enviar. Revisá tu conexión y probá de nuevo.");
+  } finally { boton.disabled = false; }
 }
 async function afterDeletion(uid, pending) {
   ++generation;

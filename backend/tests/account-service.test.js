@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  registerParticipant, loginWithUsername, requestPasswordReset, authorizeParticipantEdition, getPlatformAccess, authorizeInitialControl, authorizeCurrentGoal,
+  registerParticipant, loginWithUsername, requestPasswordReset, resendEmailVerification, authorizeParticipantEdition, getPlatformAccess, authorizeInitialControl, authorizeCurrentGoal,
 } from "../lib/account-service.js";
 import { CURRENT_LEGAL_VERSION } from "../lib/account-policy.js";
 
@@ -176,6 +176,29 @@ test("login rejects suspended accounts after valid credentials", async () => {
     },
   });
   await assert.rejects(loginWithUsername(env, "test.user", "password123", { dependencies: deps }), /Invalid username or password/);
+});
+
+test("resending the verification email needs the password and never reveals what happened", async () => {
+  const caso = async (cambios = {}, usuario = "test.user", clave = "password123") => {
+    const enviados = [];
+    const result = await resendEmailVerification(env, usuario, clave, { dependencies: baseDeps({
+      getPrivateDocument: async (_env, path) => path === "usernames/test.user" ? doc({ uid: "uid-1" }) : path === "privateAccounts/uid-1" ? doc({ email: "private@example.com" }) : null,
+      signInWithEmailAndPassword: async () => ({ ok: true, data: { localId: "uid-1", idToken: "id-token" } }),
+      verifyFirebaseIdToken: async () => ({ ok: true, uid: "uid-1", emailVerified: false }),
+      sendEmailVerification: async (_key, token) => { enviados.push(token); return { ok: true }; },
+      ...cambios,
+    }) });
+    assert.deepEqual(result, { ok: true });
+    return enviados.length;
+  };
+  assert.equal(await caso(), 1);
+  assert.equal(await caso({}, "nadie.acá"), 0);
+  assert.equal(await caso({}, "otra.persona"), 0);
+  assert.equal(await caso({}, "test.user", ""), 0);
+  assert.equal(await caso({ signInWithEmailAndPassword: async () => ({ ok: false }) }), 0);
+  assert.equal(await caso({ signInWithEmailAndPassword: async () => ({ ok: true, data: { localId: "otro", idToken: "t" } }) }), 0);
+  assert.equal(await caso({ verifyFirebaseIdToken: async () => ({ ok: true, uid: "uid-1", emailVerified: true }) }), 0);
+  assert.equal(await caso({ sendEmailVerification: async () => { throw Error("caído"); } }), 0);
 });
 
 test("password recovery returns the same public response for unknown usernames", async () => {

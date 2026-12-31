@@ -34,7 +34,7 @@ try{
       const body=request.method()==='POST'?request.postDataJSON():null,json=x=>x?route.fulfill({headers,json:x}):route.fulfill({headers,status:409,json:{ok:false}});
       if(url.pathname==='/v1/platform/access')return json({ok:true,serverNow:now,modules:{reto90:{editionId:'ELESFIT_90',state:now<'2027-05-02T03'?'read-write':'read-only',groupId:'ene27',startAt:'2027-02-01T03:00:00Z',endAt:'2027-05-02T03:00:00Z'},coaching:{state:'development',allowed:false},reto90Editions:[]}});
       if(url.pathname==='/v1/ranking/consent')return json({ok:true,consent:body?.consent??false,displayName:body?.displayName??null});
-      if(url.pathname==='/v1/reto90/eps/ranking')return json({ok:true,enabled:true,published:!!published,rows:published??[]});
+      if(url.pathname==='/v1/reto90/eps/ranking')return json({ok:true,enabled:true,published:!!published,...(published?{stage:'provisional',official:false}:{}),rows:published??[]});
       if(url.pathname.startsWith('/v1/reto90/')){
         if(!online)return route.abort();
         if(url.pathname.endsWith('/weekly-progress'))return json(backupEnabled?store('week-'+url.searchParams.get('week'),body,'data'):{ok:true,enabled:false,data:null,revision:null});
@@ -123,7 +123,7 @@ try{
   await d.locator('#closing-prepare').click();await d.waitForFunction(()=>!document.querySelector('#closing-publish').disabled);await d.locator('#closing-publish').click();await d.getByText('Tabla provisional publicada con 2 participantes.').waitFor();
   assert.equal(await d.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   const e=await phone();await seed(e,{v: 1, guiaRafi: 2, name:'Beto',lugar:'gym',w:{1:week},L:{},sets:{}});await open(e);await e.locator('nav button[data-v="reto"]').click();
-  await e.locator('#rank-list').getByText('9.100').first().waitFor();assert.equal(await e.locator('#rank-list .rk-p b b,#rank-list li b b').count(),0);assert.equal(await e.locator('#rank-list .rk-p.me').count(),1);if(shot)await e.locator('#rank-list').screenshot({path:shot+'/ranking-tabla.png'});
+  await e.locator('#rank-list').getByText('9.100').first().waitFor();assert.equal(await e.locator('#rank-list b b').count(),0);assert.equal(await e.locator('#rank-list :is(li.yo,tr.propio)').count(),1);if(shot)await e.locator('#rank-list').screenshot({path:shot+'/ranking-tabla.png'});
   assert.deepEqual([...hosts],['api.elesfit.com.ar']);assert.deepEqual(errors,[]);
   console.log('Backup browser: production build offers, saves, survives offline, restores on a new phone, stays hidden when off; ranking closing calculates, reviews, publishes and shows.');
 }finally{await browser?.close();server.close();}

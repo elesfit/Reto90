@@ -1614,7 +1614,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
         ? {n:Math.ceil(table.throughDay/7), total:table.mine.week.total} : null;
       if ($("#sheet.on .cam-resumen")) updSheet();
       // Las posiciones son exclusivamente las enviadas por el servidor.
-      list.innerHTML=(table?.provisional===true&&Array.isArray(table.rows)
+      list.innerHTML=(hayTabla(table)
         ? tablaDiaria(table)
         : panelProvisional('<p>Todavía no hay una tabla disponible.</p>'))+puntosCard();
       community.caras(list);
@@ -1622,15 +1622,17 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const fallo=resultado.status==="rejected" || participacion.status==="rejected";
     terminarCarga(list,fallo ? "No se pudo actualizar el ranking." : "",renderRanking);
   }
+  // La tabla diaria llega como `provisional`; la que se publica desde el panel, como `published` + etapa provisional.
+  const hayTabla=t=>(t?.provisional===true||(t?.published===true&&t.stage==="provisional"))&&Array.isArray(t.rows);
   let tablaVista={filtro:"todos",todo:false},tablaActual=null;
   function tablaDiaria({rows,mine}){
     tablaActual=rows;
-    return misPuntos(mine)+panelProvisional(`<div class="rk-cuerpo">${tablaRanking(rows,tablaVista,S.name)}</div>`);
+    return (mine===undefined?"":misPuntos(mine))+panelProvisional(`<div class="rk-cuerpo">${tablaRanking(rows,tablaVista,S.name)}</div>`);
   }
   let pedidoPuestos=null;
   /** El puesto de alguien de mi edición, con la misma tabla del ranking. Se pide una sola vez por visita. */
   async function puestoDe(who){
-    if(!tablaActual&&!currentWeek().before)await (pedidoPuestos??=rankingClient.getEpsRanking(uid).then(t=>{if(t?.provisional===true&&Array.isArray(t.rows))tablaActual??=t.rows;}).catch(()=>{pedidoPuestos=null;}));
+    if(!tablaActual&&!currentWeek().before)await (pedidoPuestos??=rankingClient.getEpsRanking(uid).then(t=>{if(hayTabla(t))tablaActual??=t.rows;}).catch(()=>{pedidoPuestos=null;}));
     return tablaActual?.find(r=>r.who===who&&r.rank)?.rank||null;
   }
   function tocarTabla(e){

@@ -119,6 +119,18 @@ test("registration, login and recovery return 429 when a configured limiter reje
   }
 });
 
+test("resending the verification email spends the login quota and its own", async () => {
+  const pedir = (env, body = { username: "test.user", password: "password123" }) => handleApiRequest(post("/auth/verification", body), env);
+  const claves = [], cupo = (nombre, ok) => ({ limit: async ({ key }) => { claves.push([nombre, key]); return { success: ok }; } });
+  assert.equal((await pedir({})).status, 503);
+  assert.equal((await pedir({ LOGIN_LIMITER: cupo("l", true) })).status, 503);
+  assert.equal((await pedir({ LOGIN_LIMITER: cupo("l", true), RECOVERY_LIMITER: cupo("r", false) })).status, 429);
+  assert.equal((await pedir({}, { username: "test.user" })).status, 400);
+  const deLogin = claves.filter(([n]) => n === "l").map(([, k]) => k); claves.length = 0;
+  await handleApiRequest(post("/auth/login", { username: "test.user", password: "password123" }), { LOGIN_LIMITER: cupo("l", false) });
+  assert.ok(deLogin.includes(claves[0][1]), "comparte el cupo con el ingreso");
+});
+
 test("rate limiting checks both the client IP and the account identifier", async () => {
   let calls = 0;
   const binding = { limit: async () => ({ success: ++calls === 1 }) };

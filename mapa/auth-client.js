@@ -125,6 +125,11 @@ export function createAuthClient({
       return { ok: true, message: result.message };
     },
 
+    async resendVerification({ username, password }) {
+      await post("/auth/verification", { username, password });
+      return { ok: true };
+    },
+
     async getGoogleStatus() {
       if (base !== "https://api-staging.elesfit.com.ar") throw new Error("Acceso con Google disponible solo en prueba.");
       return post("/auth/google/status", {}, await currentIdToken());

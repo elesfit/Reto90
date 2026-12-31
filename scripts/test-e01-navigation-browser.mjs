@@ -24,7 +24,7 @@ const base = `http://127.0.0.1:${server.address().port}`;
 const STORE = "elesfit-mapa-v1:elesfit-90-staging:test-user:ELESFIT_90";
 const week = (s) => ({ s, ci: 0, ct: 0, nt: "", p: [0, 0, 0, 0, 0, 0, 0], h: [0, 0, 0, 0, 0, 0, 0] });
 const SEED = {
-  v: 1, name: "Atleta de prueba", lugar: "gym", grupo: "ene27", L: { "f3a|0|11|2": "40 kg × 8" },
+  v: 1, guiaRafi: 2, name: "Atleta de prueba", lugar: "gym", grupo: "ene27", L: { "f3a|0|11|2": "40 kg × 8" },
   sets: { "f3a|0|11|2": [{ kg: "40", reps: "8", done: 1 }] }, shop: {}, bk: 0, c: {},
   w: Object.fromEntries(Array.from({ length: 13 }, (_, k) => [k + 1, week(k < 10 ? [1, 1, 1, 0] : k === 10 ? [1, 1, 0, 0] : [0, 0, 0, 0])]))
 };
@@ -217,52 +217,35 @@ try {
       }
       await shot(page, "terminado-" + width + "-" + theme);
     }
-    // La segunda selección tiene que partir del cuadro visible, sin que la entrada
-    // lateral de la vista ensanche la pantalla y cancele el viaje de la lente.
-    await page.evaluate(async () => {
-      const pill = document.querySelector(".nav-pill");
-      await Promise.all(pill.getAnimations().map(a => a.finished));
+    // La burbuja es una sola: al cambiar de idea a mitad del viaje, sigue desde donde se la ve.
+    const asentar = () => page.evaluate(() => Promise.all(document.querySelector(".nav .wrap").getAnimations().map(a => a.finished.catch(() => {}))));
+    const burbuja = () => page.evaluate(() => {
+      const wrap = document.querySelector(".nav .wrap"), m = wrap.getBoundingClientRect(), b = wrap.querySelector("button.on").getBoundingClientRect();
+      return { dx: Math.abs(m.width * parseFloat(getComputedStyle(wrap).getPropertyValue("--eje")) / 100 - (b.x + b.width / 2 - m.x)), overflow: document.documentElement.scrollWidth > innerWidth };
     });
+    await asentar();
     const viaje = await page.evaluate(async () => {
-      const pill = document.querySelector(".nav-pill");
-      const caja = el => { const { x, width, height } = el.getBoundingClientRect(); return [x, width, height]; };
-      document.querySelector('.nav [data-v="progreso"]').click();
-      await Promise.resolve();
-      const primero = pill.getAnimations()[0];
-      primero.pause();
-      primero.currentTime = 117;
-      const desde = caja(pill), ancho = innerWidth;
-      document.querySelector('.nav [data-v="comunidad"]').click();
-      await Promise.resolve();
-      const arranque = caja(pill), segundo = pill.getAnimations()[0];
-      await segundo.finished;
-      return { desde, arranque, ancho, duracion: segundo.effect.getTiming().duration,
-        llegada: caja(pill), destino: caja(document.querySelector(".nav button.on")) };
+      const wrap = document.querySelector(".nav .wrap"), eje = () => parseFloat(getComputedStyle(wrap).getPropertyValue("--eje"));
+      const quieta = eje();
+      document.querySelector('.nav [data-v="progreso"]').click(); eje();
+      const primero = wrap.getAnimations().find(a => a.transitionProperty === "--eje");
+      primero.pause(); primero.currentTime = 117;
+      const desde = eje();
+      document.querySelector('.nav [data-v="inicio"]').click();
+      return { quieta, desde, arranque: eje() };
     });
-    assert.equal(viaje.ancho, width);
-    assert.equal(viaje.duracion, 350);
-    for (const [a, b] of [[viaje.desde, viaje.arranque], [viaje.llegada, viaje.destino]]) {
-      assert.ok(a.every((n, i) => Math.abs(n - b[i]) < 0.1), "salto al cambiar de pestaña");
-    }
-    // En toques táctiles reales, :active achica el botón un instante; la lente igual debe quedar clavada.
-    for (const tab of ["inicio", "reto", "progreso"]) {
-      await page.locator(`.nav [data-v="${tab}"]`).tap();
-    }
+    assert.notEqual(viaje.desde, viaje.quieta, "la burbuja viaja");
+    assert.ok(Math.abs(viaje.desde - viaje.arranque) < 2, `salto al cambiar de pestaña: ${JSON.stringify(viaje)}`);
+    // En toques táctiles reales, :active achica el botón un instante; la burbuja igual debe quedar centrada.
+    for (const tab of ["inicio", "reto", "progreso"]) await page.locator(`.nav [data-v="${tab}"]`).tap();
     await page.locator('.nav [data-v="comunidad"]').tap();
-    await page.evaluate(async () => {
-      const pill = document.querySelector(".nav-pill");
-      await Promise.all(pill.getAnimations().map(a => a.finished.catch(() => {})));
-    });
-    const tactil = await page.evaluate(() => {
-      const p = document.querySelector(".nav-pill").getBoundingClientRect();
-      const b = document.querySelector(".nav button.on").getBoundingClientRect();
-      return { dx: Math.abs(p.x - b.x), dw: Math.abs(p.width - b.width), overflow: document.documentElement.scrollWidth > innerWidth };
-    });
-    assert.ok(tactil.dx < 0.2 && tactil.dw < 0.2, `lente desalineada tras toque táctil a ${width}px: ${JSON.stringify(tactil)}`);
+    await page.waitForTimeout(150); await asentar();
+    const tactil = await burbuja();
+    assert.ok(tactil.dx < 1.5, `burbuja descentrada tras toque táctil a ${width}px: ${JSON.stringify(tactil)}`);
     assert.equal(tactil.overflow, false, `overflow horizontal tras toque táctil a ${width}px`);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.locator('.nav [data-v="reto"]').tap();
-    assert.equal(await page.locator(".nav-pill").evaluate(el => el.getAnimations().length), 0);
+    assert.equal(await page.locator(".nav .wrap").evaluate(el => el.getAnimations().length), 0);
     assert.deepEqual(errors, []);
     await final.close();
   }

@@ -48,6 +48,7 @@ body:not(.authorized) > *:not(#access-root){display:none!important}
 .auth-readonly span{color:var(--ef-text-secondary);overflow-wrap:anywhere}
 .auth-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin-top:18px}
 .auth-links :is(button,a){display:inline-flex;align-items:center;min-height:var(--ef-touch);font:500 12px/1.4 var(--ef-font-body);color:var(--ef-text-secondary);text-decoration:underline;text-underline-offset:3px}
+.auth-links [hidden]{display:none}
 .auth-error{min-height:20px;margin:12px 0 0!important;color:var(--ef-error)!important;font-size:12px!important}
 .auth-error[data-state="loading"],.auth-error[data-state="notice"]{color:var(--ef-text-secondary)!important}
 .auth-status{min-height:55vh;display:grid;place-content:center;text-align:center}

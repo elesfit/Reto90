@@ -84,7 +84,7 @@ const fieldsOf = (values) => Object.fromEntries(Object.entries(values).map(([k, 
 ]));
 function putDoc(p, values) { docs.set(p, { name: docName(p), fields: fieldsOf(values), updateTime: stamp() }); }
 const jsonRes = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
-const recoveryEmails = [];
+const recoveryEmails = [], verificaciones = [];
 
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(typeof input === "string" ? input : input.url);
@@ -101,6 +101,7 @@ globalThis.fetch = async (input, init = {}) => {
     }
     if (op === "accounts:sendOobCode") {
       if (b.requestType === "PASSWORD_RESET") recoveryEmails.push(b.email);
+      if (b.requestType === "VERIFY_EMAIL") verificaciones.push(uidOf(b.idToken));
       return jsonRes({ email: b.email || "" });
     }
     if (op === "accounts:lookup") {
@@ -198,6 +199,13 @@ authUsers.set("uid-sofi-google", {
   providers: ["google.com"],
 });
 byEmail.set("sofi.nueva@example.invalid", "uid-sofi-google");
+
+// Cuenta D: creada con contraseña, con el correo todavía sin confirmar
+authUsers.set("uid-dani-pendiente", { email: "dani.nueva@example.invalid", displayName: "Dani", password: "Clave-dani-2027", emailVerified: false, providers: ["password"] });
+byEmail.set("dani.nueva@example.invalid", "uid-dani-pendiente");
+putDoc("usernames/dani.nueva", { uid: "uid-dani-pendiente", createdAt: new Date("2027-01-10T10:00:00Z") });
+putDoc("privateAccounts/uid-dani-pendiente", { email: "dani.nueva@example.invalid", usernameLower: "dani.nueva", createdAt: new Date("2027-01-10T10:00:00Z") });
+putDoc("participants/uid-dani-pendiente", { usernameLower: "dani.nueva", accountStatus: "active" });
 
 let browser;
 try {
@@ -395,6 +403,20 @@ try {
       await p.page.locator("#auth-message").getByText("Si la cuenta existe").waitFor();
       assert.ok(recoveryEmails.includes("ana.clave@example.invalid"), "recuperación de contraseña envía correo");
     }
+    // 6. Reenviar el correo de confirmación: aparece solo cuando falla el ingreso y no cuenta qué pasó.
+    if (suffix !== "390") await p.page.locator('[data-mode="login"]').click(); // en 390 la recuperación ya volvió a Ingresar
+    const reenviar = p.page.locator("[data-reenviar]"), aviso = p.page.locator("#auth-message");
+    assert.equal(await reenviar.isHidden(), true); verificaciones.length = 0;
+    const probar = async (usuario, claveUsada) => {
+      await p.page.locator("#auth-username").fill(usuario); await p.page.locator("#auth-password").fill(claveUsada);
+      await p.page.locator('button[type="submit"]').click(); await aviso.getByText("todavía no confirmaste tu correo").waitFor();
+      await reenviar.click(); await aviso.getByText("te lo mandamos de nuevo").waitFor();
+    };
+    await probar("dani.nueva", "clave-equivocada"); assert.deepEqual(verificaciones, []);
+    await probar("dani.nueva", "Clave-dani-2027"); assert.deepEqual(verificaciones, ["uid-dani-pendiente"]);
+    assert.ok((await reenviar.boundingBox()).height >= 44); assert.equal(await p.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    if (SHOT_DIR) await p.page.screenshot({ path: path.join(SHOT_DIR, `reenviar_${suffix}.png`) });
+    await p.page.locator("#auth-password").fill(""); await reenviar.click(); await aviso.getByText("Escribí tu usuario y tu contraseña").waitFor();
     await p.ctx.close();
   }
 
