@@ -52,6 +52,9 @@ try {
     // Pantalla de racha: la falta del viernes la cubrió la reserva.
     for (const tema of ["dark", "light"]) { await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, tema); await page.locator("#top-racha").click(); await page.locator(".rk-duo").waitFor(); assert.match(await page.locator(".rk-duo").innerText(), /Usada[\s\S]*5 feb[\s\S]*7 de 10/); assert.equal(await page.locator(".rk-d.res").count(), 1); await ancho(page); await foto(page, `${id}-reserva-${tema}`); await page.locator(".rk-cal").scrollIntoViewIfNeeded(); await foto(page, `${id}-reserva-mes-${tema}`); await page.locator("#v-racha .pf-back").click(); }
     await page.context().close();
+    // En casa, los mismos 3 lugares de la rutina con sus ejercicios de casa.
+    const casa = await open(size, "2027-02-10T16:00:00Z", { ...estado([]), lugar: "casa", w: { 2: w(1, 0, 0) } }); await cerrar(casa); await casa.locator("#h-dificil").click(); await casa.locator(".dif-l li").nth(2).waitFor();
+    assert.deepEqual(await casa.locator(".dif-l b").allInnerTexts(), ["Sentadilla goblet con mochila o mancuerna", "Flexiones inclinadas en mesa o banco", "Remo con mancuerna o banda"]); await ancho(casa); await foto(casa, `${id}-dificil-casa`); await casa.context().close();
     // Ya entrenó, ya lo usó esta semana o es un día de descanso: no se ofrece.
     for (const [now, sem] of [["2027-02-10T16:00:00Z", w(1, 1, 0)], ["2027-02-10T16:00:00Z", { ...w(0, 0, 0), dificil: [1, 0, 0, 0, 0, 0, 0] }], ["2027-02-11T16:00:00Z", w(1, 0, 0)]]) { const p = await open(size, now, { ...estado([]), w: { 2: sem } }); await p.locator("#h-tr-title").waitFor(); assert.equal(await p.locator("#h-dificil").isVisible(), false); await p.context().close(); }
   }
