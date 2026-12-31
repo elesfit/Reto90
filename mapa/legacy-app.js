@@ -1847,7 +1847,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     progSeries = [
       { id:"peso", label:"Peso", unit:"kg", span:13, minSpan:5, ticks:[[0,"S1"],[3,"S4"],[6,"S7"],[9,"S10"],[12,"S13"]], empty:"Anotá tu peso y acá vas a ver la curva.",
         points: pts.map(([k,v]) => ({x:k-1, y:v, text:kg(v), note:`Semana ${k}` + (pts.length > 1 && k !== pts[0][0] ? " · " + diff(v - pts[0][1]) : "")})),
-        foot:`<div class="pw-row-inline"><div class="fld" style="margin:0"><label for="pw-week">Peso semana ${cw}<small>opcional · se guarda solo</small></label><input id="pw-week" inputmode="decimal" data-pw-week="${cw}" value="${esc(W(cw).pw||"")}" placeholder="kg"></div></div>` },
+        foot:`<div class="pw-row-inline"><div class="fld" style="margin:0"><label for="pw-week">Peso semana ${cw}<small>Opcional · se guarda solo</small></label><input id="pw-week" inputmode="decimal" data-pw-week="${cw}" value="${esc(W(cw).pw||"")}" placeholder="kg"></div></div>` },
       { id:"pasos", label:"Pasos", unit:"pasos", span:7, goal:meta, goalLabel:nf(meta), ticks:D.map((d,i) => [i,d]), empty:"Los pasos aparecen cuando arranca el reto.",
         points: idx < 0 ? [] : D.slice(0, idx+1).map((_,i) => { const v = +w.p[i] || 0, km = (v*0.00075).toFixed(1).replace(".", ","); return {x:i, y:v, text:nf(v), note:`${i === idx ? "Hoy" : dayName[i]} · ≈ ${km} km · ≈ ${nf(Math.round(v*(wkg||70)*0.0005))} kcal`}; }),
         foot:`<p class="pg-sum">Semana ${n}: ${nf(w.p.reduce((a,v) => a+(+v||0), 0))} pasos</p>` },
@@ -1861,33 +1861,35 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const cell = j => { const k = Math.floor(j/7)+1, i = j%7, wk = S.w[k], some = (wk && ((wk.p&&wk.p[i]>0)||(wk.h&&wk.h[i]))) || dayTrained(j);
       const cl = j > pos ? "fut" : dayDone(j) ? "ok" : some ? "part" : "miss"; return `<button type="button" class="${cl}${j===pos?" now":""}" data-dia="${j}" style="--c:${k}" aria-label="Día ${j+1}"></button>`; };
     let okDays = 0; for (let j = 0; j <= Math.min(89, pos); j++) { const t = cell(j); if (t.includes('"ok')) okDays++; }
-    const cons = `<section class="pg-sec"><div class="pg-h"><h2>Tus 90 días</h2></div><div class="pg-mapa"><div class="pg-dow" aria-hidden="true">${D.map(d => `<i>${d}</i>`).join("")}</div><div class="pg-90">${Array.from({length:90},(_,j) => cell(j)).join("")}</div><div class="pg-fases" aria-hidden="true">${[1,2,3].map(f => `<i class="${!c.before && phaseOf(n) === f ? "on" : ""}">Fase ${f}</i>`).join("")}</div></div><p class="pg-dia" id="pg-dia" role="status">${progDay(Math.min(89, Math.max(0, pos)))}</p>
-      <div class="ev-key" aria-hidden="true"><span><i class="ok"></i>Completo</span><span><i class="part"></i>Parcial</span><span><i class="miss"></i>Sin registro</span><span><i class="now"></i>Hoy</span></div><button type="button" class="pg-share" data-share="progreso">Compartir mi progreso</button></section>`;
+    const cons = `<section class="pg-sec pg-caja"><div class="pg-h"><h2>Tus 90 días</h2><div class="ev-key" aria-hidden="true"><span><i class="ok"></i>Completo</span><span><i class="part"></i>Parcial</span><span><i class="now"></i>Hoy</span></div></div><div class="pg-mapa"><div class="pg-dow" aria-hidden="true">${D.map(d => `<i>${d}</i>`).join("")}</div><div class="pg-90">${Array.from({length:90},(_,j) => cell(j)).join("")}</div></div><div class="pg-dia" id="pg-dia" role="status">${progDay(Math.min(89, Math.max(0, pos)))}</div></section>`;
     // 6. Adherencia a los entrenamientos
     const upTo = c.before ? 0 : Math.min(13, c.n);
     let due = 0, done = 0; for (let k=1;k<=upTo;k++){ const req = routineSlots(k).filter(x=>!x.opt); due += req.length; done += req.filter(x => S.w[k] && S.w[k].s && S.w[k].s[x.i]).length; }
     const adh = due ? Math.round(done/due*100) : 0;
     const stat = (big, of, txt) => `<div><b><span data-roll="${txt.replace(/^días? /, "")}">${big}</span>${of ? `<small>/${of}</small>` : ""}</b><span>${txt}</span></div>`;
-    const adher = `<section class="pg-top">${due ? `<div class="pg-rafi"><img src="assets/rafi/${adh >= 80 ? "celebra" : "enfocado"}.webp" alt="" width="104" height="125" decoding="async"><em>${adh} %<small>cumplimiento</small></em></div>` : ""}<p>${!due ? "Tu avance aparece acá cuando arranque el reto." : `<b>${adh>=80?"Muy bien.":adh>=50?"Vas bien.":"Seguimos desde hoy."}</b> Hiciste el ${adh}% de tus entrenamientos hasta hoy.`}</p><div class="pg-stats">${stat(done, due, "entrenamientos")}${stat(okDays, 0, okDays===1?"día completo":"días completos")}</div></section>`;
+    const adher = `<section class="pg-top${due ? " con-rafi" : ""}">${due ? `<div class="pg-rafi"><img src="assets/rafi/${adh >= 80 ? "celebra" : "enfocado"}.webp" alt="" width="72" height="87" decoding="async"><em>${adh} % cumplido</em></div>` : ""}<p>${!due ? "Tu avance aparece acá cuando arranque el reto." : `<b>${adh>=80?"Muy bien.":adh>=50?"Vas bien.":"Seguimos desde hoy."}</b> Hiciste el ${adh}% de tus entrenamientos hasta hoy.`}</p><div class="pg-stats">${stat(done, due, "entrenamientos")}${stat(okDays, 0, okDays===1?"día completo":"días completos")}</div></section>`;
     // 7. Marcas
     const best = {};
     for (const [key, arr] of Object.entries(S.sets || {})) { const [r, j] = key.split("|"); if (!R[r] || !R[r][+j] || !Array.isArray(arr)) continue;
       for (const z of arr) { const kgv = parseFloat(String(z && z.kg || "").replace(",", ".")); if (!(kgv > 0)) continue; const name = R[r][+j][S.lugar === "casa" ? 1 : 0];
         if (!best[name] || kgv > best[name].kg) best[name] = {kg: kgv, reps: z.reps || ""}; } }
     const top = Object.entries(best).sort((a,b) => b[1].kg - a[1].kg).slice(0, 4);
-    const marcas = `<div class="pg-h"><h2>Tus marcas</h2></div><div class="ev-card"><div class="ev-marks">${top.map(([nm,v]) => `<div><span>${esc(nm)}</span><b>${kg(v.kg)}<small>kg${v.reps?" × "+esc(v.reps):""}</small></b></div>`).join("")}</div></div>`;
-    return `${graduado() ? `<button type="button" class="gr-tar" data-graduacion>${rafagaImg(bestStreak(90), false)}<span><b>Terminaste los 90 días</b><small>Mirá tu recorrido y tu diploma</small></span></button>` : ""}${adher}<section class="pg-sec"><div class="pg-h"><h2>Controles</h2><small>Peso, medidas y fotos</small></div>${controles}</section>${antesDespues ? `<section class="pg-sec">${antesDespues}</section>` : ""}<section class="pg-sec pg-evo"><div class="pg-h"><h2>Tu evolución</h2></div><div class="pg-hero" id="pg-hero"></div></section>${cons}${top.length ? `<section class="pg-sec">${marcas}</section>` : ""}`;
+    // La mejora compara con los primeros kilos anotados y necesita registros en al menos dos semanas. Si no subió, no se muestra.
+    const marcas = `<div class="pg-h"><h2>Tus marcas</h2><small>Tocá una para ver su curva</small></div><div class="pg-marcas">${top.map(([nm,v]) => {
+      const curva = cargas.find(x => x.nombre === nm), mas = curva?.puntos.length > 1 ? Math.max(...curva.puntos.map(p => p.kg)) - curva.puntos[0].kg : 0;
+      return `<${curva ? `button type="button" data-marca="${esc(nm)}"` : "div"}><span>${esc(nm)}</span>${mas > .05 ? `<em>+${kg(mas)} kg<i class="sr-solo"> desde el inicio</i></em>` : ""}<b>${kg(v.kg)}<small> kg${v.reps?" × "+esc(v.reps):""}</small></b></${curva ? "button" : "div"}>`; }).join("")}</div>`;
+    return `${graduado() ? `<button type="button" class="gr-tar" data-graduacion>${rafagaImg(bestStreak(90), false)}<span><b>Terminaste los 90 días</b><small>Mirá tu recorrido y tu diploma</small></span></button>` : ""}${adher}<section class="pg-sec"><div class="pg-h"><h2>Controles</h2><small>Peso, medidas y fotos</small></div>${controles}</section>${antesDespues ? `<section class="pg-sec">${antesDespues}</section>` : ""}<section class="pg-sec pg-evo pg-caja"><div class="pg-h"><h2>Tu evolución</h2></div><div class="pg-hero" id="pg-hero"></div></section>${cons}${top.length ? `<section class="pg-sec">${marcas}</section>` : ""}`;
   }
   // Qué pasó un día del reto, en una frase.
   function progDay(j){
     const k = Math.floor(j/7)+1, i = j%7, wk = S.w[k] || {}, pos = dayPos(currentWeek()), d = new Date(weekStart(k).getTime() + i*864e5);
-    const when = `<b>Día ${j+1}</b> · ${d.toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"short",timeZone:"America/Argentina/Buenos_Aires"})}`;
-    if (j > pos) return `${when}<br>Semana ${k}, fase ${phaseOf(k)}. ${planDay(j) ? "Toca entrenar." : "Día de descanso."}`;
+    const ficha = txt => `<b>Día ${j+1}<small>${d.toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"short",timeZone:"America/Argentina/Buenos_Aires"})}</small></b><p>${txt}</p>`;
+    if (j > pos) return ficha(`${planDay(j) ? "Toca entrenar." : "Día de descanso."} Semana ${k}, fase ${phaseOf(k)}.`);
     const steps = +((wk.p||[])[i]) || 0, out = [];
     out.push(dayTrained(j) ? "Entrenaste" : planDay(j) ? "Sin entreno cargado" : "Día de descanso");
     out.push(steps ? `${nf(steps)} pasos` : "sin pasos"); out.push((wk.h||[])[i] ? "comida cumplida" : "comida sin marcar");
     const req = routineSlots(k).filter(x => !x.opt), hechos = req.filter(x => (wk.s||[])[x.i]).length;
-    return `${when}<br>${out.join(", ")}.<br>Semana ${k}: ${hechos} de ${req.length} entrenamientos.`;
+    return ficha(`${out.join(", ")}. <span>Semana ${k}: ${hechos} de ${req.length} entrenos.</span>`);
   }
   let progEjercicio = "", progSerie = "peso", progSeries = [], progPares = [];
   /* ---------- Reto: ranking, mapa y logros ---------- */
@@ -1910,6 +1912,8 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     el.onclick = e => {
       const b = e.target.closest("[data-ctl]"); if (b) { openControl(+b.dataset.ctl); return; }
       if (e.target.closest("[data-graduacion]")) { showGraduacion(); return; }
+      const m = e.target.closest("[data-marca]");
+      if (m) { progEjercicio = m.dataset.marca; progSerie = "cargas"; void progSummary().then(() => { pintarCurva(); el.querySelector(".pg-evo")?.scrollIntoView({block:"center", behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); }); return; }
       const d = e.target.closest("[data-dia]"); if (!d) return;
       el.querySelectorAll(".pg-90 .sel").forEach(x => x.classList.remove("sel")); d.classList.add("sel"); $("#pg-dia").innerHTML = progDay(+d.dataset.dia);
     };

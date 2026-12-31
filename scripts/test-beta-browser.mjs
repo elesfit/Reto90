@@ -166,7 +166,7 @@ try {
     if (w === 390) {
       await page.locator('.nav [data-v="progreso"]').click();
       await page.locator("#v-progreso.on").waitFor();
-      await page.locator('button:has-text("Compartir mi progreso")').click();
+      await page.getByRole("button", { name: "Compartir mi progreso" }).click();
       await page.locator('.cs [data-cs="copy"]').waitFor();
       assert.match(await page.locator(".cs .cs-tag").innerText(), /@elesfit\.ar/);
     }

@@ -2,7 +2,7 @@ import { vibrar } from "./vibrar.js";
 import { rollNumber } from "./numeros.js";
 /* Gráfico de Progreso: una sola curva para peso, pasos y fuerza, que se recorre con el dedo.
    Solo dibuja los datos que recibe; no calcula puntajes ni guarda nada. */
-const H = 200, TOP = 26, BOTTOM = 40, SIDE = 26;
+const H = 164, TOP = 24, BOTTOM = 34, SIDE = 18, GUIAS = 58;
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 /** Lleva los valores a la altura del dibujo, dejando lugar para la meta si existe. */
@@ -12,7 +12,13 @@ export function scale(values, goal, minSpan = 0) {
   // Un cambio chico se ve chico: medio kilo no puede dibujar un precipicio.
   if (hi - lo < minSpan) { const mid = (hi + lo) / 2; lo = mid - minSpan / 2; hi = mid + minSpan / 2; }
   if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
-  return (v) => TOP + (1 - (v - lo) / (hi - lo)) * (H - TOP - BOTTOM);
+  return Object.assign((v) => TOP + (1 - (v - lo) / (hi - lo)) * (H - TOP - BOTTOM), { lo, hi });
+}
+/** Dos o tres valores redondos entre el mínimo y el máximo, para leer la altura de la curva. */
+export function guias(lo, hi) {
+  const paso = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((p) => Math.floor(hi / p) - Math.ceil(lo / p) <= 2) || hi - lo, out = [];
+  for (let v = Math.ceil(lo / paso) * paso; v <= hi + 1e-9; v += paso) out.push(v);
+  return out;
 }
 
 export function mountProgressChart(root, { series, selected, onSelect = () => {} }) {
@@ -23,7 +29,10 @@ export function mountProgressChart(root, { series, selected, onSelect = () => {}
     <svg class="pg-chart" data-noswipe tabindex="0" role="slider" aria-label="Recorrer los registros"></svg><div class="pg-foot"></div>`;
   const svg = root.querySelector("svg"), big = root.querySelector(".pg-read b"), note = root.querySelector(".pg-read p"), foot = root.querySelector(".pg-foot");
 
-  const xs = () => { const w = svg.clientWidth || 340, n = cur.span; return cur.points.map((p) => n > 1 ? SIDE + p.x / (n - 1) * (w - SIDE * 2) : w / 2); };
+  // A la izquierda queda lugar para los valores de las guías.
+  const izq = () => cur.goal ? SIDE : GUIAS;
+  const px = (x) => { const w = svg.clientWidth || 340, n = cur.span; return n > 1 ? izq() + x / (n - 1) * (w - SIDE - izq()) : w / 2; };
+  const xs = () => cur.points.map((p) => px(p.x));
   function draw(k = 1) {
     if (!cur.points.length) return;
     const w = svg.clientWidth || 340, X = xs(), y = scale(cur.points.map((p) => p.y), cur.goal, cur.minSpan), base = H - BOTTOM;
@@ -31,16 +40,16 @@ export function mountProgressChart(root, { series, selected, onSelect = () => {}
     let d = `M${X[0]},${Y[0]}`;
     for (let i = 1; i < X.length; i++) { const m = (X[i - 1] + X[i]) / 2; d += `C${m},${Y[i - 1]} ${m},${Y[i]} ${X[i]},${Y[i]}`; }
     svg.setAttribute("viewBox", `0 0 ${w} ${H}`);
-    const tick = (i) => cur.span > 1 ? SIDE + i / (cur.span - 1) * (w - SIDE * 2) : w / 2;
     svg.innerHTML = `<defs><linearGradient id="pg-ar" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#E6454D" stop-opacity=".42"/><stop offset="1" stop-color="#E6454D" stop-opacity="0"/></linearGradient></defs>${X.length > 1 ? `<path class="ar" d="${d}L${X.at(-1)},${base}L${X[0]},${base}Z"/>` : ""}
-      ${cur.goal ? `<line class="gl" x1="0" x2="${w}" y1="${y(cur.goal)}" y2="${y(cur.goal)}"/><text class="gt" x="${w - 16}" y="${y(cur.goal) - 6}" text-anchor="end">Meta ${esc(cur.goalLabel)}</text>` : ""}
+      ${cur.goal ? "" : guias(y.lo, y.hi).map((v) => `<line class="gu" x1="${GUIAS - 8}" x2="${w}" y1="${y(v)}" y2="${y(v)}"/><text class="gn" x="0" y="${y(v) + 4}">${v} ${esc(cur.unit)}</text>`).join("")}
+      ${cur.goal ? `<line class="gl" x1="0" x2="${w}" y1="${y(cur.goal)}" y2="${y(cur.goal)}"/><text class="gt" x="${w - 2}" y="${y(cur.goal) - 6}" text-anchor="end">Meta ${esc(cur.goalLabel)}</text>` : ""}
       <line class="cr" x1="${X[at]}" x2="${X[at]}" y1="8" y2="${base}"/>
       ${X.length > 1 ? `<path class="ln" d="${d}"/>` : ""}<circle class="pt" cx="${X[at]}" cy="${Y[at]}" r="8"/>
-      ${cur.ticks.map(([i, t]) => `<text x="${tick(i)}" y="${H - 12}" text-anchor="middle"${cur.points[at].x === i ? ' class="on"' : ""}>${esc(t)}</text>`).join("")}`;
+      ${cur.ticks.map(([i, t]) => `<text x="${px(i)}" y="${H - 10}" text-anchor="middle"${cur.points[at].x === i ? ' class="on"' : ""}>${esc(t)}</text>`).join("")}`;
   }
   function read(spin) {
     const p = cur.points[at];
-    if (spin && p) rollNumber(big, p.text, "curva-" + cur.id); else { clearTimeout(big.rollTimer); delete big.dataset.rolling; big.textContent = p ? p.text : ""; } note.innerHTML = p ? `${esc(cur.unit)}<br>${esc(p.note)}` : "";
+    if (spin && p) rollNumber(big, p.text, "curva-" + cur.id); else { clearTimeout(big.rollTimer); delete big.dataset.rolling; big.textContent = p ? p.text : ""; } note.innerHTML = p ? `${esc(cur.unit)} · ${esc(p.note)}` : "";
     svg.setAttribute("aria-valuemin", "1"); svg.setAttribute("aria-valuemax", String(cur.points.length || 1)); svg.setAttribute("aria-valuenow", String(at + 1));
     svg.setAttribute("aria-valuetext", p ? `${p.text} ${cur.unit}, ${p.note}` : "Sin registros");
   }
