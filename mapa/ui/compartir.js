@@ -120,8 +120,10 @@ const draw = {
   },
   jefe(g, d, s) {
     shade(g, 0, .6, 460, 0); shade(g, 1640, .95, 900, 0); shade(g, H, .97, 1640, .95); foco(g, W / 2, 1180); brand(g);
-    if (s.badge) { badge(g, s.badge, W / 2, 800, 640); }
-    linea(g, d.title, 1360, { px: 128, w: 700, x: W / 2, align: "center" }); texto(g, d.sub, 1430, { x: W / 2, align: "center" });
+    if (s.badge) { badge(g, s.badge, W / 2, 780, 600); }
+    const oro = g.createLinearGradient(0, 1130, 0, 1260); oro.addColorStop(0, "#fff0b8"); oro.addColorStop(.55, "#f2b632"); oro.addColorStop(1, "#c98a1c");
+    linea(g, "¡JEFE DERROTADO!", 1250, { px: 132, w: 700, x: W / 2, align: "center", color: oro }); linea(g, d.sub, 1335, { px: 60, x: W / 2, align: "center" }); texto(g, d.title, 1400, { x: W / 2, align: "center" });
+    if (d.stats) stats(g, d.stats, 1560);
   },
   // Palabras gigantes arriba y abajo: la persona queda en el medio.
   poster(g, d, s) {

@@ -5,7 +5,7 @@ import { comparables, montarAntesDespues, tarjetaAntesDespues } from "./ui/antes
 import { abrirGraduacion, resumenGraduacion, seGradua } from "./ui/graduacion.js";
 import { pintarNutricion, pintarReceta } from "./ui/nutricion.js";
 import { montarAtlas } from "./ui/atlas.js";
-import { montarCamino, detalleJefe, FASES } from "./ui/camino.js";
+import { montarCamino, detalleJefe, barraVida, vidaJefe, FASES, JEFES } from "./ui/camino.js";
 import { PROFILE_GOALS } from "./prelaunch.js";
 import { createDevicePlatform } from "./device-platform.js";
 import { iniciarCarga, terminarCarga, quitarAviso, rankingGris } from "./ui/carga.js";
@@ -22,7 +22,7 @@ import { bandas, chipsLogros, detalleDia, listaLogros, momentoRafi, proximoCofre
 import { colorDe } from "./ui/rafaga/rafi.js";
 import { estadoRacha, etapa, festejarRafaga, montarRafaga, nivelDe, nivelesRafi, rafagaCard, rafagaImg, rafagaSrc } from "./ui/racha.js";
 import { abrirCofre, avanceCofres, ceremonia, elegirPremios, emparejarPremios, estadoCofres, fondo, cofreSrc, leerCofres, pista, premiosEnCuenta, recuperarCofres, retrato, titulo, usarPieza } from "./ui/cofres.js";
-import { marcarHora, minutosDe, kilosMovidos, historial, resumenSesion, escribirDetalle, esRecord, kilos } from "./data/entreno-historial.js";
+import { marcarHora, enCurso, minutosDe, kilosMovidos, historial, resumenSesion, escribirDetalle, esRecord, kilos } from "./data/entreno-historial.js";
 import { avisarRecord, cerrarRecord, recordAbierto } from "./ui/record.js";
 import { cuerpo, encender, juntar, nombres } from "./ui/cuerpo.js";
 import { RUTINA_MUSCULOS } from "./data/rutina-musculos.js";
@@ -211,6 +211,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   function faseSuperada(fase,c){
     return phaseWon(fase.semanas.map(weekPct), c.n > fase.semanas.at(-1) || ENDED);
   }
+  const promedioFase = f => Math.floor(f.semanas.reduce((a, n) => a + weekPct(n), 0) / f.semanas.length);
   function medals(){
     const w1 = S.w[1], t = n => S.w[n] ? S.w[n].s.slice(0,3).filter(Boolean).length : 0;
     const won = ws => phaseWon(ws.map(weekPct), currentWeek().n > ws[ws.length-1]);
@@ -443,6 +444,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   const showWin = win => { if (win.graduacion) showGraduacion(); else if (win.semana) showCierre(win.semana); else if (win.fase) showCierreFase(win.fase); else if (win.cofre) showCofre(win.cofre); else if (win.chico) toast(win.list.length === 1 ? `Nueva insignia: ${win.list[0].name}` : `Ganaste ${win.list.length} insignias más`); else showBadgeCelebration(win); };
   function nextWin(win){ winHeld = false; if (!win || disposed || !isCurrentSession()) return; if (winsBusy()) { winHeld = true; setTimeout(nextWin, 700, win); return; } showWin(win); }
   const semanaCerrada = n => { const w = S.w[n] || {}; return resumenCierre({n, entrenos:(w.s || []).slice(0,3).filter(Boolean).length, meta:3, pasos:Array.from({length:7}, (_, i) => +w.p?.[i] || 0), dias:habitDays(n), pct:weekPct(n)}); };
+  const quienVa = () => { try { return localStorage.getItem("e90-hero") === "f" ? "mujer" : "hombre"; } catch { return "hombre"; } };
   const cerrarCierre = () => { streakCelClose = null; nextWin(winQueue.shift()); };
   function showCierre(n){
     const r = semanaCerrada(n); if (!r) { cerrarCierre(); return; }
@@ -451,7 +453,8 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   }
   function showCierreFase(n){
     const f = faseDe(n), ganada = faseSuperada(f, currentWeek());
-    streakCelClose = cierreFase(f, ganada, {alCompartir:() => shareFase(f), alCerrar:cerrarCierre});
+    streakCelClose = cierreFase(f, ganada, {alCompartir:() => shareFase(f), alCerrar:cerrarCierre,
+      escena:{quien:quienVa(), rafi:rafagaImg(Math.max(1, streakDays(currentWeek())), false), promedio:promedioFase(f)}});
     if (!streakCelClose) cerrarCierre(); else if (ganada) sonar("insignia");
   }
   function openCelebration(el){
@@ -654,7 +657,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   }
   function shareFase(f){
     const o = shareBase();
-    return studio("fase", () => ({...o, fase:f.arte, badge:f.retrato, title:`Fase ${f.n} superada`, sub:`Le gané a ${f.jefe.nombre}`, text:`Superé la fase ${f.n} del Reto ELESFIT 90.`}));
+    return studio("fase", () => ({...o, fase:f.arte, badge:f.retrato, title:`Fase ${f.n} superada`, sub:`Le gané a ${f.jefe.nombre}`, stats:[[`${promedioFase(f)} %`, "de promedio"],[o.sessions, plural(o.sessions,"entreno","entrenos")],[o.st, plural(o.st,"día de racha","días de racha")]], text:`Superé la fase ${f.n} del Reto ELESFIT 90.`}));
   }
   function shareProgress(){
     const o = shareBase(), full = o.full;
@@ -924,6 +927,14 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     ck.classList.toggle("on", d >= n); ck.innerHTML = d >= n ? ICK : `<em>${d}/${n}</em>`; ck.setAttribute("aria-label", `${d} de ${n} series hechas`);
     if (animate && d > prev) { ck.classList.remove("bump"); void ck.offsetWidth; ck.classList.add("bump"); ck.addEventListener("animationend", () => ck.classList.remove("bump"), { once: true }); }
     if (d >= n && f.open) { f.open = false; const nx = f.nextElementSibling; if (nx && nx.matches(".exr-fold") && !nx.querySelector(".exf-ck.on")) { nx.open = true; setTimeout(() => nx.scrollIntoView({behavior:"smooth", block:"start"}), 80); } } }
+  /** Reloj del entreno: corre desde la primera serie tildada y se apaga al completar la sesión. */
+  var relojTr = null;
+  function pintarReloj(){
+    const el = $("#sheet.on .tr-reloj"); if (!el || disposed) { clearInterval(relojTr); relojTr = null; return; }
+    const i = +el.closest(".tr-ses").dataset.i, s = W(openW).s[i] ? null : enCurso(S, openW, i), dd = v => String(v).padStart(2, "0");
+    el.hidden = s === null; if (s !== null) el.textContent = `${s >= 3600 ? Math.floor(s / 3600) + ":" : ""}${dd(Math.floor(s / 60) % 60)}:${dd(s % 60)}`;
+  }
+  const correrReloj = () => { pintarReloj(); relojTr ??= setInterval(pintarReloj, 1000); };
   function sessionDoneSets(n, i){
     const s = slots(n)[i]; if (!s || !s.r) return 0;
     return R[s.r].reduce((acc, _, j) => acc + (S.sets[trainingKey(s.r,j,n,i)] || []).filter(z => z && z.done).length, 0);
@@ -986,13 +997,13 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const loads = loadsOf(s.r, n, i), need = needLoads(s.r), doneSets = sessionDoneSets(n, i);
     let h = `<div class="tr-switch" role="tablist" aria-label="Cambiar de rutina">${rs.map((x,k) => `<button role="tab" data-act="pick" data-i="${x.i}" aria-selected="${x.i===i}" class="${x.i===i?"on":""} ${w.s[x.i]?"done":""}">${w.s[x.i]?"✓ ":""}${x.opt?"Extra":"Sesión " + (k+1)}<small>${esc(x.t.replace(" · mitad de las series",""))}</small></button>`).join("")}</div>`;
     h += weekLock(n, true);
-    h += `<div class="ses tr-ses open" data-i="${i}" data-mode="${mode}" data-editable="${canTrain(n,i)?1:0}"><div class="tr-meta"><span>${esc(s.d)} · ${modeLabel}${s.half?" · mitad de las series":""}</span><button type="button" class="tr-atlas" data-go="anatomia"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2.3"/><path d="M4.5 10h15M9 10v11M15 10v11M9 16h6"/></svg>Atlas muscular</button></div>${selectorDia(n,i)}<div class="exl">${exerciseRows(n,i)}</div></div>`;
+    h += `<div class="ses tr-ses open" data-i="${i}" data-mode="${mode}" data-editable="${canTrain(n,i)?1:0}"><div class="tr-meta"><span>${esc(s.d)} · ${modeLabel}${s.half?" · mitad de las series":""}<b class="tr-reloj" role="timer" aria-label="Tiempo de entreno" hidden></b></span><button type="button" class="tr-atlas" data-go="anatomia"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2.3"/><path d="M4.5 10h15M9 10v11M15 10v11M9 16h6"/></svg>Atlas muscular</button></div>${selectorDia(n,i)}<div class="exl">${exerciseRows(n,i)}</div></div>`;
     if (canTrain(n,i)) h += `<button type="button" class="btn tr-start">Empezar</button>`;
     h += `<p class="tr-auto-status${w.s[i]?" ok":""}" id="tr-auto-status">${w.s[i] ? "Sesión completada automáticamente ✓" : `Se marca hecha al cargar ${need} ejercicios (${loads}/${need})`}</p>`;
     h += `<div class="blk tr-notes"><h4>Notas de la sesión</h4><textarea data-sn="${sessionNoteKey(n,i)}" placeholder="Cómo te sentiste, molestias, ajustes de técnica...">${esc(S.sn[sessionNoteKey(n,i)]||"")}</textarea><p class="small tr-note-hint">Se guardan solo en este celular.</p></div>`;
     h += `<div class="tr-done"><button type="button" class="btn ghost tr-share" data-act="share" data-i="${i}"${doneSets > 0 ? "" : " hidden"}><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Compartir mi entrenamiento</button></div>`;
     showSheet("train", (s.opt ? "Extra" : "Sesión " + pos) + " · " + s.t.replace(" · mitad de las series",""), "Semana " + n + " · " + weekRange(n), h);
-    paintThumbs($("#s-body"));
+    paintThumbs($("#s-body")); correrReloj();
     // Lo que ya estaba cargado se marca, pero no se vuelve a festejar.
     $$("#s-body .exr-fold").forEach(f => { marcarRecord(f); f.querySelectorAll(".set-row.re").forEach(x => festejarRecord(x, true)); });
     $$(".nav button").forEach(b => b.classList.toggle("on", b.dataset.v === "semana"));
@@ -1029,12 +1040,28 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   function verJefe(n){
     openW = n;
     const fase = FASES.find(f=>f.semanas.at(-1)===n);
-    const reto = faseSuperada(fase,currentWeek()) ? "Vencido · Alcanzaste el 80 % de promedio de fase."
-      : READ_ONLY || currentWeek().n > n ? "La meta era promediar al menos un 80 % en la fase."
-      : "Promediá un 80 % o más en la fase. Antes del cierre, también necesitás un 80 % en la última semana.";
+    const c = currentWeek(), vencido = faseSuperada(fase,c), media = promedioFase(fase), abierta = !vencido && !READ_ONLY && c.n <= n, ultima = weekPct(n), yaEmpezo = !c.before && c.n >= fase.semanas[0];
+    const reto = vencido ? "Vencido · Alcanzaste el 80 % de promedio de fase."
+      : abierta ? "Promediá un 80 % o más en la fase." : "La meta era promediar al menos un 80 % en la fase.";
+    const req = (hecho, texto, va) => `<li class="${hecho ? "ok" : ""}"><span>${texto}</span><b>${va}</b></li>`;
+    const k = abierta && yaEmpezo ? pickTraining(c.n) : null;
     showSheet("jefe", "Semana " + n, "Promedio de fase",
       `<div class="cam-ficha cam-desafio">${detalleJefe(n,reto)}</div>
-      <button type="button" class="btn" data-act="week">Ver semana ${n}</button>`);
+      ${vencido || abierta ? barraVida(vidaJefe(media, vencido), JEFES[n].nombre) : ""}
+      ${abierta ? `<h4 class="cam-h">Para derrotarlo</h4><ul class="cam-req">${req(media >= 80, "Promedio de la fase: 80 % o más", `${media} %`)}${fase.semanas.length > 1 ? req(ultima >= 80, `Semana ${n}: 80 % o más. Si no, se define cuando termina`, `${ultima} %`) : ""}</ul>
+      <p class="cam-nota">Cada entreno, los hábitos y los controles le sacan vida.${yaEmpezo ? "" : " Se activa cuando empiece la fase."}</p>` : ""}
+      ${n < 13 ? `<h4 class="cam-h">${vencido ? "Lo que ganaste" : "Si le ganás"}</h4><div class="cam-gana"><img src="../assets/v/insignias/insignia-fases-${Math.min(4, fase.n + 1)}.webp" alt=""><p><b>Insignia ${n === 12 ? "de la fase 3, al terminar el día 90" : `Fase ${fase.n}`}</b>Queda en tus logros y la podés compartir.</p></div>` : ""}
+      ${k ? `<button type="button" class="btn" data-act="entrenar-hoy" data-i="${k.i}" data-n="${k.n}">Ir a entrenar</button>` : ""}
+      <button type="button" class="btn${k ? " ghost" : ""}" data-act="week">Ver semana ${n}</button>`);
+  }
+  /** Los entrenos de la semana con su día, y cuánto le sacó esta semana al jefe de la fase. */
+  function semanaDias(n){
+    const w = W(n), hoy = todaySlot(), fase = FASES.find(f => f.semanas.includes(n)), jefe = JEFES[fase.semanas.at(-1)], quita = Math.round(weekPct(n) / fase.semanas.length / 80 * 100);
+    const main = routineSlots(n).filter(s => !s.opt), hechos = main.filter(s => w.s[s.i]).length, plan = planDeSemana(n);
+    return `<section class="cam-dias" aria-label="Entrenos de la semana"><h4 class="cam-h">Entrenos <small>${hechos} de ${main.length}</small></h4><div>${main.map((s, k) => {
+      const ok = !!w.s[s.i], es = !ok && hoy?.n === n && hoy.i === plan[k];
+      return `<button type="button" data-act="train" data-i="${s.i}" class="${ok ? "ok" : es ? "hoy" : ""}">${esc(s.d.slice(0, 3))}<small>${ok ? "Hecho" : es ? "Hoy" : "Pendiente"}</small></button>`; }).join("")}</div>
+      ${quita > 0 && !faseSuperada(fase, currentWeek()) ? `<p class="cam-golpe">Esta semana le sacaste <b>${quita} %</b> de vida a ${jefe.nombre}.</p>` : ""}</section>`;
   }
   function openWeek(n){
     const resumen = weekState(n) === "fut" ? "" : `<dl class="cam-resumen"></dl>
@@ -1045,7 +1072,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       return;
     }
     openW = n; const w = W(n), p = phaseOf(n), pick = pickTraining(n), pk = pick.n === n ? pick.i : routineSlots(n)[0].i;
-    let h = `<button class="btn tr-go" data-act="train" data-i="${pk}"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Ir a la rutina</button>`;
+    let h = `<button class="btn tr-go" data-act="train" data-i="${pk}"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Ir a la rutina</button>${weekState(n) === "fut" ? "" : semanaDias(n)}`;
     h += `<div class="wk-links"><button data-act="jump" data-to="wk-habits">Hábitos</button><button data-act="jump" data-to="wk-steps">Pasos</button><button data-act="jump" data-to="wk-ci">Check-in</button>${CONTROL[n]?`<button data-act="control" class="${ctDone(n)?"ok":""}">Control ${CONTROL[n].toLowerCase()}</button>`:""}</div>`;
     h += weekLock(n, false);
     h += '<div class="blk"><h4>Rutinas de la semana</h4><div class="wk-routines">';
@@ -1264,6 +1291,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const w = W(openW), a = b.dataset.act, before = medals().filter(m=>m.on).length, wpBefore = weekPct(openW);
     if (a === "pick" || a === "train") { openTraining(openW, +b.dataset.i); return; }
     if (a === "control") { openControl(openW); return; }
+    if (a === "entrenar-hoy") { openTraining(+b.dataset.n, +b.dataset.i); return; }
     if (a === "close-day") { closeSheet(); return; }
     if (a === "dificil") {
       const d = diaDificil(); if (!d || d.n !== openW) return;
@@ -1297,7 +1325,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       if(!z.done&&!setIsComplete(lm,z)){const p=i>0?S.sets[k][i-1]:null,pr=row&&row.previousElementSibling,hoy=p&&p.done&&setIsComplete(lm,p)?p:null,u=vieja(row),usar=hoy&&!(u&&igual(hoy,vieja(pr)))?hoy:u;
         if(usar){if(!String(z.kg??"").trim())z.kg=String(usar.kg??"");z.reps=String(usar.reps??"");}}
       if(!z.done&&!setIsComplete(lm,z)){sonar("error");toast(lm.kind==="time"?"Completá los segundos":"Completá las repeticiones");return;}
-      z.done=z.done?0:1; if(z.done){marcarHora(S,openW,slotIdx);sonar("serie");} b.classList.toggle("on",!!z.done); b.setAttribute("aria-pressed",String(!!z.done));
+      z.done=z.done?0:1; if(z.done){marcarHora(S,openW,slotIdx);correrReloj();sonar("serie");} b.classList.toggle("on",!!z.done); b.setAttribute("aria-pressed",String(!!z.done));
       if(z.done){b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");b.addEventListener("animationend",()=>b.classList.remove("pop"),{once:true});vibrar(10);}
       if(row){const kgIn=row.querySelector('[data-field="kg"]'),repIn=row.querySelector('[data-field="reps"]');if(kgIn)kgIn.value=z.kg||"";if(repIn)repIn.value=z.reps||"";}
       if(z.done){const nr0=row&&row.nextElementSibling,nx=nr0&&vieja(nr0)&&igual(z,vieja(row))?null:prefillNextSet(S.sets[k],i);if(nx){S.sets[k][i+1]=nx;const nr=row&&row.nextElementSibling;if(nr&&nr.matches(".set-row")){const a2=nr.querySelector('[data-field="kg"]'),b2=nr.querySelector('[data-field="reps"]');if(a2)a2.value=nx.kg;if(b2)b2.value=nx.reps;row.classList.remove("cur");nr.classList.add("cur");}}}
@@ -2137,6 +2165,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   // Lo que necesita la pantalla completa al terminar (reproductor.js no es un módulo).
   window.ElesfitEntreno={
     alTerminar: () => sonar("entreno"),
+    numeros(){const s=$("#s-body .tr-ses"),r=s&&resumenDe(openW,+s.dataset.i);return {minutos:r?.minutos||0,kilos:r?.kilos||0,rafi:rafagaImg(Math.max(1,streakDays(currentWeek())),false)};},
     resumen(){const s=$("#s-body .tr-ses");return s?resumenDe(openW,+s.dataset.i)?.lista||null:null;},
     recordAbierto,cerrarRecord,cuerpo,encender,juntar,nombres,
     // Comunidad ofrece el último entreno completo: solo se muestra el botón si es este.

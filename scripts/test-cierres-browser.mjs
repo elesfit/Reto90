@@ -57,7 +57,7 @@ try {
     // Fin de fase ganada: primero la semana, después el jefe.
     page = await open(size, "2027-03-01T16:00:00Z", estado([4, 4, 4, 4]), { avisos: { ...AVISOS, cierre: 3 }, quieto });
     await ci(page).waitFor({ timeout: 15000 }); await ci(page).locator('[data-ci="seguir"]').click();
-    await page.waitForFunction(() => /Fase 1 superada/i.test(document.querySelector("dialog.ci h2")?.textContent || "")); assert.match(await ci(page).innerText(), /El Sillón/); assert.ok(await entra(page)); await foto(page, `${id}-2-fase`);
+    await page.waitForFunction(() => /Jefe derrotado/i.test(document.querySelector("dialog.ci h2")?.textContent || "")); assert.match(await ci(page).innerText(), /Fase 1 superada · \d+ % de promedio[\s\S]*El Sillón/i); assert.ok(await entra(page)); await foto(page, `${id}-2-fase`);
     await ci(page).locator('[data-ci="compartir"]').click(); await compartir(page, `${id}-img`, ["jefe", "simple"]);
     await page.locator(".badge-cel").waitFor(); await page.locator("#sc-share").click(); await compartir(page, `${id}-img`, ["insignia", "poster", "simple"]); await page.locator("#sc-continue").click();
     await page.locator("#top-racha").click(); await page.locator('[data-share="racha"]').click(); await compartir(page, `${id}-racha`, ["gigante", "anillo", "poster", "simple"]); await page.context().close();

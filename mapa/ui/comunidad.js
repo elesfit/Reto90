@@ -3,7 +3,7 @@
    Toda la información pasa por el Worker (client.community). La vista previa sin
    cliente usa ejemplos marcados y no envía nada. */
 
-import { CORONA } from "./podio.js";
+import { pedestal, CORONA } from "./podio.js";
 import { vibrar } from "./vibrar.js";
 import { REACCIONES_CHICAS as DIBUJO_CHICO, montarReaccion } from "./reacciones.js";
 import { bandejaDeReacciones, volarReaccion } from "./deslizar.js";
@@ -440,6 +440,12 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const dato = (clase, arriba, abajo) => `<div class="${clase}"><b>${arriba}</b><span>${abajo}</span></div>`;
     return `<section class="cm-va" aria-label="Cómo va en el reto">${p ? dato(`cm-puesto p${Math.min(4, p.puesto)}`, `${p.puesto === 1 ? CORONA : ""}Puesto ${p.puesto}`, `de ${p.de} · provisional`) : ""}${p?.total != null ? dato("", p.total.toLocaleString("es-AR"), "puntos") : ""}${nivel ? dato(`r${nivel}`, `Rango ${BADGE_TIER[nivel]}`, `${ins.length} ${ins.length === 1 ? "insignia" : "insignias"}`) : ""}</section>`;
   }
+  /** Vitrina: las tres insignias de comunidad de más nivel, con acceso a todas. */
+  function vitrina(l, x, mine) {
+    const ins = (mine ? st.profile?.badges || [] : x.badges || []).filter((b) => badgeLevel(b)); if (!ins.length || l.tab === "ins") return "";
+    const top = [...ins].sort((a, b) => badgeLevel(b) - badgeLevel(a)).slice(0, 3);
+    return `<section class="cm-vit" aria-label="Vitrina de insignias"><header><h3>Vitrina</h3><button type="button" class="cm-link" data-act="vitrina">Ver todas (${ins.length})</button></header><div>${top.map((b) => `<figure><img src="${badgeSrc(b)}" alt="" decoding="async">${pedestal(0)}<figcaption>${esc(b.name)}<small class="r${badgeLevel(b)}">${BADGE_TIER[badgeLevel(b)]}</small></figcaption></figure>`).join("")}</div></section>`;
+  }
   function paintPerson(l) {
     const x = l.data || conocida(l.who), box = l.el.querySelector(".cm-perfil"), a = aspecto(x.look, l.who), mine = mia(l.who), posts = x.posts || []; l.tab ||= "pub";
     // Las listas de personas son privadas: en el perfil ajeno se ve solo la cantidad.
@@ -458,6 +464,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       ${faltan ? `<p class="cm-flag soft">${esc(porQueNoSeVen())}${premios.respaldo() === "apagado" ? ' <button type="button" class="cm-link" data-act="respaldo">Activar</button>' : ""}</p>` : ""}
       ${mine && st.profile?.introHidden ? '<p class="cm-flag">Tu presentación está oculta por reportes. Solo vos la ves hasta que Leandro la revise.</p>' : ""}
       ${comoVa(l, x, mine)}
+      ${vitrina(l, x, mine)}
       <div class="cm-cif">${num(posts.length >= 30 ? "30+" : posts.length, "publicación", "publicaciones")}${num(x.followers, "seguidor", "seguidores", "seguidores")}${num(x.following, "siguiendo", "siguiendo", "siguiendo")}</div>
       <div class="cm-tabs desliza" role="tablist" aria-label="Qué ver del perfil">${PESTANAS.map(([k, t]) => `<button type="button" role="tab" data-pf="${k}" aria-selected="${l.tab === k}">${t}</button>`).join("")}</div>
       <div class="cm-pp" role="tabpanel">${panelPerfil(l, x)}</div>
@@ -1035,7 +1042,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (t.dataset.tab) { st.tab = t.dataset.tab; paint(); return; }
     if (t.dataset.aud) { t.parentElement.querySelectorAll("[data-aud]").forEach((b) => b.setAttribute("aria-checked", String(b === t))); return; }
     if (t.dataset.igv) { t.parentElement.querySelectorAll("[data-igv]").forEach((b) => b.setAttribute("aria-checked", String(b === t))); return; }
-    if (t.dataset.pf) { const l = capa("persona"); if (l.tab === t.dataset.pf) return; l.tab = t.dataset.pf; t.parentElement.querySelectorAll("[data-pf]").forEach((b) => b.setAttribute("aria-selected", String(b === t))); l.el.querySelector(".cm-pp").innerHTML = panelPerfil(l, l.data || conocida(l.who)); hydratePhotos(); return; }
+    if (t.dataset.act === "vitrina") { const pest = capa("persona").el.querySelector('.cm-tabs [data-pf="ins"]'); pest.click(); pest.scrollIntoView({ block: "start" }); pest.focus({ preventScroll: true }); return; }
+    if (t.dataset.pf) { const l = capa("persona"); if (l.tab === t.dataset.pf) return; l.tab = t.dataset.pf; l.el.querySelectorAll(".cm-tabs [data-pf]").forEach((b) => b.setAttribute("aria-selected", String(b === t))); l.el.querySelector(".cm-pp").innerHTML = panelPerfil(l, l.data || conocida(l.who)); hydratePhotos(); return; }
     if (t.dataset.paud) { st.draft.audience = t.dataset.paud; t.parentElement.querySelectorAll("[data-paud]").forEach((b) => b.setAttribute("aria-checked", String(b === t))); return; }
     if (t.dataset.share !== undefined) { st.draft.share = t.dataset.share || null; dibujar(capa("publicar")); return; }
     if (t.dataset.donde) { st.draft.chispa = t.dataset.donde === "chispa"; dibujar(capa("publicar")); return; }

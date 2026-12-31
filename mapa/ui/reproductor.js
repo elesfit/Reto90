@@ -237,7 +237,11 @@
     const box = $(".pl-fin", el), api = E(); if (api) api.cerrarRecord();
     work = (api && api.resumen()) || [];
     const sets = folds().reduce((a, f) => a + doneOf(f), 0), rec = work.filter(x => x.record).length, share = $("#s-body .tr-share:not([hidden])"), g = work.length ? api.juntar(work) : null, all = g && [...g.a, ...g.b];
-    box.innerHTML = `<div class="ft"><h2>¡Entreno terminado!</h2><p>${[plural(sets, "serie", "series"), work.length ? plural(work.length, "ejercicio", "ejercicios") : "", rec ? plural(rec, "récord", "récords") : ""].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " y $1")}</p></div>
+    const num = api ? api.numeros() : {}, top = work.filter(x => x.record).sort((a, b) => b.kg - a.kg)[0];
+    const datos = [[num.minutos, "minutos"], [num.kilos, "kg movidos"], [sets, sets === 1 ? "serie" : "series"]].filter(([n]) => n > 0);
+    box.innerHTML = `<div class="ft">${num.rafi ? `<span class="pl-raf" aria-hidden="true">${num.rafi}</span>` : ""}<h2>¡Entreno terminado!</h2><p>${[plural(sets, "serie", "series"), work.length ? plural(work.length, "ejercicio", "ejercicios") : "", rec ? plural(rec, "récord", "récords") : ""].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " y $1")}</p></div>
+      ${datos.length > 1 ? `<dl class="pl-dat">${datos.map(([n, t]) => `<div><dt>${t}</dt><dd>${n.toLocaleString("es-AR")}</dd></div>`).join("")}</dl>` : ""}
+      ${top ? `<p class="pl-rec"><b>Récord de hoy</b>${esc(top.nombre)}${top.kg ? ` · ${show(top.kg)} kg` : ""}</p>` : ""}
       ${g ? `<div class="pl-cu">${api.cuerpo("front", {}, all)}${api.cuerpo("back", {}, all)}</div><div class="pl-mu" role="status"></div>
       <div class="pl-li" role="group" aria-label="Ver los músculos de cada ejercicio">${work.map((x, i) => `<button type="button" data-pl="mus" data-k="${i}" aria-pressed="false"><span>${esc(x.nombre)}<small>${plural(x.series, "serie", "series")}${x.kg ? `, hasta ${show(x.kg)} kg` : ""}</small></span>${x.record ? '<em class="exf-re">Récord</em>' : ""}</button>`).join("")}</div>` : ""}
       ${share ? '<button type="button" class="pl-share" data-pl="share">Compartir en mis redes</button>' : ""}

@@ -52,6 +52,11 @@ export function marcarHora(S, semana, sesion, ahora = Date.now()) {
   if (!Array.isArray(t) || (ahora - t[1] > CORTE && t[1] - t[0] < MINIMO * 60_000)) d[k] = [ahora, ahora];
   else if (ahora >= t[1] && ahora - t[1] <= CORTE) t[1] = ahora;
 }
+/** Segundos desde la primera serie tildada, o null si no hay un entreno en curso: media hora sin tildar nada lo corta. */
+export function enCurso(S, semana, sesion, ahora = Date.now()) {
+  const t = S.dur?.[`${semana}|${sesion}`];
+  return Array.isArray(t) && ahora >= t[0] && ahora - t[1] <= 30 * 60_000 ? Math.floor((ahora - t[0]) / 1000) : null;
+}
 /** Minutos, o 0 si no se pudo medir: tildar todo junto al final no es una duración. */
 export function minutosDe(S, semana, sesion) {
   const t = S.dur?.[`${semana}|${sesion}`], n = Array.isArray(t) ? Math.round((t[1] - t[0]) / 60_000) : 0;

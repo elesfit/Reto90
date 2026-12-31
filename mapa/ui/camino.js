@@ -54,6 +54,10 @@ export function detalleJefe(n, estado, diferir = false) {
   return `<img class="cara" alt="" ${diferir ? `data-dibujo="${nombreJefe(j)}-retrato"` : `src="${D}${nombreJefe(j)}-retrato.webp"`}><div><b>${j.nombre}</b><p>${j.frase}</p><small>Dificultad ${j.nivel} de 4<span aria-hidden="true">${[1, 2, 3, 4].map(x => `<i${x <= j.nivel ? ' class="on"' : ""}></i>`).join("")}</span></small><em>${estado}</em></div>`;
 }
 
+/** Vida del jefe: empieza en 100 y llega a 0 cuando la fase está ganada. Baja con el promedio, contra la meta de 80 %. */
+export const vidaJefe = (promedio, vencido = false) => vencido ? 0 : Math.max(5, Math.min(100, Math.round(100 - promedio / 80 * 100)));
+export const barraVida = (vida, nombre) => `<div class="cam-vida${vida ? "" : " cero"}" role="img" aria-label="Vida de ${nombre}: ${vida} por ciento"><p><span>Vida del jefe</span><b>${vida} %</b></p><i><u style="width:${vida}%"></u></i></div>`;
+
 // El mismo Bézier que dibuja el SVG, en porcentajes de ancho y píxeles de alto.
 export function pasoEntre(a, b, t) {
   const x = t * t * (3 - 2 * t), y = t * (1.5 - t * (1.5 - t));

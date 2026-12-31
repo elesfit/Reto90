@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { esRecord, historial, resumenSesion, escribirDetalle, leerDetalle, marcarHora, minutosDe, kilosMovidos } from "../data/entreno-historial.js";
+import { esRecord, historial, resumenSesion, escribirDetalle, leerDetalle, marcarHora, enCurso, minutosDe, kilosMovidos } from "../data/entreno-historial.js";
 import { RUTINA_MUSCULOS } from "../data/rutina-musculos.js";
 import { cuerpo, juntar, mejorVista, nombres } from "../ui/cuerpo.js";
 import { tarjeta } from "../ui/personajes.js";
@@ -71,4 +71,9 @@ test("kilos movidos: solo series hechas con carga; por lado cuenta dos veces", (
   const l = [s("40", "10"), s("42,5", "8"), s("99", "9", 0)];
   assert.equal(kilosMovidos(l, { kind: "load", perSide: "" }), 740); assert.equal(kilosMovidos(l, { kind: "load", perSide: "lado" }), 1480);
   for (const kind of ["time", "bodyweight"]) assert.equal(kilosMovidos(l, { kind }), 0); assert.equal(kilosMovidos(undefined, { kind: "load" }), 0);
+});
+
+test("el reloj corre desde la primera serie y se corta tras media hora sin tildar", () => {
+  const S = {}, t0 = 1_800_000_000_000; assert.equal(enCurso(S, 1, 0, t0), null); marcarHora(S, 1, 0, t0);
+  assert.equal(enCurso(S, 1, 0, t0 + 90_000), 90); assert.equal(enCurso(S, 1, 0, t0 + 31 * 60_000), null); assert.equal(enCurso(S, 1, 0, t0 - 1), null);
 });

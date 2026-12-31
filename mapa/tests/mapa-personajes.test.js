@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { trazado, pasoEntre, FASES, JEFES, estrellas } from "../ui/camino.js";
+import { trazado, pasoEntre, FASES, JEFES, estrellas, vidaJefe } from "../ui/camino.js";
 
 const lee = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
 
@@ -78,4 +78,8 @@ test("la caminata baja de una parada a la siguiente sin salir del tramo", () => 
 
 test("el reconocimiento de una semana sigue los umbrales del mapa", () => {
   assert.deepEqual([0,29,30,64,65,89,90,100].map(estrellas), [0,0,1,1,2,2,3,3]);
+});
+
+test("la vida del jefe baja con el promedio y solo llega a cero al ganar la fase", () => {
+  assert.deepEqual([0, 20, 40, 60, 80, 100].map((p) => vidaJefe(p)), [100, 75, 50, 25, 5, 5]); assert.equal(vidaJefe(84, true), 0);
 });

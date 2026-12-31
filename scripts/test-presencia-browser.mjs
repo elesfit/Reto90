@@ -106,9 +106,9 @@ for(const size of [[360,640],[390,844]]){
   await g.locator('.nav [data-v=reto]').click();
   await g.locator('.mis-puntos').waitFor();
   assert.equal(await g.locator(".rt-provisional").count(),1);
-  // Podio: el primero más alto y en rojo; foto solo con los dos permisos.
-  const alto=i=>g.locator(`.rk-l${i} .ba`).evaluate(e=>e.getBoundingClientRect().height);
-  assert.ok(await alto(1)>await alto(2)&&await alto(2)>await alto(3));
+  // Podio: el primero más arriba y con el pedestal más ancho; foto solo con los dos permisos.
+  const caja=i=>g.locator(`.rk-l${i}`).evaluate(e=>[e.querySelector(".rk-cara>.cm-av,.rk-cara>.rk-ini").getBoundingClientRect().top,e.querySelector(".rk-ped").getBoundingClientRect().width]);
+  const [c1,c2,c3]=[await caja(1),await caja(2),await caja(3)];assert.ok(c1[0]<c2[0]&&c1[0]<c3[0]&&c1[1]>c2[1]&&c1[1]>c3[1]);
   assert.deepEqual(await g.locator(".rk-pod b").allInnerTexts(),["Valen","Ana","Nico"]);
   assert.equal(await g.locator(".rk-l1 .cm-av").count(),1);assert.equal(await g.locator(".rk-l3 .cm-av,.rk-l3 button").count(),0);assert.equal(await g.locator(".rk-l3 .rk-ini").innerText(),"N");
   assert.match(await g.locator(".rk-meta").innerText(),/^Te faltan [\d.]+ puntos para alcanzar el puesto 1\.$/);
@@ -175,6 +175,7 @@ for(const size of [[360,640],[390,844]]){
     const rect=b.getBoundingClientRect();
     return b.contains(document.elementFromPoint(rect.left+rect.width/2,rect.bottom-2));
   }), 'el acceso a la rutina queda libre de la barra');
+  assert.match(await g.locator('.cam-dias').innerText(),/1 de 3[\s\S]*Hecho[\s\S]*6 % de vida a El Sillón/);
   await g.locator('.cam-requisitos [data-to=wk-habits]').click();
   await g.waitForFunction(()=>document.querySelector('#wk-habits').getBoundingClientRect().top<innerHeight/2);
   await g.locator('#s-close').click();
@@ -198,6 +199,7 @@ for(const size of [[360,640],[390,844]]){
   await jefe.click();
   await g.locator('#sheet.on .cam-desafio').waitFor();
   assert.match(await g.locator('.cam-desafio').innerText(),/80 % o más en la fase/);
+  assert.match(await g.locator('.cam-vida').innerText(),/74 %/);assert.equal(await g.locator('.cam-req li').count(),2);
   assert.equal(await g.locator('#s-pct').innerText(),'21%', 'promedio de la fase, no porcentaje de la última semana');
   await capture('desafio',await g.evaluate(()=>scrollY));
   await g.locator('#s-close').click();

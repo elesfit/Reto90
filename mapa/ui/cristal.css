@@ -57,7 +57,7 @@ html .todo > .ancho.bajo .obj-arte { width: 132px; height: 92px; right: -14px; }
 
 /* Resto de paneles de la app */
 html[data-theme="light"] :is(main, .sheet) :is(.card, .pcard, .exr-fold, .rk-card, .rk-duo > div, .cm-post) { box-shadow: 0 0 0 1px rgb(0 0 0 / 7%), var(--t3) !important; }
-html:not([data-theme="light"]) :is(main, .sheet) :is(.rk-duo > div, .cm-post, .cm-escribir, .cm-va > div, .rk-pod .ba) { box-shadow: var(--filo) !important; }
+html:not([data-theme="light"]) :is(main, .sheet) :is(.rk-duo > div, .cm-post, .cm-escribir, .cm-va > div) { box-shadow: var(--filo) !important; }
 
 /* Botones */
 html :is(.btn:not(.ghost, .sec), .tr-start, .pl-big):not(:disabled) { box-shadow: var(--t3-boton) !important; }

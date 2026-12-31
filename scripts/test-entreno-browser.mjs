@@ -98,7 +98,7 @@ async function lista() {
   // Más peso que nunca: aviso en el momento, y no se repite con el mismo peso.
   await rows.nth(1).locator('[data-field="kg"]').fill("42.5"); await rows.nth(1).locator('[data-field="reps"]').fill("8"); await rows.nth(1).locator(".set-done").click();
   await page.locator("#record.on").waitFor(); assert.match(await page.locator("#record").innerText(), /42,5\s*kg[\s\S]*Antes, 40 kg/); assert.equal(await f.locator(".exf-re").innerText(), "Récord 42,5 kg"); await oyo(page, ["record"], assert); // la serie que es récord suena una sola vez
-  await shot(page, "2-record"); await page.locator("#record button").click(); await page.waitForFunction(() => !document.querySelector("#record.on"));
+  assert.match(await page.locator("#sheet .tr-reloj").innerText(), /^\d\d:\d\d$/, "el reloj arranca con la primera serie"); await shot(page, "2-record"); await page.locator("#record button").click(); await page.waitForFunction(() => !document.querySelector("#record.on"));
   assert.equal(await rows.nth(2).locator('[data-field="kg"]').inputValue(), "42.5", "si hoy cambiaste el peso, la que sigue arranca con ese");
   await rows.nth(1).locator(".set-done").click(); assert.equal(await f.locator(".exf-re").count(), 0); await rows.nth(1).locator(".set-done").click(); await page.waitForTimeout(200); assert.equal(await page.locator("#record.on").count(), 0);
   // Un ejercicio sin historia: no hay nada que cargar ni récord que avisar.
@@ -150,7 +150,7 @@ async function completa() {
   await page.locator(".pl-fin.on").waitFor();
   await oyo(page, ["entreno"], assert);
   await page.waitForTimeout(700 + 620 * 7);
-  assert.match(await t.locator(".pl-fin .ft").innerText(), /17 series, 6 ejercicios y 1 récord/); assert.match(await t.locator(".pl-mu").innerText(), /Trabajaste 11 grupos/);
+  assert.match(await t.locator(".pl-fin .ft").innerText(), /17 series, 6 ejercicios y 1 récord/); assert.match(await t.locator("dl.pl-dat").innerText(), /kg movidos[\s\S]*series/); assert.match(await t.locator(".pl-rec").innerText(), /Sentadilla.* 42,5 kg/); assert.match(await t.locator(".pl-mu").innerText(), /Trabajaste 11 grupos/);
   assert.ok(await t.locator(".musc img").evaluateAll((l) => l.every((i) => i.complete && i.naturalWidth === 488)), "todas las capas cargan"); await fits(page); await shot(page, "5-final");
   await t.locator(".pl-li button").nth(1).click(); assert.match(await t.locator(".pl-mu").innerText(), /Pecho\. También tríceps y hombros/); assert.deepEqual([...new Set(await t.locator(".musc .a").evaluateAll((l) => l.map((x) => x.dataset.g)))], ["chest"]);
   await page.waitForTimeout(500); await shot(page, "6-ejercicio");

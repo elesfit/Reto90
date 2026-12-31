@@ -44,9 +44,18 @@ export function cierreSemana(r, { arte, rafi, ...acciones }) {
     <dl>${r.filas.map(([v, l]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join("")}</dl><p>${r.mejor || (r.completa ? "" : "Lo que hiciste ya suma.")}</p>${botones}</div>`, acciones);
 }
 
-export function cierreFase(f, ganada, acciones) {
+const PAPELES = Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37 + 5) % 100}%;--d:${(i * 0.37 % 2.6).toFixed(2)}s;--t:${(3.4 + i % 5 * .5).toFixed(1)}s;--g:${i % 2 ? 1 : -1};--c:${["#f2b632", "#E6454D", "#ffe6a0", "#ff6b73"][i % 4]}"></i>`).join("");
+/** Escena de la victoria: el atleta en la plataforma, Rafi festeja y el jefe se derrumba una sola vez. */
+function victoria(f, sigue, { quien, rafi, promedio }) {
+  return `<div class="jv-luces" aria-hidden="true"></div><div class="jv-papel" aria-hidden="true">${PAPELES}</div><div class="ci-in"><h2>¡Jefe derrotado!</h2>
+    <p class="jv-cinta"><span>Fase ${f.n} superada · ${promedio} % de promedio</span></p>
+    <div class="jv-esc" aria-hidden="true"><i class="jv-base"></i><i class="jv-atleta" style="background-image:url(assets/camino/${quien}-quieto.webp)"></i><span class="jv-rafi">${rafi}</span><i class="jv-jefe" style="background-image:url(assets/camino/jefe${f.jefe.nivel}-vencido.webp)"></i></div>
+    <p>Le ganaste a ${f.jefe.nombre}. Ahora viene la fase ${sigue.n}, ${sigue.titulo}.</p>${botones}</div>`;
+}
+
+export function cierreFase(f, ganada, { escena, ...acciones }) {
   const sigue = FASES[f.n];
-  return abrir(`ci-fase${ganada ? " ganada" : ""}`, `Cierre de la fase ${f.n}`, `<img class="ci-arte" src="${ganada ? f.arte : `assets/banners/fase-${sigue.n}.webp`}" alt=""><div class="ci-in">
-    ${ganada ? `<span class="ci-jefe"><img src="${f.retrato}" alt=""></span><h2>Fase ${f.n} superada</h2><p>Le ganaste a ${f.jefe.nombre}. Ahora viene la fase ${sigue.n}, ${sigue.titulo}.</p>`
-      : `<h2>Empieza la fase ${sigue.n}</h2><p>${sigue.titulo}. Tu avance hasta acá queda guardado y sigue sumando.</p>`}${ganada ? botones : botones.replace(/<button type="button" class="bc-all".*?<\/button>/, "")}</div>`, acciones);
+  if (ganada) return abrir("ci-fase ganada jv", `Cierre de la fase ${f.n}`, victoria(f, sigue, escena), acciones);
+  return abrir("ci-fase", `Cierre de la fase ${f.n}`, `<img class="ci-arte" src="assets/banners/fase-${sigue.n}.webp" alt=""><div class="ci-in">
+    <h2>Empieza la fase ${sigue.n}</h2><p>${sigue.titulo}. Tu avance hasta acá queda guardado y sigue sumando.</p>${botones.replace(/<button type="button" class="bc-all".*?<\/button>/, "")}</div>`, acciones);
 }
