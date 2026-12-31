@@ -30,7 +30,7 @@ const SEED = {
 };
 
 async function openApp(context, date, { manifest = null, mediaRequests = null } = {}) {
-  const page = await context.newPage();page.addLocatorHandler(page.locator('.streak-cel,.rf-fiesta'),()=>page.locator('#sc-continue').click(),{noWaitAfter:true}); // el aviso de logros se cierra como lo haría la persona
+  const page = await context.newPage();await page.addLocatorHandler(page.locator('dialog.cf-cer[open]'),()=>page.locator('.cf-cer .cf-x').click(),{noWaitAfter:true});await page.addLocatorHandler(page.locator('dialog.ci[open]'),()=>page.locator('.ci [data-ci=seguir]').click(),{noWaitAfter:true});page.addLocatorHandler(page.locator('.streak-cel,.rf-fiesta'),()=>page.locator('#sc-continue').click(),{noWaitAfter:true}); // el aviso de logros se cierra como lo haría la persona
 
   await page.clock.setFixedTime(new Date(date));
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
@@ -147,14 +147,14 @@ try {
   await page.locator("#assessment-account").scrollIntoViewIfNeeded();
   await shot(page, "control-dia-90");
   await page.locator("#s-close").tap();
-  // Progreso: controles y peso semanal. El respaldo local está en Perfil → Avanzado.
+  // Progreso: controles y peso semanal. El respaldo local está en Mi cuenta → Respaldo y privacidad.
   await page.locator('nav button[data-v="progreso"]').tap();
   assert.equal(await page.locator("#prog .ctls [data-ctl]").count(), 4);
   await page.locator("#prog [data-pw-week]").fill("74,5");
   assert.equal(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).w[13].pw, STORE), "74.5");
   await shot(page, "evolucion-controles");
   await page.locator("#me-btn").tap();
-  await page.locator("#v-perfil details.pf-adv > summary").tap();
+  await page.locator("#pf-sec-respaldo > summary").tap();
   assert.ok(await page.locator("#v-perfil #bk-card #bk-wa").isVisible());
   assert.deepEqual(errors, []);
   await page.close();

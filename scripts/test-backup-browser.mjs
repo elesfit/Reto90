@@ -21,7 +21,7 @@ try{
   browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
   const errors=[];
   async function phone(){
-    const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block',deviceScaleFactor:shot?2:1});context.setDefaultTimeout(8000);const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+    const context=await browser.newContext({viewport:{width:360,height:780},serviceWorkers:'block',deviceScaleFactor:shot?2:1});context.setDefaultTimeout(8000);const page=await context.newPage();await page.addLocatorHandler(page.locator('dialog.cf-cer[open]'),()=>page.locator('.cf-cer .cf-x').click(),{noWaitAfter:true});await page.addLocatorHandler(page.locator('dialog.ci[open]'),()=>page.locator('.ci [data-ci=seguir]').click(),{noWaitAfter:true});page.on('pageerror',e=>errors.push(e.message));
     await page.route('**/*',async route=>{
       const request=route.request(),url=new URL(request.url());
       if(url.href===base+'/mapa/firebase-config.js')return route.fulfill({contentType:'text/javascript',body:`export const firebaseConfig={projectId:'elesfit-90'};export const apiBase='${API}';`});
@@ -53,7 +53,7 @@ try{
   }
   const open=async(page,wins=false)=>{await page.addLocatorHandler(page.locator("dialog.cf-cer[open]"),()=>page.locator(".cf-cer .cf-x").click(),{noWaitAfter:true});if(!wins)await page.addLocatorHandler(page.locator('.streak-cel,.rf-fiesta'),()=>page.locator('#sc-continue').click(),{noWaitAfter:true});await page.goto(base+'/mapa/');await page.waitForFunction(()=>document.body.classList.contains('authorized'));};
   const seed=(page,state)=>page.addInitScript(([k,s])=>{if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(s));},[KEY,state]);
-  const profile=page=>page.evaluate(()=>{document.querySelector('#me-btn').click();});
+  const profile=page=>page.evaluate(()=>{document.querySelector('#me-btn').click();document.querySelectorAll('#v-perfil details').forEach(d=>{d.open=true;});});
   const state=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
   const week={s:[1,0,0,0],h:[1,0,0,0,0,0,0],p:[8200,0,0,0,0,0,0],ci:0,ct:0,nt:'nota privada',stepSources:['manual',null,null,null,null,null,null],habitRecorded:[true,false,false,false,false,false,false]};
   // 1. Celular con avance: se ofrece, no sube nada hasta que la persona lo activa.
@@ -67,7 +67,7 @@ try{
   if(shot)await a.locator('#backup-card').screenshot({path:shot+'/respaldo-activo.png'});
   assert.equal(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   // 2. Un cambio posterior se guarda solo al salir de la app; sin red avisa y después termina.
-  online=false;await a.locator('#pf-goal').selectOption('fitness');
+  online=false;await a.locator('#pf-sec-entreno').evaluate(d=>{d.open=true;});await a.locator('#pf-goal').selectOption('fitness');
   const hide=()=>a.evaluate(()=>{Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'hidden'});document.dispatchEvent(new Event('visibilitychange'));delete document.visibilityState;});
   await hide();await a.getByText('No pudimos llegar a tu cuenta.').waitFor();assert.equal(docs.get('goal').data,'muscle');
   online=true;await a.evaluate(()=>window.dispatchEvent(new Event('online')));await a.getByText('Tu avance se guarda solo.').waitFor();assert.equal(docs.get('goal').data,'fitness');
@@ -96,9 +96,9 @@ try{
   assert.equal((await state(g)).w[1].s[2],1);await g.waitForTimeout(900);assert.equal(await g.locator('.streak-cel,.rf-fiesta').count(),0,'no interrumpe el entrenamiento');
   await g.locator('#s-close').click();await g.locator('.rf-fiesta').waitFor();await g.waitForFunction(()=>document.querySelector('.rf-num')?.textContent==='3'&&!document.querySelector('#sc-continue').disabled);
   assert.equal(await g.locator('.rf-semana span').evaluateAll(a=>a.map(x=>x.className?1:0).join('')),'1010100','marca los días reales, no los corridos');await g.waitForTimeout(500);if(shot)await g.screenshot({path:shot+'/racha.png'});
-  // Compartir cierra el festejo, abre el editor y la insignia espera su turno.
+  // Compartir cierra el festejo, abre el editor y la insignia espera su turno. Es la segunda del día: va en chico.
   await g.locator('#sc-share').click();await g.locator('.cs-cv').waitFor();assert.equal(await g.locator('.rf-fiesta').count(),0);await g.waitForTimeout(900);assert.equal(await g.locator('.badge-cel').count(),0,'la insignia no tapa el editor');if(shot){await g.locator('[data-design=simple]').click();await g.waitForTimeout(200);await g.screenshot({path:shot+'/racha-compartir.png'});}
-  await g.locator('[data-cs=close]').click();await g.locator('.badge-cel').getByText('Semana 1',{exact:true}).waitFor();await g.locator('#sc-badges').click();await g.locator('#bd-box').getByText('2 de 24 insignias').waitFor();
+  await g.locator('[data-cs=close]').click();await g.getByText('Nueva insignia: Semana 1').waitFor();await g.locator('.nav [data-v="reto"]').click();await g.locator('[data-reto="logros"]').click();await g.locator('#bd-box').getByText('2 de 24 insignias').waitFor();
   // Rafi arriba y en «Mi racha», en la misma etapa.
   assert.match(await g.locator('#top-racha-ico img').getAttribute('src'),/chico-calma\.webp$/);await g.evaluate(()=>document.querySelector('#top-racha').click());await g.getByRole('button',{name:'Tocar a Rafi, día 3'}).waitFor();await g.waitForTimeout(400);if(shot)await g.screenshot({path:shot+'/mi-racha.png'});
   await g.reload();await g.waitForTimeout(2200);assert.equal(await g.locator('.streak-cel,.rf-fiesta').count(),0,'al volver a abrir no se repite');

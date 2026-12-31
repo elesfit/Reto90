@@ -87,7 +87,7 @@ try {
   await shot(page, "3-desde-rutina.png"); await page.goBack(); await page.locator("#sheet.on").waitFor(); await page.locator("#s-close").click();
 
   // 5. Los sonidos salen de verdad, y apagados no suenan.
-  await page.locator("#me-btn").click(); const sw = page.locator("#snd"); await sw.scrollIntoViewIfNeeded(); assert.equal(await sw.getAttribute("aria-checked"), "true");
+  await page.locator("#me-btn").click(); await page.locator("#pf-sec-apariencia > summary").click(); const sw = page.locator("#snd"); await sw.scrollIntoViewIfNeeded(); assert.equal(await sw.getAttribute("aria-checked"), "true");
   await sw.click(); assert.equal(await sw.getAttribute("aria-checked"), "false"); await page.waitForTimeout(400); assert.equal(await page.evaluate(() => window.sonaron), 0);
   await sw.click(); await page.waitForFunction(() => window.sonaron === 1); await sw.click();
   await page.evaluate(() => document.dispatchEvent(new CustomEvent("descanso-listo"))); await page.waitForTimeout(400); assert.equal(await page.evaluate(() => window.sonaron), 1, "apagado no suena");

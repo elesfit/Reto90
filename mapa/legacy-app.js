@@ -389,6 +389,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       const pos = dayPos(c), base = Math.floor(pos / 7) * 7;
       showStreakCelebration(st, Math.max(0, seen.streak), ["L","M","M","J","V","S","D"].map((label, i) => ({label, done:base + i <= pos && dayHit(base + i), today:base + i === pos})), isTodayComplete());
     } else if (winQueue.length) showWin(winQueue.shift());
+    inicioPasos?.onBackupStateChange();
     paintTopStreak();
   }
   // La insignia ocupa la pantalla. Si ganó varias, las chiquitas de abajo cambian la grande.
@@ -1824,7 +1825,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   $("#pf-goal").disabled=ENDED;
   $("#pf-goal").onchange=e=>{if(!ENDED&&isCurrentSession()&&Object.hasOwn(PROFILE_GOALS,e.target.value)){S.goal=e.target.value;save();}};
   if(STAGING&&typeof rankingClient?.getCurrentGoal==="function"){
-    if(!$("#goal-account"))$("#pf-goal").insertAdjacentHTML("afterend",'<div id="goal-account"><p class="small">Guardá tu objetivo en tu cuenta sin cambiar tu control inicial.</p><label><input id="goal-consent" type="checkbox"><span>Autorizo guardar mi objetivo actual en mi cuenta.</span></label><div class="goal-acts"><button type="button" class="btn" id="goal-save">Guardar objetivo en mi cuenta</button><button type="button" class="btn ghost" id="goal-load">Recuperar objetivo</button></div><p class="small" role="status" id="goal-status"></p></div>');
+    if(!$("#goal-account"))$("#pf-goal").insertAdjacentHTML("afterend",'<div id="goal-account"><p class="small">Guardá tu objetivo en tu cuenta sin cambiar tu control inicial.</p><label><input id="goal-consent" type="checkbox"><span>Autorizo guardar mi objetivo actual en mi cuenta.</span></label><div class="goal-acts"><button type="button" class="btn ghost" id="goal-save">Guardar objetivo en mi cuenta</button><button type="button" class="btn-text" id="goal-load">Recuperar objetivo</button></div><p class="small" role="status" id="goal-status"></p></div>');
     const load=$("#goal-load"),persist=$("#goal-save"),status=$("#goal-status"),consent=$("#goal-consent");
     consent.checked=false;consent.disabled=READ_ONLY;persist.disabled=READ_ONLY;load.disabled=false;status.textContent="";
     let revision,working=false;
@@ -1878,7 +1879,9 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     } catch(e) { toast("No se pudo crear el respaldo"); }
   }
   $("#bk-wa").onclick = () => doBackup("wa"); $("#bk-copy").onclick = () => doBackup("copy");
-  $("#bk-now").onclick = () => { if (!accountBackup?.view().enabled) { doBackup("wa"); return; } go("perfil"); $("#backup-card").scrollIntoView({block:"center"}); };
+  $("#bk-now").onclick = () => { if (!accountBackup?.view().enabled) { doBackup("wa"); return; } verRespaldo(); };
+  // Las secciones de Mi cuenta vienen cerradas: quien llega por un aviso la encuentra abierta.
+  function verRespaldo(){ go("perfil"); const cuenta=$("#backup-card"),x=cuenta&&!cuenta.hidden?cuenta:$("#bk-card"); $("#pf-sec-respaldo").open=true; requestAnimationFrame(()=>x.scrollIntoView({block:"center"})); }
   /* ---------- respaldo en la cuenta ---------- */
   function paintBackupAlert(hasProgress){
     const box=$("#bk-alert");if(!box)return;
@@ -1893,6 +1896,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     card.hidden=!v.enabled;$("#bk-card").hidden=v.enabled;if($("#rank-backup-note"))$("#rank-backup-note").hidden=!v.enabled||v.on;
     if($("#weekly-sync-card")&&v.on)$("#weekly-sync-card").hidden=true;if($("#goal-account"))$("#goal-account").hidden=v.on;
     paintBackupAlert(totalPct()>0);
+    $("#pf-resp-st").textContent=!v.enabled?"":v.on?"Tu avance se guarda en tu cuenta":"Tu avance está solo en este celular";
     inicioPasos?.onBackupStateChange();
     if(!v.enabled)return;
     if(v.savedAt && v.savedAt!==rankingSyncAt){
@@ -2003,7 +2007,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const b=e.target.closest("[data-ir]");if(!b)return;const a=b.dataset.ir;
     if(a==="canal"){community.canal();go("comunidad");}
     else if(a==="perfil"){community.perfil();go("comunidad");}
-    else if(a==="respaldo"){go("perfil");const cuenta=$("#backup-card"),x=cuenta&&!cuenta.hidden?cuenta:$("#bk-card");const d=x.closest("details");if(d)d.open=true;requestAnimationFrame(()=>x.scrollIntoView({block:"center"}));}
+    else if(a==="respaldo")verRespaldo();
   });
   /* ---------- guía de inicio de Rafi ---------- */
   var guiaRafi = crearControladorGuia({
@@ -2110,6 +2114,7 @@ const card = $("#welcome"), name = $("#w-name");
         if (filled) toast("Punto de partida guardado");
       },
       getBackup: () => accountBackup,
+      hasWorkout: () => Object.values(S.w).some(w => (w.s || []).some(Boolean)),
       getServerNow: serverNow,
       isReadOnly: () => READ_ONLY,
       isBusy: () => !!(guiaRafi?.abierta() || streakCelEl || streakCelClose || studioOpen() || document.body.classList.contains("pl-on") || $("#welcome")?.classList.contains("on") || $("#share-dlg")?.classList.contains("on") || $("#sheet")?.classList.contains("on")),

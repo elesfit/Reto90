@@ -10,7 +10,7 @@ test("guia-rafi: seis pasos que recorren las cinco pestañas, con textos cortos"
   assert.match(TEXTOS_GUIA[0][1], /6 pasos/);
   assert.deepEqual(TEXTOS_GUIA.map((x) => x[3]), [undefined, undefined, 0, 1, 2, 3]);
   const todo = TEXTOS_GUIA.map((x) => x[1]).join(" ");
-  for (const nombre of ["Entrenar", "Reto", "Comunidad", "Progreso", "Mi cuenta", "Escribir a Leandro"]) assert.ok(todo.includes(nombre), nombre);
+  for (const nombre of ["Entrenar", "Reto", "Comunidad", "Progreso", "Mi cuenta", "Ayuda"]) assert.ok(todo.includes(nombre), nombre);
   for (const [titulo, texto] of TEXTOS_GUIA) assert.ok(titulo.length <= 32 && texto.length <= 180, titulo);
   assert.equal(TEXTOS_GUIA.at(-1)[2], "Ir a Hoy");
 });

@@ -225,6 +225,7 @@ try {
     await page.locator("#ip-partida-skip").click();
     await page.locator("#me-btn").click();
     await page.locator("#v-perfil.on").waitFor();
+    await page.locator("#pf-sec-ayuda").evaluate((d) => { d.open = true; });
     await page.locator("#pf-guia-rafi").click();
     await dlg.waitFor();
     assert.equal(await page.locator("#gr-titulo").textContent(), "Hola, soy Rafi");
@@ -276,6 +277,7 @@ try {
       existingState: { v: 1, name: "Luna", lugar: "gym", grupo: "ene27", w: {}, L: {}, shop: {}, bk: 0, guiaRafi: 1 },
     });
     await page.locator("#me-btn").click();
+    await page.locator("#pf-sec-ayuda").evaluate((d) => { d.open = true; });
     await page.locator("#pf-guia-rafi").click();
     await page.locator("#guia-rafi").waitFor();
     await page.waitForTimeout(250);
@@ -305,6 +307,7 @@ try {
       existingState: { v: 1, name: "Nico", lugar: "casa", grupo: "ene27", w: {}, L: {}, shop: {}, bk: 0, guiaRafi: 1 },
     });
     await page.locator("#me-btn").click();
+    await page.locator("#pf-sec-ayuda").evaluate((d) => { d.open = true; });
     await page.locator("#pf-guia-rafi").click();
     await page.locator("#guia-rafi").waitFor();
     await page.waitForTimeout(250);

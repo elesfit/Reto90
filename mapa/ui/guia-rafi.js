@@ -11,7 +11,7 @@ export const TEXTOS_GUIA = Object.freeze([
   ["Todo empieza en Hoy", "Ahí ves qué te toca, cargás tus pasos y marcás tu comida.", "Siguiente", 0],
   ["Entrená paso a paso", "En Entrenar está tu semana. Cada ejercicio te muestra cómo se hace, y vos anotás kilos y repeticiones.", "Siguiente", 1],
   ["Mirá cómo vas", "En Reto está el ranking, tu mapa de 13 semanas y tus logros. En Progreso, tu cambio desde el primer día.", "Siguiente", 2],
-  ["El grupo te acompaña", "En Comunidad compartís con el grupo, solo si querés sumarte. ¿Tenés una duda? Tocá «Mi cuenta», arriba, y después «Escribir a Leandro».", "Ir a Hoy", 3],
+  ["El grupo te acompaña", "En Comunidad compartís con el grupo, solo si querés sumarte. ¿Tenés una duda? Tocá «Mi cuenta», arriba, y después «Ayuda».", "Ir a Hoy", 3],
 ].map(Object.freeze));
 const ULTIMO = TEXTOS_GUIA.length - 1;
 

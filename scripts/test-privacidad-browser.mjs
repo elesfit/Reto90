@@ -133,6 +133,7 @@ for(const size of [[360,640],[390,844]]){
   assert.deepEqual(Object.keys((await list())[0]),["now"]);
   await g.locator("#me-btn").click();
   await g.locator("#v-perfil.on").waitFor();
+  await g.locator("#pf-sec-respaldo > summary").click();
   await capture("ajustes",9999);
   await g.locator("#erase-open").click();
   await g.locator("#erase-next").click();

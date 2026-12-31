@@ -184,7 +184,13 @@ try {
   assert.equal(savedAfterStart.goal, "muscle");
   assert.deepEqual(savedAfterStart.c[1], { peso: "68.5", cin: "78", cad: "96" });
 
-  // 4.3 Oferta de respaldo aparece luego de Tu punto de partida
+  // 4.3 Oferta de respaldo
+  // Sin entrenos todavía no se ofrece nada: recién después del primero guardado.
+  await p1.page.waitForTimeout(700);
+  assert.equal(await p1.page.locator("#inicio-backup-modal.on").count(), 0, "sin entrenos no ofrece respaldo");
+  await p1.page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k)); s.w[1] = { h: [0,0,0,0,0,0,0], ci: 0, ct: 0, nt: "", p: [0,0,0,0,0,0,0], ...s.w[1], s: [1,0,0,0] }; localStorage.setItem(k, JSON.stringify(s)); }, KEY);
+  await p1.page.reload();
+  await p1.page.waitForFunction(() => document.body.classList.contains("authorized"));
   await p1.page.locator("#inicio-backup-modal.on").waitFor();
   const offerText = await p1.page.locator("#inicio-backup-modal").innerText();
   assert.ok(offerText.includes("Guardar mi avance en mi cuenta"));
@@ -346,6 +352,12 @@ try {
     await p360.page.screenshot({ path: path.join(SHOT_DIR, "t4_partida_360.png") });
     await p360.page.locator("#ip-partida-skip").click();
 
+  // Sin entrenos todavía no se ofrece nada: recién después del primero guardado.
+  await p360.page.waitForTimeout(700);
+  assert.equal(await p360.page.locator("#inicio-backup-modal.on").count(), 0, "sin entrenos no ofrece respaldo");
+  await p360.page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k)); s.w[1] = { h: [0,0,0,0,0,0,0], ci: 0, ct: 0, nt: "", p: [0,0,0,0,0,0,0], ...s.w[1], s: [1,0,0,0] }; localStorage.setItem(k, JSON.stringify(s)); }, KEY);
+  await p360.page.reload();
+  await p360.page.waitForFunction(() => document.body.classList.contains("authorized"));
     await p360.page.locator("#inicio-backup-modal.on").waitFor();
     assert.equal(await p360.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "sin desborde en oferta respaldo 360");
     await p360.page.screenshot({ path: path.join(SHOT_DIR, "t4_respaldo_oferta_360.png") });

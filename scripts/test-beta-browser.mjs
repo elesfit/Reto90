@@ -151,6 +151,7 @@ try {
     // Ajustes en Mi cuenta: aparece marcada y se puede retirar y volver a activar.
     await page.locator("#me-btn").click();
     await page.locator("#v-perfil.on").waitFor();
+    await page.locator("#pf-sec-respaldo > summary").click();
     await page.locator("#beta-consent-card").waitFor({ state: "visible" });
     await page.locator("#beta-consent-card").evaluate((el) => el.scrollIntoView({ block: "center" }));
     assert.equal(await page.locator("#beta-consent-chk").isChecked(), true);

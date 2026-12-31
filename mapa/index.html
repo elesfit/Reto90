@@ -769,7 +769,10 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
   <div class="pf-head"><h1>Mi cuenta</h1></div>
   <div id="eps-monolito-host" hidden></div>
   <div id="pf-premios" hidden></div>
-  <div class="card me-card">
+  <details class="card pf-adv pf-sec" id="pf-sec-perfil">
+    <summary><span>Perfil</span></summary>
+    <div class="pf-adv-body">
+      <div class="me-fila">
     <button type="button" class="me-big" id="me-pick" aria-label="Cambiar mi foto de perfil"><img id="me-big-img" alt="" hidden><span id="me-big-ini"><svg class="me-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></span><i>+</i></button>
     <div>
       <h3>Tu foto o personaje</h3>
@@ -778,56 +781,39 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
       <div class="me-acts"><button type="button" class="btn ghost" id="me-change">Elegir foto</button><button type="button" class="btn-text" id="me-del" hidden>Quitar</button></div>
     </div>
     <details class="me-pj"><summary>Elegir un personaje</summary><div data-selector></div></details>
-  </div>
-
-  <div class="card">
-    <h3>Tus <em>datos</em></h3>
+      </div>
+      <div class="pf-adv-blk">
     <label class="f" for="pf-name">Tu nombre</label>
     <input class="inp" id="pf-name" autocomplete="given-name" placeholder="Tu nombre">
+    <div class="pf-group-line"><span>Tu grupo</span><strong id="pf-grupo" aria-label="Grupo asignado por ELESFIT">—</strong></div>
+      </div>
+      <div class="pf-list">
+      <button type="button" class="pf-item" data-ir="perfil"><span>Mi perfil en la comunidad</span><i class="pf-chev"></i></button>
+      </div>
+    </div>
+  </details>
+  <details class="card pf-adv pf-sec" id="pf-sec-entreno">
+    <summary><span>Entrenamiento</span></summary>
+    <div class="pf-adv-body">
+      <div>
     <label class="f">Dónde entrenás</label>
     <div class="seg" data-seg="lugar"><button data-v="gym">Gimnasio</button><button data-v="casa">Casa</button></div>
-    <div class="pf-group-line"><span>Tu grupo</span><strong id="pf-grupo" aria-label="Grupo asignado por ELESFIT">—</strong></div>
     <label class="f" for="pf-goal">Objetivo actual</label>
     <select class="inp" id="pf-goal"></select>
-  </div>
-
-  <div class="card">
-    <h3>Apariencia y sonido</h3>
-    <div class="set-line"><span>Vista clara u oscura</span><button class="ib" id="thm" aria-label="Cambiar a vista clara u oscura"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button></div>
-    <button type="button" class="cm-tog" id="snd" role="switch" aria-checked="true"><span>Sonidos<small>Al completar una serie, al terminar el descanso y en la comunidad</small></span><i></i></button>
-  </div>
-
-  <div class="card" id="beta-consent-card" hidden>
-    <h3>Prueba <em>anticipada</em></h3>
-    <label class="beta-consent" for="beta-consent-chk">
-      <input id="beta-consent-chk" type="checkbox">
-      <span id="beta-consent-text">Permito que ELESFIT comparta en sus redes lo que publique en la comunidad durante esta prueba. Puedo retirar el permiso cuando quiera.</span>
-    </label>
-    <p class="beta-card-status" id="beta-consent-status" role="status"></p>
-  </div>
-
-  <div class="card pf-tools-card">
-    <h3>Herramientas</h3>
-    <div class="pf-list">
-      <button type="button" class="pf-item" data-ir="perfil"><span>Mi perfil en la comunidad</span><i class="pf-chev"></i></button>
+      </div>
+      <div class="pf-list">
       <button type="button" class="pf-item" data-go="anatomia"><span>Atlas muscular</span><i class="pf-chev"></i></button>
-      <button type="button" class="pf-item" id="pf-guia-rafi"><span>Ver la guía de Rafi</span><i class="pf-chev"></i></button>
-      <button type="button" class="pf-item" id="inst-btn" hidden><span>Instalar la app</span><i class="pf-chev"></i></button>
-      <a class="pf-item" id="wa-q" target="_blank" rel="noopener"><span>Escribir a Leandro</span><i class="pf-chev"></i></a>
-      <button type="button" class="pf-item" id="platform-home"><span>Volver a servicios</span><i class="pf-chev"></i></button>
+      </div>
     </div>
-    <details class="pf-help-fold" id="inst-fold"><summary>¿Cómo instalar la app?</summary><p class="small" id="inst-txt">En Android: menú de Chrome → «Agregar a la pantalla principal». En iPhone: Safari → «Compartir» → «Agregar a inicio».</p></details>
-  </div>
-
-  <div class="card" id="backup-card" hidden>
-    <h3>Respaldo en <em>tu cuenta</em></h3>
+  </details>
+  <details class="card pf-adv pf-sec" id="pf-sec-respaldo">
+    <summary><span>Respaldo y privacidad <small id="pf-resp-st"></small></span></summary>
+    <div class="pf-adv-body">
+      <div class="pf-adv-blk" id="backup-card" hidden>
+        <h4>Respaldo en tu cuenta</h4>
     <p class="small" id="backup-text" role="status"></p>
     <div class="goal-acts" id="backup-acts" style="margin-top:14px"></div>
-  </div>
-
-  <details class="card pf-adv">
-    <summary>Avanzado</summary>
-    <div class="pf-adv-body">
+      </div>
       <div class="pf-adv-blk" id="bk-card">
         <h4>Respaldo local</h4>
         <p class="small">Guardá un link con tus datos por si cambiás de celular.</p>
@@ -854,14 +840,43 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
         <h4>Tus fotos</h4>
         <p class="small" id="fs-st"></p>
       </div>
+      <div class="pf-adv-blk" id="beta-consent-card" hidden>
+        <h4>Prueba anticipada</h4>
+    <label class="beta-consent" for="beta-consent-chk">
+      <input id="beta-consent-chk" type="checkbox">
+      <span id="beta-consent-text">Permito que ELESFIT comparta en sus redes lo que publique en la comunidad durante esta prueba. Puedo retirar el permiso cuando quiera.</span>
+    </label>
+    <p class="beta-card-status" id="beta-consent-status" role="status"></p>
+      </div>
+      <div class="pf-adv-blk">
+        <h4>Tu cuenta</h4>
+        <button type="button" id="erase-open">Borrar mi cuenta</button>
+      </div>
+    </div>
+  </details>
+  <details class="card pf-adv pf-sec" id="pf-sec-apariencia">
+    <summary><span>Apariencia y sonido</span></summary>
+    <div class="pf-adv-body">
+      <div>
+    <div class="set-line"><span>Vista clara u oscura</span><button class="ib" id="thm" aria-label="Cambiar a vista clara u oscura"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button></div>
+    <button type="button" class="cm-tog" id="snd" role="switch" aria-checked="true"><span>Sonidos<small>Al completar una serie, al terminar el descanso y en la comunidad</small></span><i></i></button>
+      </div>
+    </div>
+  </details>
+  <details class="card pf-adv pf-sec" id="pf-sec-ayuda">
+    <summary><span>Ayuda</span></summary>
+    <div class="pf-adv-body">
+      <div class="pf-list">
+      <a class="pf-item" id="wa-q" target="_blank" rel="noopener"><span>Escribir a Leandro</span><i class="pf-chev"></i></a>
+      <button type="button" class="pf-item" id="pf-guia-rafi"><span>Ver la guía de Rafi</span><i class="pf-chev"></i></button>
+      <button type="button" class="pf-item" id="inst-btn" hidden><span>Instalar la app</span><i class="pf-chev"></i></button>
+      </div>
+    <details class="pf-help-fold" id="inst-fold"><summary>¿Cómo instalar la app?</summary><p class="small" id="inst-txt">En Android: menú de Chrome → «Agregar a la pantalla principal». En iPhone: Safari → «Compartir» → «Agregar a inicio».</p></details>
     </div>
   </details>
 
-  <div class="card">
-    <h3>Ajustes de privacidad</h3>
-    <button type="button" id="erase-open">Borrar mi cuenta</button>
-  </div>
   <div class="pf-footer">
+    <button type="button" class="pf-item" id="platform-home"><span>Volver a servicios</span><i class="pf-chev"></i></button>
     <button class="btn-text pf-signout" id="auth-signout" type="button">Cerrar sesión</button>
     <p class="small">RETO ELESFIT 90 · <a href="../">Página del reto</a></p>
   </div>

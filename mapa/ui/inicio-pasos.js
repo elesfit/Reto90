@@ -127,6 +127,7 @@ export function mountInicioPasos({
   getState,
   onSaveStartMetrics,
   getBackup,
+  hasWorkout = () => true,
   getServerNow,
   isReadOnly = () => false,
   isBusy = () => false,
@@ -278,7 +279,6 @@ export function mountInicioPasos({
       writeFlag(startDoneKey, "1");
       writeFlag(startPendingKey, null);
       closeModal();
-      // Después de Tu punto de partida, ofrecer respaldo en la cuenta en el primer ingreso.
       writeFlag(backupPendingKey, "1");
       scheduleCheck(220);
     };
@@ -489,7 +489,8 @@ export function mountInicioPasos({
     // 3. Oferta de respaldo en la cuenta (primer ingreso o recordatorio semanal).
     if (v) {
       const nextRemindAt = Number(readFlag(backupNextKey) || 0);
-      const pendingAfterStart = readFlag(backupPendingKey) === "1";
+      // El primer ofrecimiento espera al primer entreno guardado: recién ahí hay algo que perder.
+      const pendingAfterStart = readFlag(backupPendingKey) === "1" && hasWorkout();
       if (shouldShowBackupOffer({
         enabled: v.enabled,
         on: v.on,
