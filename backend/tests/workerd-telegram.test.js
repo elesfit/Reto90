@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 
 const mfMod = createRequire(import.meta.url)("miniflare");
 const { Miniflare, convertV4MiniflareOptions } = mfMod;
+const deploymentSource = await readFile(new URL("../lib/deployment.js", import.meta.url), "utf8");
 const noticeSource = await readFile(new URL("../lib/registration-notice.js", import.meta.url), "utf8");
 
 const TOKEN = "1:" + "x".repeat(30);
@@ -42,6 +43,7 @@ test("workerd rechaza redirect:\"error\" y ejecuta queueRegistrationNotice con r
     modules: [
       { type: "ESModule", path: "index.js", contents: harnessScript },
       { type: "ESModule", path: "registration-notice.js", contents: noticeSource },
+      { type: "ESModule", path: "deployment.js", contents: deploymentSource },
     ],
     bindings: {
       ELESFIT_ENVIRONMENT: "staging",

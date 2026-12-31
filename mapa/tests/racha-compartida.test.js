@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { DESAFIOS, cuenta, cumpleDesafio, desafioGanado, esDiaDeEntreno, mejorRacha, rachaEn, recorrido } from "../data/racha.js";
+import { DESAFIOS, cuenta, cumpleDesafio, desafioGanado, adelantado, esDiaDeEntreno, mejorRacha, planSemana, planValido, rachaEn, recorrido } from "../data/racha.js";
 import { emparejarPremios, leerCofres, usarPieza } from "../ui/cofres.js";
 
 const semanas = (w) => (k) => w[k];
@@ -10,7 +10,7 @@ const llena = (desde, hasta) => Object.fromEntries(Array.from({ length: hasta - 
 test("racha: entreno los días de entreno, pasos los de descanso", () => {
   const leer = semanas({ 1: { s: [1, 0, 0, 0], p: [0, 7000, 9999, 6999, 0, 0, 0] } });
   assert.deepEqual([0, 1, 2, 3].map((j) => cuenta(leer, j)), [true, true, false, false], "los pasos no reemplazan un entreno");
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(esDiaDeEntreno), [true, false, true, false, true, false, false]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((j) => esDiaDeEntreno(leer, j)), [true, false, true, false, true, false, false]);
   assert.equal(cuenta(semanas({ 9: { s: [0, 0, 0, 1], p: [] } }), 61), true, "el sábado opcional suma");
   assert.equal(cuenta(semanas({ 5: { p: [0, 7999, 0, 8000] } }), 29), false); assert.equal(cuenta(semanas({ 5: { p: [0, 7999, 0, 8000] } }), 31), true);
 });
@@ -58,4 +58,19 @@ test("desafío de fin de semana: da un Escudo extra, de a uno, y se usa después
   assert.equal(desafioGanado(semanas({ 6: w([1, 1, 1], { finde: 1 }) }), 6), false, "en la semana 6 la meta es 8.000"); assert.deepEqual(Object.keys(DESAFIOS), ["2", "4", "6", "8", "10", "12"]);
   const dos = { 1: w([1, 1, 1]), 2: w([1, 1, 1], { finde: 1 }), 3: w([1, 1, 1]), 4: w([1, 1, 1], { h: [0, 0, 0, 0, 0, 1, 1], finde: 1 }), 5: w([1, 0, 0]) };
   assert.equal(recorrido(semanas(dos), 33).racha, 0 + recorrido(semanas(dos), 32).racha); assert.deepEqual(recorrido(semanas({ ...dos, 6: w([0, 1, 1]) }), 37).extras.length, 1, "se guarda de a uno");
+});
+
+test("días elegidos: la racha sigue el plan de cada semana y el día en que se entrenó", () => {
+  const sin = Array(7).fill(0), leer = semanas({ 1: { s: [1, 1, 1, 0], p: sin, plan: [1, 3, 5], sd: [1, 3, 5, null] } });
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((j) => cuenta(leer, j)), [false, true, false, true, false, true, false]);
+  assert.equal(rachaEn(leer, 6), 3, "el lunes libre no corta");
+  assert.equal(planValido([1, 1, 3]) || planValido([3, 1, 5]) || planValido([0, 2]) || planValido([0, 2, 7]), false);
+  assert.deepEqual([planSemana([1, 3, 5], 13), planSemana([4, 5, 6], 13), planSemana(undefined, 13)], [[1, 3, 4], [0, 2, 4], [0, 2, 4]], "las pruebas finales siguen el viernes");
+});
+test("entrenar antes no corta; entrenar después no borra la falta", () => {
+  const sin = Array(7).fill(0);
+  const antes = semanas({ 1: { s: [1, 1, 0, 0], p: sin, sd: [0, 1, null, null] } });
+  assert.equal(adelantado(antes, 2), true); assert.deepEqual([rachaEn(antes, 3), recorrido(antes, 3).reservas[0]], [2, null], "el miércoles ya estaba hecho el martes");
+  const despues = semanas({ 1: { s: [1, 1, 0, 0], p: sin, sd: [0, 3, null, null] } });
+  assert.equal(adelantado(despues, 2), false); assert.deepEqual([rachaEn(despues, 3), recorrido(despues, 3).reservas[0]], [2, 2], "la falta del miércoles gastó el Escudo");
 });

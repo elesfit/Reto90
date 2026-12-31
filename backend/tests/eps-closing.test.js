@@ -118,3 +118,9 @@ test("only an administrator works on the closing, nobody reviews their own score
   assert.deepEqual(await readClosingTable(off, "ana01", opts(w)), { ok: true, enabled: false, published: false, rows: [] }); assert.deepEqual(await closingWithdrawalWrites(off, { uid: "ana01", groupId: "ene27" }, opts(w)), []);
   for (const bad of [{ ...review, day: 31 }, { ...review, outcome: "partial", category: "training", day: 1 }, { ...review, points: 5 }, { ...review, reason: "" }, { ...review, username: "../x" }]) assert.equal((await saveClosingReview(env, "t", bad, opts(w))).status, 400);
 });
+
+test("choosing other training days, or training on another day, neither adds nor removes points", () => {
+  const run = (over) => computeClosing({ weeks: weeks((w) => perfectWeek(w, over)), assessments: assessments(() => control()), reviews: goals("full"), throughDay: 90 });
+  const base = run({}), otros = run({ plan: [1, 3, 4], sd: [1, 3, 4, null] }), corridos = run({ sd: [1, 2, 4, null] });
+  assert.equal(otros.total, base.total); assert.deepEqual(otros.points, base.points); assert.deepEqual(corridos.points, base.points);
+});

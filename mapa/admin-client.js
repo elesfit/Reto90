@@ -69,38 +69,30 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, 
     saveClosingReview({ username, category, day, outcome, reason }) { return request("/admin/eps/closing/review", "POST", { username, category, day, outcome, reason }); },
     publishClosing(groupId, reason) { return request("/admin/eps/closing/publish", "POST", { groupId, reason }); },
     listCommunityReports() {
-      if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
       return request("/admin/community/reports");
     },
     resolveCommunityReport(key, decision, reason) {
-      if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
       return request("/admin/community/resolve", "POST", { key, decision, reason });
     },
     listChannelMessages() {
-      if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
       return request("/admin/community/channel");
     },
     publishChannelMessage(text, groupId = "") {
-      if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
       return request("/admin/community/channel", "POST", { text, groupId });
     },
     deleteChannelMessage(id) {
-      if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
       return request("/admin/community/channel-delete", "POST", { id });
     },
     listChanges(cursor="") {
       return request("/admin/changes"+(cursor?"?"+new URLSearchParams({cursor}):""));
     },
     listCommunityPhotos() {
-      if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
       return request("/admin/community/photos");
     },
     getCommunityPhoto(post) {
-      if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
       return request(`/admin/community/photo?${new URLSearchParams({ post })}`);
     },
     decideCommunityPhoto(post, decision, reason) {
-      if (api.hostname !== "api-staging.elesfit.com.ar") throw new Error("Solo disponible en el ambiente de prueba.");
       return request("/admin/community/photo-decision", "POST", { post, decision, reason });
     },
     listWithdrawals({pageToken=""}={}) {

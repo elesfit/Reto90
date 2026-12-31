@@ -10,16 +10,16 @@ export const RAFAGA_STAGES = etapas;
 // `w` es el cuerpo, que tapa la pantalla; `ancho` suma las estrellas de los costados.
 export const RAFAGA_BODY_BOUNDS = Object.freeze({
   vivo: { w: 250, top: 175, bottom: 508, eyesCy: 411 }, // el que se mueve en la presentación
-  0:  { w: 178, top: 326, bottom: 502, eyesCy: 435 },
-  1:  { w: 184, top: 325, bottom: 502, eyesCy: 432 },
-  3:  { w: 200, top: 262, bottom: 502, eyesCy: 429 },
-  7:  { w: 210, top: 226, bottom: 502, eyesCy: 426 },
-  14: { w: 227, top: 224, bottom: 503, eyesCy: 421 },
-  21: { w: 222, top: 220, bottom: 500, eyesCy: 416 },
-  30: { w: 230, top: 163, bottom: 493, eyesCy: 406 },
-  60: { w: 250, ancho: 252, top: 132, bottom: 491, eyesCy: 402 },
-  75: { w: 264, ancho: 282, top: 156, bottom: 491, eyesCy: 398 },
-  90: { w: 296, ancho: 365, top: 125, bottom: 490, eyesCy: 389 },
+  0:  { w: 130, top: 380, bottom: 508, eyesCy: 465 },
+  1:  { w: 144, top: 365, bottom: 508, eyesCy: 454 },
+  3:  { w: 159, top: 343, bottom: 508, eyesCy: 448 },
+  7:  { w: 175, top: 316, bottom: 508, eyesCy: 442 },
+  14: { w: 189, top: 288, bottom: 508, eyesCy: 435 },
+  21: { w: 207, top: 254, bottom: 508, eyesCy: 428 },
+  30: { w: 225, top: 220, bottom: 508, eyesCy: 421 },
+  60: { w: 242, top: 174, bottom: 508, eyesCy: 414 },
+  75: { w: 260, top: 143, bottom: 508, eyesCy: 407 },
+  90: { w: 276, ancho: 352, top: 119, bottom: 508, eyesCy: 397 },
 });
 
 export function localDayKey(date = new Date()) {

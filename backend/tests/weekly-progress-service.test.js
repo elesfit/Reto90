@@ -26,3 +26,14 @@ test("weekly backup preserves separately captured session modalities",async()=>{
   const saved=await writeWeeklyProgress(env,"token",1,{data:record,revision:null},{dependencies:deps});assert.equal(saved.ok,true);assert.deepEqual((await readWeeklyProgress(env,"token",1,{dependencies:deps})).data.sessionModalities,record.sessionModalities);
   const changed=structuredClone(record);changed.sessionModalities[0]="casa";assert.equal((await writeWeeklyProgress(env,"token",1,{data:changed,revision:saved.revision},{dependencies:deps})).status,409);
 });
+
+test("chosen training days: a session done on another day is accepted from that day on, and survives a round trip",async()=>{
+  const {deps,setGrant,getGrant}=fixture(),week=(over)=>projectTrainingWeek({w:{1:{s:[1,0,0,0],h:Array(7).fill(0),p:Array(7).fill(0),ci:0,plan:[1,3,5],...over}},L:{},sets:{}},1);
+  const send=(data)=>writeWeeklyProgress(env,"token",1,{data,revision:null},{dependencies:deps});
+  assert.equal((await send(week({}))).status,400,"lunes: la sesión del martes todavía no pasó");
+  assert.equal((await send(week({sd:[1,null,null,null]}))).status,400,"no se anota un día futuro");
+  const saved=await send(week({sd:[0,null,null,null]}));assert.equal(saved.ok,true,"entrenar el lunes aunque el plan diga martes");
+  const back=await readWeeklyProgress(env,"token",1,{dependencies:deps});assert.deepEqual([back.data.trainingDays,back.data.sessionDays],[[1,3,5],[0,null,null,null]]);
+  assert.deepEqual(back.data,week({sd:[0,null,null,null]}));setGrant(getGrant());
+  assert.equal((await send({...week({}),trainingDays:[3,1,5]})).status,400);assert.equal((await send({...week({}),trainingDays:[1,3,9]})).status,400);
+});

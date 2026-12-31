@@ -79,8 +79,8 @@ export function computeClosing({ weeks, assessments, reviews = {}, throughDay })
     check(source, "Incomplete closing sources");
     const data = normalizeWeeklySource({ week, response: source.response, observedThrough });
     if (!data.present) { missingWeeks.push(week); continue; }
-    const ref = `week-${week}`, trained = new Set(data.training.filter((t) => t.declaredComplete).map((t) => t.day));
-    for (const day of trained) { credit("training", day, ref); credit("discipline", day, ref); }
+    const ref = `week-${week}`, trained = data.training.filter((t) => t.declaredComplete && t.occurredDay <= throughDay);
+    for (const t of trained) { credit("training", t.day, ref); credit("discipline", t.occurredDay, ref); }
     for (const day of data.activity) {
       if (day.steps !== null || day.habit !== null) credit("discipline", day.day, ref);
       if (day.steps >= STEP_GOALS[week <= 4 ? 0 : week <= 8 ? 1 : 2]) credit("activity", day.day, ref);

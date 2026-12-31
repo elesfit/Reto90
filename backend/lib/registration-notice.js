@@ -1,10 +1,12 @@
+import { deploymentOf, productionOpen } from "./deployment.js";
+
 function defaultLog(status) {
   console.warn("telegram-notice", status);
 }
 
 // El aviso es opcional. No recibe la solicitud, la respuesta ni datos del alumno.
 export function queueRegistrationNotice(env, ctx, send = fetch, log = defaultLog) {
-  if (env?.ELESFIT_ENVIRONMENT !== "staging" || env.FIREBASE_PROJECT_ID !== "elesfit-90-staging" ||
+  if (!productionOpen(env, "registrationNotice") ||
       typeof ctx?.waitUntil !== "function") return;
   const token = env.TELEGRAM_BOT_TOKEN;
   const chat = env.TELEGRAM_CHAT_ID;
@@ -17,7 +19,7 @@ export function queueRegistrationNotice(env, ctx, send = fetch, log = defaultLog
       const result = await send(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: "POST", redirect: "manual", signal: AbortSignal.timeout(4000),
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_id: chat, text: "ELESFIT · PRUEBA · Hay un registro nuevo.", protect_content: true }),
+        body: JSON.stringify({ chat_id: chat, text: `ELESFIT · ${deploymentOf(env) === "staging" ? "PRUEBA · " : ""}Hay un registro nuevo.`, protect_content: true }),
       });
       const status = typeof result?.status === "number" ? result.status : 0;
       await result?.body?.cancel?.();

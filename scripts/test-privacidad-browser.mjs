@@ -88,8 +88,9 @@ for(const size of [[360,640],[390,844]]){
   });
   await capture("inicio");
   assert.equal(await g.locator("#v-inicio .obj-arte").count(),10);
-  assert.ok(await g.evaluate(()=>document.querySelector("#go-week .obj-arte").getBoundingClientRect().left-
-    document.querySelector("#h-tr-title").getBoundingClientRect().right>=8));
+  // El dibujo nace de la esquina, por detrás: se apaga hacia el texto y nunca queda encima.
+  assert.deepEqual(await g.evaluate(()=>{const arte=document.querySelector("#go-week .obj-arte"),texto=document.querySelector("#h-tr-title"),caja=document.querySelector("#go-week").getBoundingClientRect(),r=arte.getBoundingClientRect(),t=texto.getBoundingClientRect(),e=getComputedStyle(arte);
+    return {esquina:r.right>=caja.right&&r.top<=caja.top,seApaga:/linear-gradient/.test(e.maskImage||e.webkitMaskImage),arriba:!arte.contains(document.elementFromPoint(t.right-4,t.top+t.height/2)),entra:t.right<=caja.right-16};}),{esquina:true,seApaga:true,arriba:true,entra:true});
   await capture("accesos",9999);
   await g.locator("#h-food-btn").evaluate((b)=>b.scrollIntoView({block:"center",behavior:"instant"}));
   assert.ok(await visibleRow(),"Minutos y Comida entre la cabecera y la barra");
@@ -98,7 +99,7 @@ for(const size of [[360,640],[390,844]]){
   await capture("todo");
   if (size[0]===360) await capture("todo-final",9999);
   assert.equal(await g.locator("#v-todo .obj-arte").count(),9);
-  assert.ok(await g.locator(".todo .alto").evaluate(b=>b.querySelector(".obj-arte").getBoundingClientRect().right<=b.getBoundingClientRect().right));
+  assert.ok(await g.locator(".todo > *").evaluateAll(a=>a.every(b=>["hidden","clip"].includes(getComputedStyle(b).overflowX))),"cada dibujo se corta en el borde de su panel");
   await g.locator("#v-todo .pf-back").click();
   await g.locator("#changes-open").click();
   const checks=g.locator(".change-consent input");

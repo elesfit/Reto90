@@ -10,7 +10,7 @@ export const rafagaCard = st => ({ src: rafagaSrc(st), alto: ALTO[etapa(st)] });
 export function nivelesRafi(racha, mejor) {
   const hoy = nivelDe(racha), tope = nivelDe(Math.max(racha, mejor));
   return `<ol class="rk-niv">${etapas.map((d, i) => { const n = i + 1, visto = n <= tope;
-    return `<li class="${n === hoy ? "hoy" : visto ? "" : "falta"}"${n === hoy ? ' aria-current="true"' : ""}><img src="${rafagaSrc(d, true)}" alt="" width="48" height="52" loading="lazy"><b>${n}</b><small>${d ? `${d} ${d === 1 ? "día" : "días"}` : "Inicio"}</small></li>`; }).join("")}</ol>`;
+    return `<li class="${n === hoy ? "hoy" : visto ? "" : "falta"}"${n === hoy ? ' aria-current="true"' : ""}><img src="${rafagaSrc(d, true)}" alt="" width="48" height="52" loading="lazy" style="--k:${(.46 + i * .06).toFixed(2)}"><b>${n}</b><small>${d ? `${d} ${d === 1 ? "día" : "días"}` : "Inicio"}</small></li>`; }).join("")}</ol>`;
 }
 
 /** Cómo está la racha hoy. `cuentaDesde(j)`: si algún día después de j ya sumó. En peligro: a la tarde y sin entrenar un día de entreno. */

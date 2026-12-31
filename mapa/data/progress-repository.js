@@ -1,3 +1,4 @@
+import { planValido } from "./racha.js";
 /**
  * Firestore progress repository. Firebase SDK functions are injected so this
  * module remains testable without bundling a second SDK copy.
@@ -10,7 +11,7 @@ const RESERVED_IDS = new Set(["initial-control-v1"]);
 const isReserved = id => RESERVED_IDS.has(id) || /^week-(?:0[1-9]|1[0-3])$/.test(id);
 const MAX_JSON_BYTES = 24 * 1024;
 const ALLOWED_FIELDS = new Set([
-  "day", "completed", "sessions", "habits", "loads", "notes", "updatedAt", "sessionModalities",
+  "day", "completed", "sessions", "habits", "loads", "notes", "updatedAt", "sessionModalities", "sessionDays", "trainingDays",
 ]);
 
 function assertIdentity(uid, editionId) {
@@ -66,6 +67,9 @@ function validateProgress(value) {
     throw new Error("La lista de sesiones no es válida.");
   }
   if(payload.sessionModalities!==undefined&&(!Array.isArray(payload.sessionModalities)||payload.sessionModalities.length!==4||!Array.from(payload.sessionModalities).every(v=>v===null||v==="gym"||v==="casa")))throw new Error("La modalidad de sesión no es válida.");
+  // Días de la semana (0 lunes a 6 domingo): los tres elegidos y en cuál se hizo cada sesión.
+  if (payload.trainingDays !== undefined && !planValido(payload.trainingDays)) throw new Error("Los días de entreno no son válidos.");
+  if (payload.sessionDays !== undefined && (!Array.isArray(payload.sessionDays) || payload.sessionDays.length !== 4 || !Array.from(payload.sessionDays).every(v => v === null || (Number.isInteger(v) && v >= 0 && v <= 6)))) throw new Error("El día de la sesión no es válido.");
   if (payload.habits !== undefined &&
       (!payload.habits || typeof payload.habits !== "object" || Array.isArray(payload.habits))) {
     throw new Error("Los hábitos no tienen un formato válido.");

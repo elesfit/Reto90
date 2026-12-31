@@ -126,7 +126,7 @@ for(const size of [[360,640],[390,844]]){
   assert.match(await g.locator(".rk-cuerpo").innerText(),/Nadie de los que seguís/);assert.equal(await g.locator(".rk-pod").count(),1);
   await g.locator('[data-rk=todos]').click();
   await g.locator(".rk-l1 button").click();await g.locator('.cm-perfil [data-act=seguir]').click();
-  await g.locator('.cm-perfil').getByRole("button",{name:/^Siguiendo/}).waitFor();assert.equal(await g.locator(".cm-perfil .cm-puesto").innerText(),"Puesto 1 · provisional");await capture("perfil-desde-ranking");
+  await g.locator('.cm-perfil').getByRole("button",{name:/^Siguiendo/}).waitFor();assert.equal(await g.locator(".cm-perfil .cm-puesto").innerText(),"Puesto 1\nde 3 · provisional");await capture("perfil-desde-ranking");
   await g.goBack();assert.equal(await g.locator(".cm-perfil").count(),0);assert.ok(await g.locator("#v-ranking").isVisible(),"Atrás vuelve al ranking");
   await g.locator("#rank-refresh").click();await g.locator('.rk-pod').waitFor();await g.locator('[data-rk=siguiendo]').click();
   assert.match(await g.locator(".rk-tabla tbody").innerText(),/1º[\s\S]*Valen[\s\S]*2º[\s\S]*Ana · vos/);await capture("siguiendo");
@@ -216,6 +216,8 @@ for(const size of [[360,640],[390,844]]){
   await capture("revelacion");
   await g.locator(".resultado-final button").click();
   await g.reload();await g.waitForSelector("body.authorized");
+  // La graduación puede llegar un instante después: se cierra como lo haría la persona.
+  await g.addLocatorHandler(g.locator("dialog.ci.gr[open]"),async()=>{await g.locator('dialog.ci.gr [data-ci="seguir"]').click();});
   await g.locator("#me-btn").click();await g.locator(".resultado-perfil").waitFor();
   assert.equal(await g.locator(".resultado-final").count(),0);
   await capture("perfil");

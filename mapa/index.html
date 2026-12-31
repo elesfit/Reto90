@@ -421,6 +421,7 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
 <link rel="stylesheet" href="ui/pantallas.css">
 <link rel="stylesheet" href="ui/cofres.css">
 <link rel="stylesheet" href="ui/cierres.css">
+<link rel="stylesheet" href="ui/cristal.css">
 </head>
 <body>
 <!-- Dibujos de línea: gris del texto y rojo de la marca. Se ven bien con los dos temas. -->
@@ -569,6 +570,8 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
       <div>
     <label class="f">Dónde entrenás</label>
     <div class="seg" data-seg="lugar"><button data-v="gym">Gimnasio</button><button data-v="casa">Casa</button></div>
+    <label class="f">Qué días entrenás</label>
+    <div class="de" id="pf-dias"></div><p class="de-pie" id="pf-dias-pie" role="status"></p>
     <label class="f" for="pf-goal">Objetivo actual</label>
     <select class="inp" id="pf-goal"></select>
     <div class="pf-group-line"><span>Tu grupo</span><strong id="pf-grupo" aria-label="Grupo asignado por ELESFIT">—</strong></div>
@@ -683,7 +686,7 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
 </div>
 
 <div class="welcome" id="welcome" data-step="1">
-  <div class="w-top"><button type="button" id="w-back" aria-label="Volver" hidden>‹</button><div class="w-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div><small id="w-count" role="status">Paso 1 de 4</small></div>
+  <div class="w-top"><button type="button" id="w-back" aria-label="Volver" hidden>‹</button><div class="w-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><small id="w-count" role="status">Paso 1 de 5</small></div>
   <section class="w-step" data-s="1">
     <img class="w-rafi" id="w-rafi" src="ui/rafi/fijas/cara-calma.webp" alt="">
     <h1 tabindex="-1">Soy Rafi. ¿Cómo te llamás?</h1>
@@ -705,9 +708,15 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
     <button type="button" class="btn" id="w-n2">Seguir</button>
   </section>
   <section class="w-step" data-s="4" hidden>
+    <h1 tabindex="-1">¿Qué días vas a entrenar?</h1>
+    <p>Elegí 3 días. Si una semana se te complica, podés entrenar otro día igual.</p>
+    <div class="de" id="w-dias"></div>
+    <button type="button" class="btn" id="w-n3">Seguir</button>
+  </section>
+  <section class="w-step" data-s="5" hidden>
     <h1 tabindex="-1" id="w-hi">Listo</h1>
     <p>Tu grupo: <strong id="w-grupo" aria-label="Grupo asignado por ELESFIT">—</strong></p>
-    <ul class="w-plan"><li><b>Entrenar</b><span>3 sesiones por semana</span></li><li><b>Caminar</b><span>Tu meta de pasos de cada día</span></li><li><b>Comer</b><span>Un hábito por fase</span></li></ul>
+    <ul class="w-plan"><li><b>Entrenar</b><span id="w-plan-dias">3 sesiones por semana</span></li><li><b>Caminar</b><span>Tu meta de pasos de cada día</span></li><li><b>Comer</b><span>Un hábito por fase</span></li></ul>
     <button type="button" class="btn" id="w-go">Entrar a mi reto</button>
   </section>
 </div>

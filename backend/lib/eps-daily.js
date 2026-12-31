@@ -2,7 +2,7 @@
 import { authorizeWeeklyProgress } from "./account-service.js";
 import { authorizeAdministrator } from "./admin-service.js";
 import { epsPrivatePaths } from "./eps-private-service.js";
-import { deploymentOf } from "./deployment.js";
+import { productionOpen } from "./deployment.js";
 import { COHORT_STARTS } from "./platform-policy.js";
 import { weeklyProgressPath, storedWeeklyProgress, weeklySyncEnabled } from "./weekly-progress-service.js";
 import { assessmentPath, storedAssessment } from "./assessment-service.js";
@@ -12,7 +12,7 @@ import { SPACE_PATH, memberPath, fieldsOf } from "./community-service.js";
 import { isHandle, lookOf } from "./community-policy.js";
 import { batchGetPrivateDocuments, commitPrivateWrites, firestoreFields, listPrivateDocuments } from "./firestore-rest.js";
 
-export const dailyEnabled = env => deploymentOf(env)==="staging" && weeklySyncEnabled(env) && epsRankingEnabled(env);
+export const dailyEnabled = env => productionOpen(env,"daily") && weeklySyncEnabled(env) && epsRankingEnabled(env);
 const defaults = { authorize:authorizeWeeklyProgress, authorizeAdmin:authorizeAdministrator,
   batchGetPrivateDocuments, commitPrivateWrites, listPrivateDocuments, now:Date.now };
 const fail = status => ({ok:false,status});

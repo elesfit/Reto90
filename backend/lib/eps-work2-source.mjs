@@ -28,13 +28,18 @@ export function normalizeWeeklySource({week,response,observedThrough}){
   if(h.hard!==undefined)check(Array.isArray(h.hard)&&h.hard.length===7&&h.hard.every(flag),'Invalid hard day');
   // El desafío de fin de semana da un Escudo y tampoco suma puntos.
   if(h.weekend!==undefined)check(flag(h.weekend),'Invalid weekend challenge');
+  // Día en que se hizo cada sesión. El punto sigue siendo del lugar del plan: cambiar de día no suma ni resta.
+  const actual=data.sessionDays,picked=data.trainingDays;
+  if(actual!==undefined)check(Array.isArray(actual)&&actual.length===4&&actual.every(d=>d===null||(integer(d,0,6)&&start+d<=observedThrough&&start+d<=90)),'Invalid session day');
+  if(picked!==undefined)check(Array.isArray(picked)&&picked.length===3&&picked.every((d,i)=>integer(d,0,6)&&(!i||d>picked[i-1])),'Invalid training days');
+  const occurred=s=>start+(actual?.[s]??slots[s]);
   const modalities=data.sessionModalities;
-  if(modalities!==undefined)check(Array.isArray(modalities)&&modalities.length===4&&modalities.every((m,i)=>m===null||(['gym','casa'].includes(m)&&routine(week,i)!==null&&start+slots[i]<=observedThrough)),'Invalid session modality');
+  if(modalities!==undefined)check(Array.isArray(modalities)&&modalities.length===4&&modalities.every((m,i)=>m===null||(['gym','casa'].includes(m)&&routine(week,i)!==null&&occurred(i)<=observedThrough)),'Invalid session modality');
   const training=[],activity=[],legacyLoads=[];
   for(let s=0;s<4;s++){
     const day=start+slots[s],r=routine(week,s);
-    check(!data.sessions[s]||(r&&day<=observedThrough&&day<=90),'Future or unavailable session');
-    if(r&&day<=observedThrough&&day<=90)training.push({day,slot:s,routine:r,modality:modalities?.[s]??null,declaredComplete:data.sessions[s]?true:null,sets:[],verification:'unverified',comparable:false});
+    check(!data.sessions[s]||(r&&occurred(s)<=observedThrough&&day<=90),'Future or unavailable session');
+    if(r&&day<=observedThrough&&day<=90)training.push({day,occurredDay:occurred(s),slot:s,routine:r,modality:modalities?.[s]??null,declaredComplete:data.sessions[s]?true:null,sets:[],verification:'unverified',comparable:false});
   }
   for(const [key,value] of Object.entries(data.loads)){
     const parts=key.split('|'),[r,e,w,s]=parts;
@@ -42,7 +47,8 @@ export function normalizeWeeklySource({week,response,observedThrough}){
     check(value.sets===undefined||(Array.isArray(value.sets)&&value.sets.length<=12&&value.sets.every(x=>x===null||(x&&typeof x.kg==='string'&&typeof x.reps==='string'&&flag(x.done)))),'Invalid set data');
     if(parts.length===3){legacyLoads.push({routine:r,exerciseIndex:Number(e),verification:'unverified',comparable:false});continue;}
     check(/^[0-3]$/.test(s)&&routine(week,Number(s))===r,'Invalid session slot');
-    const session=training.find(t=>t.slot===Number(s));check(session,'Future session load');
+    const session=training.find(t=>t.slot===Number(s));if(!session&&occurred(Number(s))<=observedThrough)continue; // hecha antes de su lugar en el plan
+    check(session,'Future session load');
     for(const [position,set] of (value.sets??[]).entries())if(set!==null)session.sets.push({exerciseIndex:Number(e),position,kg:set.kg,reps:set.reps,done:Boolean(set.done)});
     // Summary load is intentionally not interpreted as a set or PR.
   }

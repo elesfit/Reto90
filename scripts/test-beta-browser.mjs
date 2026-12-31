@@ -41,7 +41,7 @@ const server = createServer(async (req, res) => {
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const STORE = "elesfit-mapa-v1:elesfit-90-staging:beta-u1:ELESFIT_90";
-const SEED = { v: 1, name: "Sofi Prueba", lugar: "gym", grupo: "ene27", shop: {}, bk: 0, c: {}, L: {}, w: {} };
+const SEED = { v: 1, guiaRafi: 2, name: "Sofi Prueba", lugar: "gym", grupo: "ene27", shop: {}, bk: 0, c: {}, L: {}, w: {} };
 const BETA_END_ISO = "2027-02-01T03:00:00.000Z";
 
 let serverConsent = { allowed: false, acceptedAt: null };

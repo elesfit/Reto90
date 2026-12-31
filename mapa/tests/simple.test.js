@@ -4,10 +4,10 @@ import { readFileSync } from "node:fs";
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const html = read("../index.html"), app = read("../legacy-app.js"), css = read("../ui/simple.css"), player = read("../ui/reproductor.js");
 
-test("la bienvenida va en cuatro pasos, sin la foto de Leandro y con los mismos campos", () => {
+test("la bienvenida va en cinco pasos, sin la foto de Leandro y con los mismos campos", () => {
   const w = html.slice(html.indexOf('id="welcome"'), html.indexOf('id="w-go"'));
-  assert.equal((w.match(/class="w-step[ "]/g) || []).length, 4);
-  for (const id of ["w-name", "w-grupo"]) assert.ok(w.includes(`id="${id}"`), id);
+  assert.equal((w.match(/class="w-step[ "]/g) || []).length, 5);
+  for (const id of ["w-name", "w-dias", "w-grupo"]) assert.ok(w.includes(`id="${id}"`), id);
   assert.match(w, /data-seg="lugar"/);
   assert.match(css, /\.welcome::before\{[^}]*stock-rack\.webp/);
   assert.doesNotMatch(css, /leandro-/);

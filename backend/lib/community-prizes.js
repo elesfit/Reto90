@@ -16,7 +16,7 @@ async function verifiedStreak(env, deps, uid, groupId) {
   const weeks = Array.from({ length: Math.min(13, Math.floor(pos / 7) + 1) }, (_, i) => i + 1), stage = stageOf(env, now);
   const docs = await deps.batchGetPrivateDocuments(env, weeks.map((n) => weeklyProgressPath(uid, n))), read = new Map();
   for (const n of weeks) {
-    try { const { data } = storedWeeklyProgress(docs.get(weeklyProgressPath(uid, n)), groupId, n, stage); if (data) read.set(n, { s: data.sessions, p: data.habits.steps, dificil: data.habits.hard, h: data.habits.daily, finde: data.habits.weekend }); } catch { /* requiere revisión: no comprueba nada */ }
+    try { const { data } = storedWeeklyProgress(docs.get(weeklyProgressPath(uid, n)), groupId, n, stage); if (data) read.set(n, { s: data.sessions, p: data.habits.steps, dificil: data.habits.hard, h: data.habits.daily, finde: data.habits.weekend, plan: data.trainingDays, sd: data.sessionDays }); } catch { /* requiere revisión: no comprueba nada */ }
   }
   return mejorRacha((n) => read.get(n), pos);
 }

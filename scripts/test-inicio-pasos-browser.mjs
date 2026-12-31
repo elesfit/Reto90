@@ -154,7 +154,7 @@ try {
   await p1.page.locator("#w-name").fill("Sofi");
   await p1.page.locator("#w-n1").click();
   await p1.page.locator("#w-nc").click();
-  await p1.page.locator("#w-n2").click();
+  await p1.page.locator("#w-n2").click(); await p1.page.locator("#w-n3").click();
   await p1.page.locator("#w-go").click();
   // La guía de Rafi se abre primero y el punto de partida espera a que se cierre.
   await p1.page.locator("#guia-rafi .gr-saltar").waitFor({ state: "visible", timeout: 20000 });
@@ -346,7 +346,7 @@ try {
     await p360.page.locator("#w-name").fill("Sofi");
     await p360.page.locator("#w-n1").click();
     await p360.page.locator("#w-nc").click();
-    await p360.page.locator("#w-n2").click();
+    await p360.page.locator("#w-n2").click(); await p360.page.locator("#w-n3").click();
     await p360.page.locator("#w-go").click();
     await p360.page.locator("#inicio-partida-modal.on").waitFor();
     assert.equal(await p360.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "sin desborde en partida 360");

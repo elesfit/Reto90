@@ -1,3 +1,4 @@
+import { diaDeSesion } from "../../mapa/data/racha.js";
 import { authorizeWeeklyProgress } from "./account-service.js";
 import { betaWindowStatus } from "./beta-policy.js";
 import { getPrivateDocument, commitPrivateWrites, firestoreFields } from "./firestore-rest.js";
@@ -27,7 +28,8 @@ export function storedWeeklyProgress(doc,groupId,week,stage="reto"){
 }
 function checkFutureActivity(data,week,access){
   const elapsed=Math.floor((access.now-Date.parse(COHORT_STARTS[access.groupId]))/86400000)-(week-1)*7;
-  const sessionDays=[0,2,4,5];
+  const sessionDays=[0,1,2,3].map(x=>diaDeSesion(()=>({plan:data.trainingDays,sd:data.sessionDays}),week,x));
+  if(data.sessionDays?.some(d=>d!==null&&d>elapsed))return false;
   if(data.sessions.some((flag,i)=>flag&&(sessionDays[i]>elapsed||(i===3&&!(week>=9&&week<=12)))))return false;
   if(Object.keys(data.loads).some(key=>{const {slot}=parseTrainingKey(key);return slot!==null&&sessionDays[slot]>elapsed;}))return false;
   if(data.sessionModalities?.some((mode,i)=>mode!==null&&sessionDays[i]>elapsed))return false;

@@ -95,10 +95,11 @@ try {
   assert.equal(await page.locator('#s-body [data-set="f3a|0|11|2"][data-si="0"][data-field="kg"]').inputValue(), "40");
   assert.equal(await page.locator('#s-body [data-set="f3a|1|11|2"][data-si="0"][data-field="kg"]').inputValue(), "12");
   assert.equal(await page.locator('#s-body textarea[data-sn="11|2"]').inputValue(), "Buena energía");
-  // The optional Día C opens on Saturday: it can be viewed but says so.
+  // El Día C opcional se puede hacer cualquier día de la semana abierta y se elige cuándo.
   await page.locator('#s-body .tr-switch [data-i="3"]').tap();
-  await page.getByText("Esta sesión se puede registrar desde el sábado.").waitFor();
+  await page.locator("#s-body [data-dia]").waitFor();
   // Técnica del Día C: animación de fotogramas del hip thrust, sin video.
+  await page.locator("#s-body .exr-fold").first().evaluate((d) => { d.open = true; });
   await page.locator("#s-body .exr-fold .exf-play").first().tap();
   await page.locator('#s-body details.tech .tech-anim[data-ex="ef-reto-hip-thrust-banco"][data-ready]').first().waitFor();
   assert.equal(await page.locator("#s-body details.tech video").count(), 0);

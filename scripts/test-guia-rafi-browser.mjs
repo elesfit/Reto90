@@ -190,7 +190,7 @@ try {
     if (process.env.SHOT_DIR) { await page.waitForFunction(() => !document.querySelector(".ef-boot")); await page.waitForTimeout(900); await page.screenshot({ path: `${process.env.SHOT_DIR}/390-w.png` }); }
     await page.locator("#w-n1").click();
     await page.locator("#w-nc").click();
-    await page.locator("#w-n2").click();
+    await page.locator("#w-n2").click(); await page.locator("#w-n3").click();
     await page.locator("#w-go").click();
 
     const dlg = page.locator("#guia-rafi");
@@ -301,7 +301,7 @@ try {
     await page.locator("#w-name").fill("Mateo");
     await page.locator("#w-n1").click();
     await page.locator("#w-nc").click();
-    await page.locator("#w-n2").click();
+    await page.locator("#w-n2").click(); await page.locator("#w-n3").click();
     await page.locator("#w-go").click();
     await page.waitForTimeout(500);
     assert.equal(await page.locator("#guia-rafi").count(), 0, "no reaparece al cambiar de teléfono");

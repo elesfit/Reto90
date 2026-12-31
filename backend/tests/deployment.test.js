@@ -1,11 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { deploymentOf, featureEnabled, servedByDeployment } from "../lib/deployment.js";
+import { deploymentOf, featureEnabled, productionOpen, servedByDeployment } from "../lib/deployment.js";
 import { weeklySyncEnabled } from "../lib/weekly-progress-service.js";
 import { initialControlEnabled } from "../lib/initial-control-service.js";
 import { initialPhotosEnabled } from "../lib/initial-photo-service.js";
 import { epsRankingEnabled } from "../lib/eps-closing-service.js";
 import { authorizeWeeklyProgress } from "../lib/account-service.js";
+import { dailyEnabled } from "../lib/eps-daily.js";
+import { queueRegistrationNotice } from "../lib/registration-notice.js";
 import { webcrypto } from "node:crypto";
 import { batchGetPrivateDocuments } from "../lib/firestore-rest.js";
 import { handleApiRequest } from "../routes.js";
@@ -65,4 +67,21 @@ test("the batch read asks in groups of 100, keeps the project and fails when a d
     skip = "d5"; await assert.rejects(batchGetPrivateDocuments(env, paths, ["data"]), /Incomplete/);
     await assert.rejects(batchGetPrivateDocuments(env, ["c/a", "c/a"])); await assert.rejects(batchGetPrivateDocuments(env, ["../x"])); assert.equal((await batchGetPrivateDocuments(env, [])).size, 0);
   } finally { globalThis.fetch = original; }
+});
+
+test("community, daily ranking and registration notices are ready for production but closed until their own switch", async () => {
+  const get = (host, path) => new Request(`https://${host}${path}`, { headers: { Origin: "https://elesfit.com.ar" } });
+  const paths = ["/v1/reto90/community/feed", "/admin/community/reports", "/admin/community/photos", "/admin/community/channel"], open = { ...production, ...flags, COMMUNITY_ENABLED: "true", COMMUNITY_PURGE_ENABLED: "true" };
+  for (const path of paths) {
+    for (const env of [{ ...production, ...flags }, { ...production, COMMUNITY_ENABLED: "true" }, { ...open, COMMUNITY_ENABLED: "yes" }, { ...open, FIREBASE_PROJECT_ID: "elesfit-90-staging" }]) assert.equal((await handleApiRequest(get("api.elesfit.com.ar", path), env)).status, 404, path);
+    assert.equal((await handleApiRequest(get("api.elesfit.com.ar", path), open)).status, 401, path);
+    assert.equal((await handleApiRequest(get("api-staging.elesfit.com.ar", path), open)).status, 404, path);
+    assert.equal((await handleApiRequest(get("api-staging.elesfit.com.ar", path), staging)).status, 401, path);
+  }
+  assert.equal(dailyEnabled({ ...production, ...flags }), false); assert.equal(dailyEnabled({ ...production, ...flags, EPS_DAILY_ENABLED: "true" }), true); assert.equal(dailyEnabled({ ...production, EPS_DAILY_ENABLED: "true" }), false); assert.equal(dailyEnabled({ ...staging, ...flags }), true);
+  const secrets = { TELEGRAM_BOT_TOKEN: "1:" + "x".repeat(30), TELEGRAM_CHAT_ID: "1" }, sent = [], tasks = [];
+  const notice = (env) => queueRegistrationNotice({ ...env, ...secrets }, { waitUntil: (p) => tasks.push(p) }, async (_url, init) => { sent.push(JSON.parse(init.body).text); return new Response(null, { status: 200 }); });
+  notice(production); notice({ ...production, REGISTRATION_NOTICE_ENABLED: "1" }); notice({ ...production, REGISTRATION_NOTICE_ENABLED: "true" }); await Promise.all(tasks);
+  assert.deepEqual(sent, ["ELESFIT · Hay un registro nuevo."]);
+  assert.equal(productionOpen(production, "constructor"), false);
 });

@@ -29,7 +29,7 @@ export function sourceReviewQueue({scope,plan,planRevision,throughDay,observedTh
   for(const week of source.weeks){
     if(!week.present)continue;
     for(const session of week.training){
-      if(session.declaredComplete===true||session.sets.some(s=>s.done))add('training',session.day,'weekly',week.revision,`week-${week.week}/session-${session.slot}`,'SESSION_DECLARED');
+      if(session.occurredDay<=throughDay&&(session.declaredComplete===true||session.sets.some(s=>s.done)))add('training',session.day,'weekly',week.revision,`week-${week.week}/session-${session.slot}`,'SESSION_DECLARED');
     }
     for(const day of week.activity){
       if(day.steps!==null)add('activity',day.day,'weekly',week.revision,`week-${week.week}/day-${day.day}`,'ACTIVITY_DECLARED');

@@ -24,10 +24,10 @@ export function momentoRafi({ hora, hayEntreno, entrenado, pasos, meta, comida, 
       : { tipo: "alerta", cara: "sorpresa", titulo: queda, texto: `Te faltan ${nf(Math.max(0, meta - pasos))} pasos para ${cuida}.`, accion: "pasos", boton: "Cargar pasos" };
     return comida ? null : { tipo: "alerta", cara: "guino", titulo: queda, texto: "¿Cumpliste con la comida?", accion: "comida", boton: "Sí, marcarla" };
   }
-  if (hayEntreno) return null;
-  return { tipo: "suave", cara: "cerrados", titulo: "Hoy podés descansar", texto: "Movete suave y recuperá.", ideas: ["Estirá 5 minutos", "Salí a caminar", "Tomá agua"] };
+  if (hayEntreno || entrenado) return null;
+  return { tipo: "suave", cara: "cerrados", titulo: "Ideas para recuperar", texto: "Movete suave, sin exigirte.", ideas: ["Estirá 5 minutos", "Salí a caminar", "Tomá agua"], accion: "dias", boton: "Cambiar mis días de entreno" };
 }
-export const tarjetaMomento = ({ cara, titulo, texto, accion, boton, ideas }, dibujo) => `<img src="${dibujo(cara)}" alt=""><div><b>${titulo}</b><p>${texto}</p>${ideas ? `<ul>${ideas.map((x) => `<li>${x}</li>`).join("")}</ul>` : `<button type="button" data-rh="${accion}">${boton}</button>`}</div>`;
+export const tarjetaMomento = ({ cara, titulo, texto, accion, boton, ideas }, dibujo) => `<img src="${dibujo(cara)}" alt=""><div><b>${titulo}</b><p>${texto}</p>${ideas ? `<ul>${ideas.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}<button type="button" data-rh="${accion}"${ideas ? ' class="sec"' : ""}>${boton}</button></div>`;
 export const tarjetaHoy = ({ hechas, total, titulo, texto }) => `<span class="dh-anillo" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/><circle class="v" cx="32" cy="32" r="27" pathLength="100" stroke-dasharray="${hechas / total * 100} 100"${hechas ? "" : " hidden"}/></svg><b>${hechas}<i>/${total}</i></b></span><span><b>${titulo}</b><small>${texto}</small></span>`;
 
 /** El próximo cofre. Se gana con la mejor racha, así que lo que falta se cuenta desde la racha de hoy. */

@@ -17,7 +17,7 @@ import { readAssessment,saveAssessment } from "./lib/assessment-service.js";
 import { createSandboxRetoOrder,getSandboxRetoOrder,refreshSandboxRetoOrder,handleSandboxOrderWebhook } from "./lib/mercadopago-orders-service.js";
 import { getAdminSandboxPaymentReadiness } from "./lib/admin-service.js";
 import { readPrivateEps } from "./lib/eps-private-service.js";
-import { servedByDeployment } from "./lib/deployment.js";
+import { productionOpen, servedByDeployment } from "./lib/deployment.js";
 import { prepareClosing, readClosing, saveClosingReview, publishClosing, readClosingTable } from "./lib/eps-closing-service.js";
 // Only known administrative errors may reach the panel.
 const REINSTATEMENT_PATH = "/admin/enrollments/reinstate";
@@ -185,7 +185,7 @@ export async function handleApiRequest(request, env, ctx) {
   }
 
   if((path==="/admin/community/photos"&&request.method==="GET")||(path==="/admin/community/photo"&&request.method==="GET")||(path==="/admin/community/photo-decision"&&request.method==="POST")){
-    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging"||env?.FIREBASE_PROJECT_ID!=="elesfit-90-staging")return response({ok:false},404,origin);
+    if(!servedByDeployment(env,requestUrl.hostname)||!productionOpen(env,"community"))return response({ok:false},404,origin);
     const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
     let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","admin-community",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     const params=[...requestUrl.searchParams.entries()];
@@ -196,7 +196,7 @@ export async function handleApiRequest(request, env, ctx) {
   }
 
   if((path==="/admin/community/channel"&&(request.method==="GET"||request.method==="POST"))||(path==="/admin/community/channel-delete"&&request.method==="POST")){
-    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging"||env?.FIREBASE_PROJECT_ID!=="elesfit-90-staging")return response({ok:false},404,origin);
+    if(!servedByDeployment(env,requestUrl.hostname)||!productionOpen(env,"community"))return response({ok:false},404,origin);
     const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
     let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","admin-community",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     if(requestUrl.search)return genericFailure(origin,400);
@@ -206,7 +206,7 @@ export async function handleApiRequest(request, env, ctx) {
   }
 
   if((path==="/admin/community/reports"&&request.method==="GET")||(path==="/admin/community/resolve"&&request.method==="POST")){
-    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging"||env?.FIREBASE_PROJECT_ID!=="elesfit-90-staging")return response({ok:false},404,origin);
+    if(!servedByDeployment(env,requestUrl.hostname)||!productionOpen(env,"community"))return response({ok:false},404,origin);
     const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
     let allowed;try{allowed=await limitRequest(env,"ADMIN_LIMITER","admin-community",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     if(requestUrl.search)return genericFailure(origin,400);
@@ -218,7 +218,7 @@ export async function handleApiRequest(request, env, ctx) {
   if(path.startsWith("/v1/reto90/community/")){
     const action=path.slice("/v1/reto90/community/".length)+":"+request.method,spec=COMMUNITY_ROUTES[action];
     if(!spec)return response({ok:false},404,origin);
-    if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging"||env?.FIREBASE_PROJECT_ID!=="elesfit-90-staging")return response({ok:false},404,origin);
+    if(!servedByDeployment(env,requestUrl.hostname)||!productionOpen(env,"community"))return response({ok:false},404,origin);
     const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
     let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","community-"+(request.method==="GET"?"read":"write"),request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     // Seguir y buscar tienen además su propio tope por sesión, para que nadie recorra la lista ni siga en masa.

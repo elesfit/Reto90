@@ -1,4 +1,4 @@
-const C = "reto90-shell-v99";
+const C = "reto90-shell-v100";
 const SHELL = [
   "./",
   "./index.html",
@@ -29,11 +29,11 @@ const SHELL = [
   "./ui/racha.js",
   ...["0","1","3","7","14","21","30","60","75","90"].flatMap(day => ["./ui/rafaga/fijas/dia-"+day+".webp","./ui/rafaga/fijas/chico-dia-"+day+".webp"]),
   ...["calma","cerrados","risa","triste"].map(cara => "./ui/rafaga/fijas/chico-"+cara+".webp"),
-  "./ui/rafi.js", "./ui/guia-rafi.js", "./ui/recorridos.js", "./ui/beta.css", "./ui/inicio-pasos.css",
+  "./ui/rafi.js", "./ui/guia-rafi.js", "./ui/recorridos.js", "./ui/dias-entreno.js", "./ui/beta.css", "./ui/inicio-pasos.css",
   ...["dia-0","dia-14","dia-30","cara-calma","cara-risa","chico-calma"].map(name => "./ui/rafi/fijas/"+name+".webp"),
   ...["athlete","challenge","training","food","progress","welcome","store","coach"].map(name => "../assets/v/app/"+name+".webp"),
   "./ui/eps-monolito.css",
-  "./ui/social.css",
+  "./ui/social.css", "./ui/cristal.css",
   "./ui/entreno.css",
   "./ui/vidrio.css",
   "./ui/privacidad.css", "./ui/borrar-cuenta.js", "./ui/cambios.js",

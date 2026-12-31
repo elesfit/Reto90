@@ -180,7 +180,8 @@ export function crearControladorGuia({
 
     // En pantallas bajas el recuadro se achica para que la tarjeta entre al lado.
     const tope = (nodo) => Math.max(110, Math.min(innerHeight * TOPE, innerHeight - globo.offsetHeight - 40 - techoDe(nodo)));
-    const techoDe = (nodo) => (nodo?.closest(".sheet") ? 128 : 88);
+    // En una hoja, el techo es el borde de abajo de su cabecera, que queda fija al desplazar.
+    const techoDe = (nodo) => { const cab = nodo?.closest(".sheet")?.querySelector(".grab"); return cab ? Math.ceil(cab.getBoundingClientRect().bottom) + 6 : 88; };
 
     /** Lo que se explica tiene que verse entero y dejar lugar para la tarjeta. El menú y la cabecera están fijos. */
     function acercar(nodo) {
@@ -188,7 +189,7 @@ export function crearControladorGuia({
       const techo = techoDe(nodo), h = globo.offsetHeight + 30, r = nodo.getBoundingClientRect(), fin = Math.min(r.bottom, r.top + tope(nodo));
       if (r.top >= techo && (fin + h <= innerHeight || (fin <= innerHeight - 96 && r.top >= h))) return;
       const previo = nodo.style.scrollMarginTop;
-      nodo.style.scrollMarginTop = `${techo + 8}px`;
+      nodo.style.scrollMarginTop = `${techo + 6 - Math.max(0, nodo.closest(".sheet")?.getBoundingClientRect().top ?? 0)}px`;
       nodo.scrollIntoView({ block: "start", behavior: "instant" });
       nodo.style.scrollMarginTop = previo;
     }

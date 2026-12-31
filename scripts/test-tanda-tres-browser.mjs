@@ -51,8 +51,8 @@ try {
     assert.equal(await page.locator("#rafi-hora button").innerText(), "Sí, marcarla"); await page.locator("#rafi-hora button").click(); await page.waitForFunction(() => document.querySelector("#rafi-hora").hidden);
     assert.equal(await page.locator("#h-food-btn").getAttribute("aria-pressed"), "true"); await page.context().close();
     // Jueves a la mañana: no hay pesas.
-    page = await open([360, 640], "2027-02-25T14:00:00Z", hoy, { avisos: VISTO }); await saltear(page); assert.match(await page.locator("#rafi-hora").innerText(), /Hoy podés descansar[\s\S]*Tomá agua/); assert.equal(await page.locator("#rafi-hora button").count(), 0);
-    await page.locator("#rafi-hora").scrollIntoViewIfNeeded(); await foto(page, "rafi-descanso");
+    page = await open([360, 640], "2027-02-25T14:00:00Z", hoy, { avisos: VISTO }); await saltear(page); assert.match(await page.locator("#rafi-hora").innerText(), /Ideas para recuperar[\s\S]*Tomá agua/); assert.equal(await page.locator("#go-week").getAttribute("data-dia"), "descanso"); assert.match(await page.locator("#go-week").innerText(), /Hoy toca descansar[\s\S]*Quiero entrenar igual/i); assert.doesNotMatch(await page.locator("#go-week").innerText(), /Empezar/);
+    await page.locator("#rafi-hora").scrollIntoViewIfNeeded(); await foto(page, "rafi-descanso"); await page.locator('#rafi-hora [data-rh="dias"]').click(); await page.locator("#pf-dias").waitFor();
     // Sonidos por tipo y vibración.
     await page.locator("#me-btn").click(); await page.locator("#pf-sec-apariencia > summary").click(); await page.locator("#snd").scrollIntoViewIfNeeded(); assert.equal(await page.locator("#snd-l li").count(), 4);
     await page.locator('[data-snd="comunidad"]').click(); assert.equal(await page.locator('[data-snd="comunidad"]').getAttribute("aria-checked"), "false"); await page.locator('[data-probar="logros"]').click();

@@ -1,3 +1,4 @@
+import { featureEnabled, servedByDeployment } from "./lib/deployment.js";
 import { dailyEnabled, refreshDaily } from "./lib/eps-daily.js";
 /**
  * ELESFIT 90 API.
@@ -42,7 +43,7 @@ export default {
         kind: "http-5xx", route: url.pathname, method: request.method, status: result.status, errorName: "HttpError",
       }));
     }
-    if (url.origin === "https://api-staging.elesfit.com.ar" &&
+    if (url.protocol === "https:" && servedByDeployment(env, url.hostname) &&
         (url.pathname === "/auth/register" || url.pathname === "/auth/google/register") &&
         request.method === "POST" && result.status === 201) {
       queueRegistrationNotice(env, ctx);
@@ -56,7 +57,7 @@ export default {
       if(dailyEnabled(env))ctx.waitUntil(refreshDaily(env));
       return;
     }
-    if (env?.ELESFIT_ENVIRONMENT !== "staging" || env?.FIREBASE_PROJECT_ID !== "elesfit-90-staging" || env?.COMMUNITY_PURGE_ENABLED !== "true") return;
+    if (!featureEnabled(env, "COMMUNITY_PURGE_ENABLED")) return;
     ctx.waitUntil(retryErasures(env).then(()=>purgeExpiredChispas(env)).then(()=>drainCommunityCleanup(env)).then(()=>purgeExpiredCommunityMembers(env)));
   },
 };

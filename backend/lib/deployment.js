@@ -14,6 +14,19 @@ export function deploymentOf(env) {
 export function featureEnabled(env, flag) {
   return deploymentOf(env) !== null && env[flag] === "true";
 }
+// Funciones que en prueba ya andan sin interruptor. En producción cada una necesita
+// el suyo, exactamente "true": publicar el Worker no abre ninguna.
+export const PRODUCTION_SWITCHES = Object.freeze({
+  // La comunidad promete borrar a los 30 días: no abre sin su limpieza diaria.
+  community: Object.freeze(["COMMUNITY_ENABLED", "COMMUNITY_PURGE_ENABLED"]),
+  daily: Object.freeze(["EPS_DAILY_ENABLED"]),
+  registrationNotice: Object.freeze(["REGISTRATION_NOTICE_ENABLED"]),
+});
+export function productionOpen(env, feature) {
+  const mode = deploymentOf(env);
+  if (mode === "staging") return true;
+  return mode === "production" && Object.hasOwn(PRODUCTION_SWITCHES, feature) && PRODUCTION_SWITCHES[feature].every((flag) => env[flag] === "true");
+}
 export function servedByDeployment(env, hostname) {
   const mode = deploymentOf(env);
   return mode !== null && hostname === DEPLOYMENTS[mode].host;

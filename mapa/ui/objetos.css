@@ -153,3 +153,8 @@ html[data-theme="light"] .fd { --pm-muted: #595959; }
 .fd-d { display: flex; gap: 6px; }
 .fd-d i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 2px solid rgba(140, 140, 140, .5); font-style: normal; font-weight: 600; font-size: 13px; }
 .fd-d i.on { background: #E6454D; border-color: #E6454D; color: #fff; }
+
+/* Descanso o entreno hecho: la acción queda disponible sin pedir protagonismo. */
+#go-week[data-dia="descanso"] .week-action, #go-week[data-dia="hecho"] .week-action { background: transparent !important; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 45%) !important; color: #fff !important; }
+#go-week[data-dia="descanso"] .obj-arte { background-image: url("../assets/placas/reloj.webp"); }
+.rh button.sec { min-height: 44px; margin-top: 4px; padding: 0; background: transparent; color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }

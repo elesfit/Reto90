@@ -60,7 +60,8 @@ try {
     // Vuelve solo al perfil y la foto ya está, sin esperar al control ni volver atrás.
     await page.locator('[data-act="mifoto"]').waitFor({ state: "detached", timeout: 850 }); await esMiFoto(page, ".cm-perfil .cm-retrato img.cara"); await page.locator(".cm-perfil .cm-flag", { hasText: "espera el control automático" }).waitFor(); await ancho(page); await foto(page, `${id}-3-perfil`);
     await page.goBack(); await page.locator(".cm-capas .cm-sheet").waitFor({ state: "detached" });
-    for (const q of ["#me-img", ".cm-cab .yo img.cara", ".cm-gente .yo img.cara", ".cm-post header img.cara"]) await esMiFoto(page, q);
+    for (const q of ["#me-img", ".cm-gente .yo img.cara", ".cm-post header img.cara"]) await esMiFoto(page, q);
+    assert.equal(await page.locator(".cm-cab img").count(), 0, "la foto propia no se repite a la derecha");
     await ancho(page); await foto(page, `${id}-4-muro`);
     // Mi cuenta: la misma foto y el mismo nombre; el perfil se abre encima y Atrás vuelve.
     await page.locator("#me-btn").click(); await page.locator('#pf-premios [data-ir="editar"]').waitFor(); await esMiFoto(page, "#pf-premios .cf-foto"); assert.equal(await page.locator("#pf-nombre").isVisible(), false); assert.equal(await page.locator("#pf-premios h2").innerText(), "Atleta en comunidad", "un solo nombre"); await ancho(page); await foto(page, `${id}-5-cuenta`);

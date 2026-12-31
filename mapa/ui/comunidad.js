@@ -3,6 +3,7 @@
    Toda la información pasa por el Worker (client.community). La vista previa sin
    cliente usa ejemplos marcados y no envía nada. */
 
+import { CORONA } from "./podio.js";
 import { vibrar } from "./vibrar.js";
 import { REACCIONES_CHICAS as DIBUJO_CHICO, montarReaccion } from "./reacciones.js";
 import { bandejaDeReacciones, volarReaccion } from "./deslizar.js";
@@ -432,6 +433,13 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     }
     return posts.length || x.next ? `<div class="cm-gri">${posts.map(tile).join("")}</div>${botonAntes(x.next, "antes-persona", "Ver más")}` : vacia(mine ? "Todavía no publicaste nada." : "Todavía no publicó nada.");
   }
+  /** Cómo va: puesto y puntos de la tabla provisional, y el rango según su mejor insignia de comunidad. Nada que esta persona no pueda ver ya. */
+  function comoVa(l, x, mine) {
+    const ins = (mine ? st.profile?.badges || [] : x.badges || []).filter((b) => badgeLevel(b)), nivel = Math.max(0, ...ins.map(badgeLevel)), p = l.puesto;
+    if (!p && !ins.length) return "";
+    const dato = (clase, arriba, abajo) => `<div class="${clase}"><b>${arriba}</b><span>${abajo}</span></div>`;
+    return `<section class="cm-va" aria-label="Cómo va en el reto">${p ? dato(`cm-puesto p${Math.min(4, p.puesto)}`, `${p.puesto === 1 ? CORONA : ""}Puesto ${p.puesto}`, `de ${p.de} · provisional`) : ""}${p?.total != null ? dato("", p.total.toLocaleString("es-AR"), "puntos") : ""}${nivel ? dato(`r${nivel}`, `Rango ${BADGE_TIER[nivel]}`, `${ins.length} ${ins.length === 1 ? "insignia" : "insignias"}`) : ""}</section>`;
+  }
   function paintPerson(l) {
     const x = l.data || conocida(l.who), box = l.el.querySelector(".cm-perfil"), a = aspecto(x.look, l.who), mine = mia(l.who), posts = x.posts || []; l.tab ||= "pub";
     // Las listas de personas son privadas: en el perfil ajeno se ve solo la cantidad.
@@ -443,12 +451,13 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       ? avatar(lookPublico, l.who, "cm-retrato")
       : `<button type="button" class="per" data-act="gesto" data-k="${a.avatar}" aria-label="Cambiar el gesto del personaje">${figura(a.avatar, 14, 1.7)}</button>`;
     box.innerHTML = `<div class="tapa f-${a.color}${px.fondo ? " con-fondo" : ""}">${fondo(px.fondo)}${retrato}<button type="button" data-act="closesheet" aria-label="Volver">${ICON.back}</button>${mine && !readOnly && !st.example ? `<button type="button" class="camb" data-act="personaje" aria-label="Cambiar tu foto o personaje">${ICON.camera}</button>` : ""}${mine || l.gone || st.example ? "" : `<button type="button" class="mas" data-act="pmenu" aria-label="Más opciones" aria-expanded="false">${ICON.more}</button>`}</div>
-      <div class="cuerpo">${l.gone ? "<h2>Este perfil ya no está</h2><p>La persona salió de la comunidad o no podés verla.</p>" : `<div class="cm-nom"><div><h2>${esc(nombreVisible({ who: l.who, name: x.name }))}</h2><p>${esc(editionLabel(x.edition) || "Comunidad ELESFIT")}</p>${titulo(px.titulo)}${l.puesto ? `<p class="cm-puesto">Puesto ${l.puesto} · provisional</p>` : ""}</div>${mine ? '<button type="button" class="cm-ami ya" data-act="ajustes">Editar perfil</button>' : readOnly && !SIGO.includes(x.relation) ? "" : botonSeguir(x.relation)}</div>
+      <div class="cuerpo">${l.gone ? "<h2>Este perfil ya no está</h2><p>La persona salió de la comunidad o no podés verla.</p>" : `<div class="cm-nom"><div><h2>${esc(nombreVisible({ who: l.who, name: x.name }))}</h2><p>${esc(editionLabel(x.edition) || "Comunidad ELESFIT")}</p>${titulo(px.titulo)}</div>${mine ? '<button type="button" class="cm-ami ya" data-act="ajustes">Editar perfil</button>' : readOnly && !SIGO.includes(x.relation) ? "" : botonSeguir(x.relation)}</div>
       ${x.bio ? `<p class="cm-bio">${esc(x.bio)}</p>` : mine && conBio() ? '<button type="button" class="cm-sumar" data-act="ajustes">Sumá una presentación</button>' : ""}
       ${ig ? `<a class="cm-ig" href="https://www.instagram.com/${ig}/" target="_blank" rel="noopener noreferrer" aria-label="Instagram de ${esc(x.name)}: ${ig}">${ICON.ig}${ig}</a>` : ""}
       ${mine && soloYoLaVeo() ? `<p class="cm-flag soft">${esc(porQueNoSeVe())}${cara.estado?.() ? "" : ' <button type="button" class="cm-link" data-act="usarfoto">Mostrarla en la comunidad</button>'}</p>` : ""}
       ${faltan ? `<p class="cm-flag soft">${esc(porQueNoSeVen())}${premios.respaldo() === "apagado" ? ' <button type="button" class="cm-link" data-act="respaldo">Activar</button>' : ""}</p>` : ""}
       ${mine && st.profile?.introHidden ? '<p class="cm-flag">Tu presentación está oculta por reportes. Solo vos la ves hasta que Leandro la revise.</p>' : ""}
+      ${comoVa(l, x, mine)}
       <div class="cm-cif">${num(posts.length >= 30 ? "30+" : posts.length, "publicación", "publicaciones")}${num(x.followers, "seguidor", "seguidores", "seguidores")}${num(x.following, "siguiendo", "siguiendo", "siguiendo")}</div>
       <div class="cm-tabs desliza" role="tablist" aria-label="Qué ver del perfil">${PESTANAS.map(([k, t]) => `<button type="button" role="tab" data-pf="${k}" aria-selected="${l.tab === k}">${t}</button>`).join("")}</div>
       <div class="cm-pp" role="tabpanel">${panelPerfil(l, x)}</div>
@@ -721,7 +730,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if(!live())return;
     const member = !!st.profile?.consent, ver = member || st.example, nuevos = seguidoresNuevos().length;
     const head = fresh(), lista = st.tab === "siguiendo" ? ordered().filter((p) => SIGO.includes(p.relation)) : ordered(), x = root.querySelector(".cm-gente")?.scrollLeft || 0;
-    box.innerHTML = `<div class="cm-cab"><h1>Comunidad</h1>${ver ? `<button type="button" data-act="gente" aria-label="Buscar personas y ver a quién seguís${nuevos ? `. ${nuevos === 1 ? "1 seguidor nuevo" : `${nuevos} seguidores nuevos`}` : ""}">${ICON.people}${nuevos ? "<em></em>" : ""}</button>` : ""}${member ? `<button type="button" class="yo" data-act="yo" aria-label="Tu perfil">${avatar(yo().look, yo().who)}</button>` : ""}</div>
+    box.innerHTML = `<div class="cm-cab"><h1>Comunidad</h1>${ver ? `<button type="button" data-act="gente" aria-label="Buscar personas y ver a quién seguís${nuevos ? `. ${nuevos === 1 ? "1 seguidor nuevo" : `${nuevos} seguidores nuevos`}` : ""}">${ICON.people}${nuevos ? "<em></em>" : ""}</button>` : ""}${member ? `<button type="button" class="yo" data-act="yo" >Mi perfil</button>` : ""}</div>
       ${st.example ? '<p class="cm-example">EJEMPLO · Así se va a ver. La comunidad se activa cuando el servicio esté disponible; no se envía nada.</p>' : ""}
       ${ver ? "" : st.tab === "canal" ? st.channel.slice(0, 3).map(channelCard).join("") + joinCard() : joinCard() + st.channel.slice(0, 3).map(channelCard).join("")}
       ${ver ? `${conChispas() ? filaChispas() : gente()}<div class="cm-sol desliza" role="tablist" aria-label="Qué ver">${[["muro", "Todos"], ["siguiendo", "Siguiendo"], ["canal", "Leandro"]].map(([k, t]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${st.tab === k}">${t}</button>`).join("")}</div>
