@@ -7,4 +7,4 @@ ys,xs=np.where(m);print(xs.min(),ys.min(),xs.max(),ys.max(),m.mean())
 al=cv2.GaussianBlur(cv2.erode(m.astype(np.uint8),np.ones((3,3),np.uint8)).astype(np.float32),(0,0),1.2)
 p=8;o=np.dstack([im,al*255])[ys.min()-p:ys.max()+p,xs.min()-p:xs.max()+p];h,w=o.shape[:2];s=max(h,w);c=np.zeros((s,s,4),np.float32);c[(s-h)//2:(s-h)//2+h,(s-w)//2:(s-w)//2+w]=o
 n=360;c[...,:3]*=c[...,3:]/255;c=cv2.resize(c,(n,n),interpolation=cv2.INTER_AREA);a=np.maximum(c[...,3:]/255,1e-3);c[...,:3]=np.clip(c[...,:3]/a,0,255);c=c.astype(np.uint8)
-cv2.imwrite(sys.argv[2],c,[cv2.IMWRITE_WEBP_QUALITY,88]);A=c[...,3:]/255;cv2.imwrite(sys.argv[3],np.hstack([c[...,:3]*A+q*(1-A) for q in(0,30,255)]).astype(np.uint8))
+cv2.imwrite(sys.argv[2],c,[cv2.IMWRITE_WEBP_QUALITY,100]);A=c[...,3:]/255;cv2.imwrite(sys.argv[3],np.hstack([c[...,:3]*A+q*(1-A) for q in(0,30,255)]).astype(np.uint8))
