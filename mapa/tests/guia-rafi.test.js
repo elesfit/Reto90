@@ -1,42 +1,39 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { TEXTOS_GUIA, actuarGuia, T3 } from "../ui/guia-rafi.js";
+import { PASOS_GUIA, actuarGuia, ubicarGlobo } from "../ui/guia-rafi.js";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-test("guia-rafi: seis pasos que recorren las cinco pestañas, con textos cortos", () => {
-  assert.equal(TEXTOS_GUIA.length, 6);
-  assert.match(TEXTOS_GUIA[0][1], /6 pasos/);
-  assert.deepEqual(TEXTOS_GUIA.map((x) => x[3]), [undefined, undefined, 0, 1, 2, 3]);
-  const todo = TEXTOS_GUIA.map((x) => x[1]).join(" ");
-  for (const nombre of ["Entrenar", "Reto", "Comunidad", "Progreso", "Mi cuenta", "Ayuda"]) assert.ok(todo.includes(nombre), nombre);
-  for (const [titulo, texto] of TEXTOS_GUIA) assert.ok(titulo.length <= 32 && texto.length <= 180, titulo);
-  assert.equal(TEXTOS_GUIA.at(-1)[2], "Ir a Hoy");
+test("guia-rafi: una bienvenida y seis pasos sobre las pantallas reales, con textos cortos", () => {
+  assert.equal(PASOS_GUIA.length, 7);
+  assert.match(PASOS_GUIA[0].texto, /6 pasos/);
+  assert.deepEqual(PASOS_GUIA.map((p) => p.vista), ["inicio", "inicio", "inicio", "inicio", "reto", "comunidad", "progreso"]);
+  const html = read("index.html"), focos = PASOS_GUIA.slice(1).map((p) => p.foco);
+  for (const f of focos) assert.match(html, new RegExp(f.startsWith("#") ? `id="${f.slice(1)}"` : `<button data-v="${f.match(/data-v="(.+?)"/)[1]}"`), f);
+  for (const p of PASOS_GUIA) assert.ok(p.titulo.length <= 32 && p.texto.length <= 150, p.titulo);
+  assert.match(PASOS_GUIA.at(-1).texto, /«Mi cuenta».*«Ayuda»/);
+  assert.equal(PASOS_GUIA.at(-1).boton, "Ir a Hoy");
 });
 
-test("guia-rafi: movimientos y tiempos de las 3 pantallas", () => {
-  // Pantalla 1: entra desde abajo con ojos cerrados y luego sonríe.
-  const p1Inicio = actuarGuia(0, 0);
-  const p1Medio = actuarGuia(0, 2.5);
-  assert.ok(p1Inicio.y > 500 && p1Inicio.cara === "cerrados");
-  assert.ok(Math.abs(p1Medio.y) < 10 && p1Medio.cara === "risa");
+test("guia-rafi: se asoma, mira lo que explica y se enciende con la racha", () => {
+  const inicio = actuarGuia("calma", 0), medio = actuarGuia("calma", 2, [0.6, 0.9]);
+  assert.ok(inicio.y > 250 && inicio.cara === "cerrados");
+  assert.ok(Math.abs(medio.y) < 5);
+  assert.ok(medio.mira[0] > 0.5 && medio.mira[1] > 0.8, "mira hacia el foco");
+  assert.equal(actuarGuia("risa", 2).cara, "risa");
+  const gris = actuarGuia("racha", 0.2), vivo = actuarGuia("racha", 2.5);
+  assert.ok(gris.gris === 1 && gris.cara === "cerrados");
+  assert.ok(vivo.gris === 0 && vivo.llama > 0.95 && vivo.cara === "risa");
+});
 
-  // Pantalla 2: arranca gris con ojos cerrados, luego se enciende, crece y sonríe.
-  const p2Gris = actuarGuia(1, 0.2);
-  const p2Vivo = actuarGuia(1, 2.5);
-  assert.equal(p2Gris.gris, 1);
-  assert.equal(p2Gris.cara, "cerrados");
-  assert.equal(p2Vivo.gris, 0);
-  assert.ok(p2Vivo.llama > 0.95);
-  assert.equal(p2Vivo.cara, "risa");
-
-  // Desde el paso 3 mira la pestaña que explica; en el último, también Mi cuenta (arriba a la izquierda).
-  assert.ok(actuarGuia(2, 1.2).mira[0] < -0.5 && actuarGuia(2, 1.2).mira[1] > 0.8, "mira a Hoy");
-  assert.ok(actuarGuia(5, 1.2).mira[0] > 0.2, "mira a Comunidad");
-  const cuenta = actuarGuia(5, 3.3);
-  assert.ok(cuenta.mira[0] < -0.8 && cuenta.mira[1] < -0.8, "mira a Mi cuenta");
-  assert.deepEqual(actuarGuia(2, 1.2).mira, actuarGuia(2, 1.2 + T3).mira, "bucle exacto de T3");
+test("guia-rafi: la tarjeta queda del lado libre y dentro de la pantalla", () => {
+  const menu = { x: 80, y: 760, w: 70, h: 70 }, tarjeta = { x: 16, y: 300, w: 358, h: 150 };
+  const a = ubicarGlobo(menu, 220, { h: 844 }, 127), b = ubicarGlobo(tarjeta, 220, { h: 844 }, 127);
+  assert.ok(a.arriba + 220 <= menu.y && a.flecha === "abajo");
+  assert.ok(b.arriba >= 450 && b.arriba + 220 <= 844 && b.flecha === "arriba");
+  const chica = ubicarGlobo(tarjeta, 700, { h: 640 }, 127);
+  assert.equal(chica.arriba, 12);
 });
 
 test("guia-rafi: integración con bienvenida, Mi cuenta, accesibilidad y botón principal bordó", () => {
@@ -62,7 +59,7 @@ test("guia-rafi: integración con bienvenida, Mi cuenta, accesibilidad y botón 
   assert.match(js, /prefers-reduced-motion: reduce/);
 
   // Botón principal píldora bordó #A13036, Oswald + Poppins, y texto scrolleable con letra grande.
-  assert.match(css, /\.gr-ir\{[^}]*border-radius:999px[^}]*background:#A13036/);
+  assert.match(css, /\.gr-ir\{[^}]*background:#A13036/);
   assert.match(css, /Oswald/);
   assert.match(css, /Poppins/);
   assert.match(css, /\.gr-texto\{[^}]*overflow-y:auto/);

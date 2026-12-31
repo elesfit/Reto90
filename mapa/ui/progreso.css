@@ -21,7 +21,7 @@
 .pg-chart .gl{stroke:var(--pm-muted);stroke-dasharray:3 6}
 .pg-chart text{fill:var(--pm-muted);font:400 13px Poppins,sans-serif}
 .pg-chart text.on{fill:var(--fg)}
-.pg-empty{margin:18px 0;color:var(--pm-muted);font-size:15px}
+.pg-empty img{width:64px;height:80px;flex:none;margin:-8px 0 -4px -8px;object-fit:contain}.pg-empty{display:flex;align-items:center;gap:10px;margin:18px 0;color:var(--pm-muted);font-size:15px}
 .pg-sum{margin:4px 0 0;color:var(--pm-muted);font-size:14px}
 .pg-link{min-height:44px;padding:0;border:0;background:none;color:var(--fg);font:500 14px Poppins,sans-serif}
 #pg-hero .pw-row-inline{margin-top:6px;padding:8px 8px 8px 18px;border:0;border-radius:22px;background:var(--pm-surface)}

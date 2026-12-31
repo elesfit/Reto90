@@ -1,244 +1,42 @@
-/* Guía de inicio de Rafi (6 pantallas).
-   Usa la paleta, tipografías (Oswald + Poppins), botón principal píldora bordó #A13036,
-   ícono de ayuda y barra de pestañas reales de la app. */
-.gr-guia{
-  position:fixed;
-  inset:0;
-  z-index:260;
-  background:#000;
-  color:#fff;
-  font:400 16px/1.5 Poppins,system-ui,sans-serif;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  overflow:hidden;
-  overscroll-behavior:contain;
-}
+/* Guía de Rafi sobre la app real. Marca: Oswald + Poppins, botón principal bordó #A13036, foco rojo #E6454D. */
+.gr-guia{position:fixed;inset:0;z-index:260;color:#fff;font:400 16px/1.5 Poppins,system-ui,sans-serif;overflow:hidden;overscroll-behavior:contain;touch-action:none}
 .gr-guia[hidden],.gr-guia [hidden]{display:none!important}
 .gr-guia *{box-sizing:border-box}
 
-.gr-marco{
-  position:relative;
-  width:100%;
-  max-width:620px;
-  height:100%;
-  display:flex;
-  flex-direction:column;
-  padding:env(safe-area-inset-top) 20px calc(16px + env(safe-area-inset-bottom));
-}
-.gr-guia:has(.gr-barra:not([hidden])) .gr-marco{
-  padding-bottom:calc(94px + env(safe-area-inset-bottom));
-}
+/* El hueco deja ver el elemento de verdad; su sombra oscurece todo lo demás. */
+.gr-foco{position:absolute;left:0;top:0;display:block;border:2px solid #E6454D;box-shadow:0 0 0 5px rgba(230,69,77,.22),0 0 34px 6px rgba(230,69,77,.5),0 0 0 200vmax rgba(0,0,0,.76);transition:transform .38s cubic-bezier(.3,.9,.3,1),width .38s cubic-bezier(.3,.9,.3,1),height .38s cubic-bezier(.3,.9,.3,1)}
+.gr-foco.nada{border-color:transparent;box-shadow:0 0 0 200vmax rgba(0,0,0,.8)}
 
-/* Cabecera: misma altura (62 px) y ubicación que la cabecera real .top .wrap */
-.gr-arriba{
-  position:relative;
-  z-index:2;
-  flex:none;
-  height:var(--rd-top,62px);
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  margin:0 -4px;
-}
-.gr-puntos{display:flex;gap:6px;align-items:center}
-.gr-puntos i{
-  display:block;
-  width:6px;
-  height:6px;
-  border-radius:3px;
-  background:#3a3a3a;
-  transition:width .24s ease,background-color .24s ease;
-}
-.gr-puntos i.si{width:22px;background:#E6454D}
+.gr-globo{position:absolute;left:16px;right:16px;max-width:420px;margin-inline:auto;transition:top .38s cubic-bezier(.3,.9,.3,1)}
+.gr-tarjeta{position:relative;z-index:2;display:flex;flex-direction:column;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:8px 18px 18px;border:1px solid rgba(230,69,77,.55);border-radius:26px;background:linear-gradient(180deg,#241c1d,#151212 60%)}
+.gr-flecha{position:absolute;z-index:3;display:none;width:16px;height:16px;margin-left:-8px;transform:rotate(45deg);border:solid rgba(230,69,77,.55);border-width:0}
+.gr-flecha.abajo{display:block;bottom:-8px;background:#151212;border-width:0 1px 1px 0}
+.gr-flecha.arriba{display:block;top:-8px;background:#241c1d;border-width:1px 0 0 1px}
 
-.gr-saltar{
-  border:0;
-  background:none;
-  color:#b8b8b8;
-  font:500 15px/1.2 Poppins,system-ui,sans-serif;
-  min-width:64px;
-  min-height:44px;
-  padding:0 4px;
-  text-align:right;
-  cursor:pointer;
-  border-radius:12px;
-}
+/* Rafi se asoma: la tarjeta le tapa el 16 % de abajo. */
+.gr-escena{position:absolute;z-index:1;bottom:100%;left:4px;width:146px;aspect-ratio:4/5;margin-bottom:-29px;pointer-events:none}
+.derecha .gr-escena{left:auto;right:4px}
+.centro .gr-escena{left:50%;width:220px;margin:0 0 -44px -110px}
+.gr-escena canvas,.gr-fija{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gr-fija{object-fit:contain}
+
+.gr-arriba{flex:none;display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.gr-paso{margin:0;color:#b8b0b0;font:500 13px/1.4 Poppins,system-ui,sans-serif}
+.gr-saltar{min-width:64px;min-height:44px;margin-left:auto;padding:0;border:0;border-radius:12px;background:none;color:#cfc8c8;font:500 14px/1.2 Poppins,system-ui,sans-serif;text-align:right;cursor:pointer}
 .gr-saltar:active{color:#fff}
-.gr-saltar:focus-visible,.gr-antes:focus-visible,.gr-ir:focus-visible{
-  outline:3px solid #fff;
-  outline-offset:3px;
-}
+.gr-saltar:focus-visible,.gr-antes:focus-visible,.gr-ir:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
-/* Muestra del botón «Mi cuenta» (#me-btn) en su misma ubicación, arriba a la izquierda */
-.gr-ayuda{
-  width:44px;
-  height:44px;
-  border-radius:50%;
-  background:rgba(20,20,20,.92);
-  border:1px solid rgba(255,255,255,.16);
-  color:#fff;
-  display:grid;
-  place-items:center;
-  flex:none;
-  pointer-events:none;
-  transition:border-color .25s ease,transform .25s ease,background-color .25s ease;
-}
-.gr-ayuda svg{
-  width:18px;
-  height:18px;
-  fill:none;
-  stroke:currentColor;
-  stroke-width:1.9;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-  display:block;
-}
-.gr-ayuda.foco{
-  border-color:#E6454D;
-  background:#1c1213;
-  transform:scale(1.08);
-}
+/* Con letra grande el texto se desplaza y los botones quedan a la vista. */
+.gr-texto{flex:0 1 auto;min-height:0;overflow-y:auto;touch-action:pan-y;padding-bottom:16px}
+.gr-texto h1{margin:0 0 6px;color:#fff;font:600 26px/1.15 Oswald,system-ui,sans-serif;letter-spacing:0;text-transform:none;outline:0;overflow-wrap:anywhere}
+.gr-texto p{margin:0;color:#d8d2d2;font:400 15px/1.5 Poppins,system-ui,sans-serif;overflow-wrap:anywhere}
+.centro .gr-texto{text-align:center}
 
-/* Escena de Rafi: ocupa el espacio superior sin empujar el texto ni el botón */
-.gr-escena{
-  flex:1 1 0;
-  min-height:132px;
-  position:relative;
-  pointer-events:none;
-}
-.gr-escena canvas,
-.gr-escena .gr-fija{
-  position:absolute;
-  left:50%;
-  bottom:-5%;
-  height:min(118%,540px);
-  max-width:110%;
-  aspect-ratio:4/5;
-  transform:translateX(-50%);
-  pointer-events:none;
-  display:block;
-}
-.gr-escena .gr-fija{object-fit:contain}
-.gr-escena [hidden]{display:none!important}
-
-/* Bloque de texto: scrolleable cuando la letra es grande para mantener el botón a la vista */
-.gr-texto{
-  position:relative;
-  z-index:1;
-  flex:0 1 auto;
-  min-height:0;
-  max-height:46%;
-  overflow-y:auto;
-  -webkit-overflow-scrolling:touch;
-  padding-bottom:16px;
-}
-.gr-texto h1{
-  margin:6px 0 10px;
-  color:#fff;
-  font:600 clamp(28px,8.6vw,36px)/1.08 Oswald,system-ui,sans-serif;
-  letter-spacing:0;
-  text-transform:none;
-  outline:0;
-  overflow-wrap:anywhere;
-}
-.gr-texto p{
-  margin:0;
-  color:#d2d2d2;
-  font:400 16px/1.5 Poppins,system-ui,sans-serif;
-  min-height:84px;
-  overflow-wrap:anywhere;
-}
-
-.gr-paso{flex:none;margin:0 0 8px;color:#a8a8a8;font:400 13px/1.4 Poppins,system-ui,sans-serif}
-.gr-botones{position:relative;z-index:2;flex:none;display:flex;gap:10px}
-.gr-antes{flex:none;min-height:56px;padding:12px 20px;border:0;border-radius:999px;background:#242020;color:#fff;font:600 16px/1.2 Poppins,system-ui,sans-serif;cursor:pointer}
-.gr-antes:active{background:#332d2d}
-/* Botón principal: píldora bordó #A13036, siempre a la vista */
-.gr-ir{
-  position:relative;
-  z-index:2;
-  flex:1;
-  min-width:0;
-  min-height:56px;
-  padding:12px 24px;
-  border:0;
-  border-radius:999px;
-  background:#A13036;
-  color:#fff;
-  font:600 17px/1.2 Poppins,system-ui,sans-serif;
-  letter-spacing:0;
-  text-transform:none;
-  cursor:pointer;
-  transition:transform .16s ease,background-color .16s ease;
-}
+.gr-botones{flex:none;display:flex;gap:10px}
+.gr-antes,.gr-ir{min-height:50px;padding:10px 20px;border:0;border-radius:999px;color:#fff;font:600 16px/1.2 Poppins,system-ui,sans-serif;cursor:pointer}
+.gr-antes{flex:none;background:#352c2d}
+.gr-antes:active{background:#443839}
+.gr-ir{flex:1;min-width:0;background:#A13036;transition:transform .16s ease,background-color .16s ease}
 .gr-ir:active{transform:scale(.98);background:#88252b}
 
-/* Barra de pestañas de muestra desde el paso 3: mismos íconos y lugar real que .nav */
-.gr-barra{
-  position:fixed;
-  left:10px;
-  right:10px;
-  bottom:calc(12px + env(safe-area-inset-bottom));
-  z-index:262;
-  max-width:600px;
-  margin-inline:auto;
-  border-radius:36px;
-  background:#1c1919;
-  border:1px solid rgba(255,255,255,.08);
-  pointer-events:none;
-}
-.gr-barra[hidden]{display:none!important}
-.gr-barra-wrap{
-  display:grid;
-  grid-template-columns:.9fr 1fr .9fr 1.24fr 1.06fr;
-  align-items:center;
-  height:70px;
-  padding:5px;
-}
-.gr-tab{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  gap:3px;
-  min-width:0;
-  height:60px;
-  border-radius:30px;
-  color:#b5b5b5;
-  font:500 12px/1.3 Poppins,system-ui,sans-serif;
-  transition:transform .25s ease;
-}
-.gr-tab svg{
-  width:23px;
-  height:23px;
-  fill:none;
-  stroke:currentColor;
-  stroke-width:1.9;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-  display:block;
-}
-.gr-tab span{white-space:nowrap}
-.gr-tab.on{
-  background:#fff;
-  color:#121212;
-  font-weight:600;
-}
-.gr-barra.foco .gr-tab.on{
-  box-shadow:0 0 0 2px #E6454D;
-}
-
-@media (max-width:340px){
-  .gr-barra{left:6px;right:6px}
-  .gr-tab{font-size:11px}
-}
-@media (max-height:680px){
-  .gr-texto h1{font-size:28px;margin:4px 0 8px}
-  .gr-texto p{font-size:15px;min-height:72px}
-  .gr-texto{padding-bottom:12px}
-  .gr-ir,.gr-antes{min-height:52px;font-size:16px}
-}
-@media (prefers-reduced-motion:reduce){
-  .gr-puntos i,.gr-ayuda,.gr-ir,.gr-tab{transition:none!important}
-}
+@media (prefers-reduced-motion:reduce){.gr-foco,.gr-globo,.gr-ir{transition:none!important}}

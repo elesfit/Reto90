@@ -1358,7 +1358,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     box.classList.toggle("ok",done);
     const plugin=nativeStepCounter(),st=$("#h-steps-st");
     box.dataset.state=state||(plugin?(S.stepAuto?"on":"off"):"web");
-    $("#h-steps-meta").textContent=!v&&box.dataset.state==="web"?"Cargar pasos ›":`de ${nf(meta)} pasos`;
+    $("#h-steps-meta").textContent=!v&&box.dataset.state==="web"?"Cargar pasos\u00a0›":`de ${nf(meta)} pasos`;
     st.textContent={on:"Contando ●",off:"Activar",web:"",busy:"Activando…",conflict:"Manual ›"}[box.dataset.state]||"";
   }
   // Suena una vez por día, cuando los pasos cruzan la meta.
@@ -1406,7 +1406,9 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const plugin=nativeStepCounter(),t=todaySlot();if(!t)return;
     if(!plugin){openDay(t.n,t.i);return;}
     if(S.stepAuto){toast("El contador está activo: cuenta aunque cierres la app. Se detiene desde el día de hoy en tu semana.");await syncHomeSteps(false);return;}
-    await syncHomeSteps(true);if(S.stepAuto){toast("Contador activado. Sigue contando con la app cerrada.");homeStepLoop();}
+    // Primero Rafi explica para qué es; el permiso de Android aparece solo si la persona dice que sí.
+    guiaRafi.abrir({pasos:[{titulo:"¿Cuento tus pasos?",texto:"Android te va a pedir un permiso. Sigo contando con la app cerrada, y lo podés apagar cuando quieras.",boton:"Activar",otro:"Ahora no",foco:"#h-steps"}],
+      alFin:async motivo=>{if(motivo!=="terminar"||disposed)return;await syncHomeSteps(true);if(S.stepAuto){toast("Contador activado. Sigue contando con la app cerrada.");homeStepLoop();}}});
   });
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){if(S.stepAuto)syncHomeSteps(true);else paintHomeSteps();}homeStepLoop();});
   bootHomeSteps();paintHomeSteps();
@@ -1625,7 +1627,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     let due = 0, done = 0; for (let k=1;k<=upTo;k++){ const req = routineSlots(k).filter(x=>!x.opt); due += req.length; done += req.filter(x => S.w[k] && S.w[k].s && S.w[k].s[x.i]).length; }
     const adh = due ? Math.round(done/due*100) : 0;
     const stat = (big, of, txt) => `<div><b><span data-roll="${txt.replace(/^días? /, "")}">${big}</span>${of ? `<small>/${of}</small>` : ""}</b><span>${txt}</span></div>`;
-    const adher = `<section class="pg-top"><p>${!due ? "Tu avance aparece acá cuando arranque el reto." : `<b>${adh>=80?"Muy bien.":adh>=50?"Vas bien.":"Podés mejorar."}</b> Hiciste el ${adh}% de tus entrenamientos hasta hoy.`}</p><div class="pg-stats">${stat(done, due, "entrenamientos")}${stat(okDays, 0, okDays===1?"día completo":"días completos")}</div></section>`;
+    const adher = `<section class="pg-top"><p>${!due ? "Tu avance aparece acá cuando arranque el reto." : `<b>${adh>=80?"Muy bien.":adh>=50?"Vas bien.":"Seguimos desde hoy."}</b> Hiciste el ${adh}% de tus entrenamientos hasta hoy.`}</p><div class="pg-stats">${stat(done, due, "entrenamientos")}${stat(okDays, 0, okDays===1?"día completo":"días completos")}</div></section>`;
     // 7. Marcas
     const best = {};
     for (const [key, arr] of Object.entries(S.sets || {})) { const [r, j] = key.split("|"); if (!R[r] || !R[r][+j] || !Array.isArray(arr)) continue;
@@ -2010,17 +2012,23 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     else if(a==="respaldo")verRespaldo();
   });
   /* ---------- guía de inicio de Rafi ---------- */
+  // La guía muestra las pantallas de verdad, sin sumar pasos al botón Atrás.
+  const irSinHistorial = v => { if (viewNow === v) { scrollTo(0,0); return; } popping = true; go(v); popping = false; };
+  let guiaDesde = "inicio";
   var guiaRafi = crearControladorGuia({
+    nombre: () => S.name,
+    alPaso: p => { if (p.vista) irSinHistorial(p.vista); },
     alAbrir() {
       $("#toast")?.classList.remove("on");
       closeSheet();
       closeStreakCelebration();
       cerrarRecord();
+      guiaDesde = viewNow;
       if (!history.state?.guiaRafi) history.pushState({ guiaRafi: 1 }, "");
     },
-    alCerrar(motivo) {
-      if (motivo === "terminar" || motivo === "saltar") marcarGuiaVista();
-      if (motivo === "terminar" && !disposed) go("inicio");
+    alCerrar(motivo, suelto) {
+      if (!suelto && (motivo === "terminar" || motivo === "saltar")) marcarGuiaVista();
+      if (!suelto && !disposed) irSinHistorial(motivo === "terminar" ? "inicio" : guiaDesde);
       if (history.state?.guiaRafi && motivo !== "reemplazo" && motivo !== "destruir") {
         popping = true;
         history.back();
@@ -2030,6 +2038,25 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   });
   const btnGuiaRafi = $("#pf-guia-rafi");
   if (btnGuiaRafi) btnGuiaRafi.onclick = () => { guiaRafi.abrir(); };
+
+  // Después de tres días o más sin entrar, Rafi recibe a la persona. Cuenta lo hecho, nunca lo que faltó.
+  function saludarAlVolver() {
+    const clave = `${KEY}:visita`, hoy = today(); let antes = null;
+    try { antes = JSON.parse(localStorage.getItem(clave)); localStorage.setItem(clave, JSON.stringify(hoy)); } catch { return; }
+    if (!Number.isInteger(antes) || hoy - antes < 3 || currentWeek().before || READ_ONLY || ENDED || !S.name || !S.guiaRafi || accountBackup?.view().restore > 0) return;
+    const entrenos = Object.values(S.w).reduce((n, w) => n + (w.s || []).filter(Boolean).length, 0), mejor = bestStreak(dayPos(currentWeek()));
+    const hecho = [entrenos && `${entrenos} ${entrenos === 1 ? "entreno" : "entrenos"}`, mejor && `una mejor racha de ${mejor} ${mejor === 1 ? "día" : "días"}`].filter(Boolean).join(" y ");
+    const pos = dayPos(currentWeek()), toca = planDay(pos) && !dayTrained(pos);
+    // Espera a que termine la animación de inicio y nunca se encima con otro aviso.
+    const saludar = (vueltas = 0) => {
+      if (disposed || vueltas > 40) return;
+      if (document.querySelector(".ef-boot")) { setTimeout(saludar, 250, vueltas + 1); return; }
+      if (viewNow !== "inicio" || guiaRafi.abierta() || document.querySelector('[aria-modal="true"]:not(#sheet), dialog[open], #sheet.on')) return;
+      guiaRafi.abrir({ pasos: [{ titulo: "Qué bueno verte{nombre}", texto: `${hecho ? `Lo que hiciste sigue acá: ${hecho}. ` : ""}Seguimos desde hoy.`, boton: toca ? "Entrenar hoy" : "Ver mi día", otro: toca ? "Ahora no" : "", vista: "inicio", foco: "#go-week", cara: "risa" }],
+        alFin: motivo => { if (toca && motivo === "terminar") setTimeout(() => { if (!disposed) $("#go-week").click(); }, 60); } });
+    };
+    setTimeout(saludar, 2000);
+  }
 
   /* ---------- bienvenida ---------- */
   function welcome(){
@@ -2045,6 +2072,8 @@ const card = $("#welcome"), name = $("#w-name");
       card.scrollTop = 0; const h = $(`#welcome .w-step[data-s="${n}"] h1`); if (n > 1) h.focus({preventScroll:true});
     };
     const named = () => { if (name.value.trim()) return true; step(1); name.focus(); toast("Escribí tu nombre"); return false; };
+    const rafi = $("#w-rafi"), reaccionar = () => { const src = `ui/rafi/fijas/cara-${name.value.trim() ? "risa" : "calma"}.webp`; if (rafi.getAttribute("src") !== src) rafi.src = src; };
+    name.oninput = reaccionar; reaccionar();
     $("#w-n1").onclick = () => { if (named()) { name.blur(); step(2); } };
     name.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("#w-n1").click(); } };
     $("#w-nc").onclick = () => { if (!S.yo) S.yo = aspecto(null, S.id); step(3); };
@@ -2124,6 +2153,7 @@ const card = $("#welcome"), name = $("#w-name");
       toast,
     });
     startAccountBackup();
+    saludarAlVolver();
     maybeCelebrateStreak(1200);
     setTimeout(() => { if (!disposed) void community.check(); }, 2500);
     if (LAST_CALL) { document.addEventListener("visibilitychange", lastCallEnd); lastCallTimer = setInterval(lastCallEnd, 30000); }

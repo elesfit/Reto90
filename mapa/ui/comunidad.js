@@ -625,7 +625,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     finally { l.buscando = false; }
     if (live() && layers.includes(l)) { l.el.querySelector(".cm-pp").innerHTML = panelPerfil(l, l.data); hydratePhotos(l.el); }
   }
-  const vacio = (t, d, boton = "") => `<div class="cm-vacio f-palo"><h3>${t}</h3><p>${d}</p>${boton}<span class="per">${pose("abrazo", 0)}</span></div>`;
+  const vacio = (t, d, boton = "") => `<div class="cm-vacio f-palo"><h3>${t}</h3><p>${d}</p>${boton}<span class="per"><img src="ui/rafi/fijas/cara-risa.webp" alt=""></span></div>`;
   let pintada = 0;
   function paint() {
     if(!live())return;

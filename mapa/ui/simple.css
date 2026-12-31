@@ -16,6 +16,7 @@
 .w-yo{display:flex;align-items:center;gap:16px;margin-bottom:18px}.w-yo .cm-av{width:84px;height:84px}.welcome .w-yo .btn{width:auto;min-height:48px;height:48px;margin:0;padding:0 22px;background:#121212;border:2px solid #333;color:#fff;font-size:16px}
 .w-step{position:relative;display:flex;flex-direction:column;justify-content:flex-end;flex:1;width:min(100%,560px);margin:0 auto;padding:24px 20px calc(28px + env(safe-area-inset-bottom));animation:w-in .4s cubic-bezier(.2,.8,.2,1)}
 .w-step[hidden]{display:none}
+.welcome .w-rafi{flex:0 1 230px;align-self:flex-start;width:184px;height:auto;min-height:0;margin:0 0 -4px -22px;object-fit:contain;object-position:left bottom}
 @keyframes w-in{from{opacity:0;transform:translateX(28px)}}
 .welcome .w-step h1{margin:0;font:600 clamp(34px,10vw,42px)/1.05 Oswald,sans-serif!important;letter-spacing:0;text-transform:none;outline:0;overflow-wrap:anywhere}
 .welcome .w-step h1::before{display:none!important}

@@ -1,81 +1,60 @@
-/* Guía de inicio de Rafi (6 pantallas, una por función).
-   - Usa el módulo reutilizable ./rafi.js (un solo contexto WebGL, liberado al cerrar).
-   - Los textos aparecen de inmediato sin esperar a Rafi; fallback a ui/rafi/fijas/ si falta WebGL o algún archivo.
-   - Accesible: diálogo modal, trampa de foco, foco en título al cambiar pantalla, soporte de botón Atrás y lector de pantalla. */
+/* Guía de Rafi sobre la app real: oscurece la pantalla, ilumina la función que explica y Rafi se asoma detrás de la tarjeta.
+   - Usa ./rafi.js (un solo contexto WebGL, liberado al cerrar). El texto no lo espera: sin WebGL queda la imagen de ui/rafi/fijas/.
+   - Accesible: diálogo modal, trampa de foco, foco en el título, botón Atrás y lector de pantalla.
+   - abrir({ pasos, alFin }) usa el mismo globo para un aviso suelto de Rafi. */
 import { cargarDatosRafi, capasRafi, crearRafi, rafiFijaSrc } from "./rafi.js";
 
-/** Título, texto, botón y qué señala Rafi: una pestaña de la barra (0 a 4) o «ayuda» (Mi cuenta, arriba). */
-export const TEXTOS_GUIA = Object.freeze([
-  ["Hola, soy Rafi", "Te voy a acompañar los 90 días del reto. Te muestro la app en 6 pasos cortos.", "Empezar"],
-  ["Tu racha me enciende", "Los días de entreno, sumás cuando entrenás. Los de descanso, si llegás a tu meta de pasos. Solo se corta si faltás a un entreno. A los 7, 30, 60 y 90 días ganás un cofre.", "Siguiente"],
-  ["Todo empieza en Hoy", "Ahí ves qué te toca, cargás tus pasos y marcás tu comida.", "Siguiente", 0],
-  ["Entrená paso a paso", "En Entrenar está tu semana. Cada ejercicio te muestra cómo se hace, y vos anotás kilos y repeticiones.", "Siguiente", 1],
-  ["Mirá cómo vas", "En Reto está el ranking, tu mapa de 13 semanas y tus logros. En Progreso, tu cambio desde el primer día.", "Siguiente", 2],
-  ["El grupo te acompaña", "En Comunidad compartís con el grupo, solo si querés sumarte. ¿Tenés una duda? Tocá «Mi cuenta», arriba, y después «Ayuda».", "Ir a Hoy", 3],
+/** `vista`: pantalla que se abre detrás. `foco`: elemento real que se ilumina. */
+export const PASOS_GUIA = Object.freeze([
+  { titulo: "¿Damos una vuelta{nombre}?", texto: "Te muestro la app en 6 pasos cortos.", boton: "Empezar", vista: "inicio", cara: "risa" },
+  { titulo: "Tu día empieza acá", texto: "Tocá esta tarjeta y vas directo a tu entreno. Más abajo cargás tus pasos y marcás tu comida.", vista: "inicio", foco: "#go-week" },
+  { titulo: "Tu racha me enciende", texto: "Sumás un día cuando entrenás y, en los de descanso, cuando llegás a tu meta de pasos. A los 7, 30, 60 y 90 días ganás un cofre.", vista: "inicio", foco: "#top-racha", cara: "racha" },
+  { titulo: "Entrená paso a paso", texto: "Acá está tu semana. Cada ejercicio te muestra cómo se hace, y vos anotás kilos y repeticiones.", vista: "inicio", foco: '.nav [data-v="semana"]' },
+  { titulo: "Seguí tu camino", texto: "Acá están el ranking, tu mapa de 13 semanas y tus logros.", vista: "reto", foco: '.nav [data-v="reto"]' },
+  { titulo: "El grupo te acompaña", texto: "Compartí tus entrenos y alentá a los demás. Sumarte es opcional.", vista: "comunidad", foco: '.nav [data-v="comunidad"]' },
+  { titulo: "Mirá cuánto cambiaste", texto: "Tus controles, tu fuerza y tus pasos desde el primer día. ¿Dudas? Entrá a «Mi cuenta», arriba, y tocá «Ayuda».", boton: "Ir a Hoy", vista: "progreso", foco: '.nav [data-v="progreso"]', cara: "risa" },
 ].map(Object.freeze));
-const ULTIMO = TEXTOS_GUIA.length - 1;
 
-const FIJAS_RESPALDO = [
-  rafiFijaSrc({ cara: "risa" }),
-  rafiFijaSrc({ dia: 30 }),
-  rafiFijaSrc({ cara: "calma" }),
-  rafiFijaSrc({ dia: 14 }),
-  rafiFijaSrc({ dia: 60 }),
-  rafiFijaSrc({ cara: "risa" }),
-];
 const GRIS_SRC = rafiFijaSrc({ dia: 0 });
-
-// Los mismos íconos que el menú de verdad: se copian de ahí para que no queden distintos.
-const iconoDelMenu = (i) => document.querySelectorAll?.(".nav button .nav-inactivo")[i]?.outerHTML.replace(/ class="[^"]*"/, "");
-const ICONO_CUENTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>';
-const TABS_APP = [
-  ["Hoy", '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>'],
-  ["Entrenar", '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'],
-  ["Reto", '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8 20h8"/>'],
-  ["Comunidad", '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>'],
-  ["Progreso", '<path d="M3 20h18M5 16l5-5 4 3 6-7M15 7h5v5"/>'],
-];
+const fijaDe = (p) => rafiFijaSrc({ cara: p.cara === "risa" ? "risa" : "calma" });
 
 const lim = (n) => Math.max(0, Math.min(1, n));
 const paso = (a, b, t) => { const u = lim((t - a) / (b - a)); return u * u * (3 - 2 * u); };
 const resorte = (t) => (t <= 0 ? 0 : 1 - Math.exp(-6 * t) * Math.cos(9 * t));
-const entre = (t, a, b) => paso(a, a + 0.32, t) * (1 - paso(b, b + 0.32, t));
 const parpadeo = (t, c) => { const u = Math.abs(t - c); return u < 0.05 ? "cerrados" : u < 0.11 ? "medio" : ""; };
-export const T3 = 5.2;
 
-/** Qué hace Rafi en cada pantalla (tiempos y movimientos aprobados). */
-export function actuarGuia(n, t) {
-  const e = { cara: "calma", llama: 1, mira: [0, 0], y: 0, ex: 1, ey: 1, gris: 0, focoTab: 0, focoAyuda: 0 };
-  if (n === 0) {
-    const r = resorte(t - 0.1);
-    e.y = (1 - r) * 620;
-    e.ey = 1 + 0.10 * (1 - r);
-    e.ex = 1 - 0.06 * (1 - r);
-    e.cara = t < 0.75 ? "cerrados" : t < 0.83 ? "medio" : parpadeo(t, 1.7) || (t > 2.2 && t < 4 ? "risa" : parpadeo(t % 4, 3.4) || "calma");
-  }
-  if (n === 1) {
+/** Qué hace Rafi: se asoma, mira lo que explica y, según el paso, se enciende o festeja. `hacia`: dirección del foco, de -1 a 1. */
+export function actuarGuia(cara, t, hacia = [0, 0]) {
+  const e = { cara: "calma", llama: 1, mira: [0, 0], y: 0, ex: 1, ey: 1, gris: 0 };
+  const r = resorte(t - 0.08);
+  e.y = (1 - r) * 330;
+  e.ey = 1 + 0.08 * (1 - r);
+  e.ex = 1 - 0.05 * (1 - r);
+  const mirar = paso(0.45, 0.85, t) * (1 - 0.75 * paso(3.6, 4, t % 6) * (1 - paso(4.9, 5.3, t % 6)));
+  e.mira = [hacia[0] * mirar, hacia[1] * mirar];
+  e.cara = t < 0.3 ? "cerrados" : parpadeo(t % 6, 3.6) || parpadeo(t % 6, 5) || "calma";
+  if (cara === "risa" && t > 0.9 && t % 6 < 3.4) e.cara = "risa";
+  if (cara === "racha") {
     e.gris = 1 - paso(0.9, 1.35, t);
-    const r = resorte((t - 1) * 0.8);
-    e.llama = 0.42 + 0.58 * Math.min(1.04, Math.max(0, r));
+    e.llama = 0.42 + 0.58 * lim(resorte((t - 1) * 0.8));
     const s = Math.sin(Math.PI * lim((t - 1) / 0.5)) * 0.07;
-    e.ey = 1 + s;
-    e.ex = 1 - s * 0.7;
-    e.cara = t < 1.55 ? "cerrados" : t < 1.63 ? "medio" : t > 2.1 && t < 3.9 ? "risa" : parpadeo(t % 4, 1) || "calma";
-  }
-  if (n >= 2) {
-    // Mira la pestaña que se explica. En la última, además, el botón de Mi cuenta.
-    const u = ((t % T3) + T3) % T3, ultimo = n === ULTIMO;
-    const tab = ultimo ? entre(u, 0.5, 2) : entre(u, 0.5, 3.6), ayuda = ultimo ? entre(u, 2.6, 4.1) : 0;
-    const lado = (TEXTOS_GUIA[n][3] - 2) * 0.31;
-    e.mira = [lado * tab + (-0.95) * ayuda, tab - ayuda];
-    e.cara = parpadeo(u, 0.5) || parpadeo(u, 2.55) || parpadeo(u, 4.3) || "calma";
-    e.focoTab = tab;
-    e.focoAyuda = ayuda;
+    e.ey += s;
+    e.ex -= s * 0.7;
+    if (t < 1.55) e.cara = "cerrados";
+    else if (t > 2 && t < 3.4) e.cara = "risa";
   }
   return e;
 }
 
-const CUADRO_QUIETO = [3, 3, 1, 1, 1, 1];
+/** Dónde va la tarjeta: del lado libre del foco, sin salirse de la pantalla. Medidas en px. */
+export function ubicarGlobo(foco, alto, pantalla, rafi) {
+  const borde = 12;
+  if (!foco) return { arriba: Math.max(borde + rafi, (pantalla.h - alto + rafi) / 2), flecha: "" };
+  const abajo = foco.y + foco.h / 2 < pantalla.h / 2;
+  const libre = abajo ? foco.y + foco.h + Math.max(rafi * 0.45, rafi + 8 - foco.y - foco.h) : foco.y - 20 - alto;
+  const tope = pantalla.h - alto - borde;
+  return { arriba: Math.max(borde, Math.min(tope, libre)), flecha: abajo ? "arriba" : "abajo" };
+}
 
 /** Controlador de la guía de inicio. Mantiene a lo sumo una instancia y un contexto WebGL abiertos. */
 export function crearControladorGuia({
@@ -84,6 +63,8 @@ export function crearControladorGuia({
   alSaltar = () => {},
   alAbrir = () => {},
   alCerrar = () => {},
+  alPaso = () => {},
+  nombre = () => "",
   cargarDatos = cargarDatosRafi,
   crearRenderer = crearRafi,
   reducirMovimiento = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -108,13 +89,15 @@ export function crearControladorGuia({
     if (s.focoPrevio && s.focoPrevio.isConnected) {
       try { s.focoPrevio.focus({ preventScroll: true }); } catch {}
     }
-    alCerrar(motivo);
+    alCerrar(motivo, s.suelto);
     if (motivo === "terminar") alTerminar();
     else if (motivo === "saltar") alSaltar();
+    s.alFin?.(motivo);
     return true;
   }
 
-  function abrir() {
+  function abrir({ pasos: propios = null, alFin = null } = {}) {
+    const pasos = propios || PASOS_GUIA, ultimo = pasos.length - 1;
     if (activa) cerrar("reemplazo");
     const host = typeof contenedor === "function" ? contenedor() : contenedor;
     if (!host) return null;
@@ -127,24 +110,19 @@ export function crearControladorGuia({
     el.setAttribute("aria-modal", "true");
     el.setAttribute("aria-labelledby", "gr-titulo");
     el.dataset.paso = "0";
-    el.innerHTML = `<div class="gr-marco">
-      <div class="gr-arriba">
-        <span class="gr-ayuda" hidden aria-hidden="true">${ICONO_CUENTA}</span>
-        <div class="gr-puntos" aria-hidden="true">${"<i></i>".repeat(TEXTOS_GUIA.length)}</div>
-        <button type="button" class="gr-saltar">Saltar</button>
-      </div>
+    el.innerHTML = `<i class="gr-foco" aria-hidden="true"></i>
+    <div class="gr-globo">
       <div class="gr-escena" aria-hidden="true">
         <canvas width="480" height="600" hidden aria-hidden="true"></canvas>
         <img class="gr-fija" alt="" decoding="async" aria-hidden="true">
       </div>
-      <div class="gr-texto">
-        <h1 id="gr-titulo" tabindex="-1"></h1>
-        <p id="gr-desc"></p>
+      <i class="gr-flecha" aria-hidden="true"></i>
+      <div class="gr-tarjeta">
+        <div class="gr-arriba"><p class="gr-paso" role="status"></p><button type="button" class="gr-saltar">Saltar</button></div>
+        <div class="gr-texto"><h1 id="gr-titulo" tabindex="-1"></h1><p id="gr-desc"></p></div>
+        <div class="gr-botones"><button type="button" class="gr-antes" hidden>Anterior</button><button type="button" class="gr-ir"></button></div>
       </div>
-      <p class="gr-paso" role="status"></p>
-      <div class="gr-botones"><button type="button" class="gr-antes" hidden>Anterior</button><button type="button" class="gr-ir"></button></div>
-    </div>
-    <div class="gr-barra" hidden aria-hidden="true"><div class="gr-barra-wrap">${TABS_APP.map(([label, path], i) => `<span class="gr-tab">${iconoDelMenu(i) || `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`}<span>${label}</span></span>`).join("")}</div></div>`;
+    </div>`;
 
     const inertes = [];
     for (const hijo of [...host.children]) {
@@ -164,11 +142,11 @@ export function crearControladorGuia({
     const btnAntes = q(".gr-antes");
     const btnSaltar = q(".gr-saltar");
     const pasoEl = q(".gr-paso");
-    const tabs = [...el.querySelectorAll(".gr-tab")];
-    const ayudaEl = q(".gr-ayuda");
-    const barraEl = q(".gr-barra");
+    const focoEl = q(".gr-foco");
+    const globo = q(".gr-globo");
+    const escena = q(".gr-escena");
+    const flecha = q(".gr-flecha");
     const textoEl = q(".gr-texto");
-    const puntos = [...el.querySelectorAll(".gr-puntos i")];
     const eventos = new AbortController();
     const { signal } = eventos;
 
@@ -188,6 +166,9 @@ export function crearControladorGuia({
       aux: null,
       auxCtx: null,
       usandoCanvas: false,
+      hacia: [0, 0],
+      suelto: Boolean(propios),
+      alFin,
     };
     activa = estado;
 
@@ -195,9 +176,46 @@ export function crearControladorGuia({
       try { h1.focus({ preventScroll: true }); } catch {}
     }
 
+    /** Ilumina el elemento real y acomoda tarjeta, flecha y Rafi a su alrededor. */
+    function ubicar() {
+      if (!estado.viva) return;
+      const p = pasos[estado.paso], ancho = innerWidth, alto = innerHeight;
+      const nodo = p.foco ? document.querySelector(p.foco) : null;
+      const enMenu = Boolean(nodo?.closest(".nav"));
+      let r = nodo?.getClientRects().length ? nodo.getBoundingClientRect() : null;
+      // Una tarjeta de la página se acerca arriba para que entre la explicación; el menú y la cabecera están fijos.
+      if (r && !enMenu && !nodo.closest(".top") && r.top > 96 && r.bottom + 330 > alto) {
+        scrollBy({ top: Math.min(r.top - 84, r.bottom + 330 - alto), behavior: "instant" });
+        r = nodo.getBoundingClientRect();
+      }
+      let foco = null;
+      if (r) {
+        // El ícono de la pestaña abierta sobresale de la barra: el círculo lo incluye.
+        const sube = enMenu ? Math.min(r.top, ...[...nodo.querySelectorAll("svg")].filter((x) => x.getClientRects().length).map((x) => x.getBoundingClientRect().top)) : 0;
+        const d = enMenu ? Math.max(r.width, r.bottom - sube) + 8 : 0, m = 6;
+        foco = enMenu ? { x: Math.max(3, Math.min(ancho - d - 3, r.left + r.width / 2 - d / 2)), y: (sube + r.bottom) / 2 - d / 2, w: d, h: d } : { x: r.left - m, y: r.top - m, w: r.width + m * 2, h: r.height + m * 2 };
+      }
+      focoEl.classList.toggle("nada", !foco);
+      const f = foco || { x: ancho / 2, y: alto / 2, w: 0, h: 0 };
+      focoEl.style.cssText = `transform:translate(${f.x}px,${f.y}px);width:${f.w}px;height:${f.h}px;border-radius:${enMenu ? "50%" : `${Math.min(f.h / 2, 34)}px`}`;
+      el.classList.toggle("centro", !foco);
+      const cx = f.x + f.w / 2, g = globo.getBoundingClientRect(), rafiAlto = escena.offsetHeight * 0.84;
+      const { arriba, flecha: lado } = ubicarGlobo(foco, globo.offsetHeight, { h: alto }, rafiAlto);
+      globo.style.top = `${arriba}px`;
+      flecha.className = `gr-flecha ${lado}`;
+      flecha.style.left = `${Math.max(28, Math.min(g.width - 28, cx - g.left))}px`;
+      // Rafi va del lado opuesto al foco, así no lo tapa y lo mira en diagonal.
+      const derecha = cx < ancho * 0.56;
+      el.classList.toggle("derecha", Boolean(foco) && derecha);
+      if (foco) {
+        const rx = derecha ? g.right - 70 : g.left + 70, ry = arriba - 30;
+        estado.hacia = [Math.max(-0.95, Math.min(0.95, (cx - rx) / 160)), Math.max(-0.95, Math.min(0.95, (f.y + f.h / 2 - ry) / 160))];
+      } else estado.hacia = [0, 0];
+    }
+
     function pintar(n, t) {
       if (!estado.viva || !estado.rafi || !estado.datos || !ctx) return false;
-      const e = actuarGuia(n, t);
+      const e = actuarGuia(pasos[n].cara, t, estado.hacia);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, 480, 600);
       ctx.translate(240, 515 + e.y);
@@ -226,30 +244,11 @@ export function crearControladorGuia({
         estado.rafi.pintar(ctx, capasRafi(t, { cara: e.cara, llama: e.llama }, estado.datos), t, { llama: e.llama, mira: e.mira });
       }
 
-      // Al entrar sube desde atrás del texto: el borde de abajo se desvanece, nunca se ve cortado.
-      if (e.y > 1) {
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        const g = ctx.createLinearGradient(0, 470, 0, 575);
-        g.addColorStop(0, "#000");
-        g.addColorStop(1, "#0000");
-        ctx.globalCompositeOperation = "destination-in";
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, 480, 600);
-        ctx.globalCompositeOperation = "source-over";
-      }
-
-      if (n >= 2) {
-        barraEl.classList.toggle("foco", e.focoTab > 0.35);
-        ayudaEl.classList.toggle("foco", e.focoAyuda > 0.35);
-      } else {
-        barraEl.classList.remove("foco");
-        ayudaEl.classList.remove("foco");
-      }
       return true;
     }
 
     function mostrarFija(n) {
-      fija.src = FIJAS_RESPALDO[n] || FIJAS_RESPALDO[0];
+      fija.src = fijaDe(pasos[n]);
       fija.hidden = false;
       cv.hidden = true;
       estado.usandoCanvas = false;
@@ -272,7 +271,7 @@ export function crearControladorGuia({
       }
       if (reducirMovimiento()) {
         mostrarCanvas();
-        pintar(estado.paso, CUADRO_QUIETO[estado.paso]);
+        pintar(estado.paso, QUIETO);
         return;
       }
       if (document.hidden) return;
@@ -286,34 +285,41 @@ export function crearControladorGuia({
     }
 
     function irAPaso(i) {
-      estado.paso = Math.max(0, Math.min(ULTIMO, i));
+      estado.paso = Math.max(0, Math.min(ultimo, i));
       estado.t0 = performance.now();
-      const [titulo, parrafo, boton] = TEXTOS_GUIA[estado.paso];
+      const p = pasos[estado.paso], quien = String(nombre() || "").trim().split(/\s+/)[0].slice(0, 16);
+      alPaso(p);
       el.dataset.paso = String(estado.paso);
-      h1.textContent = titulo;
-      desc.textContent = parrafo;
-      btnIr.textContent = boton;
+      h1.textContent = p.titulo.replace("{nombre}", quien ? `, ${quien}` : "");
+      desc.textContent = p.texto;
+      btnIr.textContent = p.boton || "Siguiente";
       textoEl.scrollTop = 0;
-      puntos.forEach((d, k) => d.classList.toggle("si", k === estado.paso));
-      const esFinal = estado.paso === ULTIMO, tab = TEXTOS_GUIA[estado.paso][3];
-      pasoEl.textContent = `Paso ${estado.paso + 1} de ${TEXTOS_GUIA.length}`;
+      pasoEl.textContent = estado.paso && !propios ? `${estado.paso} de ${ultimo}` : "";
       btnAntes.hidden = estado.paso === 0;
-      tabs.forEach((x, k) => x.classList.toggle("on", k === tab || (tab === 2 && k === 4)));
-      btnSaltar.hidden = esFinal;
-      ayudaEl.hidden = !esFinal;
-      barraEl.hidden = tab === undefined;
-      barraEl.classList.remove("foco");
-      ayudaEl.classList.remove("foco");
+      btnSaltar.textContent = p.otro || "Saltar";
+      btnSaltar.hidden = estado.paso === ultimo && !p.otro;
       if (!estado.usandoCanvas) mostrarFija(estado.paso);
-      else if (reducirMovimiento()) pintar(estado.paso, CUADRO_QUIETO[estado.paso]);
+      ubicar();
+      if (estado.usandoCanvas && reducirMovimiento()) pintar(estado.paso, QUIETO);
       enfocarTitulo();
+      // La pantalla de atrás puede terminar de acomodarse después (datos, tipografías).
+      for (const ms of [120, 600]) setTimeout(ubicar, ms);
+    }
+
+    addEventListener("resize", ubicar, { signal });
+    // Si cambia el alto de la tarjeta (letra grande, tipografía que llega tarde) se vuelve a acomodar.
+    if (typeof ResizeObserver === "function") {
+      const medidor = new ResizeObserver(() => ubicar());
+      medidor.observe(globo);
+      signal.addEventListener("abort", () => medidor.disconnect());
     }
 
     // Los textos y la imagen fija aparecen de inmediato, sin esperar a WebGL ni a rafi-fuego.json.
+    alAbrir();
     irAPaso(0);
 
     btnIr.addEventListener("click", () => {
-      if (estado.paso < ULTIMO) irAPaso(estado.paso + 1);
+      if (estado.paso < ultimo) irAPaso(estado.paso + 1);
       else cerrar("terminar");
     }, { signal });
 
@@ -325,7 +331,7 @@ export function crearControladorGuia({
       if (!estado.viva) return;
       if (e.key === "Escape") {
         e.preventDefault();
-        cerrar(estado.paso === ULTIMO ? "terminar" : "saltar");
+        cerrar(estado.paso === ultimo ? "terminar" : "saltar");
         return;
       }
       if (e.key !== "Tab") return;
@@ -384,7 +390,6 @@ export function crearControladorGuia({
 
     estado.irAPaso = irAPaso;
     estado.pintar = pintar;
-    alAbrir();
     return {
       paso: () => estado.paso,
       irAPaso,

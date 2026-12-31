@@ -48,7 +48,7 @@ export function mountProgressChart(root, { series, selected, onSelect = () => {}
     root.querySelectorAll("[data-serie]").forEach((b) => { const on = b.dataset.serie === cur.id; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
     const empty = !cur.points.length;
     svg.toggleAttribute("hidden", empty); svg.style.display = empty ? "none" : ""; root.querySelector(".pg-read").hidden = empty;
-    foot.innerHTML = (empty ? `<p class="pg-empty">${esc(cur.empty)}</p>` : "") + (cur.foot || "");
+    foot.innerHTML = (empty ? `<p class="pg-empty"><img src="ui/rafi/fijas/cara-calma.webp" alt="">${esc(cur.empty)}</p>` : "") + (cur.foot || "");
     read(true); cancelAnimationFrame(raf);
     if (empty) return;
     if (calm) { draw(); return; }
