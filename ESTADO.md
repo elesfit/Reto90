@@ -7,6 +7,15 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 ---
 
+**Días a elección, cristal, podio y puertas de producción · 31/12/2026 (Claude):** listo en `07c9065` de `claude/presencia-elesfit`, caché v100, **sin desplegar**. Cambia el servidor: primero Worker, después web. El Worker anterior rechaza los datos nuevos.
+- **Staging hoy:** `b637ac1`, caché v99, con OK de Leandro (Worker 52972872009, web 52973032264), verificado por HTTP.
+- **Dato nuevo en el respaldo semanal:** `trainingDays` (tres números de día elegidos) y `sessionDays` (día en que se hizo cada sesión). Los puntos no cambian. La semana ya empezada conserva sus días. En la semana 13 el viernes queda fijo por las pruebas finales.
+- **Hoy:** en descanso ya no dice «Empezar». Entrenar antes no gasta el Escudo; entrenar después sí cuenta la falta.
+- **Aspecto:** niveles de Rafi con la misma forma, triple filo y vidrio (`ui/cristal.css`), podio con corona, perfil con puesto, puntos y rango.
+- **Producción, preparado y apagado (OK de Leandro solo para preparar):** `COMMUNITY_ENABLED` más `COMMUNITY_PURGE_ENABLED`, `EPS_DAILY_ENABLED` y `REGISTRATION_NOTICE_ENABLED`. Encenderlos necesita otro OK. Faltan las tareas programadas y los secretos de producción.
+- **Arte pendiente de Leandro:** `pedidos/2026-12-31-arte-para-disenar.md`.
+- **Pruebas:** 336 de app, 389 de servidor y las de navegador en verde, con una nueva: `dias-entreno`. Sin probar en un celular real. Capturas en `capturas/cristal-y-dias/`.
+
 **Reenvío del correo y tabla publicada · 31/12/2026 (Claude):** listo en `b637ac1` de `claude/presencia-elesfit`, caché v99, **sin desplegar**. Cambia el servidor: primero Worker, después web.
 - Ruta nueva `/auth/verification`: pide la contraseña, comparte el cupo de intentos del ingreso, responde siempre lo mismo y no guarda nada.
 - La app ya muestra la tabla publicada desde el panel.
