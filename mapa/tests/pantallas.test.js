@@ -18,3 +18,9 @@ test("detalle del día: dice la verdad sobre la racha", () => {
   assert.match(detalleDia(d), /Sin entreno.*No sumó a tu racha\./s); assert.match(detalleDia({ ...d, escudo: true }), /Tu Escudo cuidó/); assert.match(detalleDia({ ...d, hoy: true }), /Entreno pendiente.*Todavía podés/s);
   assert.match(detalleDia({ ...d, plan: false }), /Día de descanso.*tampoco cortó/s); assert.match(detalleDia({ ...d, dificil: true, hit: true }), /Día Difícil.*Sumó un día/s);
 });
+test("logros: los bloqueados se ordenan por cercanía y muestran su barra", () => {
+  const cats = [{ id: "a", t: "A", items: [{ name: "lejos", on: false, prog: "1 / 10", avance: .1 }, { name: "cerca", on: false, prog: "6 / 7", avance: 6 / 7 }, { name: "sin dato", on: false, prog: "" }, { name: "ganada", on: true, avance: 1 }] }];
+  assert.deepEqual(listaLogros(cats, "a").map((x) => x.name), ["ganada", "cerca", "lejos", "sin dato"]);
+  const ver = (x) => tarjetaLogro(x, "", (s) => s); assert.match(ver(cats[0].items[1]), /6 \/ 7<\/em><i class="hp-barra"[^>]*><i style="width:85%"/);
+  assert.doesNotMatch(ver(cats[0].items[2]) + ver(cats[0].items[3]), /hp-barra/, "sin avance medido no se inventa una barra");
+});

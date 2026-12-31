@@ -120,13 +120,12 @@ for(const size of [[360,640],[390,844]]){
   assert.match(await g.locator(".rk-meta").innerText(),/^Te faltan [\d.]+ puntos para alcanzar el puesto 1\.$/);
   assert.doesNotMatch(await g.locator(".diaria tbody").innerText(),/provisional/i);
   assert.equal(await g.locator("#rank-updated").textContent(),"");
-  assert.equal(await g.locator("#rt-revision").innerText(),"Posición provisional. Puede cambiar después de la revisión final del reto.");
+  assert.equal(await g.locator("#rt-revision").isVisible(),false,"el aviso no ocupa lugar hasta que se toca");
   assert.equal(await g.locator("#rank-display-name").inputValue(),"Anita");
   assert.match(await g.locator(".rk-pod .yo").innerText(),/2º[\s\S]*Ana[\s\S]*vos/);
   assert.equal(await g.locator(".diaria tbody tr:last-child td").first().innerText(),"—");
   await capture("ranking");
-  assert.ok(await g.locator("#rt-revision").evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight-88),"aviso sobre la barra");
-  assert.equal(await g.locator(".nav .wrap button").count(),5);
+    assert.equal(await g.locator(".nav .wrap button").count(),5);
   // Siguiendo: vacío, después de seguir a Valen desde su perfil aparece con su puesto real.
   await g.locator('[data-rk=siguiendo]').click();
   assert.match(await g.locator(".rk-cuerpo").innerText(),/Nadie de los que seguís/);assert.equal(await g.locator(".rk-pod").count(),1);
@@ -140,7 +139,12 @@ for(const size of [[360,640],[390,844]]){
   assert.match(await g.locator(".rk-tabla tbody").innerText(),/1º[\s\S]*Valen[\s\S]*2º[\s\S]*Ana · vos/);await capture("siguiendo");
   await g.locator('[data-rk=todos]').click();await g.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
   await g.locator(".rt-provisional").click();
-  assert.ok(await g.locator("#rt-revision").evaluate(x=>x===document.activeElement));
+  await g.locator("#rt-revision").waitFor();assert.equal(await g.locator("#rt-revision").innerText(),"Posición provisional. Puede cambiar después de la revisión final del reto.");
+  assert.equal(await g.locator(".rt-provisional").getAttribute("aria-expanded"),"true");
+  assert.ok(await g.locator("#rt-revision").evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight-88&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));}),"el aviso se lee entero");await capture("aviso-provisional");
+  await g.locator(".rt-provisional").click();assert.equal(await g.locator("#rt-revision").isVisible(),false);
+  await g.locator(".rt-provisional").click();await g.keyboard.press("Escape");assert.equal(await g.locator("#rt-revision").isVisible(),false);
+  await g.locator(".rt-provisional").click();await g.locator(".rt-cabecera b").click();assert.equal(await g.locator("#rt-revision").isVisible(),false,"tocar afuera lo cierra");
   const cards=g.locator(".rt-puntos .rt-ilustracion");
   assert.equal(await cards.count(),4);
   await cards.evaluateAll(images=>Promise.all(images.map(i=>i.decode())));

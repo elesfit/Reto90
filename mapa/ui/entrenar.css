@@ -23,7 +23,7 @@ html .tr-ses .tr-meta { flex-wrap: nowrap; align-items: center; justify-content:
 .tr-ses .tr-meta .tr-dia select { width: auto; min-height: 44px; margin: 0; padding-block: 0; font-size: 14px; }
 
 /* Filtros por músculo: píldoras de 40 px. */
-html .tr-mus { gap: 6px; margin: 0 0 8px; padding: 0; }
+html .tr-mus { gap: 8px; margin: 0 0 8px; padding: 0; }
 html .tr-mus button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: auto; height: 40px; min-height: 40px; padding: 0 13px 0 5px; border-radius: 99px; font-size: 13px; }
 html .tr-mus img { width: 32px; height: 32px; }
 html .tr-mus i { height: auto; padding-left: 8px; font-size: 16px; font-style: normal; }
@@ -62,3 +62,5 @@ html .tr-ses .exl .exf-t b { color: var(--fg); }
 @media (max-width: 374px) { .sheet[data-mode="train"] .hd small { font-size: 10.5px; } }
 .sheet .blk.tr-notes textarea { min-height: 60px; height: 60px; margin-top: 6px; }
 .sheet .blk.tr-notes > .small { margin: 4px 0 0; }
+/* Mientras corre el descanso, el botón se queda arriba del reloj en vez de quedar tapado. */
+body:has(#rest:not([hidden])) .sheet[data-mode="train"] .tr-start { margin-bottom: 96px; }

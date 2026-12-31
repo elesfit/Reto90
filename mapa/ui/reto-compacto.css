@@ -1,0 +1,40 @@
+/* Reto 90 compacto (pedido de Leandro, 31/12): pestañas fijas en las tres vistas, aviso dentro del botón y logros con avance. */
+html #v-reto.view { padding-top: 6px; }
+#v-reto .reto-title { margin: 0 0 6px; font-size: 26px; }
+#v-reto .reto-title .mk { width: 36px; height: 28px; }
+/* El selector queda debajo de la barra de arriba. El fondo tapa lo que pasa por detrás. */
+#v-reto > .cm-sol { position: sticky !important; top: calc(var(--rd-top) + env(safe-area-inset-top)); z-index: 12; margin: 0 0 10px; background: #1c1c1e !important; box-shadow: 0 0 0 1px rgb(255 255 255 / 12%), 0 10px 22px -10px #000; }
+html[data-theme="light"] #v-reto > .cm-sol { background: #ececec !important; box-shadow: 0 0 0 1px rgb(0 0 0 / 8%), 0 8px 18px -10px rgb(0 0 0 / 35%); }
+#v-reto [data-reto-panel] { padding-top: 0; padding-bottom: 12px; }
+#v-reto #bd-box { margin-top: 0; }
+#v-reto .cam-top { margin: 0 0 10px; }
+#v-reto .cam-top h2 { font-size: 18px; }
+#v-reto .cam-top p { margin-top: 0; font-size: 13px; }
+
+#v-reto > .cm-sol { --pm-muted: #b8b8b8; }
+html[data-theme="light"] #v-reto > .cm-sol { --pm-muted: #595959; }
+
+/* Aviso de tabla provisional: aparece debajo del botón. */
+#rank-list .diaria:has(#rt-revision:not([hidden])) { overflow: visible; }
+.diaria .rt-cabecera { position: relative; }
+#rank-list #rt-revision { position: absolute; z-index: 6; right: 12px; left: 12px; margin: -4px 0 0; padding: 12px; border-radius: 14px; background: #fff; color: #121212; opacity: 1; font: 500 13px/1.45 Poppins, sans-serif; box-shadow: 0 14px 30px -10px #000; }
+#rank-list #rt-revision[hidden] { display: none; }
+html[data-theme="light"] #rank-list #rt-revision { background: #121212; color: #fff; }
+#rank-list .diaria { position: relative; }
+
+/* Logros */
+#v-reto .bd-sum { gap: 12px; padding: 10px 12px !important; border-radius: 18px; }
+#v-reto .bd-sum .dh-anillo { width: 56px; height: 56px; }
+#v-reto .bd-sum h2 { font-size: 18px; }
+#v-reto .bd-sum .lg-copa { width: 56px; height: 56px; }
+#v-reto .lg-jefes { margin-top: 10px; padding: 10px 8px 8px; border-radius: 18px; }
+#v-reto .lg-jefes img { width: 64px; }
+#v-reto .lg-chips { margin-block: 10px; gap: 8px; }
+#v-reto .lg-chips button { min-height: 40px; padding: 0 13px; }
+#v-reto .lg-c { align-content: start; gap: 2px; padding: 12px; border-radius: 18px; }
+#v-reto .lg-c .bd-img { width: 64px; height: 64px; margin: 0; }
+#v-reto .lg-c b { font-size: 14px; }
+#v-reto .lg-c small { font-size: 12px; line-height: 1.35; }
+#v-reto .lg-c em { margin-top: auto; padding-top: 4px; font-style: normal; }
+#v-reto .lg-c:not(.on) { grid-template-rows: auto auto 1fr auto auto; }
+#v-reto .lg-c .hp-barra { margin-top: 3px; }

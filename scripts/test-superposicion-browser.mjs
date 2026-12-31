@@ -153,7 +153,7 @@ async function measureScreen(page, screenName, { scopeSelector = null, scrollBot
     });
 
     const findings = [];
-    const fixedGroup = (el) => el.closest(".nav") ? "nav" : el.closest(".top") ? "top" : el.closest(".cm-mas") ? "mas" : el.closest(".grab") ? "grab" : el.closest(".cm-sheet-hd") ? "shd" : el.closest(".cm-cform") ? "cform" : "";
+    const fixedGroup = (el) => el.closest(".nav") ? "nav" : el.closest(".top") ? "top" : el.closest("#v-reto > .cm-sol") ? "pestañas" : el.closest(".cm-mas") ? "mas" : el.closest(".grab") ? "grab" : el.closest(".cm-sheet-hd") ? "shd" : el.closest(".cm-cform") ? "cform" : "";
 
     for (let i = 0; i < items.length; i++) {
       for (let j = i + 1; j < items.length; j++) {

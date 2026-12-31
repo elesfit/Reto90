@@ -37,14 +37,15 @@ const CANDADO = '<svg class="lg-candado" viewBox="0 0 24 24" aria-hidden="true">
 /** Ganadas primero; las demás, en el orden en que se ganan. */
 export function listaLogros(cats, filtro) {
   const todas = cats.filter((c) => !filtro || c.id === filtro).flatMap((c) => c.items.map((x, nivel) => ({ ...x, cat: c.id, nivel })));
-  return [...todas.filter((x) => x.on), ...todas.filter((x) => !x.on)];
+  // Primero las ganadas; después, las que están más cerca. A igual avance queda el orden de siempre.
+  return [...todas.filter((x) => x.on), ...todas.filter((x) => !x.on).sort((a, b) => (b.avance || 0) - (a.avance || 0))];
 }
 export function chipsLogros(cats, filtro) {
   const chip = (id, t, n) => `<button type="button" data-logros="${id}" aria-pressed="${(filtro || "") === id}">${t}<i>${n}</i></button>`;
   const ganadas = (c) => c.items.filter((x) => x.on).length;
   return `<div class="lg-chips" role="group" aria-label="Elegir qué insignias ver">${chip("", "Todas", cats.reduce((a, c) => a + ganadas(c), 0))}${cats.map((c) => chip(c.id, c.t, ganadas(c))).join("")}</div>`;
 }
-export const tarjetaLogro = (x, imagen, esc) => `<li class="lg-c${x.on ? " on" : ""}">${x.on ? "" : CANDADO}${imagen}<b>${esc(x.name)}</b>${x.on ? `<small>${x.date ? `Ganada el ${x.date}` : "Ganada"}</small>` : `<small>${esc(x.how)}</small>${x.prog ? `<em>${esc(x.prog)}</em>` : ""}`}</li>`;
+export const tarjetaLogro = (x, imagen, esc) => `<li class="lg-c${x.on ? " on" : ""}">${x.on ? "" : CANDADO}${imagen}<b>${esc(x.name)}</b>${x.on ? `<small>${x.date ? `Ganada el ${x.date.replace(/ de /g, " ")}` : "Ganada"}</small>` : `<small>${esc(x.how)}</small>${x.prog ? `<em>${esc(x.prog)}</em>${x.avance === undefined ? "" : `<i class="hp-barra" aria-hidden="true"><i style="width:${Math.floor(x.avance * 100)}%"></i></i>`}` : ""}`}</li>`;
 
 /* ---------- Calendario ---------- */
 /** Los días cumplidos seguidos se unen en una banda, que se corta al final de cada fila. */

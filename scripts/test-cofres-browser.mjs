@@ -37,7 +37,7 @@ async function entrar(page) { await page.goto(base + "/mapa/"); await page.waitF
 // «porMandar» solo dice que la comunidad todavía no confirmó lo elegido: no es parte del premio.
 const guardado = (page) => page.evaluate((k) => { const { porMandar, ...c } = JSON.parse(localStorage.getItem(k)).cofres; return c; }, KEY);
 const cer = (page) => page.locator("dialog.cf-cer[open]");
-const cabe = (page, sel) => page.locator(sel).evaluateAll((l) => l.every((x) => { const r = x.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.height >= 44; }));
+const cabe = (page, sel, alto = 44) => page.locator(sel).evaluateAll((l, alto) => l.every((x) => { const r = x.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.height >= alto; }), alto);
 async function foto(page, id) { if (shot) await page.screenshot({ path: path.join(shot, `${id}.png`) }); }
 try {
   for (const size of [[360, 640], [390, 844]].filter((s) => !PARTE || PARTE === String(s[0]))) {
@@ -119,7 +119,7 @@ try {
     await page.locator('[data-rk-dia="7"]').click(); assert.equal(await page.locator('[data-rk-dia="7"]').getAttribute("aria-pressed"), "true"); assert.match(await page.locator(".dd").innerText(), /Lunes 8 de febrero[\s\S]*Escudo/); assert.ok(await cabe(page, "button.rk-d,.dd button")); await ancho("racha");
     await page.locator("[data-rk-abrir]").click(); await page.locator('#sheet.on[data-mode="day"]').waitFor(); await page.locator("#sheet .day-ok").click(); await page.locator("#sheet.on").waitFor({ state: "detached" }).catch(() => {});
     await page.locator('.nav [data-v="inicio"]').click(); await page.locator('.acc [data-go="todo"]').click(); await page.locator("#v-todo.on").waitFor(); assert.match(await page.locator("#todo-yo").innerText(), /Atleta de prueba[\s\S]*Día 24 de 90/); assert.ok(await page.locator(".todo > *").evaluateAll((l) => l.length === 9 && l.every((x) => x.offsetHeight >= 90))); await ancho("todo");
-    await page.locator('.todo [data-go="insignias"]').click(); await page.locator(".lg-c").first().waitFor(); assert.equal(await page.locator(".lg-c").count(), 24); await page.locator('[data-logros="pas"]').click(); assert.equal(await page.locator(".lg-c").count(), 4); assert.ok(await cabe(page, '.lg-chips [aria-pressed="true"]')); await ancho("logros");
+    await page.locator('.todo [data-go="insignias"]').click(); await page.locator(".lg-c").first().waitFor(); assert.equal(await page.locator(".lg-c").count(), 24); await page.locator('[data-logros="pas"]').click(); assert.equal(await page.locator(".lg-c").count(), 4); assert.ok(await cabe(page, '.lg-chips [aria-pressed="true"]', 40)); await ancho("logros");
     await page.context().close();
   }
   assert.deepEqual(errors, []); console.log("Cofres: OK");

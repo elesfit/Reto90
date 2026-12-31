@@ -530,14 +530,14 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       for (const id in TH) TH[id].forEach(t => { if (v[id] >= t && at[id][t] === undefined) at[id][t] = j; });
     }
     const when = j => j === undefined ? null : new Date(startDate().getTime() + j*864e5).toLocaleDateString("es-AR",{day:"numeric",month:"short",year:"numeric"}).replace(".","");
-    const counted = (id, v, name, how) => TH[id].map(t => ({name:name(t), how:how(t), on:v >= t, date:when(at[id][t]), prog:v >= t ? "" : `${id==="pas"?nf(v):v} / ${id==="pas"?nf(t):t}`}));
+    const counted = (id, v, name, how) => TH[id].map(t => ({name:name(t), how:how(t), on:v >= t, date:when(at[id][t]), prog:v >= t ? "" : `${id==="pas"?nf(v):v} / ${id==="pas"?nf(t):t}`, avance:v >= t ? 1 : v / t}));
     const M = medals(), MH = {S1:"Hacé las 3 sesiones de la semana 1.", F1:"Terminá la fase 1 con un promedio de 80% o más.", F2:"Terminá la fase 2 con un promedio de 80% o más.", "90":"Terminá la fase 3 con un promedio de 80% o más, las pruebas finales y el control del día 90."};
     return [
       {id:"ent", t:"Entrenamientos", items:counted("ses", ses, t => t===1 ? "Primer entrenamiento" : t + " entrenamientos", t => t===1 ? "Completá tu primera sesión del plan." : `Completá ${t} sesiones del plan.`)},
       {id:"rac", t:"Rachas", items:counted("st", best, t => t + " días de racha", t => `Sumá ${t} días seguidos: entrená los días de entreno y llegá a tus pasos los de descanso.`)},
       {id:"pas", t:"Pasos", items:counted("pas", steps, t => t >= 1e6 ? "1 millón de pasos" : nf(t) + " pasos", t => `Acumulá ${nf(t)} pasos durante el reto.`)},
       {id:"hab", t:"Hábitos", items:counted("hab", hab, t => t + " días de hábito", t => `Cumplí el hábito de comida ${t} días.`)},
-      {id:"ctl", t:"Controles", items:[1,5,9,13].map(k => ({name:"Control " + CONTROL[k].toLowerCase(), how:"Cargá peso, medidas, pruebas de fuerza y las 3 fotos.", on:ctDone(k), date:null, prog:ctDone(k) ? "" : ctOpen(k) ? "Te falta: " + ctMissing(k).length : "Se habilita el " + fmt(ctFrom(k))}))},
+      {id:"ctl", t:"Controles", items:[1,5,9,13].map(k => ({name:"Control " + CONTROL[k].toLowerCase(), how:"Cargá peso, medidas, pruebas de fuerza y las 3 fotos.", on:ctDone(k), date:null, prog:ctDone(k) ? "" : ctOpen(k) ? "Te falta: " + ctMissing(k).length : "Se habilita el " + fmt(ctFrom(k)), avance:ctOpen(k) ? 1 - ctMissing(k).length / (needT().length + POSES.length) : undefined}))},
       {id:"fas", t:"Fases", items:M.map(m => ({name:m.k === "90" ? "Día 90" : m.t, how:MH[m.k], on:m.on, date:null, prog:""}))}
     ];
   }
@@ -1644,11 +1644,10 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       },true);
       list?.addEventListener("click", tocarTabla);
       list?.addEventListener("click", e => {
-        if(!e.target.closest(".rt-provisional"))return;
-        const note=$("#rt-revision");
-        note.focus({preventScroll:true});
-        note.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+        const b=e.target.closest(".rt-provisional");if(b)notaProvisional(b.getAttribute("aria-expanded")!=="true");
       });
+      document.addEventListener("click",e=>{if(!e.target.closest?.(".rt-provisional, #rt-revision"))notaProvisional(false);});
+      document.addEventListener("keydown",e=>{if(e.key==="Escape")notaProvisional(false);});
       $("#rank-consent-on")?.addEventListener("click",async()=>{
         if(ENDED){if(status)status.textContent="Esta edición está cerrada y no admite cambios.";return;}
         const displayName=name?.value.trim()||"";
@@ -1738,10 +1737,15 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     cuerpo.querySelector(opcion==="todo"?"tbody tr:nth-child(11) button":`[data-rk="${opcion}"]`)?.focus({preventScroll:true});
     community.caras(cuerpo);
   }
+  /** El aviso de "Provisional" se abre al tocar el botón y se cierra tocando afuera. */
+  function notaProvisional(abrir){
+    const b=$(".rt-provisional"),nota=$("#rt-revision");if(!b||!nota)return;
+    nota.hidden=!abrir;b.setAttribute("aria-expanded",String(abrir));
+  }
   function panelProvisional(contenido){
     return `<section class="diaria">
-      <div class="rt-cabecera"><b>Posiciones</b><button type="button" class="rt-provisional" aria-describedby="rt-revision">Provisional <span aria-hidden="true">ⓘ</span></button></div>
-      <p id="rt-revision" tabindex="-1">Posición provisional. Puede cambiar después de la revisión final del reto.</p>
+      <div class="rt-cabecera"><b>Posiciones</b><button type="button" class="rt-provisional" aria-describedby="rt-revision" aria-expanded="false" aria-controls="rt-revision">Provisional <span aria-hidden="true">ⓘ</span></button></div>
+      <p id="rt-revision" role="note" hidden>Posición provisional. Puede cambiar después de la revisión final del reto.</p>
       ${contenido}</section>`;
   }
   function misPuntos(mine){
@@ -1889,7 +1893,11 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   let progEjercicio = "", progSerie = "peso", progSeries = [], progPares = [];
   /* ---------- Reto: ranking, mapa y logros ---------- */
   let retoTab = "ranking";
-  $("#v-reto").addEventListener("click", e => { const t = e.target.closest("[data-reto]"); if (t) { retoTab = t.dataset.reto; renderReto(); } });
+  $("#v-reto").addEventListener("click", e => { const t = e.target.closest("[data-reto]"); if (!t) return;
+    // Con el selector fijo se puede cambiar desde cualquier altura: la pestaña nueva arranca desde su principio.
+    const barra = t.closest(".cm-sol"); retoTab = t.dataset.reto; renderReto();
+    if (retoTab !== "mapa") { const panel = $(`#v-reto [data-reto-panel="${retoTab}"]`), y = panel.getBoundingClientRect().top + scrollY - barra.getBoundingClientRect().bottom; if (y < scrollY) scrollTo({top:Math.max(0, y - 10), behavior:"instant"}); }
+  });
   function renderReto(){
     const entra = !$("#v-mapa").classList.contains("on");
     const en = viewNow === "reto";
@@ -2253,7 +2261,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const rk=e.target.closest("[data-rk]");if(rk){streakMonth+=+rk.dataset.rk;diaVisto=null;renderStreak();return;}
     const dv=e.target.closest("[data-rk-dia]");if(dv){diaVisto=+dv.dataset.rkDia;renderStreak();$(`[data-rk-dia="${diaVisto}"]`)?.focus({preventScroll:true});return;}
     const ab=e.target.closest("[data-rk-abrir]");if(ab){const j=+ab.dataset.rkAbrir;openDay(Math.floor(j/7)+1,j%7);return;}
-    const lg=e.target.closest("[data-logros]");if(lg){filtroLogros=lg.dataset.logros;const x=lg.parentElement.scrollLeft;renderBadges();const n=$(`[data-logros="${filtroLogros}"]`);n.parentElement.scrollLeft=x;n.focus({preventScroll:true});return;}
+    const lg=e.target.closest("[data-logros]");if(lg){filtroLogros=lg.dataset.logros;const x=lg.parentElement.scrollLeft;renderBadges();const n=$(`[data-logros="${filtroLogros}"]`),fila=n.parentElement;fila.scrollLeft=x;const f=fila.getBoundingClientRect(),b=n.getBoundingClientRect();fila.scrollLeft+=b.left+b.width/2-f.left-f.width/2;n.focus({preventScroll:true});return;}
     if(e.target.closest("[data-share='racha']")){shareStreak();return;}if(e.target.closest("[data-share='progreso']")){shareProgress();return;}
     if(e.target.closest("#pf-invite,[data-invite]")){shareInvite();return;}
   });

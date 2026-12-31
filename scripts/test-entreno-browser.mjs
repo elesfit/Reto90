@@ -203,9 +203,9 @@ async function hoy(width, height, tema) {
   assert.equal(await page.locator("#h-week-n").innerText(), "0 de 3");
   // Al cumplir, el tick festeja en su lugar: su centro no se mueve en ningún momento de la animación.
   const salto = await page.evaluate(() => ["#h-food-btn", "#h-steps", "#h-week-ring"].map((id) => {
-    const b = document.querySelector(id), svg = b.querySelector(".rg svg"), c = () => { const r = svg.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, era = b.classList.contains("done"), oculto = b.closest("[hidden]"); if (oculto) oculto.hidden = false;
+    const b = document.querySelector(id), svg = b.querySelector(".obj-arte"), c = () => { const r = svg.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, era = b.classList.contains("done"), oculto = b.closest("[hidden]"); if (oculto) oculto.hidden = false;
     b.classList.remove("done"); const [x, y] = c(); b.classList.add("done"); let max = 0, n = 0;
-    for (const a of b.getAnimations({ subtree: true }).filter((q) => q.animationName === "rd-pop")) { n += 1; a.pause(); for (const t of [0, 100, 200, 350, 499]) { a.currentTime = t; const [i, j] = c(); max = Math.max(max, Math.hypot(i - x, j - y)); } a.finish(); }
+    for (const a of b.getAnimations({ subtree: true }).filter((q) => q.animationName === "hoy-pop")) { n += 1; a.pause(); for (const t of [0, 100, 200, 350, 499]) { a.currentTime = t; const [i, j] = c(); max = Math.max(max, Math.hypot(i - x, j - y)); } a.finish(); }
     b.classList.toggle("done", era); if (oculto) oculto.hidden = true; return n === 1 && max < 1 ? "bien" : `${id}: ${n} animaciones, se corre ${Math.round(max)} px`; }));
   assert.deepEqual(salto, ["bien", "bien", "bien"]);
   await page.locator(".acc").evaluate((e) => e.scrollIntoView({ block: "start", behavior: "instant" })); await page.evaluate(() => scrollBy({ top: -120, behavior: "instant" })); await shot(page, `hoy-${width}${tema || ""}-b`);
