@@ -56,7 +56,7 @@ try {
     page.on('pageerror', (e) => errors.push(e.message)); page.on('dialog', (d) => d.accept());
     await page.exposeFunction('servicio', (a, o) => call(uid, a, o)); await page.goto(`http://127.0.0.1:${server.address().port}/mapa/prueba`);
     await page.evaluate(async ([readOnly, nombre]) => { const { mountCommunity } = await import('/mapa/ui/comunidad.js');
-      const c = window.com = mountCommunity({ readOnly, ownName: () => nombre, root: document.querySelector('#v-comunidad'), client: { community: async (a, o) => { const r = await window.servicio(a, o); if (!r.ok) throw Object.assign(new Error('x'), { status: r.status }); return r; } } });
+      const c = window.com = mountCommunity({ readOnly, ownName: () => nombre, premios: () => (nombre === 'Carolina' ? null : { abiertos: [7, 30], marco: 30, fondo: 30, titulo: 30 }), root: document.querySelector('#v-comunidad'), client: { community: async (a, o) => { const r = await window.servicio(a, o); if (!r.ok) throw Object.assign(new Error('x'), { status: r.status }); return r; } } });
       addEventListener('popstate', () => c.closeSheet()); await c.refresh(); }, [cerrada, alias]);
     return page;
   };
@@ -178,9 +178,10 @@ try {
   await ana.locator('#cm-bio').fill('Mamá de dos. Vuelvo a entrenar <b>después</b> de años.'); await ana.locator('#cm-ig').fill('https://www.instagram.com/Ana.Entrena/?hl=es'); await ana.waitForTimeout(300); await fits(ana); await shot(ana, 'editar'); await ana.locator('#cm-save').click(); await ana.locator('#cm-save').waitFor({ state: 'detached' });
   assert.deepEqual((({ bio, instagram, instagramViewers }) => [bio, instagram, instagramViewers])(await call('ana', 'profile')), ['Mamá de dos. Vuelvo a entrenar <b>después</b> de años.', 'ana.entrena', 'amigos']);
   assert.match(await ana.locator('.cm-bio').innerText(), /<b>después<\/b>/, 'se muestra como texto'); assert.equal(await ana.locator('.cm-ig').getAttribute('href'), 'https://www.instagram.com/ana.entrena/'); await ana.waitForTimeout(300); await shot(ana, 'mi-perfil');
+  assert.equal(await ana.locator('.cm-perfil .cf-marco').count(), 1, 'los premios de los cofres se ven en el perfil propio'); assert.equal(await ana.locator('.cm-perfil .cf-titulo').innerText(), 'Imparable');
   await ana.locator('[data-pf="ins"]').click(); assert.equal(await ana.locator('.cm-bdg').count(), 7); await ana.waitForTimeout(500); await fits(ana); await shot(ana, 'insignias'); await ana.locator('[data-pf="mar"]').click(); assert.match(await ana.locator('.cm-pp').innerText(), /Mostrar mis pesos/); await ana.goBack();
   // Caro es amiga y ve el Instagram; Beto no, y puede reportar el perfil.
-  await caro.locator('.cm-post [data-act="person"]').first().click(); await caro.locator('.cm-ig').waitFor(); await caro.waitForTimeout(300); await shot(caro, 'perfil-amiga'); await caro.goBack();
+  await caro.locator('.cm-post [data-act="person"]').first().click(); await caro.locator('.cm-ig').waitFor(); await caro.waitForTimeout(300); await shot(caro, 'perfil-amiga'); assert.equal(await caro.locator('.cm-perfil :is(.cf-marco,.cf-titulo,.cf-fondo)').count(), 0, 'no se atribuyen premios a otra persona'); await caro.goBack();
   await beto.goBack(); await beto.locator('.cm-post [data-act="person"]').first().click(); await beto.locator('.cm-bio').waitFor(); assert.equal(await beto.locator('.cm-ig').count(), 0); await beto.locator('[data-act="pmenu"]').click(); await beto.locator('[data-act="prep"]').click(); await beto.waitForFunction(() => /Lo vamos a revisar/.test(document.body.innerText)); assert.ok([...docs.keys()].some((k) => /handles\/.+\/reports\/beto$/.test(k)));
   // Personaje y color: se guardan en la cuenta y no tocan los demás datos.
   await ana.locator('.cm-cab [data-act="yo"]').click(); await ana.locator('[data-act="ajustes"]').first().click(); await ana.locator('[data-act="personaje"]').click(); await ana.locator('[data-pj="crack"]').click(); await ana.waitForFunction(() => document.querySelector('[data-pj="crack"]')?.getAttribute('aria-pressed') === 'true'); await ana.waitForTimeout(150); await ana.locator('[data-fondo="rosa"]').click(); await ana.waitForTimeout(150);

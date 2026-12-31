@@ -51,7 +51,7 @@ try{
     });
     return page;
   }
-  const open=async(page,wins=false)=>{if(!wins)await page.addLocatorHandler(page.locator('.streak-cel,.rf-fiesta'),()=>page.locator('#sc-continue').click(),{noWaitAfter:true});await page.goto(base+'/mapa/');await page.waitForFunction(()=>document.body.classList.contains('authorized'));};
+  const open=async(page,wins=false)=>{await page.addLocatorHandler(page.locator("dialog.cf-cer[open]"),()=>page.locator(".cf-cer .cf-x").click(),{noWaitAfter:true});if(!wins)await page.addLocatorHandler(page.locator('.streak-cel,.rf-fiesta'),()=>page.locator('#sc-continue').click(),{noWaitAfter:true});await page.goto(base+'/mapa/');await page.waitForFunction(()=>document.body.classList.contains('authorized'));};
   const seed=(page,state)=>page.addInitScript(([k,s])=>{if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(s));},[KEY,state]);
   const profile=page=>page.evaluate(()=>{document.querySelector('#me-btn').click();});
   const state=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);

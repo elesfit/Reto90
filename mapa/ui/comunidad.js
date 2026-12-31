@@ -5,6 +5,7 @@
 
 import { REACCIONES_CHICAS as DIBUJO_CHICO, montarReaccion } from "./reacciones.js";
 import { bandejaDeReacciones, volarReaccion } from "./deslizar.js";
+import { fondo, retrato as conMarco, titulo } from "./cofres.js";
 import { COLORES, INSIGNIA_COM, aspecto, avatar, dibujo, figura, insigniaDe, pose, tarjeta, tarjetita, caras, selector } from "./personajes.js";
 import { leerDetalle } from "../data/entreno-historial.js";
 import { CHISPAS, chispear, completar, viajar } from "./botones.js";
@@ -175,10 +176,10 @@ const EXAMPLE = (() => {
   };
 })();
 
-export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", ownName = () => "", racha = () => null, vistas = { leer: () => [], guardar() {} }, isCurrent = ()=>true, onBadges = () => {},
+export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", ownName = () => "", racha = () => null, premios = () => null, vistas = { leer: () => [], guardar() {} }, isCurrent = ()=>true, onBadges = () => {},
   // Foto o personaje de la app: es el mismo en los dos lados.
   cara = { look: () => null, foto: async () => null, guardar() {}, adoptar() {}, elegir: null, rechazada() {}, subida() {} } }) {
-  if (!root || root.dataset.cm) return { refresh() {}, puedePublicar: () => false, publicar() {}, check() {}, showBadges() {}, canal() {}, perfil() {}, closeSheet: () => false, aspecto: async () => {}, foto: async () => {} };
+  if (!root || root.dataset.cm) return { refresh() {}, puedePublicar: () => false, publicar() {}, check() {}, showBadges() {}, repintarPersona() {}, canal() {}, perfil() {}, closeSheet: () => false, aspecto: async () => {}, foto: async () => {} };
   root.dataset.cm = "1";
   const box = root.querySelector("#cm-box");
   const st = { profile: null, channel: [], reply: null, visto: new Set(), abiertos: new Set(), openMe: "", posts: [], next: "", buscando: false, chispas: [], chispasVistas: new Set(vistas.leer()), featured: null, people: [], tab: "muro", example: false, comments: new Map(),
@@ -423,11 +424,13 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const num = (n, uno, varios) => n === null || n === undefined ? "" : `<div><b>${n}</b><span>${n === 1 ? uno : varios}</span></div>`, ig = IG_OK.test(x.instagram || "") ? x.instagram : "";
     // Solo la versión que Comunidad autorizó. La foto local puede ser privada.
     const lookPublico = mine && !l.data ? st.profile?.look : x.look;
-    const retrato = !l.gone && lookPublico?.foto
+    // Los premios de los cofres: por ahora solo en el perfil propio. Para los demás hace falta que el servidor los compruebe.
+    const px = (mine && !l.gone && premios()) || {};
+    const retrato = px.marco ? conMarco(avatar(lookPublico, l.who), px.marco) : !l.gone && lookPublico?.foto
       ? avatar(lookPublico, l.who, "cm-retrato")
       : `<button type="button" class="per" data-act="gesto" data-k="${a.avatar}" aria-label="Cambiar el gesto del personaje">${figura(a.avatar, 14, 1.7)}</button>`;
-    box.innerHTML = `<div class="tapa f-${a.color}">${retrato}<button type="button" data-act="closesheet" aria-label="Volver">${ICON.back}</button>${mine || l.gone || st.example ? "" : `<button type="button" class="mas" data-act="pmenu" aria-label="Más opciones" aria-expanded="false">${ICON.more}</button>`}</div>
-      <div class="cuerpo">${l.gone ? "<h2>Este perfil ya no está</h2><p>La persona salió de la comunidad o no podés verla.</p>" : `<div class="cm-nom"><div><h2>${esc(nombreVisible({ who: l.who, name: x.name }))}</h2><p>${esc(editionLabel(x.edition) || "Comunidad ELESFIT")}</p></div>${mine ? '<button type="button" class="cm-ami ya" data-act="ajustes">Editar perfil</button>' : readOnly ? "" : botonAmigo(x.relation)}</div>
+    box.innerHTML = `<div class="tapa f-${a.color}${px.fondo ? " con-fondo" : ""}">${fondo(px.fondo)}${retrato}<button type="button" data-act="closesheet" aria-label="Volver">${ICON.back}</button>${mine || l.gone || st.example ? "" : `<button type="button" class="mas" data-act="pmenu" aria-label="Más opciones" aria-expanded="false">${ICON.more}</button>`}</div>
+      <div class="cuerpo">${l.gone ? "<h2>Este perfil ya no está</h2><p>La persona salió de la comunidad o no podés verla.</p>" : `<div class="cm-nom"><div><h2>${esc(nombreVisible({ who: l.who, name: x.name }))}</h2><p>${esc(editionLabel(x.edition) || "Comunidad ELESFIT")}</p>${titulo(px.titulo)}</div>${mine ? '<button type="button" class="cm-ami ya" data-act="ajustes">Editar perfil</button>' : readOnly ? "" : botonAmigo(x.relation)}</div>
       ${x.bio ? `<p class="cm-bio">${esc(x.bio)}</p>` : mine && conBio() ? '<button type="button" class="cm-sumar" data-act="ajustes">Sumá una presentación</button>' : ""}
       ${ig ? `<a class="cm-ig" href="https://www.instagram.com/${ig}/" target="_blank" rel="noopener noreferrer" aria-label="Instagram de ${esc(x.name)}: ${ig}">${ICON.ig}${ig}</a>` : ""}
       ${mine && st.profile?.introHidden ? '<p class="cm-flag">Tu presentación está oculta por reportes. Solo vos la ves hasta que Leandro la revise.</p>' : ""}
@@ -442,6 +445,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const p = st.profile || {}, aud = p.audience === "amigos" ? "amigos" : "comunidad", ve = p.instagramViewers || "amigos";
     const opciones = (dato, sel, ops) => ops.map(([v, t]) => `<button type="button" role="radio" data-${dato}="${v}" aria-checked="${sel === v}">${t}</button>`).join("");
     return `<div class="cm-join cm-editar">${nuevo() ? `<div class="cm-ed-pj">${avatar(yo().look, yo().who)}<button type="button" class="cm-ami ya" data-act="personaje">Cambiar mi personaje</button></div>` : ""}
+      ${premios() ? '<button type="button" class="btn ghost cm-px" data-premios>Marco, fondo y título</button>' : ""}
       <label class="f" for="cm-name">Nombre que van a ver</label><input class="inp" id="cm-name" maxlength="40" autocomplete="nickname" value="${esc(p.displayName || "")}">
       ${conBio() ? `<label class="f" for="cm-bio">Presentación</label><textarea class="inp" id="cm-bio" maxlength="120" rows="2" placeholder="Contá algo de vos, si querés">${esc(p.bio)}</textarea><p class="small cm-der"><span id="cm-bio-n">${[...(p.bio || "")].length}</span>/120. Sin enlaces, teléfonos ni correos.</p>
       <label class="f" for="cm-ig">Instagram, si querés compartirlo</label><div class="cm-ig-in">${ICON.ig}<input class="inp" id="cm-ig" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(p.instagram)}" placeholder="tu.usuario"></div>
@@ -1078,5 +1082,5 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     /** La app avisa que cambió el personaje o la foto. */
     async aspecto(look) { if (await conPerfil()) { poner(look); try { await api("profile", { body: { consent: true, displayName: st.profile.displayName, audience: st.profile.audience === "amigos" ? "amigos" : "comunidad", look } }); } catch { toast("No se pudo cambiar en la comunidad."); } } },
     async foto() { return await conPerfil() ? subirFoto() : ""; },
-    puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = "ins"; }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;removeEventListener("scroll",verMas);mas.remove();for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();carasEnVuelo.clear();carasBlob.clear();quitarAviso(box);box.removeAttribute("aria-busy");box.replaceChildren();} };
+    puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = "ins"; }, repintarPersona() { const l = capa("persona"); if (l && mia(l.who)) { paintPerson(l); hydratePhotos(l.el); } }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;removeEventListener("scroll",verMas);mas.remove();for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();carasEnVuelo.clear();carasBlob.clear();quitarAviso(box);box.removeAttribute("aria-busy");box.replaceChildren();} };
 }

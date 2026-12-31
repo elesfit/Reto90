@@ -12,6 +12,7 @@ import { mountProgressChart } from "./ui/progreso.js";
 import { rollNumber } from "./ui/numeros.js";
 import { openStudio, closeStudio, studioOpen, HANDLE } from "./ui/compartir.js";
 import { etapa, festejarRafaga, montarRafaga, rafagaCard, rafagaImg } from "./ui/racha.js";
+import { abrirCofre, avanceCofres, ceremonia, elegirPremios, estadoCofres, fondo, cofreSrc, leerCofres, pista, recuperarCofres, retrato, titulo, usarPieza } from "./ui/cofres.js";
 import { marcarHora, minutosDe, kilosMovidos, historial, resumenSesion, escribirDetalle, esRecord, kilos } from "./data/entreno-historial.js";
 import { avisarRecord, cerrarRecord, recordAbierto } from "./ui/record.js";
 import { cuerpo, encender, juntar, nombres } from "./ui/cuerpo.js";
@@ -205,7 +206,8 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const st = streakDays(currentWeek()), lit = st > 0 ? "1" : "0";
     try { localStorage.setItem("elesfit-boot-streak", String(st)); } catch {}
     $("#top-racha-n").textContent = st; $("#top-racha-u").textContent = st === 1 ? "día" : "días";
-    btn.setAttribute("aria-label", `Mi racha: ${st} ${st === 1 ? "día" : "días"}`);
+    const cofre = cofres().some(x => x.estado === "listo"); btn.classList.toggle("cf-hay", cofre);
+    btn.setAttribute("aria-label", `Mi racha: ${st} ${st === 1 ? "día" : "días"}${cofre ? ". Tenés un cofre para abrir" : ""}`);
     btn.dataset.lit = lit;
     if (btn.dataset.etapa !== String(etapa(st))) { btn.dataset.etapa = etapa(st); $("#top-racha-ico").innerHTML = flame(st); }
   }
@@ -259,6 +261,31 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   function streakAt(pos){ let st = 0; for (let j = pos; j >= 0; j--) { if (dayHit(j)) st++; else if (j === pos || !planDay(j)) continue; else break; } return st; }
   function streakDays(c){ return streakAt(dayPos(c)); }
   function bestStreak(pos){ let best = 0, cur = 0; for (let j = 0; j <= pos; j++) { if (dayHit(j)) cur++; else if (planDay(j) && j !== pos) cur = 0; best = Math.max(best, cur); } return best; }
+  /* ---------- Cofres de racha: se ganan con la mejor racha y viajan con el avance de este celular ---------- */
+  const cofres = () => estadoCofres(S, bestStreak(dayPos(currentWeek())));
+  // Terminado el reto ya no se guarda avance, pero un cofre ganado se puede abrir y usar igual.
+  function guardarCofres(){
+    if (!READ_ONLY) save();
+    else try { localStorage.setItem(KEY, JSON.stringify({...JSON.parse(localStorage.getItem(KEY) || "{}"), cofres:S.cofres})); } catch { toast("No se pudo guardar en este navegador"); }
+    pintarCofres();
+  }
+  function pintarCofres(){ paintTopStreak(); if (viewNow === "racha") renderStreak(); if (viewNow === "perfil") renderPremios(); community.repintarPersona(); }
+  function showCofre(dias, desdeRacha = false){
+    closeStreakCelebration();
+    const abrir = () => { abrirCofre(S, dias); guardarCofres(); sonar("insignia"); vib(); };
+    streakCelClose = ceremonia({dias, alAbrir:abrir, alCompartir:() => shareCofre(dias),
+      alUsar:() => { for (const p of ["marco","fondo","titulo"]) usarPieza(S, p, dias); guardarCofres(); toast("Listo. Miralo en tu perfil"); },
+      alCerrar:() => { streakCelClose = null; if (!desdeRacha || winQueue.length) nextWin(winQueue.shift()); }});
+    if (!streakCelClose) { abrir(); toast(`Abriste el cofre de ${dias} días`); nextWin(winQueue.shift()); }
+  }
+  const caraPremio = () => meUrl ? `<img class="cf-foto" src="${meUrl}" alt="">` : S.yo ? avatar(miLook()) : `<span class="cf-ini">${profileInitial() ? esc(profileInitial()) : PERSON_ICO}</span>`;
+  const abrirPremios = () => elegirPremios({leer:() => leerCofres(S), cara:caraPremio(), nombre:(S.name || "").trim() || "Tu perfil", alCambiar:(pieza, dias) => { if (usarPieza(S, pieza, dias)) guardarCofres(); }});
+  document.addEventListener("click", tocarCofre);
+  function tocarCofre(e){
+    if (e.target.closest("[data-premios]")) { abrirPremios(); return; }
+    const b = e.target.closest(".rk-r[data-cofre]"); if (!b) return;
+    const dias = +b.dataset.cofre; if (cofres().find(x => x.dias === dias)?.estado === "listo") showCofre(dias, true); else abrirPremios();
+  }
   const RES = "../assets/v/recursos/";
   // Rafi, la llama de la racha: crece con los días y duerme en gris cuando no hay racha.
   const flame = (st = 1) => rafagaImg(st);
@@ -303,12 +330,15 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     openCelebration(el);
     el.querySelector("#sc-share").addEventListener("click", shareStreak);
   }
-  // Si hay una insignia esperando, sale cuando no tapa nada.
-  function nextWin(win){ if (!win || disposed || !isCurrentSession()) return; if (winsBusy()) { setTimeout(nextWin, 700, win); return; } showBadgeCelebration(win); }
+  // Si hay otro aviso esperando (cofre o insignia), sale cuando no tapa nada.
+  var winHeld = false;
+  // La primera insignia del día tiene su ventana; las que lleguen más tarde, un aviso chico.
+  const showWin = win => { if (win.cofre) showCofre(win.cofre); else if (win.chico) toast(win.list.length === 1 ? `Nueva insignia: ${win.list[0].name}` : `Ganaste ${win.list.length} insignias más`); else showBadgeCelebration(win); };
+  function nextWin(win){ winHeld = false; if (!win || disposed || !isCurrentSession()) return; if (winsBusy()) { winHeld = true; setTimeout(nextWin, 700, win); return; } showWin(win); }
   function openCelebration(el){
     document.body.appendChild(el);
     streakCelEl = el;
-    const finish = () => { closeStreakCelebration(); if (winQueue.length) showBadgeCelebration(winQueue.shift()); };
+    const finish = () => { closeStreakCelebration(); if (winQueue.length) showWin(winQueue.shift()); };
     el.querySelector("#sc-continue").addEventListener("click", finish);
     el.addEventListener("click", e => { if (e.target === el) finish(); });
     streakCelKeyDown = e => { if (e.key === "Escape" && !studioOpen()) finish(); };
@@ -329,19 +359,23 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   }
   function checkWins(){
     if (disposed || !isCurrentSession()) return;
-    if (winsBusy()) { maybeCelebrateStreak(700); return; }
+    if (winsBusy() || winHeld) { maybeCelebrateStreak(700); return; }
     const c = currentWeek(), won = badgeData(c).flatMap(x => x.items.map((b, lvl) => ({...b, cat:x.id, lvl, key:x.id + "-" + lvl}))).filter(b => b.on).concat(communityWins);
     const st = c.before ? 0 : streakDays(c), day = today(); let seen = null;
     try { seen = JSON.parse(localStorage.getItem(winKey()) || "null"); } catch {}
     const first = !seen || !Array.isArray(seen.badges), fresh = first ? won : won.filter(b => !seen.badges.includes(b.key));
     const up = !first && st > seen.streak && !(seen.celDay === day && st <= seen.celStreak);
-    const next = {streak:st, celDay:up ? day : seen?.celDay ?? null, celStreak:up ? st : seen?.celStreak ?? 0, badges:[...new Set([...(first ? [] : seen.badges), ...won.map(b => b.key)])]};
+    // Cada cofre se ofrece una vez. Si no lo abre, queda esperando en Mi racha.
+    const listos = cofres().filter(x => x.estado === "listo").map(x => x.dias), vistos = Array.isArray(seen?.cofres) ? seen.cofres : [], nuevos = listos.filter(x => !vistos.includes(x));
+    const chico = !first && seen.badgeDay === day;
+    const next = {streak:st, badgeDay:fresh.length ? day : seen?.badgeDay ?? null, cofres:[...vistos, ...nuevos], celDay:up ? day : seen?.celDay ?? null, celStreak:up ? st : seen?.celStreak ?? 0, badges:[...new Set([...(first ? [] : seen.badges), ...won.map(b => b.key)])]};
     try { localStorage.setItem(winKey(), JSON.stringify(next)); } catch { return; }
-    winQueue = fresh.length ? [{list:fresh, first}] : [];
+    winQueue = [...nuevos.map(cofre => ({cofre})), ...(fresh.length ? [{list:fresh, first, chico}] : [])];
     if (up) {
       const pos = dayPos(c), base = Math.floor(pos / 7) * 7;
       showStreakCelebration(st, Math.max(0, seen.streak), ["L","M","M","J","V","S","D"].map((label, i) => ({label, done:base + i <= pos && dayHit(base + i), today:base + i === pos})), isTodayComplete());
-    } else if (winQueue.length) showBadgeCelebration(winQueue.shift());
+    } else if (winQueue.length) showWin(winQueue.shift());
+    paintTopStreak();
   }
   // La insignia ocupa la pantalla. Si ganó varias, las chiquitas de abajo cambian la grande.
   function showBadgeCelebration({list, first}){
@@ -404,7 +438,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   let streakMonth = null;
   function renderStreak(){
     const box = $("#rk-box"); if (!box) return;
-    const c = currentWeek(), pos = dayPos(c), st = streakAt(pos), best = bestStreak(pos), R4 = [7,30,60,90], nx = R4.find(t => t > st);
+    const c = currentWeek(), pos = dayPos(c), st = streakAt(pos), best = bestStreak(pos), nx = [7,30,60,90].find(t => t > best);
     const s0 = startDate(), dOf = j => new Date(s0.getTime() + j*864e5), months = [];
     for (let j = 0; j <= 90; j += 1) { const d = dOf(j), key = d.getFullYear()*12 + d.getMonth(); if (!months.includes(key)) months.push(key); }
     const curKey = (() => { const d = dOf(Math.max(0, pos)); return d.getFullYear()*12 + d.getMonth(); })();
@@ -417,12 +451,9 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       let cl = "out"; if (j >= 0 && j <= 90) cl = j > pos ? "fut" : dayHit(j) ? "hit" : j === pos ? "now" : planDay(j) ? "miss" : "rest"; if (j === pos) cl += " today";
       cells += `<span class="rk-d ${cl}">${cl.startsWith("hit") ? ICK : d}</span>`; }
     const label = first.toLocaleDateString("es-AR",{month:"long", year:"numeric"}), mi = months.indexOf(streakMonth);
-    const chest = t => st >= t ? (t === 90 ? "premio-90-apertura" : `premio-${t}-abierto`) : `premio-${t}`;
-    const track = R4.map(t => `<div class="rk-r ${st>=t?"on":""}"><span class="rk-chest"><img src="../assets/v/premios/${chest(t)}.webp" alt="${st>=t?"Premio abierto":"Premio cerrado"}" decoding="async"></span><small>${t} días</small></div>`).join("");
-    const fill = Math.min(100, st/90*100);
     box.innerHTML = `<div class="rk-hero"><div><b>${st}</b><span>${st===1?"día de racha":"días de racha"}</span><small>Mejor racha: ${best} ${best===1?"día":"días"}</small></div><div class="rk-raf${st ? " lit" : ""}"></div></div>
       <p class="rk-rule">Los días de entreno suman si <b>entrenás</b>. Los de descanso suman si llegás a tu <b>meta de pasos</b>; si no llegás, no la cortan. Solo se corta si faltás a un entreno.</p>
-      <div class="rk-card"><div class="rk-h"><b>Premios de racha</b><small>${nx ? "Te faltan " + (nx - st) + (nx-st===1?" día":" días") : "¡Completaste todos!"}</small></div><div class="rk-track"><i style="width:${fill}%"></i>${track}</div></div>
+      <div class="rk-card"><div class="rk-h"><b>Cofres de racha</b><small>${nx ? "Al próximo le faltan " + (nx - st) + (nx-st===1?" día":" días") : "Los ganaste todos"}</small></div><div class="rk-track"><i style="width:${avanceCofres(best) * .75}%"></i>${pista(S, best)}</div></div>
       <div class="rk-card"><div class="rk-h"><button type="button" class="rk-nav" data-rk="-1" ${mi<=0?"disabled":""} aria-label="Mes anterior">‹</button><b class="rk-m">${label[0].toUpperCase()+label.slice(1)}</b><button type="button" class="rk-nav" data-rk="1" ${mi>=months.length-1?"disabled":""} aria-label="Mes siguiente">›</button></div>
       <div class="rk-cal"><em>L</em><em>M</em><em>M</em><em>J</em><em>V</em><em>S</em><em>D</em>${cells}</div>
       <div class="rk-leg"><span><i class="hit"></i>Cumplido</span><span><i class="miss"></i>Sin cumplir</span><span><i class="rest"></i>Descanso</span></div></div>
@@ -448,6 +479,13 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       <button type="button" class="pf-row" data-go="comunidad"><span class="pf-ic pf-cm"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg></span><span><b>Comunidad</b><small>Compartí tus logros y alentá a tu edición</small></span><i class="pf-chev"></i></button>
       <button type="button" class="pf-row" data-go="mapa"><span class="pf-ic pf-90">90</span><span><b>Día ${day}/90</b><span class="pf-bar"><i style="width:${Math.round(day/90*100)}%"></i></span></span><i class="pf-chev"></i></button>`;
   }
+  /** Arriba de «Mi cuenta»: así queda el perfil con lo ganado. Sin cofres ganados no ocupa lugar. */
+  function renderPremios(){
+    const box = $("#pf-premios"), px = leerCofres(S), esperan = cofres().filter(x => x.estado === "listo").length;
+    box.hidden = !esperan && !px.abiertos.length; if (box.hidden) return;
+    box.innerHTML = `<div class="pf-hero${px.fondo ? " con-fondo" : ""}">${fondo(px.fondo)}<div class="cf-quien">${retrato(caraPremio(), px.marco)}</div><h2>${esc(S.name || "Tu perfil")}</h2>${titulo(px.titulo)}
+      <button type="button" class="btn" ${esperan ? 'data-go="racha"' : "data-premios"}>${esperan === 1 ? "Tenés un cofre para abrir" : esperan ? `Tenés ${esperan} cofres para abrir` : "Marco, fondo y título"}</button></div>`;
+  }
   /* ---------- Compartir: imagen generada en el celular, sin enviar nada solo ---------- */
   // Los 90 días con las mismas reglas que Progreso.
   function shareDays(pos){ return Array.from({length:90}, (_, j) => { if (j > pos) return "fut"; if (j === pos) return "hoy"; if (dayDone(j)) return "ok"; const w = S.w[Math.floor(j/7)+1]; return dayTrained(j) || (w && ((w.p && w.p[j%7] > 0) || (w.h && w.h[j%7]))) ? "part" : "miss"; }); }
@@ -463,6 +501,11 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const o = shareBase();
     return studio("insignia", () => ({...o, badge:b.src || `../assets/v/insignias/insignia-${BADGE_CAT[b.cat]}-${Math.min(3, b.lvl) + 1}.webp`, title:b.name, sub:"Insignia ganada", poster:["INSIGNIA", b.name.toUpperCase()],
       stats:[[o.sessions, plural(o.sessions,"entreno","entrenos")],[o.st, plural(o.st,"día de racha","días de racha")]], text:`Gané la insignia «${b.name}» en el Reto ELESFIT 90.`}));
+  }
+  function shareCofre(dias){
+    const o = shareBase();
+    return studio("insignia", () => ({...o, badge:cofreSrc(dias, true), title:`Cofre de ${dias} días`, sub:"Ganado con mi racha", poster:["COFRE", `${dias} DÍAS`],
+      stats:[[bestStreak(Math.max(0, o.pos)), "mejor racha"],[o.sessions, plural(o.sessions,"entreno","entrenos")]], text:`Abrí el cofre de ${dias} días de racha en el Reto ELESFIT 90.`}));
   }
   function shareProgress(){
     const o = shareBase(), full = o.days.filter((v, j) => v === "ok" || (v === "hoy" && dayDone(j))).length;
@@ -1674,6 +1717,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   function paintMeInitial(){
     const ini = profileInitial();
     [["#me-img","#me-ini"],["#me-big-img","#me-big-ini"]].forEach(([i,t]) => { const img = $(i), tx = $(t); if (!img || !tx) return; img.hidden = !meUrl; if (meUrl) img.src = meUrl; tx.hidden = !!meUrl; if (S.yo && !meUrl) tx.innerHTML = avatar(miLook()); else if (ini) tx.textContent = ini; else tx.innerHTML = PERSON_ICO; });
+    if (viewNow === "perfil") renderPremios();
   }
   async function paintMe(){
     const blob = await fget("perfil-foto"); if (meUrl) URL.revokeObjectURL(meUrl); meUrl = blob ? URL.createObjectURL(blob) : null;
@@ -1854,7 +1898,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const backupStorageKey = stageTag === "beta" ? `${KEY}:account-backup:${authorization.groupId}:beta` : `${KEY}:account-backup:${authorization.groupId}`;
     accountBackup=createAccountBackup({client:rankingClient,uid,storage:localStorage,storageKey:backupStorageKey,
       scope:{editionId,groupId:authorization.groupId,stage:stageTag},
-      getState:()=>S,setState:next=>{S=next;localStorage.setItem(KEY,JSON.stringify(S));/* avance recuperado: se muestra el resumen de insignias, no logros «nuevos» */localStorage.removeItem(winKey());},
+      getState:()=>S,setState:next=>{S=next;recuperarCofres(S,bestStreak(dayPos(currentWeek())));localStorage.setItem(KEY,JSON.stringify(S));/* avance recuperado: se muestra el resumen de insignias, no logros «nuevos» */localStorage.removeItem(winKey());},
       getWeek:()=>{const d=today();return d<0?0:Math.min(13,Math.floor(d/7)+1);},isCurrent:()=>!disposed&&isCurrentSession(),onChange:paintBackup});
     document.addEventListener("visibilitychange",backupFlush);window.addEventListener("online",backupOnline);
     void accountBackup.start();
@@ -1898,7 +1942,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const st=c.before?0:streakDays(c);if(st>0)out.push({label:`Racha de ${Math.min(st,91)} ${st===1?"día":"días"}`,body:{kind:"racha",days:Math.min(st,91)}});
     return out;
   }
-  const community=mountCommunity({root:$("#v-comunidad"),cara:caraApp,ownName:()=>S.name,client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",racha:()=>{const c=currentWeek();return c.before?null:streakDays(c);},vistas:{leer(){try{return JSON.parse(localStorage.getItem(`${KEY}:chispas-vistas`)||"[]");}catch{return[];}},guardar(l){try{localStorage.setItem(`${KEY}:chispas-vistas`,JSON.stringify(l));}catch{/* sin lugar: vuelven a aparecer como nuevas */}}},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
+  const community=mountCommunity({root:$("#v-comunidad"),premios:()=>leerCofres(S),cara:caraApp,ownName:()=>S.name,client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",racha:()=>{const c=currentWeek();return c.before?null:streakDays(c);},vistas:{leer(){try{return JSON.parse(localStorage.getItem(`${KEY}:chispas-vistas`)||"[]");}catch{return[];}},guardar(l){try{localStorage.setItem(`${KEY}:chispas-vistas`,JSON.stringify(l));}catch{/* sin lugar: vuelven a aparecer como nuevas */}}},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
 
   /* ---------- navegación ---------- */
   function go(v){
@@ -2076,7 +2120,7 @@ const card = $("#welcome"), name = $("#w-name");
     changes.dispose();
     removeDeletion();
     betaUi?.dispose();betaUi=null;inicioPasos?.dispose();inicioPasos=null;
-    clearTimeout(winTimer);winQueue=[];clearInterval(lastCallTimer);document.removeEventListener("visibilitychange",lastCallEnd);
+    clearTimeout(winTimer);winQueue=[];document.removeEventListener("click",tocarCofre);document.querySelectorAll("dialog.cf-elegir").forEach(x=>x.remove());clearInterval(lastCallTimer);document.removeEventListener("visibilitychange",lastCallEnd);
     community.dispose?.();
     accountBackup?.stop();document.removeEventListener("visibilitychange",backupFlush);window.removeEventListener("online",backupOnline);
     camino.quitar();

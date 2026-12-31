@@ -38,7 +38,7 @@ await svc.setCommunityProfile({}, "t", { consent: true, displayName: "Ana" }, op
 const DATE = "2027-03-15T15:00:00Z"; // lunes de la semana 7
 const wk = (s, m) => ({ s, ci: 0, ct: 0, nt: "", p: [0, 0, 0, 0, 0, 0, 0], h: [0, 0, 0, 0, 0, 0, 0], ...(m ? { sessionModalities: m } : {}) });
 const z = (kg, reps) => ({ kg, reps, done: 1 });
-const SEED = { v: 1, name: "Atleta de prueba", lugar: "gym", grupo: "ene27", shop: {}, bk: 0, c: {}, L: {},
+const SEED = { v: 1, name: "Atleta de prueba", lugar: "gym", grupo: "ene27", shop: {}, bk: 0, cofres: { abiertos: [7] }, c: {}, L: {},
   sets: { "f2a|0|5|2": [z("40", "10"), z("40", "10"), z("40", "9")], "f2a|1|5|2": [z("14", "12"), z("14", "11"), z("14", "10")], "f2a|2|5|2": [z("35", "12"), z("35", "11"), z("35", "10")] },
   w: Object.fromEntries(Array.from({ length: 13 }, (_, k) => [k + 1, k === 4 ? wk([1, 1, 1, 0], ["gym", "gym", "gym", null]) : wk(k < 6 ? [1, 1, 1, 0] : [0, 0, 0, 0])])) };
 let oldServer = false;
@@ -166,7 +166,7 @@ async function completa() {
   await pan.locator(".t-cuerpo").waitFor(); assert.doesNotMatch(await pan.locator(".cm-tar").innerText(), /kg/);
   assert.equal(await page.locator(".streak-cel").count(), 0, "ningún festejo tapa la hoja de publicar");
   await page.waitForTimeout(700); await fits(page); await shot(page, "7-compartir"); await pan.locator("[data-act=pesos]").click(); assert.match(await pan.locator(".cm-tar").innerText(), /42,5 kg/); await pan.locator("[data-act=pesos]").click();
-  await pan.locator("#cm-pub").click(); const p = page.locator(".cm-post").first(); await p.locator(".t-cuerpo").waitFor(); await cel.waitFor(); for (let i = 0; i < 8 && await cel.count(); i++) { await page.locator("#sc-continue").click(); await page.waitForTimeout(250); } await p.locator("[data-act=ejercicios]").evaluate((b) => b.scrollIntoView({ block: "center" })); await p.locator("[data-act=ejercicios]").click(); assert.equal(await p.locator(".cm-ej li").count(), 6); assert.doesNotMatch(await p.innerText(), /kg/);
+  await pan.locator("#cm-pub").click(); const p = page.locator(".cm-post").first(); await Promise.all([p.locator(".t-cuerpo").waitFor(), page.locator("#toast.on", { hasText: /insignia/i }).waitFor()]); assert.equal(await cel.count(), 0, "la segunda insignia del día es un aviso chico"); await p.locator("[data-act=ejercicios]").evaluate((b) => b.scrollIntoView({ block: "center" })); await p.locator("[data-act=ejercicios]").click(); assert.equal(await p.locator(".cm-ej li").count(), 6); assert.doesNotMatch(await p.innerText(), /kg/);
   const saved = [...docs].find(([k]) => /\/posts\//.test(k) && !k.includes("trail"))[1].fields.detail.stringValue; assert.equal(saved, "f2a.gym.0x3!,1x3,2x3,3x3,4x3,5x2", "el servidor nunca recibe los pesos ocultos");
   await page.waitForTimeout(700); await fits(page);
   for (let i = 0; i < 8; i++) { if (await cel.count()) await page.locator("#sc-continue").click(); await page.waitForTimeout(250); } await shot(page, "8-muro"); assert.deepEqual(errors, []);

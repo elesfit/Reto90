@@ -1,0 +1,90 @@
+// Cofres de racha y premios del perfil, en la app real con identidad y datos ficticios.
+// PARTE=360, 390 o final corre solo esa parte, para lanzarlas a la vez.
+import { chromium } from "playwright";
+import http from "node:http";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import assert from "node:assert/strict";
+const root = process.cwd(), shot = process.env.SHOT_DIR, API = "https://api-staging.elesfit.com.ar", KEY = "elesfit-mapa-v1:elesfit-90-staging:test-user:ELESFIT_90";
+const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2" };
+const server = http.createServer(async (req, res) => { const url = new URL(req.url, "http://x"), file = path.resolve(root, "." + decodeURIComponent(url.pathname.endsWith("/") ? url.pathname + "index.html" : url.pathname));
+  try { if (!file.startsWith(root + path.sep)) throw Error(); const body = await readFile(file); res.setHeader("content-type", mime[path.extname(file)] || "application/octet-stream"); res.end(body); } catch { res.statusCode = 404; res.end(); } });
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const PARTE = process.env.PARTE;
+const base = `http://127.0.0.1:${server.address().port}`, errors = [];
+const semana = (n = 4) => ({ s: [0, 1, 2, 3].map((i) => +(i < n)), p: Array(7).fill(9500), h: Array(7).fill(1), ci: 1 });
+// `semanas` completas y, si hace falta, una cortada para que la racha actual sea menor que la mejor.
+const estado = (semanas, extra = {}) => ({ v: 1, name: "Atleta de prueba", lugar: "gym", goal: "muscle", grupo: "ene27", guiaRafi: 1, w: Object.fromEntries(semanas.map((x, i) => [i + 1, semana(x)])), L: {}, sets: {}, c: {}, ...extra });
+const browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ["--no-sandbox"] });
+async function open(size, now, state, { avisos = null, quieto = false } = {}) {
+  const context = await browser.newContext({ viewport: { width: size[0], height: size[1] }, serviceWorkers: "block", deviceScaleFactor: shot ? 2 : 1, reducedMotion: quieto ? "reduce" : "no-preference" }); context.setDefaultTimeout(9000);
+  const page = await context.newPage(); page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("**/*", async (route) => {
+    const req = route.request(), url = new URL(req.url()), headers = { "access-control-allow-origin": base, "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, OPTIONS" };
+    if (url.href === base + "/mapa/firebase-config.js") return route.fulfill({ contentType: "text/javascript", body: `export const firebaseConfig={projectId:'elesfit-90-staging'};export const apiBase='${API}';` });
+    if (url.origin === base) return route.continue();
+    if (url.pathname.endsWith("firebase-app.js")) return route.fulfill({ headers, contentType: "text/javascript", body: "export const initializeApp=x=>x;" });
+    if (url.pathname.endsWith("firebase-auth.js")) return route.fulfill({ headers, contentType: "text/javascript", body: `const user={uid:'test-user',getIdToken:async()=>'synthetic-token'};const auth={currentUser:user};export const getAuth=()=>auth;export const setPersistence=async()=>{};export const browserLocalPersistence={};export const inMemoryPersistence={};export const onAuthStateChanged=(_,ok)=>{setTimeout(()=>ok(user));return()=>{}};export const onIdTokenChanged=(_,ok)=>{setTimeout(()=>ok(user));return()=>{}};export const signOut=async()=>{};export const signInWithEmailAndPassword=async()=>({user});export const createUserWithEmailAndPassword=async()=>({user});export const sendEmailVerification=async()=>{};export const sendPasswordResetEmail=async()=>{};export const reload=async()=>{};export const deleteUser=async()=>{};export class GoogleAuthProvider{};export const signInWithPopup=async()=>({user});export const signInWithRedirect=async()=>{};export const getRedirectResult=async()=>null;export const signInWithCredential=async()=>({user});export const reauthenticateWithCredential=async()=>({user});export class EmailAuthProvider{};` });
+    if (!url.hostname.endsWith("elesfit.com.ar")) return route.abort();
+    if (req.method() === "OPTIONS") return route.fulfill({ headers, status: 204 });
+    if (url.pathname === "/v1/platform/access") return route.fulfill({ headers, json: { ok: true, serverNow: now, modules: { reto90: { rafiGuidePending: false, editionId: "ELESFIT_90", state: now < "2027-05-02T03" ? "read-write" : "read-only", groupId: "ene27", startAt: "2027-02-01T03:00:00Z", endAt: "2027-05-02T03:00:00Z" }, coaching: { state: "development", allowed: false } } } });
+    return route.fulfill({ headers, json: { ok: true, enabled: false, rows: [], profile: null, posts: [], seen: true } });
+  });
+  await page.addInitScript(([k, s, a]) => { if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1"); localStorage.setItem(k, JSON.stringify(s)); if (a) localStorage.setItem("elesfit-streak-cel:elesfit-90-staging:test-user:ELESFIT_90:avisos", JSON.stringify(a)); }, [KEY, state, avisos]);
+  await entrar(page); return page;
+}
+async function entrar(page) { await page.goto(base + "/mapa/"); await page.waitForFunction(() => document.body.classList.contains("authorized")); }
+const guardado = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)).cofres, KEY);
+const cer = (page) => page.locator("dialog.cf-cer[open]");
+const cabe = (page, sel) => page.locator(sel).evaluateAll((l) => l.every((x) => { const r = x.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.height >= 44; }));
+async function foto(page, id) { if (shot) await page.screenshot({ path: path.join(shot, `${id}.png`) }); }
+try {
+  for (const size of [[360, 640], [390, 844]].filter((s) => !PARTE || PARTE === String(s[0]))) {
+    const id = size.join("x");
+    // Dos metas superadas antes de esta versión: se abren en fila y después sale la insignia.
+    let page = await open(size, "2027-03-16T16:00:00Z", estado([4, 4, 4, 4, 4, 4, 4]));
+    await cer(page).waitFor({ timeout: 15000 }); assert.equal(await cer(page).locator("h2").innerText(), "Cofre de 7 días"); assert.equal(await page.locator(".streak-cel").count(), 0, "de a una ventana");
+    await page.waitForTimeout(900); await foto(page, `${id}-1-cerrado`);
+    await cer(page).locator(".cf-caja").click(); await page.waitForTimeout(700); await foto(page, `${id}-2-abriendo`);
+    await cer(page).locator('[data-cf="usar"]').waitFor(); await page.waitForTimeout(900); await foto(page, `${id}-3-premios`);
+    assert.deepEqual(await guardado(page), { abiertos: [7], marco: null, fondo: null, titulo: null }, "abrir no cambia el perfil");
+    assert.ok(await cabe(page, "dialog.cf-cer .cf-acts button")); assert.ok(await cer(page).evaluate((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight + 1), "entra sin desplazar");
+    await cer(page).locator('[data-cf="despues"]').click();
+    await page.waitForFunction(() => document.querySelector("dialog.cf-cer h2")?.textContent === "Cofre de 30 días"); await cer(page).locator('[data-cf="abrir"]').click(); await cer(page).locator('[data-cf="compartir"]').waitFor();
+    await cer(page).locator('[data-cf="usar"]').click(); assert.deepEqual(await guardado(page), { abiertos: [7, 30], marco: 30, fondo: 30, titulo: 30 });
+    await page.locator(".badge-cel").waitFor(); assert.equal(await cer(page).count(), 0); await page.locator("#sc-continue").click();
+    await entrar(page); await page.waitForTimeout(2500); assert.equal(await page.locator("dialog.cf-cer,.streak-cel").count(), 0, "no se repite");
+    // Otra insignia el mismo día: aviso chico, sin ventana.
+    await page.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.endsWith(":avisos")), a = JSON.parse(localStorage.getItem(k)); a.badges.pop(); localStorage.setItem(k, JSON.stringify(a)); });
+    await entrar(page); await page.locator("#toast.on", { hasText: "Nueva insignia:" }).waitFor(); assert.equal(await page.locator(".streak-cel").count(), 0);
+    // Perfil propio y editor, en los dos temas.
+    for (const tema of ["dark", "light"]) {
+      await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, tema);
+      await page.locator("#me-btn").click(); await page.locator("#pf-premios .cf-marco").waitFor(); await page.waitForTimeout(500); assert.equal(await page.locator("#pf-premios .cf-titulo").innerText(), "Imparable"); await foto(page, `${id}-4-perfil-${tema}`);
+      await page.locator("#pf-premios [data-premios]").click(); await page.locator("dialog.cf-elegir[open]").waitFor(); await page.waitForTimeout(500); await foto(page, `${id}-5-elegir-${tema}`);
+      assert.ok(await page.locator("dialog.cf-elegir").evaluate((e) => e.scrollWidth <= e.clientWidth)); assert.ok(await cabe(page, "dialog.cf-elegir button"));
+      const antes = await guardado(page); await page.locator('[data-pieza="marco"][data-dias="90"]').click({ force: true }); assert.match(await page.locator(".cf-nota").innerText(), /Se gana a los 90 días de racha/); assert.deepEqual(await guardado(page), antes);
+      await page.locator('[data-pieza="marco"][data-dias="7"]').click(); await page.locator('[data-pieza="titulo"][data-dias=""]').click(); assert.deepEqual(await guardado(page), { abiertos: [7, 30], marco: 7, fondo: 30, titulo: null });
+      await page.locator('[data-pieza="marco"][data-dias="30"]').click(); await page.locator('[data-pieza="titulo"][data-dias="30"]').click(); await page.locator("dialog.cf-elegir .btn").click(); assert.equal(await page.locator("dialog.cf-elegir").count(), 0);
+      await page.locator("#top-racha").click(); await page.locator(".rk-r.cf-abierto").first().waitFor(); await page.waitForTimeout(300); assert.equal(await page.locator(".rk-r.cf-abierto").count(), 2);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await page.locator(".rk-track").scrollIntoViewIfNeeded(); await foto(page, `${id}-6-racha-${tema}`);
+    }
+    await page.context().close();
+    // Racha cortada, movimiento reducido y cierre sin abrir: queda esperando, con aviso en la cabecera.
+    page = await open(size, "2027-03-02T16:00:00Z", estado([4, 4, 0, 1, 1]), { quieto: true });
+    await cer(page).waitFor({ timeout: 15000 }); await cer(page).locator(".cf-x").click(); await page.locator(".badge-cel").waitFor(); await page.locator("#sc-continue").click();
+    await page.locator("#top-racha.cf-hay").waitFor(); assert.match(await page.locator("#top-racha").getAttribute("aria-label"), /Tenés un cofre para abrir/);
+    await page.locator("#top-racha").click(); await page.locator(".rk-r.cf-listo").waitFor(); assert.ok(+(await page.locator(".rk-hero b").innerText()) < 7, "la racha actual se cortó"); await page.locator(".rk-track").scrollIntoViewIfNeeded(); await foto(page, `${id}-7-esperando`);
+    await page.locator(".rk-r.cf-listo").click(); await cer(page).locator('[data-cf="abrir"]').click(); await cer(page).locator('[data-cf="despues"]').click();
+    await page.locator(".rk-r.cf-abierto").waitFor(); assert.equal(await page.locator("#top-racha.cf-hay").count(), 0); await page.context().close();
+  }
+  if (!PARTE || PARTE === "final") {
+    // Reto terminado: ya no se guarda avance, pero el cofre de 90 se abre y se usa.
+    const page = await open([390, 844], "2027-05-05T16:00:00Z", estado(Array(13).fill(4), { cofres: { abiertos: [7, 30, 60], marco: 7, fondo: null, titulo: null } }));
+    await cer(page).waitFor({ timeout: 15000 }); assert.equal(await cer(page).locator("h2").innerText(), "Cofre de 90 días"); await cer(page).locator('[data-cf="abrir"]').click(); await cer(page).locator('[data-cf="usar"]').click();
+    assert.deepEqual(await guardado(page), { abiertos: [7, 30, 60, 90], marco: 90, fondo: 90, titulo: 90 }); await page.locator(".badge-cel #sc-continue").click();
+    await page.locator("#me-btn").click(); await page.locator("#pf-premios .cf-brillo").waitFor(); await page.waitForTimeout(3600); await foto(page, "390x844-8-leyenda");
+    await page.locator("#pf-premios [data-premios]").click(); await page.locator('[data-pieza="marco"][data-dias=""]').click(); assert.equal((await guardado(page)).marco, null); await page.locator("dialog.cf-elegir .btn").click();
+  }
+  assert.deepEqual(errors, []); console.log("Cofres: OK");
+} finally { await browser.close(); server.close(); }

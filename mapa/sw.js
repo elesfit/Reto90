@@ -1,4 +1,4 @@
-const C = "reto90-shell-v89";
+const C = "reto90-shell-v90";
 const SHELL = [
   "./",
   "./index.html",
@@ -11,6 +11,8 @@ const SHELL = [
   "./ui/cinematic.css",
   "./ui/boot-intro.css",
   "./ui/presencia.css",
+  "./ui/cofres.css",
+  "./ui/cofres.js",
   "./ui/resultado-final.js",
   "./boot-intro.js",
   "./ui/rafaga/rafi.js",
