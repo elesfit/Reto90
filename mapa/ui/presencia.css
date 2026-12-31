@@ -36,9 +36,11 @@ html:root body .nav{
   mask-image:radial-gradient(circle at var(--eje) 2px,transparent 28px,#000 29px)
 }
 .nav .wrap:not(:has(.on))::before{mask-image:none}
-/* Aro sólido del color de la pantalla: lo que pasa por detrás no se asoma por el hueco. */
-.nav .wrap:has(.on)::after{content:"";position:absolute;z-index:0;left:calc(var(--eje) - 29px);top:-27px;width:58px;height:58px;border-radius:50%;background:var(--bg);pointer-events:none}
-html[data-theme="light"] .nav .wrap:has(.on)::after{background:#121212}
+/* La burbuja es una sola y viaja con su hueco. El aro del color de la pantalla tapa lo que pasa por detrás. */
+@property --eje{syntax:"<percentage>";inherits:true;initial-value:10%}
+.nav .wrap{transition:--eje .42s cubic-bezier(.35,1.08,.5,1)}
+.nav .wrap:has(.on)::after{content:"";position:absolute;z-index:0;left:calc(var(--eje) - 29px);top:-27px;width:58px;height:58px;box-sizing:border-box;border-radius:50%;border:6px solid var(--bg);background:#E6454D;pointer-events:none}
+html[data-theme="light"] .nav .wrap:has(.on)::after{border-color:#121212}
 .nav .wrap .nav-pill{display:none}
 html:root .nav .wrap button{
   mix-blend-mode:normal!important;background:none!important;color:#8C8C8C!important;
@@ -51,7 +53,11 @@ html:root .nav .wrap button.on{color:white!important}
 @media(max-width:370px){
   .nav .wrap .nav-inactivo{width:20px;height:20px}
 }
-.nav .wrap .nav-activo{position:absolute;top:-19px;width:46px;height:46px}
+.nav .wrap .nav-activo{position:absolute;top:-21px;width:46px;height:46px}
+.nav .wrap .nav-activo circle{display:none}
+.nav .wrap button.on .nav-activo{animation:nav-sube .42s .06s cubic-bezier(.3,1.35,.5,1) backwards}
+@keyframes nav-sube{from{transform:translateY(24px) scale(.5) rotate(-24deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.nav .wrap{transition:none}.nav .wrap button.on .nav-activo{animation:none}}
 .nav .wrap button.on .nav-inactivo,
 .nav .wrap button:not(.on) .nav-activo{display:none}
 .nav .wrap button:focus-visible{outline:2px solid #fff;outline-offset:-2px}

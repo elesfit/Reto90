@@ -79,3 +79,6 @@ body.pl-on .rest-timer,body.pl-on .streak-cel{display:none!important}
 #player .pl-fin h2{padding:0;margin-top:14px;font-size:38px}
 @media (max-height:700px){#player .pl-num{height:46px;font-size:40px}.pl-ruler,.pl-rl::after{height:34px}#player .pl-big{min-height:54px}.pl-act{padding-top:12px}.pl-last{margin-top:6px}.pl-rl{padding-top:4px}#player h2{font-size:25px}.pl-lab span{bottom:6px}}
 @media (prefers-reduced-motion:reduce){#player,#player.on,.pl-rest,.pl-rest.on,.pl-fin,.pl-fin.on,.pl-bar i::after{transition:none}.pl-slide{animation:none}}
+
+#player .pl-two.tres{grid-template-columns:1fr 1fr 1.2fr}
+#player .pl-two.tres .pl-big{padding-inline:4px}

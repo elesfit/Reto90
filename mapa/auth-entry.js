@@ -16,7 +16,7 @@ import {
 } from "./google-auth.js";
 
 const {
-  getAuth, setPersistence, browserLocalPersistence, onIdTokenChanged,
+  getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, onIdTokenChanged,
   signInWithCustomToken, signOut,
   GoogleAuthProvider, signInWithPopup, linkWithCredential,
 } = firebaseAuthSdk;
@@ -42,10 +42,30 @@ let pendingGoogleReg = null;
 // Quien ya tiene el reto en marcha entra directo a Hoy. Los servicios se ven solo si los pide desde Perfil.
 const SERVICES_KEY = "elesfit-ver-servicios";
 const wantsServices = value => { try { if (value === undefined) return sessionStorage.getItem(SERVICES_KEY) === "1"; if (value) sessionStorage.setItem(SERVICES_KEY, "1"); else sessionStorage.removeItem(SERVICES_KEY); } catch {} return false; };
+/** Quien no quiere quedar conectado (un celular prestado) entra solo hasta cerrar la app. */
+const MANTENER_KEY = "elesfit-mantener-sesion";
+const mantener = value => { try { if (value === undefined) return localStorage.getItem(MANTENER_KEY) !== "no"; localStorage.setItem(MANTENER_KEY, value ? "si" : "no"); } catch {} return true; };
+const aplicarSesion = () => setPersistence(auth, mantener() ? browserLocalPersistence : browserSessionPersistence);
+const guardarEleccion = async () => { const c = root.querySelector("#auth-mantener"); if (c) { mantener(c.checked); await aplicarSesion(); } };
+/** El ojito: muestra u oculta lo escrito en cada campo de contraseña. */
+function ponerOjitos() {
+  for (const input of root.querySelectorAll('input[type="password"]')) {
+    const caja = document.createElement("div"), b = document.createElement("button");
+    caja.className = "auth-clave"; b.type = "button"; b.className = "auth-ojo";
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="raya" d="M4 4l16 16"/></svg>';
+    const ver = si => { input.type = si ? "text" : "password"; b.setAttribute("aria-pressed", String(si)); b.setAttribute("aria-label", si ? "Ocultar contraseña" : "Mostrar contraseña"); };
+    input.setAttribute("autocapitalize", "none"); input.setAttribute("spellcheck", "false");
+    input.before(caja); caja.append(input, b); ver(false);
+    b.addEventListener("click", () => ver(input.type === "password"));
+    // Al enviar vuelve a taparse, así el navegador ofrece guardarla y no queda a la vista.
+    input.form?.addEventListener("submit", () => ver(false), true);
+  }
+}
 function shell(content, kind = "") {
   if (!content.includes("ef-boot")) bootIntro.dismiss();
   root.hidden = false;
   root.innerHTML = `<section class="auth-card ${kind}"><div class="auth-brand"><img src="../assets/logo-elesfit.png" alt="ELESFIT"> ELESFIT · ACCESO</div>${content}${qaAdminLinkMarkup({projectId:firebaseConfig.projectId,apiBase})}<div class="auth-legal"><a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> · <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Privacidad</a></div><div class="auth-note">TU CUENTA · TUS SERVICIOS</div></section>`;
+  ponerOjitos();
 }
 function renderWelcomeAccess() {
   bootIntro.dismiss();
@@ -82,6 +102,7 @@ function renderForm(mode = "login", message = "") {
     ${login || register ? `<div class="auth-field"><label for="auth-password">Contraseña</label><input id="auth-password" name="password" type="password" autocomplete="${register ? "new-password" : "current-password"}" minlength="8" maxlength="128" required></div>` : ""}
     ${register ? '<div class="auth-field"><label for="auth-confirm">Repetí la contraseña</label><input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></div>' : ""}
     ${register ? '<div class="auth-consent"><label for="auth-legal-accept"><input id="auth-legal-accept" name="legalAccepted" type="checkbox" required><span>Leí y acepto los <a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> y la <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Política de Privacidad</a>.</span></label></div>' : ""}
+    ${login ? `<label class="auth-mantener"><input id="auth-mantener" type="checkbox"${mantener() ? " checked" : ""}><span>Mantener la sesión abierta<small>Sacá el tilde si el celular no es tuyo.</small></span></label>` : ""}
     <button class="auth-primary" type="submit">${login ? "Ingresar" : register ? "Enviar solicitud" : "Solicitar recuperación"}</button>
     <p class="auth-error" id="auth-message" role="status"></p></form>
     <nav class="auth-links" aria-label="Opciones de acceso">${login ? '<button type="button" data-mode="register">Crear cuenta</button><button type="button" data-mode="recover">Olvidé mi contraseña</button>' : '<button type="button" data-mode="login">Volver a ingresar</button>'}</nav>`);
@@ -239,6 +260,8 @@ async function handleGoogleSignInClick() {
   if (message) { message.dataset.state = "loading"; message.textContent = "Abriendo Google…"; }
   googleFlowPending = true;
   try {
+    // Sin esperar: el navegador solo deja abrir la ventana de Google justo después del toque.
+    void guardarEleccion().catch(() => {});
     const result = await startGoogleSignIn({
       firebaseAuth: auth,
       GoogleAuthProvider,
@@ -278,6 +301,7 @@ async function submitForm(event) {
   button.disabled = true; form.setAttribute("aria-busy","true");message.dataset.state="loading";message.textContent = "Procesando…";
   try {
     if (formMode === "login") {
+      await guardarEleccion();
       await client.login({ username, password });
       if(form.isConnected)message.textContent = "Validando tu inscripción…";
     } else if (formMode === "register") {
@@ -422,7 +446,7 @@ try {
     sessionStorage.removeItem("ef-erased");
   }
 } catch {}
-try { await setPersistence(auth, browserLocalPersistence); onIdTokenChanged(auth,user=>{
+try { await aplicarSesion(); onIdTokenChanged(auth,user=>{
   if (mountedUid && user?.uid !== mountedUid) {
     ++generation;document.body.classList.remove("authorized");const cleanup=legacyCleanup;legacyCleanup=null;mountedUid=null;
     void(async()=>{try{if(cleanup)await cleanup();}finally{location.reload();}})();return;

@@ -139,7 +139,7 @@
         ${hasKg ? rulerHTML("kg", "kg", "Peso en kilos, opcional") : ""}${rulerHTML("reps", unit, time ? "Segundos" : "Repeticiones")}
         <div class="pl-act"><button type="button" class="pl-big" data-pl="ok"></button></div>
       </div>
-      <div class="pl-rest" aria-hidden="true"><i class="pl-fill"></i><div class="pl-rtop"><span>Descansá</span><button type="button" data-pl="pause">Pausa</button></div><b class="pl-rn"></b><p></p><div class="pl-two"><button type="button" class="pl-big" data-pl="add">+15 s</button><button type="button" class="pl-big w" data-pl="skip">Saltar</button></div></div>
+      <div class="pl-rest" aria-hidden="true"><i class="pl-fill"></i><div class="pl-rtop"><span>Descansá</span><button type="button" data-pl="pause">Pausa</button></div><b class="pl-rn"></b><p></p><div class="pl-two tres"><button type="button" class="pl-big" data-pl="menos" aria-label="Restar 15 segundos">−15 s</button><button type="button" class="pl-big" data-pl="add" aria-label="Sumar 15 segundos">+15 s</button><button type="button" class="pl-big w" data-pl="skip">Saltar</button></div></div>
       <div class="pl-fin" aria-hidden="true"></div>`;
     $(".pl-rest", el).inert = true; $(".pl-fin", el).inert = true;
     loadSet(); void figure(f);
@@ -289,6 +289,7 @@
     else if (a === "ok") confirmSet();
     else if (a === "set") { sel = +b.dataset.k; loadSet(); }
     else if (a === "add") { R.add(15); vib(8); }
+    else if (a === "menos") { if (R.state().left <= 15) endRest(); else { R.add(-15); vib(8); } }
     else if (a === "skip") endRest();
     else if (a === "pause") { if (R.state().paused) R.resume(); else R.pause(); }
     else if (a === "tech") { const f = folds()[cur]; close(); if (f) { const t = $("details.tech", f); if (!(f.open && t && t.open)) $(".exf-play", f).click(); } }

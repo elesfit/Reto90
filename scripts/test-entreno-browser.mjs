@@ -110,8 +110,14 @@ async function lista() {
   await hr.first().locator('[data-field="reps"]').fill("13"); await hr.first().locator('[data-field="kg"]').fill("14"); await hr.first().locator(".set-done").click();
   await page.locator("#record.on").waitFor(); assert.match(await page.locator("#record").innerText(), /13\s*reps[\s\S]*con 14 kg\. Antes, 12 reps/); assert.equal(await h.locator(".exf-re").innerText(), "Récord 13 reps"); await shot(page, "2b-reps"); await page.locator("#record button").click();
   await hr.nth(1).locator(".set-done").click(); await page.waitForTimeout(200); assert.equal(await page.locator("#record.on").count(), 0, "repetir la misma marca no vuelve a avisar");
+  // Restar, sumar, y restar cuando falta poco equivale a saltar.
+  const r = page.locator("#rest"), queda = () => page.evaluate(() => Math.round(window.ElesfitRest.state().left));
+  await page.evaluate(() => window.ElesfitRest.start(60)); await r.locator('[data-act="menos"]').click(); assert.ok(Math.abs(await queda() - 45) <= 1);
+  await shot(page, "2c-descanso"); await r.locator('[data-act="add"]').click(); assert.ok(Math.abs(await queda() - 60) <= 2);
+  for (const b of await r.locator("button").all()) { const c = await b.boundingBox(); assert.ok(c.height >= 44 && c.width >= 44, "botones del descanso cómodos"); }
+  await page.evaluate(() => window.ElesfitRest.start(12)); await r.locator('[data-act="menos"]').click(); assert.equal(await r.isVisible(), false);
   // El descanso cuenta 3, 2, 1 y avisa al terminar.
-  await page.evaluate(() => { window.oidos.length = 0; window.ElesfitRest.start(5); }); await page.waitForFunction(() => window.ElesfitRest.state().done, null, { timeout: 9000 }); await oyo(page, ["cuenta", "cuenta", "cuenta", "descanso"], assert);
+  await page.evaluate(() => { window.oidos.length = 0; window.ElesfitRest.start(5); }); await page.waitForFunction(() => window.ElesfitRest.state().done, null, { timeout: 9000 }); await oyo(page, ["cuenta", "cuenta", "cuenta", "descanso"], assert); await shot(page, "2d-listo");
   // La comida y los pasos suenan al llegar a la meta, no al sacarlos ni al seguir sumando.
   await page.locator("#s-close").click();
   // El aviso de racha puede abrirse al salir de la lista. Cerrarlo antes de navegar.
@@ -127,7 +133,7 @@ async function completa() {
   await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.endsWith(":avisos")) localStorage.setItem(k, JSON.stringify({ streak:18, badges:[] })); });
   await page.locator(".tr-start").click(); await big.waitFor(); assert.equal(await t.locator(".pl-last").innerText(), "La última vez: 40 kg × 10"); assert.equal(await t.locator("#pl-kg-v").inputValue(), "40");
   const skip = async () => { const s = t.locator('.pl-rest.on [data-pl="skip"]'); if (await s.count()) await s.click(); };
-  await big.click(); await page.locator(".pl-rest.on").waitFor(); await skip();
+  await big.click(); await page.locator(".pl-rest.on").waitFor(); await t.locator('[data-pl="menos"]').click(); assert.ok(await page.evaluate(() => window.ElesfitRest.state().left) <= 75); await shot(page, "2e-descanso-guiado"); await skip();
   await t.locator("#pl-kg-v").fill("42,5"); await t.locator("#pl-kg-v").blur(); await big.click(); await page.locator("#record.on").waitFor(); await shot(page, "3-record-descanso");
   // El aviso no tapa los botones del descanso.
   const [a, b] = await Promise.all([page.locator("#record").boundingBox(), t.locator('[data-pl="skip"]').boundingBox()]); assert.ok(a.y + a.height <= b.y);

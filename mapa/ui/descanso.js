@@ -1,10 +1,10 @@
 /* Temporizador de descanso entre series (solo visual, no guarda nada en la cuenta).
    Arranca con un anillo rojo de 90 segundos al marcar una serie hecha, permite
-   pausar, sumar 15 s o saltar, vibra al terminar y se cierra al marcar la serie siguiente. */
+   pausar, sumar o restar 15 s y saltar, vibra al terminar y se cierra al marcar la serie siguiente. */
 (function () {
   "use strict";
   var DEF = 90, MAX = 300, R = 26, CIRC = 2 * Math.PI * R;
-  var el, tEl, subEl, ring, pauseBtn, live;
+  var el, tEl, subEl, ring, pauseBtn, skipBtn, live;
   var end = 0, total = DEF, rem = DEF, paused = false, tick = 0, doneT = 0, conto = 0;
 
   function mmss(s) {
@@ -26,18 +26,18 @@
           '<circle class="rest-track" cx="31" cy="31" r="' + R + '"/>' +
           '<circle class="rest-arc" cx="31" cy="31" r="' + R + '" stroke-dasharray="' + CIRC.toFixed(2) + '" stroke-dashoffset="0"/>' +
         '</svg>' +
-        '<b class="rest-t">1:30</b>' +
+        '<img class="rest-rafi calma" src="ui/rafaga/fijas/chico-cerrados.webp" alt="">' +
+        '<img class="rest-rafi listo" src="ui/rafaga/fijas/cara-decidido.webp" alt="">' +
       '</div>' +
-      '<div class="rest-body">' +
-        '<div class="rest-meta">' +
-          '<span class="rest-l">Descanso</span>' +
-          '<small class="rest-sub">Siguiente serie</small>' +
-        '</div>' +
-        '<div class="rest-acts">' +
-          '<button type="button" class="rest-b rest-pause" data-act="pause" aria-pressed="false" aria-label="Pausar descanso">Pausa</button>' +
-          '<button type="button" class="rest-b rest-add" data-act="add" aria-label="Sumar 15 segundos">+15 s</button>' +
-          '<button type="button" class="rest-b rest-skip" data-act="skip" aria-label="Saltar descanso">Saltar</button>' +
-        '</div>' +
+      '<div class="rest-meta">' +
+        '<b class="rest-t">1:30</b>' +
+        '<small class="rest-sub">Descansá</small>' +
+      '</div>' +
+      '<button type="button" class="rest-b rest-pause" data-act="pause" aria-pressed="false" aria-label="Pausar descanso">Pausa</button>' +
+      '<div class="rest-acts">' +
+        '<button type="button" class="rest-b rest-menos" data-act="menos" aria-label="Restar 15 segundos">−15 s</button>' +
+        '<button type="button" class="rest-b rest-add" data-act="add" aria-label="Sumar 15 segundos">+15 s</button>' +
+        '<button type="button" class="rest-b rest-skip" data-act="skip" aria-label="Saltar descanso">Saltar</button>' +
       '</div>' +
       '<span class="rest-live" aria-live="polite"></span>';
     document.body.appendChild(el);
@@ -45,6 +45,7 @@
     subEl = el.querySelector(".rest-sub");
     ring = el.querySelector(".rest-arc");
     pauseBtn = el.querySelector(".rest-pause");
+    skipBtn = el.querySelector(".rest-skip");
     live = el.querySelector(".rest-live");
 
     el.addEventListener("click", function (e) {
@@ -53,7 +54,9 @@
       var act = b.dataset.act;
       if (act === "skip") { stop(); return; }
       if (act === "pause") { if (paused) resume(); else pause(); return; }
-      if (act === "add") { add(15); }
+      if (act === "add") { add(15); return; }
+      // Con menos de 15 segundos por delante, restar es lo mismo que saltarlo.
+      if (act === "menos") { if (leftSec() <= 15) stop(); else add(-15); }
     });
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden && !paused && end) paint();
@@ -83,7 +86,7 @@
       pauseBtn.setAttribute("aria-label", "Reanudar descanso");
       el.classList.add("paused");
     } else {
-      subEl.textContent = "Siguiente serie";
+      subEl.textContent = "Descansá";
       pauseBtn.textContent = "Pausa";
       pauseBtn.setAttribute("aria-pressed", "false");
       pauseBtn.setAttribute("aria-label", "Pausar descanso");
@@ -95,14 +98,15 @@
     clearInterval(tick); tick = 0; end = 0; rem = 0; paused = false;
     el.classList.remove("paused");
     el.classList.add("done");
-    tEl.textContent = "0:00";
-    subEl.textContent = "¡Siguiente serie!";
+    tEl.textContent = "¡A darle!";
+    subEl.textContent = "Arrancá la próxima serie";
     ring.style.strokeDashoffset = CIRC.toFixed(2);
+    skipBtn.textContent = "Empezar"; skipBtn.setAttribute("aria-label", "Empezar la próxima serie");
     live.textContent = "Terminó el descanso. Seguí con la próxima serie.";
     try { if (navigator.vibrate) navigator.vibrate([160, 80, 160]); } catch (e) {}
     document.dispatchEvent(new CustomEvent("descanso-listo"));
     clearTimeout(doneT);
-    doneT = setTimeout(stop, 2400);
+    doneT = setTimeout(stop, 3200);
   }
 
   function pause() {
@@ -138,6 +142,7 @@
     paused = false; conto = 0;
     end = Date.now() + total * 1000;
     el.classList.remove("done", "paused");
+    skipBtn.textContent = "Saltar"; skipBtn.setAttribute("aria-label", "Saltar descanso");
     live.textContent = "Descanso iniciado: " + total + " segundos.";
     el.hidden = false;
     paint();

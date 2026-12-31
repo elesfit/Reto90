@@ -244,8 +244,9 @@ try {
       const auth = { get currentUser() { return currentUser; } };
       function notify() { for (const fn of listeners) queueMicrotask(() => fn(currentUser)); }
       export const getAuth = () => auth;
-      export const setPersistence = async () => {};
-      export const browserLocalPersistence = {};
+      export const setPersistence = async (_a, donde) => { (window.__sesion ||= []).push(donde.type); };
+      export const browserLocalPersistence = { type: 'LOCAL' };
+      export const browserSessionPersistence = { type: 'SESSION' };
       export const onIdTokenChanged = (_a, cb) => { listeners.push(cb); queueMicrotask(() => cb(currentUser)); return () => {}; };
       export const signOut = async () => { currentUser = null; notify(); };
       export const signInWithCustomToken = async (_a, customToken) => {
@@ -366,6 +367,14 @@ try {
     assert.ok(Math.abs(gBox.height - pBox.height) <= 2, "alto igual al botón principal");
     assert.ok(gBox.y < pBox.y, "Google arriba del formulario");
     assert.equal(await p.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `sin desborde ingreso ${suffix}`);
+    // El ojito muestra y tapa la contraseña; la sesión queda abierta salvo que se saque el tilde.
+    const clave = p.page.locator("#auth-password"), ojo = p.page.locator(".auth-ojo");
+    await clave.fill("clave-de-prueba"); assert.equal(await clave.getAttribute("type"), "password");
+    await ojo.click(); assert.equal(await clave.getAttribute("type"), "text"); assert.equal(await ojo.getAttribute("aria-label"), "Ocultar contraseña");
+    assert.equal(await clave.inputValue(), "clave-de-prueba"); const cajaOjo = await ojo.boundingBox(); assert.ok(cajaOjo.width >= 44 && cajaOjo.height >= 44);
+    if (SHOT_DIR) await p.page.screenshot({ path: path.join(SHOT_DIR, `t5_ojito_${suffix}.png`) });
+    await ojo.click(); assert.equal(await clave.getAttribute("type"), "password"); await clave.fill("");
+    assert.equal(await p.page.locator("#auth-mantener").isChecked(), true); assert.deepEqual(await p.page.evaluate(() => window.__sesion), ["LOCAL"]);
     if (SHOT_DIR) await p.page.screenshot({ path: path.join(SHOT_DIR, `t5_ingreso_${suffix}.png`) });
 
     await p.page.locator('[data-mode="register"]').click();
@@ -375,6 +384,7 @@ try {
     assert.equal(await p.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `sin desborde registro ${suffix}`);
     if (SHOT_DIR) await p.page.screenshot({ path: path.join(SHOT_DIR, `t5_registro_${suffix}.png`) });
 
+    assert.equal(await p.page.locator(".auth-ojo").count(), 2, "un ojito por campo"); assert.equal(await p.page.locator("#auth-mantener").count(), 0);
     // 5. «Olvidé mi contraseña» funciona igual (sin botón Google)
     if (suffix === "390") {
       await p.page.locator('[data-mode="login"]').click();
