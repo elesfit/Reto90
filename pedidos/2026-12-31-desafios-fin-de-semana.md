@@ -25,3 +25,7 @@ Los pasos usan la meta de cada fase (7.000, 8.000 o 9.000 por día) y no 16.000 
 
 - La regla de la racha es la misma en la app y en el servidor: hay que cambiarla en los dos lados y desplegar el Worker de prueba.
 - Los datos que se usan (pasos y comida del día) ya se guardan. No se pide ningún dato nuevo.
+
+## Resultado
+
+Aprobado por Leandro el 31/12 y en la web de prueba (`d52eb78`). Corrección: sí se guarda un dato nuevo, un sí o no por fin de semana, para saber que se cargó en término.
