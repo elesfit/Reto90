@@ -121,6 +121,10 @@ try {
     await ir("progreso"); await page.waitForTimeout(300); await page.evaluate(() => scrollTo({ top: 120, behavior: "instant" })); const y0 = await altura(); assert.ok(y0 > 0);
     for (const v of ["inicio", "reto", "comunidad", "progreso"]) { tiempos[v] = Math.round(await ir(v)); if (v === "progreso") assert.equal(await altura(), y0, "conserva la altura"); await page.waitForTimeout(250); }
     await ir("progreso"); assert.equal(await altura(), 0, "tocar la misma pestaña sube"); console.log("Cambio de pestaña en ms", JSON.stringify(tiempos)); await ir("inicio"); await page.waitForTimeout(400);
+    // Insignia ganada: los rayos no dejan correr la pantalla de costado.
+    assert.deepEqual(await page.evaluate(() => { const d = document.createElement("div"); d.className = "streak-cel badge-cel"; d.style.zIndex = 9; d.innerHTML = '<div class="sc-card"><div class="bc-stage"><i class="bc-rays"></i></div><button class="sc-go">x</button></div>'; document.body.append(d); d.scrollLeft = 80; const b = d.querySelector("button").getBoundingClientRect(), r = [d.scrollLeft, Math.abs(b.left - (innerWidth - b.right)) < 1]; d.remove(); return r; }), [0, true]);
+    // Letra legible y sin mayúsculas sueltas en Progreso.
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll("#v-progreso *")].filter((e) => [...e.childNodes].some((x) => x.nodeType === 3 && x.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11).map((e) => e.outerHTML.slice(0, 90)).join()), "");
     // Tu día: «Listo» siempre a la vista, por encima de la barra
     await page.locator("#top-racha").tap(); await page.locator(".rk-d.today").tap(); await page.locator("[data-rk-abrir]").tap(); await page.locator('#sheet.on[data-mode="day"] .day-ok').waitFor(); await page.waitForTimeout(600); await foto("dia");
     const listo = () => page.locator(".day-ok").evaluate((b) => { const r = b.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.bottom <= innerHeight && (t === b || b.contains(t)); });

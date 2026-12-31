@@ -1,0 +1,10 @@
+/* Pulido general: letra mínima de 11 px, mayúsculas solo en siglas, y nada animado sin motivo. */
+#v-progreso th { font-size: 11px; text-transform: none; letter-spacing: 0; }
+#v-progreso td small { font-size: 11px !important; }
+#pg-hero .pw-row-inline label small { font-size: 11px; }
+.pf-back { text-transform: none; letter-spacing: 0; }
+#v-racha :is(.rk-h b, .rk-hero span) { text-transform: none; letter-spacing: 0; }
+/* La textura queda quieta: animada repintaba toda la pantalla sin parar. */
+body::after { animation: none; }
+/* Los rayos de la insignia son más anchos que la pantalla: se recortan acá para que no se pueda correr de costado. */
+.badge-cel .bc-stage { width: calc(100% + 40px); margin-inline: -20px; overflow-x: clip; }
