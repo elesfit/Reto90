@@ -7,8 +7,15 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 ---
 
-**Podio con pedestales, jefe y vitrina · 31/12/2026 (Claude):** listo en `0a49740` de `claude/presencia-elesfit`, caché v101, **sin desplegar**. Solo web; el servidor no cambia.
-- **Staging hoy:** `07c9065`, caché v100, con OK de Leandro (Worker 52979819037, web 52979978354), verificado por HTTP.
+**Arte nuevo de Leandro · 31/12/2026 (Claude):** listo en `e7b76c1` de `claude/presencia-elesfit`, caché v102, **sin desplegar**. Solo web; el servidor no cambia.
+- **Staging hoy:** `0a49740`, caché v101, con OK de Leandro (web 52987884969), verificado por HTTP.
+- **Qué trae:** pedestales y marcos dibujados en el podio (el de grafito, en la fila propia); 44 insignias sobre pedestal bronce, plata, oro o rojo; mancuerna, megáfono, manos, diana, coronas y diamante nuevos; estante «Jefes vencidos» en Logros y en el perfil propio (no suma insignias: sale de las fases ganadas); íconos al terminar el entreno.
+- **Originales y recortes:** `referencias/2026-12-31-podio-insignias-y-ligas/`. Sin usar todavía: escudos de liga, sol naciente y podio rojo.
+- **Espera decisión de Leandro:** regla de las ligas (propuesta: suben con los puntos del ranking, sin descensos) y nombre de la primera («Chispa» se confunde con las Chispas); insignias nuevas de madrugador, kilos, récords y tiempo.
+- **Pruebas:** 338 de app y todas las de navegador en verde. `inicio-pasos` falló una vez por tiempo de espera y pasó tres veces seguidas. Sin probar en un celular real. Capturas en `capturas/arte-nuevo/`.
+
+**Podio con pedestales, jefe y vitrina · 31/12/2026 (Claude):** en staging: `0a49740`, caché v101. Solo web; el servidor no cambia.
+- **Antes en staging:** `07c9065`, caché v100, con OK de Leandro (Worker 52979819037, web 52979978354), verificado por HTTP.
 - **Qué trae:** podio con pedestales y tabla en tarjetas; vida del jefe (baja con el promedio de la fase, 80 % para ganarle) en su ficha; semana por días; pantalla y tarjeta «Jefe derrotado»; reloj del entreno, datos y récord al terminar; vitrina de insignias en el perfil. Estilos en `ui/reto.css`.
 - **Sin hacer, espera decisión de Leandro:** ligas semanales con ascensos, puntos por ganarle al jefe, racha ajena visible, categorías al publicar, insignia «Rompe-Sofá».
 - **Música en Chispas (Audius), sin hacer:** la documentación pide clave en cada pedido, cada artista puede poner otros términos y los acuerdos de derechos de autor hallados son solo de Estados Unidos. Sin confirmar: unir música con foto o video, y Argentina (SADAIC). Guardaría un dato nuevo y conectaría el celular con un tercero.
