@@ -1,0 +1,6 @@
+import {chromium} from "/opt/node22/lib/node_modules/playwright/index.mjs";import http from "node:http";import fs from "node:fs";import path from "node:path";
+const root=process.argv[2],out=process.argv[3];
+const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split("?")[0]);if(u==="/x.html"){r.setHeader("content-type","text/html");return r.end(fs.readFileSync(out+"/x.html"));}const f=u.startsWith("/perf/")?out+u.slice(5):u.startsWith("/pose/")?root+"/mapa/ui/poses"+u.slice(5):path.join(root,u);try{r.setHeader("content-type",{".webp":"image/webp",".svg":"image/svg+xml",".woff2":"font/woff2",".png":"image/png"}[path.extname(f)]||"application/octet-stream");r.end(fs.readFileSync(f));}catch{console.log("falta",u);r.statusCode=404;r.end();}}).listen(0,"127.0.0.1");
+await new Promise(r=>srv.on("listening",r));const b=await chromium.launch();const p=await b.newPage({viewport:{width:1560,height:620},deviceScaleFactor:2});p.on("pageerror",e=>console.log(e.message));
+await p.goto(`http://127.0.0.1:${srv.address().port}/x.html`);await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(600);
+await p.screenshot({path:out+"/perfiles.png",fullPage:true});await b.close();srv.close();

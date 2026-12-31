@@ -36,6 +36,8 @@ Este archivo corrige y completa el plan de tareas. **Si algo del plan dice lo co
 
 ## Tarea 4: Cofres y avisos
 
+> **Hecha por Claude el 31/12/2026** en `020ed42` (correcciones de la Tarea 2) y `b43fb28`. No repetirla. Falta el OK de Leandro. Detalle en [docs/sesion-claude-2026-12-31.md](../docs/sesion-claude-2026-12-31.md).
+
 **Lo que pasa hoy:** al llegar a 7, 30, 60 o 90 días no sale ningún aviso. `renderRacha` solo cambia el dibujo. `checkWins()` avisa la racha y las insignias, pero no los cofres.
 
 **Un error para corregir:** el cofre se abre con la racha **actual** (`st >= t`). Si la racha se corta, un cofre ya ganado vuelve a verse cerrado. Usar la **mejor** racha (`bestStreak`), que ya se calcula.

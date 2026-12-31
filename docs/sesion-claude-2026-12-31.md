@@ -1,0 +1,22 @@
+# Resumen de la sesión de Claude, 31/12/2026
+
+## Hecho
+- Cuatro cofres nuevos (cerrado y abierto) y cuatro marcos, en la app desde `6b05666` y `8de1db8`.
+- Revisión de la Tarea 2 de Codex y sus dos correcciones (`020ed42`).
+- **Tarea 4 completa** (`b43fb28`), hecha por Claude porque Codex estaba sin uso. No repetirla.
+- Análisis de doce videos y de openui: `referencias/2026-12-31/videos-que-aplica.md`.
+
+## Cómo funciona la Tarea 4
+- Todo está en `mapa/ui/cofres.js` y `cofres.css`. Los cofres se ganan con la mejor racha.
+- Se guarda en este celular (`S.cofres`), sin cambios en el servidor. En un celular nuevo los cofres ganados vuelven abiertos, pero hay que elegir otra vez marco, fondo y título.
+- Los premios se ven en «Mi cuenta» y en el perfil propio de la comunidad. Los demás no los ven: eso es la Tarea 6 y necesita que el servidor compruebe que se ganaron.
+- `assets/v/premios/premio-*.webp` ya no se usan; no se borraron.
+- `renderPfStats()` en `legacy-app.js` no se muestra en ninguna pantalla (código viejo, no se tocó).
+
+## Fallas que ya existían y siguen
+- `test-backup-browser.mjs` no encuentra «9.100» en el ranking. Falla igual en `020ed42`.
+- `test-inicio-pasos-browser.mjs` pasa, pero su parte de capturas (con `SHOT_DIR`) no llega a «Tu punto de partida». Falla igual en `020ed42`.
+
+## Sigue
+Orden: Tarea 7, 5, 3, 6, 8, 9. Antes de la 5, Leandro tiene que aprobar el texto legal de «seguir».
+Staging sigue en v87 (`44a7fbb`); la rama está en v90. Nada publicado en producción.
