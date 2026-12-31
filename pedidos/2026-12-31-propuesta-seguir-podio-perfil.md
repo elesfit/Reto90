@@ -1,6 +1,6 @@
 # Propuesta: seguir, podio y perfiles (Tareas 5, 3 y 6)
 
-Preparada por Claude, 31/12/2026. **Sin programar. Espera el OK de Leandro**: cambia el servidor y los textos legales.
+Preparada por Claude, 31/12/2026. **Aprobada por Leandro el 31/12 y programada** (`f1732ef`, `b1c5178`, `0c03e85`). Sin desplegar: falta que lea el [texto legal final](../docs/texto-legal-comunidad-2026-12-31.md): cambia el servidor y los textos legales.
 
 ## Qué decide Leandro
 

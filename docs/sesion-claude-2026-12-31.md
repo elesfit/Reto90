@@ -58,3 +58,18 @@ Pedido de Leandro: que la guía se vea como sus ejemplos (app oscurecida, funci�
 - Sin probar: teléfono real. `platform`, `e01-navigation` y `backup` ya fallaban antes y no se repitieron.
 
 Capturas: `capturas/2026-12-31-guia-rafi/`. Los ejemplos de Leandro muestran a Rafi con brazos; el Rafi definitivo no tiene, así que mira hacia lo que explica en vez de señalar.
+
+## Tareas 5, 3 y 6: seguir, podio y premios
+
+Leandro dio el OK a los cuatro puntos de la propuesta para programarlos, sin subirlos.
+
+- **Seguir** (`f1732ef`): buscador, seguidores y seguidos, pestaña «Siguiendo». «Amigos» son los que se siguen los dos.
+- **Podio** (`b1c5178`): foto y acceso al perfil solo con los dos permisos (ranking y comunidad) y sin bloqueo.
+- **Premios** (`0c03e85`): `mapa/data/racha.js` tiene la regla de la racha para la app y el servidor. `backend/lib/community-prizes.js` calcula la mejor racha con las semanas respaldadas y guarda solo lo ganado. Lo comprobado no se pierde si después se corta la racha. No suma puntos.
+- **Texto legal**: aplicado en la rama. Se agregó una frase que no estaba en la propuesta: el marco y el título también acompañan el nombre o la foto en la comunidad y en el ranking.
+
+**Pruebas:** 314 de la app y 378 de servidor sin fallas. En navegador: comunidad, chispas, presencia, cofres, cierres, guía, entreno, inicio, privacidad, beta, avisos, atlas, login con Google y superposición. No se corrieron `platform`, `e01-navigation` y `backup`, que ya fallaban antes de este trabajo, ni las tres de servidor que acá no pueden correr (`firestore-rules`, `storage-rules`, `workerd-telegram`).
+
+**Sin probar:** un celular real y Firestore real. El buscador y los contadores usan consultas nuevas: hay que probarlos en staging.
+
+**Pendiente:** mostrar el puesto del ranking en el perfil.

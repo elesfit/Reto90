@@ -29,7 +29,7 @@ Este archivo corrige y completa el plan de tareas. **Si algo del plan dice lo co
 
 ## Tarea 3: Ranking y podio
 
-> **En espera.** La forma y el texto legal están en [la propuesta](2026-12-31-propuesta-seguir-podio-perfil.md). No empezar sin el OK de Leandro.
+> **Hecha por Claude el 31/12** en `b1c5178`, con el OK de Leandro. No repetirla. Sin desplegar.
 
 - Primer puesto: más alto y en rojo, **sin corona ni brillo dorado**. Subidas y bajadas en blanco y gris, sin verde.
 - El ranking del servidor hoy entrega nombre, puntos y cuál es la fila propia. **No entrega** foto, racha, puesto anterior, total semanal ni relación. Antes de programar, proponer qué campos agregar y esperar el OK.
@@ -81,7 +81,7 @@ No prometer descuentos, dinero ni productos. Cada par comparte tamaño y encuadr
 
 ## Tarea 5: Comunidad. Cambia «amigos» por «seguir»
 
-> **En espera.** La forma y el texto legal están en [la propuesta](2026-12-31-propuesta-seguir-podio-perfil.md). No empezar sin el OK de Leandro.
+> **Hecha por Claude el 31/12** en `f1732ef`, con el OK de Leandro. No repetirla. Sin desplegar.
 
 Leandro prefiere **seguir** en lugar de pedir amistad.
 
@@ -115,7 +115,7 @@ El estado vacío usa `amigos-empty.webp` y dice: «Todavía no seguís a nadie»
 
 ## Tarea 6: Perfil
 
-> **En espera.** La forma y el texto legal están en [la propuesta](2026-12-31-propuesta-seguir-podio-perfil.md). No empezar sin el OK de Leandro.
+> **Hecha por Claude el 31/12** en `0c03e85`, con el OK de Leandro. No repetirla. Sin desplegar. Falta el puesto del ranking en el perfil: hoy no se muestra.
 
 - Botón de perfil ajeno: «Seguir», «Seguir también», «Siguiendo» o «Amigos», no «Agregar amigo».
 - Portada oscura con los fondos `fase-1.webp` a `fase-4.webp`. Reemplaza la portada pastel.

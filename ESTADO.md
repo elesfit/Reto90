@@ -7,7 +7,9 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 ---
 
-**Guía de Rafi sobre la app real · 31/12/2026 (Claude):** lista en `4d1e8e0` de `claude/presencia-elesfit`, sin desplegar por pedido de Leandro. Staging sigue en `b43fb28`. Tareas 5, 3 y 6 esperan su OK. Detalle: `docs/sesion-claude-2026-12-31.md`.
+**Seguir, podio y premios del perfil · 31/12/2026 (Claude):** Tareas 5, 3 y 6 listas en `0c03e85` de `claude/presencia-elesfit`, aprobadas por Leandro para programar. **Sin desplegar**: staging sigue en `b43fb28`. Antes de subir, Leandro tiene que leer `docs/texto-legal-comunidad-2026-12-31.md` y dar el OK. Necesita desplegar el Worker primero y la web después. Investigación de retención: `referencias/2026-12-31/investigacion-retencion.md`.
+
+**Guía de Rafi sobre la app real · 31/12/2026 (Claude):** lista en `4d1e8e0` de `claude/presencia-elesfit`, sin desplegar por pedido de Leandro. Staging sigue en `b43fb28`. Detalle: `docs/sesion-claude-2026-12-31.md`.
 
 **Identidad en [staging](https://elesfit.com.ar/Reto90-staging/mapa/) · 29/12/2026**
 
