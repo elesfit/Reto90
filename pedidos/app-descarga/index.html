@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Instalar ELESFIT</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:radial-gradient(90% 420px at 50% 0,#4d0f16,#000);background-color:#000;color:#fff;font:400 16px/1.5 Poppins,system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:28px 20px 48px;text-align:center}
+.logo{width:120px;height:auto}.rafi{display:block;width:150px;height:150px;object-fit:contain;margin:18px auto 6px}
+h1,h2{font-family:Oswald,Impact,sans-serif;font-weight:600;margin:0}h1{font-size:34px;line-height:1.1;text-wrap:balance}
+main>p{margin:10px 0 24px;color:#c9c9c9}
+.btn{display:block;padding:16px;border-radius:16px;background:#E6454D;color:#fff;font-weight:600;font-size:17px;text-decoration:none}
+.btn small{display:block;font-weight:400;font-size:13px}.btn[aria-disabled]{background:#2a2a2a;color:#c9c9c9}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+section{margin-top:24px;padding:20px;border:1px solid #ffffff1f;border-radius:20px;background:#121212;text-align:left}
+h2{font-size:21px;margin-bottom:12px}ol{margin:0;padding:0;list-style:none;counter-reset:p}
+li{counter-increment:p;position:relative;padding:0 0 14px 42px;font-size:15px}li:last-child{padding-bottom:0}
+li:before{content:counter(p);position:absolute;left:0;top:-2px;width:28px;height:28px;border-radius:50%;background:#7d1a23;font-weight:600;text-align:center;line-height:28px}
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="logo.png" alt="ELESFIT" width="240" height="117">
+  <img class="rafi" src="rafi.webp" alt="" width="256" height="256">
+  <h1>Llevá tu reto en el celular</h1>
+  <p>Es la versión de prueba. Entrás con la cuenta que te habilitó ELESFIT.</p>
+  <a class="btn" id="apk" aria-disabled="true">Todavía no está disponible<small>Te avisamos cuando puedas instalarla</small></a>
+  <section>
+    <h2>En Android</h2>
+    <ol>
+      <li>Tocá el botón. Si Chrome avisa que el archivo puede ser dañino, elegí <b>Descargar de todos modos</b>.</li>
+      <li>Abrí el archivo. Si te lo pide, activá <b>Permitir desde esta fuente</b>. Es una sola vez.</li>
+      <li>Tocá <b>Instalar</b> y abrí ELESFIT.</li>
+    </ol>
+  </section>
+  <section>
+    <h2>En iPhone</h2>
+    <ol>
+      <li>Abrí la app en Safari.</li>
+      <li>Tocá <b>Compartir</b> y después <b>Agregar a inicio</b>.</li>
+      <li>Entrá desde el ícono nuevo. No hace falta descargar nada.</li>
+    </ol>
+  </section>
+</main>
+<script>
+// Se completa cuando exista el instalador firmado. Ese enlace siempre baja la última versión.
+const APK = ""; // https://github.com/elesfit/Reto90/releases/latest/download/elesfit.apk
+if (APK) { const b = document.getElementById("apk"); b.href = APK; b.removeAttribute("aria-disabled"); b.textContent = "Descargar para Android"; }
+</script>
+</body>
+</html>

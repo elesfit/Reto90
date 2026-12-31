@@ -7,8 +7,18 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 ---
 
-**Arte nuevo de Leandro · 31/12/2026 (Claude):** listo en `e7b76c1` de `claude/presencia-elesfit`, caché v102, **sin desplegar**. Solo web; el servidor no cambia.
-- **Staging hoy:** `0a49740`, caché v101, con OK de Leandro (web 52987884969), verificado por HTTP.
+**Mapa vivo, músculos y personajes que hablan · 31/12/2026 (Claude):** listo en `2f6aa0c` de `claude/presencia-elesfit`, caché v103, **sin desplegar**. Solo web; el servidor no cambia y no se guarda ningún dato nuevo en la cuenta.
+- **Mapa:** plataformas nuevas y aro que se enciende con el avance. Tu personaje festeja al llegar, descansa si ya entrenó y muestra fuerza con la semana completa. Al tocarlo a él o a un jefe reacciona, vibra, suena y dice una frase (`mapa/data/frases-mapa.js`). El desafío ahora se abre desde la tarjeta del jefe.
+- **Jefe final:** es la versión del personaje elegido, hombre o mujer. Se elige en la bienvenida o en el mapa.
+- **Tono:** piel, rojo y ropa igualados en todos los personajes (`referencias/2026-12-31-mapa-musculos-y-poses/scripts/iguala.py`).
+- **Sonidos:** seis efectos generados por código en el sistema que ya existía, con su propio interruptor y un botón en el mapa.
+- **Entrenar:** filtro por músculo e ícono del grupo principal en cada ejercicio. **Progreso:** curva de kilos. **Mi cuenta:** entrenos, días cumplidos e insignias.
+- **Sin hacer, espera decisión de Leandro:** multiplicador 2X (altera el ranking), pase VIP, registro de agua y sueño, pantalla de notificaciones e insignia fijada (servidor).
+- **App instalable, avisos con la app cerrada y aviso de versión:** propuesta y borrador de página en `pedidos/app-descarga/`. Falta crear la firma fija de Android.
+- **Pruebas:** 344 de app en verde; las de navegador, en curso. `inicio-pasos` no era intermitente: fallaba solo al sacar capturas, porque no cerraba la guía de Rafi. Corregida. Sin probar en un celular real. Capturas en `capturas/personajes-que-hablan/`.
+
+**Arte nuevo de Leandro · 31/12/2026 (Claude):** en staging: `e7b76c1`, caché v102, con OK de Leandro (web 52992092461), verificado por HTTP. Solo web; el servidor no cambia.
+- **Antes en staging:** `0a49740`, caché v101, con OK de Leandro (web 52987884969), verificado por HTTP.
 - **Qué trae:** pedestales y marcos dibujados en el podio (el de grafito, en la fila propia); 48 insignias sobre pedestal bronce, plata, oro o rojo; mancuerna, megáfono, manos, diana, coronas y diamante nuevos; estante «Jefes vencidos» en Logros y en el perfil propio (no suma insignias: sale de las fases ganadas); íconos al terminar el entreno.
 - **Originales y recortes:** `referencias/2026-12-31-podio-insignias-y-ligas/`. Sin usar todavía: escudos de liga, sol naciente y podio rojo.
 - **Espera decisión de Leandro:** regla de las ligas (propuesta: suben con los puntos del ranking, sin descensos) y nombre de la primera («Chispa» se confunde con las Chispas); insignias nuevas de madrugador, kilos, récords y tiempo.
