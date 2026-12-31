@@ -110,6 +110,20 @@ try {
       if (datos.motor) await page.waitForFunction(() => window.liberado);
     };
     await medir();
+    // Los trazos de Rafi tienen que coincidir con el logo que queda en reposo, píxel a píxel.
+    const calce = await page.evaluate(async () => {
+      const { seccionesEF } = await import("./boot-intro.js");
+      const im = document.querySelector(".ef-boot-logo img"), lienzos = [0, 1].map(() => Object.assign(document.createElement("canvas"), { width: 240, height: 117 }).getContext("2d"));
+      lienzos[0].drawImage(im, 0, 0, 240, 117);
+      const b = seccionesEF(im), g = lienzos[1];
+      b.slice(0, 5).forEach(([p, q]) => { g.beginPath(); g.moveTo(p[0], p[2]); g.lineTo(p[1], p[3] ?? p[2]); g.lineTo(q[1], q[3] ?? q[2]); g.lineTo(q[0], q[2]); g.fill(); });
+      const [[c, d, y], [e, f, z]] = b[5]; g.beginPath(); g.moveTo(c, y - 4); g.lineTo(d, y - 4); g.lineTo(f, z + 4); g.lineTo(e, z + 4); g.fill();
+      const [uno, dos] = lienzos.map(l => l.getImageData(0, 0, 240, 117).data);
+      let total = 0, mal = 0;
+      for (let i = 3; i < uno.length; i += 4) { const m = uno[i] > 127, n = dos[i] > 127; total += m; mal += m !== n; }
+      return mal / total;
+    });
+    assert.ok(calce < .04, "el EF de la animación no calza con el logo: " + calce);
     for (const day of [0,1,3,7,14,21,30,60,75,90]) {
       const medidas = await page.evaluate(async d => {
         const { rafagaStageSrc, RAFAGA_BODY_BOUNDS } = await import("./boot-intro.js");

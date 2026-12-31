@@ -118,14 +118,15 @@ function perfil(d) {
   return a[Math.floor(a.length / 2)].y < b[Math.floor(b.length / 2)].y ? [a,b] : [b,a];
 }
 
-// Las secciones salen del alfa del PNG original de 240 × 117. Solo se
+// Las secciones salen del alfa del logo llevado a 240 × 117. Solo se
 // leen una vez. En reposo se muestra el propio PNG a su escala natural.
-function seccionesEF(imagen) {
+export function seccionesEF(imagen) {
   const lienzo = document.createElement("canvas");
-  lienzo.width = imagen.naturalWidth;
-  lienzo.height = imagen.naturalHeight;
+  lienzo.width = 240;
+  lienzo.height = 117;
   const ctx = lienzo.getContext("2d");
-  ctx.drawImage(imagen, 0, 0);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(imagen, 0, 0, 240, 117);
   const { data } = ctx.getImageData(0, 0, 240, 117);
   function fila(y, inicio = 0, fin = 240, borde = y) {
     const alfa = x => data[4 * (y * 240 + x) + 3];
@@ -134,14 +135,14 @@ function seccionesEF(imagen) {
     return [inicio, fin, borde];
   }
   // Tomar las filas interiores para evitar los píxeles semitransparentes del borde.
-  const [, extremo] = fila(86, 152);
+  const [, extremo] = fila(88, 152);
   const [punta] = fila(113, 165);
   return [
-    [fila(3, 0, 102, 2), fila(29, 0, 114, 31)], // párpados
+    [fila(4, 0, 102, 3), fila(29, 0, 114, 30)], // párpados
     [fila(4, 102, 240, 3), fila(30, 114, 240, 32)],
-    [fila(46, 0, 240, 44), fila(71, 0, 240, 74)], // boca
-    [fila(87, 0, 150, 86), fila(113, 0, 165, 115)],
-    [fila(73, 0, 240, 71), [punta, extremo, 115, 86]], // lengua → diagonal
+    [fila(46, 0, 240, 45), fila(71, 0, 240, 73)], // boca
+    [fila(89, 0, 150, 88), fila(113, 0, 165, 114)],
+    [fila(73, 0, 240, 71), [punta, extremo, 114, 90]], // lengua → diagonal
     [fila(32), fila(43)], // unión de las dos barras
   ];
 }
