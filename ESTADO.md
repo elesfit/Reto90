@@ -7,6 +7,16 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 ---
 
+**Reserva, Día Difícil, seguimiento y puesto · 31/12/2026 (Claude):** listo en `8144b91` de `claude/presencia-elesfit`, caché v92, **sin desplegar**. Propuestas aprobadas por Leandro para programar.
+- **Reserva de racha:** la primera falta de cada 30 días no corta. No suma día.
+- **Día Difícil:** los 3 primeros ejercicios de la rutina del día, 2 series. Uno por semana; suma a la racha, no da puntos ni cuenta como entreno. Dato nuevo opcional en el respaldo semanal: `habits.hard`.
+- **«Para escribirles» en el panel:** lectura nueva `GET /v1/admin/followup`, solo para el UID del entrenador. No guarda nada ni usa teléfonos.
+- **Puesto en el perfil:** sale de la tabla que la persona ya puede ver, siempre como provisional.
+- **Falta de Leandro:** aprobar `docs/texto-legal-seguimiento-2026-12-31.md`, confirmar la rutina del Día Difícil y dar el OK para staging (primero Worker, después web).
+- **Pruebas:** 316 de app y 388 de servidor, más las de navegador, en verde. No corridas: `platform`, `e01-navigation` y `backup` (fallaban antes) y 3 de servidor que no funcionan en este entorno. Sin probar en un celular real ni con Firestore real.
+
+**Staging actualizado · 31/12/2026 (Claude, con OK de Leandro):** app y Worker en `35aa76f`, caché v91. Worker: ejecución 52912912750; web: 52913044164, ambas en verde. Texto legal de comunidad aprobado por Leandro. El domicilio particular había vuelto a entrar en esta rama con una integración y estuvo visible en staging; se quitó y se comprobó. Sigue en el historial de Git. Falta un domicilio comercial antes de cobrar. Esto reemplaza las notas de abajo que dicen que staging está en `b43fb28`.
+
 **Seguir, podio y premios del perfil · 31/12/2026 (Claude):** Tareas 5, 3 y 6 listas en `0c03e85` de `claude/presencia-elesfit`, aprobadas por Leandro para programar. **Sin desplegar**: staging sigue en `b43fb28`. Antes de subir, Leandro tiene que leer `docs/texto-legal-comunidad-2026-12-31.md` y dar el OK. Necesita desplegar el Worker primero y la web después. Investigación de retención: `referencias/2026-12-31/investigacion-retencion.md`.
 
 **Guía de Rafi sobre la app real · 31/12/2026 (Claude):** lista en `4d1e8e0` de `claude/presencia-elesfit`, sin desplegar por pedido de Leandro. Staging sigue en `b43fb28`. Detalle: `docs/sesion-claude-2026-12-31.md`.
