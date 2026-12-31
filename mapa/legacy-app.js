@@ -12,6 +12,7 @@ import { mountProgressChart } from "./ui/progreso.js";
 import { rollNumber } from "./ui/numeros.js";
 import { openStudio, closeStudio, studioOpen, HANDLE } from "./ui/compartir.js";
 import { cierreFase, cierrePendiente, cierreSemana, faseDe, resumenCierre } from "./ui/cierres.js";
+import { tabla as tablaRanking } from "./ui/podio.js";
 import { etapa, festejarRafaga, montarRafaga, rafagaCard, rafagaImg } from "./ui/racha.js";
 import { abrirCofre, avanceCofres, ceremonia, elegirPremios, estadoCofres, fondo, cofreSrc, leerCofres, pista, recuperarCofres, retrato, titulo, usarPieza } from "./ui/cofres.js";
 import { marcarHora, minutosDe, kilosMovidos, historial, resumenSesion, escribirDetalle, esRecord, kilos } from "./data/entreno-historial.js";
@@ -1428,6 +1429,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       list?.addEventListener("error", e => {
         if(e.target.matches?.(".rt-ilustracion"))e.target.remove();
       },true);
+      list?.addEventListener("click", tocarTabla);
       list?.addEventListener("click", e => {
         if(!e.target.closest(".rt-provisional"))return;
         const note=$("#rt-revision");
@@ -1494,26 +1496,30 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       list.innerHTML=(table?.provisional===true&&Array.isArray(table.rows)
         ? tablaDiaria(table)
         : panelProvisional('<p>Todavía no hay una tabla disponible.</p>'))+puntosCard();
+      community.caras(list);
     }
     const fallo=resultado.status==="rejected" || participacion.status==="rejected";
     terminarCarga(list,fallo ? "No se pudo actualizar el ranking." : "",renderRanking);
   }
+  let tablaVista={filtro:"todos",todo:false},tablaActual=null;
   function tablaDiaria({rows,mine}){
-    const items=rows.filter(r=>typeof r?.name==="string").map(r=>{
-      const ranked=Number.isInteger(r.rank)&&r.rank>0&&Number.isInteger(r.total)&&r.total>0&&r.total<=10000;
-      return `<tr class="${r.me?"propio":""}"><td>${ranked?r.rank+"º":"—"}</td>
-        <th scope="row">${esc(r.me && S.name || r.name)}${r.me?" · vos":""}${ranked?"":`<small>${esc(r.reason||"Sin datos verificados")}</small>`}</th>
-        <td>${ranked?nf(r.total):"—"}</td></tr>`;
-    });
-    return misPuntos(mine)+panelProvisional(`<div class="puestos" tabindex="0" role="region" aria-label="Posiciones"><table aria-label="Tabla provisional">
-      <thead><tr><th>Puesto</th><th>Participante</th><th>Puntos</th></tr></thead>
-      <tbody>${items.join("")||'<tr><td colspan="3">Todavía no hay participantes.</td></tr>'}</tbody></table></div>`);
+    tablaActual=rows;
+    return misPuntos(mine)+panelProvisional(`<div class="rk-cuerpo">${tablaRanking(rows,tablaVista,S.name)}</div>`);
+  }
+  function tocarTabla(e){
+    const persona=e.target.closest("[data-persona]"),opcion=e.target.closest("[data-rk]")?.dataset.rk;
+    if(persona)return void community.verPersona(persona.dataset.persona);
+    if(!opcion||!tablaActual)return;
+    if(opcion==="todo")tablaVista.todo=true;else tablaVista={filtro:opcion,todo:false};
+    const cuerpo=$("#rank-list .rk-cuerpo");cuerpo.innerHTML=tablaRanking(tablaActual,tablaVista,S.name);
+    cuerpo.querySelector(opcion==="todo"?"tbody tr:nth-child(11) button":`[data-rk="${opcion}"]`)?.focus({preventScroll:true});
+    community.caras(cuerpo);
   }
   function panelProvisional(contenido){
     return `<section class="diaria">
       <div class="rt-cabecera"><b>Posiciones</b><button type="button" class="rt-provisional" aria-describedby="rt-revision">Provisional <span aria-hidden="true">ⓘ</span></button></div>
-      ${contenido}
-      <p id="rt-revision" tabindex="-1">Posición provisional. Puede cambiar después de la revisión final del reto.</p></section>`;
+      <p id="rt-revision" tabindex="-1">Posición provisional. Puede cambiar después de la revisión final del reto.</p>
+      ${contenido}</section>`;
   }
   function misPuntos(mine){
     if(!mine?.today||!mine.week)return '<p class="rt-nota">Mis puntos · Sin datos verificados para mostrar.</p>';

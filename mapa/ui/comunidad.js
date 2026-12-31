@@ -718,7 +718,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
 
   const ponerCara = (k) => {
     const url = caras.get(k); if (!url) return;
-    for (const i of todas(`img[data-cara="${CSS.escape(k)}"]`)) { i.src = url; i.hidden = false; i.removeAttribute("data-cara"); }
+    for (const i of document.querySelectorAll(`img[data-cara="${CSS.escape(k)}"]`)) { i.src = url; i.hidden = false; i.removeAttribute("data-cara"); }
   };
   /** Pide una foto de perfil una sola vez por «persona|versión» y comparte el pedido entre avatares y sincronización. */
   function pedirCara(who, foto) {
@@ -1139,6 +1139,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   const puedePublicar = () => !st.example && !readOnly && !!st.profile?.consent && conDetalle();
   function publicar(ref) { if (!puedePublicar()) return; st.draft.share = `entreno|${ref}`; st.draft.pesos = false; st.draft.chispa = false; abrir("publicar", "Compartir"); }
   return { refresh: load,
+    /** Desde el ranking: abre el perfil de alguien y completa las fotos de esa tabla. */
+    async verPersona(who) { if (await conPerfil()) openPerson(who); else if (live()) toast("No se pudo abrir el perfil. Probá de nuevo."); }, caras: hydratePhotos,
     /** La app avisa que cambió el personaje o la foto. */
     async aspecto(look) { if (await conPerfil()) { poner(look); try { await api("profile", { body: { consent: true, displayName: st.profile.displayName, audience: st.profile.audience === "amigos" ? "amigos" : "comunidad", look } }); } catch { toast("No se pudo cambiar en la comunidad."); } } },
     async foto() { return await conPerfil() ? subirFoto() : ""; },

@@ -8,6 +8,8 @@ import { weeklyProgressPath, storedWeeklyProgress, weeklySyncEnabled } from "./w
 import { assessmentPath, storedAssessment } from "./assessment-service.js";
 import { computeClosing, rankClosing, elapsedDays } from "./eps-closing.mjs";
 import { approvedIn, readReviews, participates, pages, epsReviewPath, epsRankingEnabled } from "./eps-closing-service.js";
+import { SPACE_PATH, memberPath, fieldsOf } from "./community-service.js";
+import { isHandle, lookOf } from "./community-policy.js";
 import { batchGetPrivateDocuments, commitPrivateWrites, firestoreFields, listPrivateDocuments } from "./firestore-rest.js";
 
 export const dailyEnabled = env => deploymentOf(env)==="staging" && weeklySyncEnabled(env) && epsRankingEnabled(env);
@@ -118,6 +120,26 @@ export async function refreshDaily(env,deps=defaults){
   }
 }
 
+const CARA=["communityConsent","communityHandle","communityAvatar","communityColor","communityFace","introHidden"];
+/** Foto y perfil tocable: solo con los dos permisos (ranking y comunidad), entre miembros y sin bloqueo. Nunca sale el uid. */
+async function communityFaces(env,deps,uid,people){
+  const out=new Map(),member=doc=>{const f=fieldsOf(doc);return f.communityConsent===true&&isHandle(f.communityHandle)?f:null;};
+  try{
+    if(!member((await deps.batchGetPrivateDocuments(env,[memberPath(uid)],CARA)).get(memberPath(uid))))return out;
+    const link=id=>`${SPACE_PATH}/links/${uid}/with/${id}`;
+    for(let i=0;i<people.length;i+=100){
+      const batch=people.slice(i,i+100);
+      const [members,links]=await Promise.all([deps.batchGetPrivateDocuments(env,batch.map(memberPath),CARA),
+        deps.batchGetPrivateDocuments(env,batch.filter(id=>id!==uid).map(link),["state"])]);
+      for(const id of batch){
+        const f=member(members.get(memberPath(id))),state=id===uid?null:text(links.get(link(id)),"state")||null;
+        if(f&&!["bloqueaste","te-bloqueo"].includes(state))out.set(id,{who:f.communityHandle,look:lookOf(f),relation:state});
+      }
+    }
+    return out;
+  }catch{return new Map();/* La tabla sale igual, sin fotos. */}
+}
+
 export async function readDaily(env,token,deps=defaults){
   if(!dailyEnabled(env))return fail(404);
   const access=await deps.authorize(env,token);
@@ -125,7 +147,7 @@ export async function readDaily(env,token,deps=defaults){
   const {uid,groupId,now}=access,day=dayOf(groupId,now);
   if(day<1)return fail(403);
   const people=ids(await pages(env,deps,"enrollments"),groupId);
-  const ready=[],waiting=[];
+  const ready=[],waiting=[],shown=new Map();
   let mine=null;
   // Nunca servir el listado en caché. Verificar permisos al armar cada tabla.
   for(let i=0;i<people.length;i+=80){
@@ -146,15 +168,18 @@ export async function readDaily(env,token,deps=defaults){
     const sources=await deps.batchGetPrivateDocuments(env,active.filter(id=>!current.has(id)).flatMap(id=>inputsFor(id,day)));
     for(const id of active){
       const row={name:text(profiles.get(profile(id)),"rankingDisplayName"),me:id===uid};
+      shown.set(row,id);
       let summary;
       try{summary=current.get(id)??calculate(id,groupId,day,sources);}catch{/* Sin puesto hasta verificar. */}
       if(row.me)mine=summary?.detail||null;
-      if(summary?.total>0)ready.push({...row,total:summary.total,training:summary.training,discipline:summary.discipline});
-      else waiting.push({...row,rank:null,total:null,reason:summary?"Sin datos verificados":"Datos en revisión"});
+      if(summary?.total>0)ready.push({...row,row,total:summary.total,training:summary.training,discipline:summary.discipline});
+      else waiting.push({row,...row,rank:null,total:null,reason:summary?"Sin datos verificados":"Datos en revisión"});
     }
   }
-  const rows=rankClosing(ready).map(({name,me,total,rank})=>({name,me,total,rank}));
-  return {ok:true,official:false,provisional:true,throughDay:day,rows:[...rows,...waiting],mine};
+  const faces=await communityFaces(env,deps,uid,[...shown.values()]);
+  const rows=rankClosing(ready).map(({row,name,me,total,rank})=>({name,me,total,rank,...faces.get(shown.get(row))}));
+  return {ok:true,official:false,provisional:true,throughDay:day,
+    rows:[...rows,...waiting.map(({row,...rest})=>({...rest,...faces.get(shown.get(row))}))],mine};
 }
 
 export function demoReady(env,uid,group,now){

@@ -114,3 +114,26 @@ test("una nueva revisión de la fuente invalida el resumen de las 06 sin esperar
   week(uid,1,1);put(head,{state:"invalidated"});
   assert.ok((await readDaily(env,"",d)).mine.week.points.training>0);
 });
+
+import { SPACE_PATH, memberPath } from "../lib/community-service.js";
+test("foto y perfil en la tabla: solo entre miembros, con los dos permisos y sin bloqueo; nunca el uid",async()=>{
+  const {d,week,put,person,docs}=setup();
+  const miembro=(id,h,extra={})=>put(memberPath(id),{communityConsent:true,communityHandle:h.repeat(12),communityAvatar:"crack",communityColor:"rosa",...extra});
+  const link=(a,b,state)=>put(`${SPACE_PATH}/links/${a}/with/${b}`,{state});
+  person("solo");for(const id of [uid,"peer","solo"])week(id,1);
+  const leer=async()=>{const r=await readDaily(env,"",d);assert.doesNotMatch(JSON.stringify(r),/uid|test-user|"peer|"solo/);return r.rows;};
+  miembro("peer","p");
+  assert.ok((await leer()).every(r=>!("who" in r)&&!("look" in r)&&!("relation" in r)),"quien mira no está en la comunidad");
+  miembro(uid,"a");link(uid,"peer","enviada");
+  let rows=await leer();
+  assert.deepEqual(rows.filter(r=>r.who).map(r=>[r.me,r.who[0],r.relation,r.look]).sort(),[[false,"p","enviada",{avatar:"crack",color:"rosa"}],[true,"a",null,{avatar:"crack",color:"rosa"}]]);
+  assert.equal(rows.length,3,"quien no se sumó a la comunidad sigue en la tabla, sin foto");
+  for(const state of ["bloqueaste","te-bloqueo"]){link(uid,"peer",state);rows=await leer();assert.equal(rows.length,3);assert.deepEqual(rows.filter(r=>r.who).map(r=>r.me),[true]);}
+  link(uid,"peer","amigo");miembro("peer","p",{communityConsent:false});
+  assert.deepEqual((await leer()).filter(r=>r.who).map(r=>r.me),[true],"salió de la comunidad");
+  miembro("peer","p",{communityFace:"v1",introHidden:true});
+  assert.equal((await leer()).find(r=>r.relation==="amigo").look.foto,undefined,"perfil oculto por reportes: sin foto");
+  person("peer",false);assert.equal((await leer()).length,2,"sin permiso de ranking no figura");
+  const leerDocs=d.batchGetPrivateDocuments;d.batchGetPrivateDocuments=async(e,p,m)=>{if(p.some(x=>x.includes("communityMembers")))throw Error("caída");return leerDocs(e,p,m);};
+  assert.equal((await leer()).length,2,"si falla la comunidad, el ranking sale igual");
+});

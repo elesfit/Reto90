@@ -2,6 +2,9 @@
 import {store,env,uid} from "../backend/tests/privacy-store.js";
 import {readDaily} from "../backend/lib/eps-daily.js";
 import {ownDemo,publishDemo} from "../backend/lib/eps-demo-result.js";
+import * as com from "../backend/lib/community-service.js";
+import {textQueries} from "../backend/tests/text-queries.js";
+import {firestoreFields} from "../backend/lib/firestore-rest.js";
 import {weeklyProgressPath} from "../backend/lib/weekly-progress-service.js";
 import {projectTrainingWeek} from "../mapa/data/weekly-progress-sync.js";
 
@@ -37,6 +40,11 @@ try {
       if(request.method()==='OPTIONS')return route.fulfill({headers,status:204});
       const body=request.method()==='POST'&&request.postData()?request.postDataJSON():undefined,json=x=>x?route.fulfill({headers,json:x}):route.fulfill({headers,status:409,json:{ok:false}});
       if(url.pathname==='/v1/reto90/eps/ranking')return json(await readDaily(fixture,"",db.dependencies));
+      const comu=/^\/v1\/reto90\/community\/(profile|person|friends|feed|relation)$/.exec(url.pathname)?.[1];
+      if(comu&&!(body&&comu==='profile')){
+        const o={dependencies:{...com.communityDefaults,...db.dependencies,...textQueries(db.docs),firestoreFields}};
+        return json(await {profile:()=>com.getCommunityProfile({},"",o),person:()=>com.readCommunityPerson({},"",url.searchParams.get("who"),o),friends:()=>com.readCommunityFriends({},"",o),feed:()=>com.readCommunityFeed({},"",o),relation:()=>com.changeCommunityRelation({},"",body,o)}[comu]());
+      }
       if(url.pathname==='/v1/reto90/eps/demo-result')return json(await ownDemo(fixture,"",request.method()==="POST",db.dependencies));
       if(url.pathname==='/v1/ranking/consent'){
         if(body)db.docs.get("participants/"+uid).fields.rankingConsent.booleanValue=body.consent;
@@ -74,6 +82,9 @@ for(const size of [[360,640],[390,844]]){
       db.docs.get(p).updateTime=now;
     }
   }
+  // Valen aceptó el ranking y está en la comunidad; Nico solo aceptó el ranking.
+  for(const [id,h,avatar] of [["first","v","crack"],[uid,"a","fuego"]])db.put(com.memberPath(id),{communityConsent:true,communityHandle:h.repeat(12),communityDisplayName:h==="v"?"Valen":"Ana",communityAudience:"comunidad",communityAvatar:avatar,communityColor:"rosa"});
+  db.put(com.handlePath("v".repeat(12)),{uid:"first"});db.put(com.handlePath("a".repeat(12)),{uid});
   const vp={width:size[0],height:size[1]};
   const g=await phone(vp);
  await seed(g,{v:1,name:'Ana',lugar:'gym',goal:'muscle',w:{1:{s:[1,1,1,0],p:Array(7).fill(8300),h:Array(7).fill(1)},2:{s:[1,0,0,0],p:[7500,2400,0,0,0,0,0],h:[1,0,0,0,0,0,0]}},L:{},sets:{},c:{}})
@@ -95,16 +106,31 @@ for(const size of [[360,640],[390,844]]){
   await g.locator('.nav [data-v=reto]').click();
   await g.locator('.mis-puntos').waitFor();
   assert.equal(await g.locator(".rt-provisional").count(),1);
+  // Podio: el primero más alto y en rojo; foto solo con los dos permisos.
+  const alto=i=>g.locator(`.rk-l${i} .ba`).evaluate(e=>e.getBoundingClientRect().height);
+  assert.ok(await alto(1)>await alto(2)&&await alto(2)>await alto(3));
+  assert.deepEqual(await g.locator(".rk-pod b").allInnerTexts(),["Valen","Ana","Nico"]);
+  assert.equal(await g.locator(".rk-l1 .cm-av").count(),1);assert.equal(await g.locator(".rk-l3 .cm-av,.rk-l3 button").count(),0);assert.equal(await g.locator(".rk-l3 .rk-ini").innerText(),"N");
+  assert.match(await g.locator(".rk-meta").innerText(),/^Te faltan [\d.]+ puntos para alcanzar el puesto 1\.$/);
   assert.doesNotMatch(await g.locator(".diaria tbody").innerText(),/provisional/i);
   assert.equal(await g.locator("#rank-updated").textContent(),"");
   assert.equal(await g.locator("#rt-revision").innerText(),"Posición provisional. Puede cambiar después de la revisión final del reto.");
-  assert.equal(await g.locator(".diaria .propio th").innerText(),"Ana · vos");
   assert.equal(await g.locator("#rank-display-name").inputValue(),"Anita");
-  assert.equal(await g.locator(".diaria .propio td").first().innerText(),"2º");
+  assert.match(await g.locator(".rk-pod .yo").innerText(),/2º[\s\S]*Ana[\s\S]*vos/);
   assert.equal(await g.locator(".diaria tbody tr:last-child td").first().innerText(),"—");
   await capture("ranking");
-  assert.ok(await g.locator(".diaria p").evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight-88),"aviso sobre la barra");
+  assert.ok(await g.locator("#rt-revision").evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight-88),"aviso sobre la barra");
   assert.equal(await g.locator(".nav .wrap button").count(),5);
+  // Siguiendo: vacío, después de seguir a Valen desde su perfil aparece con su puesto real.
+  await g.locator('[data-rk=siguiendo]').click();
+  assert.match(await g.locator(".rk-cuerpo").innerText(),/Nadie de los que seguís/);assert.equal(await g.locator(".rk-pod").count(),1);
+  await g.locator('[data-rk=todos]').click();
+  await g.locator(".rk-l1 button").click();await g.locator('.cm-perfil [data-act=seguir]').click();
+  await g.locator('.cm-perfil').getByRole("button",{name:/^Siguiendo/}).waitFor();await capture("perfil-desde-ranking");
+  await g.goBack();assert.equal(await g.locator(".cm-perfil").count(),0);assert.ok(await g.locator("#v-ranking").isVisible(),"Atrás vuelve al ranking");
+  await g.locator("#rank-refresh").click();await g.locator('.rk-pod').waitFor();await g.locator('[data-rk=siguiendo]').click();
+  assert.match(await g.locator(".rk-tabla tbody").innerText(),/1º[\s\S]*Valen[\s\S]*2º[\s\S]*Ana · vos/);await capture("siguiendo");
+  await g.locator('[data-rk=todos]').click();await g.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
   await g.locator(".rt-provisional").click();
   assert.ok(await g.locator("#rt-revision").evaluate(x=>x===document.activeElement));
   const cards=g.locator(".rt-puntos .rt-ilustracion");
@@ -176,11 +202,11 @@ for(const size of [[360,640],[390,844]]){
   await capture('desafio',await g.evaluate(()=>scrollY));
   await g.locator('#s-close').click();
   await g.locator('[data-reto=ranking]').click();
-  await g.locator('.diaria .propio').waitFor();
+  await g.locator('.rk-cuerpo :is(.propio,.yo)').waitFor();
   await g.locator(".rank-consent-card summary").click();
   await g.locator("#rank-consent-off").click();
-  await g.waitForFunction(()=>document.querySelectorAll(".diaria tbody tr").length===3);
-  assert.equal(await g.locator(".propio").count(),0);
+  await g.waitForFunction(()=>document.querySelectorAll(".rk-pod li,.diaria tbody tr").length===3);
+  assert.equal(await g.locator(".rk-cuerpo :is(.propio,.yo)").count(),0);
   now="2027-05-24T15:00:00Z";
   await g.reload();await g.waitForSelector("body.authorized");
   await g.waitForTimeout(600);
