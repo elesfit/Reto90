@@ -89,8 +89,6 @@ html[data-theme="light"] .arte[data-arte="cuenta"] { background-image: url("../a
 html[data-theme="light"] .arte[data-arte="mancuerna"] { background-image: url("../assets/placas/mancuerna-claro.webp"); }
 .arte[data-arte="discos"] { background-image: url("../assets/placas/discos.webp"); }
 html[data-theme="light"] .arte[data-arte="discos"] { background-image: url("../assets/placas/discos-claro.webp"); }
-.arte[data-arte="reloj"] { background-image: url("../assets/placas/reloj.webp"); }
-html[data-theme="light"] .arte[data-arte="reloj"] { background-image: url("../assets/placas/reloj-claro.webp"); }
 .arte[data-arte="zapatilla"] { background-image: url("../assets/placas/zapatilla.webp"); }
 html[data-theme="light"] .arte[data-arte="zapatilla"] { background-image: url("../assets/placas/zapatilla-claro.webp"); }
 
@@ -163,6 +161,9 @@ html[data-theme="light"] .fd { --pm-muted: #595959; }
 .arte[data-arte="pasos"] { background-image: url("../assets/habitos/pasos.webp"); }
 html #v-inicio .rings #h-food-btn .obj-arte[data-arte="comida"] { top: 8px; right: 6px; width: 92px; height: 92px; opacity: 1; background-position: center; -webkit-mask: none; mask: none; }
 html #v-inicio .rings .ring:not(#h-food-btn) .obj-arte[data-arte="pasos"] { top: 4px; right: 2px; width: 58px; height: 58px; opacity: 1; background-position: center; -webkit-mask: none; mask: none; }
+.arte[data-arte="cronometro"] { background-image: url("../assets/habitos/cronometro.webp"); }
+html #v-inicio .rings .ring:not(#h-food-btn) .obj-arte[data-arte="cronometro"] { top: 6px; right: auto; left: 8px; width: 60px; height: 60px; opacity: 1; background-position: center; -webkit-mask: none; mask: none; }
+#v-inicio #h-min .rg { visibility: hidden; }
 html #v-inicio #go-week[data-dia="descanso"] .obj-arte { top: 2px; right: 2px; width: 76px; height: 76px; background-image: url("../assets/habitos/descanso.webp"); background-position: center; opacity: 1; filter: none; -webkit-mask: none; mask: none; }
 .rh li:has(img) { display: inline-flex; align-items: center; gap: 6px; padding-block: 4px; padding-left: 6px; }
 html #v-inicio .bx-racha[data-racha="peligro"] > img { top: -2px; right: 0; width: 74px; height: 88px; }

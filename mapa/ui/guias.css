@@ -25,3 +25,7 @@
 .at-zo{position:relative;display:grid;grid-auto-flow:column;grid-template-rows:auto auto;justify-content:start;gap:8px;margin:14px -16px 0;padding:0 16px;overflow-x:auto;scrollbar-width:none}.at-zo::-webkit-scrollbar{display:none}
 .at-ch{white-space:nowrap;min-height:44px;padding:0 16px;border:0;border-radius:99px;background:var(--sup);color:var(--fg);font:500 14px/1 Poppins,sans-serif}.at-ch[aria-pressed="true"]{background:var(--fg);color:var(--pm-bg)}
 @media (prefers-reduced-motion:reduce){.nu-r,.nu-d summary::after{transition:none}}
+/* Atlas en oscuro: cuerpo de grafito y el músculo elegido encendido. En claro queda como estaba. */
+html:not([data-theme="light"]) .at-cu .musc img:not([data-g]){filter:grayscale(1) brightness(.4) contrast(1.35)}
+html:not([data-theme="light"]) .at-cu .musc .a{filter:saturate(1.15) drop-shadow(0 0 7px rgb(255 48 59 / 75%))}
+html:not([data-theme="light"]) .at-cu .musc .b{opacity:.55}

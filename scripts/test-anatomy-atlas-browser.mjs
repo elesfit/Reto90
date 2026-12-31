@@ -56,11 +56,16 @@ try {
   if (shots) await mkdir(shots, { recursive: true });
   browser = await chromium.launch({ args: ["--no-sandbox", "--autoplay-policy=user-gesture-required"] });
   const ctx = await browser.newContext({ ...devices["Pixel 7"], serviceWorkers: "block" });
-  await ctx.addInitScript(() => { window.sonaron = 0; const s = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { if (this.buffer?.duration > .02 && this.context.state === "running") window.sonaron += 1; return s.apply(this, a); }; });
+  await ctx.addInitScript(() => { window.sonaron = 0; window.vibro = []; navigator.vibrate = (p) => { window.vibro.push(p); return true; }; const s = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { if (this.buffer?.duration > .02 && this.context.state === "running") window.sonaron += 1; return s.apply(this, a); }; });
   const { page, errors } = await openApp(ctx);
 
   // 1. Abre con los dos lados y lo que trabajó la última sesión.
   await page.locator(".badge-cel").waitFor(); await page.locator("#sc-continue").click(); // la primera sesión ya da una insignia
+  // Minutos de la semana: el cronómetro ocupa el lugar del ícono y no pisa el texto.
+  const crono = await page.locator("#h-min").evaluate((b) => [b.querySelector(".obj-arte").getBoundingClientRect().bottom, b.querySelector("b").getBoundingClientRect().top, b.querySelectorAll("svg").length]);
+  assert.ok(crono[0] <= crono[1] + 1, `el cronómetro pisa los minutos: ${crono}`); assert.equal(crono[2], 0);
+  await page.locator("#h-min").scrollIntoViewIfNeeded(); await shot(page, "aros-oscuro.png", page.locator("#v-inicio .rings"));
+  await page.evaluate(() => { document.documentElement.dataset.theme = "light"; }); await page.waitForTimeout(300); await shot(page, "aros-claro.png", page.locator("#v-inicio .rings")); await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
   await abrir(page);
   assert.equal(await page.locator("#v-anatomia .at-cu .musc").count(), 2);
   const deEntrada = await encendidos(page, "a"); assert.ok(deEntrada.includes("chest") && !deEntrada.includes("calves")); assert.match(await page.locator(".at-dias li").first().innerText(), /^(Hoy|Ayer|Hace \d días)[\s\S]*echo/); await page.waitForTimeout(500); await shot(page, "0-trabajado.png");
@@ -73,6 +78,7 @@ try {
   await tocar("front", .4, .25); await espera("chest"); assert.deepEqual(await encendidos(page, "a"), ["chest"]);
   assert.equal(await page.locator(".at-in h2").innerText(), "Pecho"); assert.match(await page.locator(".at-cu-do").innerText(), /^Lo trabajaste/); assert.equal(await page.locator('[data-m="chest"]').getAttribute("aria-pressed"), "true");
   await shot(page, "1-pecho.png");
+  assert.equal(await page.evaluate(() => window.vibro.at(-1)), 25, "el músculo tocado vibra");
   await tocar("back", .42, .5); await espera("glutes"); assert.deepEqual(await encendidos(page, "a"), ["glutes"]);
 
   // 3. De la lista, y un ejercicio de ese músculo.
