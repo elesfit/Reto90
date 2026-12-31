@@ -9,7 +9,7 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 **Arte nuevo de Leandro · 31/12/2026 (Claude):** listo en `e7b76c1` de `claude/presencia-elesfit`, caché v102, **sin desplegar**. Solo web; el servidor no cambia.
 - **Staging hoy:** `0a49740`, caché v101, con OK de Leandro (web 52987884969), verificado por HTTP.
-- **Qué trae:** pedestales y marcos dibujados en el podio (el de grafito, en la fila propia); 44 insignias sobre pedestal bronce, plata, oro o rojo; mancuerna, megáfono, manos, diana, coronas y diamante nuevos; estante «Jefes vencidos» en Logros y en el perfil propio (no suma insignias: sale de las fases ganadas); íconos al terminar el entreno.
+- **Qué trae:** pedestales y marcos dibujados en el podio (el de grafito, en la fila propia); 48 insignias sobre pedestal bronce, plata, oro o rojo; mancuerna, megáfono, manos, diana, coronas y diamante nuevos; estante «Jefes vencidos» en Logros y en el perfil propio (no suma insignias: sale de las fases ganadas); íconos al terminar el entreno.
 - **Originales y recortes:** `referencias/2026-12-31-podio-insignias-y-ligas/`. Sin usar todavía: escudos de liga, sol naciente y podio rojo.
 - **Espera decisión de Leandro:** regla de las ligas (propuesta: suben con los puntos del ranking, sin descensos) y nombre de la primera («Chispa» se confunde con las Chispas); insignias nuevas de madrugador, kilos, récords y tiempo.
 - **Pruebas:** 338 de app y todas las de navegador en verde. `inicio-pasos` falló una vez por tiempo de espera y pasó tres veces seguidas. Sin probar en un celular real. Capturas en `capturas/arte-nuevo/`.
