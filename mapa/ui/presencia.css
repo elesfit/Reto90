@@ -121,8 +121,8 @@ body.authorized{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
 .rt-provisional span{font:600 15px/1 sans-serif}
 #rt-revision:focus{outline:2px solid var(--pm-red);outline-offset:-3px;border-radius:12px}
 #rank-list .rt-puntos>div{
-  --arte:clamp(88px,25vw,114px);
-  padding:15px 14px calc(var(--arte) + 4px);
+  --arte:clamp(104px,33vw,150px);
+  padding:15px 14px calc(var(--arte) - 12px);
   border:1px solid var(--pm-line);box-shadow:none;
   color:var(--pm-text)!important;
   background:radial-gradient(ellipse at 88% 95%,rgb(161 48 54 / 26%),transparent 70%),var(--pm-surface-2)!important
@@ -131,7 +131,8 @@ html[data-theme=light] #rank-list .rt-puntos>div{
   background:radial-gradient(ellipse at 88% 95%,rgb(230 69 77 / 10%),transparent 72%),var(--pm-surface)!important
 }
 #rank-list .rt-puntos b{font-size:21px;margin-bottom:6px}
-.rt-ilustracion{position:absolute;right:4px;bottom:3px;width:var(--arte);height:var(--arte);object-fit:contain;pointer-events:none}
+/* Agrandado y saliendo de la esquina, como los accesos de Hoy. */
+.rt-ilustracion{position:absolute;right:-16px;bottom:-18px;width:var(--arte);height:var(--arte);object-fit:contain;pointer-events:none}
 .rt-ilustracion + .obj-arte{display:none}
 html:not([data-theme=light]) .rt-puntos .obj-arte{color:white;--onda:white}
 .tapa .cm-retrato{position:absolute;inset:0 0 24px;margin:auto;width:min(50vw,190px);height:min(50vw,190px)}

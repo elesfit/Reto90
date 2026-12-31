@@ -149,7 +149,7 @@ for(const size of [[360,640],[390,844]]){
     const card=i.parentElement.getBoundingClientRect(), img=i.getBoundingClientRect();
     const range=document.createRange();
     range.selectNodeContents(i.previousElementSibling.nextSibling);
-    return img.top>=range.getBoundingClientRect().bottom && img.right<=card.right && img.bottom<=card.bottom;
+    return img.top>=range.getBoundingClientRect().bottom && img.left>=card.left && img.right-card.right<=img.width*.2 && img.bottom-card.bottom<=img.height*.2 && getComputedStyle(i.parentElement).overflow==="hidden";
   })));
   await cards.first().evaluate(el=>el.src="data:image/webp;base64,AAAA");
   await g.locator(".rt-puntos .obj-arte").first().waitFor({state:"visible"});
