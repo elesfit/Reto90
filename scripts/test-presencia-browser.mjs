@@ -110,6 +110,12 @@ for(const size of [[360,640],[390,844]]){
   const caja=i=>g.locator(`.rk-l${i}`).evaluate(e=>[e.querySelector(".rk-cara>.cm-av,.rk-cara>.rk-ini").getBoundingClientRect().top,e.querySelector(".rk-ped").getBoundingClientRect().width]);
   const [c1,c2,c3]=[await caja(1),await caja(2),await caja(3)];assert.ok(c1[0]<c2[0]&&c1[0]<c3[0]&&c1[1]>c2[1]&&c1[1]>c3[1]);
   assert.deepEqual(await g.locator(".rk-pod b").allInnerTexts(),["Valen","Ana","Nico"]);
+  // Bases y marcos separados: nadie pisa al de al lado, ni en el teléfono más angosto.
+  const vista=g.viewportSize();
+  for(const width of [320,360,390,430]){await g.setViewportSize({width,height:vista.height});
+    const cajas=await g.locator(".rk-pod li").evaluateAll(l=>l.map(x=>{const r=[...x.querySelectorAll(".rk-ped img,.rk-aro")].map(i=>i.getBoundingClientRect());return [Math.min(...r.map(c=>c.left)),Math.max(...r.map(c=>c.right))];}).sort((a,b)=>a[0]-b[0]));
+    assert.ok(cajas[1][0]-cajas[0][1]>=4&&cajas[2][0]-cajas[1][1]>=4,"podio encimado a "+width+": "+JSON.stringify(cajas));}
+  await g.setViewportSize(vista);
   assert.equal(await g.locator(".rk-l1 .cm-av").count(),1);assert.equal(await g.locator(".rk-l3 .cm-av,.rk-l3 button").count(),0);assert.equal(await g.locator(".rk-l3 .rk-ini").innerText(),"N");
   assert.match(await g.locator(".rk-meta").innerText(),/^Te faltan [\d.]+ puntos para alcanzar el puesto 1\.$/);
   assert.doesNotMatch(await g.locator(".diaria tbody").innerText(),/provisional/i);

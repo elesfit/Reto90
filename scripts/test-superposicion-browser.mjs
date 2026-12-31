@@ -554,7 +554,7 @@ try {
 
   // Casos dudosos documentados para decisión de Leandro (cambiarlos implica rediseñar el componente):
   // - Grilla compacta de 90 días en Evolución (13x7 celdas de ~21x21 px).
-  const isDoubtful = (f) => f.screen === "evolucion" && f.kind === "tight" && /button\.(ok|part|miss|now|fut)\("Día /.test(f.a) && /button\.(ok|part|miss|now|fut)\("Día /.test(f.b);
+  const isDoubtful = (f) => f.screen === "evolucion" && f.kind === "tight" && /button\.(ok|part|miss|now|fut)(\.now)?\("Día /.test(f.a) && /button\.(ok|part|miss|now|fut)(\.now)?\("Día /.test(f.b);
 
   const summary = new Map();
   const doubtful = new Map();

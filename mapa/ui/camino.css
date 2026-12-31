@@ -120,7 +120,7 @@ html:not([data-theme=light]) .cam-ficha small i.on{background:var(--pm-red)}
 @keyframes cam-susto{0%{transform:scale(.9)}30%{transform:scale(1.12) rotate(-3deg)}55%{transform:scale(1.04) rotate(3deg)}100%{transform:none}}
 
 /* Tocar a los personajes: reacción, globo y botón de la ficha. */
-.cam-tocar{position:absolute;width:62px;height:62px;translate:-50% -88px;padding:0;border:0;border-radius:24px;background:none;-webkit-tap-highlight-color:transparent}
+.cam-tocar{position:absolute;width:62px;height:44px;translate:-50% -98px;padding:0;border:0;border-radius:24px;background:none;-webkit-tap-highlight-color:transparent}
 .cam-jefe{-webkit-tap-highlight-color:transparent}.cam-tocar:focus-visible{outline:3px solid #fff}
 .cam-reaccion{position:absolute;inset:0}.cam-yo.habla>:not(.cam-reaccion),.cam-jefe.habla>:is(.tira,.cam-quieta):not(.cam-reaccion){visibility:hidden}
 .cam-yo:is(.camina,.festeja)~.cam-tocar{pointer-events:none}
