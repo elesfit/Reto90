@@ -25,7 +25,7 @@ const server = createServer(async (req, res) => {
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 const STORE = "elesfit-mapa-v1:elesfit-90-staging:test-user:ELESFIT_90";
-const SEED = { v: 1, guiaRafi: 2, name: "Atleta de prueba", lugar: "gym", grupo: "ene27", w: {}, L: {}, shop: {}, bk: 0, sets: {}, c: {} };
+const SEED = { v: 1, guiaRafi: 2, name: "Atleta de prueba", lugar: "gym", grupo: "ene27", w: { 1: { s: [1, 0, 0, 0], p: [], h: [] } }, L: {}, shop: {}, bk: 0, sets: {}, c: {} };
 
 async function openApp(context) {
   const page = await context.newPage();
@@ -59,18 +59,19 @@ try {
   await ctx.addInitScript(() => { window.sonaron = 0; const s = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { if (this.buffer?.duration > .02 && this.context.state === "running") window.sonaron += 1; return s.apply(this, a); }; });
   const { page, errors } = await openApp(ctx);
 
-  // 1. Abre con los dos lados y sin nada encendido.
+  // 1. Abre con los dos lados y lo que trabajó la última sesión.
+  await page.locator(".badge-cel").waitFor(); await page.locator("#sc-continue").click(); // la primera sesión ya da una insignia
   await abrir(page);
   assert.equal(await page.locator("#v-anatomia .at-cu .musc").count(), 2);
-  assert.deepEqual(await encendidos(page, "a"), []);
+  const deEntrada = await encendidos(page, "a"); assert.ok(deEntrada.includes("chest") && !deEntrada.includes("calves")); assert.match(await page.locator(".at-dias li").first().innerText(), /^(Hoy|Ayer|Hace \d días)[\s\S]*echo/); await page.waitForTimeout(500); await shot(page, "0-trabajado.png");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "sin desplazamiento horizontal");
 
   const espera = (g) => page.waitForFunction((x) => document.querySelector(`#v-anatomia [data-g="${x}"].a`), g);
   // 2. Tocar el cuerpo: pecho de frente y glúteos de espalda. Al lado del cuerpo no elige nada.
   const tocar = async (v, x, y) => { await page.evaluate(() => scrollTo(0, 0)); const b = await page.locator(`[data-vista=${v}] .musc`).boundingBox(); await page.touchscreen.tap(b.x + b.width * x, b.y + b.height * y); await page.waitForTimeout(500); };
-  await tocar("front", .03, .03); assert.deepEqual(await encendidos(page, "a"), []);
+  await tocar("front", .03, .03); assert.deepEqual(await encendidos(page, "a"), deEntrada);
   await tocar("front", .4, .25); await espera("chest"); assert.deepEqual(await encendidos(page, "a"), ["chest"]);
-  assert.equal(await page.locator(".at-in h2").innerText(), "Pecho"); assert.equal(await page.locator('[data-m="chest"]').getAttribute("aria-pressed"), "true");
+  assert.equal(await page.locator(".at-in h2").innerText(), "Pecho"); assert.match(await page.locator(".at-cu-do").innerText(), /^Lo trabajaste/); assert.equal(await page.locator('[data-m="chest"]').getAttribute("aria-pressed"), "true");
   await shot(page, "1-pecho.png");
   await tocar("back", .42, .5); await espera("glutes"); assert.deepEqual(await encendidos(page, "a"), ["glutes"]);
 
@@ -88,6 +89,7 @@ try {
 
   // 5. Los sonidos salen de verdad, y apagados no suenan.
   await page.locator("#me-btn").click(); await page.locator("#pf-sec-apariencia > summary").click(); const sw = page.locator("#snd"); await sw.scrollIntoViewIfNeeded(); assert.equal(await sw.getAttribute("aria-checked"), "true");
+  await page.evaluate(() => { window.sonaron = 0; }); // el festejo de la insignia ya sonó
   await sw.click(); assert.equal(await sw.getAttribute("aria-checked"), "false"); await page.waitForTimeout(400); assert.equal(await page.evaluate(() => window.sonaron), 0);
   await sw.click(); await page.waitForFunction(() => window.sonaron === 1); await sw.click();
   await page.evaluate(() => document.dispatchEvent(new CustomEvent("descanso-listo"))); await page.waitForTimeout(400); assert.equal(await page.evaluate(() => window.sonaron), 1, "apagado no suena");

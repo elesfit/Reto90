@@ -202,7 +202,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const p = st.profile || {};
     const aud = p.audience === "amigos" ? "amigos" : "comunidad";
     return `<div class="cm-join" id="cm-join">
-      ${p.consent ? "" : `<div class="cm-join-hd f-rosa"><h3>Sumate a la comunidad</h3><p>Compartí tus entrenos, rachas y fotos, y alentá a los demás. Es voluntario y podés salir cuando quieras.</p><span class="per">${pose("abrazo", 1)}</span></div>`}
+      ${p.consent ? "" : `<div class="cm-join-hd f-rosa"><h3>Sumate a la comunidad</h3><p>Compartí tus entrenos, rachas y fotos, y alentá a los demás. Es voluntario y podés salir cuando quieras.</p><span class="per">${pose("aplauso", 1)}</span></div>`}
       <label class="f" for="cm-name">Nombre que van a ver</label>
       <input class="inp" id="cm-name" maxlength="40" autocomplete="nickname" value="${esc(p.displayName || suggestedName)}" placeholder="Cómo querés aparecer">
       <label class="f">Quién ve lo que publicás (podés cambiarlo en cada publicación)</label>

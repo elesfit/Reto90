@@ -63,3 +63,9 @@ html[data-theme="light"] .todo>button:not(.f-hueso,.f-bordo,.f-rosa,.f-palo) sma
 @media(prefers-reduced-motion:reduce){:is(.pc,.ty){transition:none}}
 .lg-c em{color:#ff7a80}html[data-theme="light"] .lg-c em{color:var(--ef-red-deep)}
 .bd-sum p{color:var(--pm-muted)!important}
+
+/* Atlas: lo trabajado en los últimos días */
+.at-in .at-cu-do{color:var(--fg);font-weight:500}
+.at-dias{margin:8px 0 0;padding:0;list-style:none}.at-dias li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--pm-line)}
+.at-dias i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--ef-red)}.at-dias i.b{opacity:.45}
+.at-dias b{display:block;font:600 15px/1.3 Poppins,sans-serif}.at-dias small{color:var(--pm-muted);font:400 14px/1.4 Poppins,sans-serif}

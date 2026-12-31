@@ -12,7 +12,7 @@ import { mountProgressChart } from "./ui/progreso.js";
 import { rollNumber } from "./ui/numeros.js";
 import { openStudio, closeStudio, studioOpen, HANDLE } from "./ui/compartir.js";
 import { cierreFase, cierrePendiente, cierreSemana, faseDe, resumenCierre } from "./ui/cierres.js";
-import { PASOS_META, cuenta, dificil, entreno, esDiaDeEntreno, faseDe as faseDeSemana, mejorRacha, puedeSerDificil, rachaEn, recorrido, tramoDe } from "./data/racha.js";
+import { DIA_DE_SESION, PASOS_META, cuenta, dificil, entreno, esDiaDeEntreno, faseDe as faseDeSemana, mejorRacha, puedeSerDificil, rachaEn, recorrido, tramoDe } from "./data/racha.js";
 import { tabla as tablaRanking } from "./ui/podio.js";
 import { bandas, chipsLogros, detalleDia, listaLogros, proximoCofre, resumenHoy, tarjetaCofre, tarjetaHoy, tarjetaLogro } from "./ui/pantallas.js";
 import { colorDe } from "./ui/rafaga/rafi.js";
@@ -2069,7 +2069,8 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   // Atlas muscular: el cuerpo por capas. Desde un ejercicio de la rutina abre con sus músculos encendidos.
   let atlasFrom=null,anatomyBack={v:"perfil"};
   document.addEventListener("click",e=>{if(!e.target.closest("#an-back"))return;const {v,rutina}=anatomyBack;go(v);if(rutina)go("semana");});
-  function openAnatomy(){const f=atlasFrom;atlasFrom=null;montarAtlas($("#at-box"),{lugar:S.lugar==="casa"?"casa":"gym",desde:f&&{routine:f.routine,slot:f.slot-1,context:f.context==="home"?"casa":"gym",label:f.label}});}
+  function openAnatomy(){const f=atlasFrom;atlasFrom=null;const pos=dayPos(currentWeek()),sesiones=[];for(let j=Math.max(0,pos-7);j<=pos;j++)if(dayTrained(j)){const n=Math.floor(j/7)+1,i=DIA_DE_SESION.indexOf(j%7),s=slots(n)[i];if(s?.r)sesiones.push({dias:pos-j,rutina:s.r,lugar:sessionMode(n,i).mode==="casa"?"casa":"gym"});}
+    montarAtlas($("#at-box"),{lugar:S.lugar==="casa"?"casa":"gym",sesiones:pos<0?null:sesiones,desde:f&&{routine:f.routine,slot:f.slot-1,context:f.context==="home"?"casa":"gym",label:f.label}});}
   $$(".nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
   $("#go-map").onclick=()=>go("mapa");document.addEventListener("click",e=>{const b=e.target.closest("[data-receta]");if(b&&pintarReceta($("#nu-receta"),b.dataset.receta))go("receta");});
   document.addEventListener("click",e=>{

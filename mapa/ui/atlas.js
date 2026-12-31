@@ -17,6 +17,14 @@ export function ejerciciosDe(musculo, lugar = "gym") {
 }
 export const musculosDe = ({ routine, slot, context, label }) => { const x = RUTINA_MUSCULOS[routine]?.[context]?.[slot]; return x && (!label || x[0] === label) ? { nombre: x[0], a: x[1], b: x[2] } : null; };
 
+/** Músculo → hace cuántos días lo trabajaste como principal. `sesiones`: [{ dias, rutina, lugar }], hasta 7 días atrás. */
+export function trabajados(sesiones) {
+  const m = {};
+  for (const { dias, rutina, lugar } of sesiones) for (const [, a] of RUTINA_MUSCULOS[rutina]?.[lugar] || []) for (const g of a) if (dias >= 0 && dias <= 7 && !(m[g] <= dias)) m[g] = dias;
+  return m;
+}
+export const haceCuanto = (d) => d === 0 ? "Hoy" : d === 1 ? "Ayer" : `Hace ${d} días`;
+
 const W = 122, H = 238; // las capas en chico alcanzan para saber qué músculo se tocó
 const alfas = new Map();
 async function alfa(img) {
@@ -34,8 +42,9 @@ async function tocado(vista, ev) {
   return null;
 }
 
-export function montarAtlas(box, { lugar = "gym", desde = null, alElegir = () => {} } = {}) {
-  const todos = Object.keys(MUSCULO); let lista = [];
+export function montarAtlas(box, { lugar = "gym", desde = null, sesiones = null, alElegir = () => {} } = {}) {
+  const todos = Object.keys(MUSCULO), ult = trabajados(sesiones || []); let lista = [];
+  const cuando = (m) => !sesiones ? "" : `<p class="at-cu-do">${m in ult ? `Lo trabajaste ${haceCuanto(ult[m]).toLowerCase()}.` : "Sin trabajo directo en los últimos 7 días."}</p>`;
   box.innerHTML = `<h1 class="pf-title">Atlas muscular</h1>
     <div class="at-cu">${[["front", "Frente"], ["back", "Espalda"]].map(([v, n]) => `<figure data-vista="${v}">${cuerpo(v, {}, todos)}<figcaption>${n}</figcaption></figure>`).join("")}</div>
     <div class="at-zo" data-noswipe role="group" aria-label="Músculos">${ZONAS.flatMap(([, l]) => l).map((g) => `<button type="button" class="at-ch" data-m="${g}" aria-pressed="false">${mayus(MUSCULO[g])}</button>`).join("")}</div>
@@ -47,7 +56,7 @@ export function montarAtlas(box, { lugar = "gym", desde = null, alElegir = () =>
   function musculo(m) {
     lista = ejerciciosDe(m, lugar); marcar({ a: [m], b: [] }, m);
     const fila = (x, i) => `<button type="button" data-e="${i}">${x.nombre}</button>`, dir = lista.filter((x) => x.directo), ayuda = lista.filter((x) => !x.directo), grupo = (t, l) => l.length ? `<h3>${t}</h3><div class="at-ej">${l.map((x) => fila(x, lista.indexOf(x))).join("")}</div>` : "";
-    info.innerHTML = `<h2>${mayus(MUSCULO[m])}</h2>${lista.length ? `${grupo("Lo trabajás con", dir)}${grupo(dir.length ? "También ayuda en" : "Ayuda en", ayuda)}` : "<p>En tu rutina no hay un ejercicio que lo tenga como objetivo.</p>"}`;
+    info.innerHTML = `<h2>${mayus(MUSCULO[m])}</h2>${cuando(m)}${lista.length ? `${grupo("Lo trabajás con", dir)}${grupo(dir.length ? "También ayuda en" : "Ayuda en", ayuda)}` : "<p>En tu rutina no hay un ejercicio que lo tenga como objetivo.</p>"}`;
     alElegir(m);
   }
   function ejercicio(x) {
@@ -59,5 +68,9 @@ export function montarAtlas(box, { lugar = "gym", desde = null, alElegir = () =>
     else if (v) { const g = await tocado(v.querySelector(".musc"), e).catch(() => null); if (g) musculo(g); }
   };
   const x = desde && musculosDe(desde);
-  if (x) ejercicio(x); else info.innerHTML = `<p>${desde ? "No tenemos los músculos de ese ejercicio. " : ""}Tocá un músculo en el cuerpo o elegí su nombre.</p>`;
+  const dias = [...new Set(Object.values(ult))].sort((p, q) => p - q);
+  if (!desde && dias.length) {
+    marcar({ a: todos.filter((g) => ult[g] === dias[0]), b: todos.filter((g) => g in ult && ult[g] !== dias[0]) });
+    info.innerHTML = `<h2>Lo que trabajaste</h2><ul class="at-dias">${dias.map((d, i) => `<li><i class="${i ? "b" : "a"}"></i><span><b>${haceCuanto(d)}</b><small>${mayus(nombres(todos.filter((g) => ult[g] === d)))}</small></span></li>`).join("")}</ul><p>Según las sesiones que marcaste. Tocá un músculo para ver sus ejercicios.</p>`;
+  } else if (x) ejercicio(x); else info.innerHTML = `<p>${desde ? "No tenemos los músculos de ese ejercicio. " : ""}Tocá un músculo en el cuerpo o elegí su nombre.</p>`;
 }

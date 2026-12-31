@@ -71,3 +71,10 @@ test("cada músculo del cuerpo está una vez en la lista, y los ejercicios salen
   assert.equal(musculosDe({ routine: rutina, slot: 0, context: "gym", label: r.gym[0][0] }).nombre, r.gym[0][0]);
   assert.equal(musculosDe({ routine: rutina, slot: 0, context: "gym", label: "otro ejercicio" }), null, "no se adivina");
 });
+
+test("atlas: cada músculo guarda la última vez que se trabajó de verdad", async () => {
+  const { haceCuanto, trabajados } = await import("../ui/atlas.js");
+  const t = trabajados([{ dias: 2, rutina: "f1a", lugar: "gym" }, { dias: 0, rutina: "f1a", lugar: "casa" }, { dias: 9, rutina: "f1b", lugar: "gym" }]);
+  assert.equal(t.chest, 0); assert.equal(t.quadriceps, 0); assert.ok(!("triceps" in t), "ayudar no cuenta como trabajo directo"); assert.deepEqual(trabajados([]), {});
+  assert.deepEqual([0, 1, 3].map(haceCuanto), ["Hoy", "Ayer", "Hace 3 días"]);
+});
