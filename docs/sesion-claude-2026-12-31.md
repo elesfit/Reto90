@@ -38,3 +38,23 @@ Staging sigue en v87 (`44a7fbb`); la rama está en v90. Nada publicado en produc
 - Fallan, y ya fallaban en `b43fb28`: `platform` (busca el Monolito en Mi cuenta), `e01-navigation` (mide la lente vieja del menú) y `backup` (no encuentra «9.100» en el ranking). No se siguió más allá de ese punto en cada una.
 - Sin probar: teléfono real.
 - `presencia` también pasa después de las Tareas 8 y 9.
+
+# Tercera parte (31/12): guía sobre la app real
+
+Pedido de Leandro: que la guía se vea como sus ejemplos (app oscurecida, función iluminada, mascota sobre la tarjeta) y sumar las funciones del video. **Pidió no subir nada a staging todavía.**
+
+## Hecho en `4d1e8e0` (`claude/presencia-elesfit`)
+- Guía nueva: una invitación y seis pasos sobre las pantallas reales. `PASOS_GUIA` define pantalla y elemento iluminado. `guiaRafi.abrir({ pasos, alFin })` sirve para un aviso suelto.
+- Rafi se presenta y reacciona al escribir el nombre.
+- Antes del permiso de pasos de Android explica para qué es, con «Ahora no». Si la persona dice que no, el permiso no se pide.
+- Saludo después de tres días o más sin entrar. Cuenta lo hecho, no lo que faltó. No sale si hay otro aviso abierto. Guarda el último día en el teléfono (clave `:visita`), sin tocar el servidor.
+- Rafi en el muro vacío y en Progreso sin datos. «Podés mejorar» pasó a «Seguimos desde hoy».
+- Corregido: el cierre de semana se pasaba 5 px a 360×640.
+
+## Pruebas
+- App 304/304.
+- Navegador, pasan: guía completa, cierres 360 y 390, cofres (tres partes), entreno, comunidad, chispas, beta, privacidad, presencia, atlas e inicio-pasos.
+- El permiso de pasos se comprobó con un contador simulado, no con Android real.
+- Sin probar: teléfono real. `platform`, `e01-navigation` y `backup` ya fallaban antes y no se repitieron.
+
+Capturas: `capturas/2026-12-31-guia-rafi/`. Los ejemplos de Leandro muestran a Rafi con brazos; el Rafi definitivo no tiene, así que mira hacia lo que explica en vez de señalar.

@@ -178,7 +178,7 @@ No anticipar el Monolito ni el resultado final: siguen siendo sorpresa hasta la 
 
 ## Tarea 10 (nueva): Guía de Rafi
 
-> **Hecha por Claude el 31/12** en `e6c70b8`. No repetirla.
+> **Hecha por Claude el 31/12**: rediseñada sobre la app real en `4d1e8e0` (reemplaza a `e6c70b8`). No repetirla.
 
 Seis pasos con «Paso n de 6», «Anterior», «Siguiente» y «Saltar». En cada paso se marca la pestaña de la que habla.
 

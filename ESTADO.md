@@ -7,6 +7,8 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 ---
 
+**Guía de Rafi sobre la app real · 31/12/2026 (Claude):** lista en `4d1e8e0` de `claude/presencia-elesfit`, sin desplegar por pedido de Leandro. Staging sigue en `b43fb28`. Tareas 5, 3 y 6 esperan su OK. Detalle: `docs/sesion-claude-2026-12-31.md`.
+
 **Identidad en [staging](https://elesfit.com.ar/Reto90-staging/mapa/) · 29/12/2026**
 
 La web de prueba sirve [`11dcb0a75b81249e0e65774aea022826168a8c2a`](https://github.com/elesfit/Reto90/commit/11dcb0a75b81249e0e65774aea022826168a8c2a) de `codex/identidad-rafi`, caché v84. Los ojos y la sonrisa de Rafi forman las barras del EF sobre negro. [Ejecución 52639757537](https://github.com/elesfit/Reto90-staging/actions/runs/52639757537) de `deploy-staging.yml` completada con las fechas 2026-12-21 y 2027-03-22. Para volver a la apertura anterior, usar `6122b8527a3aca423ec1ee418b9270e6469894ce` con las mismas fechas. Pendiente de revisión de Leandro. Para ver la secuencia completa, abrir por primera vez en el día o en una ventana privada nueva sin reducción de movimiento.
