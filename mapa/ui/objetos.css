@@ -67,10 +67,6 @@ html #v-inicio .rings .bx-racha { --brasa: radial-gradient(circle at 78% 40%, va
 
 /* Dibujos de las placas: versión clara y oscura. */
 .arte { display: block; background: center / contain no-repeat; font-style: normal; pointer-events: none; }
-.arte[data-arte="respaldo"] { background-image: url("../assets/placas/respaldo.webp"); }
-html[data-theme="light"] .arte[data-arte="respaldo"] { background-image: url("../assets/placas/respaldo-claro.webp"); }
-.arte[data-arte="escribir"] { background-image: url("../assets/placas/escribir.webp"); }
-html[data-theme="light"] .arte[data-arte="escribir"] { background-image: url("../assets/placas/escribir-claro.webp"); }
 .arte[data-arte="mancuerna"] { background-image: url("../assets/placas/mancuerna.webp"); }
 html[data-theme="light"] .arte[data-arte="mancuerna"] { background-image: url("../assets/placas/mancuerna-claro.webp"); }
 .arte[data-arte="zapatilla"] { background-image: url("../assets/placas/zapatilla.webp"); }
@@ -156,13 +152,16 @@ html :is(.acc, .todo) .alto .arte[data-arte="torso"] { inset: 8px -6px 60px; opa
 .arte[data-arte="todo"] { background-image: url("../assets/habitos/todo.webp"); }
 .arte[data-arte="comunidad"] { background-image: url("../assets/habitos/comunidad.webp"); }
 .arte[data-arte="cuenta"] { background-image: url("../assets/habitos/cuenta.webp"); }
+.arte[data-arte="respaldo"] { background-image: url("../assets/habitos/respaldo.webp"); }
+.arte[data-arte="escribir"] { background-image: url("../assets/habitos/escribir.webp"); }
 /* Accesos: el dibujo agrandado sale de la esquina, sin fundido y sin llegar al texto. */
-html:root:root :is(.acc, .todo) > :is(button, a):not(.alto) .obj-arte:is([data-arte="nutricion"], [data-arte="canal"], [data-arte="logros"], [data-arte="todo"], [data-arte="comunidad"], [data-arte="cuenta"]) { top: -14px; right: -26px; width: 128px; height: 128px; opacity: 1; translate: none; background-position: center; -webkit-mask: none; mask: none; }
-html:root:root:root :is(.acc, .todo) > .bajo .obj-arte:is([data-arte="nutricion"], [data-arte="canal"], [data-arte="logros"], [data-arte="todo"], [data-arte="comunidad"], [data-arte="cuenta"]) { top: -14px; right: -20px; width: 98px; height: 98px; }
-html:root:root:root .todo > .ancho .obj-arte:is([data-arte="nutricion"], [data-arte="canal"], [data-arte="logros"], [data-arte="todo"], [data-arte="comunidad"], [data-arte="cuenta"]) { top: 50%; right: -22px; width: 140px; height: 140px; translate: none; transform: translateY(-50%); }
+html:root:root :is(.acc, .todo) > :is(button, a):not(.alto) .obj-arte:is([data-arte="nutricion"], [data-arte="canal"], [data-arte="logros"], [data-arte="todo"], [data-arte="respaldo"], [data-arte="escribir"], [data-arte="comunidad"], [data-arte="cuenta"]) { top: -14px; right: -26px; width: 128px; height: 128px; opacity: 1; translate: none; background-position: center; -webkit-mask: none; mask: none; }
+html:root:root:root :is(.acc, .todo) > .bajo .obj-arte:is([data-arte="nutricion"], [data-arte="canal"], [data-arte="logros"], [data-arte="todo"], [data-arte="respaldo"], [data-arte="escribir"], [data-arte="comunidad"], [data-arte="cuenta"]) { top: -14px; right: -20px; width: 98px; height: 98px; }
+html:root:root:root .todo > .ancho .obj-arte:is([data-arte="nutricion"], [data-arte="canal"], [data-arte="logros"], [data-arte="todo"], [data-arte="respaldo"], [data-arte="escribir"], [data-arte="comunidad"], [data-arte="cuenta"]) { top: 50%; right: -22px; width: 140px; height: 140px; translate: none; transform: translateY(-50%); }
+html:root:root:root:root .todo > .bajo:not(.ancho) .obj-arte:is([data-arte="respaldo"], [data-arte="escribir"]) { top: -20px; width: 88px; height: 88px; }
 @media (max-width: 370px) {
-  html:root:root:root :is(.acc, .todo) > :is(button, a):not(.alto, .bajo, .ancho) .obj-arte:is([data-arte="nutricion"], [data-arte="canal"], [data-arte="logros"], [data-arte="todo"], [data-arte="comunidad"]) { width: 104px; height: 104px; }
-  html:root:root:root:root :is(.acc, .todo) > .bajo:not(.ancho) .obj-arte:is([data-arte="nutricion"], [data-arte="canal"], [data-arte="logros"], [data-arte="todo"], [data-arte="comunidad"]) { width: 80px; height: 80px; }
+  html:root:root:root :is(.acc, .todo) > :is(button, a):not(.alto, .bajo, .ancho) .obj-arte:is([data-arte="nutricion"], [data-arte="canal"], [data-arte="logros"], [data-arte="todo"], [data-arte="respaldo"], [data-arte="escribir"], [data-arte="comunidad"]) { width: 104px; height: 104px; }
+  html:root:root:root:root :is(.acc, .todo) > .bajo:not(.ancho) .obj-arte:is([data-arte="nutricion"], [data-arte="canal"], [data-arte="logros"], [data-arte="todo"], [data-arte="respaldo"], [data-arte="escribir"], [data-arte="comunidad"]) { width: 80px; height: 80px; }
 }
 .arte[data-arte="cronometro"] { background-image: url("../assets/habitos/cronometro.webp"); }
 html #v-inicio .rings .ring:not(#h-food-btn) .obj-arte[data-arte="cronometro"] { top: 6px; right: auto; left: 8px; width: 60px; height: 60px; opacity: 1; background-position: center; -webkit-mask: none; mask: none; }
