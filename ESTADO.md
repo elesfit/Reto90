@@ -8,9 +8,9 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 ---
 
 **Tarjetas de puntos y Progreso compacto · 31/12/2026 (Claude):** en `claude/presencia-elesfit`, caché v106, **sin desplegar**.
-- «Qué suma puntos»: cuatro dibujos nuevos de Leandro, agrandados desde la esquina. Commit local, prueba `presencia` en verde.
+- «Qué suma puntos»: cuatro dibujos nuevos de Leandro, agrandados desde la esquina. Prueba `presencia` en verde.
 - «Progreso» según el mockup de Leandro: Compartir junto al título, métricas en tarjetas, evolución en una sola tarjeta, detalle del día bajo la matriz y marcas que abren su curva. La mejora sale solo con registros en dos semanas o más.
-- **Pruebas:** 360 internas y la nueva `test-progreso-browser.mjs` en verde. Las demás de navegador están en curso; el código de Progreso se guarda al terminar.
+- **Pruebas:** 360 internas y la nueva `test-progreso-browser.mjs` en verde. También 20 corridas de navegador de las pantallas relacionadas. Todo en `cd98130`. Sin probar en un celular real.
 - Originales en `referencias/2026-12-31-puntos-y-progreso/`, capturas en `capturas/progreso-compacto/`.
 
 **Android y servidor oficial, preparados · 31/12/2026 (Claude):** en `db70f08` de `claude/presencia-elesfit`, caché v106, **sin desplegar**. Fechas confirmadas por Leandro: beta 11/1, acceso de los demás 1/2. Detalle y calendario en `pedidos/2026-12-31-calendario-y-salida.md`.
