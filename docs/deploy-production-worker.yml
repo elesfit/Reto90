@@ -1,0 +1,70 @@
+# BORRADOR INACTIVO. No está en .github/workflows: desde acá no se puede ejecutar.
+# Destino: elesfit/Reto90-staging/.github/workflows (ahí está CLOUDFLARE_API_TOKEN), con OK de Leandro.
+# Sube SOLO el Worker elesfit-90-api. No carga secretos, no publica reglas de Firebase ni la app web.
+name: Deploy ELESFIT PRODUCTION Worker
+on:
+  workflow_dispatch:
+    inputs:
+      source_revision: { description: "SHA completo revisado de elesfit/Reto90", required: true, type: string }
+      switches: { description: "Funciones a prender, con coma: respaldo, ranking, ranking-diario, comunidad, avisos. Vacío = todo apagado", required: false, type: string, default: "" }
+      confirmacion: { description: "Escribir PRODUCCION", required: true, type: string }
+permissions:
+  contents: read
+concurrency: { group: production-worker, cancel-in-progress: false }
+env:
+  WORKER: elesfit-90-api
+  HOST: api.elesfit.com.ar
+  CF_API: https://api.cloudflare.com/client/v4
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+jobs:
+  deploy:
+    if: github.repository == 'elesfit/Reto90-staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Validar el pedido
+        env: { SHA: "${{ inputs.source_revision }}", OK: "${{ inputs.confirmacion }}" }
+        run: |
+          [ "$OK" = "PRODUCCION" ] || { echo "Falta la confirmación"; exit 1; }
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "SHA inválido"; exit 1; }
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "Falta CLOUDFLARE_API_TOKEN"; exit 1; }
+      - uses: actions/checkout@v4
+        with: { repository: elesfit/Reto90, ref: "${{ inputs.source_revision }}", path: src, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Comprobar secretos y anotar la versión actual
+        run: |
+          H="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          ACC=$(curl -fsS -H "$H" "$CF_API/accounts" | jq -r 'if (.result|length)==1 then .result[0].id else "" end')
+          [ -n "$ACC" ] || { echo "El token debe ver una sola cuenta"; exit 1; }
+          echo "CLOUDFLARE_ACCOUNT_ID=$ACC" >> "$GITHUB_ENV"
+          curl -fsS -H "$H" "$CF_API/accounts/$ACC/workers/scripts/$WORKER/secrets" | jq -r '.result[].name' | sort > antes.txt
+          for s in FIREBASE_SERVICE_ACCOUNT_JSON FIREBASE_WEB_API_KEY ADMIN_UID_ALLOWLIST; do grep -qx "$s" antes.txt || { echo "Falta cargar $s en Cloudflare"; exit 1; }; done
+          PREV=$(curl -fsS -H "$H" "$CF_API/accounts/$ACC/workers/scripts/$WORKER/deployments" | jq -r '.result.deployments[0].versions | if length==1 then .[0].version_id else "" end')
+          [ -n "$PREV" ] || { echo "No se pudo leer la versión actual"; exit 1; }
+          echo "PREV=$PREV" >> "$GITHUB_ENV"; echo "Versión para volver atrás: $PREV"
+      - name: Probar y armar el paquete
+        working-directory: src
+        env: { ELESFIT_ENVIRONMENT: production, ELESFIT_PRODUCTION_SWITCHES: "${{ inputs.switches }}" }
+        run: |
+          node --test backend/tests/worker-production-build.test.js
+          node scripts/build-worker-production.mjs | tee build.json
+          echo "OUT=$(jq -r .output build.json)" >> "$GITHUB_ENV"
+      - name: Subir el Worker
+        working-directory: ${{ env.OUT }}
+        run: npx -y wrangler@4.177.0 deploy --config wrangler.json
+      - name: Verificar; si algo falla, volver a la versión anterior
+        run: |
+          H="Authorization: Bearer $CLOUDFLARE_API_TOKEN"; ok=0
+          for i in 1 2 3 4 5 6; do sleep 10
+            h=$(curl -fsS "https://$HOST/health" || true); echo "$h"
+            # Usuario inexistente: 401 prueba que Firebase y los límites responden. 503 = mal configurado.
+            c=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://elesfit.com.ar' -H 'Content-Type: application/json' -d '{"username":"prueba.inexistente","password":"prueba-inexistente-1"}' "https://$HOST/auth/login"); echo "login: $c"
+            if [ "$(echo "$h" | jq -r '.stage // ""')" = "routes-implemented-not-configured" ] && [ "$c" = "401" ]; then ok=1; break; fi
+          done
+          curl -fsS -H "$H" "$CF_API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$WORKER/secrets" | jq -r '.result[].name' | sort | diff antes.txt - || ok=0
+          if [ "$ok" != 1 ]; then
+            curl -fsS -X POST -H "$H" -H "Content-Type: application/json" "$CF_API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$WORKER/deployments" \
+              -d "{\"strategy\":\"percentage\",\"versions\":[{\"version_id\":\"$PREV\",\"percentage\":100}]}" >/dev/null
+            echo "Falló: volví a la versión $PREV"; exit 1
+          fi
