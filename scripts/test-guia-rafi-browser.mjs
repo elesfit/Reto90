@@ -37,7 +37,7 @@ const server = createServer(async (req, res) => {
 
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const origin = `http://127.0.0.1:${server.address().port}`;
-// PARTE=1..6 corre solo ese caso, para lanzarlos a la vez.
+// PARTE=1..9 corre solo ese caso, para lanzarlos a la vez.
 const toca = (n) => !process.env.PARTE || process.env.PARTE.split(",").includes(String(n));
 const browser = await chromium.launch({
   ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
@@ -53,6 +53,7 @@ async function mountAppPage({
   disableWebGL = false,
   uid = "usuario-prueba-1",
   visita = null,
+  miembro = false,
 } = {}) {
   const ctx = await browser.newContext({
     viewport,
@@ -129,7 +130,13 @@ async function mountAppPage({
             saveAssessment: async () => ({ enabled: false }),
             getCurrentGoal: async () => ({ goal: null, revision: null }),
             saveCurrentGoal: async () => ({ goal: null, revision: null }),
-            community: async () => ({ ok: true, profile: null, posts: [], chispas: [], messages: [] }),
+            community: async (que) => {
+              const look = { avatar: "fuerza", color: "rosa" }, a = String(que);
+              if (!${miembro}) return { ok: true, profile: null, posts: [], chispas: [], messages: [] };
+              if (a.startsWith("profile")) return { ok: true, consent: true, chispas: true, handle: "abcdefghijkl", displayName: "Sofi", audience: "comunidad", look, bio: "", badges: [], conPremios: true, premios: {} };
+              if (a.startsWith("feed")) return { ok: true, next: "", posts: [{ id: "ajena0000000001", who: "mnopqrstuvwx", name: "Persona ficticia", look, kind: "racha", ref: "7", text: "Una semana seguida", createdAt: "2027-02-05T12:00:00Z", reactions: {}, comments: 0, audience: "comunidad" }] };
+              return { ok: true, people: [], posts: [], chispas: [], messages: [] };
+            },
           };
           document.getElementById("access-root").hidden = true;
           bootIntro.dismiss();
@@ -155,11 +162,13 @@ async function mountAppPage({
 /** Desde el primer paso con foco hasta el último: pantalla correcta, foco sobre el elemento real y tarjeta adentro y sin taparlo. */
 async function recorrer(page) {
   const { width, height } = page.viewportSize();
-  for (const [i, [titulo, foco, vista]] of [["Tu día empieza acá", "#go-week", "inicio"], ["Tu racha me enciende", "#top-racha", "inicio"], ["Entrená paso a paso", '.nav [data-v="semana"]', "inicio"], ["Seguí tu camino", '.nav [data-v="reto"]', "reto"], ["El grupo te acompaña", '.nav [data-v="comunidad"]', "comunidad"], ["Mirá cuánto cambiaste", '.nav [data-v="progreso"]', "progreso"]].entries()) {
+  for (const [i, [titulo, foco, vista]] of [["Tu día empieza acá", "#go-week", "inicio"], ["Tu racha me enciende", "#top-racha", "inicio"], ["Entrená paso a paso", '.nav [data-v="semana"]', "semana"], ["Seguí tu camino", '.nav [data-v="reto"]', "reto"], ["El grupo te acompaña", '.nav [data-v="comunidad"]', "comunidad"], ["Mirá cuánto cambiaste", '.nav [data-v="progreso"]', "progreso"]].entries()) {
     if (i) await page.locator("#guia-rafi .gr-ir").click();
     assert.equal(await page.locator("#gr-titulo").textContent(), titulo);
     assert.equal(await page.locator("#guia-rafi .gr-paso").textContent(), `${i + 1} de 6`);
-    assert.equal(await page.locator(`#v-${vista}.on`).count(), 1, vista);
+    assert.equal(await page.locator(vista === "semana" ? '#sheet.on[data-mode="train"]' : `#v-${vista}.on`).count(), 1, vista); assert.equal(await page.locator("#sheet.on").count(), vista === "semana" ? 1 : 0);
+    // La pestaña explicada queda encendida, también Entrenar.
+    assert.equal(await page.locator(`.nav [data-v="${vista}"].on`).count(), 1);
     assert.equal(await page.evaluate(() => document.activeElement?.id), "gr-titulo");
     await page.waitForTimeout(process.env.SHOT_DIR ? 2300 : 1050);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${width}-${i + 1}.png` });
@@ -240,6 +249,11 @@ try {
     await page.locator("#ip-partida-skip").click();
     await page.locator("#me-btn").click();
     await page.locator("#v-perfil.on").waitFor();
+    // La primera vez, la pantalla se explica sola.
+    await dlg.waitFor();
+    assert.equal(await page.locator("#gr-titulo").textContent(), "Este es tu perfil");
+    await page.locator("#guia-rafi .gr-saltar").click();
+    await dlg.waitFor({ state: "detached" });
     await page.locator("#pf-sec-ayuda").evaluate((d) => { d.open = true; });
     await page.locator("#pf-guia-rafi").click();
     await dlg.waitFor();
@@ -300,7 +314,7 @@ try {
     const { ctx, page, errors } = await mountAppPage({
       viewport: { width: 360, height: 640 },
       disableWebGL: true,
-      existingState: { v: 1, name: "Luna", lugar: "gym", grupo: "ene27", w: {}, L: {}, shop: {}, bk: 0, guiaRafi: 1 },
+      existingState: { v: 1, name: "Luna", lugar: "gym", grupo: "ene27", w: {}, L: {}, shop: {}, bk: 0, guiaRafi: 2 },
     });
     await page.locator("#me-btn").click();
     await page.locator("#pf-sec-ayuda").evaluate((d) => { d.open = true; });
@@ -330,7 +344,7 @@ try {
       viewport: { width: 360, height: 640 },
       blockRafiJson: true,
       reducedMotion: true,
-      existingState: { v: 1, name: "Nico", lugar: "casa", grupo: "ene27", w: {}, L: {}, shop: {}, bk: 0, guiaRafi: 1 },
+      existingState: { v: 1, name: "Nico", lugar: "casa", grupo: "ene27", w: {}, L: {}, shop: {}, bk: 0, guiaRafi: 2 },
     });
     await page.locator("#me-btn").click();
     await page.locator("#pf-sec-ayuda").evaluate((d) => { d.open = true; });
@@ -349,7 +363,7 @@ try {
   if (toca(6)) {
     const semana = { s: [1, 1, 0, 0], h: [0, 0, 0, 0, 0, 0, 0], p: [0, 0, 0, 0, 0, 0, 0], ci: 0, ct: 0, nt: "" };
     const { ctx, page, errors } = await mountAppPage({ viewport: { width: 390, height: 844 }, visita: 0,
-      existingState: { v: 1, name: "Sofi", lugar: "gym", grupo: "ene27", w: { 1: semana }, L: {}, shop: {}, bk: 0, guiaRafi: 1 } });
+      existingState: { v: 1, name: "Sofi", lugar: "gym", grupo: "ene27", w: { 1: semana }, L: {}, shop: {}, bk: 0, guiaRafi: 2 } });
     // La insignia pendiente tiene prioridad: el saludo no se encima.
     await page.locator(".badge-cel").waitFor({ timeout: 12000 });
     assert.equal(await page.locator("#guia-rafi").count(), 0);
@@ -364,6 +378,69 @@ try {
     await page.reload();
     await page.waitForTimeout(700);
     assert.equal(await page.locator("#guia-rafi").count(), 0, "el mismo día no se repite");
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+
+  // 7) y 8) Recorrido corto de cada pantalla: aparece solo la primera vez, ilumina lo que explica, entra en la pantalla y no lo tapa.
+  for (const [parte, viewport, miembro = false] of [[7, { width: 390, height: 844 }], [8, { width: 360, height: 640 }], [9, { width: 360, height: 640 }, true]]) if (toca(parte)) {
+    const { ctx, page, errors } = await mountAppPage({ viewport, miembro,
+      existingState: { v: 1, name: "Sofi", lugar: "gym", grupo: "ene27", w: {}, L: {}, shop: {}, bk: 0, guiaRafi: 1 } });
+    const dlg = page.locator("#guia-rafi"), { width, height } = viewport;
+    const abrir = {
+      inicio: async () => {},
+      semana: () => page.locator('.nav [data-v="semana"]').click(),
+      reto: () => page.locator('.nav [data-v="reto"]').click(),
+      comunidad: () => page.locator('.nav [data-v="comunidad"]').click(),
+      progreso: () => page.locator('.nav [data-v="progreso"]').click(),
+      todo: () => page.locator('.acc [data-go="todo"]').click(),
+      racha: () => page.locator("#top-racha").click(),
+      perfil: () => page.locator("#me-btn").click(),
+    };
+    for (const [vista, ir] of Object.entries(abrir)) {
+      if (miembro && !["inicio", "comunidad"].includes(vista)) continue;
+      if (vista === "todo") await page.locator('.nav [data-v="inicio"]').click();
+      await ir();
+      await dlg.waitFor().catch(async (e) => { throw new Error(`${vista}: no aparece. ${await page.evaluate(() => JSON.stringify({ vista: document.querySelector(".view.on")?.id, hoja: document.querySelector("#sheet").className, modales: [...document.querySelectorAll('.ef-boot, [aria-modal="true"]:not(#sheet), dialog[open]')].map((x) => x.id || x.className), puntos: document.querySelectorAll("#rank-list .rt-puntos").length }))}`, { cause: e }); });
+      let pasos = 0;
+      for (let i = 0; ; i += 1) {
+        pasos += 1;
+        await page.waitForTimeout(process.env.SHOT_DIR ? 1700 : 1000);
+        if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/r-${width}${miembro ? "m" : ""}-${vista}-${i}.png` });
+        const m = await page.evaluate(async () => {
+          const { RECORRIDOS } = await import("./ui/recorridos.js"), titulo = document.querySelector("#gr-titulo").textContent;
+          const paso = Object.values(RECORRIDOS).flatMap((x) => x.pasos).find((x) => x.titulo === titulo);
+          const c = (e) => { const { left, top, right, bottom } = e.getBoundingClientRect(); return { left, top, right, bottom }; };
+          const nodo = [...document.querySelectorAll(paso.foco)].find((x) => x.getClientRects().length);
+          return { titulo, n: document.querySelector(".gr-paso").textContent, t: nodo && c(nodo), f: c(document.querySelector(".gr-foco")), c: c(document.querySelector(".gr-tarjeta")), boton: document.querySelector(".gr-ir").textContent };
+        });
+        const d = `${width} ${vista}: ${JSON.stringify(m)}`;
+        assert.ok(m.t, d);
+        assert.ok(m.f.top >= 0 && m.f.top <= m.t.top + 1 && (m.f.bottom >= m.t.bottom - 1 || m.f.bottom - m.f.top >= height * 0.3), `ilumina ${d}`);
+        assert.ok(m.c.top >= 0 && m.c.bottom <= height && m.c.left >= 0 && m.c.right <= width, `entra ${d}`);
+        assert.ok(m.c.bottom <= m.f.top + 1 || m.c.top >= m.f.bottom - 1, `no tapa ${d}`);
+        await page.locator("#guia-rafi .gr-ir").click();
+        if (m.boton === "Listo") break;
+      }
+      await dlg.waitFor({ state: "detached" });
+      if (vista === "comunidad") assert.equal(pasos, miembro ? 4 : 1, "quien ya participa ve cómo se usa");
+      assert.equal(await page.locator(vista === "semana" ? '#sheet.on[data-mode="train"]' : `#v-${vista}.on`).count(), 1, `sigue en ${vista}`);
+    }
+    if (miembro) { assert.deepEqual(errors, []); await ctx.close(); continue; }
+    // La segunda vez no vuelve; desde Ayuda se puede pedir de nuevo.
+    await page.locator('.nav [data-v="progreso"]').click();
+    await page.waitForTimeout(1300);
+    assert.equal(await dlg.count(), 0);
+    await page.locator("#me-btn").click();
+    await page.locator("#pf-sec-ayuda").evaluate((x) => { x.open = true; });
+    await page.locator("#pf-guia-tabs").click();
+    await page.locator('.nav [data-v="progreso"]').click();
+    await dlg.waitFor();
+    assert.equal(await page.locator("#gr-titulo").textContent(), "Cómo venís");
+    // El botón Atrás del teléfono lo cierra sin salir de la pantalla.
+    await page.goBack();
+    await dlg.waitFor({ state: "detached" });
+    assert.equal(await page.locator("#v-progreso.on").count(), 1);
     assert.deepEqual(errors, []);
     await ctx.close();
   }

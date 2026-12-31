@@ -35,7 +35,7 @@ async function open(size, { control = 503, miembro = true } = {}) {
     if (com) return json({ ok: true, people: [], posts: [], messages: [] });
     return json({ ok: true, enabled: false, rows: [], profile: null, posts: [], seen: true });
   });
-  await page.addInitScript(([k, s]) => { if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1"); localStorage.setItem(k, JSON.stringify(s)); }, [KEY, { v: 1, name: "Atleta de prueba", lugar: "gym", goal: "muscle", grupo: "ene27", guiaRafi: 1, w: {}, L: {}, sets: {}, c: {} }]);
+  await page.addInitScript(([k, s]) => { if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1"); localStorage.setItem(k, JSON.stringify(s)); }, [KEY, { v: 1, name: "Atleta de prueba", lugar: "gym", goal: "muscle", grupo: "ene27", guiaRafi: 2, w: {}, L: {}, sets: {}, c: {} }]);
   await page.goto(base + "/mapa/"); await page.waitForFunction(() => document.body.classList.contains("authorized")); return page;
 }
 const AUTH = (await readFile(path.join(root, "scripts/test-dia-dificil-browser.mjs"), "utf8")).match(/body: `(const user=\{uid[^`]+)`/)[1];

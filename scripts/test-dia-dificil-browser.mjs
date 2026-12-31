@@ -1,4 +1,4 @@
-// Día Difícil, reserva de racha y «Para escribirles» del panel, con identidad y datos ficticios.
+// Día Difícil, Escudo de racha y «Para escribirles» del panel, con identidad y datos ficticios.
 import { chromium } from "playwright";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
@@ -12,7 +12,7 @@ await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${server.address().port}`, errors = [];
 const semana = (n = 4) => ({ s: [0, 1, 2, 3].map((i) => +(i < n)), p: Array(7).fill(9500), h: Array(7).fill(1), ci: 1 });
 // `semanas` completas y, si hace falta, una cortada para que la racha actual sea menor que la mejor.
-const estado = (semanas, extra = {}) => ({ v: 1, name: "Atleta de prueba", lugar: "gym", goal: "muscle", grupo: "ene27", guiaRafi: 1, w: Object.fromEntries(semanas.map((x, i) => [i + 1, semana(x)])), L: {}, sets: {}, c: {}, ...extra });
+const estado = (semanas, extra = {}) => ({ v: 1, name: "Atleta de prueba", lugar: "gym", goal: "muscle", grupo: "ene27", guiaRafi: 2, w: Object.fromEntries(semanas.map((x, i) => [i + 1, semana(x)])), L: {}, sets: {}, c: {}, ...extra });
 const browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}), args: ["--no-sandbox"] });
 async function open(size, now, state, { avisos = null, quieto = false } = {}) {
   const context = await browser.newContext({ viewport: { width: size[0], height: size[1] }, serviceWorkers: "block", deviceScaleFactor: shot ? 2 : 1, reducedMotion: quieto ? "reduce" : "no-preference" }); context.setDefaultTimeout(9000);
@@ -49,8 +49,8 @@ try {
     let d = (await datos(page)).w[2]; assert.deepEqual(d.dificil, [0, 0, 1, 0, 0, 0, 0]); assert.deepEqual(d.s, [1, 0, 0, 0], "no es un entreno"); assert.equal(+(await page.locator("#top-racha-n").innerText()), antes + 1);
     assert.equal(await b.innerText(), "Día difícil hecho. Tu racha sigue"); await foto(page, `${id}-dificil-3-hecho`);
     await b.click(); await page.locator('#s-body [data-act="dificil"]').click(); await page.waitForFunction((n) => +document.querySelector("#top-racha-n").textContent === n, antes); assert.deepEqual((await datos(page)).w[2].dificil, Array(7).fill(0), "se puede deshacer");
-    // Pantalla de racha: la falta del viernes la cubrió la reserva.
-    for (const tema of ["dark", "light"]) { await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, tema); await page.locator("#top-racha").click(); await page.locator(".rk-duo").waitFor(); assert.match(await page.locator(".rk-duo").innerText(), /Usada[\s\S]*5 feb[\s\S]*7 de 10/); assert.equal(await page.locator(".rk-d.res").count(), 1); await ancho(page); await foto(page, `${id}-reserva-${tema}`); await page.locator(".rk-cal").scrollIntoViewIfNeeded(); await foto(page, `${id}-reserva-mes-${tema}`); await page.locator("#v-racha .pf-back").click(); }
+    // Pantalla de racha: la falta del viernes la cubrió el Escudo.
+    for (const tema of ["dark", "light"]) { await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, tema); await page.locator("#top-racha").click(); await page.locator(".rk-duo").waitFor(); assert.match(await page.locator(".rk-duo").innerText(), /Usado[\s\S]*5 feb[\s\S]*7 de 10/); assert.equal(await page.locator(".rk-d.res").count(), 1); await ancho(page); await foto(page, `${id}-reserva-${tema}`); await page.locator(".rk-cal").scrollIntoViewIfNeeded(); await foto(page, `${id}-reserva-mes-${tema}`); await page.locator("#v-racha .pf-back").click(); }
     await page.context().close();
     // En casa, los mismos 3 lugares de la rutina con sus ejercicios de casa.
     const casa = await open(size, "2027-02-10T16:00:00Z", { ...estado([]), lugar: "casa", w: { 2: w(1, 0, 0) } }); await cerrar(casa); await casa.locator("#h-dificil").click(); await casa.locator(".dif-l li").nth(2).waitFor();
@@ -69,5 +69,5 @@ try {
   assert.equal(await page.locator(".fu-fila").count(), 3); assert.equal(await page.locator(".fu-fila.urgente").count(), 2); assert.match(await page.locator(".fu-fila").nth(2).innerText(), /<b>tres<\/b>[\s\S]*Le falta 1 entreno[\s\S]*Último: día 19/);
   assert.match(await page.locator(".fu-wa").first().getAttribute("href"), /^https:\/\/wa\.me\/\?text=/); await ancho(page); await foto(page, "panel-seguimiento");
   await page.locator("#followup-group").selectOption("abr27"); await page.waitForFunction(() => window.grupo === "abr27"); await page.evaluate(() => { window.falla = true; return window.f.load(); }); assert.match(await page.locator("#followup-status").innerText(), /No se pudo consultar/); assert.equal(await page.locator(".fu-fila").count(), 0);
-  assert.deepEqual(errors, []); console.log("Día Difícil, reserva y seguimiento: OK");
+  assert.deepEqual(errors, []); console.log("Día Difícil, Escudo y seguimiento: OK");
 } finally { await browser.close(); server.close(); }

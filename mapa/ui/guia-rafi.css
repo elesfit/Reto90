@@ -4,38 +4,43 @@
 .gr-guia *{box-sizing:border-box}
 
 /* El hueco deja ver el elemento de verdad; su sombra oscurece todo lo demás. */
-.gr-foco{position:absolute;left:0;top:0;display:block;border:2px solid #E6454D;box-shadow:0 0 0 5px rgba(230,69,77,.22),0 0 34px 6px rgba(230,69,77,.5),0 0 0 200vmax rgba(0,0,0,.76);transition:transform .38s cubic-bezier(.3,.9,.3,1),width .38s cubic-bezier(.3,.9,.3,1),height .38s cubic-bezier(.3,.9,.3,1)}
+.gr-foco{position:absolute;left:0;top:0;display:block;border:2px solid #FF5A62;box-shadow:0 0 0 4px rgba(230,69,77,.2),0 0 26px 5px rgba(230,69,77,.55),0 0 0 200vmax rgba(0,0,0,.66);transition:transform .34s cubic-bezier(.3,.9,.3,1),width .34s cubic-bezier(.3,.9,.3,1),height .34s cubic-bezier(.3,.9,.3,1)}
 .gr-foco.nada{border-color:transparent;box-shadow:0 0 0 200vmax rgba(0,0,0,.8)}
 
-.gr-globo{position:absolute;left:16px;right:16px;max-width:420px;margin-inline:auto;transition:top .38s cubic-bezier(.3,.9,.3,1)}
-.gr-tarjeta{position:relative;z-index:2;display:flex;flex-direction:column;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:8px 18px 18px;border:1px solid rgba(230,69,77,.55);border-radius:26px;background:linear-gradient(180deg,#241c1d,#151212 60%)}
-.gr-flecha{position:absolute;z-index:3;display:none;width:16px;height:16px;margin-left:-8px;transform:rotate(45deg);border:solid rgba(230,69,77,.55);border-width:0}
-.gr-flecha.abajo{display:block;bottom:-8px;background:#151212;border-width:0 1px 1px 0}
-.gr-flecha.arriba{display:block;top:-8px;background:#241c1d;border-width:1px 0 0 1px}
+/* Rafi y su tarjeta, uno al lado del otro. */
+.gr-globo{position:absolute;left:10px;right:12px;display:flex;align-items:flex-end;max-width:430px;margin-inline:auto;transition:top .34s cubic-bezier(.3,.9,.3,1)}
+.derecha .gr-globo{flex-direction:row-reverse;left:12px;right:10px}
+.gr-escena{position:relative;z-index:3;flex:none;width:106px;aspect-ratio:4/5;margin:0 -8px 4px 0;pointer-events:none}
+.derecha .gr-escena{margin:0 0 4px -8px}
+.gr-tarjeta{position:relative;z-index:2;flex:1;min-width:0;display:flex;flex-direction:column;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:2px 14px 14px 16px;border:1px solid rgba(230,69,77,.6);border-radius:20px;background:linear-gradient(180deg,#2a1d1f,#171213 70%);box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.gr-flecha{position:absolute;z-index:4;bottom:52px;left:91px;width:13px;height:13px;transform:rotate(45deg);border:solid rgba(230,69,77,.6);border-width:0 0 1px 1px;background:#191314}
+.derecha .gr-flecha{left:auto;right:91px;border-width:1px 1px 0 0}
 
-/* Rafi se asoma: la tarjeta le tapa el 16 % de abajo. */
-.gr-escena{position:absolute;z-index:1;bottom:100%;left:4px;width:146px;aspect-ratio:4/5;margin-bottom:-29px;pointer-events:none}
-.derecha .gr-escena{left:auto;right:4px}
-.centro .gr-escena{left:50%;width:220px;margin:0 0 -44px -110px}
+/* Bienvenida: Rafi se asoma detrás de la tarjeta, que le tapa el 16 % de abajo. */
+.centro .gr-globo{display:block;left:16px;right:16px}
+.centro .gr-flecha{display:none}
+.centro .gr-escena{position:absolute;z-index:1;bottom:100%;left:50%;width:220px;margin:0 0 -44px -110px}
+.centro .gr-tarjeta{padding:8px 18px 18px;border-radius:26px}
 .gr-escena canvas,.gr-fija{position:absolute;inset:0;width:100%;height:100%;display:block}
 .gr-fija{object-fit:contain}
 
 .gr-arriba{flex:none;display:flex;align-items:center;justify-content:space-between;min-height:44px}
-.gr-paso{margin:0;color:#b8b0b0;font:500 13px/1.4 Poppins,system-ui,sans-serif}
-.gr-saltar{min-width:64px;min-height:44px;margin-left:auto;padding:0;border:0;border-radius:12px;background:none;color:#cfc8c8;font:500 14px/1.2 Poppins,system-ui,sans-serif;text-align:right;cursor:pointer}
+.gr-paso{margin:0;color:#b8b0b0;font:500 12px/1.4 Poppins,system-ui,sans-serif}
+.gr-saltar{min-width:56px;min-height:44px;margin-left:auto;padding:0;border:0;border-radius:12px;background:none;color:#cfc8c8;font:500 13px/1.2 Poppins,system-ui,sans-serif;text-align:right;cursor:pointer}
 .gr-saltar:active{color:#fff}
 .gr-saltar:focus-visible,.gr-antes:focus-visible,.gr-ir:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
 /* Con letra grande el texto se desplaza y los botones quedan a la vista. */
-.gr-texto{flex:0 1 auto;min-height:0;overflow-y:auto;touch-action:pan-y;padding-bottom:16px}
-.gr-texto h1{margin:0 0 6px;color:#fff;font:600 26px/1.15 Oswald,system-ui,sans-serif;letter-spacing:0;text-transform:none;outline:0;overflow-wrap:anywhere}
-.gr-texto p{margin:0;color:#d8d2d2;font:400 15px/1.5 Poppins,system-ui,sans-serif;overflow-wrap:anywhere}
-.centro .gr-texto{text-align:center}
+.gr-texto{flex:0 1 auto;min-height:0;overflow-y:auto;touch-action:pan-y;padding-bottom:12px}
+.gr-texto h1{margin:0 0 4px;color:#fff;font:600 20px/1.2 Oswald,system-ui,sans-serif;letter-spacing:0;text-transform:none;outline:0;overflow-wrap:anywhere}
+.gr-texto p{margin:0;color:#d8d2d2;font:400 14px/1.45 Poppins,system-ui,sans-serif;overflow-wrap:anywhere}
+.centro .gr-texto{text-align:center;padding-bottom:16px}.centro .gr-texto h1{font-size:26px}.centro .gr-texto p{font-size:15px}
 
-.gr-botones{flex:none;display:flex;gap:10px}
-.gr-antes,.gr-ir{min-height:50px;padding:10px 20px;border:0;border-radius:999px;color:#fff;font:600 16px/1.2 Poppins,system-ui,sans-serif;cursor:pointer}
+.gr-botones{flex:none;display:flex;gap:8px}
+.gr-antes,.gr-ir{min-height:44px;padding:8px 14px;border:0;border-radius:999px;color:#fff;font:600 14px/1.2 Poppins,system-ui,sans-serif;cursor:pointer}
 .gr-antes{flex:none;background:#352c2d}
 .gr-antes:active{background:#443839}
+.centro :is(.gr-antes,.gr-ir){min-height:50px;font-size:16px}
 .gr-ir{flex:1;min-width:0;background:#A13036;transition:transform .16s ease,background-color .16s ease}
 .gr-ir:active{transform:scale(.98);background:#88252b}
 

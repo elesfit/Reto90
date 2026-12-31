@@ -27,6 +27,7 @@ import { mountDeletion } from "./ui/borrar-cuenta.js";
 import { mountBetaExperience } from "./ui/beta.js";
 import { mountInicioPasos, manualStepScreenshotMarkup, STEPS_SCREENSHOT_LOADED, STEPS_SCREENSHOT_MISSING, BACKUP_LOCAL_ONLY_NOTE } from "./ui/inicio-pasos.js";
 import { crearControladorGuia } from "./ui/guia-rafi.js";
+import { RECORRIDOS } from "./ui/recorridos.js";
 
 /**
  * Aplicación heredada encapsulada: solo se evalúa mediante import dinámico
@@ -92,7 +93,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     finally { guiaSyncEnVuelo = false; }
   };
   const marcarGuiaVista = () => {
-    if (!S.guiaRafi || !S.guiaRafiPend) { S.guiaRafi = 1; S.guiaRafiPend = 1; persistLocal(); }
+    if (!S.guiaRafi || !S.guiaRafiPend) { S.guiaRafi ||= 1; S.guiaRafiPend = 1; persistLocal(); }
     void syncGuiaVistaRemota();
   };
   let disposed=false;
@@ -484,12 +485,12 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       cells += `<span class="rk-d ${cl}">${cl.startsWith("hit") ? ICK : d}</span>`; }
     const label = first.toLocaleDateString("es-AR",{month:"long", year:"numeric"}), mi = months.indexOf(streakMonth);
     box.innerHTML = `<div class="rk-hero"><div><b>${st}</b><span>${st===1?"día de racha":"días de racha"}</span><small>Mejor racha: ${best} ${best===1?"día":"días"}</small></div><div class="rk-raf${st ? " lit" : ""}"></div></div>
-      <p class="rk-rule">Los días de entreno suman si <b>entrenás</b>. Los de descanso suman si llegás a tu <b>meta de pasos</b>; si no llegás, no la cortan. Si faltás a un entreno, la <b>reserva</b> la cuida una vez cada 30 días.</p>
-      <div class="rk-duo"><div><b>${usada === null ? "Disponible" : "Usada"}</b><small>${usada === null ? "Tu reserva de este mes" : `Reserva usada el ${fmt(dOf(usada))}`}</small></div><div><b>${cumplidos} de ${Math.max(0, pos + 1)}</b><small>${cumplidos === 1 ? "Día cumplido" : "Días cumplidos"}</small></div></div>
+      <p class="rk-rule">Los días de entreno suman si <b>entrenás</b>. Los de descanso suman si llegás a tu <b>meta de pasos</b>; si no llegás, no la cortan. Si faltás a un entreno, tu <b>Escudo</b> la cuida una vez cada 30 días.</p>
+      <div class="rk-duo"><div><b>${usada === null ? "Disponible" : "Usado"}</b><small>${usada === null ? "Tu Escudo de estos 30 días" : `Escudo usado el ${fmt(dOf(usada))}`}</small></div><div><b>${cumplidos} de ${Math.max(0, pos + 1)}</b><small>${cumplidos === 1 ? "Día cumplido" : "Días cumplidos"}</small></div></div>
       <div class="rk-card"><div class="rk-h"><b>Cofres de racha</b><small>${nx ? "Al próximo le faltan " + (nx - st) + (nx-st===1?" día":" días") : "Los ganaste todos"}</small></div><div class="rk-track"><i style="width:${avanceCofres(best) * .75}%"></i>${pista(S, best)}</div></div>
       <div class="rk-card"><div class="rk-h"><button type="button" class="rk-nav" data-rk="-1" ${mi<=0?"disabled":""} aria-label="Mes anterior">‹</button><b class="rk-m">${label[0].toUpperCase()+label.slice(1)}</b><button type="button" class="rk-nav" data-rk="1" ${mi>=months.length-1?"disabled":""} aria-label="Mes siguiente">›</button></div>
       <div class="rk-cal"><em>L</em><em>M</em><em>M</em><em>J</em><em>V</em><em>S</em><em>D</em>${cells}</div>
-      <div class="rk-leg"><span><i class="hit"></i>Cumplido</span><span><i class="miss"></i>Sin cumplir</span><span><i class="rest"></i>Descanso</span>${reservas.some(x => x !== null) ? '<span><i class="res"></i>Reserva</span>' : ""}</div></div>
+      <div class="rk-leg"><span><i class="hit"></i>Cumplido</span><span><i class="miss"></i>Sin cumplir</span><span><i class="rest"></i>Descanso</span>${reservas.some(x => x !== null) ? '<span><i class="res"></i>Escudo</span>' : ""}</div></div>
       <button type="button" class="btn ghost rk-share" data-share="racha">Compartir mi racha</button>`;
     montarRafaga(box.querySelector(".rk-raf"), st);
   }
@@ -2018,7 +2019,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
    if(v==="mapa"){retoTab="mapa";v="reto";}
    if(v==="insignias"){retoTab="logros";v="reto";}
    if(v==="anatomia"&&viewNow!=="anatomia")anatomyBack={v:viewNow,rutina:$("#sheet").classList.contains("on")};
-   if(v==="semana"){if(meBtn)meBtn.classList.remove("on");openTraining(currentWeek().n);return}
+   if(v==="semana"){if(meBtn)meBtn.classList.remove("on");openTraining(currentWeek().n);if(!guiando)explicar("semana");return}
    closeSheet();viewNow=v;
    $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
    scrollTo(0,0);
@@ -2027,7 +2028,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
    if(meBtn)meBtn.classList.toggle("on",v==="perfil"||v==="anatomia");
    paintTopStreak();if(v==="inicio"){renderHome();betaUi?.refresh();}if(v==="progreso")renderProg();if(v==="nutricion")pintarNutricion($("#nu-box"));if(v==="perfil"){renderPerfil();betaUi?.refresh();}renderReto();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.refresh();
    $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===navKey));
-   syncTab();
+   syncTab();if(!guiando)explicar(v);
   }
   // Atlas muscular: el cuerpo por capas. Desde un ejercicio de la rutina abre con sus músculos encendidos.
   let atlasFrom=null,anatomyBack={v:"perfil"};
@@ -2051,21 +2052,26 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   });
   /* ---------- guía de inicio de Rafi ---------- */
   // La guía muestra las pantallas de verdad, sin sumar pasos al botón Atrás.
-  const irSinHistorial = v => { if (viewNow === v) { scrollTo(0,0); return; } popping = true; go(v); popping = false; };
+  let guiando = false;
+  const irSinHistorial = v => {
+    const hoja = $("#sheet").classList.contains("on"), tab = {ranking:"reto",reto:"ranking",mapa:"mapa",insignias:"logros"};
+    if (v === "semana" ? hoja && $("#sheet").dataset.mode === "train" : !hoja && (v === "reto" || v === "mapa" || v === "insignias" ? viewNow === "reto" && retoTab === tab[v] : viewNow === v)) { if (v === "inicio") scrollTo(0,0); return; }
+    popping = guiando = true; if (hoja) closeSheet(true); go(v); popping = guiando = false;
+  };
   let guiaDesde = "inicio";
   var guiaRafi = crearControladorGuia({
     nombre: () => S.name,
     alPaso: p => { if (p.vista) irSinHistorial(p.vista); },
-    alAbrir() {
+    alAbrir({ sobre }) {
       $("#toast")?.classList.remove("on");
-      closeSheet();
+      if (!sobre) closeSheet();
       closeStreakCelebration();
       cerrarRecord();
       guiaDesde = viewNow;
       if (!history.state?.guiaRafi) history.pushState({ guiaRafi: 1 }, "");
     },
     alCerrar(motivo, suelto) {
-      if (!suelto && (motivo === "terminar" || motivo === "saltar")) marcarGuiaVista();
+      if (!suelto && (motivo === "terminar" || motivo === "saltar")) { marcarGuiaVista(); entradaRecien = true; }
       if (!suelto && !disposed) irSinHistorial(motivo === "terminar" ? "inicio" : guiaDesde);
       if (history.state?.guiaRafi && motivo !== "reemplazo" && motivo !== "destruir") {
         popping = true;
@@ -2076,6 +2082,21 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   });
   const btnGuiaRafi = $("#pf-guia-rafi");
   if (btnGuiaRafi) btnGuiaRafi.onclick = () => { guiaRafi.abrir(); };
+  if ($("#pf-guia-tabs")) $("#pf-guia-tabs").onclick = () => { S.guiaRafi = 1; S.guiaTabs = { perfil: 1 }; persistLocal(); toast("Listo. Abrí cualquier pestaña y te la explico."); };
+  /* Recorrido corto dentro de cada pantalla, la primera vez que se abre. `S.guiaRafi` en 2: no mostrar ninguno. */
+  let entradaRecien = false, esperaRecorrido = 0;
+  const pantallaAbierta = () => $("#sheet").classList.contains("on") ? ($("#sheet").dataset.mode === "train" ? "semana" : "") : viewNow;
+  const seVe = q => [...document.querySelectorAll(q)].some(x => x.getClientRects().length);
+  function explicar(v, vueltas = 0){
+    clearTimeout(esperaRecorrido);
+    const clave = v === "comunidad" && seVe("#cm-join") ? "sumarse" : v, plan = RECORRIDOS[clave];
+    if (!plan || disposed || S.guiaRafi !== 1 || S.guiaTabs?.[clave] || READ_ONLY || ENDED || vueltas > 25 || (v === "inicio" && entradaRecien) || pantallaAbierta() !== v) return;
+    const ocupada = guiaRafi.abierta() || streakCelEl || streakCelClose || studioOpen() || document.body.classList.contains("pl-on") || $("#welcome").classList.contains("on") || accountBackup?.view().restore > 0 || document.querySelector('.ef-boot, [aria-modal="true"]:not(#sheet), dialog[open]');
+    // La primera vuelta siempre espera: así se ve la pantalla antes de explicarla y termina el movimiento del historial.
+    if (!vueltas || popping || ocupada || !seVe(plan.espera)) { esperaRecorrido = setTimeout(explicar, 400, v, vueltas + 1); return; }
+    guiaRafi.abrir({ sobre: true, pasos: plan.pasos.filter(p => !p.si || seVe(p.si)),
+      alFin: motivo => { if (motivo === "destruir" || motivo === "reemplazo") return; S.guiaTabs = { ...S.guiaTabs, [clave]: 1 }; persistLocal(); if (v === "reto" && !disposed) irSinHistorial("reto"); } });
+  }
 
   // Después de tres días o más sin entrar, Rafi recibe a la persona. Cuenta lo hecho, nunca lo que faltó.
   function saludarAlVolver() {
@@ -2165,7 +2186,7 @@ const card = $("#welcome"), name = $("#w-name");
     else if (S.guiaRafiPend) void syncGuiaVistaRemota();
     else if (!S.guiaRafi && typeof rankingClient?.getGuideState === "function") {
       guiaRemotaProm = rankingClient.getGuideState(uid)
-        .then((r) => { if (!disposed && r?.seen) { S.guiaRafi = 1; delete S.guiaRafiPend; persistLocal(); } })
+        .then((r) => { if (!disposed && r?.seen) { S.guiaRafi = 2; delete S.guiaRafiPend; persistLocal(); } })
         .catch(() => {});
     }
     renderHome();
@@ -2191,7 +2212,7 @@ const card = $("#welcome"), name = $("#w-name");
       toast,
     });
     startAccountBackup();
-    saludarAlVolver();
+    saludarAlVolver(); setTimeout(explicar, 2600, "inicio");
     maybeCelebrateStreak(1200);
     setTimeout(() => { if (!disposed) void community.check(); }, 2500);
     if (LAST_CALL) { document.addEventListener("visibilitychange", lastCallEnd); lastCallTimer = setInterval(lastCallEnd, 30000); }
