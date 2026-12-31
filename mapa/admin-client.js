@@ -63,6 +63,7 @@ export function createAdminClient({ firebaseAuth, fetchImpl = globalThis.fetch, 
       const url = "/admin/eps/alerts?" + new URLSearchParams({groupId});
       return review ? request(url,"POST",review) : request(url);
     },
+    getFollowup(groupId) { return request(`/admin/followup?${new URLSearchParams({ groupId })}`); },
     getClosing(groupId) { return request(`/admin/eps/closing?${new URLSearchParams({ groupId })}`); },
     prepareClosing(groupId, pageToken = "") { return request("/admin/eps/closing/prepare", "POST", { groupId, pageToken }); },
     saveClosingReview({ username, category, day, outcome, reason }) { return request("/admin/eps/closing/review", "POST", { username, category, day, outcome, reason }); },

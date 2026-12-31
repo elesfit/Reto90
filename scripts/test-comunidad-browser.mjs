@@ -169,7 +169,7 @@ try {
   const dani = await open('dani'); assert.equal(await dani.locator('.cm-msg').count(), 1); assert.equal(await dani.locator('.cm-msg [data-act="fuerza"]').count(), 0); assert.equal(await dani.locator('#cm-join').count(), 1); await shot(dani, 'sin-sumarse');
 
   // Perfil de otra persona: se abre desde el muro, permite agregar y Atrás vuelve al muro.
-  await caro.locator('[data-tab="muro"]').click(); await caro.locator('.cm-post [data-act="person"]').first().click(); const perfil = caro.locator('.cm-perfil');
+  await caro.locator('[data-tab="muro"]').click(); await caro.locator('.cm-post [data-act="person"]').first().click(); const perfil = caro.locator('.cm-perfil'); await perfil.locator('.cm-nom').waitFor(); assert.equal(await perfil.locator('.cm-puesto').count(), 0, 'sin ranking no hay puesto');
   await perfil.getByRole('heading', { name: 'Ana' }).waitFor(); await caro.waitForFunction(() => /1\s*publicación[\s\S]*0\s*seguidores[\s\S]*0\s*siguiendo/.test(document.querySelector('.cm-cif')?.innerText || '')); assert.match(await perfil.innerText(), /nunca aparecen acá/); assert.equal(await perfil.locator('.cm-gri button').count(), 1);
   assert.equal(await perfil.locator('.cm-cif button').count(), 0, 'las listas ajenas no se abren');
   await perfil.locator('[data-act="seguir"]').click(); await perfil.getByRole('button', { name: /^Siguiendo/ }).waitFor(); await caro.waitForFunction(() => /1\s*seguidor/.test(document.querySelector('.cm-cif').innerText)); assert.equal((await call('ana', 'friends')).people[0].state, 'recibida'); await fits(caro); await caro.waitForTimeout(350); await shot(caro, 'perfil');

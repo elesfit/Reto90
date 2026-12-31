@@ -6,7 +6,7 @@ import { projectTrainingWeek, normalizeTrainingWeek, planWeeklyReconciliation, r
 const DAYS = [[1, 1], [30, 5], [60, 9], [90, 13]]; // [día del control, semana de la app]
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const blankWeek = (data) => !data || (!data.sessions.some(Boolean) && !data.habits.daily.some(Boolean) && !data.habits.steps.some(Boolean) && !data.habits.checkIn &&
-  !data.habits.stepSources?.some((s) => s !== null) && !data.habits.habitRecorded?.some(Boolean) && !Object.keys(data.loads).length);
+  !data.habits.stepSources?.some((s) => s !== null) && !data.habits.habitRecorded?.some(Boolean) && !data.habits.hard?.some(Boolean) && !Object.keys(data.loads).length);
 
 export function assessmentSnapshot(control, place, previous = null) {
   const gym = ["gob", "gkg"], value = (k) => String(control?.[k] ?? "").trim().replace(",", ".");

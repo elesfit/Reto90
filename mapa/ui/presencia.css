@@ -161,3 +161,17 @@ html:not([data-theme=light]) .rt-puntos .obj-arte{color:white;--onda:white}
 
 /* Cerrar sesión no queda pegado al botón de arriba. */
 .btn-text.pf-signout{margin-top:14px}
+
+/* Día Difícil y reserva de racha. */
+.h-dificil{display:block;width:100%;margin:0 0 -14px;min-height:44px;padding:8px 12px;border:0;background:none;color:var(--soft);font:500 14px Poppins,sans-serif;text-align:center;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.h-dificil[hidden]{display:none}
+.dif-l{margin:0 0 14px;padding:0;list-style:none;counter-reset:d}
+.dif-l li{position:relative;padding:12px 0 12px 48px;border-bottom:1px solid rgba(140,140,140,.22);counter-increment:d}
+.dif-l li::before{content:counter(d);position:absolute;left:0;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#A13036;color:#fff;font:600 18px Oswald,sans-serif}
+.dif-l b,.dif-l small{display:block}.dif-l small{color:var(--soft);font-size:13px}
+#sheet[data-mode="dificil"] #s-pct{display:none}
+#sheet[data-mode="dificil"] :is(.btn,.btn-text){display:block;width:100%;min-height:48px;margin:14px 0 0;text-align:center}.dif-n{margin-top:12px}
+.rk-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.rk-duo>div{padding:12px 14px;border-radius:16px;background:rgba(140,140,140,.12)}
+.rk-duo b{display:block;font:600 20px Oswald,sans-serif}.rk-duo small{color:var(--soft);font-size:12px}
+.rk-d.res{border:2px solid #E6454D;color:var(--soft)}.rk-leg .res{border:2px solid #E6454D}

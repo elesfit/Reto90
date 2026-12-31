@@ -12,7 +12,7 @@ import { mountProgressChart } from "./ui/progreso.js";
 import { rollNumber } from "./ui/numeros.js";
 import { openStudio, closeStudio, studioOpen, HANDLE } from "./ui/compartir.js";
 import { cierreFase, cierrePendiente, cierreSemana, faseDe, resumenCierre } from "./ui/cierres.js";
-import { PASOS_META, cuenta, entreno, esDiaDeEntreno, faseDe as faseDeSemana, mejorRacha, rachaEn } from "./data/racha.js";
+import { PASOS_META, cuenta, dificil, entreno, esDiaDeEntreno, faseDe as faseDeSemana, mejorRacha, puedeSerDificil, rachaEn, recorrido, tramoDe } from "./data/racha.js";
 import { tabla as tablaRanking } from "./ui/podio.js";
 import { etapa, festejarRafaga, montarRafaga, rafagaCard, rafagaImg } from "./ui/racha.js";
 import { abrirCofre, avanceCofres, ceremonia, elegirPremios, emparejarPremios, estadoCofres, fondo, cofreSrc, leerCofres, pista, premiosEnCuenta, recuperarCofres, retrato, titulo, usarPieza } from "./ui/cofres.js";
@@ -214,7 +214,30 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     btn.dataset.lit = lit;
     if (btn.dataset.etapa !== String(etapa(st))) { btn.dataset.etapa = etapa(st); $("#top-racha-ico").innerHTML = flame(st); }
   }
+  /* ---------- Día Difícil: 15 minutos de la rutina de hoy. Cuida la racha, no es un entreno ni suma puntos. ---------- */
+  function diaDificil(){
+    const t = todaySlot(); if (!t || READ_ONLY || !isCurrentSession()) return null;
+    const j = (t.n - 1) * 7 + t.i, w = S.w[t.n], usado = [0,1,2,3,4,5,6].find(i => w?.dificil?.[i]);
+    if (!puedeSerDificil(j) || entreno(semanaDe, j) || (usado !== undefined && usado !== t.i)) return null;
+    return {...t, x:t.i / 2, hecho:dificil(semanaDe, j)};
+  }
+  function pintarDificil(){
+    const b = $("#h-dificil"), d = diaDificil(); if (!b) return;
+    b.hidden = !d; if (d) b.textContent = d.hecho ? "Día difícil hecho. Tu racha sigue" : "¿Día difícil? Hacé solo 15 minutos";
+  }
+  function abrirDificil(){
+    const d = diaDificil(); if (!d) return;
+    const s = slots(d.n)[d.x], casa = S.lugar === "casa";
+    openW = d.n;
+    showSheet("dificil", "Día difícil", "15 minutos y tu racha sigue", `<ol class="dif-l">${R[s.r].slice(0,3).map(e => `<li><b>${esc(casa ? e[1] : e[0])}</b><small>2 series de ${esc(e[2].split("×").pop().trim())}${/[a-z]/.test(e[2].split("×").pop()) ? "" : " repeticiones"}</small></li>`).join("")}</ol>
+      <p class="small">Son los 3 primeros ejercicios de tu ${esc(s.t.split(" · ")[0])}. Descansá un minuto entre series.</p>
+      <button type="button" class="btn" data-act="dificil">${d.hecho ? "Lo marqué sin querer" : "Listo, lo hice"}</button>
+      <button type="button" class="btn-text" data-act="train" data-i="${d.x}">Mejor hago el entreno completo</button>
+      <p class="small dif-n">Podés usarlo una vez por semana. Suma un día a tu racha, pero no cuenta como entreno ni da puntos.</p>`);
+  }
+  $("#h-dificil")?.addEventListener("click", abrirDificil);
   function renderHome(){
+    pintarDificil();
     const c = currentWeek(), tp = totalPct();
     $("#h-name").innerHTML = S.name ? "Hola, <em>" + esc(S.name) + "</em>" : "Hola";
     if (c.before) { if ($("#h-when")) $("#h-when").textContent = grupo().label.split(" · ")[0]; $("#h-st").textContent = "Faltan " + c.before + (c.before===1?" día":" días") + " para arrancar."; }
@@ -447,7 +470,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   let streakMonth = null;
   function renderStreak(){
     const box = $("#rk-box"); if (!box) return;
-    const c = currentWeek(), pos = dayPos(c), st = streakAt(pos), best = bestStreak(pos), nx = [7,30,60,90].find(t => t > best);
+    const c = currentWeek(), pos = dayPos(c), {racha:st, mejor:best, cumplidos, reservas} = recorrido(semanaDe, pos), usada = reservas[tramoDe(Math.max(0, pos))], nx = [7,30,60,90].find(t => t > best);
     const s0 = startDate(), dOf = j => new Date(s0.getTime() + j*864e5), months = [];
     for (let j = 0; j <= 90; j += 1) { const d = dOf(j), key = d.getFullYear()*12 + d.getMonth(); if (!months.includes(key)) months.push(key); }
     const curKey = (() => { const d = dOf(Math.max(0, pos)); return d.getFullYear()*12 + d.getMonth(); })();
@@ -457,15 +480,16 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     let cells = "";
     for (let x = 0; x < lead; x++) cells += "<i></i>";
     for (let d = 1; d <= dim; d++) { const j = Math.round((new Date(y, m, d) - s0d)/864e5);
-      let cl = "out"; if (j >= 0 && j <= 90) cl = j > pos ? "fut" : dayHit(j) ? "hit" : j === pos ? "now" : planDay(j) ? "miss" : "rest"; if (j === pos) cl += " today";
+      let cl = "out"; if (j >= 0 && j <= 90) cl = j > pos ? "fut" : dayHit(j) ? "hit" : j === pos ? "now" : reservas.includes(j) ? "res" : planDay(j) ? "miss" : "rest"; if (j === pos) cl += " today";
       cells += `<span class="rk-d ${cl}">${cl.startsWith("hit") ? ICK : d}</span>`; }
     const label = first.toLocaleDateString("es-AR",{month:"long", year:"numeric"}), mi = months.indexOf(streakMonth);
     box.innerHTML = `<div class="rk-hero"><div><b>${st}</b><span>${st===1?"día de racha":"días de racha"}</span><small>Mejor racha: ${best} ${best===1?"día":"días"}</small></div><div class="rk-raf${st ? " lit" : ""}"></div></div>
-      <p class="rk-rule">Los días de entreno suman si <b>entrenás</b>. Los de descanso suman si llegás a tu <b>meta de pasos</b>; si no llegás, no la cortan. Solo se corta si faltás a un entreno.</p>
+      <p class="rk-rule">Los días de entreno suman si <b>entrenás</b>. Los de descanso suman si llegás a tu <b>meta de pasos</b>; si no llegás, no la cortan. Si faltás a un entreno, la <b>reserva</b> la cuida una vez cada 30 días.</p>
+      <div class="rk-duo"><div><b>${usada === null ? "Disponible" : "Usada"}</b><small>${usada === null ? "Tu reserva de este mes" : `Reserva usada el ${fmt(dOf(usada))}`}</small></div><div><b>${cumplidos} de ${Math.max(0, pos + 1)}</b><small>${cumplidos === 1 ? "Día cumplido" : "Días cumplidos"}</small></div></div>
       <div class="rk-card"><div class="rk-h"><b>Cofres de racha</b><small>${nx ? "Al próximo le faltan " + (nx - st) + (nx-st===1?" día":" días") : "Los ganaste todos"}</small></div><div class="rk-track"><i style="width:${avanceCofres(best) * .75}%"></i>${pista(S, best)}</div></div>
       <div class="rk-card"><div class="rk-h"><button type="button" class="rk-nav" data-rk="-1" ${mi<=0?"disabled":""} aria-label="Mes anterior">‹</button><b class="rk-m">${label[0].toUpperCase()+label.slice(1)}</b><button type="button" class="rk-nav" data-rk="1" ${mi>=months.length-1?"disabled":""} aria-label="Mes siguiente">›</button></div>
       <div class="rk-cal"><em>L</em><em>M</em><em>M</em><em>J</em><em>V</em><em>S</em><em>D</em>${cells}</div>
-      <div class="rk-leg"><span><i class="hit"></i>Cumplido</span><span><i class="miss"></i>Sin cumplir</span><span><i class="rest"></i>Descanso</span></div></div>
+      <div class="rk-leg"><span><i class="hit"></i>Cumplido</span><span><i class="miss"></i>Sin cumplir</span><span><i class="rest"></i>Descanso</span>${reservas.some(x => x !== null) ? '<span><i class="res"></i>Reserva</span>' : ""}</div></div>
       <button type="button" class="btn ghost rk-share" data-share="racha">Compartir mi racha</button>`;
     montarRafaga(box.querySelector(".rk-raf"), st);
   }
@@ -1105,6 +1129,12 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     if (a === "pick" || a === "train") { openTraining(openW, +b.dataset.i); return; }
     if (a === "control") { openControl(openW); return; }
     if (a === "close-day") { closeSheet(); return; }
+    if (a === "dificil") {
+      const d = diaDificil(); if (!d || d.n !== openW) return;
+      w.dificil = [0,0,0,0,0,0,0]; if (!d.hecho) w.dificil[d.i] = 1;
+      closeSheet(); save(); renderHome(); if (!d.hecho) { vib(); sonar("meta"); toast("Buenísimo. Hoy también cuenta"); }
+      return;
+    }
     if (a === "add-steps") { const inp = b.closest(".dayed").querySelector("[data-steps]"); inp.value = String(Math.min(99999, (Number(inp.value) || 0) + Number(b.dataset.n))); inp.dispatchEvent(new Event("input", {bubbles:true})); vib(); return; }
     if (a === "jump") { const el = document.getElementById(b.dataset.to); if (el) el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth", block:"start"}); return; }
     if (a === "send") { sendWeek(openW); return; }
@@ -1498,6 +1528,12 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   function tablaDiaria({rows,mine}){
     tablaActual=rows;
     return misPuntos(mine)+panelProvisional(`<div class="rk-cuerpo">${tablaRanking(rows,tablaVista,S.name)}</div>`);
+  }
+  let pedidoPuestos=null;
+  /** El puesto de alguien de mi edición, con la misma tabla del ranking. Se pide una sola vez por visita. */
+  async function puestoDe(who){
+    if(!tablaActual&&!currentWeek().before)await (pedidoPuestos??=rankingClient.getEpsRanking(uid).then(t=>{if(t?.provisional===true&&Array.isArray(t.rows))tablaActual??=t.rows;}).catch(()=>{pedidoPuestos=null;}));
+    return tablaActual?.find(r=>r.who===who&&r.rank)?.rank||null;
   }
   function tocarTabla(e){
     const persona=e.target.closest("[data-persona]"),opcion=e.target.closest("[data-rk]")?.dataset.rk;
@@ -1972,7 +2008,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const st=c.before?0:streakDays(c);if(st>0)out.push({label:`Racha de ${Math.min(st,91)} ${st===1?"día":"días"}`,body:{kind:"racha",days:Math.min(st,91)}});
     return out;
   }
-  const community=mountCommunity({root:$("#v-comunidad"),premios:{leer:()=>leerCofres(S),respaldo:()=>!accountBackup?.view().enabled?"":accountBackup.view().on?"activo":"apagado",emparejar:cuentaTiene=>{const antes=JSON.stringify(S.cofres),mandar=emparejarPremios(S,cuentaTiene);if(JSON.stringify(S.cofres)!==antes)guardarCofres();return mandar;},guardados:()=>{premiosEnCuenta(S);guardarCofres();},activarRespaldo:()=>verRespaldo()},cara:caraApp,ownName:()=>S.name,client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",vistas:{leer(que="chispas"){try{return JSON.parse(localStorage.getItem(`${KEY}:${que}-vistas`)||"[]");}catch{return[];}},guardar(l,que="chispas"){try{localStorage.setItem(`${KEY}:${que}-vistas`,JSON.stringify(l));}catch{/* sin lugar: vuelven a aparecer como nuevas */}}},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
+  const community=mountCommunity({root:$("#v-comunidad"),puesto:puestoDe,premios:{leer:()=>leerCofres(S),respaldo:()=>!accountBackup?.view().enabled?"":accountBackup.view().on?"activo":"apagado",emparejar:cuentaTiene=>{const antes=JSON.stringify(S.cofres),mandar=emparejarPremios(S,cuentaTiene);if(JSON.stringify(S.cofres)!==antes)guardarCofres();return mandar;},guardados:()=>{premiosEnCuenta(S);guardarCofres();},activarRespaldo:()=>verRespaldo()},cara:caraApp,ownName:()=>S.name,client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",vistas:{leer(que="chispas"){try{return JSON.parse(localStorage.getItem(`${KEY}:${que}-vistas`)||"[]");}catch{return[];}},guardar(l,que="chispas"){try{localStorage.setItem(`${KEY}:${que}-vistas`,JSON.stringify(l));}catch{/* sin lugar: vuelven a aparecer como nuevas */}}},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
 
   /* ---------- navegación ---------- */
   function go(v){

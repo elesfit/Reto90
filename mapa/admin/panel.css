@@ -116,3 +116,10 @@ footer { margin:34px 0 }
   .panel { padding:22px }
   #dashboard>.panel,#account-tools>.panel,#audit-panel,#community-channel { margin-top:54px }
 }
+
+/* Para escribirles */
+#followup{margin-top:22px}#followup select{width:auto;margin:0}.fu-nota{font-size:14px;opacity:.75;margin:6px 0 10px}
+.fu-fila{display:flex;align-items:center;gap:12px;padding:12px 0 12px 14px;border-left:4px solid #8C8C8C;border-bottom:1px solid rgba(140,140,140,.25)}.fu-fila.urgente{border-left-color:#E6454D}
+.fu-fila>div{flex:1;min-width:0}.fu-fila b,.fu-fila span,.fu-fila small{display:block;overflow-wrap:anywhere}.fu-fila small{opacity:.7}
+.fu-wa{display:grid;place-items:center;min-height:44px;padding:0 16px;border-radius:22px;background:#A13036;color:#fff;font-weight:600;text-decoration:none}
+.fu-sin{margin-top:14px}.fu-sin summary{min-height:44px;cursor:pointer}

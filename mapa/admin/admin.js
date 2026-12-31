@@ -6,6 +6,7 @@ import {
 import { firebaseConfig, apiBase } from "../firebase-config.js";
 import { createAuthClient } from "../auth-client.js";
 import { createAdminClient } from "../admin-client.js";
+import { mountFollowup } from "./followup.js";
 import { PROFILE_GOALS } from "../prelaunch.js";
 import { mountNavigation } from "./admin-tabs.js";
 import { mountClosing } from "./closing.js";
@@ -402,11 +403,12 @@ async function loadBetaConsents() {
   }
 }
 $("#beta-consents-refresh")?.addEventListener("click", () => void loadBetaConsents());
+const followup = mountFollowup({ admin, make, sesion: () => auth.currentUser?.uid || "" });
 async function refreshHome() {
   $("#home-refresh").disabled = true;
   $("#home-status").textContent = "Consultando pendientes…";
   try {
-    await Promise.all([load(true), loadAudit(true), ...(isStaging ? [loadWithdrawals(true),loadCommunityReports(),loadCommunityPhotos(),loadBetaConsents()] : [])]);
+    await Promise.all([load(true), loadAudit(true), ...(isStaging ? [loadWithdrawals(true),loadCommunityReports(),loadCommunityPhotos(),loadBetaConsents(),followup.load()] : [])]);
     $("#home-status").textContent = [...counts.values()].includes(null)
       ? "Hay consultas sin confirmar. Tocá Reintentar en la fila."
       : "Consulta de las " + new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
@@ -418,7 +420,7 @@ async function showDashboard() {
   $("#login").hidden = true;
   $("main").dataset.auth = "1";
   for (const id of ["dashboard","account-tools","audit-panel","closing-panel"]) $("#" + id).hidden = false;
-  for (const id of ["environment","payment-readiness","eps-source-panel","community-channel","community-reports","community-photos","go-fotos","go-reportes","go-retiros","beta-consents-panel"]) $("#" + id).hidden = !isStaging;
+  for (const id of ["followup","environment","payment-readiness","eps-source-panel","community-channel","community-reports","community-photos","go-fotos","go-reportes","go-retiros","beta-consents-panel"]) $("#" + id).hidden = !isStaging;
   for (const tab of ["comunidad","mensajes","pruebas"]) $(`[data-tab="${tab}"]`).hidden = !isStaging;
   go("inicio");
   await refreshHome();
@@ -428,6 +430,7 @@ new MutationObserver(() => {
     $("main").dataset.auth = "0";
     audit = []; pending = []; capacityGeneration++;
     for (const id of ["items","holds","recent-list","audit-items","cm-photos-items","cm-reports-items","cc-items","beta-consents-items"]) $("#" + id).replaceChildren();
+    followup.clear();
     clearWithdraw();
     clearPhotoUrls();
   }

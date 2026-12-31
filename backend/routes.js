@@ -35,6 +35,7 @@ import { submitWithdrawal, withdrawalEnabled } from "./lib/withdrawal-service.js
 import { listAdminWithdrawals } from "./lib/admin-service.js";
 import { listCommunityReports, resolveCommunityReport, listCommunityPhotos, readCommunityPhotoForReview, decideCommunityPhoto } from "./lib/community-admin-service.js";
 import { getCommunityProfile, setCommunityProfile, setCommunityFace, readCommunityFace, readCommunityFeed, readCommunityChispas, createCommunityPost, deleteCommunityPost, readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, setChannelReaction, readCommunityPhoto, reportCommunityContent, readCommunityFriends, readCommunityPerson, listCommunityPeople, changeCommunityRelation } from "./lib/community-service.js";
+import { readFollowup } from "./lib/coach-followup.js";
 import { setCommunityPrizes } from "./lib/community-prizes.js";
 import { readCommunityChannel, listChannelMessages, publishChannelMessage, deleteChannelMessage } from "./lib/community-channel-service.js";
 import { validateClientErrorPayload, queueErrorAlert, recordAndAlertError } from "./lib/error-notice.js";
@@ -250,6 +251,15 @@ export async function handleApiRequest(request, env, ctx) {
       const result=admin?await publishDemo(env,token,body):await ownDemo(env,token,request.method==="POST");
       return result.ok?response(result,200,origin):response({ok:false},result.status,origin);
     }catch{return genericFailure(origin,503);}
+  }
+  if(path==="/admin/followup"&&request.method==="GET"){
+    if(!servedByDeployment(env,requestUrl.hostname)||!dailyEnabled(env))return response({ok:false},404,origin);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    try{if(!await limitRequest(env,"ADMIN_LIMITER","followup",request))return rateLimited(origin);}catch{return rateLimitUnavailable(origin);}
+    const params=[...requestUrl.searchParams];
+    if(params.length!==1||params[0][0]!=="groupId")return genericFailure(origin,400);
+    try{const result=await readFollowup(env,token,params[0][1]);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}
+    catch{return genericFailure(origin,503);}
   }
   if(path==="/admin/eps/alerts"&&["GET","POST"].includes(request.method)){
     if(!servedByDeployment(env,requestUrl.hostname)||!dailyEnabled(env))return response({ok:false},404,origin);

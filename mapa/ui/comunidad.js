@@ -180,7 +180,7 @@ const EXAMPLE = (() => {
   };
 })();
 
-export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", ownName = () => "", premios = { leer: () => null, respaldo: () => "", emparejar: () => false, guardados() {}, activarRespaldo() {} }, vistas = { leer: () => [], guardar() {} }, isCurrent = ()=>true, onBadges = () => {},
+export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", ownName = () => "", premios = { leer: () => null, respaldo: () => "", emparejar: () => false, guardados() {}, activarRespaldo() {} }, puesto = async () => null, vistas = { leer: () => [], guardar() {} }, isCurrent = ()=>true, onBadges = () => {},
   // Foto o personaje de la app: es el mismo en los dos lados.
   cara = { look: () => null, foto: async () => null, guardar() {}, adoptar() {}, elegir: null, rechazada() {}, subida() {} } }) {
   if (!root || root.dataset.cm) return { refresh() {}, puedePublicar: () => false, publicar() {}, check() {}, showBadges() {}, repintarPersona() {}, canal() {}, perfil() {}, closeSheet: () => false, aspecto: async () => {}, foto: async () => {} };
@@ -405,7 +405,9 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   }
   async function traerPersona(l) {
     if (st.example || !nuevo()) return;
-    try { const r = await api("person", { query: { who: l.who } }); l.data = mia(l.who) ? { ...r, badges: st.profile.badges || [] } : r; }
+    try { const r = await api("person", { query: { who: l.who } }); l.data = mia(l.who) ? { ...r, badges: st.profile.badges || [] } : r;
+      // El puesto sale de la tabla que ya ve esta persona: si alguien no aceptó el ranking, ahí no está.
+      if (!st.example) void puesto(l.who).then((n) => { if (n && layers.includes(l) && !l.gone) { l.puesto = n; paintPerson(l); } }).catch(() => {}); }
     catch (e) { if (e?.status === 404) l.gone = true; else if (layers.at(-1) === l) toast("No se pudo cargar todo el perfil."); }
     if (live() && layers.includes(l)) { paintPerson(l); hydratePhotos(); }
   }
@@ -437,7 +439,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       ? avatar(lookPublico, l.who, "cm-retrato")
       : `<button type="button" class="per" data-act="gesto" data-k="${a.avatar}" aria-label="Cambiar el gesto del personaje">${figura(a.avatar, 14, 1.7)}</button>`;
     box.innerHTML = `<div class="tapa f-${a.color}${px.fondo ? " con-fondo" : ""}">${fondo(px.fondo)}${retrato}<button type="button" data-act="closesheet" aria-label="Volver">${ICON.back}</button>${mine || l.gone || st.example ? "" : `<button type="button" class="mas" data-act="pmenu" aria-label="Más opciones" aria-expanded="false">${ICON.more}</button>`}</div>
-      <div class="cuerpo">${l.gone ? "<h2>Este perfil ya no está</h2><p>La persona salió de la comunidad o no podés verla.</p>" : `<div class="cm-nom"><div><h2>${esc(nombreVisible({ who: l.who, name: x.name }))}</h2><p>${esc(editionLabel(x.edition) || "Comunidad ELESFIT")}</p>${titulo(px.titulo)}</div>${mine ? '<button type="button" class="cm-ami ya" data-act="ajustes">Editar perfil</button>' : readOnly && !SIGO.includes(x.relation) ? "" : botonSeguir(x.relation)}</div>
+      <div class="cuerpo">${l.gone ? "<h2>Este perfil ya no está</h2><p>La persona salió de la comunidad o no podés verla.</p>" : `<div class="cm-nom"><div><h2>${esc(nombreVisible({ who: l.who, name: x.name }))}</h2><p>${esc(editionLabel(x.edition) || "Comunidad ELESFIT")}</p>${titulo(px.titulo)}${l.puesto ? `<p class="cm-puesto">Puesto ${l.puesto} · provisional</p>` : ""}</div>${mine ? '<button type="button" class="cm-ami ya" data-act="ajustes">Editar perfil</button>' : readOnly && !SIGO.includes(x.relation) ? "" : botonSeguir(x.relation)}</div>
       ${x.bio ? `<p class="cm-bio">${esc(x.bio)}</p>` : mine && conBio() ? '<button type="button" class="cm-sumar" data-act="ajustes">Sumá una presentación</button>' : ""}
       ${ig ? `<a class="cm-ig" href="https://www.instagram.com/${ig}/" target="_blank" rel="noopener noreferrer" aria-label="Instagram de ${esc(x.name)}: ${ig}">${ICON.ig}${ig}</a>` : ""}
       ${faltan ? `<p class="cm-flag soft">${esc(porQueNoSeVen())}${premios.respaldo() === "apagado" ? ' <button type="button" class="cm-link" data-act="respaldo">Activar</button>' : ""}</p>` : ""}

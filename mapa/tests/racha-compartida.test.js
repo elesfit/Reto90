@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { cuenta, esDiaDeEntreno, mejorRacha, rachaEn } from "../data/racha.js";
+import { cuenta, esDiaDeEntreno, mejorRacha, rachaEn, recorrido } from "../data/racha.js";
 import { emparejarPremios, leerCofres, usarPieza } from "../ui/cofres.js";
 
 const semanas = (w) => (k) => w[k];
@@ -14,13 +14,24 @@ test("racha: entreno los días de entreno, pasos los de descanso", () => {
   assert.equal(cuenta(semanas({ 9: { s: [0, 0, 0, 1], p: [] } }), 61), true, "el sábado opcional suma");
   assert.equal(cuenta(semanas({ 5: { p: [0, 7999, 0, 8000] } }), 29), false); assert.equal(cuenta(semanas({ 5: { p: [0, 7999, 0, 8000] } }), 31), true);
 });
-test("racha: un descanso sin pasos no corta, faltar a un entreno sí, y hoy todavía no corta", () => {
-  const w = { 1: { s: [1, 1, 1, 0], p: Array(7).fill(0) }, 2: { s: [1, 0, 1, 0], p: Array(7).fill(0) } }, leer = semanas(w);
-  assert.equal(rachaEn(leer, 7), 4); assert.equal(rachaEn(leer, 9), 4, "miércoles de hoy sin entrenar"); assert.equal(rachaEn(leer, 10), 0); assert.equal(mejorRacha(leer, 11), 4);
+test("racha: un descanso sin pasos no corta y hoy todavía no corta", () => {
+  const sin = Array(7).fill(0), leer = semanas({ 1: { s: [1, 1, 1, 0], p: sin }, 2: { s: [1, 0, 0, 0], p: sin } });
+  assert.equal(rachaEn(leer, 7), 4); assert.equal(rachaEn(leer, 9), 4, "miércoles de hoy sin entrenar"); assert.deepEqual(recorrido(leer, 9).reservas, [null, null, null]);
+});
+test("reserva: cubre la primera falta de cada 30 días, no suma y no se gasta sin racha", () => {
+  const sin = Array(7).fill(0), w = (...s) => ({ s: [...s, 0], p: sin });
+  const leer = semanas({ 1: w(0, 1, 1), 2: w(1, 0, 1), 3: w(0, 1, 1), 5: w(1, 1, 1), 6: w(0, 1, 1) });
+  const r = recorrido(leer, 11); assert.deepEqual([r.racha, r.reservas[0], r.cumplidos], [4, 9, 4], "la falta del primer lunes no gasta la reserva; la del segundo miércoles sí");
+  assert.equal(rachaEn(leer, 15), 0, "la segunda falta corta");
+  assert.deepEqual(recorrido(leer, 39).reservas, [9, 35, null], "en el tramo siguiente hay otra"); assert.equal(rachaEn(leer, 39), 5);
+});
+test("Día Difícil: cuenta en un día de entreno con rutina", () => {
+  const sin = Array(7).fill(0), leer = semanas({ 1: { s: [1, 0, 1, 0], p: sin, dificil: [0, 1, 1, 0, 0, 0, 0] }, 13: { s: [0, 0, 0, 0], p: sin, dificil: [0, 0, 0, 0, 1, 0, 0] } });
+  assert.deepEqual([1, 2, 88].map((j) => cuenta(leer, j)), [false, true, false]); assert.equal(rachaEn(leer, 4), 3);
 });
 test("racha: 90 días completos y semanas sin datos", () => {
   assert.equal(mejorRacha(semanas(llena(1, 13)), 90) >= 90, true); assert.equal(mejorRacha(() => null, 90), 0); assert.equal(mejorRacha(semanas(llena(1, 13)), -1), 0);
-  assert.equal(mejorRacha(semanas({ ...llena(1, 4), 3: undefined }), 27), 14, "una semana sin respaldo corta");
+  assert.equal(mejorRacha(semanas({ ...llena(1, 4), 3: undefined }), 27), 14, "una semana entera sin respaldo corta");
 });
 test("la app usa esta regla y no una copia", () => {
   const app = readFileSync(new URL("../legacy-app.js", import.meta.url), "utf8");
