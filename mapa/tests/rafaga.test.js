@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { indice, pintarCuadro } from "../ui/rafaga/rafi.js";
+import { existsSync, readFileSync } from "node:fs";
+import { colorDe, indice, pintarCuadro } from "../ui/rafaga/rafi.js";
 import { dibujos } from "../../scripts/sync-rafaga.mjs";
-import { etapa, festejarRafaga, rafagaCard, rafagaImg, rafagaSrc } from "../ui/racha.js";
+import { estadoRacha, etapa, festejarRafaga, rafagaCard, rafagaImg, rafagaSrc } from "../ui/racha.js";
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8"), app = read("../legacy-app.js");
 
 test("Rafi cambia de etapa en los días 1, 7, 14, 30, 60 y 90, y duerme sin racha", () => {
@@ -15,9 +15,22 @@ test("las siete etapas y las caras tienen las medidas del paquete aprobado", asy
   const assets = await dibujos();
   assert.equal(Object.keys(assets).length, 25);
   for (const st of [0,1,7,14,30,60,90]) {
-    assert.ok(assets[rafagaSrc(st).replace("ui/rafaga/", "")]);
+    assert.ok(assets[`fijas/dia-${st}.webp`]);
     assert.equal(Boolean(assets[`tiras/dia-${st}.webp`]), st !== 0);
   }
+});
+test("a los 30, 60 y 90 días la llama es azul, violeta y dorada; antes es roja", () => {
+  assert.deepEqual([0, 1, 29, 30, 59, 60, 89, 90].map(colorDe), ["", "", "", "azul", "azul", "violeta", "violeta", "dorado"]);
+  assert.equal(rafagaSrc(29), "ui/rafaga/fijas/dia-14.webp"); assert.equal(rafagaSrc(45), "ui/rafaga/color/dia-azul.webp"); assert.equal(rafagaSrc(90, true), "ui/rafaga/color/chico-dorado.webp");
+  assert.equal(rafagaSrc(90, false, "risa"), "ui/rafaga/fijas/cara-risa.webp", "el Rafi de siempre sigue rojo");
+  for (const c of ["azul", "violeta", "dorado"]) for (const f of ["dia", "chico", "tira"]) assert.ok(existsSync(new URL(`../ui/rafaga/color/${f}-${c}.webp`, import.meta.url)));
+});
+test("la racha se ve apagada, encendida, en peligro o cuidada por el Escudo", () => {
+  const base = { racha: 4, reservas: [null, null, null], pos: 9, cuentaDesde: () => false, hoyFalta: true, hora: 17 };
+  assert.equal(estadoRacha({ ...base, racha: 0 }).estado, "apagada"); assert.equal(estadoRacha(base).estado, "encendida");
+  assert.equal(estadoRacha({ ...base, hora: 18 }).estado, "peligro"); assert.equal(estadoRacha({ ...base, hora: 22, hoyFalta: false }).estado, "encendida");
+  assert.deepEqual(estadoRacha({ ...base, reservas: [7, null, null] }), { estado: "escudo", dia: 7 });
+  assert.equal(estadoRacha({ ...base, reservas: [7, null, null], cuentaDesde: () => true }).estado, "encendida");
 });
 test("la tira de Rafi se recorre por tiempo con un dibujo por cuadro y vuelve al inicio", () => {
   const llamadas = [];

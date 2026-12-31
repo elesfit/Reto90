@@ -8,6 +8,9 @@ export const COFRES = Object.freeze([
 ]);
 const PIEZAS = ["marco", "fondo", "titulo"];
 const cofreDe = (dias) => COFRES.find((c) => c.dias === dias) || null;
+/** Color de la luz de cada cofre. */
+const LUZ = { 7: ["230,69,77", "#E6454D", "#A13036"], 30: ["255,74,58", "#FF5A3C", "#E6454D"], 60: ["166,84,255", "#A654FF", "#E15BD0"], 90: ["255,190,70", "#FFBE46", "#FFE7A8"] };
+const medallaSrc = (dias) => `assets/medallas/medalla-${dias}.webp`;
 export const cofreSrc = (dias, abierto) => `assets/cards/cofre-${dias}-${abierto ? "abierto" : "cerrado"}.webp`;
 const marcoSrc = (dias) => `assets/cards/marco-${dias}.webp`;
 const fondoSrc = (dias) => `assets/banners/fase-${COFRES.indexOf(cofreDe(dias)) + 1}.webp`;
@@ -92,9 +95,11 @@ export function ceremonia({ dias, alAbrir, alUsar, alCompartir, alCerrar }) {
   if (!c || typeof HTMLDialogElement === "undefined" || !HTMLDialogElement.prototype.showModal) return null;
   const el = ventana("cf-cer", `Cofre de ${dias} días de racha`), quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let abierto = false, cerrado = false;
-  el.innerHTML = `<div class="cf-in"><h2>Cofre de ${dias} días</h2><p class="cf-sub" aria-live="polite">Lo ganaste con tu racha</p>
-    <button type="button" class="cf-caja" aria-label="Abrir el cofre"><i class="cf-luz"></i><i class="cf-onda"></i>
-      <span class="cf-dibujo"><img src="${cofreSrc(dias, false)}" alt=""><img class="cf-a" src="${cofreSrc(dias, true)}" alt=""></span><span class="cf-polvo"></span></button>
+  el.style.setProperty("--cf-luz", LUZ[dias][0]);
+  const rafi = (cara) => `ui/rafi/fijas/cara-${cara}.webp`;
+  el.innerHTML = `<div class="cf-in"><h2>${dias} días de racha</h2><p class="cf-sub" aria-live="polite">Ganaste este cofre. Tocalo para abrirlo</p>
+    <button type="button" class="cf-caja" aria-label="Abrir el cofre"><i class="cf-rayos"></i><i class="cf-luz"></i><i class="cf-onda"></i>
+      <span class="cf-dibujo"><img src="${cofreSrc(dias, false)}" alt=""><img class="cf-a" src="${cofreSrc(dias, true)}" alt=""></span><img class="cf-medalla" src="${medallaSrc(dias)}" alt="" hidden><img class="cf-rafi" src="${rafi("sorpresa")}" alt=""><span class="cf-polvo"></span></button>
     <ul class="cf-piezas" hidden><li><span class="cf-p-marco"><img src="${marcoSrc(dias)}" alt=""></span>${c.marco}</li><li><span class="cf-p-fondo"><img src="${fondoSrc(dias)}" alt=""></span>${c.fondo}</li><li><span class="cf-p-titulo">${titulo(dias)}</span>Título para tu perfil</li></ul>
     <div class="cf-acts"><button type="button" class="sc-go" data-cf="abrir">Abrir el cofre</button></div></div>`;
   const q = (s) => el.querySelector(s), acts = q(".cf-acts");
@@ -105,7 +110,7 @@ export function ceremonia({ dias, alAbrir, alUsar, alCompartir, alCerrar }) {
     // Se guarda en el toque: si la app se cierra en medio de la animación, no se pierde.
     alAbrir(); el.classList.add("abriendo"); q(".cf-caja").disabled = true; acts.innerHTML = "";
     if (!quieto) {
-      const polvo = q(".cf-polvo"), COLOR = ["#E6454D", "#A13036", "#fff"];
+      const polvo = q(".cf-polvo"), COLOR = [LUZ[dias][1], LUZ[dias][2], "#fff"];
       for (let i = 0; i < 26; i++) {
         const n = document.createElement("i"), a = -Math.PI / 2 + (i / 25 - .5) * 2.5, d = 110 + (i * 37 % 90), x = Math.cos(a) * d, y = Math.sin(a) * d;
         n.style.background = COLOR[i % 3]; polvo.append(n);
@@ -116,7 +121,7 @@ export function ceremonia({ dias, alAbrir, alUsar, alCompartir, alCerrar }) {
   }
   function mostrar() {
     if (cerrado) return;
-    el.classList.add("abierto"); q(".cf-sub").textContent = "Esto ya es tuyo, aunque se corte la racha"; q(".cf-piezas").hidden = false;
+    el.classList.add("abierto"); q(".cf-medalla").hidden = false; q(".cf-rafi").src = rafi("risa"); q(".cf-sub").textContent = "Esto ya es tuyo, aunque se corte la racha"; q(".cf-piezas").hidden = false;
     acts.innerHTML = `<button type="button" class="sc-go" data-cf="usar">Usar ahora</button><button type="button" class="sc-go bc-next" data-cf="despues">Después</button><button type="button" class="bc-all" data-cf="compartir">Compartir</button>`;
     q('[data-cf="usar"]').focus({ preventScroll: true });
   }

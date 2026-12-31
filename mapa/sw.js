@@ -49,7 +49,9 @@ const SHELL = [
 // Las tiras y las expresiones solo entran en caché tras usarlas.
 const ON_DEMAND = [
   "./ui/rafaga/fondo-rasgos.webp",
-  ...[1,7,14,30,60,90].map(day => "./ui/rafaga/tiras/dia-"+day+".webp"),
+  ...[1,7,14,90].map(day => "./ui/rafaga/tiras/dia-"+day+".webp"),
+  ...["azul","violeta","dorado"].flatMap(c => ["tira","dia","chico"].map(f => "./ui/rafaga/color/"+f+"-"+c+".webp")),
+  ...["escudo","rafi-escudo","medalla-7","medalla-30","medalla-60","medalla-90"].map(f => "./assets/medallas/"+f+".webp"),
   ...["calma","risa","triste","medio","sorpresa","guino","decidido"].map(cara => "./ui/rafaga/fijas/cara-"+cara+".webp"),
 ];
 const SHELL_URLS = new Set([...SHELL, ...ON_DEMAND].map(path => new URL(path, self.registration.scope).href));

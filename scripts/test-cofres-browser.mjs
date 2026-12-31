@@ -44,14 +44,14 @@ try {
     const id = size.join("x");
     // Dos metas superadas antes de esta versión: se abren en fila y después sale la insignia.
     let page = await open(size, "2027-03-16T16:00:00Z", estado([4, 4, 4, 4, 4, 4, 4]));
-    await cer(page).waitFor({ timeout: 15000 }); assert.equal(await cer(page).locator("h2").innerText(), "Cofre de 7 días"); assert.equal(await page.locator(".streak-cel").count(), 0, "de a una ventana");
+    await cer(page).waitFor({ timeout: 15000 }); assert.equal(await cer(page).locator("h2").innerText(), "7 días de racha"); assert.equal(await page.locator(".streak-cel").count(), 0, "de a una ventana");
     await page.waitForTimeout(900); await foto(page, `${id}-1-cerrado`);
     await cer(page).locator(".cf-caja").click(); await page.waitForTimeout(700); await foto(page, `${id}-2-abriendo`);
     await cer(page).locator('[data-cf="usar"]').waitFor(); await page.waitForTimeout(900); await foto(page, `${id}-3-premios`);
     assert.deepEqual(await guardado(page), { abiertos: [7], marco: null, fondo: null, titulo: null }, "abrir no cambia el perfil");
     assert.ok(await cabe(page, "dialog.cf-cer .cf-acts button")); assert.ok(await cer(page).evaluate((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight + 1), "entra sin desplazar");
     await cer(page).locator('[data-cf="despues"]').click();
-    await page.waitForFunction(() => document.querySelector("dialog.cf-cer h2")?.textContent === "Cofre de 30 días"); await cer(page).locator('[data-cf="abrir"]').click(); await cer(page).locator('[data-cf="compartir"]').waitFor();
+    await page.waitForFunction(() => document.querySelector("dialog.cf-cer h2")?.textContent === "30 días de racha"); await cer(page).locator('[data-cf="abrir"]').click(); await cer(page).locator('[data-cf="compartir"]').waitFor();
     await cer(page).locator('[data-cf="usar"]').click(); assert.deepEqual(await guardado(page), { abiertos: [7, 30], marco: 30, fondo: 30, titulo: 30 });
     await page.locator(".badge-cel").waitFor(); assert.equal(await cer(page).count(), 0); await page.locator("#sc-continue").click();
     await entrar(page); await page.waitForTimeout(2500); assert.equal(await page.locator("dialog.cf-cer,.streak-cel").count(), 0, "no se repite");
@@ -82,10 +82,30 @@ try {
   if (!PARTE || PARTE === "final") {
     // Reto terminado: ya no se guarda avance, pero el cofre de 90 se abre y se usa.
     const page = await open([390, 844], "2027-05-05T16:00:00Z", estado(Array(13).fill(4), { cofres: { abiertos: [7, 30, 60], marco: 7, fondo: null, titulo: null } }));
-    await cer(page).waitFor({ timeout: 15000 }); assert.equal(await cer(page).locator("h2").innerText(), "Cofre de 90 días"); await cer(page).locator('[data-cf="abrir"]').click(); await cer(page).locator('[data-cf="usar"]').click();
+    await cer(page).waitFor({ timeout: 15000 }); assert.equal(await cer(page).locator("h2").innerText(), "90 días de racha"); await cer(page).locator('[data-cf="abrir"]').click(); await cer(page).locator('[data-cf="usar"]').click();
     assert.deepEqual(await guardado(page), { abiertos: [7, 30, 60, 90], marco: 90, fondo: 90, titulo: 90 }); await page.locator(".badge-cel #sc-continue").click();
     await page.locator("#me-btn").click(); await page.locator("#pf-premios .cf-brillo").waitFor(); await page.waitForTimeout(3600); await foto(page, "390x844-8-leyenda");
     await page.locator("#pf-premios [data-premios]").click(); await page.locator('[data-pieza="marco"][data-dias=""]').click(); assert.equal((await guardado(page)).marco, null); await page.locator("dialog.cf-elegir .btn").click();
+  }
+  if (!PARTE || PARTE === "estados") {
+    // Cómo se ve la racha: en peligro, cuidada por el Escudo y con el color de cada etapa.
+    const cofres = { abiertos: [7, 30, 60, 90], marco: null, fondo: null, titulo: null }, mia = (w, x = {}) => { const e = estado(w, { cofres }); Object.assign(e.w[w.length], x); return e; };
+    for (const [id, now, st, esperado, color, size] of [
+      ["peligro", "2027-02-10T22:00:00Z", mia([4, 1]), "peligro", "", [360, 640]], ["tarde", "2027-02-10T16:00:00Z", mia([4, 1]), "encendida", "", [360, 640]],
+      ["escudo", "2027-02-09T16:00:00Z", mia([4, 0], { p: Array(7).fill(0) }), "escudo", "", [360, 640]], ["cortada", "2027-02-12T16:00:00Z", mia([4, 0], { p: Array(7).fill(0) }), "apagada", "", [390, 844]],
+      ["azul", "2027-03-08T16:00:00Z", mia(Array(6).fill(4)), "encendida", "azul", [390, 844]], ["violeta", "2027-04-07T16:00:00Z", mia(Array(10).fill(4)), "encendida", "violeta", [390, 844]], ["dorado", "2027-05-01T16:00:00Z", mia(Array(13).fill(4)), "encendida", "dorado", [390, 844]]]) {
+      const page = await open(size, now, st); await page.waitForTimeout(1200);
+      if (await page.locator(".badge-cel").waitFor({ timeout: 6000 }).then(() => true, () => false)) await page.locator("#sc-continue").click();
+      for (const tema of ["dark", "light"]) {
+        await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, tema); await page.locator("#top-racha").click(); await page.locator(".rk-hero").waitFor();
+        assert.equal(await page.locator(".rk-hero").getAttribute("data-racha"), esperado, id); assert.equal(await page.locator(".rk-hero").getAttribute("data-color"), color, id); assert.equal(await page.locator("#top-racha").getAttribute("data-racha"), esperado);
+        assert.equal(await page.locator(".rk-aviso").count(), ["peligro", "escudo"].includes(id) ? 1 : 0); assert.equal(await page.locator(".rk-hielo").count(), +(id === "escudo"));
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${id}: entra a lo ancho`); assert.ok(await cabe(page, ".rk-aviso button"));
+        await page.waitForTimeout(900); await foto(page, `racha-${id}-${tema}`); await page.locator("#v-racha .pf-back").click();
+      }
+      if (id === "peligro") { await page.locator("#top-racha").click(); await page.locator('[data-racha-ir="dificil"]').click(); await page.locator('#sheet.on[data-mode="dificil"]').waitFor(); }
+      await page.context().close();
+    }
   }
   assert.deepEqual(errors, []); console.log("Cofres: OK");
 } finally { await browser.close(); server.close(); }

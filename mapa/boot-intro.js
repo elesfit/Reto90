@@ -213,7 +213,7 @@ function animar(boot, win) {
   function usarTira() {
     motor?.liberar();
     motor = null;
-    if (!cancelado) cargarTira(90).then(im => { if (!cancelado) tira = im; }, () => {});
+    if (!cancelado) cargarTira(90, true).then(im => { if (!cancelado) tira = im; }, () => {});
   }
   motorRafi(288, () => cancelado, foto).then(m => {
     if (cancelado) return m?.liberar();

@@ -2,10 +2,13 @@
 export const etapas = Object.freeze([0, 1, 7, 14, 30, 60, 90]);
 export const etapa = dias => etapas.filter(d => d <= dias).pop() ?? 0;
 const carpeta = "ui/rafaga/";
+/** Desde los 30 días la llama cambia de color. Las caras y el motor en vivo quedan rojos: son el Rafi de siempre. */
+export const colorDe = dias => dias >= 90 ? "dorado" : dias >= 60 ? "violeta" : dias >= 30 ? "azul" : "";
 export function fija(dias, chica = false, cara = "") {
   const dia = etapa(dias);
   // El único dibujo realmente apagado es día 0. Chico-cerrados está encendido.
   if (!dia) return carpeta + "fijas/dia-0.webp";
+  if (!cara && colorDe(dia)) return carpeta + "color/" + (chica ? "chico-" : "dia-") + colorDe(dia) + ".webp";
   if (chica) {
     const gesto = ["cerrados", "risa", "triste"].includes(cara) ? cara : "calma";
     return carpeta + "fijas/chico-" + gesto + ".webp";
@@ -13,10 +16,10 @@ export function fija(dias, chica = false, cara = "") {
   return carpeta + "fijas/" + (cara ? "cara-" + cara : "dia-" + dia) + ".webp";
 }
 
-export function cargarTira(dias) {
+export function cargarTira(dias, roja = false) {
   const imagen = new Image();
   imagen.decoding = "async";
-  imagen.src = carpeta + "tiras/dia-" + etapa(dias) + ".webp";
+  imagen.src = carpeta + (!roja && colorDe(dias) ? "color/tira-" + colorDe(dias) : "tiras/dia-" + etapa(dias)) + ".webp";
   return imagen.decode().then(() => imagen);
 }
 
@@ -88,7 +91,7 @@ export async function motorRafi(lado, cancelado, foto) {
     const imagen = new Image();
     imagen.src = carpeta + "fondo-rasgos.webp";
     imagen.decode().then(() => { if (!cancelado()) fondo = imagen; }, () => {});
-    cargarTira(90).then(im => {
+    cargarTira(90, true).then(im => {
       if (cancelado()) return;
       vivo?.liberar();
       vivo = null;
