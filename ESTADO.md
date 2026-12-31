@@ -7,12 +7,13 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 ---
 
-**Atlas y cronómetro · 31/12/2026 (Claude):** listo en `ba13203` de `claude/presencia-elesfit`, caché v104, **sin desplegar**. Solo web.
+**Atlas y cronómetro · 31/12/2026 (Claude):** en staging: `155c244` de `claude/presencia-elesfit`, caché v104, con OK de Leandro (web 53004404353), verificado por HTTP. Solo web.
 - **Cronómetro:** reemplaza el ícono plano de los minutos de la semana.
 - **Atlas:** en modo oscuro, cuerpo en grafito y músculo con brillo rojo; al tocar, vibra y suena. No se copió el porcentaje de recuperación (dato que no medimos).
-- **Falta de Leandro:** los dibujos de la mancuerna (tarjeta Entrenos) y del torso (tarjeta Atlas); no llegaron en el mensaje.
+- **Tarjetas con sus dibujos:** mancuerna (Entrenos), torso (Atlas), bol (Nutrición) y megáfono (avisos de Leandro). Siguen con trazo plano: Logros, Ver todo, Mi racha, perfil en la comunidad, respaldo, escribir y cuenta.
+- **Pruebas:** 344 de app y las de navegador de las pantallas tocadas en verde; no se repitió la lista completa. Sin probar en un celular real.
 
-**Mapa vivo, músculos y personajes que hablan · 31/12/2026 (Claude):** en staging: `ee6d36f` de `claude/presencia-elesfit`, caché v103, con OK de Leandro (web 53001598367), verificado por HTTP. Solo web; el servidor no cambia y no se guarda ningún dato nuevo en la cuenta.
+**Mapa vivo, músculos y personajes que hablan · 31/12/2026 (Claude):** antes en staging: `ee6d36f` de `claude/presencia-elesfit`, caché v103, con OK de Leandro (web 53001598367), verificado por HTTP. Solo web; el servidor no cambia y no se guarda ningún dato nuevo en la cuenta.
 - **Mapa:** plataformas nuevas y aro que se enciende con el avance. Tu personaje festeja al llegar, descansa si ya entrenó y muestra fuerza con la semana completa. Al tocarlo a él o a un jefe reacciona, vibra, suena y dice una frase (`mapa/data/frases-mapa.js`). El desafío ahora se abre desde la tarjeta del jefe.
 - **Jefe final:** es la versión del personaje elegido, hombre o mujer. Se elige en la bienvenida o en el mapa.
 - **Tono:** piel, rojo y ropa igualados en todos los personajes (`referencias/2026-12-31-mapa-musculos-y-poses/scripts/iguala.py`).
