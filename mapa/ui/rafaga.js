@@ -37,7 +37,7 @@ if (typeof window !== "undefined") {
 
   function protagonista(el,dia,anterior = false) {
     const figura = crearFigura(el,dia,false,anterior);
-    const ancho = [82,86,90,94,98,102,106][etapas.indexOf(etapa(dia))];
+    const ancho = [84,86,88,90,92,95,97,100,103,108][etapas.indexOf(etapa(dia))];
     const caja = document.createElement("div");
     caja.style.cssText = `position:absolute;left:${(100-ancho)/2}%;width:${ancho}%;aspect-ratio:4/5;top:${88.65-ancho*508/480}%`;
     caja.append(figura.nodo);

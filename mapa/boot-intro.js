@@ -7,15 +7,19 @@ export const BOOT_DURATION_MS = 2800;
 export const RAFAGA_STAGES = etapas;
 
 // WebP 480 × 600, alfa > 210 sin el halo. El último píxel del cuerpo queda antes de bottom.
-// `w` es el cuerpo, que tapa la pantalla; `ancho` suma las llamas de los costados.
+// `w` es el cuerpo, que tapa la pantalla; `ancho` suma las estrellas de los costados.
 export const RAFAGA_BODY_BOUNDS = Object.freeze({
-  0:  { w: 251, top: 263, bottom: 507, eyesCy: 418 },
-  1:  { w: 171, top: 339, bottom: 507, eyesCy: 441 },
-  7:  { w: 226, top: 283, bottom: 507, eyesCy: 420 },
-  14: { w: 251, ancho: 273, top: 216, bottom: 508, eyesCy: 411 },
-  30: { w: 251, ancho: 352, top: 155, bottom: 508, eyesCy: 411 },
-  60: { w: 250, ancho: 385, top: 107, bottom: 508, eyesCy: 411 },
-  90: { w: 250, ancho: 427, top: 49, bottom: 508, eyesCy: 411 },
+  vivo: { w: 250, top: 175, bottom: 508, eyesCy: 411 }, // el que se mueve en la presentación
+  0:  { w: 178, top: 326, bottom: 502, eyesCy: 435 },
+  1:  { w: 184, top: 325, bottom: 502, eyesCy: 432 },
+  3:  { w: 200, top: 263, bottom: 502, eyesCy: 429 },
+  7:  { w: 210, top: 228, bottom: 502, eyesCy: 426 },
+  14: { w: 227, top: 226, bottom: 503, eyesCy: 421 },
+  21: { w: 222, top: 221, bottom: 500, eyesCy: 416 },
+  30: { w: 230, top: 163, bottom: 493, eyesCy: 406 },
+  60: { w: 252, top: 132, bottom: 491, eyesCy: 402 },
+  75: { w: 274, top: 156, bottom: 491, eyesCy: 398 },
+  90: { w: 318, ancho: 366, top: 125, bottom: 490, eyesCy: 389 },
 });
 
 export function localDayKey(date = new Date()) {
@@ -78,7 +82,7 @@ const paso = (a, b, t) => {
 };
 
 export function computeRafagaLayout(stage, width, height) {
-  const body = RAFAGA_BODY_BOUNDS[stage] || RAFAGA_BODY_BOUNDS[90];
+  const body = RAFAGA_BODY_BOUNDS[stage] || RAFAGA_BODY_BOUNDS.vivo;
   // También en los extremos del teléfono hay que esconder la curva inferior.
   const bodyWidth = Math.max(width * 1.75, height * .91);
   const eyesY = height * .76;
@@ -207,7 +211,7 @@ function animar(boot, win) {
     const ratio = Math.min(win.devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
-    layout = computeRafagaLayout(90, w, h);
+    layout = computeRafagaLayout("vivo", w, h);
   }
   ajustar();
   win.addEventListener("resize", ajustar);

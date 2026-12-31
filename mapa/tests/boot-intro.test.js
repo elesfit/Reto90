@@ -39,9 +39,10 @@ test("usa el día de racha guardado y si no hay cae en dia-7", () => {
   assert.equal(rafagaStageSrc(7), "ui/rafaga/fijas/dia-7.webp");
 
   assert.equal(resolveBootStreakStage({ storage: makeStorage({ [BOOT_STREAK_KEY]: "0" }) }), 0);
-  assert.equal(resolveBootStreakStage({ storage: makeStorage({ [BOOT_STREAK_KEY]: "3" }) }), 1);
+  assert.equal(resolveBootStreakStage({ storage: makeStorage({ [BOOT_STREAK_KEY]: "3" }) }), 3);
   assert.equal(resolveBootStreakStage({ storage: makeStorage({ [BOOT_STREAK_KEY]: "12" }) }), 7);
   assert.equal(resolveBootStreakStage({ storage: makeStorage({ [BOOT_STREAK_KEY]: "18" }) }), 14);
+  assert.equal(resolveBootStreakStage({ storage: makeStorage({ [BOOT_STREAK_KEY]: "80" }) }), 75);
   assert.equal(resolveBootStreakStage({ storage: makeStorage({ [BOOT_STREAK_KEY]: "45" }) }), 30);
   assert.equal(resolveBootStreakStage({ storage: makeStorage({ [BOOT_STREAK_KEY]: "70" }) }), 60);
   assert.equal(resolveBootStreakStage({ storage: makeStorage({ [BOOT_STREAK_KEY]: "90" }) }), 90);
@@ -116,7 +117,7 @@ test("ef-boot usa Rafi (mapa/ui/rafaga) sin camino ni video, funciona offline y 
 });
 
 test("el borde de abajo queda afuera incluso en el punto más alto de la subida", () => {
-  for (const day of RAFAGA_STAGES) {
+  for (const day of ["vivo", ...RAFAGA_STAGES]) {
     const body = RAFAGA_BODY_BOUNDS[day];
     assert.ok(body.top < body.eyesCy && body.eyesCy < body.bottom);
     for (const [width, height] of [[390, 844], [360, 640], [320, 568]]) {

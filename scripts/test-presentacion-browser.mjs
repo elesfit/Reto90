@@ -110,7 +110,7 @@ try {
       if (datos.motor) await page.waitForFunction(() => window.liberado);
     };
     await medir();
-    for (const day of [0,1,7,14,30,60,90]) {
+    for (const day of [0,1,3,7,14,21,30,60,75,90]) {
       const medidas = await page.evaluate(async d => {
         const { rafagaStageSrc, RAFAGA_BODY_BOUNDS } = await import("./boot-intro.js");
         const im = new Image();
@@ -135,7 +135,7 @@ try {
     await page.evaluate(() => sessionStorage.setItem("sinGL", "1"));
     await open();
     await medir();
-    assert.ok(tiras.length && tiras.every(src => src.endsWith("/tiras/dia-90.webp")));
+    assert.ok(tiras.length && tiras.every(src => src.endsWith("/tiras/vivo.webp")));
     await page.evaluate(() => sessionStorage.removeItem("sinGL"));
     await open();
     await ready.waitFor();

@@ -12,7 +12,7 @@
 #v-inicio .h-big small,#v-inicio .h-big:has(small:not(:empty)) b+small{font-weight:500;color:#fff}
 #v-inicio .h-bar{margin:12px 4px 10px;width:auto;background:rgba(255,255,255,.24)}
 #v-inicio .h-bar i{background:#fff}
-#v-inicio :is(.rings .ring,#v2-home .v2-card,.alert,.hoy-row){border:0!important;border-radius:28px!important;background:var(--sup)!important;box-shadow:none!important;color:var(--fg)}
+#v-inicio #v2-home .v2-card{border:0!important;border-radius:28px!important;background:var(--sup)!important;box-shadow:none!important;color:var(--fg)}
 #v-inicio .v2-hoy{padding:16px 18px!important;border:0!important;border-radius:28px!important;background:var(--c-bordo)!important;box-shadow:none!important;color:#fff}
 #v-inicio .v2-tags em{color:#e4e4e4}
 #v-inicio .v2-hoy .week-action{background:#fff!important;color:#170a0c!important;box-shadow:none!important}

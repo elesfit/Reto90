@@ -6,7 +6,7 @@ svg.obj-arte { fill: none; pointer-events: none; user-select: none; color: var(-
 #go-week .week-action { position: relative; margin-top: 0; }
 .obj-info { min-width: 0; }
 .obj-espacio { flex: 1; min-width: 74px; padding-left: 10px; display: grid; justify-items: end; pointer-events: none; }
-#go-week .obj-arte { width: min(136px, 100%); height: 84px; color: #fff; }
+#go-week .obj-arte { width: min(136px, 100%); height: 84px; background-image: url("../assets/placas/mancuerna.webp"); filter: grayscale(1) brightness(1.9); }
 
 /* Racha y Comida medianas; pasos, entrenos y minutos en la fila de abajo. */
 #v-inicio .rings { grid-template-columns: repeat(6, minmax(0, 1fr)); scroll-margin-block: calc(var(--rd-top) + 12px) calc(100px + env(safe-area-inset-bottom)); }
@@ -18,10 +18,10 @@ svg.obj-arte { fill: none; pointer-events: none; user-select: none; color: var(-
   box-sizing: border-box; width: 100%; min-height: 158px; padding: 14px 16px; border: 0; border-radius: 28px;
   background: var(--sup); color: var(--fg); text-align: left; overflow: hidden;
 }
-.bx-racha { background-image: radial-gradient(circle at 74% 30%, var(--rafi-luz, rgb(230 69 77 / 34%)), transparent 62%); }
 .bx-racha[data-color="azul"] { --rafi-luz: rgb(79 180 255 / 32%); }
 .bx-racha[data-color="violeta"] { --rafi-luz: rgb(182 92 255 / 32%); }
 .bx-racha[data-color="dorado"] { --rafi-luz: rgb(255 194 58 / 30%); }
+.bx-racha[data-color="galaxia"] { --rafi-luz: rgb(190 90 230 / 34%); }
 .bx-racha img { position: absolute; top: -6px; right: -2px; width: 104px; height: 130px; object-fit: contain; }
 .bx-racha b { font: 600 44px/1 Oswald, sans-serif; font-variant-numeric: tabular-nums; }
 .bx-racha b i { margin-left: 5px; font: 500 15px/1 Poppins, sans-serif; }
@@ -29,7 +29,7 @@ svg.obj-arte { fill: none; pointer-events: none; user-select: none; color: var(-
 .bx-racha[data-racha="peligro"] small { color: var(--fg); font-weight: 600; }
 html[data-theme="light"] .bx-racha { --pm-muted: #595959; }
 #v-inicio #h-food-btn .rg { position: absolute; top: 14px; left: 14px; }
-#v-inicio #h-food-btn .obj-arte { position: absolute; top: 12px; right: 10px; width: 84px; height: 70px; }
+#v-inicio #h-food-btn .obj-arte { position: absolute; top: 14px; right: -16px; width: 104px; height: 80px; }
 #v-inicio #h-food-btn > b { align-self: auto; font-size: 24px; }
 #v-inicio #h-food-btn > small { align-self: auto; margin-top: 6px; padding: 6px 14px; border-radius: 99px; background: rgb(140 140 140 / 22%); color: var(--fg); font-weight: 600; }
 #v-inicio #h-food-btn.done > small { background: var(--ef-red); color: #fff; }
@@ -38,7 +38,8 @@ html[data-theme="light"] .bx-racha { --pm-muted: #595959; }
 #v-inicio .rings .ring:not(#h-food-btn) .rg { align-self: auto; margin-bottom: 9px; }
 #v-inicio .rings .ring:not(#h-food-btn) > b { align-self: auto; font-size: 20px; }
 #v-inicio .rings .ring:not(#h-food-btn) > small { align-self: auto; font-size: 12.5px; }
-#v-inicio .rings .ring:not(#h-food-btn) .obj-arte { display: none; }
+#v-inicio .rings .ring { position: relative; overflow: hidden; }
+#v-inicio .rings .ring:not(#h-food-btn) .obj-arte { position: absolute; top: 14px; right: -14px; width: 58px; height: 44px; background-position: right center; }
 
 @media (max-height: 690px) and (max-width: 430px) {
   #v-inicio .h-big b { font-size: 56px !important; }
@@ -50,27 +51,76 @@ html[data-theme="light"] .bx-racha { --pm-muted: #595959; }
   #go-week .week-action { min-height: 50px; }
 }
 
-/* Accesos de Hoy y pantalla Todo: el Atlas ocupa dos filas. */
+/* Placas: fondo oscuro, filo de luz arriba y brasa roja en la esquina del dibujo. */
+.placa, .bx-racha, .dh, .pc, .ty, .fd, .rh, html #v-inicio .rings #h-food-btn.ring, html #v-inicio .rings .ring.ring, #v-inicio .hoy-row, #v-inicio .alert:not(#last-call), .acc > button, .todo > button, .todo > a {
+  --filo: linear-gradient(155deg, rgb(255 255 255 / 34%), rgb(255 255 255 / 9%) 42%, rgb(230 69 77 / 38%));
+  --brasa: radial-gradient(90% 95% at 104% 104%, rgb(196 24 38 / 46%), transparent 72%);
+  border: 1px solid transparent !important; border-radius: 24px !important; box-shadow: none !important; color: var(--fg);
+  background: var(--brasa) padding-box, linear-gradient(#131318, #0f0f13) padding-box, var(--filo) border-box !important;
+}
+html[data-theme="light"] .placa, html[data-theme="light"] .bx-racha, html[data-theme="light"] .dh, html[data-theme="light"] .pc, html[data-theme="light"] .ty, html[data-theme="light"] .fd, html[data-theme="light"] .rh, html[data-theme="light"] #v-inicio .rings #h-food-btn.ring, html[data-theme="light"] #v-inicio .rings .ring.ring, html[data-theme="light"] #v-inicio .hoy-row, html[data-theme="light"] #v-inicio .alert:not(#last-call), html[data-theme="light"] .acc > button, html[data-theme="light"] .todo > button, html[data-theme="light"] .todo > a {
+  --filo: linear-gradient(155deg, rgb(0 0 0 / 8%), rgb(0 0 0 / 12%) 42%, rgb(230 69 77 / 45%));
+  --brasa: radial-gradient(90% 95% at 104% 104%, rgb(230 69 77 / 20%), transparent 72%);
+  background: var(--brasa) padding-box, linear-gradient(#fff, #fafafa) padding-box, var(--filo) border-box !important;
+}
+html #v-inicio .rings .bx-racha { --brasa: radial-gradient(circle at 78% 40%, var(--rafi-luz, rgb(230 69 77 / 38%)), transparent 66%); }
+
+/* Dibujos de las placas: versión clara y oscura. */
+.arte { display: block; background: center / contain no-repeat; font-style: normal; pointer-events: none; }
+.arte[data-arte="atlas"] { background-image: url("../assets/placas/atlas.webp"); }
+html[data-theme="light"] .arte[data-arte="atlas"] { background-image: url("../assets/placas/atlas-claro.webp"); }
+.arte[data-arte="nutricion"] { background-image: url("../assets/placas/nutricion.webp"); }
+html[data-theme="light"] .arte[data-arte="nutricion"] { background-image: url("../assets/placas/nutricion-claro.webp"); }
+.arte[data-arte="racha"] { background-image: url("../assets/placas/racha.webp"); }
+html[data-theme="light"] .arte[data-arte="racha"] { background-image: url("../assets/placas/racha-claro.webp"); }
+.arte[data-arte="logros"] { background-image: url("../assets/placas/logros.webp"); }
+html[data-theme="light"] .arte[data-arte="logros"] { background-image: url("../assets/placas/logros-claro.webp"); }
+.arte[data-arte="canal"] { background-image: url("../assets/placas/canal.webp"); }
+html[data-theme="light"] .arte[data-arte="canal"] { background-image: url("../assets/placas/canal-claro.webp"); }
+.arte[data-arte="comunidad"] { background-image: url("../assets/placas/comunidad.webp"); }
+html[data-theme="light"] .arte[data-arte="comunidad"] { background-image: url("../assets/placas/comunidad-claro.webp"); }
+.arte[data-arte="respaldo"] { background-image: url("../assets/placas/respaldo.webp"); }
+html[data-theme="light"] .arte[data-arte="respaldo"] { background-image: url("../assets/placas/respaldo-claro.webp"); }
+.arte[data-arte="escribir"] { background-image: url("../assets/placas/escribir.webp"); }
+html[data-theme="light"] .arte[data-arte="escribir"] { background-image: url("../assets/placas/escribir-claro.webp"); }
+.arte[data-arte="cuenta"] { background-image: url("../assets/placas/cuenta.webp"); }
+html[data-theme="light"] .arte[data-arte="cuenta"] { background-image: url("../assets/placas/cuenta-claro.webp"); }
+.arte[data-arte="mancuerna"] { background-image: url("../assets/placas/mancuerna.webp"); }
+html[data-theme="light"] .arte[data-arte="mancuerna"] { background-image: url("../assets/placas/mancuerna-claro.webp"); }
+.arte[data-arte="discos"] { background-image: url("../assets/placas/discos.webp"); }
+html[data-theme="light"] .arte[data-arte="discos"] { background-image: url("../assets/placas/discos-claro.webp"); }
+.arte[data-arte="reloj"] { background-image: url("../assets/placas/reloj.webp"); }
+html[data-theme="light"] .arte[data-arte="reloj"] { background-image: url("../assets/placas/reloj-claro.webp"); }
+.arte[data-arte="zapatilla"] { background-image: url("../assets/placas/zapatilla.webp"); }
+html[data-theme="light"] .arte[data-arte="zapatilla"] { background-image: url("../assets/placas/zapatilla-claro.webp"); }
+
+/* Accesos de Hoy y pantalla Todo: texto abajo a la izquierda, dibujo a la derecha. */
 .acc, .todo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 :is(.acc, .todo) > :is(button, a) {
   position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 2px;
-  box-sizing: border-box; min-width: 0; min-height: 142px; padding: 14px 16px; border: 0; border-radius: 28px;
-  background: var(--sup); color: var(--fg); text-align: left; text-decoration: none; overflow: hidden;
+  box-sizing: border-box; min-width: 0; min-height: 156px; padding: 14px 16px; color: var(--fg); text-align: left; text-decoration: none; overflow: hidden;
 }
-:is(.acc, .todo) b { max-width: 100%; font: 600 16px/1.25 Poppins, sans-serif; }
-:is(.acc, .todo) small { color: var(--pm-muted, #b8b8b8); font: 400 13px/1.35 Poppins, sans-serif; }
+:is(.acc, .todo) b { position: relative; max-width: 100%; font: 600 16px/1.25 Poppins, sans-serif; }
+:is(.acc, .todo) small { position: relative; color: var(--pm-muted, #b8b8b8); font: 400 13px/1.35 Poppins, sans-serif; }
 .acc { --pm-muted: #b8b8b8; }
 html[data-theme="light"] .acc { --pm-muted: #595959; }
-:is(.acc, .todo) .obj-arte { width: 84px; height: 66px; margin: 0 auto auto 0; stroke-width: inherit; }
-:is(.acc, .todo) .alto { grid-row: span 2; }
-:is(.acc, .todo) .alto .obj-arte { width: 100%; height: auto; min-height: 0; flex: 1; margin: 0 0 10px; }
-:is(.acc, .todo) .bajo { min-height: 112px; }
-:is(.acc, .todo) .bajo .obj-arte { width: 58px; height: 44px; margin-bottom: 10px; }
-.todo .ancho { grid-column: 1 / -1; min-height: 96px; padding-left: 116px; justify-content: center; }
-.todo .ancho .obj-arte { position: absolute; left: 18px; top: 50%; width: 80px; height: 72px; margin: 0; transform: translateY(-50%); }
-.todo .ancho .pc-barra { width: 100%; margin: 7px 0 5px; }
-.bx-rafi { flex: 1; display: block; width: 86px; margin-bottom: 4px; }
-.bx-rafi img { width: 88px; height: 110px; margin: -34px 0 -14px -14px; object-fit: contain; }
+:is(.acc, .todo) .obj-arte { position: absolute; top: 14px; right: 14px; width: 84px; height: 74px; background-position: right top; }
+:is(.acc, .todo) .arte:is([data-arte="nutricion"], [data-arte="canal"], [data-arte="comunidad"]) { right: -16px; width: 104px; height: 74px; }
+.todo > :is([data-ir="canal"], [data-ir="perfil"]) { min-height: 176px; }
+.todo > [data-ir="perfil"] .arte { width: 74px; height: 62px; }
+:is(.acc, .todo) .alto { --brasa: radial-gradient(90% 70% at 18% 12%, rgb(196 24 38 / 62%), transparent 78%); grid-row: span 2; }
+html[data-theme="light"] :is(.acc, .todo) .alto { --brasa: radial-gradient(90% 70% at 18% 12%, rgb(230 69 77 / 26%), transparent 78%); }
+:is(.acc, .todo) .alto .arte { inset: 16px 6px 66px; width: auto; height: auto; background-position: center; -webkit-mask-image: linear-gradient(#000 74%, transparent); mask-image: linear-gradient(#000 74%, transparent); }
+:is(.acc, .todo) .bajo:not(.ancho) { min-height: 122px; }
+:is(.acc, .todo) .bajo:not(.ancho) .obj-arte { width: 50px; height: 42px; right: 16px; }
+.todo .ancho { grid-column: 1 / -1; min-height: 108px; padding-right: 128px; justify-content: center; }
+.todo .ancho .arte { top: 50%; right: 22px; width: 82px; height: 84px; background-position: center; transform: translateY(-50%); }
+.todo .ancho.bajo { min-height: 92px; }
+.todo .ancho.bajo .arte { width: 58px; height: 40px; }
+.todo .ancho .pc-barra { width: 100%; margin: 9px 0 6px; }
+.todo .pc-barra i { box-shadow: 0 0 12px rgb(230 69 77 / 60%); }
+/* La llama de la racha lleva el número adentro. */
+.todo .arte[data-arte="racha"] { display: grid; place-items: end center; box-sizing: border-box; width: 64px; height: 80px; padding-bottom: 11px; background-position: center; color: var(--fg); font: 600 26px/1 Oswald, sans-serif; font-variant-numeric: tabular-nums; filter: drop-shadow(0 0 10px rgb(255 48 59 / 55%)); }
 
 /* Rafi según la hora. */
 .rh { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; margin: 14px 0 0; padding: 14px 16px 14px 10px; border-radius: 28px; background: var(--sup); color: var(--fg); --pm-muted: #b8b8b8; }
@@ -91,6 +141,7 @@ html[data-theme="light"] .rh { --pm-muted: #595959; }
 .rt-puntos .obj-arte { position: absolute; z-index: -1; width: 88px; height: 62px; bottom: 10px; right: 10px; }
 .carga-puntos .rt-puntos > div { background-image: none !important; box-shadow: none; }
 .carga-puntos .rt-puntos svg { display: none; }
+
 /* Desafío de fin de semana */
 .fd { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; margin: 8px 0 0; padding: 14px 16px; border-radius: 28px; background: var(--sup); color: var(--fg); --pm-muted: #b8b8b8; }
 html[data-theme="light"] .fd { --pm-muted: #595959; }

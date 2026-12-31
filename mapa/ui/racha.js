@@ -1,10 +1,17 @@
 import "./rafaga.js";
-import { etapa, fija as rafagaSrc } from "./rafaga/rafi.js";
+import { etapa, etapas, fija as rafagaSrc, nivelDe } from "./rafaga/rafi.js";
 
-export { etapa, rafagaSrc };
+export { etapa, nivelDe, rafagaSrc };
 export const rafagaImg = (st, chica = true) => `<img class="raf-img" src="${rafagaSrc(st, chica)}" alt="" width="34" height="34" decoding="async">`;
-const ALTO = { 0: 244, 1: 247, 7: 250, 14: 272, 30: 294, 60: 314, 90: 333 };
+const ALTO = { 0: 244, 1: 247, 3: 250, 7: 262, 14: 268, 21: 276, 30: 290, 60: 306, 75: 320, 90: 336 };
 export const rafagaCard = st => ({ src: rafagaSrc(st), alto: ALTO[etapa(st)] });
+
+/** Los diez niveles de Rafi: los que ya viste, el de hoy y los que faltan. */
+export function nivelesRafi(racha, mejor) {
+  const hoy = nivelDe(racha), tope = nivelDe(Math.max(racha, mejor));
+  return `<ol class="rk-niv">${etapas.map((d, i) => { const n = i + 1, visto = n <= tope;
+    return `<li class="${n === hoy ? "hoy" : visto ? "" : "falta"}"${n === hoy ? ' aria-current="true"' : ""}><img src="${rafagaSrc(d, true)}" alt="" width="48" height="52" loading="lazy"><b>${n}</b><small>${d ? `${d} ${d === 1 ? "día" : "días"}` : "Inicio"}</small></li>`; }).join("")}</ol>`;
+}
 
 /** Cómo está la racha hoy. `cuentaDesde(j)`: si algún día después de j ya sumó. En peligro: a la tarde y sin entrenar un día de entreno. */
 export function estadoRacha({ racha, reservas, extras = [], pos, cuentaDesde, hoyFalta, hora }) {

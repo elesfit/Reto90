@@ -19,7 +19,7 @@ import { DESAFIOS, DIA_DE_SESION, PASOS_META, cuenta, cumpleDesafio, diaDesafio,
 import { tabla as tablaRanking } from "./ui/podio.js";
 import { bandas, chipsLogros, detalleDia, listaLogros, momentoRafi, proximoCofre, resumenHoy, tarjetaCofre, tarjetaHoy, tarjetaLogro, tarjetaDesafio, tarjetaMomento } from "./ui/pantallas.js";
 import { colorDe } from "./ui/rafaga/rafi.js";
-import { estadoRacha, etapa, festejarRafaga, montarRafaga, rafagaCard, rafagaImg, rafagaSrc } from "./ui/racha.js";
+import { estadoRacha, etapa, festejarRafaga, montarRafaga, nivelDe, nivelesRafi, rafagaCard, rafagaImg, rafagaSrc } from "./ui/racha.js";
 import { abrirCofre, avanceCofres, ceremonia, elegirPremios, emparejarPremios, estadoCofres, fondo, cofreSrc, leerCofres, pista, premiosEnCuenta, recuperarCofres, retrato, titulo, usarPieza } from "./ui/cofres.js";
 import { marcarHora, minutosDe, kilosMovidos, historial, resumenSesion, escribirDetalle, esRecord, kilos } from "./data/entreno-historial.js";
 import { avisarRecord, cerrarRecord, recordAbierto } from "./ui/record.js";
@@ -253,7 +253,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const c = currentWeek(), pos = dayPos(c), st = streakAt(pos), dia = c.before ? 0 : Math.min(90, c.day), items = badgeData(c).flatMap(x => x.items);
     yo.innerHTML = `${retrato(caraPremio(), leerCofres(S).marco)}<span><b>${esc((S.name || "").trim() || "Tu perfil")}</b><small>${c.before ? `Arrancás en ${c.before} ${c.before === 1 ? "día" : "días"}` : c.day > 91 ? "Reto terminado" : `Día ${dia} de 90 · Fase ${phaseOf(c.n)}`}</small><i class="pc-barra" aria-hidden="true"><i style="width:${Math.round(dia / 90 * 100)}%"></i></i></span>`;
     $("#todo-racha").textContent = st ? `${st} ${st === 1 ? "día" : "días"}` : "Empezá hoy"; $("#todo-logros").textContent = `${items.filter(x => x.on).length} de ${items.length}`;
-    $("#todo-logros-b").style.width = `${items.length ? items.filter(x => x.on).length / items.length * 100 : 0}%`; $("#todo-rafi").innerHTML = `<img src="${rafagaSrc(st)}" alt="">`;
+    $("#todo-logros-b").style.width = `${items.length ? items.filter(x => x.on).length / items.length * 100 : 0}%`; $("#todo-llama").textContent = st || "";
   }
   function comoVaLaRacha(){
     const pos = dayPos(currentWeek()), r = recorrido(semanaDe, pos);
@@ -554,6 +554,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       ${aviso ? `<div class="rk-aviso" data-racha="${va.estado}"><p>${aviso}</p>${va.estado === "peligro" ? `<button type="button" class="btn" data-racha-ir="entrenar">Entrenar hoy</button>${d && !d.hecho ? '<button type="button" class="btn-text" data-racha-ir="dificil">Hacer solo 15 minutos</button>' : ""}` : ""}</div>` : ""}
       <p class="rk-rule">Los días de entreno suman si <b>entrenás</b>. Los de descanso suman si llegás a tu <b>meta de pasos</b>; si no llegás, no la cortan. Si faltás a un entreno, tu <b>Escudo</b> la cuida una vez cada 30 días. Los desafíos de fin de semana te dan uno extra.</p>
       <div class="rk-duo"><div class="rk-esc${usada === null ? "" : " usado"}"><img src="assets/medallas/escudo.webp" alt="" width="52" height="52"><b>${usada === null ? "Disponible" : "Usado"}</b><small>${usada === null ? "Tu Escudo de estos 30 días" : `Escudo usado el ${fmt(dOf(usada))}`}${extra ? ". Tenés un Escudo extra" : ""}</small></div><div><b>${cumplidos} de ${Math.max(0, pos + 1)}</b><small>${cumplidos === 1 ? "Día cumplido" : "Días cumplidos"}</small></div></div>
+      <div class="rk-card"><div class="rk-h"><b>Rafi crece con tu racha</b><small>Nivel ${nivelDe(st)} de 10</small></div>${nivelesRafi(st, best)}</div>
       <div class="rk-card"><div class="rk-h"><b>Cofres de racha</b><small>${nx ? "Al próximo le faltan " + (nx - st) + (nx-st===1?" día":" días") : "Los ganaste todos"}</small></div><div class="rk-track"><i style="width:${avanceCofres(best) * .75}%"></i>${pista(S, best)}</div></div>
       <div class="rk-card"><div class="rk-h"><button type="button" class="rk-nav" data-rk="-1" ${mi<=0?"disabled":""} aria-label="Mes anterior">‹</button><b class="rk-m">${label[0].toUpperCase()+label.slice(1)}</b><button type="button" class="rk-nav" data-rk="1" ${mi>=months.length-1?"disabled":""} aria-label="Mes siguiente">›</button></div>
       <div class="rk-cal"><em>L</em><em>M</em><em>M</em><em>J</em><em>V</em><em>S</em><em>D</em>${cells}</div>

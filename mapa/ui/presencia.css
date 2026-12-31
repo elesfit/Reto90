@@ -186,7 +186,7 @@ html:not([data-theme=light]) .rt-puntos .obj-arte{color:white;--onda:white}
 .rk-d.res{border:2px solid #63C7F0;color:var(--soft)}.rk-leg .res{border:2px solid #63C7F0}
 .rk-duo .rk-esc{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:10px}.rk-esc img{grid-row:span 2;width:52px;height:52px;object-fit:contain}.rk-esc b{align-self:end}.rk-esc small{align-self:start}.rk-esc.usado img{filter:grayscale(1);opacity:.45}
 /* Estados de la racha: la luz toma el color de la llama. */
-.rk-hero[data-color="azul"]{--luz:58,140,255}.rk-hero[data-color="violeta"]{--luz:160,84,255}.rk-hero[data-color="dorado"]{--luz:255,184,60}.rk-hero[data-racha="escudo"]{--luz:99,199,240}
+.rk-hero[data-color="azul"]{--luz:58,140,255}.rk-hero[data-color="violeta"]{--luz:160,84,255}.rk-hero[data-color="dorado"]{--luz:255,184,60}.rk-hero[data-color="galaxia"]{--luz:190,90,230}.rk-hero[data-racha="escudo"]{--luz:99,199,240}
 html:not([data-theme="light"]) .rk-hero[data-racha="escudo"]{background:radial-gradient(62% 120% at 84% 58%,rgba(var(--luz),.4),transparent 72%),var(--vidrio),#0b0b0b}
 .rk-hielo{flex:none;width:clamp(116px,34vw,150px);height:auto;margin:-4px 0}
 .rk-hero[data-racha="peligro"] .rk-raf{filter:hue-rotate(14deg) saturate(.75)}
@@ -195,4 +195,11 @@ html:not([data-theme="light"]) .rk-hero[data-racha="escudo"]{background:radial-g
 @media(prefers-reduced-motion:no-preference){:is(.rk-hero[data-racha="peligro"] .rk-raf,.top-racha[data-racha="peligro"] .raf-img){animation:rk-titila 1.9s ease-in-out infinite}}
 @keyframes rk-titila{0%,46%,58%,100%{opacity:1}52%{opacity:.45}64%{opacity:.7}70%{opacity:1}}
 
-html[data-theme="light"] .rk-hero:is([data-color="azul"],[data-color="violeta"],[data-color="dorado"],[data-racha="escudo"]){background:radial-gradient(62% 120% at 84% 58%,rgba(var(--luz),.5),transparent 72%),#15171b;box-shadow:0 16px 34px -20px rgba(var(--luz),.9)}
+html[data-theme="light"] .rk-hero:is([data-color="azul"],[data-color="violeta"],[data-color="dorado"],[data-color="galaxia"],[data-racha="escudo"]){background:radial-gradient(62% 120% at 84% 58%,rgba(var(--luz),.5),transparent 72%),#15171b;box-shadow:0 16px 34px -20px rgba(var(--luz),.9)}
+
+/* Los diez niveles de Rafi. */
+.rk-niv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 4px;margin:10px 0 0;padding:0;list-style:none}
+.rk-niv li{display:grid;justify-items:center;gap:2px;padding:6px 0;border-radius:14px;text-align:center}
+.rk-niv img{width:48px;height:52px;object-fit:contain}.rk-niv b{font:600 15px Oswald,sans-serif}.rk-niv small{color:var(--soft);font-size:11px}
+.rk-niv .hoy{background:rgba(230,69,77,.16);box-shadow:inset 0 0 0 1px rgba(230,69,77,.6)}.rk-niv .falta img{filter:brightness(.45) saturate(.5);opacity:.75}
+html[data-theme="light"] .rk-niv .falta img{filter:grayscale(1);opacity:.3}

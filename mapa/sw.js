@@ -1,4 +1,4 @@
-const C = "reto90-shell-v97";
+const C = "reto90-shell-v98";
 const SHELL = [
   "./",
   "./index.html",
@@ -27,7 +27,7 @@ const SHELL = [
   "./ui/rafaga/fijas/cara-cerrados.webp",
   "./ui/rafaga.js",
   "./ui/racha.js",
-  ...["0","1","7","14","30","60","90"].map(day => "./ui/rafaga/fijas/dia-"+day+".webp"),
+  ...["0","1","3","7","14","21","30","60","75","90"].flatMap(day => ["./ui/rafaga/fijas/dia-"+day+".webp","./ui/rafaga/fijas/chico-dia-"+day+".webp"]),
   ...["calma","cerrados","risa","triste"].map(cara => "./ui/rafaga/fijas/chico-"+cara+".webp"),
   "./ui/rafi.js", "./ui/guia-rafi.js", "./ui/recorridos.js", "./ui/beta.css", "./ui/inicio-pasos.css",
   ...["dia-0","dia-14","dia-30","cara-calma","cara-risa","chico-calma"].map(name => "./ui/rafi/fijas/"+name+".webp"),
@@ -51,8 +51,8 @@ const SHELL = [
 // Las tiras y las expresiones solo entran en caché tras usarlas.
 const ON_DEMAND = [
   "./ui/rafaga/fondo-rasgos.webp",
-  ...[1,7,14,90].map(day => "./ui/rafaga/tiras/dia-"+day+".webp"),
-  ...["azul","violeta","dorado"].flatMap(c => ["tira","dia","chico"].map(f => "./ui/rafaga/color/"+f+"-"+c+".webp")),
+  ...["vivo","dia-1","dia-3","dia-7","dia-14","dia-21","dia-30","dia-60","dia-75","dia-90"].map(name => "./ui/rafaga/tiras/"+name+".webp"),
+  ...["atlas","nutricion","racha","logros","canal","comunidad","respaldo","escribir","cuenta","mancuerna","discos","reloj","zapatilla"].flatMap(n => [n,n+"-claro"]).map(n => "./assets/placas/"+n+".webp"),
   ...["copa","escudo","rafi-escudo","medalla-7","medalla-30","medalla-60","medalla-90"].map(f => "./assets/medallas/"+f+".webp"),
   ...["calma","risa","triste","medio","sorpresa","guino","decidido"].map(cara => "./ui/rafaga/fijas/cara-"+cara+".webp"),
 ];

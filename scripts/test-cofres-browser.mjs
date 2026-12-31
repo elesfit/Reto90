@@ -94,9 +94,9 @@ try {
     for (const [id, now, st, esperado, color, size] of [
       ["peligro", "2027-02-10T22:00:00Z", mia([4, 1]), "peligro", "", [360, 640]], ["tarde", "2027-02-10T16:00:00Z", mia([4, 1]), "encendida", "", [360, 640]],
       ["escudo", "2027-02-09T16:00:00Z", mia([4, 0], { p: Array(7).fill(0) }), "escudo", "", [360, 640]], ["cortada", "2027-02-12T16:00:00Z", mia([4, 0], { p: Array(7).fill(0) }), "apagada", "", [390, 844]],
-      ["azul", "2027-03-08T16:00:00Z", mia(Array(6).fill(4)), "encendida", "azul", [390, 844]], ["violeta", "2027-04-07T16:00:00Z", mia(Array(10).fill(4)), "encendida", "violeta", [390, 844]], ["dorado", "2027-05-01T16:00:00Z", mia(Array(13).fill(4)), "encendida", "dorado", [390, 844]]]) {
+      ["azul", "2027-03-08T16:00:00Z", mia(Array(6).fill(4)), "encendida", "azul", [390, 844]], ["violeta", "2027-04-07T16:00:00Z", mia(Array(10).fill(4)), "encendida", "violeta", [390, 844]], ["galaxia", "2027-05-01T16:00:00Z", mia(Array(13).fill(4)), "encendida", "galaxia", [390, 844]]]) {
       const page = await open(size, now, st); await page.waitForTimeout(1200);
-      if (id === "dorado") { await page.locator("dialog.gr[open]").waitFor({ timeout: 9000 }); await page.locator('dialog.gr [data-ci="seguir"]').click(); }
+      if (id === "galaxia") { await page.locator("dialog.gr[open]").waitFor({ timeout: 9000 }); await page.locator('dialog.gr [data-ci="seguir"]').click(); }
       if (await page.locator(".badge-cel").waitFor({ timeout: 6000 }).then(() => true, () => false)) await page.locator("#sc-continue").click();
       for (const tema of ["dark", "light"]) {
         await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, tema); await page.locator("#top-racha").click(); await page.locator(".rk-hero").waitFor();

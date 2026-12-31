@@ -17,8 +17,10 @@ export async function dibujos(origen = destino) {
   }
   for (const dia of etapas) {
     await agregar("fijas/dia-" + dia, 480, 600);
+    await agregar("fijas/chico-dia-" + dia, 192, 208);
     if (dia) await agregar("tiras/dia-" + dia, 2160, 2400);
   }
+  await agregar("tiras/vivo", 2160, 2400);
   for (const cara of ["calma","cerrados","triste","risa","decidido","sorpresa","medio","guino"]) {
     await agregar("fijas/cara-" + cara, 480, 600);
     if (["calma","cerrados","triste","risa"].includes(cara)) await agregar("fijas/chico-" + cara, 192, 208);

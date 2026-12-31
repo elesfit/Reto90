@@ -1,29 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import { colorDe, indice, pintarCuadro } from "../ui/rafaga/rafi.js";
+import { readFileSync } from "node:fs";
+import { colorDe, etapas, indice, nivelDe, pintarCuadro } from "../ui/rafaga/rafi.js";
 import { dibujos } from "../../scripts/sync-rafaga.mjs";
-import { estadoRacha, etapa, festejarRafaga, rafagaCard, rafagaImg, rafagaSrc } from "../ui/racha.js";
+import { estadoRacha, etapa, festejarRafaga, nivelesRafi, rafagaCard, rafagaImg, rafagaSrc } from "../ui/racha.js";
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8"), app = read("../legacy-app.js");
 
-test("Rafi cambia de etapa en los días 1, 7, 14, 30, 60 y 90, y duerme sin racha", () => {
-  assert.deepEqual([0, 1, 6, 7, 13, 14, 29, 30, 59, 60, 89, 90, 91].map(etapa), [0, 1, 1, 7, 7, 14, 14, 30, 30, 60, 60, 90, 90]);
-  assert.equal(rafagaSrc(0, true), "ui/rafaga/fijas/dia-0.webp"); assert.match(rafagaImg(8), /chico-calma\.webp" alt=""/);
+test("Rafi tiene diez niveles y duerme sin racha", () => {
+  assert.deepEqual([0, 1, 2, 3, 6, 7, 13, 14, 20, 21, 29, 30, 59, 60, 74, 75, 89, 90, 91].map(nivelDe), [1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10]);
+  assert.equal(etapa(20), 14); assert.equal(rafagaSrc(0, true), "ui/rafaga/fijas/chico-dia-0.webp"); assert.match(rafagaImg(8), /chico-dia-7\.webp" alt=""/);
   for (const st of [0, 1, 90]) assert.ok(rafagaCard(st).alto >= 190);
 });
-test("las siete etapas y las caras tienen las medidas del paquete aprobado", async () => {
-  const assets = await dibujos();
-  assert.equal(Object.keys(assets).length, 25);
-  for (const st of [0,1,7,14,30,60,90]) {
-    assert.ok(assets[`fijas/dia-${st}.webp`]);
-    assert.equal(Boolean(assets[`tiras/dia-${st}.webp`]), st !== 0);
-  }
+test("los diez niveles y las caras tienen las medidas de siempre", async () => {
+  const assets = await dibujos(); assert.equal(Object.keys(assets).length, 42);
+  for (const st of etapas) { assert.ok(assets[`fijas/dia-${st}.webp`] && assets[`fijas/chico-dia-${st}.webp`]); assert.equal(Boolean(assets[`tiras/dia-${st}.webp`]), st !== 0); }
 });
-test("a los 30, 60 y 90 días la llama es azul, violeta y dorada; antes es roja", () => {
-  assert.deepEqual([0, 1, 29, 30, 59, 60, 89, 90].map(colorDe), ["", "", "", "azul", "azul", "violeta", "violeta", "dorado"]);
-  assert.equal(rafagaSrc(29), "ui/rafaga/fijas/dia-14.webp"); assert.equal(rafagaSrc(45), "ui/rafaga/color/dia-azul.webp"); assert.equal(rafagaSrc(90, true), "ui/rafaga/color/chico-dorado.webp");
-  assert.equal(rafagaSrc(90, false, "risa"), "ui/rafaga/fijas/cara-risa.webp", "el Rafi de siempre sigue rojo");
-  for (const c of ["azul", "violeta", "dorado"]) for (const f of ["dia", "chico", "tira"]) assert.ok(existsSync(new URL(`../ui/rafaga/color/${f}-${c}.webp`, import.meta.url)));
+test("la llama es roja, azul a los 30, violeta a los 60, dorada a los 75 y galaxia a los 90", () => {
+  assert.deepEqual([0, 29, 30, 59, 60, 74, 75, 89, 90].map(colorDe), ["", "", "azul", "azul", "violeta", "violeta", "dorado", "dorado", "galaxia"]);
+  assert.equal(rafagaSrc(29), "ui/rafaga/fijas/dia-21.webp"); assert.equal(rafagaSrc(90, true), "ui/rafaga/fijas/chico-dia-90.webp"); assert.equal(rafagaSrc(90, false, "risa"), "ui/rafaga/fijas/cara-risa.webp", "el Rafi de siempre sigue rojo");
+});
+test("la lista de niveles marca el de hoy y guarda los que ya se vieron", () => {
+  const html = nivelesRafi(2, 8); assert.equal(html.match(/<li/g).length, 10); assert.equal(html.match(/class="falta"/g).length, 6); assert.match(html, /class="hoy" aria-current="true"><img src="ui\/rafaga\/fijas\/chico-dia-1\.webp"/);
 });
 test("la racha se ve apagada, encendida, en peligro o cuidada por el Escudo", () => {
   const base = { racha: 4, reservas: [null, null, null], pos: 9, cuentaDesde: () => false, hoyFalta: true, hora: 17 };
