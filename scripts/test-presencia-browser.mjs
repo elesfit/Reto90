@@ -159,7 +159,7 @@ for(const size of [[360,640],[390,844]]){
   });
   await g.waitForTimeout(450);
   assert.equal(await semana.getAttribute('data-w'),'2');
-  assert.equal(await semana.locator('circle').last().getAttribute('stroke-dasharray'),'20 100');
+  assert.equal(await semana.locator('.cam-bloques').getAttribute('data-n'),'3');
   assert.equal(await g.locator('.cam-sem.futura .cam-candado').count(),11);
   assert.equal(await g.locator('.cam-txt.pasada .cam-estrellas svg').count(),2);
   assert.match(await g.locator('.cam-txt.pasada').textContent(),/Parcial · faltan 2 cosas/);

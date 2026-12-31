@@ -18,18 +18,20 @@ body.read-only .view :is(.cam-sem,.cam-jefe){opacity:1;pointer-events:auto;curso
 .cam-sem.futura{opacity:.8}
 .cam-candado{position:absolute;bottom:9px;right:5px;display:grid;place-items:center;width:27px;height:27px;border:1px solid #8c8c8c;background:#121212;border-radius:50%}
 .cam-candado svg{width:17px;height:17px;fill:none;stroke:white;stroke-width:2;stroke-linejoin:round}
-.cam-anillo{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#8c8c8c70;stroke-width:4;pointer-events:none}
-.cam-anillo circle+circle{stroke:#E6454D}
-.cam-sem.pasada{background-color:#7d1a23;background-blend-mode:luminosity}
+/* Avance dentro de la plataforma: los bloques rojos son el dibujo de la semana completa, recortado hasta donde llegaste. */
+.cam-bloques,.cam-centro{position:absolute;inset:0;background:center/contain no-repeat;pointer-events:none}
+.cam-bloques{
+  --aro:radial-gradient(ellipse 36.7% 25.3% at 50% 42.7%,transparent 98%,#000 100%);--cuna:conic-gradient(from 0deg at 50% 42.8%,#000 var(--hasta),transparent 0);
+  -webkit-mask:var(--aro),var(--cuna);-webkit-mask-composite:source-in;mask:var(--aro),var(--cuna);mask-composite:intersect}
+.cam-centro{-webkit-mask:radial-gradient(ellipse 33% 22.6% at 50% 42.2%,#000 94%,transparent 100%);mask:radial-gradient(ellipse 33% 22.6% at 50% 42.2%,#000 94%,transparent 100%)}
 .cam-txt span{display:block}
 .cam-txt.pasada span,.cam-txt.lista span{font-weight:600;color:#fff}
 .cam-estrellas svg{width:16px;height:16px;fill:#E6454D;margin:3px 1px 0}
-.cam-sem.hoy::before{content:"";position:absolute;inset:1px;border-radius:50%;border:2px solid #E6454D;opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
-  body:not(.read-only) .camino:not(.pausado) .hoy.visible::before{animation:cam-pulso 2.2s ease-out infinite}
+  body:not(.read-only) .camino:not(.pausado) .hoy.visible .cam-centro{animation:cam-pulso 2.4s ease-in-out infinite}
   .camino:not(.pausado) .cam-yo:not(.camina) .tira.visible{transform-origin:50% 90.625%;animation:cam-tira 1.8s steps(8) infinite,cam-respira 2.4s ease-in-out infinite}
 }
-@keyframes cam-pulso{0%{opacity:.65}75%,100%{scale:1.18;opacity:0}}
+@keyframes cam-pulso{50%{filter:brightness(1.35)}}
 @keyframes cam-respira{50%{scale:1.012 .969}}
 .cam-sem.actual{width:108px;height:108px}
 .cam-sem:active{transform:translateY(3px)}.cam-sem:focus-visible{outline:3px solid #fff;outline-offset:1px}

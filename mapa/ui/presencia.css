@@ -36,6 +36,9 @@ html:root body .nav{
   mask-image:radial-gradient(circle at var(--eje) 2px,transparent 28px,#000 29px)
 }
 .nav .wrap:not(:has(.on))::before{mask-image:none}
+/* Aro sólido del color de la pantalla: lo que pasa por detrás no se asoma por el hueco. */
+.nav .wrap:has(.on)::after{content:"";position:absolute;z-index:0;left:calc(var(--eje) - 29px);top:-27px;width:58px;height:58px;border-radius:50%;background:var(--bg);pointer-events:none}
+html[data-theme="light"] .nav .wrap:has(.on)::after{background:#121212}
 .nav .wrap .nav-pill{display:none}
 html:root .nav .wrap button{
   mix-blend-mode:normal!important;background:none!important;color:#8C8C8C!important;

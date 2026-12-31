@@ -34,11 +34,14 @@ const paradasWebp = { lista: "superada", pasada: "incompleta", actual: "actual",
 
 export const estrellas = pct => [30, 65, 90].filter(min => pct >= min).length;
 
-function anillo(pct) {
-  return `<svg class="cam-anillo" viewBox="0 0 100 100" aria-hidden="true">
-    <circle cx="50" cy="50" r="47"/>
-    <circle cx="50" cy="50" r="47" pathLength="100" stroke-dasharray="${pct} 100" transform="rotate(-90 50 50)"/>
-  </svg>`;
+/** El borde de la plataforma tiene 16 bloques: se encienden en sentido horario. Con algo hecho hay uno, y el último espera al 100 %. */
+const BLOQUES = 16;
+export const bloquesDe = pct => pct >= 100 ? BLOQUES : pct <= 0 ? 0 : Math.max(1, Math.min(BLOQUES - 1, Math.round(pct / 100 * BLOQUES)));
+/** Ángulo real de la junta que cierra `n` bloques: la plataforma está en perspectiva (107 × 74 px en un dibujo de 256). */
+export const anguloDe = n => { const a = n / BLOQUES * 2 * Math.PI; return n >= BLOQUES ? 360 : (Math.atan2(107 * Math.sin(a), 74 * Math.cos(a)) * 180 / Math.PI + 360) % 360; };
+function bloques(pct) {
+  const n = bloquesDe(pct);
+  return n ? `<i class="cam-bloques" data-n="${n}" data-dibujo="semana-superada" style="--hasta:${anguloDe(n).toFixed(1)}deg" aria-hidden="true"></i>` : "";
 }
 function logros(pct) {
   const cantidad = estrellas(pct);
@@ -112,8 +115,8 @@ export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita, can
         const dicho = estadoTexto(n,e);
         const texto = e === "futura" ? "" : `<span>${dicho}</span>`;
         return `${j ? `<button type="button" class="cam-jefe${vencidos.includes(n) ? " lista" : ""}" data-jefe="${n}" style="top:${p.y}px" aria-label="Jefe de la semana ${n}, ${j.nombre}. Ver desafío"><i class="cam-base" data-dibujo="plataforma-jefe" aria-hidden="true"></i>${tira(nombreJefe(j) + "-quieto")}</button>` : ""}
-        <button type="button" class="cam-sem ${e}${hoy ? " hoy" : ""}" data-w="${n}" data-dibujo="semana-${paradasWebp[e]}" style="left:${p.x}%;top:${p.y}px"${hoy ? ' aria-current="step"' : ""} aria-label="Semana ${n}, ${avance} por ciento. ${dicho}${j ? `. Jefe: ${j.nombre}` : ""}">
-          ${hoy || e === "pasada" ? anillo(avance) : ""}${e === "lista" || n === actual ? "" : n}
+        <button type="button" class="cam-sem ${e}${hoy ? " hoy" : ""}" data-w="${n}" data-dibujo="semana-${hoy ? "pendiente" : paradasWebp[e]}" style="left:${p.x}%;top:${p.y}px"${hoy ? ' aria-current="step"' : ""} aria-label="Semana ${n}, ${avance} por ciento. ${dicho}${j ? `. Jefe: ${j.nombre}` : ""}">
+          ${hoy ? '<i class="cam-centro" data-dibujo="semana-actual" aria-hidden="true"></i>' : ""}${hoy || e === "pasada" ? bloques(avance) : ""}${e === "lista" || n === actual ? "" : n}
           ${e === "futura" ? `<span class="cam-candado" aria-hidden="true">${candado}</span>` : ""}
         </button>
         <p class="cam-txt ${j ? "jefe" : lado} ${e}" style="top:${p.y}px;--x:${p.x}%" aria-hidden="true"><b>Semana ${n}</b>${semanas[n - 1].fecha}${texto}${n < actual || terminado ? logros(avance) : ""}</p>

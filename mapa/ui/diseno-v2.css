@@ -171,7 +171,7 @@ html[data-theme="light"] .ev-dots i.now{background:var(--fg)}
 
 /* Recorte de foto */
 .me-big img,.me-btn img{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none;object-fit:cover;border-radius:50%}
-.crop-dlg{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .2s}
+.crop-dlg{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .2s}
 .crop-dlg.on{opacity:1}
 .crop-card{width:min(340px,100%);border:1px solid var(--ln);border-radius:24px;background:var(--card);padding:18px;display:grid;justify-items:center;gap:10px;text-align:center}
 .crop-card b{font:600 20px Oswald;text-transform:uppercase}

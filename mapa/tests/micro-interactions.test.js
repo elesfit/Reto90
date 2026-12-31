@@ -13,10 +13,8 @@ const accessCss = readFileSync(new URL("../ui/access.css", import.meta.url), "ut
 test("cabecera sin signos '?': ícono de ayuda SVG y perfil con inicial o silueta", () => {
   assert.doesNotMatch(html, /id="top-help"[^>]*>\?</);
   assert.doesNotMatch(html, /id="me-ini">\?</);
-  assert.doesNotMatch(html, /id="me-big-ini">\?</);
   assert.match(html, /id="top-help"[^>]*><svg /);
   assert.match(html, /id="me-ini"><svg class="me-ico"/);
-  assert.match(html, /id="me-big-ini"><svg class="me-ico"/);
   assert.match(app, /const PERSON_ICO = '<svg class="me-ico"/);
   assert.doesNotMatch(app, /\(S\.name \|\| "\?"\)/);
 });

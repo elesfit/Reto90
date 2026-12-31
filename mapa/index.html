@@ -769,30 +769,12 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
 <section class="view" id="v-perfil">
   <div class="pf-head"><h1>Mi cuenta</h1></div>
   <div id="eps-monolito-host" hidden></div>
-  <div id="pf-premios" hidden></div>
-  <details class="card pf-adv pf-sec" id="pf-sec-perfil">
-    <summary><span>Perfil</span></summary>
-    <div class="pf-adv-body">
-      <div class="me-fila">
-    <button type="button" class="me-big" id="me-pick" aria-label="Cambiar mi foto de perfil"><img id="me-big-img" alt="" hidden><span id="me-big-ini"><svg class="me-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></span><i>+</i></button>
-    <div>
-      <h3>Tu foto o personaje</h3>
-      <p>Es el mismo en la app y en la comunidad, si te sumaste. Antes de mostrarse ahí, la foto pasa por un control automático.</p>
-      <input type="file" id="me-file" accept="image/jpeg,image/png,image/webp" hidden>
-      <div class="me-acts"><button type="button" class="btn ghost" id="me-change">Elegir foto</button><button type="button" class="btn-text" id="me-del" hidden>Quitar</button></div>
-    </div>
-    <details class="me-pj"><summary>Elegir un personaje</summary><div data-selector></div></details>
-      </div>
-      <div class="pf-adv-blk">
+  <div id="pf-premios"></div>
+  <input type="file" id="me-file" accept="image/jpeg,image/png,image/webp" hidden>
+  <div class="card pf-nom" id="pf-nombre">
     <label class="f" for="pf-name">Tu nombre</label>
     <input class="inp" id="pf-name" autocomplete="given-name" placeholder="Tu nombre">
-    <div class="pf-group-line"><span>Tu grupo</span><strong id="pf-grupo" aria-label="Grupo asignado por ELESFIT">—</strong></div>
-      </div>
-      <div class="pf-list">
-      <button type="button" class="pf-item" data-ir="perfil"><span>Mi perfil en la comunidad</span><i class="pf-chev"></i></button>
-      </div>
-    </div>
-  </details>
+  </div>
   <details class="card pf-adv pf-sec" id="pf-sec-entreno">
     <summary><span>Entrenamiento</span></summary>
     <div class="pf-adv-body">
@@ -801,6 +783,7 @@ body.read-only #photo-withdraw-pose,body.read-only #photo-withdraw-button{pointe
     <div class="seg" data-seg="lugar"><button data-v="gym">Gimnasio</button><button data-v="casa">Casa</button></div>
     <label class="f" for="pf-goal">Objetivo actual</label>
     <select class="inp" id="pf-goal"></select>
+    <div class="pf-group-line"><span>Tu grupo</span><strong id="pf-grupo" aria-label="Grupo asignado por ELESFIT">—</strong></div>
       </div>
       <div class="pf-list">
       <button type="button" class="pf-item" data-go="anatomia"><span>Atlas muscular</span><i class="pf-chev"></i></button>

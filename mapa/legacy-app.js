@@ -513,11 +513,14 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       <button type="button" class="pf-row" data-go="mapa"><span class="pf-ic pf-90">90</span><span><b>Día ${day}/90</b><span class="pf-bar"><i style="width:${Math.round(day/90*100)}%"></i></span></span><i class="pf-chev"></i></button>`;
   }
   /** Arriba de «Mi cuenta»: así queda el perfil con lo ganado. Sin cofres ganados no ocupa lugar. */
+  // Un solo perfil: la misma foto, nombre, marco, fondo y título que se ven en la comunidad.
+  let enComunidad = null;
   function renderPremios(){
     const box = $("#pf-premios"), px = leerCofres(S), esperan = cofres().filter(x => x.estado === "listo").length;
-    box.hidden = !esperan && !px.abiertos.length; if (box.hidden) return;
-    box.innerHTML = `<div class="pf-hero${px.fondo ? " con-fondo" : ""}">${fondo(px.fondo)}<div class="cf-quien">${retrato(caraPremio(), px.marco)}</div><h2>${esc(S.name || "Tu perfil")}</h2>${titulo(px.titulo)}
-      <button type="button" class="btn" ${esperan ? 'data-go="racha"' : "data-premios"}>${esperan === 1 ? "Tenés un cofre para abrir" : esperan ? `Tenés ${esperan} cofres para abrir` : "Marco, fondo y título"}</button></div>`;
+    box.innerHTML = `<div class="pf-hero${px.fondo ? " con-fondo" : ""}">${fondo(px.fondo)}<div class="cf-quien${px.marco ? "" : " sin-marco"}">${retrato(caraPremio(), px.marco)}${READ_ONLY ? "" : '<button type="button" class="camb" id="me-pick" aria-label="Cambiar tu foto o personaje"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.500"/></svg></button>'}</div><h2>${esc(S.name || "Tu perfil")}</h2>${titulo(px.titulo)}
+      <div class="pf-dos">${enComunidad ? '<button type="button" class="btn ghost" data-ir="perfil">Ver mi perfil</button><button type="button" class="btn ghost" data-ir="editar">Editar perfil</button>' : '<button type="button" class="btn ghost" data-ir="perfil">Sumarme a la comunidad</button>'}</div>
+      ${esperan || px.abiertos.length ? `<button type="button" class="btn" ${esperan ? 'data-go="racha"' : "data-premios"}>${esperan === 1 ? "Tenés un cofre para abrir" : esperan ? `Tenés ${esperan} cofres para abrir` : "Marco, fondo y título"}</button>` : ""}</div>`;
+    if ($("#me-pick")) $("#me-pick").onclick = () => community.elegirCara();
   }
   /* ---------- Compartir: imagen generada en el celular, sin enviar nada solo ---------- */
   // Los 90 días con las mismas reglas que Progreso.
@@ -1732,7 +1735,9 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
      «no» cuando el control automático no la aprobó. Las fotos de antes no se comparten solas. */
   const miLook = () => S.yo ? { avatar: S.yo.avatar, color: S.yo.color, ...(S.yo.foto === "si" ? { foto: "si", v: S.yo.v || "" } : {}) } : null;
   const caraApp = {
-    look: miLook, foto: () => fget("perfil-foto"), elegir: () => { if (!READ_ONLY) $("#me-file").click(); },
+    look: miLook, url: () => meUrl, estado: () => S.yo?.foto || "", foto: () => fget("perfil-foto"), elegir: () => { if (!READ_ONLY) $("#me-file").click(); },
+    compartir(){ S.yo = { ...aspecto(miLook(), S.id), foto: "si", v: "" }; save(); },
+    nombre(n){ if (!n || n === S.name) return; S.name = n; save(); paintMeInitial(); renderHome(); },
     guardar(look){ S.yo = { avatar: look.avatar, color: look.color }; save(); void sacarFoto(); pintarSelector(); },
     async adoptar(look, blob){ const teniaSubida = !!S.yo?.v; S.yo = { avatar: look.avatar, color: look.color, ...(blob ? { foto: "si", v: look.v } : {}) }; if (blob) await fput("perfil-foto", blob); save(); if (!blob && teniaSubida) await sacarFoto(); else await paintMe(); pintarSelector(); },
     subida(v){ if (S.yo) { S.yo.v = v; save(); } },
@@ -1773,26 +1778,22 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       if (b.dataset.c === "no") { close(); return; }
       const c = document.createElement("canvas"); c.width = c.height = OUT; const k = OUT / V, [w,h] = size(), ctx = c.getContext("2d");
       ctx.fillStyle = "#000"; ctx.fillRect(0, 0, OUT, OUT); ctx.drawImage(img, ((V-w)/2 + x) * k, ((V-h)/2 + y) * k, w * k, h * k);
-      c.toBlob(async blob => { try { if (!blob) throw new Error("vacía"); await fput("perfil-foto", blob); S.yo = { ...aspecto(miLook(), S.id), foto: "si", v: "" }; save(); await paintMe(); pintarSelector(); toast(await community.foto() || "Foto de perfil actualizada."); } catch(err) { toast("No se pudo guardar la foto."); } close(); }, "image/jpeg", .88);
+      c.toBlob(async blob => { try { if (!blob) throw new Error("vacía"); await fput("perfil-foto", blob); S.yo = { ...aspecto(miLook(), S.id), foto: "si", v: "" }; save(); await paintMe(); pintarSelector(); close(); community.caraElegida(); toast("Listo, ya es tu foto de perfil."); const dice = await community.foto(); if (dice) toast(dice); caraApp.alCambiar?.(); } catch(err) { close(); toast("No se pudo guardar la foto."); } }, "image/jpeg", .88);
     });
   }
   function paintMeInitial(){
     const ini = profileInitial();
-    [["#me-img","#me-ini"],["#me-big-img","#me-big-ini"]].forEach(([i,t]) => { const img = $(i), tx = $(t); if (!img || !tx) return; img.hidden = !meUrl; if (meUrl) img.src = meUrl; tx.hidden = !!meUrl; if (S.yo && !meUrl) tx.innerHTML = avatar(miLook()); else if (ini) tx.textContent = ini; else tx.innerHTML = PERSON_ICO; });
+    [["#me-img","#me-ini"]].forEach(([i,t]) => { const img = $(i), tx = $(t); if (!img || !tx) return; img.hidden = !meUrl; if (meUrl) img.src = meUrl; tx.hidden = !!meUrl; if (S.yo && !meUrl) tx.innerHTML = avatar(miLook()); else if (ini) tx.textContent = ini; else tx.innerHTML = PERSON_ICO; });
     if (viewNow === "perfil") renderPremios();
   }
   async function paintMe(){
     const blob = await fget("perfil-foto"); if (meUrl) URL.revokeObjectURL(meUrl); meUrl = blob ? URL.createObjectURL(blob) : null;
-    paintMeInitial();
-    if ($("#me-del")) $("#me-del").hidden = !meUrl;
+    paintMeInitial(); caraApp.alCambiar?.();
   }
   if ($("#me-file")) {
-    const pickMe = () => { if (!READ_ONLY) $("#me-file").click(); };
-    $("#me-pick").onclick = pickMe; $("#me-change").onclick = pickMe;
     $("#me-file").onchange = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f || READ_ONLY) return;
       if (!["image/jpeg","image/png","image/webp"].includes(f.type) || f.size > MAX_PHOTO_INPUT_BYTES) { toast("No pudimos usar esa foto. Probá con otra (JPG, PNG o WebP)."); return; }
       cropMe(f); };
-    $("#me-del").onclick = async () => { if (READ_ONLY) return; elegirPersonaje({}); };
   }
   // Tocar la foto de arriba abre Mi perfil directamente.
   const meBtn = $("#me-btn");
@@ -1801,6 +1802,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   function renderPerfil(){
     void final.refresh();
     void paintMe().then(pintarSelector);
+    void community.quienSoy().then(x => { if (disposed || !isCurrentSession()) return; if (x) caraApp.nombre(x.nombre); if (!!x !== !!enComunidad) { enComunidad = x; renderPremios(); } $("#pf-nombre").hidden = !!x; });
     $("#pf-name").value = S.name; fillGrupos($("#pf-grupo"));
     $("#pf-goal").value = Object.hasOwn(PROFILE_GOALS,S.goal)?S.goal:"";
     $$('[data-seg="lugar"] button').forEach(b => b.classList.toggle("on", b.dataset.v === S.lugar));
@@ -2044,7 +2046,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   document.addEventListener("click",e=>{
     const b=e.target.closest("[data-ir]");if(!b)return;const a=b.dataset.ir;
     if(a==="canal"){community.canal();go("comunidad");}
-    else if(a==="perfil"){community.perfil();go("comunidad");}
+    else if(a==="perfil"||a==="editar")void community.miPerfil(a==="editar").then(ok=>{if(!ok&&!disposed){community.perfil();go("comunidad");}});
     else if(a==="respaldo")verRespaldo();
   });
   /* ---------- guía de inicio de Rafi ---------- */

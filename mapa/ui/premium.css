@@ -24,7 +24,7 @@ html[data-theme="light"]{--pm-bg:#fff;--pm-surface:#f4f4f4;--pm-surface-2:#ebebe
 /* ---------- Superficies comunes ---------- */
 body{background:var(--pm-bg)}
 body .orb{display:none!important}
-:is(main,.sheet) :is(.card,.pcard,.v2-card,.ev-card,.h-steps,.ctlc,.exr-fold,.tr-done,.blk,.feature-hero,.rank-consent-card,.me-card){
+:is(main,.sheet) :is(.card,.pcard,.v2-card,.ev-card,.h-steps,.ctlc,.exr-fold,.blk,.feature-hero,.rank-consent-card,.me-card){
   background:var(--pm-surface)!important;border:1px solid var(--pm-line)!important;border-radius:var(--pm-r-card)!important;box-shadow:none!important}
 :is(main,.sheet,.nav,.top) *{text-shadow:none!important}
 .alert,#v-ranking .pcard,.rank-empty{border-style:solid!important;border-color:var(--pm-line)!important}
