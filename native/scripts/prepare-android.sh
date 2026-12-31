@@ -157,7 +157,7 @@ if "getWebView().setBackgroundColor(Color.BLACK)" not in activity_source:
 main_activity.write_text(activity_source)
 PY
 
-# Ícono y pantalla de carga de Android: 90 + EF sobre negro #000000 sin destello blanco
+# Ícono y pantalla de carga de Android: EF blanco sobre rojo y carga con el EF sobre negro #000000 sin destello blanco
 python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow
 python3 scripts/android-icons.py
 python3 scripts/android-splash.py

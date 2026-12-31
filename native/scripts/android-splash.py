@@ -1,7 +1,7 @@
 """Pantalla de carga de Android (API <= 30 y transición negro a negro).
 
 Reemplaza los splash.png por defecto que genera `npx cap add android` usando
-mapa/icon-512.png (logo 90 + EF) centrado sobre fondo negro puro #000000, y
+assets/logo-elesfit.png (EF rojo) centrado sobre fondo negro puro #000000, y
 ajusta styles.xml (base y v31) para pasar de negro a negro sin destello blanco.
 """
 from __future__ import annotations
@@ -29,18 +29,17 @@ STANDARD_SPLASHES: dict[str, tuple[int, int]] = {
     "drawable-land-xxxhdpi": (1920, 1280),
 }
 
-# icon-512.png ya incluye margen negro alrededor del 90 + EF (~59 % del ancho);
-# escalar el cuadrado al 56 % del lado menor deja el logo ~33 % del ancho,
-# alineado al tamaño del ícono adaptativo centrado de Android 12+.
-ICON_SCALE_RATIO = 0.56
+# El EF ocupa el 40 % del lado menor, sin deformarse.
+ICON_SCALE_RATIO = 0.40
 
 
 def render_splash(icon: Image.Image, width: int, height: int) -> Image.Image:
     canvas = Image.new("RGB", (width, height), (0, 0, 0))
     side = max(48, min(width, height, round(min(width, height) * ICON_SCALE_RATIO)))
-    resized = icon.resize((side, side), Image.LANCZOS)
+    alto = round(side * icon.height / icon.width)
+    resized = icon.resize((side, alto), Image.LANCZOS)
     x = (width - side) // 2
-    y = (height - side) // 2
+    y = (height - alto) // 2
     canvas.paste(resized, (x, y), resized)
     return canvas
 
@@ -120,7 +119,7 @@ def patch_styles(res_dir: Path) -> None:
     _write_xml(tree, styles_path)
 
     # Android 12+ (API 31+): fondo negro en la ventana del sistema sin pintar
-    # el bitmap detrás del ícono adaptativo 90 + EF.
+    # el bitmap detrás del ícono adaptativo.
     v31_path = res_dir / "values-v31/styles.xml"
     v31_root = ET.Element("resources")
     v31_launch = ET.SubElement(
@@ -143,7 +142,7 @@ def main() -> None:
     native_root = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description="Genera splash.png negro y temas sin destello blanco")
     parser.add_argument("--res", type=Path, default=native_root / "android/app/src/main/res")
-    parser.add_argument("--icon", type=Path, default=native_root.parent / "mapa/icon-512.png")
+    parser.add_argument("--icon", type=Path, default=native_root.parent / "assets/logo-elesfit.png")
     args = parser.parse_args()
 
     if not args.res.is_dir():

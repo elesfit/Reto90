@@ -12,7 +12,7 @@ const prepareScript = readFileSync(join(nativeDir, "scripts/prepare-android.sh")
 const capacitorConfig = readFileSync(join(nativeDir, "capacitor.config.ts"), "utf8");
 const nativeIndex = readFileSync(join(nativeDir, "www/index.html"), "utf8");
 
-test("android-splash.py reemplaza todos los splash.png con fondo #000 y logo 90+EF centrado", () => {
+test("android-splash.py reemplaza todos los splash.png con fondo #000 y EF rojo centrado", () => {
   const work = mkdtempSync(join(tmpdir(), "elesfit-android-splash-"));
   try {
     const res = join(work, "res");
@@ -76,12 +76,11 @@ for folder, size in expected.items():
     w, h = im.size
     corners = [im.getpixel((0, 0)), im.getpixel((w - 1, 0)), im.getpixel((0, h - 1)), im.getpixel((w - 1, h - 1))]
     assert all(c == (0, 0, 0) for c in corners), f"{folder}: esquinas no negras {corners}"
-    # El centro debe contener píxeles claros (blanco del 90) y rojos (EF)
+    # El centro debe contener el EF rojo de la marca
     crop = im.crop((w // 4, h // 4, (w * 3) // 4, (h * 3) // 4))
     raw = crop.tobytes()
-    has_white = any(raw[i] > 200 and raw[i + 1] > 200 and raw[i + 2] > 200 for i in range(0, len(raw), 3))
-    has_red = any(raw[i] > 130 and raw[i + 1] < 60 and raw[i + 2] < 60 for i in range(0, len(raw), 3))
-    assert has_white and has_red, f"{folder}: logo 90+EF ausente (white={has_white}, red={has_red})"
+    has_red = any(tuple(raw[i:i + 3]) == (0xE6, 0x45, 0x4D) for i in range(0, len(raw), 3))
+    assert has_red, f"{folder}: falta el EF"
     out[folder] = list(im.size)
 print(json.dumps(out))
 `], { encoding: "utf8" }));

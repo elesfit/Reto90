@@ -70,7 +70,7 @@ jobs:
           unzip -l "$apk" | grep -E 'res/mipmap-xxxhdpi[^/]*/ic_launcher(_round|_foreground)?\.png'
           src=native/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           unzip -p "$apk" "$(unzip -l "$apk" | grep -oE 'res/mipmap-xxxhdpi[^/]*/ic_launcher\.png' | head -1)" > /tmp/apk-icon.png
-          if cmp -s /tmp/apk-icon.png "$src"; then echo "Icono del APK = logo 90+EF generado"; else echo "Aviso: el icono del APK difiere del PNG generado (puede ser compresión de aapt)"; fi
+          if cmp -s /tmp/apk-icon.png "$src"; then echo "Icono del APK = EF generado"; else echo "Aviso: el icono del APK difiere del PNG generado (puede ser compresión de aapt)"; fi
           unzip -p "$apk" AndroidManifest.xml | grep -a -q 'S.t.e.p.C.o.u.n.t.e.r.S.e.r.v.i.c.e\|StepCounterService' || unzip -p "$apk" AndroidManifest.xml | tr -d '\0' | grep -q StepCounterService
           echo "APK verificado: $(du -h "$apk" | cut -f1)"
       - uses: actions/upload-artifact@v4

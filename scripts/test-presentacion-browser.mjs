@@ -103,7 +103,7 @@ try {
       assert.ok(datos.w > 0 && Math.abs(datos.cy - height/2) < 1);
       const ef = ready.locator(".ef-boot-logo img");
       assert.equal(await ef.count(), 1);
-      assert.ok(await ef.evaluate(im => im.naturalWidth === 240 && im.naturalHeight === 117 &&
+      assert.ok(await ef.evaluate(im => im.naturalWidth === 960 && im.naturalHeight === 468 &&
         getComputedStyle(im).filter === "none" && Math.abs(im.width / im.height - 240/117) < .03));
       await page.waitForTimeout(420);
       assert.ok(await fixed(), "logo en reposo");
