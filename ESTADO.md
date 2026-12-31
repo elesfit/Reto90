@@ -7,6 +7,14 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 ---
 
+**Hoy, Progreso, Entrenar y Reto 90 compactos · 31/12/2026 (Claude):** en `d8319be` de `claude/presencia-elesfit`, caché v106, **sin desplegar**. Solo web.
+- Reglas fijas de Leandro para estas pantallas y las próximas: `docs/reglas-pantallas-compactas.md`.
+- **Hoy:** descanso e ideas en una tarjeta, pasos con barra y botón juntos, control arriba, sin tarjetas repetidas.
+- **Entrenar:** pegado arriba, una línea de datos por ejercicio, notas ocultas hasta empezar. Se corrigió que el reloj de descanso tapaba el botón de seguir.
+- **Reto 90:** pestañas fijas en Ranking, Mapa y Logros; aviso de «Provisional» dentro del botón; logros bloqueados con barra y ordenados por cercanía.
+- **Pruebas:** 360 internas y las de navegador de toda la app en verde, con tres nuevas (`hoy`, `entrenar-compacto`, `reto-compacto`). En 390 × 844, Hoy y Progreso miden hasta 1,2 pantallas; en 360 × 640, más. Sin probar en un celular real.
+- Capturas en `capturas/compacto/`.
+
 **Tarjetas de puntos y Progreso compacto · 31/12/2026 (Claude):** en `claude/presencia-elesfit`, caché v106, **sin desplegar**.
 - «Qué suma puntos»: cuatro dibujos nuevos de Leandro, agrandados desde la esquina. Prueba `presencia` en verde.
 - «Progreso» según el mockup de Leandro: Compartir junto al título, métricas en tarjetas, evolución en una sola tarjeta, detalle del día bajo la matriz y marcas que abren su curva. La mejora sale solo con registros en dos semanas o más.
