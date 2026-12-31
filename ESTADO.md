@@ -7,6 +7,8 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 ---
 
+**Staging al día y segunda tanda · 31/12/2026 (Claude):** staging en `3de98af`, caché v94, con OK de Leandro (Worker 52931980774, web 52932087387), verificado por HTTP. Ojito, sesión opcional, descanso con Rafi y burbuja animada listos en `claude/presencia-elesfit`, caché v95, **sin desplegar**. Plan y decisiones pendientes: `pedidos/2026-12-31-segunda-tanda.md`.
+
 **Reserva, Día Difícil, seguimiento y puesto · 31/12/2026 (Claude):** listo en `8144b91` de `claude/presencia-elesfit`, caché v92, **sin desplegar**. Propuestas aprobadas por Leandro para programar.
 - **Reserva de racha:** la primera falta de cada 30 días no corta. No suma día.
 - **Día Difícil:** los 3 primeros ejercicios de la rutina del día, 2 series. Uno por semana; suma a la racha, no da puntos ni cuenta como entreno. Dato nuevo opcional en el respaldo semanal: `habits.hard`.
