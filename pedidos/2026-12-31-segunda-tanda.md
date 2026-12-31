@@ -14,7 +14,7 @@ Referencias en `referencias/2026-12-31-segunda-tanda/`. Staging: `3de98af` subid
 | 6 | Graduación del día 90 | En la web de prueba (`d52eb78`); no adelanta el resultado final |
 | 7 | Sonidos y vibración por separado | En la web de prueba (`d52eb78`) |
 | 8 | Comparador de fotos con deslizador | En la web de prueba (`d52eb78`) |
-| 10 y 11 | Estilo de mascotas y evolución de Rafi | En la web de prueba (`d52eb78`): reemplazado por los diez dibujos de Leandro en `3e190e2`, sin subir |
+| 10 y 11 | Estilo de mascotas y evolución de Rafi | En la web de prueba (`d52eb78`): reemplazado por los diez dibujos de Leandro en la web de prueba (`3e190e2`) |
 | 12 | Bento en el inicio, dibujos nuevos | En la web de prueba (`d52eb78`) |
 
 Pruebas de `1d65cc1`: 325 unitarias; navegador: login-google, entreno, presencia, superposicion, guia-rafi 1 y 2, inicio-pasos, comunidad, avisos-comunidad, presentacion. Sin probar en celular real ni con Firebase real.

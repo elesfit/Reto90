@@ -7,8 +7,14 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 ---
 
-**Rafi en diez niveles y placas nuevas · 31/12/2026 (Claude):** listo en `3e190e2` de `claude/presencia-elesfit`, caché v98, **sin desplegar**, falta el OK de Leandro. No toca el servidor.
-- **En staging:** `d52eb78`, caché v97, app y Worker (52963467330 y 52963851110), con OK de Leandro. Incluye la segunda tanda y los desafíos de fin de semana.
+**Reenvío del correo y tabla publicada · 31/12/2026 (Claude):** listo en `b637ac1` de `claude/presencia-elesfit`, caché v99, **sin desplegar**. Cambia el servidor: primero Worker, después web.
+- Ruta nueva `/auth/verification`: pide la contraseña, comparte el cupo de intentos del ingreso, responde siempre lo mismo y no guarda nada.
+- La app ya muestra la tabla publicada desde el panel.
+- **Para decidir antes de producción:** `pedidos/2026-12-31-que-falta-abrir-en-produccion.md`. Ranking diario, comunidad y avisos de registro solo andan en staging.
+- **Pruebas:** 334 de app, 386 de servidor y las de navegador en verde, incluidas `platform`, `e01-navigation` y `backup`.
+
+**Rafi en diez niveles y placas nuevas · 31/12/2026 (Claude):** en staging: `3e190e2`, caché v98, con OK de Leandro (web 52968964529), verificado por HTTP.
+- **Antes:** `d52eb78`, caché v97, app y Worker (52963467330 y 52963851110), con OK de Leandro. Incluye la segunda tanda y los desafíos de fin de semana.
 - **Desafíos:** semanas 2, 6 y 10, pasos; 4, 8 y 12, comida. Solo cuenta lo cargado el sábado y el domingo. Dato nuevo en el respaldo semanal: `habits.weekend` (sí o no). El pedido decía que no hacía falta ningún dato nuevo; al final hizo falta.
 - **Rafi:** dibujos de Leandro en los días 0, 1, 3, 7, 14, 21, 30, 60, 75 y 90. El dorado pasa del 90 al 75; el 90 es multicolor.
 - **Placas:** dibujos de Leandro en Hoy y Todo, claro y oscuro. Originales en `referencias/2026-12-31-rafi-y-placas/`; capturas en `capturas/rafi-y-placas/`.
