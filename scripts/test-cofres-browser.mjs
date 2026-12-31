@@ -34,7 +34,8 @@ async function open(size, now, state, { avisos = null, quieto = false } = {}) {
   await entrar(page); return page;
 }
 async function entrar(page) { await page.goto(base + "/mapa/"); await page.waitForFunction(() => document.body.classList.contains("authorized")); }
-const guardado = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)).cofres, KEY);
+// «porMandar» solo dice que la comunidad todavía no confirmó lo elegido: no es parte del premio.
+const guardado = (page) => page.evaluate((k) => { const { porMandar, ...c } = JSON.parse(localStorage.getItem(k)).cofres; return c; }, KEY);
 const cer = (page) => page.locator("dialog.cf-cer[open]");
 const cabe = (page, sel) => page.locator(sel).evaluateAll((l) => l.every((x) => { const r = x.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.height >= 44; }));
 async function foto(page, id) { if (shot) await page.screenshot({ path: path.join(shot, `${id}.png`) }); }

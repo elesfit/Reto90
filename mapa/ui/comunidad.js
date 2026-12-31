@@ -5,7 +5,7 @@
 
 import { REACCIONES_CHICAS as DIBUJO_CHICO, montarReaccion } from "./reacciones.js";
 import { bandejaDeReacciones, volarReaccion } from "./deslizar.js";
-import { fondo, retrato as conMarco, titulo } from "./cofres.js";
+import { fondo, iguales, nombreTitulo, retrato as conMarco, titulo } from "./cofres.js";
 import { COLORES, INSIGNIA_COM, aspecto, avatar, dibujo, figura, insigniaDe, pose, tarjeta, tarjetita, caras, selector } from "./personajes.js";
 import { leerDetalle } from "../data/entreno-historial.js";
 import { CHISPAS, chispear, completar, viajar } from "./botones.js";
@@ -180,7 +180,7 @@ const EXAMPLE = (() => {
   };
 })();
 
-export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", ownName = () => "", premios = () => null, vistas = { leer: () => [], guardar() {} }, isCurrent = ()=>true, onBadges = () => {},
+export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", ownName = () => "", premios = { leer: () => null, respaldo: () => "", emparejar: () => false, guardados() {}, activarRespaldo() {} }, vistas = { leer: () => [], guardar() {} }, isCurrent = ()=>true, onBadges = () => {},
   // Foto o personaje de la app: es el mismo en los dos lados.
   cara = { look: () => null, foto: async () => null, guardar() {}, adoptar() {}, elegir: null, rechazada() {}, subida() {} } }) {
   if (!root || root.dataset.cm) return { refresh() {}, puedePublicar: () => false, publicar() {}, check() {}, showBadges() {}, repintarPersona() {}, canal() {}, perfil() {}, closeSheet: () => false, aspecto: async () => {}, foto: async () => {} };
@@ -287,8 +287,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   const nombreVisible = (x) => (mia(x.who) && ownName()) || x.name;
   function postCard(p) {
     const feat = p.id === st.featured, hero = portada(p);
-    const meta = [ago(p.createdAt), editionLabel(p.edition, true), p.audience === "amigos" ? "solo amigos" : ""].filter(Boolean).join(" · ");
-    return `<article class="cm-post${hero ? "" : " is-text"}${p.hidden ? " is-hidden" : ""}${feat ? " is-feat" : ""}" data-id="${esc(p.id)}" data-who="${esc(p.who)}">
+    const meta = [nombreTitulo(p.look?.titulo), ago(p.createdAt), editionLabel(p.edition, true), p.audience === "amigos" ? "solo amigos" : ""].filter(Boolean).join(" · ");
+    return `<article class="cm-post${hero ? "" : " is-text"}${p.hidden ? " is-hidden" : ""}${feat ? " is-feat" : ""}${p.look?.marco === 90 ? " leyenda" : ""}" data-id="${esc(p.id)}" data-who="${esc(p.who)}">
       ${feat ? `<p class="cm-featlabel">${ICON.trophy}Destacada de la semana</p>` : ""}
       <header><button type="button" class="cm-quien" data-act="person">${avatar(p.look, p.who)}<span class="cm-who"><b>${esc(nombreVisible(p))}</b><small>${esc(meta)}</small></span></button>
       <button type="button" class="cm-more" data-act="menu" aria-label="Más opciones" aria-expanded="false">${ICON.more}</button></header>
@@ -305,7 +305,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   function commentRow(p, k) {
     const editing = st.editing && st.editing.post === p.id && st.editing.cid === k.id;
     return `<div class="cm-c" data-cid="${esc(k.id)}" data-who="${esc(k.who)}"><button type="button" class="cm-cav" data-act="person" aria-label="Ver el perfil de ${esc(nombreVisible(k))}">${avatar(k.look, k.who, "sm")}</button>
-      <div class="cm-cb"><p class="cm-cn"><b>${esc(nombreVisible(k))}</b> <small>${esc(ago(k.createdAt))}${k.edited ? " · editado" : ""}${k.hidden ? " · oculto por reportes" : ""}</small></p>${editing
+      <div class="cm-cb"><p class="cm-cn"><b>${esc(nombreVisible(k))}</b> <small>${k.look?.titulo ? `${esc(nombreTitulo(k.look.titulo))} · ` : ""}${esc(ago(k.createdAt))}${k.edited ? " · editado" : ""}${k.hidden ? " · oculto por reportes" : ""}</small></p>${editing
         ? `<form class="cm-eform"><input class="inp" maxlength="280" value="${esc(k.text)}" aria-label="Editar comentario"><button class="btn" type="submit">Guardar</button><button class="btn ghost" type="button" data-act="cancel">Cancelar</button></form>`
         : `${k.featured ? `<i class="cm-tag">Comentario destacado</i>` : ""}${k.reply?.gone ? '<small class="cm-q">El comentario original ya no está.</small>' : ""}<p class="cm-ct">${k.reply && !k.reply.gone ? `<em>${esc(k.reply.name)}</em> ` : ""}${esc(k.text)}</p>
       <div class="cm-cacts">${readOnly || k.hidden || p.chispa ? "" : '<button type="button" data-act="creply">Responder</button>'}<button type="button" class="cm-more" data-act="cmenu" aria-label="Más opciones del comentario de ${esc(k.name)}" aria-expanded="false">${ICON.more}</button></div>`}</div>${editing ? "" : corazon(k)}</div>`;
@@ -431,8 +431,8 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const num = (n, uno, varios, abre = "") => n === null || n === undefined ? "" : mine && abre && !st.example ? `<button type="button" data-act="gente" data-gente="${abre}"><b>${n}</b><span>${n === 1 ? uno : varios}</span></button>` : `<div><b>${n}</b><span>${n === 1 ? uno : varios}</span></div>`, ig = IG_OK.test(x.instagram || "") ? x.instagram : "";
     // Solo la versión que Comunidad autorizó. La foto local puede ser privada.
     const lookPublico = mine && !l.data ? st.profile?.look : x.look;
-    // Los premios de los cofres: por ahora solo en el perfil propio. Para los demás hace falta que el servidor los compruebe.
-    const px = (mine && !l.gone && premios()) || {};
+    // En el perfil propio, lo elegido en este celular. En el de otra persona, solo lo que el servidor comprobó.
+    const px = (!l.gone && (mine ? premios.leer() : x.premios || x.look)) || {}, faltan = mine && !st.example && conPremios() && !iguales(px, st.profile.premios);
     const retrato = px.marco ? conMarco(avatar(lookPublico, l.who), px.marco) : !l.gone && lookPublico?.foto
       ? avatar(lookPublico, l.who, "cm-retrato")
       : `<button type="button" class="per" data-act="gesto" data-k="${a.avatar}" aria-label="Cambiar el gesto del personaje">${figura(a.avatar, 14, 1.7)}</button>`;
@@ -440,6 +440,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       <div class="cuerpo">${l.gone ? "<h2>Este perfil ya no está</h2><p>La persona salió de la comunidad o no podés verla.</p>" : `<div class="cm-nom"><div><h2>${esc(nombreVisible({ who: l.who, name: x.name }))}</h2><p>${esc(editionLabel(x.edition) || "Comunidad ELESFIT")}</p>${titulo(px.titulo)}</div>${mine ? '<button type="button" class="cm-ami ya" data-act="ajustes">Editar perfil</button>' : readOnly && !SIGO.includes(x.relation) ? "" : botonSeguir(x.relation)}</div>
       ${x.bio ? `<p class="cm-bio">${esc(x.bio)}</p>` : mine && conBio() ? '<button type="button" class="cm-sumar" data-act="ajustes">Sumá una presentación</button>' : ""}
       ${ig ? `<a class="cm-ig" href="https://www.instagram.com/${ig}/" target="_blank" rel="noopener noreferrer" aria-label="Instagram de ${esc(x.name)}: ${ig}">${ICON.ig}${ig}</a>` : ""}
+      ${faltan ? `<p class="cm-flag soft">${esc(porQueNoSeVen())}${premios.respaldo() === "apagado" ? ' <button type="button" class="cm-link" data-act="respaldo">Activar</button>' : ""}</p>` : ""}
       ${mine && st.profile?.introHidden ? '<p class="cm-flag">Tu presentación está oculta por reportes. Solo vos la ves hasta que Leandro la revise.</p>' : ""}
       <div class="cm-cif">${num(posts.length >= 30 ? "30+" : posts.length, "publicación", "publicaciones")}${num(x.followers, "seguidor", "seguidores", "seguidores")}${num(x.following, "siguiendo", "siguiendo", "siguiendo")}</div>
       <div class="cm-tabs desliza" role="tablist" aria-label="Qué ver del perfil">${PESTANAS.map(([k, t]) => `<button type="button" role="tab" data-pf="${k}" aria-selected="${l.tab === k}">${t}</button>`).join("")}</div>
@@ -452,7 +453,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const p = st.profile || {}, aud = p.audience === "amigos" ? "amigos" : "comunidad", ve = p.instagramViewers || "amigos";
     const opciones = (dato, sel, ops) => ops.map(([v, t]) => `<button type="button" role="radio" data-${dato}="${v}" aria-checked="${sel === v}">${t}</button>`).join("");
     return `<div class="cm-join cm-editar">${nuevo() ? `<div class="cm-ed-pj">${avatar(yo().look, yo().who)}<button type="button" class="cm-ami ya" data-act="personaje">Cambiar mi personaje</button></div>` : ""}
-      ${premios() ? '<button type="button" class="btn ghost cm-px" data-premios>Marco, fondo y título</button>' : ""}
+      ${premios.leer() ? '<button type="button" class="btn ghost cm-px" data-premios>Marco, fondo y título</button>' : ""}
       <label class="f" for="cm-name">Nombre que van a ver</label><input class="inp" id="cm-name" maxlength="40" autocomplete="nickname" value="${esc(p.displayName || "")}">
       ${conBio() ? `<label class="f" for="cm-bio">Presentación</label><textarea class="inp" id="cm-bio" maxlength="120" rows="2" placeholder="Contá algo de vos, si querés">${esc(p.bio)}</textarea><p class="small cm-der"><span id="cm-bio-n">${[...(p.bio || "")].length}</span>/120. Sin enlaces, teléfonos ni correos.</p>
       <label class="f" for="cm-ig">Instagram, si querés compartirlo</label><div class="cm-ig-in">${ICON.ig}<input class="inp" id="cm-ig" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(p.instagram)}" placeholder="tu.usuario"></div>
@@ -465,15 +466,47 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     const a = aspecto(yo().look, yo().who);
     return `<p class="cm-ayuda">Te representa en toda la app: arriba en Hoy, en el muro y en los comentarios.</p>${cara.elegir ? `<div class="cm-ed-pj">${avatar(yo().look, yo().who)}<button type="button" class="cm-ami ya" data-act="mifoto">${yo().look?.foto ? "Cambiar mi foto" : "Usar una foto"}</button></div>` : ""}${selector({ ...a, foto: yo().look?.foto })}<button type="button" class="btn cm-pub" data-act="closesheet">Listo</button>`;
   }
+  /* ---------- Premios de los cofres a la vista de los demás ---------- */
+  const conPremios = () => !!st.profile?.conPremios;
+  const porQueNoSeVen = () => premios.respaldo() === "apagado" ? "Activá el respaldo para que los demás vean tus premios."
+    : "Los demás van a ver tus premios cuando se guarde tu racha en tu cuenta.";
+  let enviando = null;
+  /** Manda lo elegido. El servidor devuelve solo lo que pudo comprobar con las semanas respaldadas. */
+  function mandarPremios() {
+    if (enviando) return enviando.then(() => iguales(premios.leer(), st.profile?.premios) ? null : mandarPremios());
+    const mias = premios.leer(); if (!mias) return Promise.resolve();
+    enviando = api("premios", { body: { marco: mias.marco, fondo: mias.fondo, titulo: mias.titulo } }).then((r) => {
+      if (!live() || !st.profile) return;
+      st.profile.premios = r.premios; if (iguales(mias, r.premios) && iguales(mias, premios.leer())) premios.guardados();
+      poner(r.look, layers.filter((l) => l.kind !== "ajustes")); // no se pisa lo que se está escribiendo
+    }).finally(() => { enviando = null; });
+    return enviando;
+  }
+  /** Al entrar y cada vez que el respaldo termina de guardar. */
+  async function emparejarPremios() {
+    if (st.example || !st.profile?.consent || !conPremios()) return;
+    if (premios.emparejar(st.profile.premios)) await mandarPremios().catch(() => {}); else { const l = capa("persona"); if (l && mia(l.who)) paintPerson(l); }
+  }
+  /** Para el editor: guarda y cuenta quién lo ve. */
+  async function avisoPremios() {
+    if (!st.profile && live()) st.profile = await api("profile").catch(() => null);
+    if (!st.profile || st.example) return "Por ahora solo lo ves vos.";
+    if (!st.profile.consent) return "Por ahora solo lo ves vos. Si te sumás a la comunidad, lo ven los demás.";
+    if (!conPremios()) return "Por ahora solo lo ves vos.";
+    try { if (!iguales(premios.leer(), st.profile.premios)) await mandarPremios(); } catch { return "No se pudo guardar en la comunidad. Probamos de nuevo cuando vuelvas a entrar."; }
+    return iguales(premios.leer(), st.profile?.premios) ? "Así te ven en la comunidad." : porQueNoSeVen();
+  }
   async function cambiarAspecto(cambio) {
-    const a = { ...aspecto(yo().look, yo().who), ...cambio }, look = { avatar: a.avatar, color: a.color }, antes = st.profile.look;
+    const a = { ...aspecto(yo().look, yo().who), ...cambio }, look = { avatar: a.avatar, color: a.color }, puesto = conSusPremios(look), antes = st.profile.look;
     if (st.example || readOnly) return guard(async () => {});
-    if (st.busy) return; poner(look);
+    if (st.busy) return; poner(puesto);
     return guard(async () => { try { await api("profile", { body: { consent: true, displayName: st.profile.displayName, audience: st.profile.audience === "amigos" ? "amigos" : "comunidad", look } }); cara.guardar(look); } catch (e) { poner(antes); throw e; } }, "", "No se pudo guardar tu personaje.");
   }
-  function poner(v) {
+  /** Cambiar de personaje no saca el marco ni el título. */
+  const conSusPremios = (look) => { const { marco, titulo } = st.profile?.look || {}; return { ...look, ...(marco ? { marco } : {}), ...(titulo ? { titulo } : {}) }; };
+  function poner(v, capas = layers) {
     st.profile.look = v; for (const p of st.posts) if (mia(p.who)) p.look = v; for (const g of st.chispas) if (g.mine) g.look = v;
-    for (const cs of st.comments.values()) for (const k of cs) if (mia(k.who)) k.look = v; for (const l of layers) if (l.data?.mine) l.data.look = v; layers.forEach(dibujar); paint();
+    for (const cs of st.comments.values()) for (const k of cs) if (mia(k.who)) k.look = v; for (const l of layers) if (l.data?.mine) l.data.look = v; capas.forEach(dibujar); paint();
   }
   /** Sube la foto de la app a la comunidad. Devuelve qué pasó, para decirlo en la pantalla que la eligió. */
   async function subirFoto() {
@@ -493,7 +526,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   let probada = false;
   async function emparejar() {
     if (!esMiembro()) return;
-    const mio = cara.look(), suyo = st.profile.look, sinSubir = mio?.foto && !mio.v;
+    const mio = cara.look(), suyo = st.profile.look?.avatar || st.profile.look?.foto ? st.profile.look : null, sinSubir = mio?.foto && !mio.v;
     if (!suyo && !mio) return;
     if (sinSubir && !suyo?.foto) { if (!probada) { probada = true; await subirFoto(); } return; }
     if (!suyo || (mio && mio.avatar === suyo.avatar && mio.color === suyo.color && (mio.v || "") === (suyo.foto || ""))) return;
@@ -861,7 +894,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       if ([canal, ...datos].some(r => r.status === "rejected")) error = "No se pudo actualizar toda la comunidad.";
     }
     terminarCarga(box, error, load);
-    void emparejar();
+    void emparejar(); void emparejarPremios();
     paint(); for (const l of layers) if (l.kind !== "publicar" && l.kind !== "ajustes" && l.kind !== "chispas") dibujar(l); tellBadges();
     // Desde el aviso de una insignia ganada o desde «Mi perfil»: abre el perfil propio.
     if (st.openMe && live()) { const tab = st.openMe; st.openMe = ""; if (st.profile?.handle && root.classList.contains("on")) { openPerson(st.profile.handle); const l = capa("persona"); if (l) { l.tab = tab; paintPerson(l); hydratePhotos(); if (tab === "ins") l.el.querySelector(".cm-tabs")?.scrollIntoView({ block: "start" }); } } }
@@ -1067,6 +1100,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (act === "crep" && k) { if (!confirm("¿Reportar este comentario?")) return; return siempre(async () => { await api("report", { body: { post: p.id, comment: k.id } }); }, "Gracias. Lo vamos a revisar."); }
     const who = t.closest("[data-who]")?.dataset.who;
     if (act === "prep" && who) { if (!confirm("¿Reportar este perfil? Leandro va a revisar el nombre y la presentación.")) return; return siempre(async () => { const r = await api("report", { body: { who } }); const l = capa("persona"); if (r.hidden && l) void traerPersona(l); }, "Gracias. Lo vamos a revisar."); }
+    if (act === "respaldo") { addEventListener("popstate", () => setTimeout(() => { while (layers.length) closeSheet(); premios.activarRespaldo(); }), { once: true }); history.go(-layers.length); return; }
     if (act === "reintentar-gente") { st.gente.lista = null; st.gente.estado = ""; pintarGente(); return buscarGente(); }
     const rel = { seguir: "seguir", dejar: "dejar", quitar: "quitar-seguidor", block: "bloquear", unblock: "desbloquear" }[act];
     if (rel && who) {
@@ -1138,11 +1172,11 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
 
   const puedePublicar = () => !st.example && !readOnly && !!st.profile?.consent && conDetalle();
   function publicar(ref) { if (!puedePublicar()) return; st.draft.share = `entreno|${ref}`; st.draft.pesos = false; st.draft.chispa = false; abrir("publicar", "Compartir"); }
-  return { refresh: load,
+  return { refresh: load, avisoPremios, async premiosGuardados() { if (iguales(premios.leer(), st.profile?.premios)) return; await conPerfil(); if (live()) await emparejarPremios(); },
     /** Desde el ranking: abre el perfil de alguien y completa las fotos de esa tabla. */
     async verPersona(who) { if (await conPerfil()) openPerson(who); else if (live()) toast("No se pudo abrir el perfil. Probá de nuevo."); }, caras: hydratePhotos,
     /** La app avisa que cambió el personaje o la foto. */
-    async aspecto(look) { if (await conPerfil()) { poner(look); try { await api("profile", { body: { consent: true, displayName: st.profile.displayName, audience: st.profile.audience === "amigos" ? "amigos" : "comunidad", look } }); } catch { toast("No se pudo cambiar en la comunidad."); } } },
+    async aspecto(look) { if (await conPerfil()) { poner(conSusPremios(look)); try { await api("profile", { body: { consent: true, displayName: st.profile.displayName, audience: st.profile.audience === "amigos" ? "amigos" : "comunidad", look } }); } catch { toast("No se pudo cambiar en la comunidad."); } } },
     async foto() { return await conPerfil() ? subirFoto() : ""; },
     puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = "ins"; }, repintarPersona() { const l = capa("persona"); if (l && mia(l.who)) { paintPerson(l); hydratePhotos(l.el); } }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;removeEventListener("scroll",verMas);mas.remove();for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);clearTimeout(esperaBusqueda);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();carasEnVuelo.clear();carasBlob.clear();quitarAviso(box);box.removeAttribute("aria-busy");box.replaceChildren();} };
 }

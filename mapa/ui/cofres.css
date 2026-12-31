@@ -54,7 +54,7 @@ dialog.cf-cer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-h
 #pf-premios .pf-hero>:not(.cf-fondo){position:relative}#pf-premios .pf-hero h2{margin:0;font:600 26px/1.15 Oswald,sans-serif;text-transform:none;letter-spacing:0;overflow-wrap:anywhere}
 #pf-premios .con-fondo{background:#000!important;color:#fff}#pf-premios .con-fondo h2{color:#fff}
 #pf-premios .cf-quien{--cf:176px}#pf-premios .btn{margin-top:8px;width:100%}
-.tapa.con-fondo{background:#000}.tapa>.cf-fondo{border-radius:0}.tapa .cf-retrato{position:absolute;left:50%;top:22px;--cf:240px;transform:translateX(-50%)}
+.tapa.con-fondo{background:#000!important}.tapa>.cf-fondo{border-radius:0}.tapa .cf-retrato{position:absolute;left:50%;top:22px;--cf:240px;transform:translateX(-50%)}
 .cm-nom .cf-titulo{margin-top:8px}
 
 /* Editor */

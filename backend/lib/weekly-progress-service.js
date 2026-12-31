@@ -9,7 +9,7 @@ import { normalizeTrainingWeek, weeklyProgressId, parseTrainingKey } from "../..
 const defaults={authorize:authorizeWeeklyProgress,getPrivateDocument,commitPrivateWrites,firestoreFields};
 export const weeklySyncEnabled=env=>featureEnabled(env,"WEEKLY_SYNC_ENABLED");
 const revisionValid=value=>value===null || (typeof value==="string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?Z$/.test(value));
-function stageOf(env,now){try{return env?.ELESFIT_ENVIRONMENT==="staging"&&betaWindowStatus(env,now)?"beta":"reto";}catch{return "reto";}}
+export function stageOf(env,now){try{return env?.ELESFIT_ENVIRONMENT==="staging"&&betaWindowStatus(env,now)?"beta":"reto";}catch{return "reto";}}
 export function weeklyProgressPath(uid,week){if(typeof uid!=="string"||!/^[A-Za-z0-9_-]{1,128}$/.test(uid))throw Error("Invalid UID");return `editions/ELESFIT_90/participants/${uid}/progress/${weeklyProgressId(week)}`;}
 function allowedWeek(access,week){
   if(!Object.hasOwn(COHORT_STARTS,access.groupId))return false;

@@ -35,6 +35,7 @@ import { submitWithdrawal, withdrawalEnabled } from "./lib/withdrawal-service.js
 import { listAdminWithdrawals } from "./lib/admin-service.js";
 import { listCommunityReports, resolveCommunityReport, listCommunityPhotos, readCommunityPhotoForReview, decideCommunityPhoto } from "./lib/community-admin-service.js";
 import { getCommunityProfile, setCommunityProfile, setCommunityFace, readCommunityFace, readCommunityFeed, readCommunityChispas, createCommunityPost, deleteCommunityPost, readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, setChannelReaction, readCommunityPhoto, reportCommunityContent, readCommunityFriends, readCommunityPerson, listCommunityPeople, changeCommunityRelation } from "./lib/community-service.js";
+import { setCommunityPrizes } from "./lib/community-prizes.js";
 import { readCommunityChannel, listChannelMessages, publishChannelMessage, deleteChannelMessage } from "./lib/community-channel-service.js";
 import { validateClientErrorPayload, queueErrorAlert, recordAndAlertError } from "./lib/error-notice.js";
 import { getBetaSocialConsent, setBetaSocialConsent, listAdminBetaSocialConsents } from "./lib/beta-consent-service.js";
@@ -47,7 +48,7 @@ const COMMUNITY_ROUTES = {
   "post:POST": [[], 480 * 1024], "post/delete:POST": [["post"], 64], "photo:GET": [["post"], 0], "face:POST": [[], 256 * 1024], "face:GET": [["who"], 0],
   "comments:GET": [["post"], 0], "comments:POST": [["post"], 2048], "comments/delete:POST": [["post", "comment"], 64],
   "comments/edit:POST": [["post", "comment"], 2048],
-  "fuerza:POST": [["post"], 128], "channel:GET": [[], 0], "channel/react:POST": [["message"], 128], "report:POST": [[], 256], "friends:GET": [[], 0], "person:GET": [["who"], 0, ["after"]], "relation:POST": [[], 256], "people:POST": [[], 256],
+  "fuerza:POST": [["post"], 128], "channel:GET": [[], 0], "channel/react:POST": [["message"], 128], "report:POST": [[], 256], "friends:GET": [[], 0], "person:GET": [["who"], 0, ["after"]], "relation:POST": [[], 256], "people:POST": [[], 256], "premios:POST": [[], 128],
 };
 async function communityAction(env, token, action, q, body) {
   switch (action) {
@@ -71,6 +72,7 @@ async function communityAction(env, token, action, q, body) {
     case "person:GET": return readCommunityPerson(env, token, q.who, { after: q.after });
     case "friends:GET": return readCommunityFriends(env, token);
     case "people:POST": return listCommunityPeople(env, token, body);
+    case "premios:POST": return setCommunityPrizes(env, token, body);
     case "relation:POST": return changeCommunityRelation(env, token, body);
   }
   return { ok: false, status: 404 };

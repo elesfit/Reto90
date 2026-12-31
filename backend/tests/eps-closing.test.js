@@ -7,6 +7,7 @@ import { weeklyProgressPath } from "../lib/weekly-progress-service.js";
 import { assessmentPath } from "../lib/assessment-service.js";
 import { setRankingConsent } from "../lib/ranking-service.js";
 import { firestoreFields } from "../lib/firestore-rest.js";
+import { PASOS_META } from "../../mapa/data/racha.js";
 import { projectTrainingWeek } from "../../mapa/data/weekly-progress-sync.js";
 import { readFileSync } from "node:fs";
 
@@ -49,7 +50,7 @@ test("calendar: weeks close on Wednesday, the last day on 3 May, and publishing 
   assert.equal(lastClosedDay(8), 0); assert.equal(lastClosedDay(9), 7); assert.equal(lastClosedDay(90), 84); assert.equal(lastClosedDay(91), 90); assert.equal(lastClosedDay(-5), 0);
   assert.equal(new Date(START + PUBLISH_FROM_DAY * 86400000).toISOString(), "2027-05-10T03:00:00.000Z"); assert.equal(elapsedDays("2027-02-01T03:00:00Z", START - 1), -1);
   assert.equal(CLOSING_PLAN.filter((s) => s.category === "training").length, 38);
-  const app = readFileSync(new URL("../../mapa/legacy-app.js", import.meta.url), "utf8").match(/const PASOS = \[([\d,]+)\]/)[1].split(",").map(Number);
+  const app = [...PASOS_META];
   assert.deepEqual(app.slice(0, 3), [...STEP_GOALS]);
 });
 test("ties share the position and the next one is skipped", () => {

@@ -120,7 +120,7 @@ export async function refreshDaily(env,deps=defaults){
   }
 }
 
-const CARA=["communityConsent","communityHandle","communityAvatar","communityColor","communityFace","introHidden"];
+const CARA=["communityConsent","communityHandle","communityAvatar","communityColor","communityFace","communityMarco","introHidden"];
 /** Foto y perfil tocable: solo con los dos permisos (ranking y comunidad), entre miembros y sin bloqueo. Nunca sale el uid. */
 async function communityFaces(env,deps,uid,people){
   const out=new Map(),member=doc=>{const f=fieldsOf(doc);return f.communityConsent===true&&isHandle(f.communityHandle)?f:null;};

@@ -87,7 +87,7 @@ test("reglas de estilo: sin verde ni amarillo y respeto total a prefers-reduced-
 
 test("racha: entreno los días de entreno, pasos los de descanso; la comida no cuenta", () => {
   const app = readFileSync(new URL("../legacy-app.js", import.meta.url), "utf8");
-  assert.match(app, /const dayHit = j => planDay\(j\) \? dayTrained\(j\) : \(dayTrained\(j\) \|\| dayStepsOk\(j\)\);/);
+  assert.match(app, /dayHit = j => cuenta\(semanaDe, j\)/);
   // El festejo usa la misma regla que la racha.
   assert.match(app, /function isTodayComplete\(\)\{[\s\S]{0,200}return dayHit\(\(t\.n - 1\) \* 7 \+ t\.i\);/);
 });

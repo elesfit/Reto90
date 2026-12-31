@@ -15,7 +15,7 @@ const fondoSrc = (dias) => `assets/banners/fase-${COFRES.indexOf(cofreDe(dias)) 
 /** Lo guardado, sin valores raros: una pieza solo se usa si su cofre está abierto. */
 export function leerCofres(state) {
   const g = state?.cofres, abiertos = COFRES.map((c) => c.dias).filter((d) => Array.isArray(g?.abiertos) && g.abiertos.includes(d));
-  return { abiertos, ...Object.fromEntries(PIEZAS.map((p) => [p, abiertos.includes(g?.[p]) ? g[p] : null])) };
+  return { abiertos, ...Object.fromEntries(PIEZAS.map((p) => [p, abiertos.includes(g?.[p]) ? g[p] : null])), ...(g?.porMandar ? { porMandar: true } : {}) };
 }
 /** Un cofre abierto no se cierra más; el que se alcanzó con la mejor racha espera a que lo abran. */
 export function estadoCofres(state, mejor) {
@@ -28,8 +28,27 @@ export function abrirCofre(state, dias) {
 }
 export function usarPieza(state, pieza, dias) {
   const g = leerCofres(state); if (!PIEZAS.includes(pieza) || (dias !== null && !g.abiertos.includes(dias))) return false;
-  state.cofres = { ...g, [pieza]: dias }; return true;
+  state.cofres = { ...g, [pieza]: dias, porMandar: true }; return true;
 }
+export const piezas = (state) => { const g = leerCofres(state); return Object.fromEntries(PIEZAS.map((p) => [p, g[p]])); };
+export const iguales = (a, b) => PIEZAS.every((p) => (a?.[p] ?? null) === (b?.[p] ?? null));
+/**
+ * Al entrar: lo elegido en este celular y todavía no confirmado se manda (devuelve true).
+ * Si no hay nada pendiente vale lo de la cuenta, así dos celulares quedan iguales.
+ */
+export function emparejarPremios(state, cuenta) {
+  const g = leerCofres(state), mias = piezas(state);
+  if (iguales(mias, cuenta)) { if (g.porMandar) premiosEnCuenta(state); return false; }
+  if (g.porMandar) return true;
+  // Elegidos antes de que esto existiera: la cuenta nunca recibió nada.
+  if (!cuenta) { state.cofres = { ...g, porMandar: true }; return true; }
+  // Lo que la cuenta tiene ya fue comprobado: su cofre también queda abierto en este celular.
+  const suyas = PIEZAS.map((p) => cuenta[p]).filter((d) => cofreDe(d));
+  state.cofres = { abiertos: [...new Set([...g.abiertos, ...suyas])].sort((a, b) => a - b), ...Object.fromEntries(PIEZAS.map((p) => [p, cofreDe(cuenta[p]) ? cuenta[p] : null])) };
+  return false;
+}
+/** El servidor guardó todo lo elegido: ya no queda nada por mandar. */
+export function premiosEnCuenta(state) { const { porMandar, ...g } = leerCofres(state); state.cofres = g; }
 /** Avance traído de la cuenta a un celular nuevo: los cofres ya ganados quedan abiertos, sin repetir la ceremonia. */
 export function recuperarCofres(state, mejor) {
   if (!state.cofres) state.cofres = { ...leerCofres(null), abiertos: COFRES.map((c) => c.dias).filter((d) => mejor >= d) };
@@ -53,6 +72,7 @@ export function fondo(dias) {
   return `<span class="cf-fondo" aria-hidden="true"><img src="${fondoSrc(dias)}" alt="" decoding="async">${c.chispas ? chispas(8) : ""}</span>`;
 }
 export const titulo = (dias) => cofreDe(dias) ? `<span class="cf-titulo t${dias}">${cofreDe(dias).titulo}</span>` : "";
+export const nombreTitulo = (dias) => cofreDe(dias)?.titulo || "";
 const pistaDe = (dias) => `Se gana a los ${dias} días de racha`;
 
 /** Fila de Mi racha. */
@@ -112,7 +132,7 @@ export function ceremonia({ dias, alAbrir, alUsar, alCompartir, alCerrar }) {
 
 /* ---------- Elegir marco, fondo y título ---------- */
 const CANDADO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-export function elegirPremios({ leer, cara, nombre, alCambiar, alCerrar = () => {} }) {
+export function elegirPremios({ leer, cara, nombre, alCambiar, aviso = async () => "Por ahora solo lo ves vos.", alCerrar = () => {} }) {
   if (typeof HTMLDialogElement === "undefined" || !HTMLDialogElement.prototype.showModal) return null;
   const el = ventana("cf-elegir", "Marco, fondo y título"); let cerrado = false;
   el.innerHTML = `<div class="cf-hoja"><header><h2>Marco, fondo y título</h2><button type="button" class="cf-x" data-listo aria-label="Cerrar">×</button></header>
@@ -130,16 +150,18 @@ export function elegirPremios({ leer, cara, nombre, alCambiar, alCerrar = () => 
     el.querySelectorAll(".cf-ops").forEach((x, i) => { x.scrollLeft = lugares[i] || 0; });
   }
   const nota = (t) => { el.querySelector(".cf-nota").textContent = t; };
+  // Quién lo ve se pregunta después de guardar. Con toques seguidos vale la última respuesta.
+  let turno = 0; const avisar = async () => { const t = ++turno, texto = await aviso(); if (!cerrado && t === turno) nota(texto); };
   const cerrar = () => { if (cerrado) return; cerrado = true; if (el.open) el.close(); el.remove(); alCerrar(); };
   el.addEventListener("click", (e) => {
     if (e.target === el || e.target.closest("[data-listo]")) return cerrar();
     const b = e.target.closest("[data-pieza]"); if (!b) return;
     const { pieza } = b.dataset, dias = b.dataset.dias ? +b.dataset.dias : null;
     if (b.getAttribute("aria-disabled") === "true") return nota(`${pistaDe(dias)}.`);
-    alCambiar(pieza, dias); pintar(); nota("Por ahora solo lo ves vos.");
+    alCambiar(pieza, dias); pintar(); avisar();
     el.querySelector(`[data-pieza="${pieza}"][data-dias="${dias ?? ""}"]`)?.focus({ preventScroll: true });
   });
   el.addEventListener("cancel", (e) => { e.preventDefault(); cerrar(); });
-  pintar(); nota("Por ahora solo lo ves vos."); el.showModal();
+  pintar(); void avisar(); el.showModal();
   return cerrar;
 }

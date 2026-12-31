@@ -201,7 +201,7 @@ async function hoy(width, height, tema) {
   await page.locator('.acc [data-ir="canal"]').click(); await en("v-comunidad"); await page.waitForFunction(() => document.querySelector('[data-tab="canal"]')?.getAttribute("aria-selected") === "true"); await page.goBack(); await en("v-inicio");
   await page.locator('.acc [data-go="todo"]').click(); await en("v-todo"); await page.waitForTimeout(500); await fits(page); await shot(page, `todo-${width}${tema || ""}`); assert.equal(await page.locator(".todo>*").count(), 9);
   assert.match(await page.locator("#todo-wa").getAttribute("href"), /^https:\/\/wa\.me\//);
-  await page.locator('.todo [data-ir="perfil"]').click(); await page.locator(".cm-perfil h2", { hasText: "Atleta de prueba" }).waitFor(); assert.match(await page.locator(".cm-cif").innerText(), /días de racha/); await shot(page, `perfil-${width}${tema || ""}`); await page.goBack(); await page.goBack(); await en("v-inicio");
+  await page.locator('.todo [data-ir="perfil"]').click(); await page.locator(".cm-perfil h2", { hasText: "Atleta de prueba" }).waitFor(); assert.match(await page.locator(".cm-cif").innerText(), /seguidores\s+0\s+siguiendo/); await shot(page, `perfil-${width}${tema || ""}`); await page.goBack(); await page.goBack(); await en("v-inicio");
   await page.locator('.acc [data-go="todo"]').click(); await page.locator('.todo [data-ir="respaldo"]').click(); await en("v-perfil"); await page.waitForTimeout(600); assert.ok(await page.evaluate(() => [...document.querySelectorAll("#backup-card,#bk-card")].some((x) => { const r = x.getBoundingClientRect(); return r.height && r.top < innerHeight && r.bottom > 0; })), "el respaldo queda a la vista");
   assert.deepEqual(errors, []); await page.close();
 }

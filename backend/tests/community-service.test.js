@@ -396,7 +396,7 @@ test("perfil ajeno: solo lo que quien mira puede ver, sin uid ni datos privados"
   await createCommunityPost({}, "ok", { kind: "racha", days: 2 }, as("caro"));
   const see = (uid, who = ana) => readCommunityPerson({}, "ok", who, as(uid));
   let r = await see("beto");
-  assert.deepEqual(Object.keys(r).sort(), ["badges", "bio", "edition", "followers", "following", "friends", "instagram", "look", "mine", "name", "next", "ok", "posts", "relation", "who"]);
+  assert.deepEqual(Object.keys(r).sort(), ["badges", "bio", "edition", "followers", "following", "friends", "instagram", "look", "mine", "name", "next", "ok", "posts", "premios", "relation", "who"]);
   assert.deepEqual([r.name, r.edition, r.mine, r.relation, r.friends, r.posts.map((p) => p.kind)], ["Ana", "ene27", false, null, 0, ["semana"]]);
   assert.deepEqual(r.badges, [{ id: "primera", art: "publicar", name: "Publicar", detail: "Publicaciones en la comunidad", level: 1 }]);
   assert.doesNotMatch(JSON.stringify(r), /"uid"|"ana"|participants/);

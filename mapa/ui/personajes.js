@@ -50,8 +50,8 @@ export function aspecto(look, who = "") {
 }
 export function avatar(look, who, clase = "") {
   const a = aspecto(look, who), k = look?.foto && who ? `${who}|${look.foto}` : "", url = look?.url || caras.get(k);
-  const chico = /\bsm\b/.test(clase);
-  return `<span class="cm-av f-${a.color}${clase ? ` ${clase}` : ""}" aria-hidden="true"><span>${figura(a.avatar, 14, 1.12, chico)}</span>${url ? `<img class="cara" src="${esc(url)}" alt="">` : k ? `<img class="cara" data-cara="${esc(k)}" alt="" hidden>` : ""}</span>`;
+  const chico = /\bsm\b/.test(clase), aro = [7, 30, 60, 90].includes(look?.marco) ? ` aro-${look.marco}` : "";
+  return `<span class="cm-av${aro} f-${a.color}${clase ? ` ${clase}` : ""}" aria-hidden="true"><span>${figura(a.avatar, 14, 1.12, chico)}</span>${url ? `<img class="cara" src="${esc(url)}" alt="">` : k ? `<img class="cara" data-cara="${esc(k)}" alt="" hidden>` : ""}</span>`;
 }
 /** Fotos de perfil ya traídas en esta visita: «persona|versión» → imagen local. Mientras tanto se ve el personaje. */
 export const caras = new Map();

@@ -32,7 +32,7 @@ export async function buildWorkerStaging({env=process.env,rootDir=defaultRoot}={
   await mkdir(path.join(output,"backend"));await mkdir(path.join(output,"mapa","data"),{recursive:true});
   await cp(path.join(root,"backend","lib"),path.join(output,"backend","lib"),{recursive:true});
   await cp(path.join(root,"backend","routes.js"),path.join(output,"backend","routes.js"));
-  for(const name of ["weekly-progress-sync.js","progress-repository.js"])await cp(path.join(root,"mapa","data",name),path.join(output,"mapa","data",name));
+  for(const name of ["weekly-progress-sync.js","progress-repository.js","racha.js"])await cp(path.join(root,"mapa","data",name),path.join(output,"mapa","data",name));
   const entry=await readFile(path.join(root,"backend","cloudflare-worker.js"),"utf8");
   const fetchEntry = "async fetch(request, env, ctx) {";
   if(entry.split(fetchEntry).length!==2)throw Error("Worker entry changed; review staging guard");

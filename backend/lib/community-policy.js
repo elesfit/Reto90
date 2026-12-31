@@ -69,14 +69,22 @@ export const CHANNEL_TEXT_MAX = 600;
 /** Personaje y colores: listas cerradas, así no hace falta revisar imágenes de perfil. */
 export const COMMUNITY_AVATARS = Object.freeze(["rafaga", ...REACTIONS]);
 export const COMMUNITY_COLORS = Object.freeze(["hueso", "rosa", "palo", "bordo"]);
-/** Personaje y, si subió una, la versión de su foto. `null` si todavía no eligió: la app muestra uno de partida. */
+/** Premios de los cofres de racha: lista cerrada. En el perfil solo se guarda lo ya comprobado (0 = sin nada). */
+export const PRIZE_DAYS = Object.freeze([7, 30, 60, 90]);
+export const PRIZE_FIELDS = Object.freeze({ marco: "communityMarco", fondo: "communityFondo", titulo: "communityTitulo" });
+const prize = (value) => (PRIZE_DAYS.includes(value) ? value : null);
+/** `null` si la persona nunca eligió ninguno. */
+export const prizesOf = (profile) => Number.isInteger(profile?.communityMarco)
+  ? Object.fromEntries(Object.entries(PRIZE_FIELDS).map(([k, field]) => [k, prize(profile[field])])) : null;
 /** Nombre para buscar: sin tildes ni mayúsculas. Sale del nombre visible, no agrega ningún dato. */
 export const searchName = (name) => String(name || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim().replace(/\s+/g, " ").slice(0, 60);
+/** Personaje, versión de la foto si subió una, y marco y título. `null` si todavía no eligió nada: la app muestra uno de partida. */
 export function lookOf(profile) {
+  const marco = prize(profile?.communityMarco), titulo = prize(profile?.communityTitulo), extra = { ...(marco ? { marco } : {}), ...(titulo ? { titulo } : {}) };
   const look = COMMUNITY_AVATARS.includes(profile?.communityAvatar) && COMMUNITY_COLORS.includes(profile?.communityColor)
     ? { avatar: profile.communityAvatar, color: profile.communityColor } : null;
   // Un perfil oculto por reportes tampoco muestra la foto.
-  return profile?.communityFace && profile.introHidden !== true ? { ...look, foto: profile.communityFace } : look;
+  return profile?.communityFace && profile.introHidden !== true ? { ...look, foto: profile.communityFace, ...extra } : look || marco || titulo ? { ...look, ...extra } : null;
 }
 export function cleanLook(value) {
   if (!value || typeof value !== "object" || Object.keys(value).length !== 2 ||

@@ -12,9 +12,10 @@ import { mountProgressChart } from "./ui/progreso.js";
 import { rollNumber } from "./ui/numeros.js";
 import { openStudio, closeStudio, studioOpen, HANDLE } from "./ui/compartir.js";
 import { cierreFase, cierrePendiente, cierreSemana, faseDe, resumenCierre } from "./ui/cierres.js";
+import { PASOS_META, cuenta, entreno, esDiaDeEntreno, faseDe as faseDeSemana, mejorRacha, rachaEn } from "./data/racha.js";
 import { tabla as tablaRanking } from "./ui/podio.js";
 import { etapa, festejarRafaga, montarRafaga, rafagaCard, rafagaImg } from "./ui/racha.js";
-import { abrirCofre, avanceCofres, ceremonia, elegirPremios, estadoCofres, fondo, cofreSrc, leerCofres, pista, recuperarCofres, retrato, titulo, usarPieza } from "./ui/cofres.js";
+import { abrirCofre, avanceCofres, ceremonia, elegirPremios, emparejarPremios, estadoCofres, fondo, cofreSrc, leerCofres, pista, premiosEnCuenta, recuperarCofres, retrato, titulo, usarPieza } from "./ui/cofres.js";
 import { marcarHora, minutosDe, kilosMovidos, historial, resumenSesion, escribirDetalle, esRecord, kilos } from "./data/entreno-historial.js";
 import { avisarRecord, cerrarRecord, recordAbierto } from "./ui/record.js";
 import { cuerpo, encender, juntar, nombres } from "./ui/cuerpo.js";
@@ -61,7 +62,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   "Verduras":["Lechuga y tomate","Zanahoria","Zapallito y calabaza","Cebolla y morrón","Brócoli o espinaca","Verduras congeladas"],
   "Otros":["Aceite de oliva","Maní o frutos secos","Especias (orégano, pimentón, ajo)","Limón","Caldo casero o en cubos bajos en sodio"]};
   const HABITS = ["Proteína en cada comida y 2 litros de agua","+ verdura dos veces por día y menos picoteo","+ planificar la semana y manejar el fin de semana"];
-  const PASOS = [7000,8000,9000,9000];
+  const PASOS = PASOS_META;
   const nf = v => Number(v).toLocaleString("es-AR");
   const CONTROL = {1:"Día 1",5:"Día 30",9:"Día 60",13:"Día 90"};
   const KEY = `elesfit-mapa-v1:${firebaseProjectId}:${uid}:${editionId}`;
@@ -132,7 +133,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   // registros y controles; objetivo, ranking y comunidad ya están cerrados.
   const ENDED = authorization.access === "read-only", LAST_CALL = ENDED && today() === 90, READ_ONLY = ENDED && !LAST_CALL;
   if (READ_ONLY) document.body.classList.add("read-only");
-  const phaseOf = n => n <= 4 ? 1 : n <= 8 ? 2 : n <= 12 ? 3 : 4;
+  const phaseOf = faseDeSemana;
   const fmt = d => d.toLocaleDateString("es-AR", {day:"numeric", month:"short"}).replace(".", "");
   const weekStart = n => new Date(startDate().getTime() + (n-1)*7*864e5);
   function slots(n){
@@ -250,19 +251,11 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   // posición de hoy dentro de los 91 días (-1 antes de arrancar)
   const dayPos = c => c.before ? -1 : Math.min(90, c.day - 1);
   function dayDone(j){ const k = Math.floor(j/7)+1, i = j%7, wk = S.w[k]; return !!(wk && wk.h && dayOk(wk,i,k)); }
-  /* ---------- Racha (regla aprobada por Leandro el 26/12):
-     día de entreno → cuenta si entrenaste (los pasos solos no alcanzan);
-     día de descanso → cuenta si llegaste a la meta de pasos o hiciste una sesión extra;
-     un descanso sin pasos no suma ni corta; solo corta faltar a un día de entreno.
-     La comida suma a la constancia, no a la racha. ---------- */
-  const TRAIN_DAY = [0,2,4,5];
-  const dayTrained = j => { const k = Math.floor(j/7)+1, x = TRAIN_DAY.indexOf(j%7), wk = S.w[k]; return x >= 0 && !!(wk && wk.s && wk.s[x]); };
-  const dayStepsOk = j => { const k = Math.floor(j/7)+1, wk = S.w[k]; return k <= 13 && !!(wk && wk.p && +wk.p[j%7] >= PASOS[phaseOf(k)-1]); };
-  const dayHit = j => planDay(j) ? dayTrained(j) : (dayTrained(j) || dayStepsOk(j));
-  const planDay = j => { if (j < 0 || j > 90) return false; const k = Math.floor(j/7)+1; return slots(k).some((s,x) => !s.opt && TRAIN_DAY[x] === j%7); };
-  function streakAt(pos){ let st = 0; for (let j = pos; j >= 0; j--) { if (dayHit(j)) st++; else if (j === pos || !planDay(j)) continue; else break; } return st; }
+  // La regla de la racha vive en data/racha.js: el servidor usa la misma para comprobar los premios.
+  const semanaDe = k => S.w[k], dayTrained = j => entreno(semanaDe, j), dayHit = j => cuenta(semanaDe, j), planDay = esDiaDeEntreno;
+  function streakAt(pos){ return rachaEn(semanaDe, pos); }
   function streakDays(c){ return streakAt(dayPos(c)); }
-  function bestStreak(pos){ let best = 0, cur = 0; for (let j = 0; j <= pos; j++) { if (dayHit(j)) cur++; else if (planDay(j) && j !== pos) cur = 0; best = Math.max(best, cur); } return best; }
+  function bestStreak(pos){ return mejorRacha(semanaDe, pos); }
   /* ---------- Cofres de racha: se ganan con la mejor racha y viajan con el avance de este celular ---------- */
   const cofres = () => estadoCofres(S, bestStreak(dayPos(currentWeek())));
   // Terminado el reto ya no se guarda avance, pero un cofre ganado se puede abrir y usar igual.
@@ -276,12 +269,12 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     closeStreakCelebration();
     const abrir = () => { abrirCofre(S, dias); guardarCofres(); sonar("insignia"); vib(); };
     streakCelClose = ceremonia({dias, alAbrir:abrir, alCompartir:() => shareCofre(dias),
-      alUsar:() => { for (const p of ["marco","fondo","titulo"]) usarPieza(S, p, dias); guardarCofres(); toast("Listo. Miralo en tu perfil"); },
+      alUsar:() => { for (const p of ["marco","fondo","titulo"]) usarPieza(S, p, dias); guardarCofres(); toast("Listo. Miralo en tu perfil"); void community.avisoPremios(); },
       alCerrar:() => { streakCelClose = null; if (!desdeRacha || winQueue.length) nextWin(winQueue.shift()); }});
     if (!streakCelClose) { abrir(); toast(`Abriste el cofre de ${dias} días`); nextWin(winQueue.shift()); }
   }
   const caraPremio = () => meUrl ? `<img class="cf-foto" src="${meUrl}" alt="">` : S.yo ? avatar(miLook()) : `<span class="cf-ini">${profileInitial() ? esc(profileInitial()) : PERSON_ICO}</span>`;
-  const abrirPremios = () => elegirPremios({leer:() => leerCofres(S), cara:caraPremio(), nombre:(S.name || "").trim() || "Tu perfil", alCambiar:(pieza, dias) => { if (usarPieza(S, pieza, dias)) guardarCofres(); }});
+  const abrirPremios = () => elegirPremios({leer:() => leerCofres(S), cara:caraPremio(), nombre:(S.name || "").trim() || "Tu perfil", alCambiar:(pieza, dias) => { if (usarPieza(S, pieza, dias)) guardarCofres(); }, aviso:() => community.avisoPremios()});
   document.addEventListener("click", tocarCofre);
   function tocarCofre(e){
     if (e.target.closest("[data-premios]")) { abrirPremios(); return; }
@@ -1909,6 +1902,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     if(!v.enabled)return;
     if(v.savedAt && v.savedAt!==rankingSyncAt){
       rankingSyncAt=v.savedAt;
+      void community.premiosGuardados(); // con las semanas guardadas ya se puede comprobar la racha
       if($("#v-reto").classList.contains("on")&&retoTab==="ranking")void renderRanking();
     }
     const when=v.savedAt?new Date(v.savedAt).toLocaleString("es-AR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit",hour12:false}):"";
@@ -1978,7 +1972,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const st=c.before?0:streakDays(c);if(st>0)out.push({label:`Racha de ${Math.min(st,91)} ${st===1?"día":"días"}`,body:{kind:"racha",days:Math.min(st,91)}});
     return out;
   }
-  const community=mountCommunity({root:$("#v-comunidad"),premios:()=>leerCofres(S),cara:caraApp,ownName:()=>S.name,client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",vistas:{leer(que="chispas"){try{return JSON.parse(localStorage.getItem(`${KEY}:${que}-vistas`)||"[]");}catch{return[];}},guardar(l,que="chispas"){try{localStorage.setItem(`${KEY}:${que}-vistas`,JSON.stringify(l));}catch{/* sin lugar: vuelven a aparecer como nuevas */}}},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
+  const community=mountCommunity({root:$("#v-comunidad"),premios:{leer:()=>leerCofres(S),respaldo:()=>!accountBackup?.view().enabled?"":accountBackup.view().on?"activo":"apagado",emparejar:cuentaTiene=>{const antes=JSON.stringify(S.cofres),mandar=emparejarPremios(S,cuentaTiene);if(JSON.stringify(S.cofres)!==antes)guardarCofres();return mandar;},guardados:()=>{premiosEnCuenta(S);guardarCofres();},activarRespaldo:()=>verRespaldo()},cara:caraApp,ownName:()=>S.name,client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",vistas:{leer(que="chispas"){try{return JSON.parse(localStorage.getItem(`${KEY}:${que}-vistas`)||"[]");}catch{return[];}},guardar(l,que="chispas"){try{localStorage.setItem(`${KEY}:${que}-vistas`,JSON.stringify(l));}catch{/* sin lugar: vuelven a aparecer como nuevas */}}},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
 
   /* ---------- navegación ---------- */
   function go(v){

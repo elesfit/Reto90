@@ -401,6 +401,13 @@ try {
       const { ctx, page } = await openApp({ ...cfg, signedOut: false });
       await page.waitForFunction(() => document.body.classList.contains("authorized"));
 
+      // Cofre de racha ganado: se revisa una vez y se cierra sin abrirlo. Si vuelve a salir, se cierra solo.
+      const cofre = page.locator("dialog.cf-cer[open]");
+      if (await cofre.waitFor({ timeout: 6000 }).then(() => true).catch(() => false)) {
+        await audit(page, cfg, "cofre", { scopeSelector: "dialog.cf-cer[open]", scrollBottom: false });
+        await cofre.locator(".cf-x").click();
+      }
+      await page.addLocatorHandler(cofre, async () => { await cofre.locator(".cf-x").click(); });
       // Festejo de insignia (aparece al abrir con los datos SEED).
       const cel = page.locator(".streak-cel");
       if (await cel.waitFor({ timeout: 3000 }).then(() => true).catch(() => false)) {

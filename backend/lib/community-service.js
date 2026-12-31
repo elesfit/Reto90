@@ -15,7 +15,7 @@ import { sanitizeInitialJpeg } from "./initial-photo-service.js";
 import { reviewPhoto } from "./photo-review.js";
 import {
   cleanText, cleanDisplayName, cleanAudience, cleanPost, isHandle, isDocId, decodePhoto,
-  postId as makePostId, chispaId, isChispaId, chispaCreatedAt, chispaLive, CHISPA_MS, CHISPA_WAIT_MS, CHISPAS_ACTIVE_MAX, commentId as makeCommentId, canSee, COMMUNITY_REPORTS_TO_HIDE, COMMUNITY_BADGES, badgeFlag, cleanLook, lookOf, searchName, cleanBio, cleanInstagram, INSTAGRAM_VIEWERS, instagramViewers,
+  postId as makePostId, chispaId, isChispaId, chispaCreatedAt, chispaLive, CHISPA_MS, CHISPA_WAIT_MS, CHISPAS_ACTIVE_MAX, commentId as makeCommentId, canSee, COMMUNITY_REPORTS_TO_HIDE, COMMUNITY_BADGES, badgeFlag, cleanLook, lookOf, prizesOf, searchName, cleanBio, cleanInstagram, INSTAGRAM_VIEWERS, instagramViewers,
   FEATURED_COMMENT_MIN, FEATURED_COMMENT_BADGE, FEATURED_WEEK_MIN, REACTIONS, QUOTE_MAX, reactionCounts, reactionOf, shiftReaction, weekStart, weekKey, WEEK_MS,
 } from "./community-policy.js";
 
@@ -250,7 +250,7 @@ export async function getCommunityProfile(env, idToken, { dependencies = default
   }
   return c.active
     ? { ok: true, consent: true, handle: c.profile.communityHandle, displayName: c.profile.communityDisplayName,
-      audience: c.profile.communityAudience === "amigos" ? "amigos" : "comunidad", badges: badgesOf(c.profile), look: lookOf(c.profile), detail: true, chispas: true, respuestas: true, ...ownIntro(c.profile) }
+      audience: c.profile.communityAudience === "amigos" ? "amigos" : "comunidad", badges: badgesOf(c.profile), look: lookOf(c.profile), premios: prizesOf(c.profile), conPremios: true, detail: true, chispas: true, respuestas: true, ...ownIntro(c.profile) }
     : { ok: true, consent: false };
 }
 
@@ -288,7 +288,7 @@ export async function setCommunityProfile(env, idToken, input, { dependencies = 
   if (input.look !== undefined) writes.push({ mode: "delete", path: facePath(handle) });
   writes.push({ mode: "delete", path: `${LEAVING_PATH}/${c.uid}` });
   const committed = await deps.commitPrivateWrites(env, writes);
-  return committed.committed ? { ok: true, consent: true, handle, displayName, audience, badges: badgesOf(c.profile), look: lookOf({ ...c.profile, ...look }), detail: true, chispas: true, respuestas: true, ...ownIntro({ ...c.profile, ...intro }) } : fail(409);
+  return committed.committed ? { ok: true, consent: true, handle, displayName, audience, badges: badgesOf(c.profile), look: lookOf({ ...c.profile, ...look }), premios: prizesOf(c.profile), conPremios: true, detail: true, chispas: true, respuestas: true, ...ownIntro({ ...c.profile, ...intro }) } : fail(409);
 }
 
 /**
@@ -871,7 +871,7 @@ export async function readCommunityPerson(env, idToken, who, { after = "", depen
   const look = lookOf(profile), relation = mine ? null : link || null;
   const [followers, following] = await Promise.all([FOLLOWERS, FOLLOWING].map((values) => deps.countPrivateDocuments(env, `${G}/links/${uid}/with`, { field: "state", values })));
   return { ok: true, who, name: profile.communityDisplayName || "", edition: profile.groupId || "", look, mine, relation, ...introFor(profile, mine, link),
-    friends: Math.max(0, profile.friendsCount || 0), followers, following,
+    friends: Math.max(0, profile.friendsCount || 0), followers, following, premios: prizesOf(profile),
     badges: badgesOf(profile).filter((b) => b.earned).map(({ id, art, name, detail, level }) => ({ id, art, name, detail, level })),
     next: nextCursor(seen, PERSON_POSTS, page.documents),
     posts: own.map(({ id, p }, i) => publicPost(id, p, c, { myFuerza: Boolean(reactions[i]), myReaction: reactions[i], relation, top: null, look })) };
