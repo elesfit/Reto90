@@ -7,7 +7,7 @@ Resumen para seguir en otro chat. Las reglas están en `CLAUDE.md`.
 - Repo `elesfit/Reto90`, rama **`claude/stoic-wright-llhj6u`** (sale de `claude/presencia-elesfit`).
 - `main` es la página de venta publicada. **No tiene estos cambios, ni este archivo, ni `CLAUDE.md`.** El `index.html` de la raíz en esta rama es viejo: nunca ponerlo sobre el de `main`.
 - Registro largo: rama `coordinacion/estado`, archivo `ESTADO.md`. Medidas de pantalla: `docs/reglas-pantallas-compactas.md` en esa rama.
-- **Subido a prueba el 1/1:** servidor y app en `48323ca`, e instalador de Android 347. Los avisos de iPhone son posteriores y no están subidos.
+- **Subido a prueba el 1/1:** servidor y app en `48323ca`, e instalador de Android 353. No están subidos: los avisos de iPhone, los premios sobre obsidiana, las plantillas 9:16 y las cuatro animaciones.
 
 ## Archivos creados o cambiados
 
@@ -30,7 +30,7 @@ Fuera de `mapa/`: `backend/lib/premios-service.js`, `backend/lib/community-chann
 
 - **Acceso:** una sola pantalla sin desplazamiento. Rafi sigue lo que se escribe y nunca mira la contraseña.
 - **Rafi:** llama en movimiento, atuendos adaptados a su forma, vistas según la racha y salto.
-- **Cierre en Android, causa y arreglo:** faltaba el permiso `ACCESS_NETWORK_STATE` y la app se cerraba al prender los avisos con la app cerrada. El instalador 347 lo tiene; los posteriores no. La acción `emulador` de `android-build.yml` prende los avisos en un Android 15 virtual: correrla antes de cada `firmar`.
+- **Cierre en Android, causa y arreglo:** faltaba el permiso `ACCESS_NETWORK_STATE` y la app se cerraba al prender los avisos con la app cerrada. El instalador 347 tiene esa falla; el **353** ya está arreglado y se lo mandó a Leandro. La acción `emulador` de `android-build.yml` prende los avisos en un Android 15 virtual: correrla antes de cada `firmar`.
 - **Cuatro animaciones nuevas** (1/1): se les sacó cuerpo, brazos y pies. Con una prenda puesta se ve el dibujo quieto con la prenda.
 - **Fondo de los premios** (pedido de Leandro, 1/1): obsidiana `#09090D`, resplandor carmesí y dorado, foco suave y 16 brasas (`--obsidiana` en `ui/fiesta.css`). **No volver a los rayos que giran.** El tercio de arriba queda libre.
 - **Plantillas para compartir** (1/1): Vidrio, Editorial y Fuego, con un toque; texto propio que se arrastra; salida de 1080 × 1920 dibujada con el mismo código que la vista previa. Solo datos reales: la app no mide calorías de un entreno, así que no van.
