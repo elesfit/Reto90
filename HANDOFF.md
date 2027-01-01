@@ -36,7 +36,7 @@ Fuera de `mapa/`: `backend/lib/premios-service.js`, `backend/lib/community-chann
 - **Plantillas para compartir** (1/1): Vidrio, Editorial y Fuego, con un toque; texto propio que se arrastra; salida de 1080 × 1920 dibujada con el mismo código que la vista previa. Solo datos reales: la app no mide calorías de un entreno, así que no van.
 - **Mi día** (`cosasDeHoy`, `abrirMiDia` en `legacy-app.js`, `ui/dia.css`): con el entreno hecho, el botón rojo de Hoy dice «Ver qué me falta hoy» o «Día completo», y ya no manda a una rutina que no empezó.
 - **Control del reto:** todo a la vista, lo que falta primero y en rojo. En Hoy titila y hay un punto rojo en Progreso. Prueba: `scripts/test-dia-browser.mjs`.
-- **Insignias nuevas** (1/1, dibujos de Leandro): cada nivel tiene su propio objeto, en negro con detalles bronce, plata, oro o rojo. No reutilizar dibujos de botones ni repetir el mismo objeto cambiando la base. Solo Fases lleva pedestal.
+- **Insignias nuevas** (1/1, dibujos de Leandro): cada nivel tiene su propio objeto, en negro con detalles bronce, plata, oro o rojo. No reutilizar dibujos de botones ni repetir el mismo objeto cambiando la base. Ninguna lleva pedestal, tampoco los trofeos de jefes (pedido de Leandro).
 - **Resplandores cortados en cuadrado** (1/1): venían dibujados en las insignias, los logros y la luna; se limpiaron. En Hoy, la máscara recortaba el brillo: no volver a poner máscara a un dibujo con `drop-shadow`.
 - **Versiones mezcladas:** `sw.js` baja cada versión con `cache: "reload"`. Sin eso, el celular podía guardar archivos de hace minutos (así se vieron los rayos viejos en «Mi racha»).
 - **Animaciones:** regalo semanal, cofres, podio, cierres de semana y fase, insignias. Cada logro tiene la suya; la de inicio no se reutiliza.
