@@ -138,6 +138,7 @@ jobs:
           npm install --no-audit --no-fund --package-lock=false
           bash scripts/prepare-android.sh
           mkdir -p android/app/src/androidTest/java/com/elesfit/reto90/avisos
+          rm -rf android/app/src/androidTest/java/com/getcapacitor  # el ejemplo de fábrica espera otro nombre de app
           cp prueba/AvisosTest.java android/app/src/androidTest/java/com/elesfit/reto90/avisos/
           cd android && chmod +x gradlew && ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Probar en el emulador
