@@ -172,6 +172,8 @@ export function etiquetaPlantilla(p) {
     ? nombres[p.templateId] + " · publicación personal" : "";
 }
 
+const nombrePlantilla = { S01:"Serie", R01:"Encendido", C01:"Balance" };
+
 export function mountCommunity({ root, disenar = null, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", ownName = () => "", premios = { leer: () => null, respaldo: () => "", emparejar: () => false, guardados() {}, activarRespaldo() {} }, puesto = async () => null, jefes = () => "", vistas = { leer: () => [], guardar() {} }, isCurrent = ()=>true, onBadges = () => {},
   // Foto o personaje de la app: es el mismo en los dos lados.
   cara = { look: () => null, foto: async () => null, guardar() {}, adoptar() {}, elegir: null, rechazada() {}, subida() {} } }) {
@@ -269,7 +271,7 @@ export function mountCommunity({ root, disenar = null, client, shareables = () =
     const color = d.color || { racha: "hueso", entreno: "palo", semana: "rosa", insignia: "bordo" }[kind];
     const vista = o && { kind, ref: refDe(o.body), color, detail: detalleDe(o, d), chispa: d.chispa, ...numerosDe(o, d) };
     const donde = d.photo?.plantilla
-      ? `<strong>${d.chispa ? "Chispa · 24 h" : "Muro"} · ${esc(d.photo.plantilla.templateId)}</strong><button type="button" data-act="sinplantilla" style="min-height:44px">Quitar plantilla</button>`
+      ? `<strong>${d.chispa ? "Chispa · 24 h" : "Muro"} · ${esc(nombrePlantilla[d.photo.plantilla.templateId])}</strong><button type="button" data-act="sinplantilla" style="min-height:44px">Quitar plantilla</button>`
       : conChispas() ? `<div class="seg desliza cm-donde" role="radiogroup" aria-label="Dónde lo compartís"><button type="button" role="radio" data-donde="muro" aria-checked="${!d.chispa}">En el muro</button><button type="button" role="radio" data-donde="chispa" aria-checked="${!!d.chispa}">Chispa de 24 h</button></div>` : "";
     const menu = d.menu ? menuTarjetas(d, o, color, vista) : "";
     const subir = (t) => `<button class="btn cm-pub${member ? "" : " ghost"}" type="button" id="cm-pub">${t}</button>`;
@@ -1161,14 +1163,14 @@ export function mountCommunity({ root, disenar = null, client, shareables = () =
       const f0 = d.photo, hadPhoto = Boolean(f0), esChispa = !!d.chispa; let lista = null;
       return guard(async () => {
         const r = await conBoton(t, () => conFoto(body, f0, esChispa, (b) => { lista = b; }).then((b) => {
-          if (!live() || st.draft !== d || !capa("publicar") || d.photo !== f0 || (plantilla && !admite(plantilla))) throw new Error("Borrador cerrado");
+          if (plantilla && (!live() || st.draft !== d || !capa("publicar") || d.photo !== f0 || !admite(plantilla))) throw new Error("Borrador cerrado");
           return api("post", { body: b });
         }).catch((e) => {
           if (plantilla && e?.status === 409) throw Object.assign(e, {
             texto:"Revisá tus publicaciones antes de crear otro borrador. El reintento debe conservar la misma audiencia y el mismo texto."
           });
           throw esChispa && e?.status === 429 ? Object.assign(e, { texto: "Ya tenés varias chispas prendidas. Esperá a que se apague una o borrala." }) : e?.status === 422 ? Object.assign(e, { texto: "Esa foto no se puede publicar: el control automático detectó desnudez o violencia. Probá con otra." }) : e; }));
-        if (!live() || st.draft !== d || d.photo !== f0) throw new Error("Borrador cerrado");
+        if (plantilla && (!live() || st.draft !== d || d.photo !== f0)) throw new Error("Borrador cerrado");
         if (plantilla && (!r.ok || !r.post?.mine || r.post.templateId !== plantilla.templateId ||
             r.post.templateVersion !== 1 || r.post.edition !== plantilla.templateEdition ||
             !!r.post.chispa !== esChispa || r.post.audience !== audience)) throw new Error("Falta confirmación");

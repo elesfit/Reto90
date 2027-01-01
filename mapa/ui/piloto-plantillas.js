@@ -1,5 +1,5 @@
 // Sólo se importa en loopback con ?plantillas=1. Sin acceso a la publicación.
-import { fija } from "./rafaga/rafi.js";
+import { etapa, fija } from "./rafaga/rafi.js";
 
 const tinta = "#0b0b0d", rojo = "#E53935", papel = "#fffaf2";
 const ids = { entreno:"S01", racha:"R01", semana:"C01" };
@@ -29,8 +29,26 @@ export function modelo(id, make, detalle, kilos, mostrarMinutos = true) {
   if (!sesiones?.length) return null;
   const tiempos = sesiones.map(s => s.min).filter(n => Number.isFinite(n) && n >= 0);
   return { semana:d.semana, cantidad:sesiones.length,
-    registrados:tiempos.reduce((a,b)=>a+b,0), parcial:tiempos.length < sesiones.length,
+    registrados:tiempos.length ? tiempos.reduce((a,b)=>a+b,0) : null, parcial:tiempos.length < sesiones.length,
     dias:detalle ? balance(d.semana,sesiones,d.descansos) : null };
+}
+
+// Anchos del cuerpo en los WebP de 480 × 600, sin el resplandor (alfa >= 128).
+// Escalar por el dibujo visible y anclar el borde inferior, común a los hitos.
+const anchosRafi = {
+  1:[146,338], 3:[161,348], 7:[177,358], 14:[192,368], 21:[209,378],
+  30:[227,388], 60:[244,398], 75:[263,408], 90:[378,514]
+};
+
+function logoNegro(im) {
+  const c=document.createElement("canvas");
+  c.width=im.width; c.height=im.height;
+  const ctx=c.getContext("2d");
+  ctx.drawImage(im,0,0);
+  ctx.globalCompositeOperation="source-in";
+  ctx.fillStyle="#000";
+  ctx.fillRect(0,0,c.width,c.height);
+  return c;
 }
 
 function pintar(g,id,d,{piloto:{alto:h,marca,rafi,ejemplo}}) {
@@ -55,13 +73,7 @@ function pintar(g,id,d,{piloto:{alto:h,marca,rafi,ejemplo}}) {
     glow.addColorStop(0,"#e02c23"); glow.addColorStop(.56,"#671111"); glow.addColorStop(1,tinta);
     rect(0,0,1080,h,glow);
   }
-  if (id === "C01") {
-    g.save();
-    g.filter="brightness(0)";
-    g.drawImage(marca,72,top,136,136*marca.height/marca.width);
-    g.restore();
-  }
-  else g.drawImage(marca,72,top,136,136*marca.height/marca.width);
+  g.drawImage(marca,72,top,136,136*marca.height/marca.width);
   texto(ejemplo ? "DATOS DE PRUEBA" : "RETO ELESFIT 90",1008,top+46,36,450,color,"right");
   rect(72,top+95,936,3,color);
   if (id === "S01") {
@@ -77,29 +89,34 @@ function pintar(g,id,d,{piloto:{alto:h,marca,rafi,ejemplo}}) {
   } else if (id === "R01") {
     const primero = d.dias === 1;
     texto(d.dias,540,primero ? (largo?983:692) : (largo?1035:734),primero ? (largo?670:478) : (largo?715:535),930,papel,"center","Oswald");
-    // El arte del primer día tiene más margen transparente por arriba.
-    const lado = primero ? (largo ? 1390 : 1080) : (largo ? 974 : 746);
-    const centro = primero ? (largo ? 893 : 627) : (largo ? 1058 : 752);
-    const k = lado/Math.max(rafi.width,rafi.height);
-    g.drawImage(rafi,540-rafi.width*k/2,centro-rafi.height*k/2,rafi.width*k,rafi.height*k);
+    const [visible, objetivo] = anchosRafi[etapa(d.dias)];
+    const ancho = objetivo * (largo ? 1 : 0.775) * 480 / visible;
+    const alto = ancho * rafi.height / rafi.width;
+    g.drawImage(rafi,540-ancho/2,(largo ? 1375 : 1000)-alto*0.848,ancho,alto);
     texto(d.dias===1?"DÍA DE RACHA":"DÍAS DE RACHA",540,pie-93,123,930,papel,"center","Oswald");
-    if (d.mejor != null) texto("MEJOR RACHA  /  "+d.mejor+(+d.mejor===1?" DÍA":" DÍAS"),540,pie,37,900,rojo,"center");
+    if (d.mejor != null) texto("MEJOR RACHA  /  "+d.mejor+(+d.mejor===1?" DÍA":" DÍAS"),540,pie,37,900,"#fff","center");
   } else {
     texto("SEMANA "+String(d.semana).padStart(2,"0"),1008,top+186,53,410,tinta,"right");
     texto(d.cantidad,56,largo?925:649,largo?640:450,530,tinta,"left","Oswald");
     texto(d.cantidad===1?"ENTRENAMIENTO":"ENTRENAMIENTOS",70,largo?1080:789,138,938,tinta,"left","Oswald");
     if (d.dias) {
       const max = Math.max(1,...d.dias.filter(Number.isFinite)), base = pie-217;
+      // Pausa dibujada en el lienzo para que no dependa de glifos del teléfono.
+      const pausa = (x,y) => {
+        rect(x-14,y-30,10,30,tinta);
+        rect(x+4,y-30,10,30,tinta);
+      };
       d.dias.forEach((n,i) => {
         const x = 72+i*136, altura = Number.isFinite(n) ? n/max*(largo?233:106) : 0;
         if (Number.isFinite(n)) rect(x,base-Math.max(6,altura),120,Math.max(6,altura),tinta);
-        const valor = n === "descanso" ? "D" : n ?? "–";
-        texto(valor,x+60,base-altura-21,38,115,tinta,"center");
+        if (n === "descanso") pausa(x+60,base-21);
+        else texto(n ?? "–",x+60,base-altura-21,38,115,tinta,"center");
         texto("LMXJVSD"[i],x+60,base+54,36,110,tinta,"center");
       });
       rect(72,pie-132,936,3,tinta);
-      texto(d.registrados+(d.parcial?" min registrados":" min en total"),72,pie-61,53,932);
-      texto("D  Descanso     /     0  Sin minutos     /     –  Sin dato",72,pie,36,936);
+      texto(d.registrados === null ? "Sin duración registrada" : d.registrados+(d.parcial?" min registrados":" min en total"),72,pie-61,53,932);
+      pausa(86,pie);
+      texto("Descanso     /     0  Sin minutos     /     –  Sin dato",114,pie,36,894);
     }
   }
   g.restore();
@@ -125,6 +142,12 @@ export function abrirPiloto(host,type,make,paintCard,ejemplo=false,destinos=null
   host.append(dlg);
   dlg.addEventListener("click",e=>e.stopPropagation());
   const form=dlg.querySelector("form"), cv=dlg.querySelector("canvas"), guardar=dlg.querySelector("[data-png]");
+  if (id === "S01") {
+    dlg.style.boxSizing="border-box";
+    dlg.style.padding="12px";
+    form.style.gap="4px";
+    cv.style.maxHeight="min(44dvh, max(100px, 95dvh - 430px))";
+  }
   const interno=dlg.querySelector("[data-interno]");
   if (destinos?.chispa === false) dlg.querySelector("select").value="1350";
   if (ejemplo || !destinos) interno.remove();
@@ -150,7 +173,7 @@ export function abrirPiloto(host,type,make,paintCard,ejemplo=false,destinos=null
   const imagen=async src=>{const im=new Image();im.src=src;await im.decode();return im;};
   async function iniciar() {
     const d=inicial;
-    const [marca,rafi] = await Promise.all([imagen("../assets/logo-elesfit.png"),
+    const [marca,rafi] = await Promise.all([imagen("../assets/logo-elesfit.png").then(im=>id==="C01"?logoNegro(im):im),
       id==="R01"?imagen(fija(d.dias)):null,
       document.fonts.load("700 40px Oswald","01"),document.fonts.load("600 40px Poppins","DÍAS")]);
     await document.fonts.ready;
