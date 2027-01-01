@@ -83,7 +83,7 @@ async function app(reducido) {
   await page.locator("#ef-boot-intro").waitFor({ state: "detached" });
   let animados = 0;
   for (const v of ["inicio", "progreso", "todo"]) {
-    if (v === "todo") await page.locator('nav button[data-v="inicio"]').click(); await page.locator(v === "todo" ? '.acc [data-go="todo"]' : `nav button[data-v="${v}"]`).first().click(); await page.waitForTimeout(700);
+    if (v === "todo") await page.locator('nav button[data-v="inicio"]').click(); await page.locator(v === "todo" ? '.hoy-todo' : `nav button[data-v="${v}"]`).first().click(); await page.waitForTimeout(700);
     for (let y = 0; y < 3; y++) {
       await page.evaluate((n) => scrollTo({ top: n * innerHeight * .8, behavior: "instant" }), y); await page.waitForTimeout(450);
       const q = await quietos(page); if (!reducido) assert.deepEqual(q, [], `${v}: Rafi encendido`);

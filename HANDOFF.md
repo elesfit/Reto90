@@ -37,15 +37,13 @@ Fuera de `mapa/`: `backend/lib/premios-service.js`, `backend/lib/community-chann
 
 ## Qué falta hacer
 
-### 1. Próxima tarea: pantalla «Hoy»
+### 1. Pantalla «Hoy»: hecha, falta el OK de Leandro
 
-Compactarla en **3 bloques unidos** y **quitar los accesos repetidos**. No está empezada.
+En la rama `claude/stoic-wright-llhj6u`, sin subir a la web de prueba. Tres bloques: calendario con entreno o descanso; control, comida y pasos; y entrenos, minutos y cofre en tres columnas.
 
-- Está en `mapa/index.html` (`#v-inicio`), con estilos en `ui/hoy.css`, `ui/cristal.css`, `ui/fusion.css` y `ui/negro.css`.
-- Hoy tiene: cabecera con días, entreno o descanso con ideas, control, Comida y Pasos, tres datos (entrenos, minutos, cofre) y Accesos (Atlas, Nutrición, Logros, Leandro, Ver todo).
-- Esos accesos también están en «Todo». Revisar que cada pantalla siga teniendo entrada antes de quitar el suyo.
-- Leandro no detalló qué va en cada bloque: mostrarle una propuesta antes de programar.
-- Prueba: `scripts/test-hoy-browser.mjs`, en 360×640 y 390×844, claro y oscuro.
+- Se quitó la fila de Accesos. «Ver todo», al lado del día, es la única entrada a la pantalla «Todo»: no quitarlo.
+- «Cambios RETO ELESFIT 90» pasó a «Todo».
+- El desafío del fin de semana quedó debajo de los tres bloques.
 
 ### 2. Colores
 

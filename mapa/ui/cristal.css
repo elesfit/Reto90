@@ -12,13 +12,13 @@ html[data-theme="light"] {
 }
 
 /* Placas */
-html :is(.placa, .bx-racha, .dh, .pc, .ty, .fd, .rh:not(.alerta)), html:root #v-inicio .rings :is(.ring, #h-food-btn).ring, html #v-inicio :is(.hoy-row, .alert:not(#last-call)), html :is(.acc, .todo) > :is(button, a) {
+html :is(.placa, .bx-racha, .dh, .pc, .ty, .fd, .rh:not(.alerta)), html #v-inicio .alert:not(#last-call), html :is(.acc, .todo) > :is(button, a) {
   --filo: linear-gradient(155deg, rgb(255 255 255 / 52%), rgb(255 255 255 / 12%) 38%, rgb(255 255 255 / 8%) 62%, rgb(255 92 100 / 55%));
   --brillo: linear-gradient(168deg, rgb(255 255 255 / 11%), rgb(255 255 255 / 2%) 34%, transparent 52%);
   background: var(--brillo) padding-box, var(--brasa) padding-box, linear-gradient(#17171c, #0d0d11) padding-box, var(--filo) border-box !important;
   box-shadow: var(--t3) !important;
 }
-html[data-theme="light"] :is(.placa, .bx-racha, .dh, .pc, .ty, .fd, .rh:not(.alerta)), html[data-theme="light"]:root #v-inicio .rings :is(.ring, #h-food-btn).ring, html[data-theme="light"] #v-inicio :is(.hoy-row, .alert:not(#last-call)), html[data-theme="light"] :is(.acc, .todo) > :is(button, a) {
+html[data-theme="light"] :is(.placa, .bx-racha, .dh, .pc, .ty, .fd, .rh:not(.alerta)), html[data-theme="light"] #v-inicio .alert:not(#last-call), html[data-theme="light"] :is(.acc, .todo) > :is(button, a) {
   --filo: linear-gradient(155deg, rgb(0 0 0 / 9%), rgb(0 0 0 / 16%) 60%, rgb(230 69 77 / 55%));
   background: var(--brasa) padding-box, linear-gradient(#fff, #f6f6f6) padding-box, var(--filo) border-box !important;
 }

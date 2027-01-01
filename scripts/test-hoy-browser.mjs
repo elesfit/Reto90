@@ -1,4 +1,4 @@
-// Hoy compacto: una sola tarjeta de descanso, pasos con barra, control arriba y todo en 1,2 altos de celular.
+// Hoy compacto: tres bloques unidos, sin accesos repetidos, en 1,2 altos de celular.
 // Datos y API ficticios. PARTE=descanso|entreno para correr la mitad. Uso: node scripts/test-hoy-browser.mjs [carpeta-de-capturas]
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
@@ -75,7 +75,7 @@ const abrir = async (width, height, theme, date) => {
   const sano = async (n) => {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${n}: nada se sale a los costados`);
     // Ningún texto queda afuera de su tarjeta, cortado ni pisado por otro.
-    const mal = await page.evaluate(() => { const out = []; for (const c of document.querySelectorAll("#v-inicio .rings .ring, #v-inicio .acc > button, #ctl-card .hoy-row, #hoy-caja")) { if (!c.offsetHeight) continue; const k = c.getBoundingClientRect(), l = [...c.querySelectorAll("b, small, strong, li, .hoy-act, .week-action")].filter((e) => e.offsetHeight && e.textContent.trim() && !e.querySelector("b, small, strong")).map((e) => { const g = document.createRange(); g.selectNodeContents(e); return [e.textContent.trim(), g.getBoundingClientRect()]; }); for (const [t, r] of l) if (r.left < k.left || r.right > k.right || r.top < k.top || r.bottom > k.bottom) out.push(`afuera: ${t}`); for (let a = 0; a < l.length; a++) for (let b = a + 1; b < l.length; b++) { const [p, q] = [l[a][1], l[b][1]]; if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 7) out.push(`${l[a][0]} pisa ${l[b][0]}`); } } return out; });
+    const mal = await page.evaluate(() => { const out = []; for (const c of document.querySelectorAll("#v-inicio .rings .ring, #ctl-card .hoy-row, #hoy-caja")) { if (!c.offsetHeight) continue; const k = c.getBoundingClientRect(), l = [...c.querySelectorAll("b, small, strong, li, .hoy-act, .week-action")].filter((e) => e.offsetHeight && e.textContent.trim() && !e.querySelector("b, small, strong")).map((e) => { const g = document.createRange(); g.selectNodeContents(e); return [e.textContent.trim(), g.getBoundingClientRect()]; }); for (const [t, r] of l) if (r.left < k.left || r.right > k.right || r.top < k.top || r.bottom > k.bottom) out.push(`afuera: ${t}`); for (let a = 0; a < l.length; a++) for (let b = a + 1; b < l.length; b++) { const [p, q] = [l[a][1], l[b][1]]; if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 7) out.push(`${l[a][0]} pisa ${l[b][0]}`); } } return out; });
     assert.deepEqual(mal, [], n);
     const alto = await page.evaluate(() => document.documentElement.scrollHeight); console.log(n, width, "alto", alto); if (width === 390) assert.ok(alto <= height * 1.2, `${n}: mide ${alto}`);
     assert.ok(await page.locator("#v-inicio .obj-arte, #prox-cofre img").evaluateAll((l) => l.every((e) => e.offsetWidth <= 64 && e.getBoundingClientRect().height <= 64)), "dibujos de 64 px como máximo");
@@ -92,8 +92,11 @@ try {
     const j = await caja("#hoy-caja.junta"), ideas = await page.locator("#rafi-hora li").evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().top)));
     assert.equal(ideas.length, 3); assert.equal(new Set(ideas).size, 1, "tres ideas en una fila"); assert.ok(j.b <= (await caja(".nav")).y, "entra en la primera vista");
     assert.equal(await page.locator("#rafi-hora button").getAttribute("aria-label"), "Cambiar mis días de entreno");
-    // El control pendiente va antes de las métricas y de Accesos.
-    const c = await caja("#ctl-card .hoy-row"), rings = await caja(".rings"); assert.ok(c.y >= j.b && c.b <= rings.y && rings.b <= (await caja(".acc-t")).y); assert.match(await page.locator("#ctl-card").innerText(), /Control del día 1[\s\S]*Te falta/);
+    // Tres bloques: calendario con descanso; control, comida y pasos; y la barra de tres columnas.
+    const c = await caja("#ctl-card .hoy-row"), rings = await caja(".rings"); const dias = await caja("#v2-home"), [b2, b3] = [await caja(".hoy-bloque"), await caja(".hoy-bloque.rings")];
+    assert.ok(dias.y >= j.y && dias.b <= (await caja("#go-week")).y + 1, "el calendario está en la primera tarjeta"); assert.ok(c.y >= b2.y && Math.abs(c.b - rings.y) <= 2 && rings.b <= b2.b, "control, comida y pasos van pegados"); assert.ok(b2.y - j.b <= 12 && b3.y - b2.b <= 12);
+    const col = await Promise.all(["#h-week-ring", "#h-min", "#prox-cofre"].map(caja)); assert.ok(Math.abs(col[0].r - col[1].x) < 1 && Math.abs(col[1].r - col[2].x) < 1, "tres columnas sin huecos");
+    assert.equal(await page.locator("#v-inicio .acc").count(), 0); assert.ok((await caja(".hoy-todo")).h >= 44); assert.match(await page.locator("#ctl-card").innerText(), /Control del día 1[\s\S]*Te falta/);
     // Comida | Pasos, y Entrenos | Minutos | Cofre.
     const tops = async (l) => new Set(await Promise.all(l.map(async (q) => Math.round((await caja(q)).y)))).size; assert.equal(await tops(["#h-food-btn", "#h-steps"]), 1); assert.equal(await tops(["#h-week-ring", "#h-min", "#prox-cofre"]), 1);
     assert.match(await page.locator("#prox-cofre").innerText(), /Próximo cofre[\s\S]*30 días[\s\S]*23%/);
@@ -105,12 +108,12 @@ try {
   if (parte("entreno")) for (const [n, date, theme, width, height] of [["entreno", "2027-02-12T10:00:00-03:00", "dark", 390, 844], ["noche", "2027-02-12T21:30:00-03:00", "dark", 390, 844], ["noche", "2027-02-12T21:30:00-03:00", "light", 360, 640], ["miercoles", "2027-02-10T12:00:00-03:00", "light", 390, 844]]) {
     const { page, caja, foto, sano, cerrar } = await abrir(width, height, theme, date); await foto(n);
     if (n === "entreno") { assert.equal(await page.locator("#go-week").getAttribute("data-dia"), ""); assert.equal(await page.locator("#hoy-caja.junta").count(), 0); }
-    if (n === "noche") { assert.match(await page.locator("#rafi-hora.alerta").innerText(), /Falta tu entreno/); assert.ok((await caja("#rafi-hora")).b <= (await caja("#ctl-card")).y + 12); }
+    if (n === "noche") { assert.match(await page.locator("#rafi-hora.alerta").innerText(), /Falta tu entreno/); assert.ok((await caja("#rafi-hora")).b <= (await caja("#hoy-caja")).b); }
     if (n === "miercoles") { assert.equal(Math.round(await page.locator("#h-steps-bar").evaluate((e) => e.getBoundingClientRect().width / e.parentElement.getBoundingClientRect().width * 100)), 100); assert.match(await page.locator("#h-steps").innerText(), /Meta cumplida/); }
     await sano(n);
     // Sin próximo cofre (ya ganó todos), las otras dos ocupan la fila entera.
     if (n === "miercoles") { await page.evaluate(() => { document.querySelector("#prox-cofre").hidden = true; }); assert.ok((await caja("#h-week-ring")).w > width * .4 && (await caja("#h-min")).r > width - 20); }
     await cerrar();
   }
-  console.log("Hoy browser: descanso con ideas, control arriba, pasos con barra, fila de cofre y 1,2 altos OK");
+  console.log("Hoy browser: tres bloques unidos, ver todo y 1,2 altos OK");
 } finally { await browser.close(); server.close(); }

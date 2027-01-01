@@ -48,7 +48,7 @@ async function openApp(context) {
   return { page, errors };
 }
 const shot = async (page, name, locator) => { if (shots) await (locator || page).screenshot({ path: path.join(shots, name), ...(locator ? {} : { fullPage: false }) }); };
-const abrir = async (page) => { await page.locator('#v-inicio [data-go="anatomia"]').click(); await page.locator("#v-anatomia.on").waitFor(); await page.waitForTimeout(400); };
+const abrir = async (page) => { await page.locator("#v-inicio .hoy-todo").click(); await page.locator('.todo [data-go="anatomia"]').click(); await page.locator("#v-anatomia.on").waitFor(); await page.waitForTimeout(400); };
 const encendidos = (page, c) => page.locator(`#v-anatomia .musc [data-g].${c}`).evaluateAll((l) => [...new Set(l.map((x) => x.dataset.g))].sort());
 
 let browser;
@@ -67,11 +67,11 @@ try {
   if (shots) for (const [n, w] of [["390", 412], ["320", 320]]) { // la tarjeta de la sesión en un día de entreno
     const v = page.viewportSize(); await page.setViewportSize({ width: w, height: v.height });
     const era = await page.evaluate(() => { const g = document.querySelector("#go-week"), d = g.dataset.dia; delete g.dataset.dia; return d; });
-    await shot(page, `sesion-${n}.png`, page.locator("#go-week")); await shot(page, `accesos-${n}.png`, page.locator("#v-inicio .acc"));
+    await shot(page, `sesion-${n}.png`, page.locator("#go-week"));
     await page.evaluate((d) => { if (d) document.querySelector("#go-week").dataset.dia = d; }, era); await page.setViewportSize(v);
   }
-  await page.locator("#h-min").scrollIntoViewIfNeeded(); await shot(page, "aros-oscuro.png", page.locator("#v-inicio .rings")); await shot(page, "accesos-oscuro.png", page.locator("#v-inicio .acc")); if (shots) { await page.locator('#v-inicio [data-go="todo"]').first().click(); await page.waitForTimeout(500); await page.locator('.todo .ancho').first().evaluate((b) => b.scrollIntoView({ block: "center" })); await page.waitForTimeout(200); await shot(page, "todo-oscuro.png"); await page.evaluate(() => { document.querySelector(".nav").style.visibility = "hidden"; }); await page.locator(".todo").evaluate((b) => b.scrollIntoView({ block: "end" })); await shot(page, "todo-abajo.png"); await page.evaluate(() => { document.querySelector(".nav").style.visibility = ""; }); await page.locator("#v-todo .pf-back").click(); await page.waitForTimeout(300); }
-  await page.evaluate(() => { document.documentElement.dataset.theme = "light"; }); await page.waitForTimeout(300); await shot(page, "aros-claro.png", page.locator("#v-inicio .rings")); await shot(page, "accesos-claro.png", page.locator("#v-inicio .acc")); if (shots) { await page.locator('#v-inicio [data-go="todo"]').first().click(); await page.waitForTimeout(500); await page.locator('.todo .ancho').first().evaluate((b) => b.scrollIntoView({ block: "center" })); await page.waitForTimeout(200); await shot(page, "todo-claro.png"); await page.locator("#v-todo .pf-back").click(); await page.waitForTimeout(300); } await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
+  await page.locator("#h-min").scrollIntoViewIfNeeded(); await shot(page, "aros-oscuro.png", page.locator("#v-inicio .rings")); if (shots) { await page.locator('#v-inicio [data-go="todo"]').first().click(); await page.waitForTimeout(500); await page.locator('.todo .ancho').first().evaluate((b) => b.scrollIntoView({ block: "center" })); await page.waitForTimeout(200); await shot(page, "todo-oscuro.png"); await page.evaluate(() => { document.querySelector(".nav").style.visibility = "hidden"; }); await page.locator(".todo").evaluate((b) => b.scrollIntoView({ block: "end" })); await shot(page, "todo-abajo.png"); await page.evaluate(() => { document.querySelector(".nav").style.visibility = ""; }); await page.locator("#v-todo .pf-back").click(); await page.waitForTimeout(300); }
+  await page.evaluate(() => { document.documentElement.dataset.theme = "light"; }); await page.waitForTimeout(300); await shot(page, "aros-claro.png", page.locator("#v-inicio .rings")); if (shots) { await page.locator('#v-inicio [data-go="todo"]').first().click(); await page.waitForTimeout(500); await page.locator('.todo .ancho').first().evaluate((b) => b.scrollIntoView({ block: "center" })); await page.waitForTimeout(200); await shot(page, "todo-claro.png"); await page.locator("#v-todo .pf-back").click(); await page.waitForTimeout(300); } await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
   await abrir(page);
   assert.equal(await page.locator("#v-anatomia .at-cu .musc").count(), 2);
   const deEntrada = await encendidos(page, "a"); assert.ok(deEntrada.includes("chest") && !deEntrada.includes("calves")); assert.match(await page.locator(".at-dias li").first().innerText(), /^(Hoy|Ayer|Hace \d días)[\s\S]*echo/); await page.waitForTimeout(500); await shot(page, "0-trabajado.png");
@@ -91,7 +91,7 @@ try {
   await page.locator('[data-m="lats"]').click(); assert.deepEqual(await encendidos(page, "a"), ["lats"]);
   const ej = page.locator(".at-ej button").first(), nombre = await ej.innerText(); await ej.click(); await page.waitForTimeout(500);
   assert.equal(await page.locator(".at-in h2").innerText(), nombre); assert.ok((await encendidos(page, "a")).includes("lats"));
-  await shot(page, "2-ejercicio.png"); await page.locator("#an-back").click(); await page.locator("#v-inicio.on").waitFor();
+  await shot(page, "2-ejercicio.png"); await page.locator("#an-back").click(); await page.locator("#v-todo.on").waitFor();
 
   // 4. Desde un ejercicio de la rutina abre con sus músculos, y vuelve a la rutina.
   await page.locator('.nav [data-v="semana"]').click(); await page.locator("#sheet.on").waitFor();

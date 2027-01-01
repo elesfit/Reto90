@@ -15,10 +15,6 @@ html[data-theme="light"] .privacy-dialog {background:#fff;color:#171213}
 .privacy-dialog button {border:0; border-radius:24px; width:100%; min-height:48px; margin-top:8px; font:600 15px Poppins,sans-serif}
 #erase-next {background:#a13036;color:white}
 #erase-cancel {background:none;color:inherit}
-#v-inicio .acc-t {display:flex;align-items:center;justify-content:space-between;gap:4px}
-#changes-open {display:flex;align-items:center;gap:6px;font:600 12px/1.3 Poppins,sans-serif;
-  min-height:44px; background:none; color:inherit; padding:0 2px; border:0;letter-spacing:0;text-transform:none}
-#changes-open::after {content:"";width:7px;height:7px;transform:rotate(45deg);border-top:2px solid #e6454d;border-right:2px solid #e6454d}
 #v-cambios h1 {font:600 clamp(28px,8vw,38px)/1.1 Oswald,sans-serif;margin:16px 0}
 #v-cambios p,#v-cambios [role=status]{font-size:13px;line-height:1.5;margin:12px 0}
 .change-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}

@@ -87,14 +87,14 @@ try {
     await fin(); assert.ok((await page.locator("#rk-box > :last-child").evaluate((e) => e.getBoundingClientRect().bottom)) <= await barra() - 8, "el final queda libre"); await foto("racha-fin"); await ancho("racha");
     await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await page.locator('#v-racha [data-share="racha"]').tap(); await page.locator("canvas:visible").first().waitFor(); await page.keyboard.press("Escape"); await page.waitForTimeout(300); if (await page.locator("canvas:visible").count()) await page.goBack();
     // Atlas
-    await page.locator('.nav [data-v="inicio"]').tap(); await page.locator('.acc [data-go="anatomia"]').tap(); await page.locator("#v-anatomia.on .at-dias").waitFor(); await page.waitForTimeout(500); await foto("atlas");
+    await page.locator('.nav [data-v="inicio"]').tap(); await page.locator(".hoy-todo").tap(); await page.locator('.todo [data-go="anatomia"]').tap(); await page.locator("#v-anatomia.on .at-dias").waitFor(); await page.waitForTimeout(500); await foto("atlas");
     for (const h of await page.locator(".at-cu .musc").evaluateAll((l) => l.map((e) => e.getBoundingClientRect().height))) assert.ok(h <= 241 && h > 180, `cuerpo de ${h}`);
     const t = await page.locator(".at-in").evaluate((e) => { const c = getComputedStyle(e), h = getComputedStyle(e.querySelector("h2")); return [c.backgroundColor, c.borderRadius, c.padding, h.fontSize, h.fontWeight]; }); assert.deepEqual(t.slice(1), ["16px", "14px", "16px", "700"]); if (theme === "dark") assert.equal(t[0], "rgb(22, 22, 24)");
     const info = await caja(".at-in"); console.log(width, "tarjeta del Atlas hasta", Math.round(info.b), "barra", Math.round(await barra())); if (height === 844) assert.ok(info.b <= await barra(), "todo en una pantalla");
     await fin(); assert.ok((await caja(".at-in")).b <= await barra() - 8, "la nota nunca queda pisada"); await foto("atlas-fin");
     await page.locator('[data-m="chest"]').tap(); assert.equal(await page.locator(".at-in h2").innerText(), "Pecho"); await foto("atlas-pecho"); await ancho("atlas");
     // Nutrición
-    await page.locator('.nav [data-v="inicio"]').tap(); await page.locator('.acc [data-go="nutricion"]').tap(); await page.locator("#v-nutricion.on .nu-car").first().waitFor(); await page.waitForTimeout(500); await foto("nu-recetas");
+    await page.locator('.nav [data-v="inicio"]').tap(); await page.locator(".hoy-todo").tap(); await page.locator('.todo [data-go="nutricion"]').tap(); await page.locator("#v-nutricion.on .nu-car").first().waitFor(); await page.waitForTimeout(500); await foto("nu-recetas");
     const alto = async (n) => console.log(width, theme, n, (await page.evaluate(() => document.documentElement.scrollHeight / innerHeight)).toFixed(2), "pantallas");
     const fija = async (n) => { await fin(); const b = await caja("#nu-box > .cm-sol"), arriba = await caja(".top"); assert.ok(b.y >= arriba.b - 12 && b.y < arriba.b + 14, `${n}: la barra queda fija (${b.y} / ${arriba.b})`); assert.ok(await page.locator('[data-nu="plato"]').evaluate((e) => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e === t || e.contains(t); }), n); assert.ok((await caja("#nu-box > .nu-n")).b <= await barra() - 8, `${n}: el final queda libre`); await foto(`nu-${n}-fin`); };
     assert.equal(await page.locator(".nu-car .nu-r").count(), 10); assert.equal(await page.locator(".nu-car").count(), 3);
@@ -109,7 +109,7 @@ try {
     await page.locator(".nu-d summary").first().tap(); assert.match(await page.locator(".nu-d[open] p").innerText(), /Carne magra/); await alto("cambios"); await fija("cambios"); await ancho("nutrición");
     await page.locator('[data-nu="recetas"]').tap(); await page.locator(".nu-r").first().tap(); await page.locator("#v-receta.on").waitFor(); await foto("receta"); await page.goBack(); await page.locator("#v-nutricion.on").waitFor();
     // Todo
-    await page.locator('.nav [data-v="inicio"]').tap(); await page.locator('.acc [data-go="todo"]').tap(); await page.locator("#v-todo.on").waitFor(); await page.waitForTimeout(500); await foto("todo");
+    await page.locator('.nav [data-v="inicio"]').tap(); await page.locator('.hoy-todo').tap(); await page.locator("#v-todo.on").waitFor(); await page.waitForTimeout(500); await foto("todo");
     const logros = await caja('#v-todo [data-go="insignias"]'), tope = await barra(); console.log(width, "Mis logros de", Math.round(logros.y), "a", Math.round(logros.b), "barra", Math.round(tope)); if (height === 844) assert.ok(logros.b <= tope, "Mis logros entra entera");
     assert.equal((await caja('#v-todo [data-go="nutricion"]')).h, 141); await fin(); assert.ok((await page.locator("#v-todo .todo > :last-child").evaluate((e) => e.getBoundingClientRect().bottom)) <= await barra() - 8); await ancho("todo");
     // Mi cuenta

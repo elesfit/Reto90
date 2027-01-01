@@ -393,7 +393,7 @@ try {
       reto: () => page.locator('.nav [data-v="reto"]').click(),
       comunidad: () => page.locator('.nav [data-v="comunidad"]').click(),
       progreso: () => page.locator('.nav [data-v="progreso"]').click(),
-      todo: () => page.locator('.acc [data-go="todo"]').click(),
+      todo: () => page.locator('.hoy-todo').click(),
       racha: () => page.locator("#top-racha").click(),
       perfil: () => page.locator("#me-btn").click(),
     };

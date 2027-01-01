@@ -87,20 +87,19 @@ for(const size of [[360,640],[390,844]]){
     });
   });
   await capture("inicio");
-  assert.equal(await g.locator("#v-inicio .obj-arte").count(),10);
+  assert.equal(await g.locator("#v-inicio .obj-arte").count(),5);
   // En descanso la luna se ve entera, dentro de la tarjeta, y nunca queda encima del texto ni del botón.
   assert.deepEqual(await g.evaluate(()=>{const arte=document.querySelector("#go-week .obj-arte"),texto=document.querySelector("#h-tr-title"),caja=document.querySelector("#go-week").getBoundingClientRect(),r=arte.getBoundingClientRect(),t=texto.getBoundingClientRect(),e=getComputedStyle(arte);
     return {descanso:document.querySelector("#go-week").dataset.dia==="descanso"&&/descanso\.webp/.test(e.backgroundImage),dentro:r.right<=caja.right&&r.top>=caja.top,libre:r.bottom<=document.querySelector("#go-week .week-action").getBoundingClientRect().top+6,arriba:!arte.contains(document.elementFromPoint(t.right-4,t.top+t.height/2)),entra:t.right<=caja.right-16};}),{descanso:true,dentro:true,libre:true,arriba:true,entra:true});
   await capture("accesos",9999);
   await g.locator("#h-food-btn").evaluate((b)=>b.scrollIntoView({block:"center",behavior:"instant"}));
   assert.ok(await visibleRow(),"Minutos y Comida entre la cabecera y la barra");
-  await g.locator('.acc [data-go="todo"]').click();
+  await g.locator('.hoy-todo').click();
   await g.locator("#v-todo.on").waitFor();
   await capture("todo");
   if (size[0]===360) await capture("todo-final",9999);
   assert.equal(await g.locator("#v-todo .obj-arte").count(),9);
   assert.ok(await g.locator(".todo > *").evaluateAll(a=>a.every(b=>["hidden","clip"].includes(getComputedStyle(b).overflowX))),"cada dibujo se corta en el borde de su panel");
-  await g.locator("#v-todo .pf-back").click();
   await g.locator("#changes-open").click();
   const checks=g.locator(".change-consent input");
   await checks.first().waitFor();

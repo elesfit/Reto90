@@ -3,9 +3,9 @@
    `abre`: desplegable que se abre para mostrarlo. */
 export const RECORRIDOS = Object.freeze({
   inicio: { espera: "#h-steps", pasos: [
-    { titulo: "Tu día de un vistazo", texto: "Marcá tu comida y anotá tus pasos. Los entrenos, los minutos y tu próximo cofre se actualizan solos.", foco: ".rings" },
+    { titulo: "Tu día de un vistazo", texto: "Marcá tu comida y anotá tus pasos. Los entrenos, los minutos y tu próximo cofre se actualizan solos.", foco: "#hoy-datos" },
     { titulo: "¿Un día difícil?", texto: "Hacé 15 minutos y tu racha sigue. Podés usarlo una vez por semana.", foco: "#h-dificil", si: "#h-dificil" },
-    { titulo: "Todo a mano", texto: "Tu nutrición, el Atlas muscular, el canal de Leandro y, en «Ver todo», el resto de la app.", foco: ".acc", cara: "risa" },
+    { titulo: "Todo a mano", texto: "En «Ver todo» están tu nutrición, el Atlas muscular, tus logros y el canal de Leandro.", foco: ".hoy-todo", cara: "risa" },
   ] },
   semana: { espera: "#s-body .tr-switch", pasos: [
     { titulo: "Elegí tu sesión", texto: "Tenés tres por semana. Cada una se puede cargar desde su día.", foco: "#s-body .tr-switch" },
