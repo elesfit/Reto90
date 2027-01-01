@@ -61,5 +61,5 @@ export function detalleDia({ titulo, plan, entrenado, dificil, escudo, hoy, paso
   const entreno = entrenado ? (plan ? "Entrenaste" : "Hiciste una sesión extra") : dificil ? "Hiciste tu Día Difícil" : !plan ? "Día de descanso" : hoy ? "Entreno pendiente" : "Sin entreno";
   const fila = (ok, t, nota) => `<li class="${ok ? "ok" : ""}"><span class="dd-m">${ok ? TILDE : ""}</span><span><b>${t}</b>${nota ? `<small>${nota}</small>` : ""}</span></li>`;
   const cierre = hit ? "Sumó un día a tu racha." : escudo ? "Tu Escudo cuidó la racha este día." : hoy ? "Todavía podés sumarlo a tu racha." : plan ? "No sumó a tu racha." : "No sumó, pero tampoco cortó tu racha.";
-  return `<h3>${titulo}</h3><ul>${fila(entrenado || dificil, entreno)}${fila(pasos >= meta, `${nf(pasos)} pasos`, `Tu meta: ${nf(meta)}`)}${fila(comida, comida ? "Comida cumplida" : "Comida sin marcar")}</ul><p${escudo ? ' class="esc"' : ""}>${cierre}</p>`;
+  return `<h3>${titulo}</h3><ul>${fila(entrenado || dificil || (!plan && hit), entreno, !plan && !hit ? (hoy ? "Se marca con tu meta de pasos" : "No hacía falta entrenar") : "")}${fila(pasos >= meta, `${nf(pasos)} pasos`, `Tu meta: ${nf(meta)}`)}${fila(comida, comida ? "Comida cumplida" : "Comida sin marcar")}</ul><p${escudo ? ' class="esc"' : ""}>${cierre}</p>`;
 }

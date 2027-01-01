@@ -24,10 +24,10 @@ html:root .nav .wrap::before {
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
-/* La elegida: una sola píldora blanca, igual que en las pestañas de Ranking y Comunidad. Viaja de una a otra. */
+/* La elegida: un solo círculo rojo que viaja de una a otra, siempre adentro de la barra. */
 .nav .wrap:has(.on)::after {
-  content: ""; position: absolute; z-index: 0; left: calc(var(--eje) - 26px); top: 7px; width: 52px; height: 30px; border-radius: 15px;
-  background: #fff; pointer-events: none;
+  content: ""; position: absolute; z-index: 0; left: calc(var(--eje) - 18px); top: 4px; width: 36px; height: 36px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 24%, #f4727a, #e6454d 48%, #a13036); box-shadow: 0 4px 12px -4px rgb(230 69 77 / 70%), inset 0 1px 1px rgb(255 255 255 / 40%); pointer-events: none;
 }
 html:root .nav .wrap button {
   position: relative; mix-blend-mode: normal !important; background: none !important; height: 64px; gap: 5px; justify-content: flex-end; padding-bottom: 8px; overflow: visible;
@@ -36,7 +36,7 @@ html:root .nav .wrap button {
 html:root .nav .wrap button.on { color: #fff !important; font-weight: 600; }
 .nav .wrap .nav-inactivo { width: 22px; height: 22px; margin-bottom: 2px; }
 /* El dibujo activo viene achicado dentro de su círculo, que no se usa. */
-.nav .wrap .nav-activo { position: absolute; z-index: 1; top: 4px; width: 36px; height: 36px; color: #0a0a0a; }
+.nav .wrap .nav-activo { position: absolute; z-index: 1; top: 4px; width: 36px; height: 36px; color: #fff; }
 .nav .wrap .nav-activo circle { display: none; }
 .nav .wrap button.on .nav-inactivo, .nav .wrap button:not(.on) .nav-activo { display: none; }
 .nav .wrap button.on .nav-activo { animation: nav-entra .3s .08s cubic-bezier(.3, 1.35, .5, 1) backwards; }

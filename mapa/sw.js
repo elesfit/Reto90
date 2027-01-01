@@ -1,4 +1,4 @@
-const C = "reto90-shell-v114";
+const C = "reto90-shell-v115";
 const SHELL = [
   "./ui/negro.css", "./ui/barra.css", "./ui/texto-historia.css", "./ui/texto-historia.js", "./ui/avisos-web.js", "./ui/salto.js", "./assets/rafi/salto.webp", "./assets/rafi/anima-animo.webp", "./assets/rafi/anima-calma.webp", "./assets/rafi/anima-sorpresa.webp", "./assets/rafi/anima-triste.webp", "./assets/avisos/campana.webp", "./assets/avisos/celular.webp", "./assets/avisos/despertador.webp", "./assets/avisos/sobre.webp",
   "./sonidos/bien.mp3",
@@ -86,6 +86,7 @@ const ON_DEMAND = [
   ...["copa","escudo","rafi-escudo","medalla-7","medalla-30","medalla-60","medalla-90"].map(f => "./assets/medallas/"+f+".webp"),
   ...["calma","risa","triste","medio","sorpresa","guino","decidido"].map(cara => "./ui/rafaga/fijas/cara-"+cara+".webp"),
 ];
+let otraVersion = false;
 const SHELL_URLS = new Set([...SHELL, ...ON_DEMAND].map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener("install", event => {
@@ -115,7 +116,13 @@ self.addEventListener("fetch", event => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request, { cache: "no-store" }).catch(async () => {
+      fetch(request, { cache: "no-store" }).then(async response => {
+        // Página de otra versión: lo guardado es viejo y quedaría mezclado, así que se baja todo de nuevo.
+        const pide = response.ok && /name="version-app" content="(\d+)"/.exec(await response.clone().text())?.[1];
+        if (pide) otraVersion = !C.endsWith("-v" + pide);
+        return response;
+      }).catch(async () => {
+        otraVersion = false;
         const cache = await caches.open(C);
         return (await cache.match(new URL("./index.html", self.registration.scope).href))
           || Response.error();
@@ -130,7 +137,8 @@ self.addEventListener("fetch", event => {
   event.respondWith(
     caches.open(C).then(async cache => {
       const cached = await cache.match(request);
-      if (cached) return cached;
+      if (cached && !otraVersion) return cached;
+      if (otraVersion) return fetch(request, { cache: "no-store" }).catch(() => cached || Response.error());
       const response = await fetch(request, { cache: "no-store" });
       if (response.ok) await cache.put(request, response.clone());
       return response;

@@ -746,7 +746,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const enMes = dias.filter(x => x.j >= 0 && x.j <= Math.min(90, pos));
     if (!enMes.some(x => x.j === diaVisto)) diaVisto = enMes.length ? enMes.at(-1).j : null;
     const banda = bandas(dias.map(x => x.cl.split(" ")[0]), lead);
-    cells += dias.map(({d, j, cl}, i) => { const ver = j >= 0 && j <= Math.min(90, pos), dentro = cl.startsWith("res") ? '<img src="assets/medallas/escudo.webp" alt="" width="30" height="30">' : `<b>${d}</b>`, que = {hit:"cumplido", res:"cuidado por tu Escudo", miss:"sin cumplir", rest:"descanso", now:"hoy"}[cl.split(" ")[0]];
+    cells += dias.map(({d, j, cl}, i) => { const ver = j >= 0 && j <= Math.min(90, pos), dentro = cl.split(" ")[0] === "res" ? '<img src="assets/medallas/escudo.webp" alt="" width="30" height="30">' : `<b>${d}</b>`, que = {hit:"cumplido", res:"cuidado por tu Escudo", miss:"sin cumplir", rest:"descanso", now:"hoy"}[cl.split(" ")[0]];
       return ver ? `<button type="button" class="rk-d ${cl}${banda[i]}" data-rk-dia="${j}" aria-pressed="${j === diaVisto}" aria-label="${d}, ${que}">${dentro}</button>` : `<span class="rk-d ${cl}">${dentro}</span>`; }).join("");
     let detalle = "";
     if (diaVisto !== null) { const j = diaVisto, n = Math.floor(j/7)+1, i = j%7, w = S.w[n] || {}, t = j === pos ? "Hoy" : dOf(j).toLocaleDateString("es-AR",{weekday:"long", day:"numeric", month:"long"}).replace(",", "");

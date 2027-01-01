@@ -17,6 +17,8 @@ test("detalle del día: dice la verdad sobre la racha", () => {
   const d = { titulo: "Lunes", plan: true, entrenado: false, dificil: false, escudo: false, hoy: false, pasos: 100, meta: 7000, comida: false, hit: false };
   assert.match(detalleDia(d), /Sin entreno.*No sumó a tu racha\./s); assert.match(detalleDia({ ...d, escudo: true }), /Tu Escudo cuidó/); assert.match(detalleDia({ ...d, hoy: true }), /Entreno pendiente.*Todavía podés/s);
   assert.match(detalleDia({ ...d, plan: false }), /Día de descanso.*tampoco cortó/s); assert.match(detalleDia({ ...d, dificil: true, hit: true }), /Día Difícil.*Sumó un día/s);
+  const marca = (x) => /<li class="(ok)?"/.exec(detalleDia({ ...d, plan: false, ...x }))[1];
+  assert.equal(marca({ hit: true, pasos: 8000 }), "ok", "el descanso con la meta de pasos se marca"); assert.equal(marca({}), undefined);
 });
 test("logros: los bloqueados se ordenan por cercanía y muestran su barra", () => {
   const cats = [{ id: "a", t: "A", items: [{ name: "lejos", on: false, prog: "1 / 10", avance: .1 }, { name: "cerca", on: false, prog: "6 / 7", avance: 6 / 7 }, { name: "sin dato", on: false, prog: "" }, { name: "ganada", on: true, avance: 1 }] }];
