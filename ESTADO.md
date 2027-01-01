@@ -690,3 +690,13 @@ Estado técnico detallado: ver `docs/estado-por-modulo.md` y `docs/continuidad-l
 | 31/12/2026 AR | Claude, a pedido de Leandro | `claude/presencia-elesfit` · `e5969e8` y `a58494a` | **Guías unslop, logo-design, pixelfx, antialgorithm y ai-studio aplicadas. SIN desplegar.** App: letra mínima de 11 px en Progreso, sin mayúsculas sueltas, textura quieta y festejo sin corrimiento lateral. Web: se lee el texto de los 70 cupos. pixelfx descartado (arte pixelado). App 360/360 y navegador OK. Logo e ícono esperan elección de Leandro: [muestras](capturas/2026-12-31-diseno-logo/). Texto de apertura sin aprobar: [docs](docs/publicacion-apertura-preventa.txt). |
 | 31/12/2026 AR | Claude (despliegue), con OK de Leandro | `claude/presencia-elesfit` · `16c3634` | **EN STAGING, SW v106:** [Worker](https://github.com/elesfit/Reto90-staging/actions/runs/53029408339) y [web](https://github.com/elesfit/Reto90-staging/actions/runs/53029494750) OK. 38 archivos comparados por HTTP: solo las tres diferencias esperadas. Logo EF nítido, ícono C (EF blanco sobre rojo) en web y Android, muro de a 15. Una primera corrida del Worker (53029111692) falló por lanzarse desde `main`, con el control de salud viejo, y volvió sola a la versión anterior. **El Worker de staging se lanza siempre con ref `claude/staging-worker-health-check`.** App 360/360, backend 393/393. La página de venta no se sirve en staging: su arreglo (`a58494a`) espera publicación. |
 | 31/12/2026 AR | Leandro, registrado por Claude | — | **Aprobó:** logo nítido e ícono C; guardar la clave de Android cifrada en el repositorio público (falta que cree el secreto `ELESFIT_ANDROID_CLAVE`); **salida de la app oficial: pasa del 3/1 a fines de enero** (reemplaza el punto 8 de la sección 7). Beta 11/1 y acceso general 1/2 sin cambios. |
+
+## 1/1/2027 · Avisos, regalos en la cuenta y pulido (rama `claude/presencia-elesfit`, sin publicar)
+
+- Regalos de Rafi en la cuenta: ruta `/v1/reto90/premios`. Cambia el servidor.
+- Avisos: campanita, pantalla y recordatorios con la app cerrada en Android. Ruta pública `/v1/reto90/avisos/ultimo`, devuelve solo el id del último mensaje del canal.
+- Widget de racha en el código Android. Sin probar en un teléfono.
+- Llamas por prenda, resplandores sin línea, dibujos fundidos, barra de vidrio, movimiento en Nutrición y Atlas, gráfico vacío de Progreso.
+- Pruebas: app 382, servidor 397, compilación Android #345 correcta (antes del último retoque de Atlas y Hoy, que es solo web).
+- Falta: aprobación del texto de privacidad y OK para la web de prueba (servidor primero, app después). iPhone y navegador con la app cerrada: no hay avisos.
+- Recursos pedidos: `pedidos/2027-01-01-recursos.md`.
