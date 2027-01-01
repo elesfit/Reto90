@@ -313,6 +313,7 @@ html[data-theme="light"] .ev-dots i.now{background:var(--fg)}
 .bd-cat h3{justify-self:start;font:600 15px Oswald;text-transform:uppercase}
 .bd-img{width:86px;height:86px;object-fit:contain;transition:filter .3s}
 .bd-img.off{filter:grayscale(1) brightness(.45);opacity:.75}
+html:not([data-theme="light"]) .bd-img.off{filter:grayscale(1) brightness(.95);opacity:.62}
 .bd-name{font:600 13.5px/1.2 Oswald;text-transform:uppercase}
 .bd-txt{font-size:11.5px;color:var(--g);line-height:1.35;min-height:2.7em}
 .bd-more{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:4px;padding:6px 2px 0;border:0;border-top:1px solid var(--ln);background:none;color:var(--ef-red);font:600 12px Poppins}
