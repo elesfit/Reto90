@@ -234,7 +234,7 @@ for(const size of [[360,640],[390,844]]){
   await g.locator('#s-close').click();
   await g.locator('[data-reto=logros]').click();await g.locator('.lg-jefes').waitFor();
   assert.deepEqual(await g.locator('.lg-jefes b').allInnerTexts(),['El Sillón','El Sin Tiempo','El Estancado','Tu versión anterior']);assert.equal(await g.locator('.lg-jefes .on').count(),0);
-  assert.ok(await g.locator('.lg-jefes img').evaluateAll(l=>Promise.all(l.map(i=>i.decode().then(()=>i.naturalWidth===256))).then(r=>r.every(Boolean))));
+  assert.ok(await g.locator('.lg-jefes img').evaluateAll(l=>Promise.all(l.map(i=>i.decode().then(()=>i.naturalWidth===384))).then(r=>r.every(Boolean))));
   await capture('logros');
   await g.locator('[data-trofeo="8"]').click();await g.locator('#sheet.on .cam-gana').waitFor();assert.match(await g.locator('.cam-gana').innerText(),/Trofeo El Sin Tiempo[\s\S]*insignia Fase 2/);await g.locator('#s-close').click();
   await g.locator('[data-reto=ranking]').click();

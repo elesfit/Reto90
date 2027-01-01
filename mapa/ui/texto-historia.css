@@ -1,0 +1,38 @@
+/* Textos sobre la historia: panel para escribir, tamaño a la izquierda, borde del elegido y tacho. */
+.cs-stage { --filo-cs: rgb(255 255 255 / 18%); }
+.cs.escribiendo > :not(.cs-stage, .cs-edit) { visibility: hidden; }
+.cs.escribiendo .cs-aa { visibility: hidden; }
+.cs-edit { position: absolute; z-index: 3; inset: 0 0 auto; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; height: 100%; padding: calc(8px + env(safe-area-inset-top)) 0 10px; background: rgb(5 5 8 / 62%); }
+.cs-edit[hidden], .cs-tam[hidden], .cs-marco[hidden] { display: none; }
+.cs-ops { display: flex; flex: none; align-items: center; gap: 10px; padding: 0 12px; }
+.cs-ops i { flex: 1; }
+.cs-op { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 1px solid rgb(255 255 255 / 18%); border-radius: 50%; background: rgb(15 15 20 / 78%); color: #fff; cursor: pointer; }
+.cs-op svg, .cs-tacho svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; } .cs-op .lleno { fill: currentColor; stroke: none; }
+.cs-listo { min-height: 46px; padding: 0 20px; border: 0; border-radius: 23px; background: #fff; color: #0a0a0a; font: 600 15px/1 Poppins, sans-serif; cursor: pointer; }
+.cs-campo { position: relative; flex: 1 1 0; display: grid; align-items: safe center; min-height: 0; padding: 0 46px 0 54px; overflow: hidden auto; }
+.cs-hoja { position: relative; min-width: 0; }
+.cs-hoja canvas { position: absolute; left: -44px; top: -44px; pointer-events: none; }
+.cs-hoja textarea { position: relative; display: block; width: 100%; margin: 0; padding: 0; border: 0; outline: 0; background: none; color: transparent; caret-color: #ef233c; overflow: hidden; resize: none; }
+.cs-hoja textarea::placeholder { color: rgb(255 255 255 / 55%); text-transform: none; }
+.cs-hoja textarea::selection { background: rgb(239 35 60 / 42%); }
+.cs-letras, .cs-colores { display: flex; flex: none; gap: 8px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; } .cs-letras::-webkit-scrollbar, .cs-colores::-webkit-scrollbar { display: none; }
+.cs-letras > :first-child, .cs-colores > :first-child { margin-left: auto; } .cs-letras > :last-child, .cs-colores > :last-child { margin-right: auto; }
+.cs-letras { gap: 6px; } .cs-letras .cs-chip { padding: 0 11px; font-size: 13px; background: rgb(15 15 20 / 78%); font-weight: 700; } .cs-letras .cs-chip[aria-pressed="true"] { background: #fff; color: #0a0a0a; }
+.cs-color { position: relative; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.cs-color::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgb(255 255 255 / 55%); }
+.cs-color[aria-pressed="true"]::before { box-shadow: 0 0 0 2px #000, 0 0 0 5px #fff; }
+/* Tamaño: la misma barra parada de Instagram, angosta abajo y ancha arriba. */
+.cs-tam { position: absolute; z-index: 1; left: 4px; top: 50%; width: 44px; height: min(210px, 70%); translate: 0 -50%; }
+.cs-tam::before { content: ""; position: absolute; inset: 0 15px; background: rgb(255 255 255 / 34%); clip-path: polygon(0 0, 100% 0, 58% 100%, 42% 100%); }
+.cs-tam input { position: absolute; left: 50%; top: 50%; width: 190px; height: 44px; margin: 0; background: none; -webkit-appearance: none; appearance: none; transform: translate(-50%, -50%) rotate(-90deg); cursor: pointer; touch-action: none; }
+.cs-tam input::-webkit-slider-runnable-track { height: 44px; background: none; } .cs-tam input::-moz-range-track { height: 44px; background: none; }
+.cs-tam input::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: 10px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / 60%); }
+.cs-tam input::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #fff; }
+.cs-edit .cs-tam { height: min(210px, 92%); }
+.cs-stage .cs-tam { height: 190px; }
+.cs-marco { position: absolute; box-sizing: border-box; border: 1.5px solid rgb(255 255 255 / 70%); border-radius: 10px; pointer-events: none; }
+.cs-marco.sobre { border-color: #ef233c; }
+.cs-tacho { position: absolute; z-index: 2; left: 50%; bottom: 16px; display: grid; place-items: center; width: 54px; height: 54px; border: 1px solid rgb(255 255 255 / 34%); border-radius: 50%; background: rgb(12 12 16 / 84%); color: #fff; opacity: 0; pointer-events: none; transform: translateX(-50%) scale(.6); transition: transform .2s cubic-bezier(.3, 1.35, .5, 1), opacity .15s, background-color .15s; }
+.cs-tacho.on { opacity: 1; transform: translateX(-50%); }
+.cs-tacho.listo { background: #e53935; border-color: #fff; transform: translateX(-50%) scale(1.22); }
+@media (prefers-reduced-motion: reduce) { .cs-tacho { transition: none; } }

@@ -1,6 +1,8 @@
 /* Editor de imágenes para compartir (1080 × 1920, formato historia).
    Todo se dibuja en el celular: la foto elegida vive solo en memoria, no se sube ni se guarda. */
 import { capasCuerpo, mejorVista } from "./cuerpo.js";
+import { EDITOR, MAX_TEXTOS, TACHO, TAMANO, cargarFuentes, editorTexto, mover, nuevoTexto, pintarTexto, toca } from "./texto-historia.js";
+import { vibrar } from "./vibrar.js";
 const W = 1080, H = 1920, M = 72, IN = W - M * 2;
 const RED = "#E6454D", DEEP = "#A13036", GREY = "#8C8C8C", SOFT = "#C9C9C9";
 export const HANDLE = "@elesfit.ar";
@@ -205,30 +207,15 @@ function vidrio(g, x, y, w, h, r) {
 }
 const lienzoDe = (w, h) => Object.assign(document.createElement("canvas"), { width: Math.max(2, Math.round(w)), height: Math.max(2, Math.round(h)) });
 
-/* Texto propio sobre la imagen: se arrastra, se agranda con dos dedos y se toca para cambiarlo. */
-export const COLORES_TEXTO = ["#FFFFFF", "#121212", "#E53935", "#F59E0B"];
-export const LARGO_TEXTO = 120;
-const nuevoTexto = () => ({ t: "", x: W / 2, y: 860, tam: 92, estilo: 0, color: 0 });
-export function cortar(medir, t, ancho) {
-  const out = []; for (const parrafo of t.split("\n")) { let l = ""; for (let p of parrafo.split(" ")) { while (medir(p) > ancho) { let n = p.length; while (n > 1 && medir(p.slice(0, n)) > ancho) n--; if (l) { out.push(l); l = ""; } out.push(p.slice(0, n)); p = p.slice(n); } const q = l ? l + " " + p : p; if (medir(q) > ancho && l) { out.push(l); l = p; } else l = q; } out.push(l); }
-  return out;
-}
-/** Dibuja el texto y devuelve la caja que ocupa, en medidas de la imagen. */
-function pintarTexto(g, x) {
-  if (!x?.t.trim()) return null; font(g, 600, x.tam); const l = cortar((s) => g.measureText(s).width, x.t.trim(), 900), alto = x.tam * 1.24, w = Math.max(...l.map((s) => g.measureText(s).width)), h = alto * l.length, p = x.estilo ? x.tam * .34 : 0;
-  const c = { x: x.x - w / 2 - p, y: x.y - h / 2 - p * .6, w: w + p * 2, h: h + p * 1.2 }, color = COLORES_TEXTO[x.color];
-  if (x.estilo) { g.fillStyle = x.estilo === 1 ? "rgba(12,12,16,.72)" : x.color ? color : "#fff"; g.beginPath(); g.roundRect(c.x, c.y, c.w, c.h, Math.min(44, c.h / 2)); g.fill(); }
-  const tinta = x.estilo === 2 ? (x.color ? "#fff" : "#121212") : x.estilo === 1 && x.color === 1 ? "#fff" : color;
-  const escribir = () => l.forEach((s, i) => put(g, s, x.x, x.y - h / 2 + alto * (i + .78), tinta, "center")); if (x.estilo) escribir(); else conSombra(g, escribir, x.color === 1 ? "rgba(255,255,255,.5)" : "rgba(0,0,0,.7)", 22);
-  return c;
-}
 // Rafi en la etapa de la persona, apoyada en `bottom` y con alto `h`.
 function flame(g, { im, alto }, cx, bottom, h) { const k = h / alto; g.drawImage(im, cx - 240 * k, bottom - 508 * k, 480 * k, 600 * k); }
 
+/** Lo que ocupa cada texto, medido al dibujarlo. */
+const cajas = new WeakMap();
 export function paintCard(canvas, design, data, scene, scale = 1) {
   const w = Math.round(W * scale), h = Math.round(H * scale); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const g = canvas.getContext("2d"); g.setTransform(scale, 0, 0, scale, 0, 0); g.imageSmoothingQuality = "high"; g.textBaseline = "alphabetic"; background(g, scene, design); draw[design](g, data, scene);
-  scene.caja = pintarTexto(g, scene.texto);
+  for (const x of scene.textos || []) cajas.set(x, pintarTexto(g, x));
 }
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -257,20 +244,20 @@ export function openStudio({ type, make, share, publicar = null, listo = null, i
   closeStudio();
   const back = document.activeElement, el = document.createElement("div"), list = DISENOS[type];
   let design = list.includes(inicial.design) ? inicial.design : list[0], kilos = true, data = make({ kilos }), raf = 0, dead = false;
-  const scene = { photo: null, back: null, deFase: false, fase: null, badge: null, flame: null, cuerpo: null, view: { zoom: 1, x: 0, y: 0 }, texto: inicial.texto ? { ...inicial.texto } : null, caja: null }; let archivo = inicial.foto || null;
+  const scene = { photo: null, back: null, deFase: false, fase: null, badge: null, flame: null, cuerpo: null, view: { zoom: 1, x: 0, y: 0 }, textos: (inicial.textos || []).map((x) => ({ ...x })) }; let archivo = inicial.foto || null;
   el.className = "cs"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Compartir"); el.tabIndex = -1;
   el.innerHTML = `<header class="cs-top"><h2>Compartir</h2><button type="button" class="cs-x" data-cs="close" aria-label="Cerrar">×</button></header>
-    <div class="cs-stage"><canvas class="cs-cv" role="img" aria-label="Vista previa de la imagen" tabindex="0"></canvas><button type="button" class="cs-aa" data-cs="texto" aria-label="Escribir sobre la imagen">Aa</button><p class="cs-tip">Tocá para cambiar el estilo</p></div>
+    <div class="cs-stage"><canvas class="cs-cv" role="img" aria-label="Vista previa de la imagen" tabindex="0"></canvas><button type="button" class="cs-aa" data-cs="texto" aria-label="Agregar texto sobre la imagen">Aa</button><i class="cs-marco" hidden></i>${TAMANO("elegido")}${TACHO}<p class="cs-tip">Tocá para cambiar el estilo</p></div>
     <div class="cs-zoom" hidden><label for="cs-z">Acercar foto</label><input type="range" id="cs-z" min="1" max="4" step="0.02" value="1"></div>
     <div class="cs-row cs-designs" role="group" aria-label="Diseño">${list.map((k) => `<button type="button" data-design="${k}" aria-pressed="${k === design}"><canvas></canvas><span>${NOMBRE[k]}</span></button>`).join("")}</div>
     <div class="cs-row cs-backs" role="group" aria-label="Fondo"><label class="cs-chip cs-mine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg><span>Usar mi foto</span><input type="file" accept="image/*" class="cs-file"></label>${FONDOS.map(([k, t]) => `<button type="button" class="cs-chip" data-back="${k}" aria-pressed="false">${t}</button>`).join("")}${data.kilos ? '<button type="button" class="cs-chip" data-cs="kilos" aria-pressed="true">Mostrar kilos</button>' : ""}</div>
     <div class="cs-end"><div class="cs-ir"><button type="button" class="sc-go" data-cs="share">${listo ? "Usar esta imagen" : "Compartir"}</button>${publicar && !listo ? `<button type="button" class="cs-pub" data-cs="chispa">${ICO.chispa}Chispa</button><button type="button" class="cs-pub" data-cs="muro">${ICO.muro}Muro</button>` : ""}</div><p class="cs-tag">Mencioná a <b>${HANDLE}</b> así la vemos.<button type="button" data-cs="copy">Copiar</button></p></div>
-    <div class="cs-edit" hidden><textarea maxlength="${LARGO_TEXTO}" rows="3" aria-label="Texto sobre la imagen" placeholder="Escribí algo"></textarea><div class="cs-ops"><button type="button" class="cs-chip" data-cs="estilo">Cambiar fondo</button>${COLORES_TEXTO.map((c, i) => `<button type="button" class="cs-color" data-color="${i}" style="--c:${c}" aria-label="${["Blanco", "Negro", "Rojo", "Dorado"][i]}"></button>`).join("")}</div><div class="cs-ops"><button type="button" class="cs-chip" data-cs="borrar">Borrar</button><button type="button" class="sc-go" data-cs="texto-ok">Listo</button></div></div>`;
+    ${EDITOR}`;
   document.body.append(el);
   const cv = el.querySelector(".cs-cv"), zoom = el.querySelector(".cs-zoom"), range = el.querySelector("#cs-z"), chips = () => el.querySelectorAll("[data-back]");
-  const paint = (thumbs = true) => { if (dead) return; paintCard(cv, design, data, scene, .5); if (thumbs) el.querySelectorAll("[data-design] canvas").forEach((c) => paintCard(c, c.parentElement.dataset.design, data, scene, .16)); };
+  const paint = (thumbs = true) => { if (dead) return; paintCard(cv, design, data, scene, .5); marcar(); if (thumbs) el.querySelectorAll("[data-design] canvas").forEach((c) => paintCard(c, c.parentElement.dataset.design, data, scene, .16)); };
   const soon = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => paint(false)); };
-  const mark = (k) => { chips().forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.back === k))); el.querySelector(".cs-mine").classList.toggle("on", k === "foto"); el.querySelector(".cs-mine span").textContent = k === "foto" ? "Cambiar foto" : "Usar mi foto"; zoom.hidden = k !== "foto"; cv.classList.toggle("move", k === "foto" || !!scene.texto); };
+  const mark = (k) => { chips().forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.back === k))); el.querySelector(".cs-mine").classList.toggle("on", k === "foto"); el.querySelector(".cs-mine span").textContent = k === "foto" ? "Cambiar foto" : "Usar mi foto"; zoom.hidden = k !== "foto"; cv.classList.toggle("move", k === "foto" || !!scene.textos.length); };
   const dropPhoto = () => { scene.photo?.close?.(); scene.photo = null; };
   async function setBack(k) {
     const src = FONDOS.find((x) => x[0] === k)?.[2]; let im = k === "fase" ? scene.fase : null;
@@ -288,29 +275,63 @@ export function openStudio({ type, make, share, publicar = null, listo = null, i
     } catch { toast("No se pudo abrir esa foto. Probá con otra."); return false; }
   }
   const setView = (v) => { const f = frame(scene.photo.width, scene.photo.height, v); scene.view = { zoom: f.zoom, x: f.x, y: f.y }; range.value = String(f.zoom); soon(); };
-  // Un dedo mueve la foto o el texto, dos lo agrandan y un toque cambia el estilo (o abre el texto si se lo toca).
-  const fingers = new Map(); let gap = 0, sobre = null, corrido = 0;
-  const apart = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-  const enTexto = (e) => { const c = scene.caja, b = cv.getBoundingClientRect(), k = W / b.width, x = (e.clientX - b.left) * k, y = (e.clientY - b.top) * k, m = 30; return !!c && x > c.x - m && x < c.x + c.w + m && y > c.y - m && y < c.y + c.h + m; };
+  // Un dedo mueve la foto o un texto, dos lo agrandan y lo giran, y un toque cambia el estilo (o abre el texto si se lo toca).
+  const fingers = new Map(); let gap = 0, giro = 0, sobre = null, corrido = 0, elegido = null, soltar = false, tocado = null;
+  const par = () => { const [a, b] = [...fingers.values()]; return { largo: Math.hypot(a.x - b.x, a.y - b.y), angulo: Math.atan2(b.y - a.y, b.x - a.x) }; };
+  const punto = (e) => { const b = cv.getBoundingClientRect(), k = W / b.width; return [(e.clientX - b.left) * k, (e.clientY - b.top) * k]; };
+  const enTexto = (e) => { const [x, y] = punto(e); return scene.textos.findLast((t) => toca(t, cajas.get(t), x, y)) || null; };
   const entre = (n, a, b) => Math.min(b, Math.max(a, n));
-  const moverTexto = (dx, dy, z = 1) => { const x = scene.texto; x.tam = entre(x.tam * z, 48, 220); x.x = entre(x.x + dx, 60, W - 60); x.y = entre(x.y + dy, 120, H - 120); soon(); };
+  const marco = el.querySelector(".cs-marco"), tacho = el.querySelector(".cs-tacho"), tam = el.querySelector('[data-tam="elegido"]'), tamano = tam.querySelector("input");
+  /** Un borde fino alrededor del texto elegido. Va aparte del lienzo: no sale en la imagen. */
+  function marcar() {
+    if (elegido && !scene.textos.includes(elegido)) elegido = null; const c = elegido && cajas.get(elegido), k = cv.clientWidth / W; marco.hidden = tam.hidden = !c; if (!c) return;
+    Object.assign(marco.style, { width: `${c.w * k + 12}px`, height: `${c.h * k + 8}px`, left: `${cv.offsetLeft + elegido.x * k}px`, top: `${cv.offsetTop + elegido.y * k}px`, transform: `translate(-50%,-50%) rotate(${elegido.giro || 0}rad)` }); tamano.value = String(elegido.tam);
+  }
+  const sacar = (x) => { scene.textos = scene.textos.filter((t) => t !== x); if (elegido === x) elegido = null; cv.classList.toggle("move", !!scene.photo || !!scene.textos.length); paint(); };
+  const cercaDelTacho = (e) => { const b = tacho.getBoundingClientRect(); return Math.hypot(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2) < 46; };
+  tamano.addEventListener("input", () => { if (elegido) { elegido.tam = +tamano.value; soon(); } }); tamano.addEventListener("change", () => paint());
   const siguiente = (d = 1) => { design = list[(list.indexOf(design) + d + list.length) % list.length]; elegir(); };
   const elegir = () => { el.querySelectorAll("[data-design]").forEach((x) => { const on = x.dataset.design === design; x.setAttribute("aria-pressed", String(on)); if (on) { const f = x.parentElement; f.scrollLeft = x.offsetLeft - f.clientWidth / 2 + x.offsetWidth / 2; } }); paint(false); };
-  cv.addEventListener("pointerdown", (e) => { if (!fingers.size) { sobre = enTexto(e) ? "texto" : "foto"; corrido = 0; } try { cv.setPointerCapture(e.pointerId); } catch { /* el dedo ya se levantó */ } fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) { gap = apart(); corrido = 99; } });
+  cv.addEventListener("pointerdown", (e) => {
+    if (!fingers.size) { sobre = enTexto(e); corrido = 0; tocado = null; } else if (!sobre) sobre = enTexto(e);
+    try { cv.setPointerCapture(e.pointerId); } catch { /* el dedo ya se levantó */ } fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size === 2) { const p = par(); gap = p.largo; giro = p.angulo; corrido = 99; if (sobre) delete sobre.libre; }
+  });
   cv.addEventListener("pointermove", (e) => {
     const f = fingers.get(e.pointerId); if (!f) return; const k = W / cv.clientWidth, n = fingers.size, dx = (e.clientX - f.x) * k / n, dy = (e.clientY - f.y) * k / n; corrido += Math.hypot(e.clientX - f.x, e.clientY - f.y); f.x = e.clientX; f.y = e.clientY;
-    let z = 1; if (n === 2) { const g = apart(); z = gap > 0 ? g / gap : 1; gap = g; }
+    let z = 1, gira = 0; if (n === 2) { const p = par(); z = gap > 0 ? p.largo / gap : 1; gap = p.largo; gira = Math.atan2(Math.sin(p.angulo - giro), Math.cos(p.angulo - giro)); giro = p.angulo; }
     if (corrido < 7) return;
-    if (sobre === "texto") { moverTexto(dx, dy, z); return; }
+    if (sobre) {
+      if (elegido !== sobre || scene.textos.at(-1) !== sobre) { elegido = sobre; scene.textos = [...scene.textos.filter((t) => t !== sobre), sobre]; } // el que se toca pasa adelante
+      mover(sobre, { dx, dy, z, giro: gira }); tacho.classList.toggle("on", n === 1); const va = n === 1 && cercaDelTacho(e); if (va && !soltar) vibrar(20); soltar = va; tacho.classList.toggle("listo", va); marco.classList.toggle("sobre", va); soon(); return;
+    }
     if (!scene.photo) return; const v = { ...scene.view }; v.x += dx; v.y += dy; const nz = entre(v.zoom * z, 1, 4), r = nz / v.zoom; v.x *= r; v.y *= r; v.zoom = nz; setView(v);
   });
-  const lift = (e) => { if (fingers.delete(e.pointerId) && !fingers.size) { if (e.type === "pointerup" && corrido < 7) { el.querySelector(".cs-tip")?.remove(); if (sobre === "texto") escribir(); else siguiente(); } else paint(); } gap = fingers.size === 2 ? apart() : 0; };
+  const lift = (e) => {
+    if (fingers.delete(e.pointerId) && !fingers.size) {
+      const borra = soltar && e.type === "pointerup"; soltar = false; tacho.classList.remove("on", "listo"); marco.classList.remove("sobre");
+      if (e.type === "pointerup" && corrido < 7) { el.querySelector(".cs-tip")?.remove(); if (sobre) tocado = sobre; else if (elegido) { elegido = null; marcar(); } else siguiente(); }
+      else if (borra && sobre) sacar(sobre); else paint();
+    }
+    if (fingers.size === 2) { const p = par(); gap = p.largo; giro = p.angulo; } else gap = 0;
+  };
+  // Se abre con el clic, que llega último: así el mismo toque no cae sobre el panel y el teclado sube.
+  cv.addEventListener("click", () => { const x = tocado; tocado = null; if (x) escribir(x); });
   cv.addEventListener("pointerup", lift); cv.addEventListener("pointercancel", lift);
-  cv.addEventListener("keydown", (e) => { const f = { ArrowLeft: [-30, 0], ArrowRight: [30, 0], ArrowUp: [0, -30], ArrowDown: [0, 30] }[e.key]; if (f && scene.texto) { e.preventDefault(); moverTexto(...f); } else if (e.key === "Enter") { e.preventDefault(); siguiente(); } });
-  const edit = el.querySelector(".cs-edit"), area = edit.querySelector("textarea"); let borrador = null;
-  const verTexto = () => { const c = COLORES_TEXTO[borrador.color], e = borrador.estilo; area.style.color = e === 2 ? (borrador.color ? "#fff" : "#121212") : e === 1 && borrador.color === 1 ? "#fff" : c; area.style.background = e === 1 ? "rgba(12,12,16,.72)" : e === 2 ? (borrador.color ? c : "#fff") : "transparent"; edit.querySelectorAll("[data-color]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.color === borrador.color))); };
-  function escribir() { borrador = { ...(scene.texto || nuevoTexto()) }; area.value = borrador.t; edit.hidden = false; verTexto(); area.focus(); }
-  function cerrarTexto(guardar) { if (guardar) { borrador.t = area.value.trim(); scene.texto = borrador.t ? borrador : null; } edit.hidden = true; cv.classList.toggle("move", !!scene.photo || !!scene.texto); paint(); el.querySelector(".cs-aa").focus({ preventScroll: true }); }
+  cv.addEventListener("keydown", (e) => {
+    const f = { ArrowLeft: [-30, 0], ArrowRight: [30, 0], ArrowUp: [0, -30], ArrowDown: [0, 30] }[e.key], x = elegido || scene.textos.at(-1);
+    if (f && x) { e.preventDefault(); elegido = x; mover(x, { dx: f[0], dy: f[1] }); soon(); } else if ((e.key === "Delete" || e.key === "Backspace") && elegido) { e.preventDefault(); sacar(elegido); } else if (e.key === "Enter") { e.preventDefault(); if (elegido) escribir(elegido); else siguiente(); }
+  });
+  const editor = editorTexto(el);
+  function escribir(x = null) {
+    el.querySelector(".cs-tip")?.remove();
+    if (!x && scene.textos.length >= MAX_TEXTOS) { toast(`Podés poner hasta ${MAX_TEXTOS} textos.`); return; }
+    const antes = scene.textos; scene.textos = antes.filter((t) => t !== x); elegido = null; paint(false); el.classList.add("escribiendo"); // mientras se edita no se ve dos veces
+    editor.abrir(x || nuevoTexto(antes.length), (guardar, hecho) => {
+      el.classList.remove("escribiendo"); scene.textos = !guardar ? antes : hecho ? [...scene.textos, hecho] : scene.textos; elegido = guardar ? hecho : x;
+      cv.classList.toggle("move", !!scene.photo || !!scene.textos.length); paint(); el.querySelector(".cs-aa").focus({ preventScroll: true });
+    });
+  }
   async function imagen(tipo) { const full = document.createElement("canvas"); paintCard(full, design, data, scene, 1); const blob = await new Promise((r) => full.toBlob(r, tipo, .92)); full.width = full.height = 0; if (!blob) throw new Error("sin imagen"); return blob; }
   const volver = () => new Promise((r) => { addEventListener("popstate", () => setTimeout(r, 30), { once: true }); history.back(); });
   range.addEventListener("input", () => { const z = +range.value, r = z / scene.view.zoom; setView({ zoom: z, x: scene.view.x * r, y: scene.view.y * r }); });
@@ -319,16 +340,12 @@ export function openStudio({ type, make, share, publicar = null, listo = null, i
   el.addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.design) { design = b.dataset.design; elegir(); return; }
-    if (b.dataset.color) { borrador.color = +b.dataset.color; verTexto(); return; }
     if (b.dataset.back) { void setBack(b.dataset.back); return; }
     const act = b.dataset.cs;
     if (act === "texto") escribir();
-    if (act === "estilo") { borrador.estilo = (borrador.estilo + 1) % 3; verTexto(); }
-    if (act === "texto-ok") cerrarTexto(true);
-    if (act === "borrar") { area.value = ""; cerrarTexto(true); }
     if ((act === "chispa" || act === "muro" || (act === "share" && listo)) && !b.disabled) {
       b.disabled = true;
-      try { const blob = await imagen("image/jpeg"), estado = { design, view: { ...scene.view }, texto: scene.texto, foto: archivo }; await volver(); if (listo && act === "share") listo(blob, estado); else publicar(blob, { chispa: act === "chispa" }); }
+      try { const blob = await imagen("image/jpeg"), estado = { design, view: { ...scene.view }, textos: scene.textos.map((x) => ({ ...x })), foto: archivo }; await volver(); if (listo && act === "share") listo(blob, estado); else publicar(blob, { chispa: act === "chispa" }); }
       catch { b.disabled = false; toast("No se pudo preparar la imagen. Probá de nuevo."); } return;
     }
     if (act === "close") history.back();
@@ -340,9 +357,9 @@ export function openStudio({ type, make, share, publicar = null, listo = null, i
       catch { toast("No se pudo preparar la imagen. Probá de nuevo."); } finally { b.disabled = false; b.textContent = "Compartir"; }
     }
   });
-  const key = (e) => { if (e.key === "Escape" && !edit.hidden) { e.stopPropagation(); cerrarTexto(false); return; } if (e.key === "Escape" && !document.querySelector("#share-dlg.on")) history.back(); };
-  document.addEventListener("keydown", key);
-  current = () => { dead = true; current = null; cancelAnimationFrame(raf); document.removeEventListener("keydown", key); dropPhoto(); el.remove(); back?.isConnected && back.focus?.({ preventScroll: true }); };
+  const key = (e) => { if (e.key === "Escape" && editor.abierto()) { e.stopPropagation(); editor.cerrar(false); return; } if (e.key === "Escape" && !document.querySelector("#share-dlg.on")) history.back(); };
+  document.addEventListener("keydown", key); addEventListener("resize", marcar);
+  current = () => { dead = true; current = null; cancelAnimationFrame(raf); document.removeEventListener("keydown", key); removeEventListener("resize", marcar); editor.quitar(); dropPhoto(); el.remove(); back?.isConnected && back.focus?.({ preventScroll: true }); };
   history.pushState({ ...(history.state || {}), compartir: 1 }, ""); el.focus();
-  return (async () => { try { await document.fonts?.ready; } catch { /* sigue con la letra del sistema */ } if (data.fase) { try { scene.fase = await load(data.fase); } catch { /* queda sobre negro */ } } if (!logo) { try { logo = await load("../assets/logo-elesfit.png"); } catch { /* sale el nombre */ } } if (data.badge) { try { scene.badge = await load(data.badge); } catch { /* sin dibujo */ } } if (data.flame) { try { scene.flame = { im: await load(data.flame.src), alto: data.flame.alto }; } catch { /* sin dibujo */ } } if (data.musculos) { try { scene.cuerpo = await dibujarCuerpo(data.musculos); } catch { /* sin dibujo */ } } if (dead) return; if (!archivo || !(await setPhoto(archivo, inicial.view))) await setBack(lastBack); setTimeout(() => el.querySelector(".cs-tip")?.remove(), 4000); })();
+  return (async () => { try { await document.fonts?.ready; await cargarFuentes(); } catch { /* sigue con la letra del sistema */ } if (data.fase) { try { scene.fase = await load(data.fase); } catch { /* queda sobre negro */ } } if (!logo) { try { logo = await load("../assets/logo-elesfit.png"); } catch { /* sale el nombre */ } } if (data.badge) { try { scene.badge = await load(data.badge); } catch { /* sin dibujo */ } } if (data.flame) { try { scene.flame = { im: await load(data.flame.src), alto: data.flame.alto }; } catch { /* sin dibujo */ } } if (data.musculos) { try { scene.cuerpo = await dibujarCuerpo(data.musculos); } catch { /* sin dibujo */ } } if (dead) return; if (!archivo || !(await setPhoto(archivo, inicial.view))) await setBack(lastBack); setTimeout(() => el.querySelector(".cs-tip")?.remove(), 4000); })();
 }

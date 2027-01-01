@@ -7,6 +7,7 @@ Resumen para seguir en otro chat. Las reglas están en `CLAUDE.md`.
 - Repo `elesfit/Reto90`, rama **`claude/stoic-wright-llhj6u`** (sale de `claude/presencia-elesfit`).
 - `main` es la página de venta publicada. **No tiene estos cambios, ni este archivo, ni `CLAUDE.md`.** El `index.html` de la raíz en esta rama es viejo: nunca ponerlo sobre el de `main`.
 - Registro largo: rama `coordinacion/estado`, archivo `ESTADO.md`. Medidas de pantalla: `docs/reglas-pantallas-compactas.md` en esa rama.
+- **Sin subir (1/1):** barra nueva, personaje del mapa, app maestra, textos sobre la historia y brillos (sw `v114`). Espera el OK de Leandro; lo publicado en prueba es `9f43259`.
 - **Subido a prueba el 1/1:** servidor y app en `f5a3cba` (sw `v112`: qué falta hoy, control nuevo, resplandores sin corte y avisos de iPhone prendidos). El instalador de Android 353 sigue sirviendo: muestra la web de prueba.
 
 ## Archivos creados o cambiados
@@ -16,7 +17,7 @@ Resumen para seguir en otro chat. Las reglas están en `CLAUDE.md`.
 | Acceso | `auth-entry.js`, `auth-client.js`, `google-auth.js`, `ui/acceso.css` |
 | Rafi, llama y atuendos | `ui/rafaga/` (`rafi.js`, `rafi-real.js`, `puestos.js`, `vestidos.js`, dibujos), `ui/vistas-racha.js`, `ui/aviso-rafi.js` |
 | Animaciones de Rafi | `ui/salto.js`, `assets/rafi/salto.webp` y `assets/rafi/anima-*.webp` (calma, ánimo, triste, sorpresa; las muestra `ui/vistas-racha.js`) |
-| Plantillas 9:16 | `ui/compartir.js`; en la comunidad, `ui/comunidad.js` (`disenar`, `publicarImagen`) |
+| Plantillas 9:16 | `ui/compartir.js`, `ui/texto-historia.js`; en la comunidad, `ui/comunidad.js` (`disenar`, `publicarImagen`) |
 | Regalos, cofres y festejos | `ui/regalos.js`, `ui/cofres.js`, `ui/cierres.js`, `ui/graduacion.js`, `ui/fiesta.js`, `ui/fiesta.css`, `ui/movimiento.css` |
 | Avisos | `ui/avisos.js`, `ui/avisos.css`, `data/recordatorios.js`, `assets/avisos/` |
 | Sonidos | `ui/sonidos.js`, `sonidos/` (`CREDITS.md` dice cuál es cada uno) |
@@ -37,6 +38,10 @@ Fuera de `mapa/`: `backend/lib/premios-service.js`, `backend/lib/community-chann
 - **Mi día** (`cosasDeHoy`, `abrirMiDia` en `legacy-app.js`, `ui/dia.css`): con el entreno hecho, el botón rojo de Hoy dice «Ver qué me falta hoy» o «Día completo», y ya no manda a una rutina que no empezó.
 - **Control del reto:** todo a la vista, lo que falta primero y en rojo. En Hoy titila y hay un punto rojo en Progreso. Prueba: `scripts/test-dia-browser.mjs`.
 - **Insignias nuevas** (1/1, dibujos de Leandro): cada nivel tiene su propio objeto, en negro con detalles bronce, plata, oro o rojo. No reutilizar dibujos de botones ni repetir el mismo objeto cambiando la base. Ninguna lleva pedestal, tampoco los trofeos de jefes (pedido de Leandro).
+- **Barra de abajo** (1/1): `ui/barra.css` es el único archivo que la dibuja, con la misma píldora blanca de las pestañas.
+- **Personaje del mapa:** contento si entrenó o si la semana va bien (80 % o más); nunca cansado (`ui/camino.js`).
+- **App maestra** (`mapa/maestra/`): todas las pantallas, festejos, insignias y publicaciones con datos de ejemplo, para marcar «Me gusta» o «Cambiar» con una nota. Solo abre en la web de prueba. No va en `SHELL` a propósito: es para revisar y no tiene que pesar en el celular de la gente. Una animación nueva se agrega en `maestra/escenas.js`. Prueba: `scripts/test-maestra-browser.mjs`.
+- **Textos sobre la historia** (`ui/texto-historia.js` y `.css`): hasta 12 textos con 4 fondos, 4 letras, 6 colores, alineación, tamaño, giro y tacho. Se dibujan en el lienzo también al escribir: lo que se ve es lo que se guarda. Letras nuevas guardadas: Playfair Display y Space Mono. Prueba: `scripts/test-texto-historia-browser.mjs`.
 - **Resplandores cortados en cuadrado** (1/1): venían dibujados en las insignias, los logros y la luna; se limpiaron. En Hoy, la máscara recortaba el brillo: no volver a poner máscara a un dibujo con `drop-shadow`.
 - **Versiones mezcladas:** `sw.js` baja cada versión con `cache: "reload"`. Sin eso, el celular podía guardar archivos de hace minutos (así se vieron los rayos viejos en «Mi racha»).
 - **Animaciones:** regalo semanal, cofres, podio, cierres de semana y fase, insignias. Cada logro tiene la suya; la de inicio no se reutiliza.

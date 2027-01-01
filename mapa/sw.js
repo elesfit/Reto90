@@ -1,6 +1,6 @@
 const C = "reto90-shell-v114";
 const SHELL = [
-  "./ui/negro.css", "./ui/barra.css", "./ui/avisos-web.js", "./ui/salto.js", "./assets/rafi/salto.webp", "./assets/rafi/anima-animo.webp", "./assets/rafi/anima-calma.webp", "./assets/rafi/anima-sorpresa.webp", "./assets/rafi/anima-triste.webp", "./assets/avisos/campana.webp", "./assets/avisos/celular.webp", "./assets/avisos/despertador.webp", "./assets/avisos/sobre.webp",
+  "./ui/negro.css", "./ui/barra.css", "./ui/texto-historia.css", "./ui/texto-historia.js", "./ui/avisos-web.js", "./ui/salto.js", "./assets/rafi/salto.webp", "./assets/rafi/anima-animo.webp", "./assets/rafi/anima-calma.webp", "./assets/rafi/anima-sorpresa.webp", "./assets/rafi/anima-triste.webp", "./assets/avisos/campana.webp", "./assets/avisos/celular.webp", "./assets/avisos/despertador.webp", "./assets/avisos/sobre.webp",
   "./sonidos/bien.mp3",
   "./sonidos/boton.mp3",
   "./sonidos/campana.mp3",
@@ -29,7 +29,7 @@ const SHELL = [
   "./index.html",
   "./manifest.webmanifest",
   "../assets/fonts/fonts.css",
-  ...["oswald-latin-500","oswald-latin-600","oswald-latin-700","poppins-latin-400","poppins-latin-500","poppins-latin-600","poppins-latin-700","teko-latin-500","teko-latin-600"].map(name => "../assets/fonts/"+name+".woff2"),
+  ...["oswald-latin-500","oswald-latin-600","oswald-latin-700","poppins-latin-400","poppins-latin-500","poppins-latin-600","poppins-latin-700","teko-latin-500","teko-latin-600","playfair-latin-700","space-mono-latin-700"].map(name => "../assets/fonts/"+name+".woff2"),
   "./ui/tokens.css",
   "./ui/components.css",
   "./ui/access.css",

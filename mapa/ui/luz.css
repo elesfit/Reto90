@@ -195,8 +195,4 @@ html[data-theme="light"] .pg-share{background:rgba(0,0,0,.07)}
 .cs-ir{display:flex;gap:8px}.cs-ir .sc-go{flex:1;min-width:0;width:auto}
 .cs-pub{flex:none;display:grid;justify-items:center;align-content:center;gap:3px;width:66px;min-height:48px;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:16px;background:rgba(255,255,255,.08);color:#fff;font:500 12px/1 Poppins,sans-serif;cursor:pointer}
 .cs-pub svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.cs-pub:disabled{opacity:.5}
-.cs-edit{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));background:rgba(5,5,8,.86)}
-.cs-edit textarea{width:100%;box-sizing:border-box;padding:14px 16px;border:0;border-radius:18px;font:600 30px/1.25 Oswald,sans-serif;text-align:center;resize:none;caret-color:#E6454D}.cs-edit textarea:focus{outline:2px solid rgba(255,255,255,.35);outline-offset:3px}
-.cs-ops{display:flex;align-items:center;justify-content:center;gap:10px}.cs-ops .sc-go{flex:1;width:auto}
-.cs-color{width:44px;height:44px;border:3px solid rgba(255,255,255,.25);border-radius:50%;background:var(--c);background-clip:padding-box;cursor:pointer}.cs-color[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px #E6454D}
 @media(max-height:680px){.cs{gap:8px}.cs-tag{margin-top:2px}.cs-designs canvas{width:40px;height:71px}}

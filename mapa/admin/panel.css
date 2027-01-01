@@ -28,6 +28,7 @@ button:hover:not(:disabled),summary:hover { filter:brightness(1.2) }
 #admin-tabs button[aria-current]::before { content:""; position:absolute; top:0; height:4px; border-radius:8px; width:40px; background:var(--ef-red) }
 #more-tools { min-width:44px; padding:6px; border:0; background:transparent }
 #tools { position:absolute; right:14px; top:60px; flex-direction:column; border:1px solid #454545; border-radius:16px; padding:10px; min-width:196px; box-shadow:0 12px 40px #0009 }
+#tools a { display:flex; align-items:center; min-height:46px; padding:9px 16px; color:#ccc; font-weight:600; font-size:14px; text-decoration:none }
 #tools #logout { margin-top:10px; border-top:1px solid #333; border-radius:0 }
 #admin-tabs svg,.queue svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round }
 .home-grid,.student-grid,#seat-grid { display:grid; gap:18px; grid-template-columns:minmax(0,1fr) }

@@ -109,7 +109,7 @@ try {
     const { page, caja, foto, sano, cerrar } = await abrir(width, height, theme, date); await foto(n);
     if (n === "entreno") { assert.equal(await page.locator("#go-week").getAttribute("data-dia"), ""); assert.equal(await page.locator("#hoy-caja.junta").count(), 0); }
     if (n === "noche") { assert.match(await page.locator("#rafi-hora.alerta").innerText(), /Falta tu entreno/); assert.ok((await caja("#rafi-hora")).b <= (await caja("#hoy-caja")).b); }
-    if (n === "miercoles") { assert.equal(Math.round(await page.locator("#h-steps-bar").evaluate((e) => e.getBoundingClientRect().width / e.parentElement.getBoundingClientRect().width * 100)), 100); assert.match(await page.locator("#h-steps").innerText(), /Meta cumplida/); }
+    if (n === "miercoles") { assert.equal(Math.round(await page.locator("#h-steps-bar").evaluate((e) => e.getBoundingClientRect().width / e.parentElement.getBoundingClientRect().width * 100)), 100); assert.match(await page.locator("#h-steps").innerText(), /Cumplida ✓/); }
     await sano(n);
     // Sin próximo cofre (ya ganó todos), las otras dos ocupan la fila entera.
     if (n === "miercoles") { await page.evaluate(() => { document.querySelector("#prox-cofre").hidden = true; }); assert.ok((await caja("#h-week-ring")).w > width * .4 && (await caja("#h-min")).r > width - 20); }
