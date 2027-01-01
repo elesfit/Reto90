@@ -18,13 +18,13 @@ export const dibujo = (k) => (cache[k] ||= `data:image/svg+xml,${encodeURICompon
 
 // Dónde está la figura dentro del cuadro de 480×600 de cada etapa en ui/rafi/fijas/: [top, bottom, cx, ancho].
 const FIGURA = {
-  0: [261, 508, 238.5, 253],
-  1: [198, 510, 238.5, 255],
-  7: [177, 510, 239, 256],
-  14: [152, 513, 241, 258],
-  30: [132, 516, 242.5, 261],
-  60: [115, 518, 243.5, 263],
-  90: [102, 520, 244, 266],
+  0: [352, 508, 240, 131],
+  1: [326, 508, 240, 145],
+  7: [265, 508, 239, 176],
+  14: [234, 508, 238, 191],
+  30: [162, 508, 237, 226],
+  60: [86, 508, 236, 243],
+  90: [2, 509, 236, 377],
 };
 /** Rafi recortado a su figura desde ui/rafi/fijas/. De 40 px para abajo usa chico-*.webp. */
 export function rafaga(dias, aire = 1.12, { chico = false } = {}) {
@@ -33,7 +33,7 @@ export function rafaga(dias, aire = 1.12, { chico = false } = {}) {
   }
   const dia = etapaRafi(dias), [top, bottom, cx, ancho] = FIGURA[dia];
   const lado = Math.max(bottom - top, ancho) * aire, n = (v) => (v * 100 / lado).toFixed(1);
-  return `<img src="${rafiFijaSrc({ dia })}" alt="" decoding="async" style="width:${n(480)}%;height:${n(600)}%;left:${n(lado / 2 - cx)}%;top:${n(lado / 2 - (top + bottom) / 2)}%">`;
+  return `<img src="${rafiFijaSrc({ dia, base: "ui/rafaga/fijas/" })}" alt="" decoding="async" style="width:${n(480)}%;height:${n(600)}%;left:${n(lado / 2 - cx)}%;top:${n(lado / 2 - (top + bottom) / 2)}%">`;
 }
 export const figura = (k, dias = 14, aire, chico = false) => k === "rafaga" ? rafaga(dias, aire, { chico }) : `<img src="${dibujo(tiene(PERSONAJES, k) ? k : "fuerza")}" alt="" decoding="async">`;
 

@@ -111,7 +111,7 @@ test("personajes y colores son los mismos que acepta el servidor, y quien no eli
   assert.deepEqual(m.PERSONAJES.map(([k]) => k), [...p.COMMUNITY_AVATARS]); assert.deepEqual(m.COLORES.map(([k]) => k), [...p.COMMUNITY_COLORS]);
   assert.equal(Object.fromEntries(m.PERSONAJES).rafaga, "Rafi");
   assert.equal(Object.fromEntries(m.PERSONAJES).fuego, "Cometa");
-  assert.match(m.avatar({ avatar: "rafaga", color: "hueso" }), /ui\/rafi\/fijas\/dia-14\.webp/);
+  assert.match(m.avatar({ avatar: "rafaga", color: "hueso" }), /ui\/rafaga\/fijas\/dia-14\.webp/);
   assert.match(m.avatar({ avatar: "rafaga", color: "hueso" }, "", "sm"), /ui\/rafi\/fijas\/chico-calma\.webp/);
   assert.deepEqual(Object.keys(m.INSIGNIA_COM), p.COMMUNITY_BADGES.map((b) => b.id)); for (const b of p.COMMUNITY_BADGES) assert.deepEqual(m.INSIGNIA_COM[b.id], [b.art, b.name]);
   assert.deepEqual(m.aspecto(null, "abc"), m.aspecto(null, "abc")); assert.deepEqual(m.aspecto({ avatar: "<x>", color: "rosa" }, "abc"), m.aspecto(null, "abc"));

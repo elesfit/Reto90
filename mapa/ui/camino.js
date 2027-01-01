@@ -118,12 +118,12 @@ export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita, alT
     el.querySelectorAll(".tira, .cam-sem.hoy").forEach(x => visible.observe(x));
   }
 
-  /** Semana completa o reto terminado: fuerza. Ya entrenó hoy: recupera el aliento. Si no, espera en movimiento. */
+  /** Ya entrenó hoy: festeja. Semana casi completa (80 %) o reto terminado: muestra fuerza. Si no, espera en movimiento. Nunca se lo ve cansado. */
   let gesto = "";
   const figura = () => gesto ? pose(`${quienSoy()}-${gesto}`) : tira(quienSoy() + "-quieto");
   function pintar({ semanas, actual: semana, antes, terminado = false, vencidos = [], entrenoHoy = false, regalos = [], entrenos = [], puesto = null }, centrar = false) {
     limpiar();
-    gesto = antes ? "" : terminado || semanas[semana - 1].pct === 100 ? "fuerza" : entrenoHoy ? "descansa" : "";
+    gesto = antes ? "" : terminado || semanas[semana - 1].pct === 100 ? "fuerza" : entrenoHoy ? "celebra" : semanas[semana - 1].pct >= 80 ? "fuerza" : "";
     actual = semana;
     const pct = (n) => semanas[n - 1].pct, aca = paradas[actual - 1];
     const estadoDe = (n) => (pct(n) === 100 ? "lista" : !antes && n < actual ? "pasada" : n === actual ? "actual" : "futura");
@@ -160,7 +160,7 @@ export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita, alT
         const cara = { dormida: "dia-0", contenta: "risa", despierta: "calma" }[animo], dice = { listo: "listo para abrir", abierto: "abierto", pasado: "no se abrió", cerrado: "cerrado" }[est];
         return `<button type="button" class="cam-nodo entrenos${k >= 3 ? " lleno" : ""}${llegue ? "" : " futura"}" data-parada="${n}" style="left:${e.x}%;top:${e.y}px;--k:${k}" aria-label="Entrenos de la semana ${n}: ${k} de 3"><img src="assets/habitos/mancuerna.webp" alt="" loading="lazy" decoding="async"><b>${k}/3</b></button>
         <button type="button" class="cam-nodo regalo ${est}${llegue ? "" : " futura"}" data-regalo="${n}" style="left:${g.x}%;top:${g.y}px" aria-label="Regalo de la semana ${n}: ${dice}"><img src="${est === "abierto" ? puestoSrc(caja.id) : cajaSrc()}" alt="" loading="lazy" decoding="async">${est === "listo" ? "<b>¡Abrir!</b>" : ""}</button>
-        ${rafi ? `<button type="button" class="cam-rafi ${animo}" data-rafi="${animo}" style="left:${rafi.x}%;top:${rafi.y}px" aria-label="Tocar a Rafi"><span><img src="ui/rafaga/fijas/chico-${cara}.webp" alt="" width="96" height="104" loading="lazy" decoding="async">${llegue && puesto ? encima(puesto, `chico-${cara}`) : ""}</span></button>` : ""}`;
+        ${rafi ? `<button type="button" class="cam-rafi ${animo}" data-rafi="${animo}" style="left:${rafi.x}%;top:${rafi.y}px" aria-label="Tocar a Rafi"><span><img src="ui/rafaga/fijas/${llegue ? `cara-${cara}` : `chico-${cara}`}.webp" alt="" width="${llegue ? 480 : 96}" height="${llegue ? 600 : 104}" loading="lazy" decoding="async">${llegue && puesto ? encima(puesto, `cara-${cara}`) : ""}</span></button>` : ""}`;
       }).join("")}
       <div class="cam-yo" style="left:${aca.x}%;top:${aca.y}px">${figura()}</div>
       <button type="button" class="cam-tocar" data-tocar="yo" style="left:${aca.x}%;top:${aca.y}px" aria-label="Tocar a tu personaje"></button>

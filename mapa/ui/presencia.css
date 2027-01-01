@@ -19,49 +19,6 @@ body:has(#v-inicio.on) .top .ef-marca{margin:0}
   #v-inicio .h-big small{font-size:13px}
 }
 
-/* El hueco y el botón activo comparten el centro de su columna. */
-html:root body .nav{
-  background:none!important;border:0!important;box-shadow:none!important;
-  border-radius:0!important;overflow:visible!important;backdrop-filter:none!important;
-}
-.nav .wrap{--eje:10%;overflow:visible!important;grid-template-columns:repeat(5,1fr)!important;padding:0;height:66px}
-.nav .wrap:has([data-v=semana].on){--eje:30%}
-.nav .wrap:has([data-v=reto].on){--eje:50%}
-.nav .wrap:has([data-v=comunidad].on){--eje:70%}
-.nav .wrap:has([data-v=progreso].on){--eje:90%}
-.nav .wrap::before{
-  content:"";position:absolute;inset:0;border-radius:23px;
-  background:#121212;border:1px solid #ffffff25;
-  -webkit-mask-image:radial-gradient(circle at var(--eje) 2px,transparent 28px,#000 29px);
-  mask-image:radial-gradient(circle at var(--eje) 2px,transparent 28px,#000 29px)
-}
-.nav .wrap:not(:has(.on))::before{mask-image:none}
-/* La burbuja es una sola y viaja con su hueco. El aro del color de la pantalla tapa lo que pasa por detrás. */
-@property --eje{syntax:"<percentage>";inherits:true;initial-value:10%}
-.nav .wrap{transition:--eje .42s cubic-bezier(.35,1.08,.5,1)}
-.nav .wrap:has(.on)::after{content:"";position:absolute;z-index:0;left:calc(var(--eje) - 29px);top:-27px;width:58px;height:58px;box-sizing:border-box;border-radius:50%;border:6px solid var(--bg);background:#E6454D;pointer-events:none}
-html[data-theme="light"] .nav .wrap:has(.on)::after{border-color:#121212}
-.nav .wrap .nav-pill{display:none}
-html:root .nav .wrap button{
-  mix-blend-mode:normal!important;background:none!important;color:#8C8C8C!important;
-  height:66px;gap:4px;justify-content:flex-end;padding-bottom:9px;overflow:visible;
-  font:500 clamp(10px,2.85vw,12px)/15px Poppins,sans-serif
-}
-html:root .nav .wrap button.on{color:white!important}
-/* Los SVG activos ya incluyen la burbuja y la escala del símbolo. */
-.nav .wrap .nav-inactivo{width:24px;height:24px}
-@media(max-width:370px){
-  .nav .wrap .nav-inactivo{width:20px;height:20px}
-}
-.nav .wrap .nav-activo{position:absolute;top:-21px;width:46px;height:46px}
-.nav .wrap .nav-activo circle{display:none}
-.nav .wrap button.on .nav-activo{animation:nav-sube .42s .06s cubic-bezier(.3,1.35,.5,1) backwards}
-@keyframes nav-sube{from{transform:translateY(24px) scale(.5) rotate(-24deg);opacity:0}}
-@media(prefers-reduced-motion:reduce){.nav .wrap{transition:none}.nav .wrap button.on .nav-activo{animation:none}}
-.nav .wrap button.on .nav-inactivo,
-.nav .wrap button:not(.on) .nav-activo{display:none}
-.nav .wrap button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
-
 /* Puntajes de la edición, sin puestos calculados en el teléfono. */
 #rank-list .diaria,.mis-puntos{background:color-mix(in srgb,currentColor 7%,transparent);border-radius:22px;margin:2px 0;overflow:hidden}
 #rank-list table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;text-align:left}

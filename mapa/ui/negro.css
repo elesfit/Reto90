@@ -18,15 +18,9 @@ html:not([data-theme="light"]):root #v-inicio#v-inicio .hoy-caja {
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 38%), 0 14px 26px -18px rgb(196 24 38 / 50%);
 }
 /* Barras */
-html:not([data-theme="light"]) .nav { --tinte: 84%; }
-html:not([data-theme="light"]):root .nav .wrap::before {
-  background: linear-gradient(rgb(255 255 255 / 6%), transparent 44%), rgb(5 5 6 / var(--tinte)); border-color: rgb(255 255 255 / 11%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), inset 0 -14px 22px -16px rgb(230 69 77 / 34%), 0 14px 30px -14px #000;
-}
 html:not([data-theme="light"]) body.authorized .top { background: rgb(0 0 0 / 66%) !important; }
 html:not([data-theme="light"]) body.authorized:has(#v-inicio.on):not(.rd-scrolled) .top { background: none !important; }
 html:not([data-theme="light"]):root :is(.top-help, .top-racha, .top-av) { background: rgb(8 8 9 / 78%) !important; }
-@media (prefers-reduced-transparency: reduce) { html:not([data-theme="light"]):root .nav .wrap::before { background: #08080a; } }
 /* Reto y Progreso */
 html:not([data-theme="light"]):root .rt-puntos.rt-puntos > div { background: radial-gradient(90% 80% at 100% 100%, rgb(150 18 30 / 20%), transparent 72%), linear-gradient(#0c0c0e, #060607) !important; }
 html:not([data-theme="light"]):root #v-progreso .pg-caja.pg-caja { background: linear-gradient(#0c0c0e, #070708) !important; }

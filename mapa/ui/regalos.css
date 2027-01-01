@@ -76,6 +76,8 @@ html:not([data-theme="light"]) dialog.rg-aviso{background:#161618}.rg-aviso::bac
 .cam-nodo.futura.entrenos{opacity:.72}.cam-nodo:active{scale:.94}:is(.cam-nodo,.cam-rafi):focus-visible{outline:3px solid #fff;outline-offset:2px}
 .cam-rafi{position:absolute;width:86px;translate:-50% -50%;padding:0;border:0;background:none;border-radius:24px;-webkit-tap-highlight-color:transparent}
 .cam-rafi span{position:relative;display:block}.cam-rafi span>img:first-child{display:block;width:100%;height:auto}
+/* Despierto usa el dibujo alto: la llama entera entra sin cortarse arriba. */
+.cam-rafi:not(.dormida){aspect-ratio:96/104}.cam-rafi:not(.dormida) span{position:absolute;left:-25%;bottom:-17%;width:150%;transform-origin:50% 85%}
 .cam-rafi.dormida{width:70px;opacity:.8}.cam-rafi.dormida img{filter:grayscale(1) brightness(.62)}
 body.read-only .view :is(.cam-nodo,.cam-rafi){opacity:1;pointer-events:auto;cursor:pointer}
 @media(max-width:375px){.cam-rafi{width:76px}}

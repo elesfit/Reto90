@@ -51,7 +51,7 @@ import { RECORRIDOS } from "./ui/recorridos.js";
  * después de que Firebase + Worker autoricen UID y edición.
  * El progreso y las fotos se particionan por UID/edición.
  */
-export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rankingClient, firebaseProjectId, getServerNow, isCurrentSession = () => false } = {}) {
+export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rankingClient, firebaseProjectId, getServerNow, isCurrentSession = () => false, maestra = null } = {}) {
   if (typeof uid !== "string" || !uid || typeof firebaseProjectId !== "string" || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(firebaseProjectId) || authorization?.authorized !== true ||
       authorization.editionId !== "ELESFIT_90" ||
       !["read-write", "read-only"].includes(authorization.access)) {
@@ -724,7 +724,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       <ul class="lg-g">${listaLogros(cats, filtroLogros).map(x => tarjetaLogro(x, badgeImg(x.cat, x.nivel, x.on), esc)).join("")}</ul>`;
   }
   /* ---------- Pantalla de racha: número, premios y calendario del mes ---------- */
-  let streakMonth = null, diaVisto = null;
+  let streakMonth = null, diaVisto = null, vistaElegida = null;
   /** La vista de Rafi de hoy. `antes`: la mejor racha anterior a la que va corriendo. */
   function vistaHoy(va, st, best, pos){
     return vistaRacha({estado:va.estado, racha:st, mejor:best, antes:st && pos >= st ? bestStreak(pos - st) : 0, hoy:dayHit(pos), plan:planDay(pos), entrenado:dayTrained(pos), hora:horaArg(), terminado:ENDED, faltaCofre:proximoCofre(st, best)?.faltan ?? 0});
@@ -754,7 +754,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const label = first.toLocaleDateString("es-AR",{month:"long", year:"numeric"}), mi = months.indexOf(streakMonth);
     const va = comoVaLaRacha(), d = diaDificil(), aviso = va.estado === "peligro" ? (usada === null || extra ? "Hoy te falta entrenar. Si no llegás, tu Escudo cuida la racha." : "Hoy te falta entrenar para que la racha siga.")
       : va.estado === "escudo" ? `Tu Escudo cuidó la racha el ${fmt(dOf(va.dia))}. Seguimos desde hoy.` : "";
-    const vista = c.before ? "dormida" : vistaHoy(va, st, best, pos), como = !!box.querySelector(".rk-como")?.open; // cambiar de mes no cierra la explicación
+    const vista = c.before ? "dormida" : vistaElegida || vistaHoy(va, st, best, pos), como = !!box.querySelector(".rk-como")?.open; // cambiar de mes no cierra la explicación
     box.innerHTML = `<div class="rk-hero" data-racha="${va.estado}" data-color="${colorDe(st)}"${VISTAS[vista].fondo ? ` data-vista="${VISTAS[vista].fondo}"` : ""} data-vista-id="${vista}">${efectoVista(vista)}<div><b>${st}</b><span>${st===1?"día de racha":"días de racha"}</span><em class="vr-frase" aria-live="polite" data-i="${Math.max(0, pos)}">${fraseVista(vista, Math.max(0, pos))}</em><small>Mejor racha: ${best} ${best===1?"día":"días"}</small></div>${VISTAS[vista].cara ? rafiVista(vista, {puesto:leerRegalos(S).puesto, nivel:st}) : `<div class="rk-raf${st ? " lit" : ""}"></div>`}</div>
       ${aviso ? `<div class="rk-aviso" data-racha="${va.estado}"><p>${aviso}</p>${va.estado === "peligro" ? `<button type="button" class="btn" data-racha-ir="entrenar">Entrenar hoy</button>${d && !d.hecho ? '<button type="button" class="btn-text" data-racha-ir="dificil">Hacer solo 15 minutos</button>' : ""}` : ""}</div>` : ""}
       <details class="rk-como"${como ? " open" : ""}><summary>¿Cómo funciona? <span aria-hidden="true">ⓘ</span></summary><p class="rk-rule">Los días de entreno suman si <b>entrenás</b>. Los de descanso suman si llegás a tu <b>meta de pasos</b>; si no llegás, no la cortan. Si faltás a un entreno, tu <b>Escudo</b> la cuida una vez cada 30 días. Los desafíos de fin de semana te dan uno extra.</p></details>
@@ -1802,7 +1802,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     box.classList.toggle("ok",done);
     const plugin=nativeStepCounter(),st=$("#h-steps-st");
     box.dataset.state=state||(plugin?(S.stepAuto?"on":"off"):"web");
-    $("#h-steps-meta").textContent=`de ${nf(meta)} pasos`;$("#h-steps-bar").style.width=`${Math.min(100,v/meta*100)}%`;$("#h-steps-falta").textContent=done?"Meta cumplida ✓":`Faltan ${nf(meta-v)}`;
+    $("#h-steps-meta").textContent=`de ${nf(meta)} pasos`;$("#h-steps-bar").style.width=`${Math.min(100,v/meta*100)}%`;$("#h-steps-falta").textContent=done?"Cumplida ✓":`Faltan ${nf(meta-v)}`;
     pintarDia();accionDia();
     st.textContent={on:"Contando ●",off:"Activar",web:done?"":"Cargar ›",busy:"Activando…",conflict:"Manual ›"}[box.dataset.state]||"";
   }
@@ -2236,7 +2236,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   }
   function paintMeInitial(){
     const ini = profileInitial();
-    [["#me-img","#me-ini"]].forEach(([i,t]) => { const img = $(i), tx = $(t); if (!img || !tx) return; img.hidden = !meUrl; if (meUrl) img.src = meUrl; tx.hidden = !!meUrl; if (S.yo && !meUrl) tx.innerHTML = avatar(miLook()); else if (ini) tx.textContent = ini; else tx.innerHTML = PERSON_ICO; });
+    [["#me-img","#me-ini"]].forEach(([i,t]) => { const img = $(i), tx = $(t); if (!img || !tx) return; img.hidden = !meUrl; if (meUrl) img.src = meUrl; tx.hidden = !!meUrl; if (S.yo && !meUrl) tx.innerHTML = avatar(miLook(), "", "sm"); else if (ini) tx.textContent = ini; else tx.innerHTML = PERSON_ICO; });
     if (viewNow === "perfil") renderPremios();
   }
   async function paintMe(){
@@ -2712,6 +2712,11 @@ const card = $("#welcome"), name = $("#w-name");
     });
     inicioPasos.evaluate();
     void final.refresh();
+    // Solo la app maestra (maestra/) pasa esta función: abre cada festejo con una cuenta de ejemplo.
+    maestra?.({ S, toast, go, confetti, showWin, showStreakCelebration, badgeData: () => badgeData(currentWeek()), dias: () => { const c = currentWeek(), pos = dayPos(c), base = Math.floor(pos / 7) * 7; return ["L","M","M","J","V","S","D"].map((label, i) => ({label, done:base + i <= pos && dayHit(base + i), today:base + i === pos})); },
+      racha: () => streakDays(currentWeek()), verVista: id => { vistaElegida = id; go("racha"); renderStreak(); }, verRegalo, openWeek, openTraining, abrirRopero, abrirPremios, renderPath: () => renderPath(currentWeek(), true), mirarPodio, guia: () => guiaRafi.abrir(),
+      recorrido: v => guiaRafi.abrir({ sobre: true, pasos: RECORRIDOS[v].pasos.filter(p => !p.si || seVe(p.si)), alFin() {} }), festejarAro,
+      shareStreak, shareProgress, shareWorkout, shareDiploma, shareBadge, shareCofre, shareSemana: n => shareSemana(semanaCerrada(n)), shareFase: n => shareFase(faseDe(n)) });
   })();
   
   return async () => {
