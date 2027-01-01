@@ -7,6 +7,16 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 ---
 
+**Acceso nuevo, Google dentro de la app y sin barra de título · 1/1/2027 (Claude):** en `0fd002c` y `c2d8a7f` de `claude/presencia-elesfit`, caché v107, **sin desplegar**. Solo web y Android; el servidor no cambia.
+- **Pantallas:** Bienvenida, Ingresar y Crear cuenta entran sin desplazarse en 360×640, 360×800 y 390×844, de borde a borde. Estilo en `mapa/ui/acceso.css`. Una sola contraseña, sin repetir.
+- **Rafi:** se asoma sobre el primer campo, cierra los ojos con la contraseña, se entristece con un error y saluda por el nombre al entrar (`mapa/ui/rafi-acceso.js`).
+- **Panel de administración:** nunca sale en producción ni en la app instalada. En la web de prueba es un escudo chico arriba a la derecha.
+- **Google en Android:** pieza nativa `native/plugin/android/com/elesfit/reto90/acceso/`. **Falta** que Leandro registre en Firebase (elesfit-90-staging) la app `com.elesfit.reto90.staging` con su huella SHA-1. Hasta entonces el botón avisa que no se pudo.
+- **Facebook y Apple:** sin botón, porque no funcionan todavía. La fila ya admite más botones.
+- **Barra "ELESFIT Beta":** aparecía por tocar la ventana antes de `super.onCreate`. Corregido, y el armado falla si vuelve a pasar.
+- **Instalador:** versión 344, corrida 53072231947, misma firma. Abre la web de prueba, así que muestra las pantallas nuevas recién después de desplegarla.
+- **Pruebas:** 361 internas y las de navegador de acceso, plataforma, inscripción, beta, presentación, privacidad, navegación, Hoy, pasos y perfil en verde. Sin probar en un celular real.
+
 **Página de venta con el aspecto de la app y Android firmado · 31/12/2026 (Claude):**
 - **Ojo, hay dos páginas de venta.** La publicada en `main` (26/12, «90 días para dejar de improvisar») es la vigente. La `index.html` de `claude/presencia-elesfit` viene de una versión vieja: **no publicarla ni integrarla sobre `main`** (le faltan la aclaración de los alumnos de asesorías, los plazos de arrepentimiento y otros textos aprobados). Al integrar, tomar siempre la landing de `main`.
 - **Versión correcta:** `39fedff` en `claude/venta-aspecto-app`, que sale de `main`. Seis capturas reales, dibujos y vidrio de la app. Textos publicados intactos; solo suma los pies de Mapa, Logros y Atlas. **Publicada en `main` con OK de Leandro** (`fc0bc6b` → `39fedff`, solo la página y sus imágenes). Para volver atrás: revertir `39fedff`.
