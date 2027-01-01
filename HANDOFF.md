@@ -7,7 +7,7 @@ Resumen para seguir en otro chat. Las reglas están en `CLAUDE.md`.
 - Repo `elesfit/Reto90`, rama **`claude/stoic-wright-llhj6u`** (sale de `claude/presencia-elesfit`).
 - `main` es la página de venta publicada. **No tiene estos cambios, ni este archivo, ni `CLAUDE.md`.** El `index.html` de la raíz en esta rama es viejo: nunca ponerlo sobre el de `main`.
 - Registro largo: rama `coordinacion/estado`, archivo `ESTADO.md`. Medidas de pantalla: `docs/reglas-pantallas-compactas.md` en esa rama.
-- **Subido a prueba el 1/1:** servidor y app en `48323ca`, e instalador de Android 353. No están subidos: los avisos de iPhone, los premios sobre obsidiana, las plantillas 9:16 y las cuatro animaciones.
+- **Subido a prueba el 1/1:** servidor y app en `a188737` (premios sobre obsidiana, plantillas 9:16 y cuatro animaciones), e instalador de Android 353. El código de avisos de iPhone está subido, pero apagado.
 
 ## Archivos creados o cambiados
 
