@@ -59,8 +59,10 @@ for archivo in sorted((root.parent / "mapa/ui/rafaga/fijas").glob("chico-dia-*.w
 
 manifest = main / "AndroidManifest.xml"
 texto = manifest.read_text(encoding="utf-8")
-if "android.permission.RECEIVE_BOOT_COMPLETED" not in texto:
-    texto = texto.replace("<application", '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    <application', 1)
+# ACCESS_NETWORK_STATE: sin él, Android cierra la app al programar la consulta del canal.
+for permiso in ("RECEIVE_BOOT_COMPLETED", "ACCESS_NETWORK_STATE"):
+    if "android.permission." + permiso not in texto:
+        texto = texto.replace("<application", f'<uses-permission android:name="android.permission.{permiso}" />\n    <application', 1)
 if "com.elesfit.reto90.avisos.AvisosReceiver" not in texto:
     texto = texto.replace("</application>", """    <receiver android:name="com.elesfit.reto90.avisos.AvisosReceiver" android:exported="false">
             <intent-filter>

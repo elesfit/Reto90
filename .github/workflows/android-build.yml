@@ -202,6 +202,7 @@ jobs:
           grep -E "^package|sdkVersion|targetSdkVersion|application-label:|uses-permission" badging.txt
           grep -q "versionCode='$ELESFIT_ANDROID_VERSION'" badging.txt
           grep -q "android.permission.VIBRATE" badging.txt
+          grep -q "android.permission.ACCESS_NETWORK_STATE" badging.txt
           if grep -q "application-debuggable" badging.txt; then echo "El instalador quedó en modo de depuración" >&2; exit 1; fi
           unzip -p elesfit.apk assets/capacitor.config.json | node -e 'let s="";process.stdin.on("data",v=>s+=v).on("end",()=>{const c=JSON.parse(s),p=process.env.ENTORNO==="prueba",id="com.elesfit.reto90"+(p?".staging":""),url="https://elesfit.com.ar/Reto90"+(p?"-staging":"")+"/mapa/";if(c.appId!==id||c.server?.url!==url||c.server?.cleartext!==false||c.appendUserAgent!=="ELESFIT-Android/"+process.env.ELESFIT_ANDROID_VERSION)throw Error("El instalador no coincide con el entorno pedido");console.log("Instalador verificado:",id,url)})'
           sha256sum elesfit.apk; du -h elesfit.apk

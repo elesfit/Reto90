@@ -46,14 +46,18 @@ public class AvisosPlugin extends Plugin {
     Context c = getContext(); boolean canal = Boolean.TRUE.equals(call.getBoolean("canal", false));
     SharedPreferences.Editor e = Avisos.prefs(c).edit().putString("lista", limpia.toString());
     if (canal) { e.putString("api", call.getString("api", "")).putString("grupo", call.getString("grupo", "")); String visto = call.getString("visto"); if (visto != null) e.putString("canal", visto); }
-    e.apply(); Avisos.canales(c); Avisos.ponerAlarmas(c); Avisos.vigilarCanal(c, canal);
+    e.apply();
+    // Un aviso que no se pudo poner nunca cierra la app.
+    try { Avisos.canales(c); Avisos.ponerAlarmas(c); Avisos.vigilarCanal(c, canal); }
+    catch (RuntimeException x) { Logger.error("Avisos", x); call.reject("No se pudieron programar los avisos"); return; }
     call.resolve(estadoDe().put("puestos", limpia.length()));
   }
 
   /** Al cerrar sesión: nada de la cuenta anterior queda en el teléfono. */
   @PluginMethod public void cancelar(PluginCall call) {
-    Context c = getContext(); Avisos.apagarAlarmas(c); Avisos.vigilarCanal(c, false);
-    Avisos.prefs(c).edit().clear().apply(); RachaWidget.pintar(c); call.resolve();
+    Context c = getContext(); Avisos.prefs(c).edit().clear().apply();
+    try { Avisos.apagarAlarmas(c); Avisos.vigilarCanal(c, false); RachaWidget.pintar(c); } catch (RuntimeException x) { Logger.error("Avisos", x); }
+    call.resolve();
   }
 
   /** Lo que muestra el cuadro de la pantalla de inicio del teléfono. */
@@ -61,7 +65,8 @@ public class AvisosPlugin extends Plugin {
     Integer racha = call.getInt("racha"); String dia = call.getString("dia", ""), texto = call.getString("texto", ""), etapa = call.getString("etapa", "dia-1");
     if (racha == null || racha < 0 || racha > 91 || !dia.matches("\\d{4}-\\d{2}-\\d{2}") || texto.length() > 80 || !etapa.matches("dia-\\d{1,2}")) { call.reject("Datos inválidos"); return; }
     Avisos.prefs(getContext()).edit().putInt("w_racha", racha).putString("w_dia", dia).putString("w_texto", texto).putString("w_etapa", etapa).putBoolean("w_hecho", Boolean.TRUE.equals(call.getBoolean("hecho", false))).apply();
-    RachaWidget.pintar(getContext()); call.resolve();
+    try { RachaWidget.pintar(getContext()); } catch (RuntimeException x) { Logger.error("Cuadro de racha", x); }
+    call.resolve();
   }
 
   /** Dónde tocó la persona: la app lo lee una vez y va a esa pantalla. */
