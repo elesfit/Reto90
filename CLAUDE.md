@@ -8,13 +8,13 @@ Mandan sobre el resto de este archivo. Antes de seguir, leer `HANDOFF.md`.
 - **Ser directo y modificar solo lo necesario**, para ahorrar tokens.
 - **Tecnología:** solo HTML, CSS y JavaScript puros, más Three.js guardado en el repo si hace falta 3D. Sin React ni librerías de internet. Todo tiene que andar sin conexión.
 - **Pantalla:** completa, sin bordes negros a los lados (`100vw`, fondo `#0A0A0A`). Las pantallas fijas no se desplazan (`100dvh`).
-- **Colores:** fondo `#0A0A0A`, tarjetas `#161616`, bordes `#242424`, rojo `#E53935`.
+- **Colores:** negro total en el tema oscuro (`mapa/ui/negro.css`, confirmado el 1/1/2027), rojo `#E53935`.
 - **Rafi:** llama roja con ojos blancos, sin brazos ni pies. Animaciones estilo Duolingo, en `css/motion.css` y `js/elesfit-motion.js`.
 
 **Dónde está hoy lo que nombran esas reglas** (no crear copias):
 - `css/motion.css` y `js/elesfit-motion.js` no existen con ese nombre. Son `mapa/ui/movimiento.css` y `mapa/ui/fiesta.js`, que expone `ElesfitMotion`.
 - Three.js todavía no está en el repo. Rafi se dibuja con WebGL propio y con imágenes.
-- El código usa el rojo `#E6454D`, y `mapa/ui/negro.css` pone las tarjetas más oscuras que `#161616`. Falta pasar a los colores de arriba; ver `HANDOFF.md`.
+- El código todavía usa el rojo `#E6454D`. Falta pasarlo al de arriba; ver `HANDOFF.md`.
 - La única parte que usa internet es la cuenta: el acceso de Firebase, el respaldo, el ranking y la comunidad.
 
 ---

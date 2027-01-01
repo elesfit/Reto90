@@ -47,7 +47,7 @@ En la rama `claude/stoic-wright-llhj6u`, sin subir a la web de prueba. Tres bloq
 
 ### 2. Colores
 
-Pasar a tarjetas `#161616`, bordes `#242424` y rojo `#E53935`. El 1/1 Leandro también pidió un oscuro «casi negro total», y por eso `negro.css` es más oscuro que `#161616`. **Confirmar con él cuál queda.** Hay pruebas que comparan colores exactos.
+**Decidido por Leandro (1/1): queda el negro total.** Las tarjetas oscuras siguen como en `mapa/ui/negro.css`; no pasarlas a `#161616`. Falta cambiar el rojo `#E6454D` por `#E53935`. Hay pruebas que comparan colores exactos.
 
 ### 3. Espera el OK de Leandro
 
@@ -70,4 +70,3 @@ Pasar a tarjetas `#161616`, bordes `#242424` y rojo `#E53935`. El 1/1 Leandro ta
 ### 6. Para decidir
 
 - Avisos en iPhone con la app cerrada: hay que guardar un dato de cada teléfono en el servidor.
-- Cambiar por Rafi el dibujo viejo con brazos de la invitación a Comunidad.
