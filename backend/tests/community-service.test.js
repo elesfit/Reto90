@@ -680,3 +680,131 @@ test("quien se sumó antes del buscador aparece la próxima vez que abre la comu
   const hay = async () => (await listCommunityPeople({}, "ok", { name: "an" }, as("beto"))).people.length;
   assert.equal(await hay(), 0); await getCommunityProfile({}, "ok", as("ana")); assert.equal(await hay(), 1);
 });
+
+const templatePost = (extra={}) => ({
+  kind:"mensaje", photo:encodeBase64(JPEG), audience:"amigos", templateId:"S01",
+  templateVersion:1, templateEdition:"ene27", requestId:"a".repeat(32), ...extra
+});
+
+test("plantillas: contrato cerrado, sin HTML, insignias, rankings ni campos de sesión", () => {
+  for (const templateId of ["S01","C01","R01"]) assert.equal(cleanPost(templatePost({templateId})).templateId,templateId);
+  for (const bad of [{templateId:"X01"},{templateId:["S01"]},{templateVersion:2},{templateVersion:"1"},
+    {requestId:"otro"},{audience:undefined},{photo:undefined},{text:"<b>marca</b>"},{text:"＜html＞"},
+    {kind:"racha",days:7},{kind:"insignia",badge:"com-voz-1"},{week:1},{volume:200},{eps:10},{rank:1},
+    {html:"<b>"},{templateEdition:"../otra"},{color:"rosa"},{detail:"aaa"}]) {
+    assert.throws(()=>cleanPost(templatePost(bad)),JSON.stringify(bad));
+  }
+});
+
+test("plantillas: dos envíos concurrentes y reintento tras perder la respuesta dan un post y un contador",async()=>{
+  const { as,db }=world();
+  await join(as,"ana","Ana");
+  const profile=await getCommunityProfile({},"ok",as("ana"));
+  assert.equal(profile.templateEdition,"ene27");
+  assert.equal(profile.templateVersion,1);
+  const send=(extra={},group="ene27")=>createCommunityPost({},"ok",templatePost(extra),as("ana",group));
+  const [first,second]=await Promise.all([send(),send()]);
+  assert.ok(first.ok && second.ok);
+  assert.equal(first.post.id,second.post.id);
+  assert.equal((await send()).post.id,first.post.id);
+  for(const change of [{audience:"comunidad"},{chispa:true},{text:"otro"},{templateId:"C01"}]) {
+    assert.equal((await send(change)).status,409);
+  }
+  assert.equal((await send({},"abr27")).status,403);
+  assert.equal((await send({templateEdition:"abr27"},"abr27")).status,409);
+  const mine=(await readCommunityFeed({},"ok",as("ana"))).posts;
+  assert.equal(mine.length,1);
+  assert.equal(mine[0].templateId,"S01");
+  assert.equal(mine[0].templateVersion,1);
+  for(const key of ["requestId","fingerprint","templateEdition","eps","rank","badge","volume"]) assert.ok(!(key in mine[0]));
+  assert.equal([...db.docs].filter(([k])=>k.includes("/communityPhotoReview/")).length,1);
+  assert.equal((await getCommunityProfile({},"ok",as("ana"))).badges.find(b=>b.id==="primera").progress,1);
+  assert.equal((await deleteCommunityPost({},"ok",first.post.id,as("ana"))).ok,true);
+  assert.equal((await send()).status,409);
+  assert.deepEqual((await readCommunityFeed({},"ok",as("ana"))).posts,[]);
+});
+
+test("plantillas: moderación, amistad, bloqueo, expiración y reintentos de Chispa",async()=>{
+  const {as,admin,advance}=world();
+  const ana=await join(as,"ana","Ana"), beto=await join(as,"beto","Beto");
+  const send=()=>createCommunityPost({},"ok",templatePost({templateId:"R01",chispa:true}),as("ana"));
+  const {post}=await send();
+  assert.equal(post.photoStatus,"pendiente");
+  assert.deepEqual(await chispasDe(as,"beto"),[]);
+  advance(25*HORA);
+  await decideCommunityPhoto({},"ok",{post:post.id,decision:"aprobar",reason:"Revisada"},admin());
+  assert.deepEqual(await chispasDe(as,"beto"),[]);
+  await changeCommunityRelation({},"ok",{who:beto,action:"pedir"},as("ana"));
+  await changeCommunityRelation({},"ok",{who:ana,action:"aceptar"},as("beto"));
+  const visible=(await chispasDe(as,"beto"))[0].items[0];
+  assert.equal(visible.templateId,"R01");
+  assert.equal(visible.kind,"mensaje");
+  assert.equal((await send()).post.until,visible.until);
+  await changeCommunityRelation({},"ok",{who:beto,action:"bloquear"},as("ana"));
+  assert.deepEqual(await chispasDe(as,"beto"),[]);
+  assert.equal((await readCommunityPhoto({},"ok",post.id,as("beto"))).status,404);
+  advance(25*HORA);
+  assert.equal((await send()).status,409);
+  assert.deepEqual(await chispasDe(as,"ana"),[]);
+});
+
+test("plantillas: una baja de la edición impide volver a publicar y recuperar el recibo",async()=>{
+  const {as}=world();
+  await join(as,"ana","Ana");
+  const actor=as("ana");
+  const {authorizeCurrentGoal}=await import("../lib/account-service.js");
+  const uid="ana", editionId="ELESFIT_90";
+  const enrollment=status=>actor.dependencies.put("enrollments/ELESFIT_90_ana",firestoreFields({uid,editionId,status,groupId:"ene27"}));
+  actor.dependencies.put("editions/ELESFIT_90",firestoreFields({
+    status:"active",startAt:"2027-02-01T03:00:00Z",endAt:"2027-05-02T03:00:00Z"
+  }));
+  enrollment("approved");
+  actor.dependencies.authorize=(env,token,{write})=>authorizeCurrentGoal({...env,FIREBASE_WEB_API_KEY:"a".repeat(40)},token,
+    {write,dependencies:{...actor.dependencies, verifyFirebaseIdToken:async()=>({ok:true,uid,emailVerified:true})}});
+  assert.equal((await createCommunityPost({},"ok",templatePost(),actor)).ok,true);
+  enrollment("withdrawn");
+  for (const requestId of ["a".repeat(32),"b".repeat(32)]) {
+    assert.equal((await createCommunityPost({},"ok",templatePost({requestId}),actor)).status,403);
+  }
+});
+
+test("plantillas: sin versión conocida se lee la foto de siempre",async()=>{
+  const {as,db}=world(); await join(as,"ana","Ana");
+  const {post}=await createCommunityPost({},"ok",templatePost({templateId:"C01"}),as("ana"));
+  const entry=[...db.docs].find(([p])=>p.endsWith("/posts/"+post.id))[1];
+  entry.fields.templateVersion={integerValue:"55"};
+  const fallback=(await readCommunityFeed({},"ok",as("ana"))).posts[0];
+  assert.equal(fallback.photo,true);
+  assert.ok(!("templateId" in fallback));
+});
+
+test("plantillas: reportes ocultan, la purga quita foto, recibo y publicación",async()=>{
+  const {as,admin,db,advance}=world();
+  for (const uid of ["ana","beto","caro","dani"]) await join(as,uid,uid);
+  const creator=as("ana");
+  creator.dependencies.reviewPhoto=async()=>"tapar";
+  const {post}=await createCommunityPost({},"ok",templatePost({audience:"comunidad"}),creator);
+  const feed=async()=> (await readCommunityFeed({},"ok",as("beto"))).posts;
+  assert.equal((await feed())[0].tapada,true);
+  for(const uid of ["beto","caro","dani"]) {
+    await reportCommunityContent({},"ok",{post:post.id,reason:"ofensivo"},as(uid));
+  }
+  assert.deepEqual(await feed(),[]);
+  assert.equal((await readCommunityPhoto({},"ok",post.id,as("beto"))).status,404);
+  assert.ok((await listCommunityReports({},"ok",admin())).items.some(r=>r.hidden));
+  await setCommunityProfile({},"ok",{consent:false},as("ana"));
+  advance(31*24*HORA);
+  await purgeExpiredCommunityMembers({},as("ana"));
+  await drainCommunityCleanup({},as("ana"));
+  assert.deepEqual([...db.docs.keys()].filter(k=>k.includes(post.id)||k.includes("template~")),[]);
+});
+
+test("plantillas: rechazo de moderación sin recibo, foto ni contador",async()=>{
+  const {as,db}=world();
+  await join(as,"ana","Ana");
+  const actor=as("ana");
+  actor.dependencies.reviewPhoto=async()=>"rechazar";
+  const antes=structuredClone(db.docs);
+  assert.equal((await createCommunityPost({},"ok",templatePost(),actor)).status,422);
+  assert.deepEqual(db.docs,antes);
+});

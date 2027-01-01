@@ -235,6 +235,10 @@ async function dibujarCuerpo(m) {
   const [front, back] = await Promise.all([vista("front"), vista("back")]); return { front, back, mejor: mejorVista(m) };
 }
 let current = null, lastBack = "fase";
+export const pilotoLocal = () => typeof location !== "undefined" &&
+  ["localhost","127.0.0.1","[::1]"].includes(location.hostname) &&
+  new URLSearchParams(location.search).get("plantillas") === "1";
+
 export const studioOpen = () => !!current;
 export function closeStudio() { if (!current) return false; current(); return true; }
 
@@ -242,7 +246,7 @@ const ICO = { chispa: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="1
 /** `publicar(blob, {chispa})` aparece solo si la persona puede publicar. `listo(blob, estado)` cambia el botón por «Usar esta imagen»: lo pide la comunidad,
    que después puede volver a abrir el mismo diseño pasando ese `estado` en `inicial`. */
 /** `make({kilos})` devuelve los datos; así «Mostrar kilos» rehace la imagen sin duplicar cuentas. */
-export function openStudio({ type, make, share, publicar = null, listo = null, inicial = {}, toast = () => {} }) {
+export function openStudio({ type, make, share, plantillas = null, publicar = null, listo = null, inicial = {}, toast = () => {} }) {
   closeStudio();
   const back = document.activeElement, el = document.createElement("div"), list = DISENOS[type];
   let design = list.includes(inicial.design) ? inicial.design : list[0], kilos = true, data = make({ kilos }), raf = 0, dead = false;
@@ -255,8 +259,7 @@ export function openStudio({ type, make, share, publicar = null, listo = null, i
     <div class="cs-row cs-backs" role="group" aria-label="Fondo"><label class="cs-chip cs-mine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg><span>Usar mi foto</span><input type="file" accept="image/*" class="cs-file"></label>${FONDOS.map(([k, t]) => `<button type="button" class="cs-chip" data-back="${k}" aria-pressed="false">${t}</button>`).join("")}${data.kilos ? '<button type="button" class="cs-chip" data-cs="kilos" aria-pressed="true">Mostrar kilos</button>' : ""}</div>
     <div class="cs-end"><div class="cs-ir"><button type="button" class="sc-go" data-cs="share">${listo ? "Usar esta imagen" : "Compartir"}</button>${publicar && !listo ? `<button type="button" class="cs-pub" data-cs="chispa">${ICO.chispa}Chispa</button><button type="button" class="cs-pub" data-cs="muro">${ICO.muro}Muro</button>` : ""}</div><p class="cs-tag">Mencioná a <b>${HANDLE}</b> así la vemos.<button type="button" data-cs="copy">Copiar</button></p></div>
     ${EDITOR}`;
-  if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
-      new URLSearchParams(location.search).get("plantillas") === "1" &&
+  if (pilotoLocal() &&
       ["entreno", "racha", "semana"].includes(type)) {
     const prueba = document.createElement("button");
     prueba.type = "button";
@@ -274,7 +277,18 @@ export function openStudio({ type, make, share, publicar = null, listo = null, i
       prueba.disabled = true;
       try {
         const { abrirPiloto } = await import("./piloto-plantillas.js");
-        if (el.isConnected) abrirPiloto(el, type, make, paintCard);
+        const permiso = plantillas?.();
+        const destinos = permiso && (listo || publicar) ? {
+          ...permiso,
+          async continuar(blob, seleccion) {
+            if (!el.isConnected) return;
+            const meta = { ...seleccion, templateEdition: permiso.templateEdition };
+            await volver();
+            if (listo) listo(blob, { plantilla: meta });
+            else publicar(blob, { chispa: meta.chispa, plantilla: meta });
+          }
+        } : null;
+        if (el.isConnected) abrirPiloto(el, type, make, paintCard, false, destinos);
       } catch { toast("No se pudo abrir el piloto local."); }
       finally { prueba.disabled = !disponible(); }
     };

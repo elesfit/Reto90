@@ -154,9 +154,16 @@ const DETAIL_ITEM = String.raw`\d{1,2}x[1-9](?:@\d{1,3}(?:\.\d{1,2})?)?!?`;
 const DETAIL = new RegExp(`^[a-z0-9]{2,8}\\.(?:gym|casa)\\.${DETAIL_ITEM}(?:,${DETAIL_ITEM}){0,11}$`);
 
 /** Valida lo que se comparte. `ref` es un dato chico y acotado, nunca texto libre. */
+// Un diseño describe la presentación de una foto, nunca una acreditación.
+export function knownTemplate(id, version) {
+  return version === 1 && ["S01", "R01", "C01"].includes(id);
+}
+const templateKeys = ["templateId", "templateVersion", "templateEdition", "requestId"];
+const imageKeys = new Set(["kind", "text", "photo", "audience", "chispa", ...templateKeys]);
+
 export function cleanPost(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Publicación inválida");
-  const allowed = new Set(["kind", "week", "session", "days", "badge", "text", "audience", "photo", "color", "detail", "minutes", "volume", "chispa"]);
+  const allowed = new Set(["kind", "week", "session", "days", "badge", "text", "audience", "photo", "color", "detail", "minutes", "volume", "chispa", ...templateKeys]);
   if (Object.keys(input).some((key) => !allowed.has(key))) throw new Error("Campo no permitido");
   const kind = input.kind;
   if (!COMMUNITY_KINDS.includes(kind)) throw new Error("Tipo inválido");
@@ -185,6 +192,17 @@ export function cleanPost(input) {
   if (input.chispa && kind === "mensaje" && input.photo === undefined) throw new Error("Foto requerida en una chispa, dato inválido");
   const text = cleanText(input.text, { required: kind === "mensaje" && input.photo === undefined, ...(input.chispa ? { max: CHISPA_TEXT_MAX } : {}) });
   const audience = input.audience === undefined ? undefined : cleanAudience(input.audience);
+  if (templateKeys.some(key => Object.hasOwn(input, key))) {
+    const { templateId, templateVersion, templateEdition, requestId } = input;
+    if (!knownTemplate(templateId, templateVersion) || kind !== "mensaje" || !input.photo ||
+        !audience || typeof templateEdition !== "string" || !/^[a-z]{3}[0-9]{2}$/.test(templateEdition) ||
+        typeof requestId !== "string" || !/^[a-f0-9]{32}$/.test(requestId) ||
+        /[<>]/.test(text) || Object.keys(input).some(key => !imageKeys.has(key))) {
+      throw new Error("Plantilla inválida");
+    }
+    return { kind, ref, text, audience, photo: input.photo, chispa: input.chispa === true,
+      templateId, templateVersion, templateEdition, requestId };
+  }
   return { kind, ref, text, ...(audience ? { audience } : {}), ...(input.color ? { color: input.color } : {}), ...(input.detail ? { detail: input.detail } : {}), ...(input.minutes ? { minutes: input.minutes } : {}), ...(input.volume ? { volume: input.volume } : {}), ...(input.chispa ? { chispa: true } : {}), ...(input.photo !== undefined ? { photo: input.photo } : {}) };
 }
 

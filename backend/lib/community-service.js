@@ -14,7 +14,7 @@ import { ALLOWED_GROUP_IDS } from "./admin-policy.js";
 import { sanitizeInitialJpeg } from "./initial-photo-service.js";
 import { reviewPhoto } from "./photo-review.js";
 import {
-  cleanText, cleanDisplayName, cleanAudience, cleanPost, isHandle, isDocId, decodePhoto,
+  cleanText, cleanDisplayName, cleanAudience, cleanPost, knownTemplate, isHandle, isDocId, decodePhoto,
   postId as makePostId, chispaId, isChispaId, chispaCreatedAt, chispaLive, CHISPA_MS, CHISPA_WAIT_MS, CHISPAS_ACTIVE_MAX, commentId as makeCommentId, canSee, COMMUNITY_REPORTS_TO_HIDE, COMMUNITY_BADGES, badgeFlag, cleanLook, lookOf, prizesOf, searchName, cleanBio, cleanInstagram, INSTAGRAM_VIEWERS, instagramViewers,
   FEATURED_COMMENT_MIN, FEATURED_COMMENT_BADGE, FEATURED_WEEK_MIN, REACTIONS, QUOTE_MAX, reactionCounts, reactionOf, shiftReaction, weekStart, weekKey, WEEK_MS,
 } from "./community-policy.js";
@@ -209,6 +209,8 @@ function publicPost(id, p, c, extra = {}) {
   const photo = p.photo === true && (p.photoStatus === "aprobada" || mine);
   return {
     id, who: p.who, name: p.displayName, kind: p.kind, ref: p.ref || "", text: p.text || "",
+    ...(photo && p.kind === "mensaje" && knownTemplate(p.templateId, p.templateVersion)
+      ? { templateId: p.templateId, templateVersion: p.templateVersion } : {}),
     audience: p.audience, edition: p.edition || "", color: p.color || "", ...(p.detail ? { detail: p.detail } : {}), ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.volume ? { volume: p.volume } : {}), ...(p.chispa ? { chispa: true, until: p.until } : {}), createdAt: p.createdAt || null,
     fuerza: Math.max(0, p.fuerza || 0), reactions: reactionCounts(p), comments: p.chispa && !mine ? 0 : Math.max(0, p.comments || 0), photo, ...(photo && p.photoSensitive === true ? { tapada: true } : {}),
     mine, ...(mine ? { hidden: p.hidden === true } : {}),
@@ -251,7 +253,7 @@ export async function getCommunityProfile(env, idToken, { dependencies = default
   }
   return c.active
     ? { ok: true, consent: true, handle: c.profile.communityHandle, displayName: c.profile.communityDisplayName,
-      audience: c.profile.communityAudience === "amigos" ? "amigos" : "comunidad", badges: badgesOf(c.profile), look: lookOf(c.profile), premios: prizesOf(c.profile), conPremios: true, detail: true, chispas: true, respuestas: true, ...ownIntro(c.profile) }
+      audience: c.profile.communityAudience === "amigos" ? "amigos" : "comunidad", badges: badgesOf(c.profile), look: lookOf(c.profile), premios: prizesOf(c.profile), conPremios: true, detail: true, chispas: true, respuestas: true, templateVersion: 1, templateEdition: c.groupId, ...ownIntro(c.profile) }
     : { ok: true, consent: false };
 }
 
@@ -289,7 +291,7 @@ export async function setCommunityProfile(env, idToken, input, { dependencies = 
   if (input.look !== undefined) writes.push({ mode: "delete", path: facePath(handle) });
   writes.push({ mode: "delete", path: `${LEAVING_PATH}/${c.uid}` });
   const committed = await deps.commitPrivateWrites(env, writes);
-  return committed.committed ? { ok: true, consent: true, handle, displayName, audience, badges: badgesOf(c.profile), look: lookOf({ ...c.profile, ...look }), premios: prizesOf(c.profile), conPremios: true, detail: true, chispas: true, respuestas: true, ...ownIntro({ ...c.profile, ...intro }) } : fail(409);
+  return committed.committed ? { ok: true, consent: true, handle, displayName, audience, badges: badgesOf(c.profile), look: lookOf({ ...c.profile, ...look }), premios: prizesOf(c.profile), conPremios: true, detail: true, chispas: true, respuestas: true, templateVersion: 1, templateEdition: c.groupId, ...ownIntro({ ...c.profile, ...intro }) } : fail(409);
 }
 
 /**
@@ -402,6 +404,28 @@ export async function readCommunityFeed(env, idToken, { after = "", dependencies
     publicPost(id, p, c, { myFuerza: Boolean(mineFuerza[i]), myReaction: mineFuerza[i], relation: p.uid === c.uid ? null : link || null, top: tops[i], look: looks[i] })) };
 }
 
+// El recibo privado sobrevive al borrado del post para impedir su resurrección.
+// La purga de la cuenta vacía trail. No conserva texto, imagen ni métricas.
+async function receiptFor(c, clean) {
+  const bytes = new TextEncoder().encode(JSON.stringify(clean));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return {
+    path: c.profilePath + "/trail/template~" + clean.requestId,
+    fingerprint: Array.from(digest, b => b.toString(16).padStart(2, "0")).join("")
+  };
+}
+
+async function previousPost(env, deps, c, receipt) {
+  const doc = await deps.getPrivateDocument(env, receipt.path);
+  if (!doc) return null;
+  const { fingerprint, post } = fieldsOf(doc);
+  if (fingerprint !== receipt.fingerprint || !isDocId(post)) return fail(409);
+  const p = fieldsOf(await deps.getPrivateDocument(env, contentPath(post)));
+  if (p.uid !== c.uid || p.edition !== c.groupId ||
+      !canSee({ post:p, viewerUid:c.uid, authorActive:true, now:deps.now() })) return fail(409);
+  return { ok:true, post:publicPost(post, p, c, { look:lookOf(c.profile) }) };
+}
+
 export async function createCommunityPost(env, idToken, input, { dependencies = defaults } = {}) {
   const deps = { ...defaults, ...dependencies };
   const clean = cleanPost(input);
@@ -413,6 +437,13 @@ export async function createCommunityPost(env, idToken, input, { dependencies = 
   const c = await context(env, idToken, deps, { write: true });
   if (!c.ok) return c;
   if (!c.profileDocument?.updateTime) return fail(409);
+  let receipt;
+  if (clean.templateId) {
+    if (clean.templateEdition !== c.groupId) return fail(403);
+    receipt = await receiptFor(c, clean);
+    const previous = await previousPost(env, deps, c, receipt);
+    if (previous) return previous;
+  }
   // Una insignia de comunidad se comparte solo si está ganada.
   const badge = clean.kind === "insignia" && /^com-([a-z]+)-([1-4])$/.exec(clean.ref);
   if (badge && c.profile[badgeFlag(badge[1], Number(badge[2]))] !== true) return fail(400);
@@ -425,6 +456,7 @@ export async function createCommunityPost(env, idToken, input, { dependencies = 
   const fields = {
     uid: c.uid, who: c.profile.communityHandle, displayName: c.profile.communityDisplayName,
     audience: clean.audience || (c.profile.communityAudience === "amigos" ? "amigos" : "comunidad"),
+    ...(receipt ? { templateId:clean.templateId, templateVersion:clean.templateVersion } : {}),
     edition: c.groupId, kind: clean.kind, ref: clean.ref, text: clean.text, ...(clean.color ? { color: clean.color } : {}), ...(clean.detail ? { detail: clean.detail } : {}), ...(clean.minutes ? { minutes: clean.minutes } : {}), ...(clean.volume ? { volume: clean.volume } : {}),
     ...(clean.chispa ? { chispa: true, until: new Date(now + (image && !lista ? CHISPA_WAIT_MS : CHISPA_MS)) } : {}),
     fuerza: 0, comments: 0, reports: 0, hidden: false, createdAt: new Date(now),
@@ -435,11 +467,16 @@ export async function createCommunityPost(env, idToken, input, { dependencies = 
     writes.push({ mode: "create", path: photoPath(id), fields: deps.firestoreFields({ uid: c.uid, image, createdAt: new Date(now) }) });
     if (!lista) writes.push({ mode: "create", path: `${PHOTO_REVIEW_PATH}/${id}`, fields: deps.firestoreFields({ post: id, createdAt: new Date(now) }) });
   }
+  if (receipt) writes.push({ mode:"create", path:receipt.path,
+    fields:deps.firestoreFields({ type:"templateReceipt", post:id, fingerprint:receipt.fingerprint }) });
   // La insignia «Publicar» es del muro: una Chispa no la suma.
   const suma = { ...(clean.chispa ? {} : { postsCount: 1 }), ...(verdict === "aprobar" ? { photosApproved: 1 } : {}) };
   if (Object.keys(suma).length) writes.push(counterWrite(deps, c.profilePath, c.profileDocument, suma));
   const committed = await deps.commitPrivateWrites(env, writes);
-  if (!committed.committed) return fail(409);
+  if (!committed.committed) {
+    if (receipt) return (await previousPost(env, deps, c, receipt)) || fail(409);
+    return fail(409);
+  }
   return { ok: true, post: publicPost(id, { ...fields, createdAt: new Date(now).toISOString(), ...(fields.until ? { until: fields.until.toISOString() } : {}) }, c, { myFuerza: false, myReaction: null, relation: null, top: null, look: lookOf(c.profile) }) };
 }
 

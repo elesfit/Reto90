@@ -14,7 +14,7 @@ import { mountCommunity } from "./ui/comunidad.js";
 import { figura, aspecto, avatar, selector } from "./ui/personajes.js";
 import { mountProgressChart } from "./ui/progreso.js";
 import { rollNumber } from "./ui/numeros.js";
-import { openStudio, closeStudio, studioOpen, HANDLE } from "./ui/compartir.js";
+import { openStudio, closeStudio, studioOpen, pilotoLocal, HANDLE } from "./ui/compartir.js";
 import { cierreFase, cierrePendiente, cierreSemana, faseDe, resumenCierre } from "./ui/cierres.js";
 import { DIAS, montarDias, nombrarDias } from "./ui/dias-entreno.js";
 import { DESAFIOS, PASOS_META, PLAN_BASE, adelantado, diaDeSesion, planSemana, planValido, sesionDe, cuenta, cumpleDesafio, diaDesafio, dificil, entreno, esDiaDeEntreno, faseDe as faseDeSemana, mejorRacha, puedeSerDificil, rachaEn, recorrido, tramoDe } from "./data/racha.js";
@@ -814,7 +814,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     return {c, pos, st, fecha:new Date(serverNow()).toLocaleDateString("es-AR", {day:"numeric", month:"long"}), sessions, steps, days, full, flame:rafagaCard(st), dia:day, llenos:`${full} ${full === 1 ? "día completo" : "días completos"}`, fase:arteFase(c.n), day:day ? [`Día ${day}`, "de 90"] : ["90 días", "por delante"], kicker:day ? `Día ${day} de 90` : "Reto ELESFIT 90"};
   }
   const plural = (n, a, b) => n === 1 ? a : b;
-  const studio = (type, make) => openStudio({type, make, share:shareFile, toast, publicar:community.puedePublicar() ? (blob, d) => community.publicarImagen(blob, d) : null});
+  const studio = (type, make) => openStudio({type, make, share:shareFile, toast, plantillas:community.plantillas, publicar:community.puedePublicar() ? (blob, d) => community.publicarImagen(blob, d) : null});
   function shareBadge(b){
     const o = shareBase();
     return studio("insignia", () => ({...o, fase:arteFase(13), badge:b.src || `../assets/v/insignias/insignia-${BADGE_CAT[b.cat]}-${Math.min(3, b.lvl) + 1}.webp`, title:b.name, sub:"Insignia ganada", poster:["INSIGNIA", b.name.toUpperCase()],
@@ -825,15 +825,16 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     return studio("insignia", () => ({...o, fase:arteFase(13), badge:cofreSrc(dias, true), title:`Cofre de ${dias} días`, sub:"Ganado con mi racha", poster:["COFRE", `${dias} DÍAS`],
       stats:[[bestStreak(Math.max(0, o.pos)), "mejor racha"],[o.sessions, plural(o.sessions,"entreno","entrenos")]], text:`Abrí el cofre de ${dias} días de racha en el Reto ELESFIT 90.`}));
   }
-  function shareSemana(r){
+  function shareSemana(r){ return studio("semana", datosSemana(r)); }
+  function datosSemana(r){
     const o = shareBase();
-    return studio("semana", ({ piloto = false } = {}) => ({...o,
+    return ({ piloto = false } = {}) => ({...o,
       ...(piloto && { semana:r.n,
         descansos:Array.from({length:7}, (_,i) => !planDay(dayAbs(r.n,i))),
         sesiones:routineSlots(r.n)
         .filter(({i}) => S.w[r.n]?.s?.[i])
         .map(({i}) => ({ dia:S.w[r.n].sd?.[i], min:minutosDe(S,r.n,i) || null })) }),
-       fase:arteFase(r.n), title:r.completa ? r.titulo : `Semana ${r.n}`, sub:`${r.filas[0].join(" ")} y ${r.filas[1].join(" ")}`, filas:r.filas, mejor:r.mejor, text:`Cerré la semana ${r.n} del Reto ELESFIT 90.`}));
+       fase:arteFase(r.n), title:r.completa ? r.titulo : `Semana ${r.n}`, sub:`${r.filas[0].join(" ")} y ${r.filas[1].join(" ")}`, filas:r.filas, mejor:r.mejor, text:`Cerré la semana ${r.n} del Reto ELESFIT 90.`});
   }
   function shareFase(f){
     const o = shareBase();
@@ -893,11 +894,12 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
         stats:[...(min ? [[min, plural(min,"minuto","minutos")]] : []), k ? [series, plural(series,"serie","series")] : [lines.length, plural(lines.length,"ejercicio","ejercicios")],[o.st, plural(o.st,"día de racha","días de racha")],[o.sessions, plural(o.sessions,"entreno","entrenos")]], text:"Terminé mi entrenamiento del Reto ELESFIT 90."}; };
   }
   /** La foto de una chispa o del muro pasa por las mismas plantillas, con los datos reales de lo que se elija. */
-  function disenarFoto({foto, opcion, inicial, listo}){
+  function disenarFoto({foto, opcion, inicial, listo, plantillas}){
     const b = opcion?.body, ruta = b?.kind === "entreno" && routineSlots(b.week)[b.session - 1];
     const entreno = ruta && datosEntreno(b.week, ruta.i), racha = b?.kind === "racha", make = entreno || (racha ? datosRacha() : datosProgreso());
+    const semana = pilotoLocal() && b?.kind === "semana" && semanaCerrada(b.week);
     const nombre = b && !racha && !entreno && opcion.label;
-    return openStudio({type:entreno ? "entreno" : racha ? "racha" : "progreso", make:x => { const d = make(x); return nombre ? {...d, big:"", title:nombre, sub:d.kicker} : d; }, inicial:{...inicial, foto:inicial?.foto || foto}, listo, share:shareFile, toast});
+    return openStudio({plantillas, type:semana ? "semana" : entreno ? "entreno" : racha ? "racha" : "progreso", make:semana ? datosSemana(semana) : x => { const d = make(x); return nombre ? {...d, big:"", title:nombre, sub:d.kicker} : d; }, inicial:{...inicial, foto:inicial?.foto || foto}, listo, share:shareFile, toast});
   }
   /* ---------- Los 90 días: totales y diploma. Sin puesto ni resultado final. ---------- */
   function totalesReto(){

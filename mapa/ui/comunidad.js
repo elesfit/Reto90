@@ -3,6 +3,7 @@
    Toda la información pasa por el Worker (client.community). La vista previa sin
    cliente usa ejemplos marcados y no envía nada. */
 
+import { pilotoLocal } from "./compartir.js";
 import { CORONA } from "./podio.js";
 import { vibrar } from "./vibrar.js";
 import { REACCIONES_CHICAS as DIBUJO_CHICO, montarReaccion } from "./reacciones.js";
@@ -162,6 +163,15 @@ const EXAMPLE = (() => {
   };
 })();
 
+// El JPEG moderado es la representación compatible. Nunca interpretar datos
+// de una tarjeta como una concesión de EPS, de insignia o de posición.
+export function etiquetaPlantilla(p) {
+  if (p?.kind !== "mensaje" || p.templateVersion !== 1 || !p.photo) return "";
+  const nombres = { S01:"Entrenamiento", R01:"Racha", C01:"Resumen semanal" };
+  return typeof p.templateId === "string" && Object.hasOwn(nombres,p.templateId)
+    ? nombres[p.templateId] + " · publicación personal" : "";
+}
+
 export function mountCommunity({ root, disenar = null, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", ownName = () => "", premios = { leer: () => null, respaldo: () => "", emparejar: () => false, guardados() {}, activarRespaldo() {} }, puesto = async () => null, jefes = () => "", vistas = { leer: () => [], guardar() {} }, isCurrent = ()=>true, onBadges = () => {},
   // Foto o personaje de la app: es el mismo en los dos lados.
   cara = { look: () => null, foto: async () => null, guardar() {}, adoptar() {}, elegir: null, rechazada() {}, subida() {} } }) {
@@ -258,7 +268,9 @@ export function mountCommunity({ root, disenar = null, client, shareables = () =
     const aud = d.audience || (st.profile?.audience === "amigos" ? "amigos" : "comunidad"), amigos = aud === "amigos";
     const color = d.color || { racha: "hueso", entreno: "palo", semana: "rosa", insignia: "bordo" }[kind];
     const vista = o && { kind, ref: refDe(o.body), color, detail: detalleDe(o, d), chispa: d.chispa, ...numerosDe(o, d) };
-    const donde = conChispas() ? `<div class="seg desliza cm-donde" role="radiogroup" aria-label="Dónde lo compartís"><button type="button" role="radio" data-donde="muro" aria-checked="${!d.chispa}">En el muro</button><button type="button" role="radio" data-donde="chispa" aria-checked="${!!d.chispa}">Chispa de 24 h</button></div>` : "";
+    const donde = d.photo?.plantilla
+      ? `<strong>${d.chispa ? "Chispa · 24 h" : "Muro"} · ${esc(d.photo.plantilla.templateId)}</strong><button type="button" data-act="sinplantilla" style="min-height:44px">Quitar plantilla</button>`
+      : conChispas() ? `<div class="seg desliza cm-donde" role="radiogroup" aria-label="Dónde lo compartís"><button type="button" role="radio" data-donde="muro" aria-checked="${!d.chispa}">En el muro</button><button type="button" role="radio" data-donde="chispa" aria-checked="${!!d.chispa}">Chispa de 24 h</button></div>` : "";
     const menu = d.menu ? menuTarjetas(d, o, color, vista) : "";
     const subir = (t) => `<button class="btn cm-pub${member ? "" : " ghost"}" type="button" id="cm-pub">${t}</button>`;
     const cuenta = (tope) => `<span class="small" id="cm-count">${[...d.text].length}/${tope}</span>`;
@@ -277,7 +289,7 @@ export function mountCommunity({ root, disenar = null, client, shareables = () =
       <textarea class="inp cm-text" id="cm-text" maxlength="280" rows="${d.photo || o ? 2 : 4}" aria-label="Mensaje" placeholder="Contá cómo te fue hoy...">${esc(d.text)}</textarea>
       ${d.photo ? `${marcoFoto(d, encima)}<p class="small pu-nota">Tu foto se va a ver cuando ELESFIT la apruebe.</p>` : o ? `<div class="pu-tar">${tarjeta(vista)}</div>` : ""}
       ${extras(d, o, color, conPesos)}
-      <div class="pu-her">${botonFoto(d, "", `<span>${d.photo ? "Cambiar" : "Foto"}</span>`)}${botonDiseno(d, d.photo && o, true)}${d.photo?.armada ? "" : `<button type="button" data-act="tarjetas" aria-expanded="${!!d.menu}" aria-controls="pu-menu">${ICON.llama}<span>${d.photo && disenar ? "Logro" : o ? "Cambiar logro/entreno" : "Sumar logro/entreno"}</span></button>`}</div>${menu}
+      <div class="pu-her">${botonFoto(d, "", `<span>${d.photo ? "Cambiar" : "Foto"}</span>`)}${botonDiseno(d, (d.photo || pilotoLocal()) && o, true)}${d.photo?.armada ? "" : `<button type="button" data-act="tarjetas" aria-expanded="${!!d.menu}" aria-controls="pu-menu">${ICON.llama}<span>${d.photo && disenar ? "Logro" : o ? "Cambiar logro/entreno" : "Sumar logro/entreno"}</span></button>`}</div>${menu}
       <p class="small cm-photo-rules">Fotos entrenando o de tu equipo. Sin terceros sin permiso, menores ni datos personales. ${cuenta(280)}</p>
       <div class="cm-fijo">${subir("Publicar en el muro")}</div></div>`;
   }
@@ -291,7 +303,7 @@ export function mountCommunity({ root, disenar = null, client, shareables = () =
   /* ---------- Muro ---------- */
   const tapada = (p) => p.tapada && !p.mine && !st.destapadas.has(p.id);
   const foto = (p, boton = true) => p.photo ? (p.examplePhoto ? '<div class="cm-photo is-example"><span>FOTO DE EJEMPLO</span></div>'
-    : `<div class="cm-photo${tapada(p) ? " tapada" : ""}" data-photo="${esc(p.id)}"><img alt="${tapada(p) ? "Foto tapada" : `Foto de ${esc(p.name)}`}" loading="lazy" decoding="async">${tapada(p) && boton ? `<button type="button" data-act="destapar" data-foto="${esc(p.id)}">Puede ser sensible<b>Ver la foto</b></button>` : ""}</div>`) : "";
+    : `<div class="cm-photo${tapada(p) ? " tapada" : ""}" data-photo="${esc(p.id)}"><img alt="${tapada(p) ? "Foto tapada" : esc(etiquetaPlantilla(p)) || `Foto de ${esc(p.name)}`}" loading="lazy" decoding="async">${tapada(p) && boton ? `<button type="button" data-act="destapar" data-foto="${esc(p.id)}">Puede ser sensible<b>Ver la foto</b></button>` : ""}</div>`) : "";
   /** El logro es la imagen: tarjeta de color con personaje. Con foto, el texto va encima. */
   const portada = (p) => { const line = kindLine(p.kind, p.ref, badgeName), sil = p.photo && silueta(p);
     return sil ? `<div class="cm-hero has-photo con-sil" data-hero>${foto(p)}${sil}</div>` : p.photo ? `<div class="cm-hero has-photo" data-hero>${foto(p)}${line ? `<p class="cm-kind">${esc(line)}</p>` : ""}</div>` : tarjeta(p, { marco: "data-hero" }); };
@@ -1053,8 +1065,10 @@ export function mountCommunity({ root, disenar = null, client, shareables = () =
   /** Encuadra y achica recién al publicar, con el botón girando. */
   async function conFoto(body, foto, esChispa, guardar) {
     if (!foto) return body;
-    let blob; try { blob = await compressImage(await foto.base, foto.armada ? { max: 1920, quality: 0.9 } : foto.modo === "llenar" ? { razon: esChispa ? 9 / 16 : 4 / 5, marco: foto.marco } : {}); }
+    // Reusar los mismos bytes en caso de perder la respuesta del Worker.
+    let blob; try { blob = foto.jpeg || await compressImage(await foto.base, foto.armada ? { max: 1920, quality: 0.9 } : foto.modo === "llenar" ? { razon: esChispa ? 9 / 16 : 4 / 5, marco: foto.marco } : {}); }
     catch { throw Object.assign(new Error("foto"), { texto: "No se pudo usar esa foto. Probá con otra." }); }
+    if (foto.plantilla) foto.jpeg = blob;
     guardar(blob); return { ...body, photo: toBase64(new Uint8Array(await blob.arrayBuffer())) };
   }
 
@@ -1070,8 +1084,15 @@ export function mountCommunity({ root, disenar = null, client, shareables = () =
     if (t.dataset.igv) { t.parentElement.querySelectorAll("[data-igv]").forEach((b) => b.setAttribute("aria-checked", String(b === t))); return; }
     if (t.dataset.act === "vitrina") { const pest = capa("persona").el.querySelector('.cm-tabs [data-pf="ins"]'); pest.click(); pest.scrollIntoView({ block: "start" }); pest.focus({ preventScroll: true }); return; }
     if (t.dataset.pf) { const l = capa("persona"); if (l.tab === t.dataset.pf) return; l.tab = t.dataset.pf; l.el.querySelectorAll(".cm-tabs [data-pf]").forEach((b) => b.setAttribute("aria-selected", String(b === t))); l.el.querySelector(".cm-pp").innerHTML = panelPerfil(l, l.data || conocida(l.who)); hydratePhotos(); return; }
+    if (st.busy && st.draft.photo?.plantilla && t.closest(".pu")) return;
     if (t.dataset.paud) { st.draft.audience = t.dataset.paud; t.parentElement.querySelectorAll("[data-paud]").forEach((b) => b.setAttribute("aria-checked", String(b === t))); return; }
     if (t.dataset.share !== undefined) { const d = st.draft, o = (d.share = t.dataset.share || null, elegida(d)); d.menu = d.chispa && !!o && ((!!detalleDe(o, d) && o.conPesos !== o.detalle) || (!d.photo && nuevo())); dibujar(capa("publicar")); enfocar("[data-act=tarjetas]"); return; }
+
+    if (t.dataset.act === "sinplantilla") {
+      const chispa = st.draft.chispa;
+      resetDraft(); st.draft.chispa = chispa; dibujar(capa("publicar")); return;
+    }
+    if (t.dataset.donde && st.draft.photo?.plantilla) return;
     if (t.dataset.donde) { st.draft.chispa = t.dataset.donde === "chispa"; st.draft.menu = st.draft.escribe = false; dibujar(capa("publicar")); return; }
     if (t.dataset.act === "audiencia") { const d = st.draft, antes = d.audience || (st.profile?.audience === "amigos" ? "amigos" : "comunidad"); d.audience = antes === "amigos" ? "comunidad" : "amigos"; dibujar(capa("publicar")); enfocar("[data-act=audiencia]"); return; }
     if (t.dataset.act === "tarjetas") { const d = st.draft; d.menu = !d.menu; d.escribe = false; dibujar(capa("publicar")); enfocar("[data-act=tarjetas]"); return; }
@@ -1099,7 +1120,7 @@ export function mountCommunity({ root, disenar = null, client, shareables = () =
       return siempre(async () => { await api("profile", { body: { consent: false } }); st.tab = "muro"; if (layers.length) history.go(-layers.length); st.profile = { consent: false }; limpiarMuro(); paint(); await load(); }, readOnly ? "Saliste. En 30 días se borra para siempre." : "Saliste. Si volvés antes de 30 días, recuperás todo; después se borra para siempre.");
     }
     if (t.dataset.act === "compose" || t.dataset.act === "mas" || t.dataset.act === "chispa") {
-      st.draft.chispa = t.dataset.act === "chispa"; // arranca limpio: entreno, racha o insignia se suman solo si la persona quiere
+      if (!st.draft.photo?.plantilla) st.draft.chispa = t.dataset.act === "chispa"; // arranca limpio: entreno, racha o insignia se suman solo si la persona quiere
       abrir("publicar", "Compartir"); return;
     }
     if (t.dataset.act === "gesto") { const n = Number(t.dataset.n || 0); t.dataset.n = n + 1; t.innerHTML = pose(t.dataset.k, n); return; }
@@ -1119,20 +1140,50 @@ export function mountCommunity({ root, disenar = null, client, shareables = () =
     if (t.dataset.act === "unphoto") { soltarFoto(st.draft.photo); st.draft.photo = null; dibujar(capa("publicar")); return; }
     if (t.id === "cm-pub") {
       const d = st.draft, text = d.text.trim();
-      const base = elegida(d)?.body;
+      const plantilla = d.photo?.plantilla;
+      const base = plantilla ? null : elegida(d)?.body;
       if (d.chispa && !base && !d.photo) { toast("Elegí una foto o sumá tu entreno, racha o insignia."); return; }
       if (!base && !text && !d.photo) { toast("Escribí un mensaje, sumá una foto o elegí un logro."); return; }
       if (d.chispa && [...text].length > 120) { toast("En una chispa entran hasta 120 letras."); return; }
       const audience = d.audience || (st.profile?.audience === "amigos" ? "amigos" : "comunidad");
-      const body = { ...(base || { kind: "mensaje" }), ...(text ? { text } : {}), audience, ...(base && d.color && !d.photo && nuevo() ? { color: d.color } : {}), ...(detalleDe(elegida(d), d) ? { detail: detalleDe(elegida(d), d), ...numerosDe(elegida(d), d) } : {}), ...(d.chispa ? { chispa: true } : {}) };
+      if (plantilla) {
+        if (!admite(plantilla) || plantilla.chispa !== d.chispa) return toast("Volvé a abrir la plantilla para esta edición.");
+        if (/[<>]/.test(text.normalize("NFKC"))) return toast("Usá texto simple, sin etiquetas.");
+        const destino = d.chispa ? "una Chispa de 24 h" : "el muro";
+        const quien = audience === "amigos" ? "solo para amigos" : "para toda la comunidad";
+        if (st.busy || !confirm(`¿Publicar en ${destino}, ${quien}? La imagen pasa por moderación.`)) return;
+      }
+      const body = plantilla ? {
+        kind:"mensaje", audience, ...(text ? { text } : {}), ...(d.chispa ? { chispa:true } : {}),
+        templateId:plantilla.templateId, templateVersion:1, templateEdition:plantilla.templateEdition,
+        requestId:plantilla.requestId
+      } : { ...(base || { kind: "mensaje" }), ...(text ? { text } : {}), audience, ...(base && d.color && !d.photo && nuevo() ? { color: d.color } : {}), ...(detalleDe(elegida(d), d) ? { detail: detalleDe(elegida(d), d), ...numerosDe(elegida(d), d) } : {}), ...(d.chispa ? { chispa: true } : {}) };
       const f0 = d.photo, hadPhoto = Boolean(f0), esChispa = !!d.chispa; let lista = null;
       return guard(async () => {
-        const r = await conBoton(t, () => conFoto(body, f0, esChispa, (b) => { lista = b; }).then((b) => api("post", { body: b })).catch((e) => { throw esChispa && e?.status === 429 ? Object.assign(e, { texto: "Ya tenés varias chispas prendidas. Esperá a que se apague una o borrala." }) : e?.status === 422 ? Object.assign(e, { texto: "Esa foto no se puede publicar: el control automático detectó desnudez o violencia. Probá con otra." }) : e; }));
+        const r = await conBoton(t, () => conFoto(body, f0, esChispa, (b) => { lista = b; }).then((b) => {
+          if (!live() || st.draft !== d || !capa("publicar") || d.photo !== f0 || (plantilla && !admite(plantilla))) throw new Error("Borrador cerrado");
+          return api("post", { body: b });
+        }).catch((e) => {
+          if (plantilla && e?.status === 409) throw Object.assign(e, {
+            texto:"Revisá tus publicaciones antes de crear otro borrador. El reintento debe conservar la misma audiencia y el mismo texto."
+          });
+          throw esChispa && e?.status === 429 ? Object.assign(e, { texto: "Ya tenés varias chispas prendidas. Esperá a que se apague una o borrala." }) : e?.status === 422 ? Object.assign(e, { texto: "Esa foto no se puede publicar: el control automático detectó desnudez o violencia. Probá con otra." }) : e; }));
+        if (!live() || st.draft !== d || d.photo !== f0) throw new Error("Borrador cerrado");
+        if (plantilla && (!r.ok || !r.post?.mine || r.post.templateId !== plantilla.templateId ||
+            r.post.templateVersion !== 1 || r.post.edition !== plantilla.templateEdition ||
+            !!r.post.chispa !== esChispa || r.post.audience !== audience)) throw new Error("Falta confirmación");
         const f = hadPhoto && r.post.photoStatus === "aprobada" ? (r.post.tapada ? "Publicado. La foto sale tapada y se toca para verla." : esChispa ? "Listo. Tu chispa se ve por 24 horas." : "Publicado.") : "";
-        if (hadPhoto) st.photos.set(r.post.id, URL.createObjectURL(lista));
+        if (hadPhoto && r.post.photoStatus !== "rechazada") {
+          const anterior = st.photos.get(r.post.id);
+          if (anterior?.startsWith("blob:")) URL.revokeObjectURL(anterior);
+          st.photos.set(r.post.id, URL.createObjectURL(lista));
+        }
         resetDraft();
-        if (esChispa) { sonar("chispa"); const g = st.chispas.find((x) => x.mine); if (g) g.items.push(r.post); else st.chispas.unshift({ ...yo(), mine: true, relation: null, items: [r.post] }); cerrarCapa("publicar"); paint(); scrollTo({ top: 0 }); return f; }
-        st.posts.unshift(r.post); st.tab = "muro"; cerrarCapa("publicar"); paint(); scrollTo({ top: 0 }); counted("primera"); return f;
+        if (plantilla && r.post.photoStatus === "rechazada") {
+          cerrarCapa("publicar"); return "La imagen fue rechazada. No se publicó.";
+        }
+        if (esChispa) { sonar("chispa"); const g = st.chispas.find((x) => x.mine); if (g) { if (!g.items.some(p=>p.id===r.post.id)) g.items.push(r.post); } else st.chispas.unshift({ ...yo(), mine: true, relation: null, items: [r.post] }); cerrarCapa("publicar"); paint(); scrollTo({ top: 0 }); return f; }
+        if (!st.posts.some(p=>p.id===r.post.id)) st.posts.unshift(r.post); st.tab = "muro"; cerrarCapa("publicar"); paint(); scrollTo({ top: 0 }); counted("primera"); return f;
       }, esChispa ? (hadPhoto ? "Listo. Tu chispa se va a ver cuando ELESFIT apruebe la foto." : "Listo. Tu chispa se ve por 24 horas.") : hadPhoto ? "Publicado. Tu foto se va a ver cuando ELESFIT la apruebe." : "Publicado.", hadPhoto ? "No se pudo usar esa foto o el texto tiene enlaces, teléfonos o correos." : undefined);
     }
     const p = findPost(t), act = t.dataset.act, v = deChispa();
@@ -1240,13 +1291,49 @@ export function mountCommunity({ root, disenar = null, client, shareables = () =
   document.addEventListener("keydown", onKey); window.visualViewport?.addEventListener("resize", fitSheet); window.visualViewport?.addEventListener("scroll", fitSheet);
 
   const puedePublicar = () => !st.example && !readOnly && !!st.profile?.consent && conDetalle();
-  function publicar(ref) { if (!puedePublicar()) return; st.draft.share = `entreno|${ref}`; st.draft.pesos = false; st.draft.chispa = false; abrir("publicar", "Compartir"); }
+  function publicar(ref) { if (!puedePublicar()) return; if (st.draft.photo?.plantilla) resetDraft(); st.draft.share = `entreno|${ref}`; st.draft.pesos = false; st.draft.chispa = false; abrir("publicar", "Compartir"); }
   /** Una imagen ya armada en las plantillas: entra entera y no lleva otra tarjeta encima. */
   const conDiseno = (blob, diseno) => Object.assign(prepararFoto(blob), { armada: true, diseno, modo: st.draft.chispa ? "llenar" : "original", movida: true });
-  function publicarImagen(blob, { chispa = false } = {}) { if (!puedePublicar()) return; const d = st.draft; soltarFoto(d.photo); d.share = null; d.pesos = false; d.chispa = chispa && conChispas(); d.photo = conDiseno(blob, null); abrir("publicar", "Compartir"); }
+  function plantillas() {
+    if (!pilotoLocal() || !live() || !puedePublicar() || st.profile.templateVersion !== 1 || !st.profile.templateEdition) return null;
+    return { templateEdition:st.profile.templateEdition, permiteChispa:conChispas() };
+  }
+  function admite(meta) {
+    const cap = plantillas();
+    return !!cap && meta.templateEdition === cap.templateEdition && meta.templateVersion === 1 &&
+      ["S01","R01","C01"].includes(meta.templateId) && (!meta.chispa || cap.permiteChispa);
+  }
+  function usarPlantilla(blob, meta) {
+    if (!admite(meta) || st.busy) return false;
+    const requestId = Array.from(crypto.getRandomValues(new Uint8Array(16)), b=>b.toString(16).padStart(2,"0")).join("");
+    const d = st.draft;
+    soltarFoto(d.photo);
+    Object.assign(d,{ text:"", share:null, pesos:false, color:null, chispa:meta.chispa, menu:false, escribe:false });
+    d.photo = conDiseno(blob,null);
+    d.photo.plantilla = { ...meta, requestId };
+    return true;
+  }
+  function publicarImagen(blob, { chispa = false, plantilla = null } = {}) {
+    if (!live() || !puedePublicar()) return;
+    if (plantilla) {
+      if (usarPlantilla(blob, plantilla)) abrir("publicar","Revisá antes de publicar");
+      return;
+    }
+    const d = st.draft; soltarFoto(d.photo); d.share = null; d.pesos = false; d.chispa = chispa && conChispas(); d.photo = conDiseno(blob, null); abrir("publicar", "Compartir"); }
   function abrirDiseno(foto, inicial) {
     const d = st.draft, opcion = inicial?.opcion || elegida(d); d.menu = d.escribe = false;
-    void disenar({ foto, inicial, opcion, listo: (blob, estado) => { if (!live() || st.draft !== d || !capa("publicar")) return; soltarFoto(d.photo); d.share = null; d.photo = conDiseno(blob, { ...estado, opcion }); dibujar(capa("publicar")); enfocar("#cm-pub"); } });
+    void disenar({ foto, inicial, opcion, plantillas:()=> {
+      const cap=plantillas();
+      return cap && { ...cap, chispa:d.chispa };
+    }, listo: (blob, estado) => {
+      if (!live() || st.draft !== d || !capa("publicar")) return;
+      if (estado.plantilla) {
+        if (!usarPlantilla(blob, estado.plantilla)) return;
+      } else {
+        soltarFoto(d.photo); d.share = null; d.photo = conDiseno(blob, { ...estado, opcion });
+      }
+      dibujar(capa("publicar")); enfocar("#cm-pub");
+    } });
   }
   // Volver a la pestaña no vuelve a pedir todo: se refresca si pasó un minuto o si hay que abrir algo.
   const entrar = () => { if (st.openMe || Date.now() - cargadoEn > 60_000) void load(); else paint(); };
@@ -1262,5 +1349,5 @@ export function mountCommunity({ root, disenar = null, client, shareables = () =
     /** Mi cuenta abre el mismo perfil que ve la comunidad, sin salir de la pantalla. */
     async miPerfil(editar = false) { if (!await conPerfil() || !live()) return false; openPerson(st.profile.handle); if (editar) abrir("ajustes", "Editar perfil"); return true; },
     async quienSoy() { return await conPerfil() && live() ? { nombre: st.profile.displayName || "" } : null; },
-    puedePublicar, publicar, publicarImagen, check: checkBadges, showBadges() { st.openMe = "ins"; }, repintarPersona() { const l = capa("persona"); if (l && mia(l.who)) { paintPerson(l); hydratePhotos(l.el); } }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;cerca?.disconnect();mas.remove();for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);clearTimeout(esperaBusqueda);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();carasEnVuelo.clear();carasBlob.clear();quitarAviso(box);box.removeAttribute("aria-busy");box.replaceChildren();} };
+    plantillas, puedePublicar, publicar, publicarImagen, check: checkBadges, showBadges() { st.openMe = "ins"; }, repintarPersona() { const l = capa("persona"); if (l && mia(l.who)) { paintPerson(l); hydratePhotos(l.el); } }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;cerca?.disconnect();mas.remove();for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);clearTimeout(esperaBusqueda);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();carasEnVuelo.clear();carasBlob.clear();quitarAviso(box);box.removeAttribute("aria-busy");box.replaceChildren();} };
 }

@@ -82,3 +82,11 @@ test("la tarea diaria de borrado solo corre en staging", async () => {
   assert.match(rules, /match \/communityLeaving\/\{uid\} \{\s*allow read, write: if false;/);
   assert.match(rules, /match \/communityMembers\/\{uid\}\/trail\/\{entry\} \{\s*allow read, write: if false;/);
 });
+
+test("post: plantillas no admiten versiones desconocidas ni etiquetas",async()=>{
+  for(const extra of [{templateVersion:7},{text:"<i>gané</i>"},{rank:1}]) {
+    const body={kind:"mensaje",templateId:"R01",templateVersion:1,templateEdition:"ene27",
+      audience:"amigos",requestId:"5".repeat(32),photo:"AAAA",...extra};
+    assert.equal((await handleApiRequest(req("/v1/reto90/community/post",{method:"POST",body}),staging)).status,400);
+  }
+});

@@ -105,7 +105,7 @@ function pintar(g,id,d,{piloto:{alto:h,marca,rafi,ejemplo}}) {
   g.restore();
 }
 
-export function abrirPiloto(host,type,make,paintCard,ejemplo=false) {
+export function abrirPiloto(host,type,make,paintCard,ejemplo=false,destinos=null) {
   const id = ids[type], inicial = modelo(id,make,false,false);
   if (!inicial) return;
   const dlg = document.createElement("dialog");
@@ -119,11 +119,22 @@ export function abrirPiloto(host,type,make,paintCard,ejemplo=false) {
     <label hidden><input name="minutos" type="checkbox" checked> Mostrar minutos</label>
     <label hidden><input name="kg" type="checkbox"> Mostrar kilos</label>
     <output aria-live="polite">Cargando…</output>
+    <button type="button" data-interno hidden disabled style="background:#333;color:white"></button>
     <div style="display:flex;justify-content:space-between"><button style="padding:12px;background:#333;color:white">Cancelar</button>
-    <button type="button" disabled style="padding:12px;background:#E53935;color:white">Guardar PNG</button></div></form>`;
+    <button type="button" data-png disabled style="padding:12px;background:#E53935;color:white">Guardar PNG</button></div></form>`;
   host.append(dlg);
   dlg.addEventListener("click",e=>e.stopPropagation());
-  const form=dlg.querySelector("form"), cv=dlg.querySelector("canvas"), guardar=dlg.querySelector('[type=button]');
+  const form=dlg.querySelector("form"), cv=dlg.querySelector("canvas"), guardar=dlg.querySelector("[data-png]");
+  const interno=dlg.querySelector("[data-interno]");
+  if (destinos?.chispa === false) dlg.querySelector("select").value="1350";
+  if (ejemplo || !destinos) interno.remove();
+  // El PNG siempre queda fuera de la comunidad. Sólo continuar abre el borrador.
+  const destino = () => {
+    const chispa = cv.height === 1920;
+    interno.hidden = ejemplo || !destinos || (chispa && !destinos.permiteChispa);
+    interno.textContent = chispa ? "Revisar Chispa · 24 h" : "Revisar en el muro";
+    interno.disabled = interno.hidden;
+  };
   const estado=dlg.querySelector("output"), formato=dlg.querySelector("select");
   const {kg,detalle,minutos}=form.elements;
   for (const control of form.querySelectorAll("label,select,button")) {
@@ -147,12 +158,29 @@ export function abrirPiloto(host,type,make,paintCard,ejemplo=false) {
     function pintarVista(){
       const piloto={alto:+formato.value,marca,rafi,ejemplo,pintar};
       paintCard(cv,id,modelo(id,make,detalle.checked,kg.checked,minutos.checked),{piloto});
-      estado.value="1080 × "+piloto.alto;
+      estado.value="1080 × "+piloto.alto+" · PNG externo";
+      destino();
       guardar.disabled=false;
     }
     form.onchange=pintarVista;
     pintarVista();
   }
+  interno.onclick=async()=>{
+    if (interno.disabled || interno.hidden || !dlg.open || ejemplo) return;
+    const chispa=cv.height===1920;
+    const controles=[formato,detalle,minutos,kg,interno,guardar];
+    controles.forEach(x=>x.disabled=true);
+    try {
+      const blob=await new Promise(resolve=>cv.toBlob(resolve,"image/png"));
+      if (!dlg.open || !host.isConnected) return;
+      if (!blob) throw new Error("imagen");
+      dlg.close();
+      await destinos.continuar(blob,{templateId:id,templateVersion:1,chispa});
+    } catch {
+      controles.forEach(x=>x.disabled=false);
+      estado.value="No se pudo preparar la plantilla.";
+    }
+  };
   guardar.onclick=()=>{
     guardar.disabled=true;
     const nombre="elesfit-"+id+"-"+cv.height+".png";
