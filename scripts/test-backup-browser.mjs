@@ -46,7 +46,7 @@ try{
       if(url.pathname==='/admin/eps/closing/prepare')return json({ok:true,prepared:body.pageToken?1:10,failed:[],nextPageToken:body.pageToken?'':'10'});
       if(url.pathname==='/admin/eps/closing/review'){reviews.push(body);return json({ok:true});}
       if(url.pathname==='/admin/eps/closing/publish'){published=[{rank:1,name:'<b>Ana</b>',total:9100,me:false},{rank:2,name:'Beto',total:8000,me:true}];return json({ok:true,participants:2});}
-      if(url.pathname==='/admin/eps/closing')return json({ok:true,throughDay:90,canPublish:true,publishedAt:null,missing:[],rows:[{rank:1,name:'<b>Ana</b>',username:'ana01',total:9100,throughDay:90,stale:false,missingWeeks:[],points:{training:3000,discipline:2000,sport:0,functional:1500,activity:1000,recovery:500,evaluation:500},awaiting:reviews.length?[]:[{category:'sport',day:90,hint:[{metric:'flex',before:10,after:14}]}]}]});
+      if(url.pathname==='/admin/eps/closing')return json({ok:true,throughDay:90,canPublish:true,publishedAt:null,missing:[],rows:[{rank:1,name:'<b>Ana</b>',username:'ana01',total:9100,throughDay:90,stale:false,missingWeeks:[],points:{training:3000,discipline:2000,sport:0,functional:1500,activity:1000,recovery:500,evaluation:500},awaiting:[{category:'sport',day:90,hint:[{metric:'flex',before:10,after:14}]},{category:'steps',day:8,steps:[{day:8,steps:9500}]}].slice(reviews.length)}]});
       return route.fulfill({headers,status:404,json:{ok:false}});
     });
     return page;
@@ -118,8 +118,10 @@ try{
   await g.locator('#open-reto').click();await g.waitForFunction(()=>document.body.classList.contains('authorized'));
   // 8. Panel: calcular, decidir, publicar. Después el grupo ve la tabla.
   now='2027-05-10T15:00:00Z';const d=await phone();d.on('dialog',x=>x.accept());await d.goto(base+'/mapa/admin/');await d.click('#more-tools');await d.locator('[data-tab=ranking]').click();await d.locator('#closing-prepare').click();
-  await d.getByText('Queda 1 meta por decidir.').waitFor();assert.equal(await d.locator('#closing-publish').isDisabled(),true);assert.equal(await d.locator('#closing-items b').count(),0);
+  await d.getByText('Quedan 2 revisiones.').waitFor();assert.equal(await d.locator('#closing-publish').isDisabled(),true);assert.equal(await d.locator('#closing-items b').count(),0);
   await d.locator('#closing-items summary').dispatchEvent('click');if(shot)await d.locator('#closing-panel').screenshot({path:shot+'/ranking-panel.png'});await d.getByRole('button',{name:'Lograda',exact:true}).dispatchEvent('click');await d.getByText('Decisión guardada.').waitFor();assert.equal(reviews[0].outcome,'full');assert.equal(reviews[0].username,'ana01');
+  // Pasos a mano: se aprueban por semana, mirando los números contra la captura.
+  await d.getByText('Pasos a mano · semana 2').first().waitFor({state:'attached'});assert.match(await d.locator('#closing-items').evaluate(e=>e.textContent),/Día 8: 9\.500/);await d.getByRole('button',{name:'Aprobar',exact:true}).dispatchEvent('click');await d.getByText('Pasos a mano · semana 2: aprobados ✓').waitFor({state:'attached'});assert.deepEqual([reviews[1].category,reviews[1].day,reviews[1].outcome],['steps',8,'full']);
   await d.locator('#closing-prepare').click();await d.waitForFunction(()=>!document.querySelector('#closing-publish').disabled);await d.locator('#closing-publish').click();await d.getByText('Tabla provisional publicada con 2 participantes.').waitFor();
   assert.equal(await d.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   const e=await phone();await seed(e,{v: 1, guiaRafi: 2, name:'Beto',lugar:'gym',w:{1:week},L:{},sets:{}});await open(e);await e.locator('nav button[data-v="reto"]').click();

@@ -12,7 +12,7 @@ import { projectTrainingWeek } from "../../mapa/data/weekly-progress-sync.js";
 import { readFileSync } from "node:fs";
 
 const revision = "2027-02-01T15:00:00Z", START = Date.parse("2027-02-01T03:00:00Z"), day = (n) => START + n * 86400000 + 12 * 3600000;
-const perfectWeek = (week, over = {}) => projectTrainingWeek({ w: { [week]: { s: week === 13 ? [1, 1, 0, 0] : [1, 1, 1, 0], h: Array.from({ length: 7 }, (_, i) => (week === 13 && i === 6 ? 0 : 1)), p: Array.from({ length: 7 }, (_, i) => (week === 13 && i === 6 ? 0 : 9500)), ci: 1, ...over } }, L: {}, sets: {} }, week);
+const perfectWeek = (week, over = {}) => projectTrainingWeek({ w: { [week]: { s: week === 13 ? [1, 1, 0, 0] : [1, 1, 1, 0], h: Array.from({ length: 7 }, (_, i) => (week === 13 && i === 6 ? 0 : 1)), p: Array.from({ length: 7 }, (_, i) => (week === 13 && i === 6 ? 0 : 9500)), ci: 1, stepSources: Array.from({ length: 7 }, (_, i) => (week === 13 && i === 6 ? null : "android-sensor")), ...over } }, L: {}, sets: {} }, week);
 const control = (over = {}) => ({ modality: "casa", metrics: { flex: "10", sent: "20", pla: "40", ...over } });
 const weeks = (data) => Array.from({ length: 13 }, (_, i) => ({ week: i + 1, response: { ok: true, enabled: true, data: data(i + 1), revision: data(i + 1) ? revision : null } }));
 const assessments = (data) => [1, 30, 60, 90].map((milestone) => ({ milestone, response: { ok: true, data: data(milestone), revision: data(milestone) ? revision : null } }));
@@ -37,9 +37,21 @@ test("goals wait for the trainer: pending gives no points, partial gives half, a
   assert.equal(onlyWeight.points.evaluation, 0);
 });
 test("steps below the phase goal keep discipline but not activity, and logging 'no' to food counts as discipline", () => {
-  const low = projectTrainingWeek({ w: { 1: { s: [0, 0, 0, 0], h: [0, 0, 0, 0, 0, 0, 0], p: [6999, 7000, 0, 0, 0, 0, 0], ci: 0, stepSources: ["manual", "manual", null, null, null, null, null], habitRecorded: [false, false, true, false, false, false, false] } }, L: {}, sets: {} }, 1);
+  const low = projectTrainingWeek({ w: { 1: { s: [0, 0, 0, 0], h: [0, 0, 0, 0, 0, 0, 0], p: [6999, 7000, 0, 0, 0, 0, 0], ci: 0, stepSources: ["android-sensor", "web-motion", null, null, null, null, null], habitRecorded: [false, false, true, false, false, false, false] } }, L: {}, sets: {} }, 1);
   const r = computeClosing({ weeks: weeks((w) => (w === 1 ? low : null)), assessments: assessments(() => null), throughDay: 7 });
   assert.equal(r.points.discipline, Math.floor(2000 * 3 / 90)); assert.equal(r.points.activity, Math.floor(1000 / 90));
+});
+test("steps typed by hand give no ranking points until the trainer approves that week", () => {
+  const typed = (sources, over = {}) => projectTrainingWeek({ w: { 1: { s: [0, 0, 0, 0], h: [0, 0, 0, 0, 0, 0, 0], p: [7000, 6000, 0, 0, 0, 0, 0], ci: 0, ...(sources ? { stepSources: sources } : {}), habitRecorded: [false, false, false, false, false, false, false], ...over } }, L: {}, sets: {} }, 1);
+  const run = (data, reviews = {}) => computeClosing({ weeks: weeks((w) => (w === 1 ? data : null)), assessments: assessments(() => null), reviews, throughDay: 7 });
+  const hand = ["manual", "manual", null, null, null, null, null];
+  for (const data of [typed(hand), typed(null)]) { const r = run(data); assert.equal(r.total, 0); assert.deepEqual(r.awaiting, [{ category: "steps", day: 1, steps: [{ day: 1, steps: 7000 }, { day: 2, steps: 6000 }] }]); }
+  const ok = run(typed(hand), { "steps:1": { outcome: "full" } }); assert.equal(ok.points.activity, Math.floor(1000 / 90)); assert.equal(ok.points.discipline, Math.floor(2000 * 2 / 90)); assert.deepEqual(ok.awaiting, []);
+  const no = run(typed(hand), { "steps:1": { outcome: "none" } }); assert.equal(no.total, 0); assert.deepEqual(no.awaiting, []);
+  // Lo que contó el celular suma solo; un día de comida ya da Disciplina y no espera nada si los pasos no llegan a la meta.
+  const mixed = run(typed(["android-sensor", "manual", null, null, null, null, null], { habitRecorded: [false, true, false, false, false, false, false] })); assert.equal(mixed.points.activity, Math.floor(1000 / 90)); assert.equal(mixed.points.discipline, Math.floor(2000 * 2 / 90)); assert.deepEqual(mixed.awaiting, []);
+  for (const bad of ["steps:2", "steps:01", "steps:92", "steps:x"]) assert.throws(() => run(typed(hand), { [bad]: { outcome: "full" } }), /Invalid review/);
+  assert.throws(() => run(typed(hand), { "steps:1": { outcome: "partial" } }), /Invalid review/);
 });
 test("trainer corrections override a record; invalid ones are rejected", () => {
   const run = (reviews) => computeClosing({ weeks: weeks(perfectWeek), assessments: assessments(() => null), reviews, throughDay: 90 });
@@ -117,6 +129,15 @@ test("only an administrator works on the closing, nobody reviews their own score
   for (const call of [prepareClosing(off, "t", { groupId: "ene27" }, opts(w)), readClosing(off, "t", "ene27", opts(w)), saveClosingReview(off, "t", review, opts(w)), publishClosing(off, "t", {}, opts(w))]) assert.equal((await call).status, 503);
   assert.deepEqual(await readClosingTable(off, "ana01", opts(w)), { ok: true, enabled: false, published: false, rows: [] }); assert.deepEqual(await closingWithdrawalWrites(off, { uid: "ana01", groupId: "ene27" }, opts(w)), []);
   for (const bad of [{ ...review, day: 31 }, { ...review, outcome: "partial", category: "training", day: 1 }, { ...review, points: 5 }, { ...review, reason: "" }, { ...review, username: "../x" }]) assert.equal((await saveClosingReview(env, "t", bad, opts(w))).status, 400);
+});
+
+test("the trainer approves a closed week of typed steps, and not the one still open", async () => {
+  const w = world(); w.person("ana01", { trained: 0, controls: false }); const sources = Array(7).fill("manual");
+  for (const n of [1, 2]) w.put(weeklyProgressPath("ana01", n), { schemaVersion: 1, groupId: "ene27", payload: JSON.stringify(perfectWeek(n, { s: [0, 0, 0, 0], h: [0, 0, 0, 0, 0, 0, 0], ci: 0, stepSources: sources })) });
+  w.setClock(10); await prepareAll(w); let view = await readClosing(env, "t", "ene27", opts(w)); assert.equal(view.rows[0].total, 0); assert.deepEqual(view.rows[0].awaiting.map((a) => [a.category, a.day, a.steps.length]), [["steps", 1, 7]]);
+  const review = { username: "ana01", category: "steps", day: 1, outcome: "full", reason: "Revisión de la captura de pasos" };
+  assert.equal((await saveClosingReview(env, "t", { ...review, day: 8 }, opts(w))).reason, "closing-too-early"); assert.equal((await saveClosingReview(env, "t", { ...review, day: 3 }, opts(w))).status, 400); assert.equal((await saveClosingReview(env, "t", { ...review, outcome: "partial" }, opts(w))).status, 400);
+  assert.equal((await saveClosingReview(env, "t", review, opts(w))).ok, true); await prepareAll(w); view = await readClosing(env, "t", "ene27", opts(w)); assert.ok(view.rows[0].points.activity > 0); assert.deepEqual(view.rows[0].awaiting, []);
 });
 
 test("choosing other training days, or training on another day, neither adds nor removes points", () => {

@@ -16,7 +16,7 @@ const REASON_MESSAGES = Object.freeze({
   "closing-too-early": "Todavía no hay semanas cerradas para calcular o revisar.",
   "publish-too-early": "La tabla provisional se puede publicar desde el día 98 de la edición (10/5 para la de febrero).",
   "closing-incomplete": "Faltan participantes o hay cambios sin calcular. Tocá Calcular y volvé a intentar.",
-  "reviews-pending": "Quedan metas por decidir antes de publicar.",
+  "reviews-pending": "Quedan revisiones pendientes antes de publicar.",
   "not-approved": "La inscripción ya no está aprobada (puede que ya se haya retirado). Buscala de nuevo antes de seguir.",
 });
 async function parse(response) {

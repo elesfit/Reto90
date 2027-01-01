@@ -61,8 +61,9 @@ export function applyStartMetrics(state, { goal, peso, cin, cad }) {
   return filled;
 }
 
-export function stepScreenshotState({ hasNativeSensor, hasScreenshot, weekSteps }) {
-  if (hasNativeSensor) {
+export function stepScreenshotState({ hasNativeSensor, hasScreenshot, weekSteps, weekSources }) {
+  // Con contador también hace falta si algún día de esa semana se escribió a mano.
+  if (hasNativeSensor && !weekSources?.includes("manual")) {
     return { needed: false, loaded: false, label: "", hasSteps: false };
   }
   const hasSteps = Array.isArray(weekSteps) && weekSteps.some((v) => Number(v) > 0);
@@ -75,8 +76,8 @@ export function stepScreenshotState({ hasNativeSensor, hasScreenshot, weekSteps 
   };
 }
 
-export function manualStepScreenshotMarkup({ weekNumber, weekStateValue, hasNativeSensor, hasScreenshot, weekSteps, readOnly = false }) {
-  const info = stepScreenshotState({ hasNativeSensor, hasScreenshot, weekSteps });
+export function manualStepScreenshotMarkup({ weekNumber, weekStateValue, hasNativeSensor, hasScreenshot, weekSteps, weekSources, readOnly = false }) {
+  const info = stepScreenshotState({ hasNativeSensor, hasScreenshot, weekSteps, weekSources });
   if (!info.needed) return "";
   const key = `sc-${weekNumber}`;
   const locked = weekStateValue === "fut";
@@ -91,7 +92,7 @@ export function manualStepScreenshotMarkup({ weekNumber, weekStateValue, hasNati
       <span class="ip-sc-badge${info.loaded ? " ok" : ""}" data-sc-status="${key}" role="status">${info.label}</span>
     </div>
     <details class="ip-sc-mas"><summary><span>Subí una captura semanal de tu app de salud</span><i role="img" aria-label="Más información">ⓘ</i></summary>
-    <p class="ip-sc-desc">Cargás tus pasos a mano. Subí una captura por semana del resumen de otra app donde se vean los días y los pasos. Tus pasos se guardan igual aunque todavía no la cargues.</p>
+    <p class="ip-sc-desc">Cargás tus pasos a mano. Subí una captura por semana del resumen de otra app donde se vean los días y los pasos. Tus pasos se guardan igual y cuentan para tu racha. Para el ranking, los que escribís a mano suman cuando Leandro revisa la captura.</p>
     <p class="ip-sc-rec">${STEPS_APP_RECOMMENDATION}</p>
     <p class="ip-sc-foot">La captura queda en tu celular y se incluye cuando tocás «Mandar mi semana a Leandro».</p></details>
     ${pick}

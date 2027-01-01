@@ -6,7 +6,7 @@ import { productionOpen } from "./deployment.js";
 import { COHORT_STARTS } from "./platform-policy.js";
 import { weeklyProgressPath, storedWeeklyProgress, weeklySyncEnabled } from "./weekly-progress-service.js";
 import { assessmentPath, storedAssessment } from "./assessment-service.js";
-import { computeClosing, rankClosing, elapsedDays } from "./eps-closing.mjs";
+import { CLOSING_VERSION, computeClosing, rankClosing, elapsedDays } from "./eps-closing.mjs";
 import { approvedIn, readReviews, participates, pages, epsReviewPath, epsRankingEnabled } from "./eps-closing-service.js";
 import { SPACE_PATH, memberPath, fieldsOf } from "./community-service.js";
 import { isHandle, lookOf } from "./community-policy.js";
@@ -48,7 +48,7 @@ function calculate(uid,group,day,docs){
     return {total:current.total-prior.total,points:Object.fromEntries(Object.entries(current.points)
       .map(([key,value])=>[key,value-prior.points[key]]))};
   }
-  return {day,source:docs.get(head(uid))?.updateTime,review:docs.get(epsReviewPath(uid))?.updateTime,total:current.total,training:current.points.training,discipline:current.points.discipline,
+  return {rule:CLOSING_VERSION,day,source:docs.get(head(uid))?.updateTime,review:docs.get(epsReviewPath(uid))?.updateTime,total:current.total,training:current.points.training,discipline:current.points.discipline,
     pending:current.awaiting.length, detail:{today:since(day-1),week:since(7*Math.floor((day-1)/7))}};
 }
 
@@ -162,7 +162,7 @@ export async function readDaily(env,token,deps=defaults){
       const doc=cache.get(dailyPath(id));
       if(text(doc,"groupId")!==groupId)continue;
       const score=JSON.parse(text(doc,"dailyScore")||"null");
-      if(score?.source&&score.day===day&&score.source===cache.get(head(id))?.updateTime&&
+      if(score?.source&&score.rule===CLOSING_VERSION&&score.day===day&&score.source===cache.get(head(id))?.updateTime&&
         score.review===cache.get(epsReviewPath(id))?.updateTime)current.set(id,score);
     }
     const sources=await deps.batchGetPrivateDocuments(env,active.filter(id=>!current.has(id)).flatMap(id=>inputsFor(id,day)));

@@ -8,18 +8,22 @@
 //   Entrenamiento  sesión prevista marcada como hecha
 //   Disciplina     día con algún registro (sesión, pasos o comida, sea sí o no)
 //   Actividad      llegar a la meta de pasos de la fase; pasarse no suma más
+//   Pasos a mano   no suman (ni Actividad ni Disciplina) hasta que el entrenador
+//                  apruebe esa semana con la captura. Aprobado el 1/1/2027.
 //   Recuperación   check-in semanal hecho
 //   Evaluaciones   control con todas las pruebas de fuerza (peso, medidas y fotos no cuentan)
 //   Deportiva y funcional: las decide el entrenador en los días 30, 60 y 90
 import { buildPlan, scoreEPS } from "./eps-policy.mjs";
 import { normalizeWeeklySource, normalizeAssessmentSource } from "./eps-work2-source.mjs";
 
-export const CLOSING_VERSION = "eps-closing-v1";
+export const CLOSING_VERSION = "eps-closing-v2";
 export const STEP_GOALS = Object.freeze([7000, 8000, 9000]);
 export const REVIEW_CATEGORIES = Object.freeze(["training", "discipline", "sport", "functional", "activity", "recovery", "evaluation"]);
 const RUBRIC = Object.freeze({ sport: ["flex", "gob", "gkg"], functional: ["sent", "pla"] });
 const TESTS = Object.freeze({ gym: ["flex", "sent", "pla", "gob", "gkg"], casa: ["flex", "sent", "pla"] });
 const MILESTONES = Object.freeze([1, 30, 60, 90]);
+// Solo estos pasos los contó el celular. Lo escrito a mano o sin origen espera revisión.
+const COUNTED = new Set(["android-sensor", "web-motion"]);
 const CREDIT = Object.freeze({ full: 1, partial: 0.5, none: 0 });
 const check = (ok, message) => { if (!ok) throw new Error(message); };
 const weekStart = (week) => (week - 1) * 7 + 1;
@@ -32,6 +36,9 @@ export const CLOSING_PLAN = Object.freeze(buildPlan({
 }));
 const SLOTS = new Set(CLOSING_PLAN.map((s) => `${s.category}:${s.day}`));
 export const isClosingSlot = (category, day) => SLOTS.has(`${category}:${day}`);
+// Los pasos a mano se aprueban por semana: la clave es su primer día.
+const WEEK_STARTS = new Set(WEEKS.map(weekStart));
+export const isReviewable = (category, day) => category === "steps" ? WEEK_STARTS.has(day) : isClosingSlot(category, day);
 
 // Días enteros desde el arranque de la edición: 0 es el primer lunes.
 export function elapsedDays(startAt, now) {
@@ -51,8 +58,8 @@ export const PUBLISH_FROM_DAY = 98;
 export function validateReviews(reviews) {
   check(reviews && Object.getPrototypeOf(reviews) === Object.prototype, "Invalid reviews");
   for (const [key, value] of Object.entries(reviews)) {
-    const category = key.split(":")[0];
-    check(SLOTS.has(key) && Object.hasOwn(CREDIT, value?.outcome) && (value.outcome !== "partial" || Object.hasOwn(RUBRIC, category)), "Invalid review");
+    const [category, day] = key.split(":");
+    check((SLOTS.has(key) || (category === "steps" && key === `steps:${Number(day)}` && WEEK_STARTS.has(Number(day)))) && Object.hasOwn(CREDIT, value?.outcome) && (value.outcome !== "partial" || Object.hasOwn(RUBRIC, category)), "Invalid review");
   }
   return reviews;
 }
@@ -72,7 +79,7 @@ export function computeClosing({ weeks, assessments, reviews = {}, throughDay })
   check(Number.isInteger(throughDay) && throughDay >= 0 && throughDay <= 90, "Invalid closing cutoff");
   check(Array.isArray(weeks) && Array.isArray(assessments), "Invalid closing sources");
   validateReviews(reviews);
-  const observedThrough = 90, credited = new Map(), missingWeeks = [];
+  const observedThrough = 90, credited = new Map(), missingWeeks = [], awaiting = [];
   const credit = (category, day, ref) => { if (day <= throughDay && isClosingSlot(category, day)) credited.set(`${category}:${day}`, ref); };
   for (const week of WEEKS.filter((w) => weekStart(w) <= throughDay)) {
     const source = weeks.find((w) => w.week === week);
@@ -81,10 +88,17 @@ export function computeClosing({ weeks, assessments, reviews = {}, throughDay })
     if (!data.present) { missingWeeks.push(week); continue; }
     const ref = `week-${week}`, trained = data.training.filter((t) => t.declaredComplete && t.occurredDay <= throughDay);
     for (const t of trained) { credit("training", t.day, ref); credit("discipline", t.occurredDay, ref); }
+    const goal = STEP_GOALS[week <= 4 ? 0 : week <= 8 ? 1 : 2], first = weekStart(week);
+    const decided = Object.hasOwn(reviews, `steps:${first}`) ? reviews[`steps:${first}`].outcome : null, byHand = [];
     for (const day of data.activity) {
-      if (day.steps !== null || day.habit !== null) credit("discipline", day.day, ref);
-      if (day.steps >= STEP_GOALS[week <= 4 ? 0 : week <= 8 ? 1 : 2]) credit("activity", day.day, ref);
+      if (day.habit !== null) credit("discipline", day.day, ref);
+      if (day.steps === null) continue;
+      if (COUNTED.has(day.source) || (day.steps > 0 && decided === "full")) {
+        credit("discipline", day.day, ref);
+        if (day.steps >= goal) credit("activity", day.day, ref);
+      } else if (!decided && day.steps > 0 && day.day <= throughDay && (day.steps >= goal || !credited.has(`discipline:${day.day}`))) byHand.push({ day: day.day, steps: day.steps });
     }
+    if (byHand.length) awaiting.push({ category: "steps", day: first, steps: byHand });
     if (data.checkIn) credit("recovery", data.checkIn.day, ref);
   }
   const controls = new Map(MILESTONES.filter((m) => m <= throughDay).map((milestone) => {
@@ -92,7 +106,6 @@ export function computeClosing({ weeks, assessments, reviews = {}, throughDay })
     check(source, "Incomplete closing sources");
     return [milestone, normalizeAssessmentSource({ milestone, response: source.response, observedThrough })];
   }));
-  const awaiting = [];
   for (const [milestone, control] of controls) {
     if (!control.present) continue;
     const measured = new Set(control.values.map((v) => v.metric));

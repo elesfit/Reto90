@@ -14,13 +14,16 @@ export function mountClosing({ root, admin, make, isCurrent }) {
     try { canPublish = (await job()) === true; } catch (error) { if (alive()) say(error.message, "error"); }
     finally { busy = false; root.querySelectorAll("button").forEach((b) => { b.disabled = false; }); $("#closing-publish").disabled = !canPublish; }
   }
+  // Pasos escritos a mano: se aprueba o no la semana entera, contra la captura que mandó la persona.
+  const esPasos = (item) => item.category === "steps", semana = (item) => `Pasos a mano · semana ${Math.floor((item.day - 1) / 7) + 1}`;
   function decision(row, item) {
     const box = make("div", "closing-goal"), hint = item.hint?.map((h) => `${METRICS[h.metric] || h.metric}: ${h.before} → ${h.after}`).join(" · ");
-    box.append(make("p", "", `${CATEGORIES[item.category]} · día ${item.day}`), make("small", "", hint || "Sin control anterior para comparar."));
+    const nombre = esPasos(item) ? semana(item) : `${CATEGORIES[item.category]} · día ${item.day}`;
+    box.append(make("p", "", nombre), make("small", "", esPasos(item) ? item.steps.map((s) => `Día ${s.day}: ${nf(s.steps)}`).join(" · ") + ". Comparalos con la captura de esa semana." : hint || "Sin control anterior para comparar."));
     const actions = make("div", "actions");
-    for (const [outcome, label] of [["full", "Lograda"], ["partial", "A medias"], ["none", "No lograda"]]) {
+    for (const [outcome, label] of esPasos(item) ? [["full", "Aprobar"], ["none", "No aprobar"]] : [["full", "Lograda"], ["partial", "A medias"], ["none", "No lograda"]]) {
       const b = make("button", "secondary", label); b.type = "button";
-      b.addEventListener("click", () => guard(async () => { await admin.saveClosingReview({ username: row.username, category: item.category, day: item.day, outcome, reason: "Revisión de metas" }); box.replaceChildren(make("p", "", `${CATEGORIES[item.category]} · día ${item.day}: ${label.toLowerCase()} ✓`)); say("Decisión guardada. Al terminar, tocá Calcular de nuevo.", "success"); }));
+      b.addEventListener("click", () => guard(async () => { await admin.saveClosingReview({ username: row.username, category: item.category, day: item.day, outcome, reason: esPasos(item) ? "Revisión de la captura de pasos" : "Revisión de metas" }); box.replaceChildren(make("p", "", `${nombre}: ${esPasos(item) ? (outcome === "full" ? "aprobados" : "no aprobados") : label.toLowerCase()} ✓`)); say("Decisión guardada. Al terminar, tocá Calcular de nuevo.", "success"); }));
       actions.append(b);
     }
     box.append(actions); return box;
@@ -30,7 +33,7 @@ export function mountClosing({ root, admin, make, isCurrent }) {
     for (const row of result.rows) {
       const card = make("article", "item"), detail = document.createElement("details");
       card.append(make("h3", "", `${row.rank}. ${row.name} · ${nf(row.total)} puntos`));
-      const notes = [row.username && "@" + row.username, row.awaiting.length && row.awaiting.length===1?"1 meta para decidir":`${row.awaiting.length} metas para decidir`, row.missingWeeks.length && `sin respaldo en semana ${row.missingWeeks.join(", ")}`, row.stale && "corregido después del cálculo"].filter(Boolean);
+      const notes = [row.username && "@" + row.username, row.awaiting.length && (row.awaiting.length === 1 ? "1 revisión pendiente" : `${row.awaiting.length} revisiones pendientes`), row.missingWeeks.length && `sin respaldo en semana ${row.missingWeeks.join(", ")}`, row.stale && "corregido después del cálculo"].filter(Boolean);
       card.append(make("p", "", notes.join(" · ")));
       detail.append(make("summary", "", "Ver detalle"));
       for (const [key, label] of Object.entries(CATEGORIES)) detail.append(make("p", "", `${label}: ${nf(row.points[key])} de ${nf(MAX[key])}`));
@@ -39,7 +42,7 @@ export function mountClosing({ root, admin, make, isCurrent }) {
     }
     const pending = result.rows.reduce((n, r) => n + r.awaiting.length, 0), stale = result.rows.some((r) => r.stale || r.throughDay !== result.throughDay);
     const ready = result.canPublish && result.rows.length > 0 && !pending && !stale && !result.missing.length;
-    say(!result.rows.length ? "Todavía no hay un cálculo guardado." : `${result.rows.length === 1 ? "1 participante" : result.rows.length + " participantes"}, hasta el día ${result.throughDay}.` + (result.missing.length ? ` Faltan calcular: ${result.missing.join(", ")}.` : "") + (pending ? (pending === 1 ? " Queda 1 meta por decidir." : ` Quedan ${pending} metas por decidir.`) : "") + (stale ? " Hay cambios: tocá Calcular de nuevo." : "") + (result.publishedAt ? " La tabla ya está publicada." : result.canPublish ? "" : " Es un cálculo privado; la tabla se publica después del cierre."), "success");
+    say(!result.rows.length ? "Todavía no hay un cálculo guardado." : `${result.rows.length === 1 ? "1 participante" : result.rows.length + " participantes"}, hasta el día ${result.throughDay}.` + (result.missing.length ? ` Faltan calcular: ${result.missing.join(", ")}.` : "") + (pending ? (pending === 1 ? " Queda 1 revisión." : ` Quedan ${pending} revisiones.`) : "") + (stale ? " Hay cambios: tocá Calcular de nuevo." : "") + (result.publishedAt ? " La tabla ya está publicada." : result.canPublish ? "" : " Es un cálculo privado; la tabla se publica después del cierre."), "success");
     return ready;
   }
   const refresh = async () => { const result = await admin.getClosing($("#closing-group").value); return alive() ? render(result) : false; };

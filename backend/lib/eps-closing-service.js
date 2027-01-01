@@ -8,7 +8,7 @@ import { featureEnabled } from "./deployment.js";
 import { COHORT_STARTS } from "./platform-policy.js";
 import { weeklyProgressPath, storedWeeklyProgress } from "./weekly-progress-service.js";
 import { assessmentPath, storedAssessment } from "./assessment-service.js";
-import { computeClosing, rankClosing, validateReviews, isClosingSlot, elapsedDays, lastClosedDay, PUBLISH_FROM_DAY, CLOSING_VERSION } from "./eps-closing.mjs";
+import { computeClosing, rankClosing, validateReviews, isReviewable, elapsedDays, lastClosedDay, PUBLISH_FROM_DAY, CLOSING_VERSION } from "./eps-closing.mjs";
 
 const EDITION_ID = "ELESFIT_90";
 const PAGE = 10; // Un lote de Firestore admite 10 escrituras.
@@ -116,7 +116,7 @@ export async function saveClosingReview(env, token, input, { dependencies = defa
   if (!epsRankingEnabled(env)) return fail(503);
   const actorUid = await dependencies.authorizeAdmin(env, token); if (!actorUid) return fail(403);
   const { username, category, day, outcome, reason } = input || {};
-  if (!input || Object.keys(input).length !== 5 || !isClosingSlot(category, day) || !["full", "partial", "none", "clear"].includes(outcome) ||
+  if (!input || Object.keys(input).length !== 5 || !isReviewable(category, day) || !["full", "partial", "none", "clear"].includes(outcome) ||
       typeof reason !== "string" || reason.trim().length < 3 || reason.length > 120) return fail(400);
   let name; try { name = normalizeUsername(username); } catch { return fail(400); }
   const uid = text(await dependencies.getPrivateDocument(env, `usernames/${name}`), "uid");

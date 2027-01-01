@@ -1,5 +1,6 @@
 // Interacción de la racha y coreografía del festejo. El dibujo vive en rafaga/rafi.js.
 import { etapas, etapa, figuraRafi } from "./rafaga/rafi.js";
+import { montarEscena } from "./escenas-racha.js";
 
 if (typeof window !== "undefined") {
   const hitos = etapas.slice(1);
@@ -54,6 +55,7 @@ if (typeof window !== "undefined") {
     .rf-fiesta *{box-sizing:border-box}
     .rf-fondo{position:absolute;inset:0;background:radial-gradient(ellipse 78% 46% at 50% 36%,rgba(220,38,38,.24),rgba(220,38,38,.1) 45%,rgba(220,38,38,.03) 75%,transparent),radial-gradient(ellipse 52% 30% at 50% 40%,rgba(245,158,11,.12),rgba(245,158,11,.04) 60%,transparent),#09090D}
     .rf-aire{position:absolute;width:min(90vw,48dvh,500px);aspect-ratio:1;top:var(--rf-piso);left:50%;transform:translate(-50%,-88.653846%)}
+    .rf-escena{position:absolute;left:0;top:0;z-index:1;pointer-events:none}
     .rf-actor,.rf-aro{position:absolute;pointer-events:none}
     .rf-actor{inset:0;transform-origin:50% 88.653846%;z-index:1}
     .rf-aro{left:50%;top:54%;width:82%;height:82%;transform:translate(-50%,-50%);overflow:visible;fill:none;stroke-linecap:round}
@@ -77,7 +79,7 @@ if (typeof window !== "undefined") {
 
   function fiesta(desde,corta,alCerrar) {
     const hasta = desde+1;
-    const duracion = corta ? 2 : 3.3;
+    let duracion = corta ? 2 : 3.3;
     const dialog = document.createElement('dialog');
     dialog.className = 'rf-fiesta';
     dialog.setAttribute('aria-label',`Racha de ${hasta} ${hasta===1?'día':'días'}`);
@@ -111,7 +113,7 @@ if (typeof window !== "undefined") {
     if (dormida) {
       actor.append(dormida.nodo);
     }
-    let final = false, tiempo = 0, inicioReposo = 0;
+    let final = false, saltada = null, tiempo = 0, inicioReposo = 0;
     dialog.setAttribute('data-animando','');
     fin.inert = true;
     document.body.append(dialog);
@@ -126,9 +128,16 @@ if (typeof window !== "undefined") {
     },true);
     boton.onclick = alCerrar;
     dialog.showModal();
+    // El día puede tener su escena. Si no llega a cargar enseguida, queda el festejo de siempre.
+    let escena = media.matches ? null : montarEscena(hasta,dialog,aire), arranque = 0;
+    if (escena) actor.style.visibility = 'hidden';
+    function sinEscena() {
+      escena.soltar(); escena = null; actor.style.visibility = '';
+    }
 
     function terminar() {
       final = true;
+      if (escena && escena.estado!=='listo') sinEscena();
       // Al terminar, conservar la fase del fuego.
       inicioReposo = tiempo<duracion ? tiempo : 0;
       actor.replaceChildren(destino.nodo);
@@ -151,7 +160,22 @@ if (typeof window !== "undefined") {
     }
 
     function cuadro(segundos, quieta) {
-      tiempo = segundos;
+      if (escena && !quieta) {
+        if (escena.estado==='falla' || (escena.estado==='espera' && segundos>1.2)) { sinEscena(); arranque = segundos; }
+        else if (escena.estado==='espera') { entrar(segundos); num.textContent = desde; num.style.opacity = paso(.1,.4,segundos); aro.style.opacity = 0; return; }
+        else if (!arranque) { arranque = segundos || .001; duracion = escena.dura; }
+      }
+      tiempo = segundos = Math.max(0,segundos-arranque);
+      if (escena && !quieta) {
+        // Si la saltean, sigue desde el final: Rafi no se corta.
+        if (final && saltada===null) saltada = Math.max(0,escena.dura-tiempo);
+        if (!escena.pinta(tiempo+(saltada||0))) { sinEscena(); duracion = tiempo; }
+        else if (!final) {
+          if (tiempo>=escena.dura) terminar();
+          else { entrar(tiempo+.4); aro.style.opacity = paso(escena.numero-.25,escena.numero+.1,tiempo); llenar(parte(desde)+(parte(hasta)-parte(desde))*paso(escena.numero,escena.numero+.6,tiempo)); numeroSube(tiempo,escena.numero); cierre(tiempo,escena.numero+.2); }
+          return;
+        } else return;
+      }
       if (quieta) {
         if (!final) terminar();
         destino.cuadro(0);
@@ -218,7 +242,7 @@ if (typeof window !== "undefined") {
       numeroSube(t,2.05);
       cierre(t,2.35);
     }
-    return {duracion, cuadro, get animando(){return !final}, cerrar(){dialog.close();dialog.remove()}};
+    return {duracion, cuadro, get animando(){return !final}, cerrar(){escena?.soltar();dialog.close();dialog.remove()}};
   }
 
   // celebrar() suma uno al valor actual. También acepta celebrar(desde, {corta})
@@ -254,7 +278,7 @@ if (typeof window !== "undefined") {
       raf=0;
       if (anterior===null || ms>=proximo-1) {
         // Conservá la fase del refresco aunque el navegador redondee los tiempos.
-        const periodo=1000/(evento?.animando || reloj-toque<1 ? 60 : 24);
+        const periodo=1000/(evento?.animando || reloj-toque<1 ? 60 : evento ? 30 : 24);
         if (anterior===null || ms-proximo>=periodo) proximo=ms;
         proximo+=periodo;
         if (anterior!==null) reloj+=(ms-anterior)/1000;

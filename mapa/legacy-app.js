@@ -1329,7 +1329,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       return `<button class="day ${ok?"on":has?"part":""} ${st==="open"?"open":""} ${st!=="open"&&!has?"lock":""}" data-act="day" data-i="${i}" aria-label="Día ${i+1}">${d}<small>${w.p[i]>0?(w.p[i]>=1000?(w.p[i]/1000).toFixed(1).replace(".0","").replace(".",",")+"k":w.p[i]):"–"}</small></button>`; }).join("")}</div>
     <div class="dayed" id="dayed" hidden></div>
     <p class="rule"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Solo se puede cargar hoy y ayer.</span></p>
-    ${manualStepScreenshotMarkup({ weekNumber: n, weekStateValue: ws8, hasNativeSensor: !!nativeStepCounter(), hasScreenshot: !!(S.sc && S.sc[`sc-${n}`]), weekSteps: w.p, readOnly: READ_ONLY })}</div>`;
+    ${manualStepScreenshotMarkup({ weekNumber: n, weekStateValue: ws8, hasNativeSensor: !!nativeStepCounter(), hasScreenshot: !!(S.sc && S.sc[`sc-${n}`]), weekSteps: w.p, weekSources: w.stepSources, readOnly: READ_ONLY })}</div>`;
     h += '<div class="blk" id="wk-ci"><h4>Seguimiento</h4>';
     h += `<div class="line"><button class="chk ${w.ci?"on":""}" data-act="ci" aria-label="Marcar check-in hecho">${ICK}</button><div class="lbl"><b>Check-in del domingo</b><span>Se marca al mandarle tu semana a Leandro.</span></div></div>`;
     h += `<button class="btn ghost" data-act="send" style="width:100%;margin-top:4px"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Mandar mi semana a Leandro</button><p class="small">Peso, medidas y fotos: Progreso → Resumen.</p></div>`;
@@ -1652,7 +1652,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const meta = PASOS[phaseOf(n)-1];
     const hasNative = !!nativeStepCounter();
     const scBlock = sheetMode() === "day"
-      ? manualStepScreenshotMarkup({ weekNumber: n, weekStateValue: weekState(n), hasNativeSensor: hasNative, hasScreenshot: !!(S.sc && S.sc[`sc-${n}`]), weekSteps: w.p, readOnly: READ_ONLY })
+      ? manualStepScreenshotMarkup({ weekNumber: n, weekStateValue: weekState(n), hasNativeSensor: hasNative, hasScreenshot: !!(S.sc && S.sc[`sc-${n}`]), weekSteps: w.p, weekSources: w.stepSources, readOnly: READ_ONLY })
       : "";
     ed.innerHTML = `<b class="os">${name}</b>
       <div class="dy-steps"><label for="dy-in">Pasos</label><input id="dy-in" inputmode="numeric" maxlength="5" autocomplete="off" data-steps="${i}" value="${w.stepSources?.[i]!=null?w.p[i]:w.p[i]||""}" placeholder="0"><small>de ${nf(meta)}</small></div>
