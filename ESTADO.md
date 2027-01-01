@@ -9,7 +9,7 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 **Rafi interactivo en el acceso · 1/1/2027 (Claude):** en `6acefbc` de `claude/presencia-elesfit`, caché v107, **sin desplegar**. Solo web; el instalador 344 sigue sirviendo. Reemplaza lo dicho abajo sobre Rafi y la foto de fondo de la Bienvenida.
 - **Bienvenida:** Rafi en grande sobre negro con resplandor; botones en una hoja por delante (Google, Ingresar con usuario, Crear cuenta).
-- **Ingresar y Crear cuenta:** Rafi apoyado en el borde de la hoja, en unos 110 a 130 px. Mira el renglón según lo escrito, cierra los ojos con la contraseña tapada y los abre al mostrarla o salir. No se tapa con las manos porque Rafi no tiene brazos.
+- **Ingresar y Crear cuenta:** Rafi apoyado en el borde de la hoja, en unos 110 a 130 px. Mira el renglón según lo escrito, cierra los ojos con la contraseña tapada y, si se muestra, los aprieta y da vuelta la cara (`6ea8656`): nunca la mira. No se tapa con las manos porque Rafi no tiene brazos.
 - **Cómo está hecho:** `cuerpo.webp` es la llama sin cara; ojos y boca son SVG en `mapa/ui/rafi-acceso.js`.
 - **Teclado abierto:** se ocultan título, Google y enlaces. Sin desplazamiento también a 360 × 350 visibles.
 - **Pruebas:** 361 internas y navegador de acceso, plataforma, inscripción, beta, presentación, privacidad y pasos en verde. Sin probar en un celular real.
