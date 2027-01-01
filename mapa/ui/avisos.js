@@ -29,7 +29,7 @@ export function cuando(t, ahora) {
 }
 
 export function montarAvisos({ boton, caja, guardado, guardar, ahora, ir, plugin = null, alCambiar = () => {}, aviso = () => {} }) {
-  let g = limpiar(guardado), vivo = true, permiso = null;
+  let g = limpiar(guardado), vivo = true, permiso = null, hay = !!plugin, nota = "";
   const campana = () => {
     const n = sinLeer(g); if (!boton) return;
     boton.dataset.hay = n ? "1" : ""; boton.setAttribute("aria-label", n ? `Avisos: ${n} sin leer` : "Avisos");
@@ -37,9 +37,9 @@ export function montarAvisos({ boton, caja, guardado, guardar, ahora, ir, plugin
   const fila = (a) => `<button type="button" class="av-f${a.leido ? "" : " nuevo"}" data-av="${esc(a.id)}"><img src="${TIPOS[a.tipo].foto}" alt="" width="44" height="44" loading="lazy"><span><b>${esc(a.titulo)}</b>${a.texto ? `<small>${esc(a.texto)}</small>` : ""}<em>${esc(cuando(a.t, ahora()))}</em></span></button>`;
   const llave = (k, t, s, on) => `<button type="button" class="cm-tog" role="switch" data-avq="${k}" aria-checked="${on}"><span>${t}<small>${s}</small></span><i></i></button>`;
   const ajustes = () => {
-    if (!plugin) return `<p class="av-nota">Los avisos con la app cerrada están en la app de Android. Acá los ves al entrar.</p>`;
+    if (!hay) return `<p class="av-nota">${esc(nota || "Los avisos con la app cerrada están en la app de Android. Acá los ves al entrar.")}</p>`;
     const a = g.ajustes, on = a.activo && permiso !== false;
-    return `<div class="av-aj">${llave("activo", "Avisarme con la app cerrada", on ? "Podés elegir cuáles" : permiso === false && a.activo ? "Android los tiene bloqueados. Tocá para permitirlos" : "Te recuerdo el entreno y tu racha", on)}
+    return `<div class="av-aj">${llave("activo", "Avisarme con la app cerrada", on ? "Podés elegir cuáles" : permiso === false && a.activo ? "El celular los tiene bloqueados. Tocá para permitirlos" : "Te recuerdo el entreno y tu racha", on)}
       ${on ? OPCIONES.map(([k, t, s]) => llave(k, t, s, a[k])).join("") + (a.entreno ? `<label class="av-hora"><img src="${arte("avisos/despertador")}" alt="" width="44" height="44"><span>Hora del aviso de entreno</span><select class="inp" data-avh>${HORAS.map((h) => `<option value="${h}"${h === a.hora ? " selected" : ""}>${h} h</option>`).join("")}</select></label>` : "") : ""}</div>`;
   };
   const pintar = () => {
@@ -48,13 +48,13 @@ export function montarAvisos({ boton, caja, guardado, guardar, ahora, ir, plugin
     caja.dataset.nuevos = n;
   };
   const cambio = () => { guardar(g); campana(); };
-  const mirarPermiso = async () => { if (!plugin) return; try { const r = await plugin.estado(); if (!vivo) return; permiso = r?.permiso === true; } catch { permiso = null; } };
+  const mirarPermiso = async () => { if (!plugin) return; try { const r = await plugin.estado(); if (!vivo) return; hay = r?.disponible !== false; nota = r?.nota || ""; permiso = r?.permiso === true; } catch { permiso = null; } };
   async function tocar(e) {
     const f = e.target.closest("[data-av]"), q = e.target.closest("[data-avq]");
     if (f) { const a = g.lista.find((x) => x.id === f.dataset.av); if (!a) return; a.leido = true; cambio(); ir(TIPOS[a.tipo].ir); return; }
     if (!q) return; const k = q.dataset.avq;
     if (k === "activo" && !(g.ajustes.activo && permiso !== false)) {
-      g.ajustes.activo = true; try { const r = await plugin.pedir(); permiso = r?.permiso === true; if (!permiso && !r?.ajustes) g.ajustes.activo = false; } catch { g.ajustes.activo = false; aviso("No se pudo pedir el permiso"); }
+      g.ajustes.activo = true; try { const r = await plugin.pedir(); permiso = r?.permiso === true; if (!permiso && !r?.ajustes) g.ajustes.activo = false; if (r?.bloqueado) aviso("Permití los avisos de ELESFIT en los ajustes del celular"); } catch { g.ajustes.activo = false; aviso("No se pudo pedir el permiso"); }
       if (!vivo) return;
     } else g.ajustes[k] = !g.ajustes[k];
     cambio(); pintar(); caja.querySelector(`[data-avq="${k}"]`)?.focus({ preventScroll: true }); alCambiar();
@@ -63,12 +63,12 @@ export function montarAvisos({ boton, caja, guardado, guardar, ahora, ir, plugin
   caja?.addEventListener("click", tocar); caja?.addEventListener("change", elegirHora); campana();
   const listo = mirarPermiso();
   return {
-    listo, ajustes: () => ({ ...g.ajustes, activo: !!plugin && g.ajustes.activo && permiso !== false }), cantidad: () => sinLeer(g),
+    listo, ajustes: () => ({ ...g.ajustes, activo: hay && g.ajustes.activo && permiso !== false }), cantidad: () => sinLeer(g),
     // Los premios ya suenan en su festejo: la campana es para los mensajes y los pedidos.
     sumar(nuevos) { const ya = new Set(g.lista.map((a) => a.id)), n = sumar(g, nuevos, ahora()); if (n) { cambio(); if (boton) { if (g.lista.some((a) => !ya.has(a.id) && !a.leido && ["leandro", "comunidad"].includes(a.tipo) && !a.id.startsWith("insignia-"))) sonar("campana"); boton.classList.remove("suena"); void boton.offsetWidth; boton.classList.add("suena"); } } return n; },
     /** Al abrir la pantalla se ven cuáles eran nuevos; quedan leídos para la próxima. */
     async abrir() { await mirarPermiso(); if (!vivo) return; pintar(); if (sinLeer(g)) { g.lista.forEach((a) => { a.leido = true; }); cambio(); } alCambiar(); },
-    async ofrecer() { if (!plugin || g.pidio || g.ajustes.activo) return false; g.pidio = true; cambio(); return true; },
+    async ofrecer() { if (!hay || g.pidio || g.ajustes.activo) return false; g.pidio = true; cambio(); return true; },
     quitar() { vivo = false; caja?.removeEventListener("click", tocar); caja?.removeEventListener("change", elegirHora); },
   };
 }

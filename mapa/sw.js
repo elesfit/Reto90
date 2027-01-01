@@ -1,6 +1,6 @@
-const C = "reto90-shell-v109";
+const C = "reto90-shell-v110";
 const SHELL = [
-  "./ui/negro.css", "./ui/salto.js", "./assets/rafi/salto.webp", "./assets/avisos/campana.webp", "./assets/avisos/celular.webp", "./assets/avisos/despertador.webp", "./assets/avisos/sobre.webp",
+  "./ui/negro.css", "./ui/avisos-web.js", "./ui/salto.js", "./assets/rafi/salto.webp", "./assets/avisos/campana.webp", "./assets/avisos/celular.webp", "./assets/avisos/despertador.webp", "./assets/avisos/sobre.webp",
   "./sonidos/bien.mp3",
   "./sonidos/boton.mp3",
   "./sonidos/campana.mp3",
@@ -135,4 +135,34 @@ self.addEventListener("fetch", event => {
       return response;
     })
   );
+});
+
+// Avisos con la app cerrada (iPhone). Llegan vacíos: el texto sale de lo que dejó guardado ui/avisos-web.js.
+const avisoUrl = n => new URL("./__avisos/" + n, self.registration.scope).href;
+async function mostrarAviso() {
+  const caja = await caches.open("elesfit-avisos"), r = await caja.match(avisoUrl("lista")), d = r ? await r.json() : null, ahora = Date.now(), salen = [];
+  if (d) {
+    const vencidos = (d.lista || []).filter(a => a.at <= ahora + 6e4), ultimo = vencidos.at(-1);
+    if (ultimo && ultimo.at > ahora - 108e5) salen.push({ titulo: ultimo.titulo, texto: ultimo.texto, ir: ultimo.ir, tag: "recordatorio" });
+    d.lista = (d.lista || []).filter(a => a.at > ahora + 6e4);
+    if (d.canal) try {
+      const res = await fetch(d.api + "/v1/reto90/avisos/ultimo?grupo=" + encodeURIComponent(d.grupo), { credentials: "omit", cache: "no-store" }), id = res.ok ? (await res.json()).id : "";
+      if (id && id !== d.visto) { if (d.visto !== undefined) salen.push({ titulo: "Mensaje de Leandro", texto: "Abrí la app para leerlo.", ir: "canal", tag: "leandro" }); d.visto = id; }
+    } catch { /* sin señal: se ve al entrar */ }
+    await caja.put(avisoUrl("lista"), new Response(JSON.stringify(d)));
+  }
+  // El iPhone corta los avisos si llega uno y no se muestra nada.
+  if (!salen.length) salen.push({ titulo: "ELESFIT 90", texto: "Abrí la app para ver cómo va tu día.", ir: "inicio", tag: "recordatorio" });
+  await Promise.all(salen.map(a => self.registration.showNotification(a.titulo, { body: a.texto, tag: a.tag, icon: "./icon-192.png", lang: "es-AR", data: { ir: a.ir } })));
+}
+self.addEventListener("push", event => event.waitUntil(mostrarAviso()));
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const ir = event.notification.data?.ir || "inicio";
+  event.waitUntil((async () => {
+    await (await caches.open("elesfit-avisos")).put(avisoUrl("destino"), new Response(JSON.stringify({ ir, t: Date.now() })));
+    const abiertas = await self.clients.matchAll({ type: "window", includeUncontrolled: true }), una = abiertas.find(c => c.url.startsWith(self.registration.scope));
+    if (!una) return self.clients.openWindow("./");
+    una.postMessage({ tipo: "aviso", ir }); return una.focus();
+  })());
 });

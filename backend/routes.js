@@ -14,6 +14,7 @@ import { ownChanges, listChanges } from "./lib/change-photos.js";
 import { deleteOwnAccount, retryErasures } from "./lib/delete-account.js";
 import { readGuideState, saveGuideState } from "./lib/guide-state-service.js";
 import { readPremios, savePremios } from "./lib/premios-service.js";
+import { pushEnabled, pushKey, savePush } from "./lib/push-service.js";
 import { readAssessment,saveAssessment } from "./lib/assessment-service.js";
 import { createSandboxRetoOrder,getSandboxRetoOrder,refreshSandboxRetoOrder,handleSandboxOrderWebhook } from "./lib/mercadopago-orders-service.js";
 import { getAdminSandboxPaymentReadiness } from "./lib/admin-service.js";
@@ -435,6 +436,17 @@ export async function handleApiRequest(request, env, ctx) {
     let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","premios",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     let body;if(request.method==="POST"){try{body=await readJsonBody(request,1024);}catch{return genericFailure(origin,400);}}
     try{const result=request.method==="GET"?await readPremios(env,token):await savePremios(env,token,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
+  }
+
+  // Avisos de iPhone: sin cuerpo da la clave pública; con cuerpo guarda los horarios.
+  if(path==="/v1/reto90/push"&&["GET","POST"].includes(request.method)){
+    if(!servedByDeployment(env,requestUrl.hostname)||!pushEnabled(env))return response({ok:false},404,origin);
+    if(requestUrl.search)return genericFailure(origin,400);
+    const token=readBearerToken(request);if(request.method==="POST"&&!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","push",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    if(request.method==="GET")return response(pushKey(env),200,origin);
+    let body;try{body=await readJsonBody(request,2048);}catch{return genericFailure(origin,400);}
+    try{const result=await savePush(env,token,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
   }
 
   if(path==="/v1/reto90/weekly-progress"&&["GET","POST"].includes(request.method)){

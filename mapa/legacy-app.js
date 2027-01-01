@@ -26,6 +26,7 @@ import { rafiSalta } from "./ui/salto.js";
 import { estadoRacha, etapa, festejarRafaga, montarRafaga, nivelDe, nivelesRafi, rafagaCard, rafagaImg, rafagaSrc } from "./ui/racha.js";
 import { avisoRafi } from "./ui/aviso-rafi.js";
 import { montarAvisos } from "./ui/avisos.js";
+import { avisosWeb } from "./ui/avisos-web.js";
 import { recordatorios } from "./data/recordatorios.js";
 import { puestoEn } from "./ui/rafaga/puestos.js";
 import { encender as encenderPanel, titular } from "./ui/fiesta.js";
@@ -558,12 +559,13 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   }
   /* ---------- Campanita, avisos con la app cerrada y cuadro del teléfono ---------- */
   var avisosReloj = null;
-  const avisosClave = `${KEY}:avisos`, avisosTelefono = createDevicePlatform(window).notifications.plugin;
+  const avisosClave = `${KEY}:avisos`, telefono = createDevicePlatform(window),
+    avisosTelefono = telefono.notifications.plugin || (telefono.native ? null : avisosWeb({api:rankingClient?.apiBase, enviar:typeof rankingClient?.push === "function" ? b => rankingClient.push(uid, b) : null, corre:() => Date.now() - serverNow()}));
   const irAviso = a => { if (a === "canal") { community.canal(); go("comunidad"); } else if (["semana", "inicio", "racha", "insignias", "ranking", "mapa", "comunidad", "avisos"].includes(a)) go(a); };
   const avisos = montarAvisos({boton:$("#top-av"), caja:$("#av-box"), plugin:avisosTelefono, ahora:serverNow, ir:irAviso, aviso:m => toast(m), alCambiar:() => programarAvisos(0),
     guardado:(() => { try { return JSON.parse(localStorage.getItem(avisosClave) || "null"); } catch { return null; } })(),
     guardar:g => { try { localStorage.setItem(avisosClave, JSON.stringify(g)); } catch { /* sin lugar: se vuelven a armar */ } }});
-  // Los calcula este celular con lo cargado: no se manda nada a ningún lado.
+  // Los calcula este celular con lo cargado. En iPhone se mandan solo los horarios (ui/avisos-web.js).
   function programarAvisos(espera = 1500){
     if (!avisosTelefono || disposed) return;
     clearTimeout(avisosReloj); avisosReloj = setTimeout(async () => {

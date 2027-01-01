@@ -19,9 +19,10 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
-const API = "https://api-staging.elesfit.com.ar", cuenta = { guardado: true, abiertos: [1], podio: [], diasPodio: [], cofres: [7], puesto: "vincha" }, mandados = [];
+const API = "https://api-staging.elesfit.com.ar", cuenta = { guardado: true, abiertos: [1], podio: [], diasPodio: [], cofres: [7], puesto: "vincha" }, mandados = [], horarios = [];
 function responder(r, body) {
   if (r === "/v1/reto90/premios") { if (body) { mandados.push(body); Object.assign(cuenta, body); } return { ok: true, ...cuenta }; }
+  if (r === "/v1/reto90/push") { if (body) horarios.push(body); return { ok: true, clave: Buffer.alloc(65, 4).toString("base64url") }; }
   if (r.endsWith("/community/channel")) return { ok: true, messages: [{ id: "8200000000000-aaaaaaaa", text: "Mañana subo el video de la semana 2.", createdAt: "2027-02-11T14:00:00Z", reactions: {} }] };
   if (r.endsWith("/community/friends")) return { ok: true, people: [{ who: "persona-ficticia", name: "Persona Ficticia", state: "recibida" }] };
   return null;
@@ -38,7 +39,7 @@ const SEED = {
   w: { 1: w([1, 1, 1, 0], [4000, 0, 9000, 0, 5000, 0, 9000], [1, 0, 1, 0, 1, 0, 1]), 2: w([1, 1, 0, 0], [9000, 9000, 9000, 0, 0, 0, 0], [1, 1, 1, 0, 0, 0, 0]) }
 };
 
-async function openApp(context, date, { manifest = null, mediaRequests = null } = {}) {
+async function openApp(context, date, { manifest = null, mediaRequests = null, iphone = false } = {}) {
   const page = await context.newPage();await page.addLocatorHandler(page.locator('dialog.cf-cer[open]'),()=>page.locator('.cf-cer .cf-x').click(),{noWaitAfter:true});await page.addLocatorHandler(page.locator('dialog.ci[open]'),()=>page.locator('.ci [data-ci=seguir]').click(),{noWaitAfter:true});page.addLocatorHandler(page.locator('.streak-cel,.rf-fiesta'),()=>page.locator('#sc-continue').click(),{noWaitAfter:true}); // el aviso de logros se cierra como lo haría la persona
 
   await page.clock.setFixedTime(new Date(date));
@@ -64,11 +65,16 @@ async function openApp(context, date, { manifest = null, mediaRequests = null } 
     return route.abort();
   });
   await page.addInitScript(([key, seed]) => { try { if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(seed)); } catch {} }, [STORE, SEED]);
-  await page.addInitScript(() => {
+  await page.addInitScript((iphone) => {
     const llamadas = window.__av = []; let permiso = false;
+    if (iphone) { // la web agregada al inicio, sin la app de Android
+      let sub = null; const reg = { scope: new URL("./", location.href).href, pushManager: { getSubscription: async () => sub, subscribe: async () => (sub = { endpoint: "https://web.push.apple.com/ficticia", unsubscribe: async () => { sub = null; } }) } };
+      Object.defineProperty(navigator, "serviceWorker", { value: { ready: Promise.resolve(reg), register: async () => reg, addEventListener() {}, removeEventListener() {} } });
+      window.Notification = { permission: "default", requestPermission: async () => (window.Notification.permission = "granted") }; window.PushManager ||= class {}; return;
+    }
     const Avisos = { estado: async () => ({ permiso }), pedir: async () => { permiso = true; return { permiso }; }, programar: async (x) => { llamadas.push(["programar", x]); return { puestos: x.lista.length }; }, widget: async (x) => { llamadas.push(["widget", x]); }, cancelar: async () => { llamadas.push(["cancelar"]); }, destino: async () => ({ ir: "" }), addListener: async () => ({ remove() {} }) };
     window.Capacitor = { getPlatform: () => "android", isPluginAvailable: (n) => n === "Avisos", Plugins: { Avisos } };
-  });
+  }, iphone);
   await page.goto(base + "/mapa/");
   await page.waitForFunction(() => document.body.classList.contains("authorized"));
   return { page, errors };
@@ -104,6 +110,15 @@ try {
     await page.waitForTimeout(1500);
     await page.locator('.nav [data-v="progreso"]').click(); await page.waitForSelector(".pg-chart .pv"); assert.match(await page.locator(".pg-chart").innerText().catch(() => page.locator(".pg-chart").textContent()), /Acá empieza/); await foto("progreso-vacio");
     assert.deepEqual(errors, []); await c.close();
+    // iPhone: se prenden desde la misma pantalla; al servidor van los horarios, nunca el texto.
+    horarios.length = 0; const ci = await b.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: "block", timezoneId: "America/Argentina/Buenos_Aires", reducedMotion: "reduce", colorScheme: width === 360 ? "light" : "dark" });
+    ci.setDefaultTimeout(9000); const i = await openApp(ci, "2027-02-11T12:00:00-03:00", { iphone: true }); await i.page.waitForFunction(() => document.querySelector("#top-av")?.dataset.hay === "1"); await i.page.waitForTimeout(1500);
+    await i.page.locator("#top-av").click(); await i.page.locator('[data-avq="activo"]').click(); await i.page.waitForSelector('[data-avq="entreno"]');
+    for (let n = 0; n < 40 && !horarios.length; n++) await i.page.waitForTimeout(100);
+    assert.deepEqual(Object.keys(horarios.at(-1)).sort(), ["canal", "endpoint", "horas", "visto"]); assert.ok(horarios.at(-1).horas.length); assert.doesNotMatch(JSON.stringify(horarios), /entrenar|racha|Rutina/);
+    await i.page.evaluate(() => scrollTo(0, document.body.scrollHeight)); if (shots) await i.page.screenshot({ path: path.join(shots, `avisos-iphone-${width}.png`) });
+    await i.page.locator('[data-avq="activo"]').click(); for (let n = 0; n < 40 && !horarios.at(-1).borrar; n++) await i.page.waitForTimeout(100); assert.deepEqual(horarios.at(-1), { borrar: true });
+    assert.deepEqual(i.errors, []); await ci.close();
   }
   console.log("Avisos y regalos en la cuenta: OK");
 } finally { await b.close(); server.close(); }

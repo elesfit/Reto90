@@ -257,6 +257,12 @@ export function createAuthClient({
       if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
       return result;
     },
+    // Horarios de los avisos de iPhone: el texto no sale del celular.
+    async push(uid,body){
+      if(!uid||firebaseAuth?.currentUser?.uid!==uid)throw Error("Avisos no disponibles.");
+      const token=await currentIdToken();if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+      return post("/v1/reto90/push",body,token);
+    },
     async getAssessment(day,uid){return assessmentRequest(day,uid);},
     async saveAssessment(day,uid,{data,revision,shareConsent}){return assessmentRequest(day,uid,{data,revision,shareConsent});},
     async getWeeklyProgress(week,uid){return weeklyRequest(week,uid);},

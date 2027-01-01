@@ -77,7 +77,7 @@ async function eraseData(env,uid,deps) {
     }
   }
   await clearLinked(env,deps,"usernames","uid",uid);
-  await commit(env,deps,[del("sandboxPaymentAttempts/"+uid),del("participants/"+uid),del("privateAccounts/"+uid)]);
+  await commit(env,deps,[del("pushSubscriptions/"+uid),del("sandboxPaymentAttempts/"+uid),del("participants/"+uid),del("privateAccounts/"+uid)]);
 }
 
 async function finish(env,uid,deps,token) {

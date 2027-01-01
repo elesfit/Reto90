@@ -5,6 +5,7 @@ import { dailyEnabled, refreshDaily } from "./lib/eps-daily.js";
  * Routes are implemented but remain dormant until external secrets and
  * shared Cloudflare rate-limit bindings are configured. No deployment here.
  */
+import { pushEnabled, sendDuePush } from "./lib/push-service.js";
 import { retryErasures } from "./lib/delete-account.js";
 import { queueRegistrationNotice } from "./lib/registration-notice.js";
 import { buildServerErrorEvent, queueErrorAlert } from "./lib/error-notice.js";
@@ -55,6 +56,10 @@ export default {
   async scheduled(_event, env, ctx) {
     if(_event?.cron==="0 9 * * *"){
       if(dailyEnabled(env))ctx.waitUntil(refreshDaily(env));
+      return;
+    }
+    if(_event?.cron==="1 * * * *"){
+      if(pushEnabled(env))ctx.waitUntil(sendDuePush(env));
       return;
     }
     if (!featureEnabled(env, "COMMUNITY_PURGE_ENABLED")) return;

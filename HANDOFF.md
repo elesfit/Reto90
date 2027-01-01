@@ -4,10 +4,10 @@ Resumen para seguir en otro chat. Las reglas están en `CLAUDE.md`.
 
 ## Dónde está todo
 
-- Repo `elesfit/Reto90`, rama **`claude/presencia-elesfit`**. Último commit de código: `3a5c0f1`.
+- Repo `elesfit/Reto90`, rama **`claude/stoic-wright-llhj6u`** (sale de `claude/presencia-elesfit`).
 - `main` es la página de venta publicada. **No tiene estos cambios, ni este archivo, ni `CLAUDE.md`.** El `index.html` de la raíz en esta rama es viejo: nunca ponerlo sobre el de `main`.
 - Registro largo: rama `coordinacion/estado`, archivo `ESTADO.md`. Medidas de pantalla: `docs/reglas-pantallas-compactas.md` en esa rama.
-- La web de prueba muestra `16c3634`, anterior a todo lo de esta sesión. **Nada de lo de abajo está subido.**
+- **Subido a prueba el 1/1:** servidor y app en `48323ca`, e instalador de Android 347. Los avisos de iPhone son posteriores y no están subidos.
 
 ## Archivos creados o cambiados
 
@@ -39,7 +39,7 @@ Fuera de `mapa/`: `backend/lib/premios-service.js`, `backend/lib/community-chann
 
 ### 1. Pantalla «Hoy»: hecha, falta el OK de Leandro
 
-En la rama `claude/stoic-wright-llhj6u`, sin subir a la web de prueba. Tres bloques: calendario con entreno o descanso; control, comida y pasos; y entrenos, minutos y cofre en tres columnas.
+En la rama `claude/stoic-wright-llhj6u`, ya en la web de prueba. Tres bloques: calendario con entreno o descanso; control, comida y pasos; y entrenos, minutos y cofre en tres columnas.
 
 - Se quitó la fila de Accesos. «Ver todo», al lado del día, es la única entrada a la pantalla «Todo»: no quitarlo.
 - «Cambios RETO ELESFIT 90» pasó a «Todo».
@@ -49,12 +49,18 @@ En la rama `claude/stoic-wright-llhj6u`, sin subir a la web de prueba. Tres bloq
 
 **Decidido por Leandro (1/1): queda el negro total.** Las tarjetas oscuras siguen como en `mapa/ui/negro.css`; no pasarlas a `#161616`. Falta cambiar el rojo `#E6454D` por `#E53935`. Hay pruebas que comparan colores exactos.
 
-### 3. Espera el OK de Leandro
+### 3. Avisos en iPhone: programados y apagados
 
-- Subir a la web de prueba: primero el servidor, después la app.
-- Armar el instalador de prueba de Android.
+Archivos: `backend/lib/push-service.js`, `mapa/ui/avisos-web.js` y el final de `mapa/sw.js`. Solo andan con la web agregada al inicio (iOS 16.4 o más). El servidor guarda la dirección de avisos del celular y los horarios, nunca el texto. Falta, con el OK de Leandro:
+
+- Crear la clave de avisos y guardarla como secreto `PUSH_VAPID_JWK` del servidor. Nunca en el repo.
+- Permitir la tarea de cada hora (`1 * * * *`) y pasar `ELESFIT_STAGING_PUSH=true` al armar el servidor. El workflow de prueba hoy exige cero tareas.
+- Sumar a «Avisos» en `mapa/legal.html`: «En iPhone, para avisarte con la app cerrada, se guardan la dirección de avisos de tu celular y los horarios de tus recordatorios, no su texto. Se borran cuando apagás los avisos o borrás tu cuenta.»
+- Probarlo en un iPhone real. Revisar antes el límite de pedidos del plan de Cloudflare: cada aviso es un pedido.
 
 ### 4. Lo hace Leandro
+
+Los dos primeros tienen guía: https://claude.ai/artifact/4wjH1j9vpHFqaLsS1xJV51
 
 - Habilitar Cloud Vision API en el proyecto de prueba, para la revisión automática de fotos. El código ya está.
 - Registrar la app de Android en Firebase, para entrar con Google.
@@ -66,7 +72,3 @@ En la rama `claude/stoic-wright-llhj6u`, sin subir a la web de prueba. Tres bloq
 - **Beta 11/1:** fechas de la beta, entorno separado para alumnos y prueba en teléfono.
 - **Cobros:** domicilio comercial, ARCA y revisión del abogado. Nunca publicar el domicilio particular.
 - **Lanzamiento 1/2:** claves del servidor real, página de descarga, y prueba completa de registro y respaldo.
-
-### 6. Para decidir
-
-- Avisos en iPhone con la app cerrada: hay que guardar un dato de cada teléfono en el servidor.
