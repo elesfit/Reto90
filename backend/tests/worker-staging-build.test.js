@@ -52,6 +52,8 @@ test("December and January approved QA configs explicitly opt in to form and syn
     assert.equal(c.vars.EPS_RANKING_ENABLED,"true");
     const scheduled=makeWorkerStagingConfig({...input,ELESFIT_STAGING_DAILY_RANKING_CRON:"true"});
     assert.deepEqual(scheduled.triggers,{crons:["0 9 * * *"]});
+    const avisos=makeWorkerStagingConfig({...input,ELESFIT_STAGING_PUSH:"true"});
+    assert.deepEqual(avisos.triggers,{crons:["1 * * * *"]});assert.equal(avisos.vars.PUSH_ENABLED,"true");assert.equal(c.vars.PUSH_ENABLED,"false");
   }
   assert.throws(()=>makeWorkerStagingConfig({...env,ELESFIT_STAGING_INTERNAL_QA:"true",ELESFIT_STAGING_TEST_START_1:"2027-01-11",ELESFIT_STAGING_TEST_START_2:"2027-03-22"}));
   assert.throws(()=>makeWorkerStagingConfig({...env,ELESFIT_STAGING_INTERNAL_QA:"true",ELESFIT_STAGING_TEST_START_1:"2027-01-18",ELESFIT_STAGING_TEST_START_2:"2027-04-19"}));

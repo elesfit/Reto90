@@ -1,0 +1,70 @@
+/* Lo que falta hoy, el control del reto y los dibujos de Hoy sin corte en el resplandor. */
+
+/* Punto rojo de «te falta esto». */
+.punto-falta { position: relative; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #ff4a54; box-shadow: 0 0 10px 2px rgb(255 74 84 / 55%); }
+html #v-inicio #ctl-card .hoy-main { min-height: 52px; gap: 12px; }
+html #v-inicio #ctl-card .hoy-tx { flex: 1; display: grid; gap: 1px; min-width: 0; text-align: left; }
+html #v-inicio #ctl-card .hoy-tx small { font-size: 12.5px; line-height: 1.3; color: #ff8a91; }
+html[data-theme="light"] #v-inicio #ctl-card .hoy-tx small { color: #a13036; }
+html #v-inicio #ctl-card .hoy-ctl { position: relative; border-radius: 22px 22px 0 0; background: linear-gradient(90deg, rgb(230 69 77 / 20%), rgb(230 69 77 / 7%) 60%, rgb(230 69 77 / 2%)); }
+.nav .wrap button.con-falta:not(.on)::after { content: ""; position: absolute; z-index: 2; top: 7px; left: calc(50% + 10px); width: 9px; height: 9px; border-radius: 50%; background: #ff4a54; box-shadow: 0 0 0 2px #121215; }
+@media (prefers-reduced-motion: no-preference) {
+  .punto-falta::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #ff4a54; animation: falta-late 1.8s ease-out infinite; }
+  html #v-inicio #ctl-card .hoy-ctl::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgb(230 69 77 / 16%); pointer-events: none; animation: falta-brilla 1.8s ease-in-out infinite; }
+}
+@keyframes falta-late { 0% { transform: none; opacity: .8; } 80%, 100% { transform: scale(2.8); opacity: 0; } }
+@keyframes falta-brilla { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+
+/* El resplandor lo daba un filtro y la máscara lo cortaba en cuadrado. En Hoy van sin máscara; en «Todo» la máscara llega a cero antes del borde. */
+html:root:root:root:root:root #v-inicio#v-inicio :is(#go-week, .rings .ring) .obj-arte.obj-arte { -webkit-mask: none; mask: none; }
+html:root:root:root:root:root :is(.acc, .todo) > :is(button, a) .obj-arte.obj-arte:not([data-arte="racha"]) { --suave: radial-gradient(closest-side, #000 58%, rgb(0 0 0 / 80%) 70%, rgb(0 0 0 / 36%) 84%, rgb(0 0 0 / 9%) 94%, transparent); -webkit-mask: var(--suave); mask: var(--suave); filter: none; }
+
+/* Mi día */
+#sheet:is([data-mode="midia"], [data-mode="control"]) #s-pct { display: none; }
+.md-lista { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.md-fila { box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px; border: 1px solid var(--pm-line); border-radius: 18px; background: var(--pm-surface); color: var(--fg); font: inherit; text-align: left; }
+.md-fila > span:nth-child(2) { flex: 1; min-width: 0; }
+.md-fila b { display: block; font: 600 16px/1.3 Poppins, sans-serif; }
+.md-fila small { display: block; font-size: 13px; line-height: 1.35; color: var(--pm-muted); }
+.md-fila > i { font: 400 24px/1 Poppins, sans-serif; color: var(--pm-red); }
+.falta > .md-fila { border-color: rgb(230 69 77 / 60%); background: linear-gradient(90deg, rgb(230 69 77 / 16%), rgb(230 69 77 / 4%)), var(--pm-surface); }
+.md-ck { flex: none; display: grid; place-items: center; width: 26px; height: 26px; box-sizing: border-box; border: 2px solid var(--pm-red); border-radius: 50%; }
+.hecho > .md-fila .md-ck { background: var(--pm-red); }
+.md-ck svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.md-listo { text-align: center; }
+.md-listo p { margin: 0 0 16px; font-size: 16px; line-height: 1.5; }
+.md-rafi, .md-rafi .fs-salto { position: relative; display: block; }
+.md-rafi { width: 128px; margin: 0 auto 6px; }
+.md-rafi img { display: block; width: 100%; height: auto; }
+.md-prox { margin: 0 0 14px; font-size: 14px; text-align: center; color: var(--pm-muted); }
+.md-prox b { color: var(--fg); }
+#sheet[data-mode="midia"] #s-body > :is(.btn, .btn-text) { display: block; width: 100%; min-height: 48px; margin: 0 0 6px; text-align: center; }
+
+/* Control: todo a la vista */
+html .sheet[data-mode="control"] #ctl-blk#ctl-blk { padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+html .sheet[data-mode="control"] .ct-part { margin: 0 0 8px; padding: 9px 12px 10px; border: 1px solid var(--pm-line); border-radius: 18px; background: var(--pm-surface); }
+.ct-part header { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; }
+.ct-part header b { font: 600 17px/1.2 Oswald, sans-serif; }
+.ct-part header span { padding: 3px 10px; border-radius: 99px; background: rgb(230 69 77 / 18%); color: #ff8a91; font: 600 12px/1.4 Poppins, sans-serif; }
+html[data-theme="light"] .ct-part header span { color: #a13036; }
+.ct-part.ok header span { background: none; color: var(--pm-muted); }
+html .sheet#sheet .ct-part .cgrid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; }
+html .sheet#sheet .ct-part .fld { display: block; margin: 0; }
+html .sheet#sheet .ct-part .fld label { display: block; margin: 0 0 4px; overflow: visible; font-size: 12px; line-height: 1.3; letter-spacing: -.01em; white-space: nowrap; color: var(--pm-muted); }
+.ct-in { position: relative; display: block; }
+html .sheet#sheet .ct-part .fld input { box-sizing: border-box; width: 100%; height: 46px; min-height: 46px; padding: 0 34px 0 10px; border-radius: 12px; font-size: 18px; font-weight: 600; }
+.ct-in i { position: absolute; right: 9px; top: 50%; translate: 0 -50%; font: 400 12px/1 Poppins, sans-serif; color: var(--pm-muted); pointer-events: none; }
+.ct-antes { display: block; margin-top: 3px; font-size: 11.5px; color: var(--pm-muted); }
+html .sheet#sheet .ct-part .fld.falta input { border-color: rgb(230 69 77 / 75%); background: rgb(230 69 77 / 10%); }
+html .sheet#sheet .ct-part .fld > .svd { position: absolute; right: 9px; bottom: 3px; margin: 0; font-size: 9.5px; pointer-events: none; }
+html .sheet#sheet .ct-part .fld { position: relative; }
+html .sheet#sheet .ct-part .pics { gap: 8px; }
+html .sheet#sheet .ct-part .pic { aspect-ratio: auto; height: 84px; border-radius: 14px; font-size: 13px; }
+html .sheet#sheet .ct-part .pic.falta { border: 1.5px dashed #e6454d; background-color: rgb(230 69 77 / 10%); color: var(--fg); }
+html .sheet#sheet .ct-part .small { margin: 6px 0 0; font-size: 12px; line-height: 1.4; color: var(--pm-muted); }
+html .sheet#sheet #ctl-blk .cst { margin: 0 0 6px; font-size: 13.5px; }
+html .sheet#sheet #ctl-blk .ct-bar { margin: 0 0 10px; }
+html .sheet#sheet .ct-guarda { margin: 2px 0 0; font-size: 12px; text-align: center; color: var(--pm-muted); }
+html .sheet[data-mode="control"]#sheet .grab { margin-bottom: 0; }
+html .sheet[data-mode="control"]#sheet #s-body { padding-top: 0 !important; }
+html .sheet[data-mode="control"]#sheet #ctl-blk#ctl-blk { margin: 0 !important; }

@@ -209,8 +209,7 @@ try {
   await p1.page.locator('.nav [data-v="progreso"]').click();
   await p1.page.locator("#guia-rafi .gr-saltar").click(); // recorrido corto de Progreso, la primera vez
   await p1.page.locator('#v-progreso [data-ctl="1"]').click();
-  await p1.page.locator('#s-body details.ct-part[data-part="0"].ok').waitFor();
-  await p1.page.locator('#s-body details.ct-part[data-part="0"] summary').click();
+  await p1.page.locator('#s-body .ct-part[data-part="0"].ok').waitFor();
   await p1.page.locator('#s-body input[data-c="peso"]').waitFor();
   assert.equal(await p1.page.locator('#s-body input[data-c="peso"]').inputValue(), "68.5");
   assert.equal(await p1.page.locator('#s-body input[data-c="cin"]').inputValue(), "78");

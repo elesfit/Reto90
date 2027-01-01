@@ -159,6 +159,12 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     POSES.forEach(p => { if (!f[p[0]]) m.push("foto de " + p[1].toLowerCase()); });
     return m;
   }
+  /** Lo que falta del control, en pocas palabras: «Te faltan 2 datos y 3 fotos». */
+  function ctFalta(n){
+    const fotos = POSES.filter(p => !S.f[n]?.[p[0]]).length, datos = ctMissing(n).length - fotos;
+    const partes = [datos && `${datos} ${datos === 1 ? "dato" : "datos"}`, fotos && `${fotos} ${fotos === 1 ? "foto" : "fotos"}`].filter(Boolean);
+    return partes.length ? `Te ${datos + fotos === 1 ? "falta" : "faltan"} ${partes.join(" y ")}` : "Completo";
+  }
   const ctFrom = n => new Date(weekStart(n).getTime() - (n === 1 ? 3 : 0) * 864e5);
   const ctOpen = n => today() >= dayAbs(n,0) - (n === 1 ? 3 : 0);
   const ctDone = n => !!CONTROL[n] && ctMissing(n).length === 0;
@@ -365,10 +371,11 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     if ($("#last-call")) $("#last-call").hidden = !LAST_CALL;
     const nk = [1,5,9,13].find(k => !ctDone(k) && ctOpen(k));
     if ($("#ctl-card")) {
-      $("#ctl-card").innerHTML = nk ? `<div class="hoy-row hoy-ctl"><button type="button" class="hoy-main" data-ctl="${nk}"><span class="hoy-ck" aria-hidden="true">${ICK}</span><span class="hoy-tx"><b>Control del ${CONTROL[nk].toLowerCase()}</b><small>${ctMissing(nk).length < needT().length + 3 ? "Te falta: " + ctMissing(nk).length : "Peso, medidas, pruebas y fotos"}</small></span><span class="hoy-act">Cargar ›</span></button></div>` : "";
+      $("#ctl-card").innerHTML = nk ? `<div class="hoy-row hoy-ctl"><button type="button" class="hoy-main" data-ctl="${nk}"><span class="punto-falta" aria-hidden="true"></span><span class="hoy-tx"><b>Control del ${CONTROL[nk].toLowerCase()}</b><small>${ctFalta(nk)}</small></span><span class="hoy-act">Completar ›</span></button></div>` : "";
     }
     const waUrl = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent("Hola Leandro, tengo una duda del Reto ELESFIT 90")}`;
     for (const x of ["#top-help","#todo-wa"]) if ($(x)) $(x).href = waUrl;
+    const prog = $('.nav [data-v="progreso"]'); if (prog) { prog.classList.toggle("con-falta", !!nk); prog.setAttribute("aria-label", nk ? "Progreso. Te falta completar un control" : "Progreso"); }
     renderPath(c);
     const sessions=Object.values(S.w).reduce((a,w)=>a+(w.s||[]).filter(Boolean).length,0), habits=Object.values(S.w).reduce((a,w)=>a+(w.h||[]).filter(Boolean).length,0), steps=Object.values(S.w).reduce((a,w)=>a+(w.p||[]).reduce((x,y)=>x+(+y||0),0),0);
     if($("#home-workouts"))$("#home-workouts").textContent=sessions;
@@ -921,7 +928,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const days = D.map((d,i) => { const dt = new Date(ws.getTime() + i*864e5), ok = dayOk(w,i,n), part = !ok && (w.p[i] > 0 || w.h[i]);
       return `<button type="button" class="v2-day ${i===idx?"today":""} ${ok?"ok":part?"part":""}" data-home-day="${i}" aria-label="Día ${dt.getDate()}">${d}<b>${dt.getDate()}</b><i></i></button>`; }).join("") + (c.before || ENDED || !REGALOS[n-1] ? "" : (q => celdaRegalo(n, {hechos:q.filter(x => x.hecho).length, total:q.length, estado:regalos()[n-1].estado}))(requisitosSemana(n)));
     const rs = routineSlots(n), dn = rs.filter(x => w.s[x.i]).length, nx = rs.find(x => !x.opt && !w.s[x.i]) || rs.find(x => !w.s[x.i]);
-    const lugar = S.lugar === "casa" ? "Casa" : "Gimnasio", tags = [], hero = $("#go-week"); hero.dataset.dia = "";
+    const lugar = S.lugar === "casa" ? "Casa" : "Gimnasio", tags = [], hero = $("#go-week"); hero.dataset.dia = ""; hero.dataset.ver = "";
     if (nx) { const pos = rs.indexOf(nx) + 1, hoy = dayPos(c), hizo = !c.before && dayTrained(hoy), descanso = !c.before && !hizo && !planDay(hoy);
       hero.dataset.dia = hizo ? "hecho" : descanso ? "descanso" : "";
       $("#h-tr-chip").textContent = c.before ? "Próximamente" : hizo ? "Hecho" : descanso ? "Descanso" : "Hoy";
@@ -930,7 +937,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
         const sigue = planDeSemana(n).find(d => d > idx && planDay(hoy - idx + d)), cuando = sigue !== undefined ? DIAS[sigue].toLowerCase() : n < 13 ? DIAS[planDeSemana(n + 1)[0]].toLowerCase() : "";
         $("#h-tr-title").textContent = hizo ? "Ya entrenaste hoy" : "Hoy toca descansar";
         if (cuando) tags.push("Próximo entreno: " + cuando);
-        $("#go-week .week-action").textContent = hizo ? "Ver mis sesiones" : "Quiero entrenar igual";
+        if (hizo) hero.dataset.ver = "dia"; else $("#go-week .week-action").textContent = "Quiero entrenar igual";
       } else tags.push((R[nx.r] || []).length + " ejercicios", lugar); }
     else { $("#h-tr-chip").textContent = "Semana lista"; $("#h-tr-title").textContent = "¡" + dn + " de " + rs.filter(x=>!x.opt).length + " sesiones hechas!"; }
     const must = rs.filter(x => !x.opt), hechas = must.filter(x => w.s[x.i]).length;
@@ -939,9 +946,51 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     setRing($("#h-week-ring"), $("#h-week-arc"), must.length ? hechas / must.length * 100 : 0);
     const minutos = [0,1,2,3].reduce((a, i) => a + minutosDe(S, n, i), 0);
     $("#h-min-n").textContent = minutos ? `${minutos} min` : "– min"; $("#h-min").setAttribute("aria-label", minutos ? `${minutos} minutos entrenados esta semana` : "Todavía no hay minutos medidos esta semana");
-    if (!nx && !c.before) $("#go-week .week-action").textContent = "Ver mi semana";
+    if (!nx && !c.before) hero.dataset.ver = "dia";
+    accionDia();
     box.innerHTML = `<div class="v2-days" role="group" aria-label="Semana ${n}">${days}</div>`;
   }
+  /* ---------- Mi día: con el entreno hecho, el botón rojo muestra qué falta hoy o que no queda nada ---------- */
+  function cosasDeHoy(){
+    const t = todaySlot(); if (!t) return null;
+    const w = S.w[t.n] || {}, pos = dayPos(currentWeek()), pasos = +(w.p?.[t.i] || 0), meta = PASOS[phaseOf(t.n)-1], nk = [1,5,9,13].find(k => !ctDone(k) && ctOpen(k)), L = [];
+    if (dayTrained(pos) || planDay(pos)) L.push({id:"entreno", texto:"Entreno", hecho:dayTrained(pos), nota:dayTrained(pos) ? "Hecho" : "Todavía no lo hiciste"});
+    L.push({id:"comida", texto:"Comida", hecho:!!w.h?.[t.i], nota:w.h?.[t.i] ? "Cumplida" : "Tocá para marcarla"});
+    L.push({id:"pasos", texto:"Pasos", hecho:pasos >= meta, nota:pasos >= meta ? `${nf(pasos)}. Meta cumplida` : `Te faltan ${nf(meta - pasos)} de ${nf(meta)}`});
+    if (nk) L.push({id:"control", texto:"Control del " + CONTROL[nk].toLowerCase(), hecho:false, nota:ctFalta(nk), nk});
+    if (t.i === 6) L.push({id:"checkin", texto:"Check-in del domingo", hecho:!!w.ci, nota:w.ci ? "Hecho" : "Mandale tu semana a Leandro"});
+    return L;
+  }
+  function accionDia(){
+    const hero = $("#go-week"); if (hero?.dataset.ver !== "dia") return;
+    const L = cosasDeHoy(), faltan = L?.filter(x => !x.hecho).length;
+    hero.dataset.listo = L && !faltan ? "1" : "";
+    $("#go-week .week-action").textContent = !L ? "Ver mi semana" : faltan ? "Ver qué me falta hoy" : "Día completo ✓";
+  }
+  function proximoEntreno(){
+    const c = currentWeek(), pos = dayPos(c); if (c.before) return "";
+    for (let j = pos + 1; j <= 90; j++) if (planDay(j)) { const d = new Date(startDate().getTime() + j*864e5); return j === pos + 1 ? "mañana" : "el " + d.toLocaleDateString("es-AR", {weekday:"long", day:"numeric", month:"long"}).replace(",", ""); }
+    return "";
+  }
+  function abrirMiDia(){
+    const L = cosasDeHoy(); if (!L) { go("semana"); return; }
+    const t = todaySlot(), faltan = L.filter(x => !x.hecho).length, prox = proximoEntreno();
+    openW = t.n;
+    const fila = x => `<li class="${x.hecho ? "hecho" : "falta"}"><${x.hecho ? "div" : `button type="button" data-hoy="${x.id}"${x.nk ? ` data-nk="${x.nk}"` : ""}`} class="md-fila"><span class="md-ck" aria-hidden="true">${x.hecho ? ICK : ""}</span><span><b>${x.texto}</b><small>${x.nota}</small></span>${x.hecho ? "" : '<i aria-hidden="true">›</i>'}</${x.hecho ? "div" : "button"}></li>`;
+    showSheet("midia", faltan ? "Lo que te falta hoy" : "Día completo", new Date(serverNow()).toLocaleDateString("es-AR", {weekday:"long", day:"numeric", month:"long"}).replace(",", ""),
+      `${faltan ? "" : `<div class="md-listo"><span class="md-rafi">${caraRafi("risa", leerRegalos(S).puesto)}</span><p>No te queda nada por hacer hoy.<br>Disfrutá el descanso.</p></div>`}
+      <ul class="md-lista">${[...L].sort((a, b) => a.hecho - b.hecho).map(fila).join("")}</ul>
+      ${prox ? `<p class="md-prox">Próximo entreno: <b>${prox}</b></p>` : ""}
+      <button type="button" class="btn" data-act="close-day">Listo</button><button type="button" class="btn-text" data-act="week">Ver toda la semana</button>`);
+  }
+  $("#s-body").addEventListener("click", e => {
+    const b = e.target.closest("[data-hoy]"), t = todaySlot(); if (!b || !t) return;
+    if (b.dataset.hoy === "comida") { $("#h-food-btn").click(); abrirMiDia(); }
+    else if (b.dataset.hoy === "pasos") openDay(t.n, t.i);
+    else if (b.dataset.hoy === "control") openControl(+b.dataset.nk);
+    else if (b.dataset.hoy === "checkin") { openWeek(t.n); $("#wk-ci")?.scrollIntoView({block:"start"}); }
+    else { closeSheet(); go("semana"); }
+  });
   $("#v2-home")?.addEventListener("click", e => { const b = e.target.closest("[data-home-day]"); if (!b) return; const c = currentWeek(), n = c.before ? 1 : Math.min(13, c.n), i = +b.dataset.homeDay; openDay(n, i); });
   $("#h-food-btn")?.addEventListener("click", () => {
     const t = todaySlot();
@@ -1288,17 +1337,23 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     showSheet("week", "Semana " + n, weekRange(n), resumen + h);
   }
   /* ---------- Evolución → Controles: ficha del día 1, 30, 60 o 90 ---------- */
+  // Todo el control a la vista: lo que falta se marca en rojo y lo cargado queda tildado.
+  const CTL_CORTO = {flex:"Flexiones", sent:"Sentadillas 60 s", pla:"Plancha", gob:"Goblet", gkg:"Peso del goblet"};
   function controlForm(n){
+    if (!ctOpen(n)) return `<div class="blk" id="ctl-blk"><div class="lockmsg">${LOCK_SVG}<span>Se habilita el ${fmt(ctFrom(n))}. Acá vas a cargar tu peso, cintura, cadera, pruebas de fuerza y 3 fotos (frente, perfil y espalda).</span></div></div>`;
     const c = C(n), prev = [1,5,9].filter(k => k < n && S.c[k]).pop();
-    const fld = t => { const pv = prev && S.c[prev][t[0]]; return `<div class="fld"><label>${t[1]} (${t[2]})</label><input inputmode="decimal" data-c="${t[0]}" value="${esc(c[t[0]]||"")}" placeholder="${pv?"Antes: "+esc(pv):""}"></div>`; };
-    const parts = ctParts(n), at = Math.max(0, parts.findIndex(q => q.done < q.total));
-    const part = (k, title, body) => `<details class="ct-part" data-part="${k}"${k === at ? " open" : ""}><summary><b>${title}</b><span></span></summary>${body}</details>`;
-    return `<div class="blk" id="ctl-blk"><div class="cform"><h5>Control del ${CONTROL[n].toLowerCase()}</h5><p class="sub">Siempre la misma versión, el mismo peso y la misma técnica, así la comparación es real.</p>${ctOpen(n)?'<p class="autosave">Se guarda solo en este celular a medida que escribís.</p>':''}
-        ${!ctOpen(n)?`<div class="lockmsg" style="margin:12px 0 0">${LOCK_SVG}<span>Se habilita el ${fmt(ctFrom(n))}. Acá vas a cargar tu peso, cintura, cadera, pruebas de fuerza y 3 fotos (frente, perfil y espalda).</span></div>`:`
-        <div class="ct-bar" aria-hidden="true"><i id="ct-fill"></i></div><p class="cst" id="cst" role="status"></p>
-        ${part(0, "Cuerpo", `<div class="cgrid">${needT().slice(0,3).map(fld).join("")}</div><p class="small">Cintura a la altura del ombligo, sin apretar la cinta.</p>`)}
-        ${part(1, "Pruebas de fuerza", `<div class="cgrid">${needT().slice(3).map(fld).join("")}</div>`)}
-        ${part(2, "Fotos", `<div class="pics">${POSES.map(q => `<label class="pic" data-pk="c${n}-${q[0]}"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>${q[1]}</span><input type="file" accept="image/jpeg,image/png,image/webp" data-ph="c${n}-${q[0]}"></label>`).join("")}</div><p class="small">Misma luz, misma ropa y a la misma hora. Quedan guardadas en este dispositivo. Para enviárselas a Leandro, usá «Mandar mi semana a Leandro» y adjuntalas desde la opción de compartir.</p>`)}`}</div></div>`;
+    const fld = t => { const pv = prev && S.c[prev][t[0]]; return `<div class="fld"><label for="ct-${t[0]}">${CTL_CORTO[t[0]] || t[1]}</label><span class="ct-in"><input id="ct-${t[0]}" inputmode="decimal" autocomplete="off" data-c="${t[0]}" value="${esc(c[t[0]]||"")}" aria-label="${t[1]} en ${t[2]}"><i>${t[2]}</i></span>${pv ? `<small class="ct-antes">Antes: ${esc(pv)}</small>` : ""}</div>`; };
+    const part = (k, title, body, ayuda) => `<section class="ct-part" data-part="${k}"><header><b>${title}</b><span></span></header>${body}<p class="small">${ayuda}</p></section>`;
+    const partes = [
+      part(0, "Cuerpo", `<div class="cgrid">${needT().slice(0,3).map(fld).join("")}</div>`, "Cintura a la altura del ombligo, sin apretar la cinta."),
+      part(1, "Pruebas de fuerza", `<div class="cgrid">${needT().slice(3).map(fld).join("")}</div>`, "Siempre con el mismo peso y la misma técnica."),
+      part(2, "Fotos", `<div class="pics">${POSES.map(q => `<label class="pic" data-pk="c${n}-${q[0]}"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>${q[1]}</span><input type="file" accept="image/jpeg,image/png,image/webp" data-ph="c${n}-${q[0]}"></label>`).join("")}</div>`, "Misma luz y misma ropa. Quedan solo en este celular.")];
+    // Al abrir, lo que falta va primero.
+    const hechas = ctParts(n).map(q => q.done === q.total), orden = [0,1,2].sort((a, b) => hechas[a] - hechas[b]);
+    return `<div class="blk" id="ctl-blk">
+        <p class="cst" id="cst" role="status"></p><div class="ct-bar" aria-hidden="true"><i id="ct-fill"></i></div>
+        ${orden.map(k => partes[k]).join("")}
+        <p class="small ct-guarda">Se guarda solo a medida que escribís. Para que Leandro vea tus fotos, usá «Mandar mi semana a Leandro» y adjuntalas.</p></div>`;
   }
   function ctParts(n){
     const c = S.c[n] || {}, f = S.f[n] || {}, need = needT(), has = list => list.filter(t => +c[t[0]] > 0).length;
@@ -1307,9 +1362,11 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   function paintControl(){
     const el = $("#cst"); if (!el) return;
     const parts = ctParts(openW), done = parts.reduce((a,q) => a + q.done, 0), total = parts.reduce((a,q) => a + q.total, 0);
-    el.classList.toggle("ok", done === total); el.textContent = done === total ? "Control completo ✓" : `${done} de ${total} datos cargados`;
+    el.classList.toggle("ok", done === total); el.textContent = done === total ? "Control completo ✓" : `${ctFalta(openW)} · ${done} de ${total} datos cargados`;
     $("#ct-fill").style.transform = `scaleX(${done / total})`;
-    $$("#s-body .ct-part").forEach((d,i) => { const q = parts[i], ok = q.done === q.total; d.classList.toggle("ok", ok); d.querySelector("summary span").textContent = ok ? "Listo ✓" : `${q.done} de ${q.total}`; });
+    $$("#s-body .ct-part").forEach(d => { const q = parts[+d.dataset.part], ok = q.done === q.total; d.classList.toggle("ok", ok); d.querySelector("header span").textContent = ok ? "Listo ✓" : `Falta ${q.total - q.done}`; });
+    $$("#s-body .ct-part .fld").forEach(f => f.classList.toggle("falta", !(parseFloat(String(f.querySelector("input").value).replace(",", ".")) > 0)));
+    $$("#s-body .ct-part .pic").forEach(p => p.classList.toggle("falta", !S.f[openW]?.[p.dataset.pk.split("-")[1]]));
   }
   function openControl(k){
     openW = k; const w = W(k);
@@ -1655,7 +1712,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       ], { duration: 240, easing: "ease-out" });
     };
   }
-  $("#go-week").onclick = () => { go("semana"); if (window.ElesfitPlayer && !currentWeek().before) window.ElesfitPlayer.start(undefined, $("#go-week")); };
+  $("#go-week").onclick = () => { if ($("#go-week").dataset.ver === "dia") { abrirMiDia(); return; } go("semana"); if (window.ElesfitPlayer && !currentWeek().before) window.ElesfitPlayer.start(undefined, $("#go-week")); };
   
   let pedometer=null, stepLast=0, stepCount=0, stepIndex=0, stepAbove=false, stepWakeLock=null, nativePoll=null;
   const nativeStepCounter = () => createDevicePlatform(window).steps.nativeCounter;
@@ -1746,7 +1803,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const plugin=nativeStepCounter(),st=$("#h-steps-st");
     box.dataset.state=state||(plugin?(S.stepAuto?"on":"off"):"web");
     $("#h-steps-meta").textContent=`de ${nf(meta)} pasos`;$("#h-steps-bar").style.width=`${Math.min(100,v/meta*100)}%`;$("#h-steps-falta").textContent=done?"Meta cumplida ✓":`Faltan ${nf(meta-v)}`;
-    pintarDia();
+    pintarDia();accionDia();
     st.textContent={on:"Contando ●",off:"Activar",web:done?"":"Cargar ›",busy:"Activando…",conflict:"Manual ›"}[box.dataset.state]||"";
   }
   // Suena una vez por día, cuando los pasos cruzan la meta.

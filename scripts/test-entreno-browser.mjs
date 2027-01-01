@@ -127,6 +127,8 @@ async function lista() {
   await page.locator("#s-close").click();
   // El aviso de racha puede abrirse al salir de la lista. Cerrarlo antes de navegar.
   await page.addLocatorHandler(page.locator(".rf-fiesta[open]"), () => page.locator("#sc-continue").click());
+  // Con el equipo cargado puede tardar: se la espera, así su sonido no se mezcla con los de abajo.
+  const fiesta = page.locator(".rf-fiesta[open]"); if (await fiesta.waitFor({ timeout: 5000 }).then(() => true, () => false)) { await page.locator("#sc-continue").click(); await fiesta.waitFor({ state: "hidden" }); }
   await page.locator('.nav [data-v="inicio"]').click(); await page.evaluate(() => { window.oidos.length = 0; });
   const comida = page.locator("#h-food-btn"); await comida.evaluate((b) => b.click()); await oyo(page, ["bien"], assert); await comida.evaluate((b) => b.click()); await oyo(page, [], assert);
   await page.locator('[data-home-day="0"]').evaluate((b) => b.click()); const pasos = page.locator("#s-body #dy-in"); await pasos.fill("500"); await oyo(page, [], assert); await pasos.fill("20000"); await oyo(page, ["meta"], assert); await pasos.fill("21000"); await oyo(page, [], assert);

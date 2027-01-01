@@ -28,3 +28,7 @@ test("las caras con animación la usan solo sin prenda y quedan quietas con movi
 test("no quedan rayos girando en los premios", () => {
   for (const f of ["fiesta.css", "regalos.css", "cofres.css", "luz.css", "vistas-racha.css", "rafaga.js"]) assert.doesNotMatch(readFileSync(new URL(`../ui/${f}`, import.meta.url), "utf8"), /repeating-conic/, f);
 });
+
+test("una versión nueva se baja entera de la red, sin mezclarse con archivos viejos del navegador", () => {
+  assert.match(readFileSync(new URL("../sw.js", import.meta.url), "utf8"), /cache\.addAll\(SHELL\.map\(path => new Request\(path, \{ cache: "reload" \}\)\)\)/);
+});

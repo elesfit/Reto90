@@ -5,7 +5,17 @@ import { vibrar } from "./vibrar.js";
 import { caraRafi } from "./vistas-racha.js";
 
 const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const FUEGO = ["#E6454D", "#FF5722", "#FFA726", "#fff"], ORO = ["#F59E0B", "#FFC65C"];
+const FUEGO = ["#E6454D", "#FF5722", "#FFA726", "#ffffff"], ORO = ["#F59E0B", "#FFC65C"];
+
+/** Un punto de luz por color: se apaga en varios pasos hasta cero, sin anillo. */
+const PUNTOS = new Map();
+function punto(color) {
+  if (color.length === 4) color = color.replace(/[^#]/g, "$&$&");
+  if (PUNTOS.has(color)) return PUNTOS.get(color);
+  const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), l = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  [[0, 1], [.1, .92], [.2, .5], [.36, .2], [.56, .07], [.78, .015], [1, 0]].forEach(([p, a]) => l.addColorStop(p, color + Math.round(a * 255).toString(16).padStart(2, "0")));
+  g.fillStyle = l; g.fillRect(0, 0, 64, 64); PUNTOS.set(color, c); return c;
+}
 
 /** Brasas en un lienzo detrás del contenido. Se apaga solo cuando el panel se va. */
 function brasas(el, colores) {
@@ -25,8 +35,7 @@ function brasas(el, colores) {
       if (p.v <= 0) { if (p.sube) nacer(p); else P.splice(i, 1); continue; }
       // Las que flotan aparecen y se van de a poco, y se apagan antes del tercio de arriba: ahí va el texto.
       const a = p.sube ? Math.min(1, (1 - p.v) * 9, p.v * 2.2) * Math.min(1, Math.max(0, (p.y / h - .33) * 5)) * .85 : Math.min(1, p.v * 1.5);
-      x.fillStyle = p.c; x.globalAlpha = a * .2; x.beginPath(); x.arc(p.x, p.y, p.r * 3.4, 0, 6.3); x.fill();
-      x.globalAlpha = a; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.3); x.fill();
+      const r = p.r * 4.6; x.globalAlpha = a; x.drawImage(punto(p.c), p.x - r, p.y - r, r * 2, r * 2);
     }
   }
   requestAnimationFrame((t) => { antes = t; paso(t); });

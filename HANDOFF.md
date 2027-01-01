@@ -34,6 +34,10 @@ Fuera de `mapa/`: `backend/lib/premios-service.js`, `backend/lib/community-chann
 - **Cuatro animaciones nuevas** (1/1): se les sacó cuerpo, brazos y pies. Con una prenda puesta se ve el dibujo quieto con la prenda.
 - **Fondo de los premios** (pedido de Leandro, 1/1): obsidiana `#09090D`, resplandor carmesí y dorado, foco suave y 16 brasas (`--obsidiana` en `ui/fiesta.css`). **No volver a los rayos que giran.** El tercio de arriba queda libre.
 - **Plantillas para compartir** (1/1): Vidrio, Editorial y Fuego, con un toque; texto propio que se arrastra; salida de 1080 × 1920 dibujada con el mismo código que la vista previa. Solo datos reales: la app no mide calorías de un entreno, así que no van.
+- **Mi día** (`cosasDeHoy`, `abrirMiDia` en `legacy-app.js`, `ui/dia.css`): con el entreno hecho, el botón rojo de Hoy dice «Ver qué me falta hoy» o «Día completo», y ya no manda a una rutina que no empezó.
+- **Control del reto:** todo a la vista, lo que falta primero y en rojo. En Hoy titila y hay un punto rojo en Progreso. Prueba: `scripts/test-dia-browser.mjs`.
+- **Resplandores cortados en cuadrado** (1/1): venían dibujados en las insignias, los logros y la luna; se limpiaron. En Hoy, la máscara recortaba el brillo: no volver a poner máscara a un dibujo con `drop-shadow`.
+- **Versiones mezcladas:** `sw.js` baja cada versión con `cache: "reload"`. Sin eso, el celular podía guardar archivos de hace minutos (así se vieron los rayos viejos en «Mi racha»).
 - **Animaciones:** regalo semanal, cofres, podio, cierres de semana y fase, insignias. Cada logro tiene la suya; la de inicio no se reutiliza.
 - **Sonidos:** 17 de Leandro y 7 de Pixabay. Falta que los escuche en el teléfono.
 - **Avisos:** campanita, pantalla, recordatorios con la app cerrada y cuadro de inicio en Android.
@@ -54,14 +58,13 @@ En la rama `claude/stoic-wright-llhj6u`, ya en la web de prueba. Tres bloques: c
 
 **Decidido por Leandro (1/1): queda el negro total.** Las tarjetas oscuras siguen como en `mapa/ui/negro.css`; no pasarlas a `#161616`. Falta cambiar el rojo `#E6454D` por `#E53935`. Hay pruebas que comparan colores exactos.
 
-### 3. Avisos en iPhone: programados y apagados
+### 3. Avisos en iPhone: prendidos en la prueba (OK de Leandro, 1/1)
 
-Archivos: `backend/lib/push-service.js`, `mapa/ui/avisos-web.js` y el final de `mapa/sw.js`. Solo andan con la web agregada al inicio (iOS 16.4 o más). El servidor guarda la dirección de avisos del celular y los horarios, nunca el texto. Falta, con el OK de Leandro:
+Archivos: `backend/lib/push-service.js`, `mapa/ui/avisos-web.js` y el final de `mapa/sw.js`. Solo andan con la web agregada al inicio (iOS 16.4 o más). El servidor guarda la dirección de avisos del celular y los horarios, nunca el texto.
 
-- Crear la clave de avisos y guardarla como secreto `PUSH_VAPID_JWK` del servidor. Nunca en el repo.
-- Permitir la tarea de cada hora (`1 * * * *`) y pasar `ELESFIT_STAGING_PUSH=true` al armar el servidor. El workflow de prueba hoy exige cero tareas.
-- Sumar a «Avisos» en `mapa/legal.html`: «En iPhone, para avisarte con la app cerrada, se guardan la dirección de avisos de tu celular y los horarios de tus recordatorios, no su texto. Se borran cuando apagás los avisos o borrás tu cuenta.»
-- Probarlo en un iPhone real. Revisar antes el límite de pedidos del plan de Cloudflare: cada aviso es un pedido.
+- El servidor de prueba se sube desde `elesfit/Reto90-staging`, rama **`claude/stoic-wright-llhj6u`** (`deploy-staging-worker.yml`). Esa versión crea la clave `PUSH_VAPID_JWK` si falta y deja la tarea de cada hora (`1 * * * *`). **La rama `claude/staging-worker-health-check` ya no sirve:** exige cero tareas y los apagaría.
+- No borrar ni cambiar la clave: los celulares ya anotados dejarían de recibir avisos.
+- Falta probarlo en un iPhone real y mirar el límite de pedidos del plan de Cloudflare: cada aviso es un pedido.
 
 ### 4. Lo hace Leandro
 
