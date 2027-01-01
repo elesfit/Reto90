@@ -7,6 +7,15 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 ---
 
+**Negro, sonidos, salto de Rafi y avisos · 1/1/2027 (Claude):** en `3a5c0f1` de `claude/presencia-elesfit`, caché v108, **sin desplegar**. Leandro pidió no subir nada hasta terminar
+- **Oscuro casi negro:** `mapa/ui/negro.css`. El tema claro no cambia. Captura en `capturas/2027-01-01-negro.png`.
+- **Sonidos:** 17 generados por Leandro, recortados y emparejados, uno por momento. Quedan 7 de Pixabay. Ahora también suenan sin internet.
+- **Salto de Rafi:** sale al completar la semana (si no lleva atuendo) y al llegar a los pasos. Se sacaron los cuadros con pies.
+- **Dibujos de avisos:** campana, despertador, sobre y celular.
+- **Privacidad:** texto de regalos y avisos agregado en `mapa/legal.html`, aprobado por Leandro el 1/1.
+- **Falta de Leandro:** prender Cloud Vision en `elesfit-90-staging` (el código y el interruptor de prueba ya están) y registrar la app Android en Firebase.
+- **Pruebas:** 383 de app, 397 de servidor y todas las de navegador. Nada probado en un teléfono.
+
 **Llama viva, regalos, atuendos y festejos · 1/1/2027 (Claude):** en `d611da8`, `70c1efa` y `6ca7e2e` de `claude/presencia-elesfit`, caché v107, **sin desplegar**. Solo web; servidor e instalador no cambian.
 - **Llama de Rafi:** con movimiento en el acceso y en toda la app.
 - **Regalos:** uno por semana completa, paradas en el mapa y vistas de Rafi según la racha. Podio con festejo al entrar y al mantenerse. Quedan en el teléfono (`S.regalos`): no van en la copia de la cuenta.
