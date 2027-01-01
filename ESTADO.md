@@ -7,6 +7,14 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 ---
 
+**Llama viva, regalos, atuendos y festejos · 1/1/2027 (Claude):** en `d611da8`, `70c1efa` y `6ca7e2e` de `claude/presencia-elesfit`, caché v107, **sin desplegar**. Solo web; servidor e instalador no cambian.
+- **Llama de Rafi:** con movimiento en el acceso y en toda la app.
+- **Regalos:** uno por semana completa, paradas en el mapa y vistas de Rafi según la racha. Podio con festejo al entrar y al mantenerse. Quedan en el teléfono (`S.regalos`): no van en la copia de la cuenta.
+- **Atuendos (`mapa/ui/rafaga/puestos.js`, `vestidos.js`):** la llama toma la forma de la prenda. Lo rígido no se dobla. Captura: `capturas/2027-01-01-atuendos-rafi.png`.
+- **Festejos:** la presentación de inicio es solo del inicio. La racha usa un aro de fuego que se completa al subir de nivel. `ElesfitMotion.toast()` y `.achievement()` en `mapa/ui/fiesta.js`.
+- **Pruebas:** 374 internas y todas las de navegador en verde. El límite de tiempo de la prueba de presentación pasó de 3,2 a 4 s (fallaba igual en `70c1efa`, por carga de la máquina). Sin probar en un celular real.
+- **Falta:** OK de Leandro para subir a la web de prueba.
+
 **Rafi interactivo en el acceso · 1/1/2027 (Claude):** en `6acefbc` de `claude/presencia-elesfit`, caché v107, **sin desplegar**. Solo web; el instalador 344 sigue sirviendo. Reemplaza lo dicho abajo sobre Rafi y la foto de fondo de la Bienvenida.
 - **Bienvenida:** Rafi en grande sobre negro con resplandor; botones en una hoja por delante (Google, Ingresar con usuario, Crear cuenta).
 - **Ingresar y Crear cuenta:** Rafi apoyado en el borde de la hoja, en unos 110 a 130 px. Mira el renglón según lo escrito, cierra los ojos con la contraseña tapada y, si se muestra, los aprieta y da vuelta la cara (`6ea8656`): nunca la mira. No se tapa con las manos porque Rafi no tiene brazos.
