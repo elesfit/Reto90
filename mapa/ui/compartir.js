@@ -213,8 +213,10 @@ function flame(g, { im, alto }, cx, bottom, h) { const k = h / alto; g.drawImage
 /** Lo que ocupa cada texto, medido al dibujarlo. */
 const cajas = new WeakMap();
 export function paintCard(canvas, design, data, scene, scale = 1) {
-  const w = Math.round(W * scale), h = Math.round(H * scale); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-  const g = canvas.getContext("2d"); g.setTransform(scale, 0, 0, scale, 0, 0); g.imageSmoothingQuality = "high"; g.textBaseline = "alphabetic"; background(g, scene, design); draw[design](g, data, scene);
+  const w = Math.round(W * scale), h = Math.round((scene.piloto?.alto ?? H) * scale); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  const g = canvas.getContext("2d"); g.setTransform(scale, 0, 0, scale, 0, 0); g.imageSmoothingQuality = "high"; g.textBaseline = "alphabetic";
+  if (scene.piloto) return scene.piloto.pintar(g, design, data, scene);
+  background(g, scene, design); draw[design](g, data, scene);
   for (const x of scene.textos || []) cajas.set(x, pintarTexto(g, x));
 }
 
@@ -253,6 +255,23 @@ export function openStudio({ type, make, share, publicar = null, listo = null, i
     <div class="cs-row cs-backs" role="group" aria-label="Fondo"><label class="cs-chip cs-mine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg><span>Usar mi foto</span><input type="file" accept="image/*" class="cs-file"></label>${FONDOS.map(([k, t]) => `<button type="button" class="cs-chip" data-back="${k}" aria-pressed="false">${t}</button>`).join("")}${data.kilos ? '<button type="button" class="cs-chip" data-cs="kilos" aria-pressed="true">Mostrar kilos</button>' : ""}</div>
     <div class="cs-end"><div class="cs-ir"><button type="button" class="sc-go" data-cs="share">${listo ? "Usar esta imagen" : "Compartir"}</button>${publicar && !listo ? `<button type="button" class="cs-pub" data-cs="chispa">${ICO.chispa}Chispa</button><button type="button" class="cs-pub" data-cs="muro">${ICO.muro}Muro</button>` : ""}</div><p class="cs-tag">Mencioná a <b>${HANDLE}</b> así la vemos.<button type="button" data-cs="copy">Copiar</button></p></div>
     ${EDITOR}`;
+  if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
+      new URLSearchParams(location.search).get("plantillas") === "1" &&
+      ["entreno", "racha", "semana"].includes(type)) {
+    const prueba = document.createElement("button");
+    prueba.type = "button";
+    prueba.className = "cs-chip";
+    prueba.textContent = "Piloto PNG";
+    el.querySelector(".cs-designs").append(prueba);
+    prueba.onclick = async () => {
+      prueba.disabled = true;
+      try {
+        const { abrirPiloto } = await import("./piloto-plantillas.js");
+        if (el.isConnected) abrirPiloto(el, type, make, paintCard);
+      } catch { toast("No se pudo abrir el piloto local."); }
+      finally { prueba.disabled = false; }
+    };
+  }
   document.body.append(el);
   const cv = el.querySelector(".cs-cv"), zoom = el.querySelector(".cs-zoom"), range = el.querySelector("#cs-z"), chips = () => el.querySelectorAll("[data-back]");
   const paint = (thumbs = true) => { if (dead) return; paintCard(cv, design, data, scene, .5); marcar(); if (thumbs) el.querySelectorAll("[data-design] canvas").forEach((c) => paintCard(c, c.parentElement.dataset.design, data, scene, .16)); };

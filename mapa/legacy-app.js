@@ -827,7 +827,11 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   }
   function shareSemana(r){
     const o = shareBase();
-    return studio("semana", () => ({...o, fase:arteFase(r.n), title:r.completa ? r.titulo : `Semana ${r.n}`, sub:`${r.filas[0].join(" ")} y ${r.filas[1].join(" ")}`, filas:r.filas, mejor:r.mejor, text:`Cerré la semana ${r.n} del Reto ELESFIT 90.`}));
+    return studio("semana", ({ piloto = false } = {}) => ({...o,
+      ...(piloto && { semana:r.n, sesiones:routineSlots(r.n)
+        .filter(({i}) => S.w[r.n]?.s?.[i])
+        .map(({i}) => ({ dia:S.w[r.n].sd?.[i], min:minutosDe(S,r.n,i) || null })) }),
+       fase:arteFase(r.n), title:r.completa ? r.titulo : `Semana ${r.n}`, sub:`${r.filas[0].join(" ")} y ${r.filas[1].join(" ")}`, filas:r.filas, mejor:r.mejor, text:`Cerré la semana ${r.n} del Reto ELESFIT 90.`}));
   }
   function shareFase(f){
     const o = shareBase();
