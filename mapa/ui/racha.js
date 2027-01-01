@@ -28,7 +28,7 @@ export function montarRafaga(el, st) {
 }
 
 /** Festejo a pantalla completa. Devuelve cómo cerrarlo, o null si el celular no lo soporta. */
-export function festejarRafaga({ st, days, alCerrar, alCompartir }) {
+export function festejarRafaga({ st, days, regalo = null, alCerrar, alCompartir }) {
   if (!globalThis.HTMLDialogElement?.prototype.showModal) return null;
   const desde = Math.max(0, st - 1), raf = globalThis.mountRafaga(document.createElement("div"), { dias: desde });
   raf.celebrar(desde);
@@ -40,7 +40,7 @@ export function festejarRafaga({ st, days, alCerrar, alCompartir }) {
   dialog.addEventListener("close", () => { if (cerrar()) alCerrar(); });
   seguir.id = "sc-continue";
   // Los días salen de la racha real: puede haber descansos en el medio.
-  dialog.querySelector(".rf-semana").innerHTML = days.map((d) => `<span class="${d.done ? "hecho" : ""}">${d.label}</span>`).join("");
+  dialog.querySelector(".rf-semana").innerHTML = days.map((d) => `<span class="${d.done ? "hecho" : ""}">${d.label}</span>`).join("") + (regalo ? `<span class="rf-regalo">${regalo.texto}<img src="${regalo.src}" alt="Regalo de la semana"></span>` : "");
   const compartir = document.createElement("button");
   compartir.type = "button"; compartir.id = "sc-share"; compartir.className = "rf-compartir"; compartir.textContent = "Compartir mi racha";
   compartir.addEventListener("click", () => { if (!seguir.disabled && cerrar()) alCompartir(); });

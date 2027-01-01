@@ -1,5 +1,7 @@
 /** Mapa del reto: un solo camino de 13 semanas, con tu personaje en la semana actual y un jefe al cierre de cada fase. */
-import { PERSONAJES, fraseDe } from "../data/frases-mapa.js";
+import { PERSONAJES, fraseDe, fraseRafi } from "../data/frases-mapa.js";
+import { cajaSrc, encima } from "./regalos.js";
+import { puestoSrc } from "./rafaga/puestos.js";
 const D = "assets/camino/";
 const LADOS = [43, 69, 43, 25];
 export const FASES = [
@@ -13,7 +15,8 @@ export const JEFES = {
   13: { id: "final", voz: "versionAnterior", nombre: "Tu versión anterior", frase: "Te conoce mejor que nadie.", nivel: 4 },
 };
 // Dejá sitio para tocar al jefe sin pisar la parada anterior, y para su ficha debajo.
-const BANDA = 118, PASO = 146, APOYO_JEFE = 165, PASO_JEFE = APOYO_JEFE + 321;
+// Entre una semana y la siguiente van los entrenos, el regalo y Rafi: por eso el tramo es largo.
+const BANDA = 118, PASO = 244, APOYO_JEFE = 165, PASO_JEFE = APOYO_JEFE + 321 + 128;
 
 /** Posición de cada parada: `x` en % del ancho, `y` en px. */
 export function trazado() {
@@ -26,6 +29,14 @@ export function trazado() {
     }
   }
   return { paradas, bandas, alto: y + 56 };
+}
+/** Lo que hay después de cada semana: los entrenos, el regalo y, del lado libre, Rafi. La 13 no tiene: ahí termina. */
+export function entremedio(paradas = trazado().paradas) {
+  return paradas.slice(0, -1).map((a, i) => {
+    const b = paradas[i + 1], [d1, d2, dr] = a.jefe ? [306, 368, 336] : [84, 138, 128];
+    const en = (dy) => { let t0 = 0, t1 = 1; for (let k = 0; k < 24; k++) { const t = (t0 + t1) / 2; if (pasoEntre(a, b, t).y < a.y + dy) t0 = t; else t1 = t; } return { x: +pasoEntre(a, b, t0).x.toFixed(2), y: a.y + dy }; };
+    return { n: a.n, entrenos: en(d1), regalo: en(d2), rafi: b.jefe ? null : { x: a.jefe ? 78 : a.x < b.x && a.x > 30 ? 15 : 85, y: a.y + dr } };
+  });
 }
 const curva = (ps) => ps.map((b, i) => { if (!i) return `M${b.x},${b.y}`; const a = ps[i - 1], m = (a.y + b.y) / 2; return `C${a.x},${m} ${b.x},${m} ${b.x},${b.y}`; }).join(" ");
 
@@ -110,7 +121,7 @@ export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita, alT
   /** Semana completa o reto terminado: fuerza. Ya entrenó hoy: recupera el aliento. Si no, espera en movimiento. */
   let gesto = "";
   const figura = () => gesto ? pose(`${quienSoy()}-${gesto}`) : tira(quienSoy() + "-quieto");
-  function pintar({ semanas, actual: semana, antes, terminado = false, vencidos = [], entrenoHoy = false }, centrar = false) {
+  function pintar({ semanas, actual: semana, antes, terminado = false, vencidos = [], entrenoHoy = false, regalos = [], entrenos = [], puesto = null }, centrar = false) {
     limpiar();
     gesto = antes ? "" : terminado || semanas[semana - 1].pct === 100 ? "fuerza" : entrenoHoy ? "descansa" : "";
     actual = semana;
@@ -143,6 +154,13 @@ export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita, alT
         </button>
         <p class="cam-txt ${j ? "jefe" : lado} ${e}" style="top:${p.y}px;--x:${p.x}%" aria-hidden="true"><b>Semana ${n}</b>${semanas[n - 1].fecha}${texto}${n < actual || terminado ? logros(avance) : ""}</p>
         ${j ? `<aside class="cam-ficha" data-ficha="${n}" style="top:${p.y + 154}px">${detalleJefe(n, jefeDice(n), true, quienSoy())}<button type="button" data-jefe="${n}" aria-label="Jefe de la semana ${n}, ${j.nombre}. Ver desafío"><span aria-hidden="true">›</span></button></aside>` : ""}`;
+      }).join("")}
+      ${entremedio(paradas).map(({ n, entrenos: e, regalo: g, rafi }) => {
+        const k = entrenos[n - 1] || 0, caja = regalos[n - 1], est = caja?.estado || "cerrado", llegue = !antes && n <= actual, animo = !llegue ? "dormida" : pct(n) === 100 ? "contenta" : "despierta";
+        const cara = { dormida: "dia-0", contenta: "risa", despierta: "calma" }[animo], dice = { listo: "listo para abrir", abierto: "abierto", pasado: "no se abrió", cerrado: "cerrado" }[est];
+        return `<button type="button" class="cam-nodo entrenos${k >= 3 ? " lleno" : ""}${llegue ? "" : " futura"}" data-parada="${n}" style="left:${e.x}%;top:${e.y}px;--k:${k}" aria-label="Entrenos de la semana ${n}: ${k} de 3"><img src="assets/habitos/mancuerna.webp" alt="" loading="lazy" decoding="async"><b>${k}/3</b></button>
+        <button type="button" class="cam-nodo regalo ${est}${llegue ? "" : " futura"}" data-regalo="${n}" style="left:${g.x}%;top:${g.y}px" aria-label="Regalo de la semana ${n}: ${dice}"><img src="${est === "abierto" ? puestoSrc(caja.id) : cajaSrc()}" alt="" loading="lazy" decoding="async">${est === "listo" ? "<b>¡Abrir!</b>" : ""}</button>
+        ${rafi ? `<button type="button" class="cam-rafi ${animo}" data-rafi="${animo}" style="left:${rafi.x}%;top:${rafi.y}px" aria-label="Tocar a Rafi"><span><img src="ui/rafaga/fijas/chico-${cara}.webp" alt="" width="96" height="104" loading="lazy" decoding="async">${llegue && puesto ? encima(puesto, `chico-${cara}`) : ""}</span></button>` : ""}`;
       }).join("")}
       <div class="cam-yo" style="left:${aca.x}%;top:${aca.y}px">${figura()}</div>
       <button type="button" class="cam-tocar" data-tocar="yo" style="left:${aca.x}%;top:${aca.y}px" aria-label="Tocar a tu personaje"></button>
@@ -249,7 +267,7 @@ export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita, alT
   let habla = null;
   function callar() {
     if (!habla) return;
-    clearTimeout(habla.paso); clearTimeout(habla.fin); habla.dibujo.remove(); habla.quien.classList.remove("habla");
+    clearTimeout(habla.paso); clearTimeout(habla.fin); habla.dibujo?.remove(); habla.quien.classList.remove("habla");
     el.querySelector(".cam-globo").hidden = true; habla = null;
   }
   function tocar(boton) {
@@ -261,14 +279,21 @@ export function montarCamino(el, { leerQuien, guardarQuien, registrarVisita, alT
     const dibujo = document.createElement("i"); dibujo.className = "cam-quieta cam-reaccion"; dibujo.setAttribute("aria-hidden", "true");
     dibujo.style.backgroundImage = fondo(`poses/${base}-${poses[0]}`);
     quien.append(dibujo); quien.classList.add("habla");
-    const globo = el.querySelector(".cam-globo"), caja = quien.getBoundingClientRect(), marco = el.getBoundingClientRect();
-    globo.hidden = false; globo.textContent = fraseDe(voz, vencido);
-    const medio = caja.left - marco.left + caja.width / 2, mitad = globo.offsetWidth / 2, x = Math.max(mitad + 8, Math.min(marco.width - mitad - 8, medio));
-    globo.style.left = x + "px"; globo.style.top = caja.top - marco.top + caja.height * (yo ? .02 : .08) + "px"; globo.style.setProperty("--pico", medio - x + "px");
+    decir(quien, fraseDe(voz, vencido), yo ? .02 : .08);
     habla = { quien, dibujo, paso: poses[1] && setTimeout(() => { dibujo.style.backgroundImage = fondo(`poses/${base}-${poses[1]}`); }, 900), fin: setTimeout(callar, 2800) };
     alTocar?.(voz, PERSONAJES[voz].vibra);
   }
-  const alClic = e => { const b = e.target.closest("[data-tocar]"); if (b) tocar(b); };
+  function decir(quien, frase, alto) {
+    const globo = el.querySelector(".cam-globo"), caja = quien.getBoundingClientRect(), marco = el.getBoundingClientRect();
+    globo.hidden = false; globo.textContent = frase;
+    const medio = caja.left - marco.left + caja.width / 2, mitad = globo.offsetWidth / 2, x = Math.max(mitad + 8, Math.min(marco.width - mitad - 8, medio));
+    globo.style.left = x + "px"; globo.style.top = caja.top - marco.top + caja.height * alto + "px"; globo.style.setProperty("--pico", medio - x + "px");
+  }
+  function tocarRafi(boton) {
+    detener(); callar(); boton.classList.add("habla"); decir(boton, fraseRafi(boton.dataset.rafi), .1);
+    habla = { quien: boton, fin: setTimeout(callar, 2800) }; alTocar?.("personaje", [25]);
+  }
+  const alClic = e => { const b = e.target.closest("[data-tocar]"), r = e.target.closest("[data-rafi]"); if (b) tocar(b); else if (r) tocarRafi(r); };
   el.addEventListener("click", alClic);
   function cambiarQuien() {
     detener();

@@ -18,6 +18,7 @@ const SHELL = [
   "./ui/cierres.js",
   "./ui/cofres.css",
   "./ui/cofres.js",
+  "./ui/regalos.css", "./ui/regalos.js", "./ui/rafaga/puestos.js", "./assets/regalos/regalo-cerrado.webp", "./assets/regalos/regalo-abierto.webp",
   "./ui/podio.js", "./data/racha.js", "./data/frases-mapa.js",
   "./ui/resultado-final.js",
   "./boot-intro.js",

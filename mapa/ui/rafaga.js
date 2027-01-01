@@ -16,8 +16,8 @@ if (typeof window !== "undefined") {
   const sincronizar = () => instancias.forEach(actualizar => actualizar());
 
 
-  function crearFigura(el, dia, chica, anterior = false) {
-    const { nodo, pintar } = figuraRafi(dia, chica);
+  function crearFigura(el, dia, chica, anterior = false, puesto) {
+    const { nodo, pintar } = figuraRafi(dia, chica, puesto);
     el.replaceChildren(nodo);
     function cuadro(t, {alto=1, ancho=1, subida=0}={}) {
       // Durante el cambio de etapa, la anterior es una foto. Solo se pide la tira actual.
@@ -67,6 +67,7 @@ if (typeof window !== "undefined") {
     .rf-semana{display:flex;justify-content:center;gap:min(3vw,24px);margin-top:2.5dvh;font-size:clamp(12px,1.8dvh,16px)}
     .rf-semana span::after{content:"";display:block;width:min(7vw,3.5dvh,32px);aspect-ratio:1;border-radius:50%;margin-top:.7dvh;background:#0004}
     .rf-semana .hecho::after{background:white}
+    .rf-semana .rf-regalo::after{content:none}.rf-regalo img{display:block;width:min(8.4vw,4.2dvh,38px);margin:.3dvh auto 0}
     .rf-fin{position:absolute;left:50%;bottom:max(3.5dvh,env(safe-area-inset-bottom));width:min(90%,420px);transform:translateX(-50%);
       display:flex;flex-direction:column;gap:10px;min-height:102px}
     .rf-fin button{font:inherit;color:#4d0f16;border:0;background:white;cursor:pointer;min-height:46px;width:100%;border-radius:32px}
@@ -256,7 +257,7 @@ if (typeof window !== "undefined") {
 
   // celebrar() suma uno al valor actual. También acepta celebrar(desde, {corta})
   // para repetir un paso determinado en la demostración.
-  function mountRafaga(el,{dias=1,chica=false}={}) {
+  function mountRafaga(el,{dias=1,chica=false,puesto}={}) {
     const boton = document.createElement('button');
     boton.type = 'button';
     boton.style.cssText = 'display:block;position:relative;cursor:pointer;background:none;border:0;margin:0;padding:0;color:inherit;width:100%;aspect-ratio:4/5;touch-action:manipulation';
@@ -279,7 +280,7 @@ if (typeof window !== "undefined") {
     }
     function cargar() {
       apagada=null;
-      figura=crearFigura(boton,dia,chica);
+      figura=crearFigura(boton,dia,chica,false,puesto);
       boton.setAttribute('aria-label',dia ? `Tocar a Rafi, día ${dia}` : 'Rafi duerme sin racha');
     }
     let proximo = 0;
