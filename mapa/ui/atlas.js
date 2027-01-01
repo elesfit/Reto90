@@ -46,10 +46,13 @@ export function montarAtlas(box, { lugar = "gym", desde = null, sesiones = null,
   const todos = Object.keys(MUSCULO), ult = trabajados(sesiones || []); let lista = [];
   const cuando = (m) => !sesiones ? "" : `<p class="at-cu-do">${m in ult ? `Lo trabajaste ${haceCuanto(ult[m]).toLowerCase()}.` : "Sin trabajo directo en los últimos 7 días."}</p>`;
   box.innerHTML = `<h1 class="pf-title">Atlas muscular</h1>
-    <div class="at-cu">${[["front", "Frente"], ["back", "Espalda"]].map(([v, n]) => `<figure data-vista="${v}">${cuerpo(v, {}, todos)}<figcaption>${n}</figcaption></figure>`).join("")}</div>
+    <div class="at-cu espera">${[["front", "Frente"], ["back", "Espalda"]].map(([v, n]) => `<figure data-vista="${v}">${cuerpo(v, {}, todos)}<figcaption>${n}</figcaption></figure>`).join("")}</div>
     <div class="at-zo" data-noswipe role="group" aria-label="Músculos">${ZONAS.flatMap(([, l]) => l).map((g) => `<button type="button" class="at-ch" data-m="${g}" aria-pressed="false">${mayus(MUSCULO[g])}</button>`).join("")}</div>
     <div class="at-in" role="status"></div>`;
   const info = box.querySelector(".at-in");
+  // El cuerpo entra entero: los músculos no se ven antes que la silueta.
+  const cu = box.querySelector(".at-cu"), listo = () => cu.classList.remove("espera");
+  Promise.allSettled([...cu.querySelectorAll(".musc img:first-child")].map((i) => i.decode())).then(listo); setTimeout(listo, 1500);
   const marcar = (g, m = null) => { encender(box.querySelector(".at-cu"), g); box.querySelectorAll("[data-m]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.m === m)));
     // El nombre elegido queda a la vista en la fila, también cuando se tocó en el cuerpo.
     const fila = box.querySelector(".at-zo"), b = m && fila.querySelector(`[data-m="${m}"]`); if (b) fila.scrollTo({ left: b.offsetLeft - (fila.clientWidth - b.offsetWidth) / 2, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); };

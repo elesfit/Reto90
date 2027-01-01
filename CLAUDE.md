@@ -10,6 +10,8 @@ App en HTML, CSS y JavaScript sin framework ni paso de armado (`mapa/`). No suma
 **Color y letra**
 - Negro `#0A0A0A`/`#121212`, hojas `#161616`, bordes `#262626`, rojo `#E6454D`, rojo profundo `#A13036`, piso de botón `#991B1B`, gris `#8C8C8C`, blanco. Otros colores solo para dar sentido (racha, hielo, podio). Sin pasteles.
 - Oswald, Teko y Poppins, guardadas en el repo.
+- Dibujos de tarjetas: 64 px como máximo en Hoy, con menos opacidad y fundidos en la placa (`ui/fusion.css`). Ningún resplandor puede terminar en una línea: se apaga en varios pasos hasta cero.
+- Barra de abajo de vidrio, con desenfoque corto (9 px): uno mayor deja ver un corte contra el borde de la pantalla.
 
 **Movimiento**
 - Resortes en `mapa/ui/movimiento.css`: `--r-rebote` premios, `--r-seco` botones, `--r-suave` hojas.
@@ -31,4 +33,7 @@ App en HTML, CSS y JavaScript sin framework ni paso de armado (`mapa/`). No suma
 - Sin claves ni datos reales en el repo, que es público. Sin inventar datos ni promesas.
 - Nadie publica en `main` ni en producción sin el OK de Leandro.
 - Un archivo nuevo de `mapa/` se agrega a `SHELL` en `mapa/sw.js`.
+- Funciona sin conexión: nada se pide a servidores de terceros para mostrar la app (ni scripts, ni letras, ni imágenes).
+- Avisos: campanita y pantalla en `ui/avisos.js`; recordatorios con la app cerrada en `data/recordatorios.js` y `native/plugin/.../avisos`. Apagados hasta que la persona los prende.
+- Herramientas o skills de terceros sirven para revisar, pero no agregan dependencias a la app.
 - Pruebas: `node --test mapa/tests/*.test.* native/tests/*.test.js` y `scripts/test-*-browser.mjs`.

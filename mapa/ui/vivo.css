@@ -4,6 +4,8 @@
 .nu-cab img { position: absolute; top: 0; right: 18px; width: 44px; height: 55px; object-fit: contain; pointer-events: none; }
 .nu-ya { margin-left: 8px; padding: 3px 9px; border-radius: 99px; background: #c93440; color: #fff; font: 600 12px/1.2 Poppins, sans-serif; font-style: normal; vertical-align: 2px; }
 .at-cu .musc { position: relative; }
+.at-cu.espera .musc { opacity: 0; }
+.at-cu.espera .musc, .at-cu.espera .musc * { animation: none !important; }
 @media (prefers-reduced-motion: no-preference) {
   .nu-cab img { animation: vv-late 2.6s ease-in-out infinite; transform-origin: 50% 88%; }
   #nu-panel .nu-g[style] { animation: vv-entra .45s cubic-bezier(.22, 1, .36, 1) calc(var(--i) * 80ms) both; }

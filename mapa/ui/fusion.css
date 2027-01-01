@@ -1,11 +1,9 @@
 /* Los dibujos son parte de la placa: toman su luz y se pierden en ella, sin borde propio. */
 :root { --fundir: radial-gradient(ellipse 72% 72% at 56% 46%, #000 34%, rgb(0 0 0 / 82%) 54%, rgb(0 0 0 / 40%) 76%, transparent 100%); }
 html:root:root:root:root #v-inicio#v-inicio :is(#go-week, .rings .ring, .acc > button) .obj-arte.obj-arte,
-html:root:root:root:root :is(.acc, .todo) > :is(button, a) .obj-arte.obj-arte:not([data-arte="racha"]) { opacity: .7; -webkit-mask: var(--fundir); mask: var(--fundir); }
+html:root:root:root:root :is(.acc, .todo) > :is(button, a) .obj-arte.obj-arte:not([data-arte="racha"]) { opacity: .8; -webkit-mask: var(--fundir); mask: var(--fundir); }
 html:not([data-theme="light"]):root:root #v-inicio#v-inicio :is(#go-week, .rings .ring, .acc > button) .obj-arte.obj-arte,
 html:not([data-theme="light"]):root:root :is(.acc, .todo) > :is(button, a) .obj-arte.obj-arte:not([data-arte="racha"]) { mix-blend-mode: screen; }
-/* La luna es la que más se recortaba: entra grande, desde la esquina. */
-html:root:root:root:root #v-inicio#v-inicio #go-week[data-dia="descanso"] .obj-arte.obj-arte { top: -4px; right: -4px; width: 94px; height: 94px; opacity: .62; }
 
 /* Barra de abajo de vidrio: se adivina lo que pasa por detrás. */
 html:root .nav .wrap::before {
