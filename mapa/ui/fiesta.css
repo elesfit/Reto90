@@ -1,6 +1,6 @@
 /* Paneles de premio (ui/fiesta.js). */
 .rafi-salta{position:fixed;z-index:60;right:-6px;bottom:calc(58px + env(safe-area-inset-bottom));width:190px;height:auto;pointer-events:none;animation:rs-va 3.9s linear both}
-@keyframes rs-va{0%{opacity:0;transform:translateY(26px)}7%,88%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes rs-va{0%{opacity:0;transform:translateY(26px)}7%,78%{opacity:1;transform:none}94%,100%{opacity:0;transform:translateY(14px) scale(.9)}}
 .fs-brasas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .fs-pal{display:inline-block}
 .badge-cel{position:fixed}.badge-cel>.sc-card,.ci>.ci-in,.cf-cer>.cf-in,.rg-ap>.rg-in{position:relative;z-index:1}
@@ -75,7 +75,8 @@
 
 /* Semana completa: Rafi salta. El dibujo trae aire arriba y abajo para el salto. */
 .ci-semana .ci-rafi.brinca{width:min(62vw,30dvh,250px);aspect-ratio:1;animation:none}
-.ci-semana .ci-rafi.brinca img{position:absolute;left:50%;bottom:-22%;width:126%!important;max-width:none;transform:translateX(-50%)}
+.ci-semana .ci-rafi.brinca>img{position:absolute;left:50%;bottom:-22%;width:126%!important;max-width:none;transform:translateX(-50%);transition:opacity .45s}
+.brinca .ci-sigue{position:absolute;left:50%;bottom:-6%;width:112%;transform:translateX(-50%);opacity:0;transition:opacity .45s}.brinca.sigue>img{opacity:0}.brinca.sigue .ci-sigue{opacity:1}
 
 /* Fondo de los premios: obsidiana, resplandor carmesí y dorado detrás de Rafi y un foco que baja desde arriba.
    Todo se apaga en varios pasos hasta cero, sin líneas. El tercio de arriba queda libre para el título. */

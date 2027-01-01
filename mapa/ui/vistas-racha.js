@@ -4,7 +4,7 @@ import { etapa } from "./rafaga/rafi.js";
 import { puestoEn } from "./rafaga/puestos.js";
 
 const GRANDE = { alerta: "assets/rafi/alerta.webp", celebra: "assets/rafi/celebra.webp", enfocado: "assets/rafi/enfocado.webp" };
-const caraSrc = (c) => GRANDE[c] || `ui/rafaga/fijas/${c === "dia-0" ? c : `cara-${c}`}.webp`;
+const caraSrc = (c) => GRANDE[c] || `ui/rafaga/fijas/${c === "dia-0" || c === "ceniza" ? "dia-0" : `cara-${c}`}.webp`;
 /** Caras con animación propia. Con una prenda puesta manda la prenda, que va sobre el dibujo quieto. */
 const ANIMADA = { triste: "triste", cerrados: "calma", guino: "animo", sorpresa: "sorpresa" };
 const imagen = (c, alto, puesto) => { const quieta = `<img class="vr-cara" src="${caraSrc(c)}" alt="" width="240" height="${alto}">`;
@@ -12,7 +12,7 @@ const imagen = (c, alto, puesto) => { const quieta = `<img class="vr-cara" src="
 /** `cara: null` muestra la llama viva del nivel. Una frase por día; al tocar a Rafi salen las otras. */
 export const VISTAS = Object.freeze({
   dormida: { cara: "dia-0", fondo: "noche", efecto: "zzz", frases: ["Despertame con un entreno.", "Estoy a una chispa de prender."] },
-  cortada: { cara: "triste", fondo: "lluvia", efecto: "lluvia", frases: ["Se apagó. Hoy la prendemos.", "Volvemos a empezar juntos.", "Un día alcanza para volver."] },
+  cortada: { cara: "ceniza", fondo: "lluvia", efecto: "lluvia", frases: ["Se apagó. Hoy la prendemos.", "Volvemos a empezar juntos.", "Un día alcanza para volver."] },
   manana: { cara: "calma", fondo: "amanecer", efecto: "sol", frases: ["Hoy toca entrenar.", "Buen día. ¿A qué hora vamos?", "Hoy sumamos un día más."] },
   tarde: { cara: "guino", fondo: "brasas", efecto: "brasas", frases: ["Te guardé el lugar para hoy.", "¿Entrenamos ahora?", "Todavía hay tiempo de sobra."] },
   peligro: { cara: "alerta", fondo: "alarma", efecto: "ondas", frases: ["¡No la dejes apagar!", "¡Ey! Falta el entreno de hoy.", "¡Me estoy enfriando!"] },
@@ -42,7 +42,7 @@ export function vistaRacha({ estado, racha, mejor, antes = 0, hoy, plan, entrena
 }
 export const fraseVista = (id, i = 0) => VISTAS[id].frases[((i % VISTAS[id].frases.length) + VISTAS[id].frases.length) % VISTAS[id].frases.length];
 
-const accesorio = (id, cara) => cara === "dia-0" || cara === "escudo" ? "" : puestoEn(id, GRANDE[cara] ? cara : `cara-${cara}`);
+const accesorio = (id, cara) => cara === "dia-0" || cara === "ceniza" || cara === "escudo" ? "" : puestoEn(id, GRANDE[cara] ? cara : `cara-${cara}`);
 /** Una cara de Rafi con lo que lleve puesto, para los paneles de premio. */
 export const caraRafi = (cara, puesto) => `<span class="fs-salto">${imagen(cara, 300, puesto)}${accesorio(puesto, cara)}</span>`;
 const PIEZAS = { zzz: 3, lluvia: 12, brasas: 9, ondas: 3, llamas: 7, nieve: 10, papel: 14, sol: 1, foco: 1, halo: 1 };
@@ -50,7 +50,8 @@ export const efectoVista = (id) => { const e = VISTAS[id].efecto; return `<i cla
 /** El dibujo de Rafi de una vista, tocable. */
 export function rafiVista(id, { puesto = null, nivel = 0 } = {}) {
   const { cara } = VISTAS[id];
-  const arte = cara === "escudo" ? '<img class="rk-hielo" src="assets/medallas/rafi-escudo.webp" alt="" width="150" height="168">' : imagen(cara, GRANDE[cara] ? 288 : 300, puesto) + accesorio(puesto, cara);
+  const arte = cara === "escudo" ? '<img class="rk-hielo" src="assets/medallas/rafi-escudo.webp" alt="" width="150" height="168"><i class="vr-destello"></i>'
+    : cara === "ceniza" ? `<i class="vr-ceniza">${imagen(cara, 300)}</i><i class="vr-humo"><u></u><u></u><u></u></i>` : imagen(cara, GRANDE[cara] ? 288 : 300, puesto) + accesorio(puesto, cara);
   return `<button type="button" class="vr-rafi" data-vista-rafi data-etapa="${etapa(nivel)}" aria-label="Tocar a Rafi"><span${GRANDE[cara] ? ' class="vr-g"' : ""}>${arte}</span></button>`;
 }
 
@@ -58,7 +59,7 @@ export function rafiVista(id, { puesto = null, nivel = 0 } = {}) {
 export function momentoRacha({ vista, titulo, texto, boton, puesto, nivel, alIr, alCerrar }) {
   if (typeof HTMLDialogElement === "undefined" || !HTMLDialogElement.prototype.showModal) return null;
   const el = document.createElement("dialog"); el.className = "vr-momento"; el.dataset.vista = VISTAS[vista].fondo; el.setAttribute("aria-label", titulo);
-  el.innerHTML = `${efectoVista(vista)}<div class="vr-in"><div class="vr-esc">${rafiVista(vista, { puesto, nivel })}</div><h2>${titulo}</h2><p>${texto}</p><button type="button" class="sc-go" data-vr="ir">${boton}</button><button type="button" class="bc-all" data-vr="no">Ahora no</button></div>`;
+  el.innerHTML = `${efectoVista(vista)}<div class="vr-in"><div class="vr-esc">${vista === "cortada" ? `<span class="vr-adios" aria-hidden="true">${imagen("triste", 300)}</span>` : ""}${rafiVista(vista, { puesto, nivel })}</div><h2>${titulo}</h2><p>${texto}</p><button type="button" class="sc-go" data-vr="ir">${boton}</button><button type="button" class="bc-all" data-vr="no">Ahora no</button></div>`;
   let vivo = true; const cerrar = () => { if (!vivo) return; vivo = false; if (el.open) el.close(); el.remove(); };
   el.addEventListener("click", (e) => { const k = e.target.closest("[data-vr]")?.dataset.vr; if (!k) return; cerrar(); if (k === "ir") alIr(); alCerrar(); });
   el.addEventListener("cancel", (e) => { e.preventDefault(); cerrar(); alCerrar(); });

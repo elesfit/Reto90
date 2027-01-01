@@ -20,10 +20,14 @@ test("las vistas usan dibujos que existen, frases cortas y fondos con estilo", (
   }
 });
 test("las caras con animación la usan solo sin prenda y quedan quietas con movimiento reducido", () => {
-  for (const [id, a] of [["cortada", "triste"], ["descanso", "calma"], ["tarde", "animo"], ["cofre", "sorpresa"]]) {
+  for (const [id, a] of [["descanso", "calma"], ["tarde", "animo"], ["cofre", "sorpresa"]]) {
     const html = rafiVista(id); assert.match(html, new RegExp(`no-preference\\)" srcset="assets/rafi/anima-${a}\\.webp"`)); assert.ok(existsSync(new URL(`../assets/rafi/anima-${a}.webp`, import.meta.url)));
     assert.match(html, /<img class="vr-cara" src="ui\/rafaga\/fijas/); assert.doesNotMatch(rafiVista(id, { puesto: "gorra" }), /anima-/);
   }
+});
+test("con la racha cortada quedan las cenizas, y el aviso la muestra triste antes de apagarse", () => {
+  const html = rafiVista("cortada", { puesto: "gorra" }); assert.match(html, /vr-ceniza"><img class="vr-cara" src="ui\/rafaga\/fijas\/dia-0\.webp"/); assert.match(html, /vr-humo/); assert.doesNotMatch(html, /rg-puesto/);
+  assert.match(readFileSync(new URL("../ui/vistas-racha.js", import.meta.url), "utf8"), /vr-adios[^`]*imagen\("triste"/);
 });
 test("no quedan rayos girando en los premios", () => {
   for (const f of ["fiesta.css", "regalos.css", "cofres.css", "luz.css", "vistas-racha.css", "rafaga.js"]) assert.doesNotMatch(readFileSync(new URL(`../ui/${f}`, import.meta.url), "utf8"), /repeating-conic/, f);

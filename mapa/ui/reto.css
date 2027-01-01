@@ -65,30 +65,20 @@ html[data-theme="light"] #rank-list .rk-pod .rk-n1 small { color: #8a5a00; }
 .cam-dias .hoy { box-shadow: inset 0 0 0 2px #e6454d, 0 0 16px -4px rgb(230 69 77 / 80%); }
 .cam-golpe { margin: 10px 0 0; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, #e6454d 16%, var(--pm-surface)); color: var(--pm-text); font: 400 14px/1.4 Poppins, sans-serif; }
 
-/* Jefe derrotado */
-dialog.jv { background: radial-gradient(90% 46% at 50% 47%, #5c121c, #1c0508 62%, #000); }
-.jv-luces { position: absolute; inset: 0 0 32%; background: linear-gradient(118deg, transparent 6%, rgb(255 90 98 / 26%) 13%, transparent 34%), linear-gradient(-118deg, transparent 6%, rgb(255 90 98 / 26%) 13%, transparent 34%), linear-gradient(180deg, rgb(255 190 80 / 12%), transparent 70%); pointer-events: none; }
+/* Jefe derrotado: el mismo fondo negro, título blanco y rojo de los otros premios. */
 .jv-papel { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.jv-papel i { position: absolute; top: -20px; width: 9px; height: 15px; border-radius: 2px; background: var(--c); animation: jv-cae var(--t) linear var(--d) 2 both; }
+.jv-papel i { position: absolute; top: -20px; width: 7px; height: 12px; border-radius: 2px; background: var(--c); animation: jv-cae var(--t) linear var(--d) 2 both; }
 @keyframes jv-cae { from { transform: translateY(0) rotate(0); } 85% { opacity: 1; } to { transform: translate(calc(var(--g) * 40px), 100dvh) rotate(calc(var(--g) * 640deg)); opacity: 0; } }
 .jv .ci-in { justify-content: space-between; }
-.jv h2 { margin: 6px 0 0; font-weight: 700; font-size: clamp(44px, 14vw, 62px); line-height: 1; text-transform: uppercase; filter: drop-shadow(0 2px 0 #7a1a10) drop-shadow(0 0 18px rgb(255 80 60 / 60%)); }
-/* El dorado va en cada palabra: en el título entero se desarma cuando las palabras entran de a una. */
-.jv h2:not([data-fs]), .jv h2 .fs-pal { background: linear-gradient(#fff6d8 12%, #ffd772 46%, #e0951c 88%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.ci p.jv-cinta { margin: 14px 0 0; color: #ffe9b0; font: 600 15px/1.2 Poppins, sans-serif; }
-.jv-cinta span { position: relative; display: inline-block; padding: 9px 20px; background: linear-gradient(#c92f3b, #8a1722); box-shadow: inset 0 0 0 1.5px #f2b632, 0 8px 18px -8px #000; }
-.jv-cinta span::before, .jv-cinta span::after { content: ""; position: absolute; z-index: -1; top: 7px; width: 26px; height: 100%; background: #6d101a; }
-.jv-cinta span::before { left: -17px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 40% 50%); }
-.jv-cinta span::after { right: -17px; clip-path: polygon(0 0, 100% 0, 60% 50%, 100% 100%, 0 100%); }
+.jv h2 { margin: 6px 0 0; }
+.ci p.jv-cinta { margin: 12px 0 0; }
+.jv-cinta span { display: inline-block; padding: 8px 18px; border-radius: 99px; background: #A13036; color: #fff; font: 600 14px/1.3 Poppins, sans-serif; }
 .jv-esc { position: relative; align-self: center; width: min(100%, 44dvh, 380px); aspect-ratio: 1 / .92; margin: 6px 0; }
 .jv-esc > * { position: absolute; display: block; }
-.jv-esc > i { background-repeat: no-repeat; }
-.jv-base { left: 2%; bottom: -4%; width: 78%; aspect-ratio: 1; background: url(../assets/camino/plataforma-jefe.webp) center / contain; }
-.jv-atleta { left: 8%; bottom: 26%; width: 56%; aspect-ratio: 1; background-size: contain; animation: jv-salta .75s ease-in-out infinite alternate; }
-.jv-rafi { right: 6%; bottom: 46%; width: 44%; animation: jv-salta .9s ease-in-out infinite alternate; }
+.jv-rafi { left: -8%; bottom: 14%; z-index: 1; width: 74%; animation: jv-salta .9s ease-in-out infinite alternate; }
 .jv-rafi img:not(.rg-puesto) { display: block; width: 100% !important; height: auto !important; }
 @keyframes jv-salta { to { transform: translateY(-14px); } }
-.jv-jefe { right: -1%; bottom: 1%; width: 62%; aspect-ratio: 1; background-size: 500% 100%; background-position: 100% 0; animation: jv-derrumbe 1.1s steps(4) .7s both; filter: drop-shadow(0 10px 10px #000); }
+.jv-jefe { right: -2%; bottom: 2%; width: 66%; aspect-ratio: 1; background-repeat: no-repeat; background-size: 500% 100%; background-position: 100% 0; animation: jv-derrumbe 1.1s steps(4) .7s both; filter: drop-shadow(0 10px 10px #000); }
 @keyframes jv-derrumbe { from { background-position: 0 0; } to { background-position: 100% 0; } }
 .jv .ci-in > :nth-child(3) { animation: ci-jefe .7s cubic-bezier(.2, .9, .3, 1) both; }
 
@@ -110,8 +100,8 @@ dialog.jv { background: radial-gradient(90% 46% at 50% 47%, #5c121c, #1c0508 62%
 .cm-vit figure { margin: 0; text-align: center; }
 .cm-vit img { display: block; width: 100%; max-width: 128px; aspect-ratio: 1; margin: 0 auto; object-fit: contain; }
 .cm-vit figcaption { margin-top: 6px; font: 500 13px/1.3 Poppins, sans-serif; }.cm-vit small { display: block; color: var(--pm-muted); font-size: 12px; }
-@media (max-height: 700px) { .jv h2 { font-size: 40px; }.jv-esc { width: min(100%, 38dvh); }.ci p.jv-cinta { margin-top: 8px; }.jv .ci-acts { margin-top: 10px; } }
-@media (prefers-reduced-motion: reduce) { .cam-vida u, .jv-atleta, .jv-rafi, .jv-jefe, .jv .ci-in > :nth-child(3) { animation: none; } .jv-papel { display: none; } }
+@media (max-height: 700px) { .jv-esc { width: min(100%, 38dvh); }.ci p.jv-cinta { margin-top: 8px; }.jv .ci-acts { margin-top: 10px; } }
+@media (prefers-reduced-motion: reduce) { .cam-vida u, .jv-rafi, .jv-jefe, .jv .ci-in > :nth-child(3) { animation: none; } .jv-papel { display: none; } }
 
 /* Reloj del entreno */
 .tr-reloj { display: inline-block; margin: 6px 0 0; padding: 6px 13px; border-radius: 99px; background: #26070b; color: #fff; font: 600 17px/1.2 Oswald, sans-serif; font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1.5px #e6454d, 0 0 14px -4px #ff303b; }

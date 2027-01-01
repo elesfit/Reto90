@@ -26,7 +26,7 @@ dialog.rg-ap{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-he
 .rg-caja img{display:block;width:100%;height:auto}.rg-caja .rg-a{position:absolute;inset:0;opacity:0}
 .salta .rg-caja img:first-child{opacity:0}.salta .rg-caja .rg-a{opacity:1}
 .rg-esc .rg-rafi{position:relative;z-index:1;width:min(64vw,36dvh,280px)}
-.rg-esc .rg-rafi[hidden]{display:none}.rg-rafi img{width:100%;height:auto}
+.rg-esc .rg-rafi[hidden]{display:none}.rg-esc .rg-rafi img.rg-prenda{display:block;width:min(54vw,26dvh,210px);margin:auto;filter:drop-shadow(0 0 22px rgba(230,69,77,.55))}.rg-rafi img{width:100%;height:auto}
 .abierto .rg-caja{width:min(38vw,20dvh,160px);align-self:end;pointer-events:none}
 .abierto:not(.podio) .rg-rafi{margin-bottom:min(26vw,15dvh)}
 .rg-pedestal{align-self:end;width:min(74vw,320px)}.rg-pedestal img{display:block;width:100%;height:auto}
@@ -85,6 +85,7 @@ body.read-only .view :is(.cam-nodo,.cam-rafi){opacity:1;pointer-events:auto;curs
   .rg-ap:not(.abriendo) .rg-caja{animation:rg-llama 2.2s ease-in-out infinite}
   .abriendo:not(.salta) .rg-caja{animation:rg-tiembla .7s linear both}
   .salta:not(.abierto) .rg-caja{animation:rg-pum .5s cubic-bezier(.2,1.3,.4,1)}
+  .rg-prenda{animation:rg-flota 2.8s ease-in-out .8s infinite}
   .rg-esc .rg-rafi:not([hidden]){animation:rg-sale .8s cubic-bezier(.2,1.35,.4,1) both}
   :is(.v2-regalo.listo,.cam-nodo.regalo.listo) img{animation:rg-llama 2.2s ease-in-out infinite}
   .cam-rafi.habla span{animation:rg-pum .5s cubic-bezier(.2,1.3,.4,1)}
@@ -92,6 +93,7 @@ body.read-only .view :is(.cam-nodo,.cam-rafi){opacity:1;pointer-events:auto;curs
 @keyframes rg-llama{0%,70%,100%{transform:none}76%{transform:rotate(-5deg) scale(1.05)}84%{transform:rotate(5deg) scale(1.05)}92%{transform:rotate(-2deg)}}
 @keyframes rg-tiembla{0%{transform:none}20%{transform:rotate(-6deg)}40%{transform:rotate(7deg) scale(1.03)}60%{transform:rotate(-8deg) scale(1.05,.97)}80%{transform:rotate(6deg) scale(1.08,.9)}100%{transform:scale(1.14,.82)}}
 @keyframes rg-pum{0%{transform:scale(1.1,.86)}45%{transform:scale(.95,1.1)}100%{transform:none}}
+@keyframes rg-flota{50%{transform:translateY(-12px) rotate(3deg)}}
 @keyframes rg-sale{0%{transform:translateY(38%) scale(.2);opacity:0}60%{opacity:1}100%{transform:none}}
 
 /* Podio */

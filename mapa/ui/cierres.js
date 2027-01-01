@@ -48,22 +48,25 @@ const botones = '<div class="ci-acts"><button type="button" class="sc-go" data-c
 export function cierreSemana(r, { arte, rafi, salta = false, ...acciones }) {
   // Con la semana completa Rafi salta. Si lleva algo puesto se queda con su ropa, que el salto no tiene.
   const brinca = salta && r.completa && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-  return abrir("ci-semana", r.titulo, `<img class="ci-arte" src="${arte}" alt=""><div class="ci-in"><span class="ci-rafi${brinca ? " brinca" : ""}">${brinca ? `<img src="${SALTO}" alt="">` : rafi}</span><h2>${r.titulo}</h2>
+  const cerrar = abrir("ci-semana", r.titulo, `<img class="ci-arte" src="${arte}" alt=""><div class="ci-in"><span class="ci-rafi${brinca ? " brinca" : ""}">${brinca ? `<img src="${SALTO}" alt=""><span class="ci-sigue">${rafi}</span>` : rafi}</span><h2>${r.titulo}</h2>
     <dl>${r.filas.map(([v, l], i) => `<div style="--i:${i}"><dt>${l}</dt><dd>${v}</dd></div>`).join("")}</dl><p>${r.mejor || (r.completa ? "" : "Lo que hiciste ya suma.")}</p>${botones}</div>`, acciones);
+  // El salto dura una vuelta. Antes de que termine lo releva el Rafi de siempre, que no se queda quieto.
+  const caja = brinca && document.querySelector(".ci-semana .brinca"); if (caja) setTimeout(() => caja.classList.add("sigue"), 3300);
+  return cerrar;
 }
 
-const PAPELES = Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37 + 5) % 100}%;--d:${(i * 0.37 % 2.6).toFixed(2)}s;--t:${(3.4 + i % 5 * .5).toFixed(1)}s;--g:${i % 2 ? 1 : -1};--c:${["#f2b632", "#E6454D", "#ffe6a0", "#ff6b73"][i % 4]}"></i>`).join("");
-/** Escena de la victoria: el atleta en la plataforma, Rafi festeja y el jefe se derrumba una sola vez. */
-function victoria(f, sigue, { quien, rafi, promedio }) {
-  return `<div class="jv-luces" aria-hidden="true"></div><div class="jv-papel" aria-hidden="true">${PAPELES}</div><div class="ci-in"><h2>¡Jefe derrotado!</h2>
+const PAPELES = Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37 + 5) % 100}%;--d:${(i * 0.37 % 2.6).toFixed(2)}s;--t:${(3.4 + i % 5 * .5).toFixed(1)}s;--g:${i % 2 ? 1 : -1};--c:${["#E6454D", "#fff", "#A13036", "#ff6b73"][i % 4]}"></i>`).join("");
+/** Escena de la victoria: Rafi festeja y el jefe se derrumba una sola vez. */
+function victoria(f, sigue, { rafi, promedio }) {
+  return `<div class="jv-papel" aria-hidden="true">${PAPELES}</div><div class="ci-in"><h2>¡Jefe derrotado!</h2>
     <p class="jv-cinta"><span>Fase ${f.n} superada · ${promedio} % de promedio</span></p>
-    <div class="jv-esc" aria-hidden="true"><i class="jv-base"></i><i class="jv-atleta" style="background-image:url(assets/poses/${quien}-celebra.webp)"></i><span class="jv-rafi">${rafi}</span><i class="jv-jefe" style="background-image:url(assets/camino/jefe${f.jefe.nivel}-vencido.webp)"></i></div>
+    <div class="jv-esc" aria-hidden="true"><span class="jv-rafi">${rafi}</span><i class="jv-jefe" style="background-image:url(assets/camino/jefe${f.jefe.nivel}-vencido.webp)"></i></div>
     <p>Le ganaste a ${f.jefe.nombre}. Ahora viene la fase ${sigue.n}, ${sigue.titulo}.</p>${botones}</div>`;
 }
 
 export function cierreFase(f, ganada, { escena, ...acciones }) {
   const sigue = FASES[f.n];
   if (ganada) return abrir("ci-fase ganada jv", `Cierre de la fase ${f.n}`, victoria(f, sigue, escena), acciones);
-  return abrir("ci-fase", `Cierre de la fase ${f.n}`, `<img class="ci-arte" src="assets/banners/fase-${sigue.n}.webp" alt=""><div class="ci-in">
+  return abrir("ci-fase", `Cierre de la fase ${f.n}`, `<img class="ci-arte" src="assets/banners/fase-${sigue.n}.webp" alt=""><div class="ci-in"><span class="ci-rafi" aria-hidden="true"><img src="assets/rafi/enfocado.webp" alt=""></span>
     <h2>Empieza la fase ${sigue.n}</h2><p>${sigue.titulo}. Tu avance hasta acá queda guardado y sigue sumando.</p>${botones.replace(/<button type="button" class="bc-all".*?<\/button>/, "")}</div>`, acciones);
 }

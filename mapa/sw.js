@@ -1,4 +1,4 @@
-const C = "reto90-shell-v115";
+const C = "reto90-shell-v116";
 const SHELL = [
   "./ui/negro.css", "./ui/barra.css", "./ui/texto-historia.css", "./ui/texto-historia.js", "./ui/avisos-web.js", "./ui/salto.js", "./assets/rafi/salto.webp", "./assets/rafi/anima-animo.webp", "./assets/rafi/anima-calma.webp", "./assets/rafi/anima-sorpresa.webp", "./assets/rafi/anima-triste.webp", "./assets/avisos/campana.webp", "./assets/avisos/celular.webp", "./assets/avisos/despertador.webp", "./assets/avisos/sobre.webp",
   "./sonidos/bien.mp3",

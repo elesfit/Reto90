@@ -665,7 +665,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const el = document.createElement("div"), few = list.slice(-6); let cur = few.at(-1);
     el.className = "streak-cel badge-cel"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Insignia ganada");
     el.innerHTML = `<div class="sc-card"><span class="sc-kicker">${list.length === 1 ? "Insignia ganada" : first ? `Ya ganaste ${list.length} insignias` : `Ganaste ${list.length} insignias`}</span>
-      <div class="bc-stage" aria-hidden="true"><i class="bc-luz"></i><div class="bc-img"></div><span class="fs-rafi">${caraRafi("risa", leerRegalos(S).puesto)}</span></div>
+      <div class="bc-stage" aria-hidden="true"><i class="bc-luz"></i><div class="bc-img"></div></div>
       <div class="bc-txt" aria-live="polite"><h2 class="bc-t"></h2><p class="bc-x"></p></div>
       ${few.length > 1 ? `<div class="bc-imgs">${few.map((b, i) => `<button type="button" data-bc="${i}" aria-label="${esc(b.name)}">${winImg(b)}</button>`).join("")}</div>` : ""}
       <button type="button" class="sc-go" id="sc-share">Compartir</button><button type="button" class="sc-go bc-next" id="sc-continue">Seguir</button><button type="button" class="bc-all" id="sc-badges">Ver mis insignias</button></div>`;

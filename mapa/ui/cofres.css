@@ -48,7 +48,8 @@ dialog.cf-cer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-h
 .cf-chispas i{position:absolute;bottom:-8px;width:5px;height:5px;border-radius:50%;background:#FF303B;box-shadow:0 0 8px #FF303B;opacity:0}
 .cf-chispas i:nth-child(1){left:8%}.cf-chispas i:nth-child(2){left:21%}.cf-chispas i:nth-child(3){left:33%}.cf-chispas i:nth-child(4){left:46%}.cf-chispas i:nth-child(5){left:58%}.cf-chispas i:nth-child(6){left:70%}.cf-chispas i:nth-child(7){left:82%}.cf-chispas i:nth-child(8){left:93%}
 .cf-titulo{display:inline-block;padding:6px 15px;border-radius:99px;background:#3a3a3a;color:#fff;font:600 14px/1.2 Poppins,sans-serif;letter-spacing:0;text-transform:none}
-.cf-titulo.t30{background:#A13036}.cf-titulo.t60{background:#4b4848}.cf-titulo.t90{background:linear-gradient(100deg,#7d1a23,#c9343d)}
+/* Uno por título: piedra, rojo, acero y oro. */
+.cf-titulo.t30{background:#B8313A}.cf-titulo.t60{background:linear-gradient(100deg,#f2f2f2,#9c9c9c 55%,#dcdcdc);color:#121212}.cf-titulo.t90{background:linear-gradient(100deg,#f2b632,#ffe6a0 50%,#e0951c);color:#241500}
 #pf-premios{margin:14px 0 12px}
 .cf-ini{display:grid;place-items:center;width:92px;height:92px;border-radius:50%;background:#1a1112;color:#fff;font:600 40px/1 Oswald,sans-serif}.cf-ini svg{width:46px;height:46px;fill:none;stroke:currentColor;stroke-width:1.8}
 #pf-premios .pf-hero{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 16px;border-radius:24px;overflow:hidden;text-align:center}

@@ -53,7 +53,7 @@ try {
     assert.deepEqual((await guardado(page)).abiertos, [1]); await ap(page).locator(".rg-caja").click(); await page.waitForTimeout(900); await foto(page, `${id}-2-salta`);
     assert.deepEqual((await guardado(page)).abiertos, [1, 2], "se guarda al tocar"); await ap(page).locator('[data-rg="usar"]').waitFor(); await page.waitForTimeout(1300); await foto(page, `${id}-3-rafi`);
     assert.equal(await ap(page).locator("h2").innerText(), "Gorra de entrenar"); assert.ok(await cabe(page, "dialog.rg-ap .rg-acts button")); assert.ok(await ap(page).evaluate((e) => [...e.querySelectorAll("h2,.rg-rafi,.rg-acts")].every((x) => { const r = x.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })), "entra sin desplazar");
-    assert.ok(await tinta(page, "dialog.rg-ap .rg-rafi canvas") > 2000, "Rafi se dibuja");
+    assert.equal(await ap(page).locator(".rg-prenda").getAttribute("src"), "assets/regalos/gorra.webp"); assert.equal(await ap(page).locator(".rg-rafi canvas").count(), 0, "sale solo la prenda, sin Rafi");
     await ap(page).locator('[data-rg="usar"]').click(); assert.equal((await guardado(page)).puesto, "gorra");
     // El aviso lleva la cara de Rafi y los paneles se pueden pedir desde cualquier archivo.
     assert.equal(await page.locator("#toast.on img").count(), 1); assert.match(await page.locator("#toast").innerText(), /Rafi ya lo lleva puesto/); await limpiar(page);

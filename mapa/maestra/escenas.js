@@ -55,8 +55,8 @@ export const GRUPOS = [
   ] },
   { id: "avisos", nombre: "Avisos de Rafi", escenas: [aviso("logro", "Logro", "Nueva insignia: Primer entrenamiento", "logro"), aviso("racha", "Racha", "¡Llegaste a tus 7.000 pasos!", "racha"), aviso("falta", "Falta algo", "Te falta entrenar hoy", "falta"), aviso("error", "Error", "No pudimos guardar. Probá de nuevo", "error"), aviso("info", "Información", "Listo. Rafi ya lo lleva puesto", "info")] },
   { id: "pantallas", nombre: "Pantallas", escenas: [
-    pantalla("inicio", "Hoy, sin entrenar", { falta: true }), { ...pantalla("inicio", "Hoy, todo hecho"), id: "pantalla-inicio-hecho" },
-    { ...pantalla("mapa", "Mapa, sin entrenar"), falta: true }, { ...pantalla("mapa", "Mapa, ya entrenó"), id: "pantalla-mapa-hecho" }, { ...pantalla("mapa", "Mapa terminado"), id: "pantalla-mapa-final", dia: 89 },
+    pantalla("inicio", "Hoy, antes de entrenar", { falta: true }), { ...pantalla("inicio", "Hoy, todo hecho"), id: "pantalla-inicio-hecho" },
+    { ...pantalla("mapa", "Mapa, antes de entrenar"), falta: true }, { ...pantalla("mapa", "Mapa, ya entrenó"), id: "pantalla-mapa-hecho" }, { ...pantalla("mapa", "Mapa terminado"), id: "pantalla-mapa-final", dia: 89 },
     pantalla("insignias", "Logros"), { ...pantalla("insignias", "Logros, todos ganados"), id: "pantalla-logros-todos", dia: 89 }, pantalla("racha", "Mi racha"), pantalla("semana", "Entrenar", { falta: true }),
     pantalla("progreso", "Progreso"), pantalla("comunidad", "Comunidad"), pantalla("perfil", "Perfil"), pantalla("nutricion", "Comida"), pantalla("anatomia", "Atlas"),
     { id: "guia", nombre: "Presentación de Rafi", dia: 0, falta: true, hacer: (a) => a.guia() },
