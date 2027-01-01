@@ -399,7 +399,7 @@ try {
     assert.equal(await p.page.locator(".auth-divider").innerText(), "o continuá con");
     assert.equal(await p.page.locator("#qa-admin-portal").count(), 0);
     await entera(p.page, "ingreso");
-    // Rafi: reposo, mira el renglón, cierra los ojos con la contraseña tapada y los abre al mostrarla o salir.
+    // Rafi: reposo, mira el renglón, cierra los ojos con la contraseña tapada y da vuelta la cara si se muestra.
     const cara = (esperada) => p.page.waitForFunction((c) => document.querySelector(".auth-asoma .rafi-vivo").dataset.cara === c, esperada, { timeout: 5000 });
     const mira = () => p.page.locator(".rafi-vivo").evaluate((e) => Number(e.style.getPropertyValue("--mira")));
     await cara("calma");
@@ -417,8 +417,12 @@ try {
     assert.deepEqual(await p.page.evaluate(() => { const r = document.getElementById("access-root"), b = r.querySelector(".auth-primary").getBoundingClientRect(); return [r.scrollHeight <= r.clientHeight, b.bottom <= innerHeight]; }), [true, true], `teclado ${h}`);
     await p.page.setViewportSize({ width: w, height: h });
     await p.page.waitForFunction(() => !document.getElementById("access-root").classList.contains("con-teclado"));
-    await p.page.locator(".auth-ojo").click(); await cara("calma");
-    await p.page.locator("#auth-password").focus(); await cara("mirando");
+    await p.page.locator(".auth-ojo").click(); await cara("nomira");
+    if (SHOT_DIR) { await p.page.waitForTimeout(450); await p.page.screenshot({ path: path.join(SHOT_DIR, `rafi_nomira_${h}.png`) }); }
+    // Con la contraseña a la vista no espía en ningún momento, tampoco desde otro campo ni sin foco.
+    await p.page.locator("#auth-password").focus(); await cara("nomira");
+    await p.page.locator("#auth-username").focus(); await p.page.waitForTimeout(60); await cara("nomira");
+    await p.page.locator("#auth-mantener").focus(); await p.page.waitForTimeout(60); await cara("nomira");
     await p.page.locator(".auth-ojo").click(); await p.page.locator("#auth-password").focus(); await cara("cerrados");
     await p.page.locator("#auth-password").fill(""); await p.page.locator("#auth-username").fill(""); await p.page.locator("#auth-mantener").focus(); await cara("calma");
     const gBox = await p.page.locator("#auth-google").boundingBox();

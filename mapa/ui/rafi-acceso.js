@@ -8,6 +8,8 @@ let nombre = null, desde = 0;
 export const rafiMarkup = (cara = "calma") => `<span class="rafi-vivo" data-cara="${cara}" aria-hidden="true"><img src="${CUERPO}" alt=""><svg viewBox="0 0 480 600" focusable="false">
   <g class="rf-abiertos"><path d="M206 385c8 1 14 9 13 23-1 15-8 25-18 25s-17-8-17-21c0-15 10-28 22-27Zm85 2c-8 1-14 9-13 23 1 15 8 25 18 25s17-8 17-21c0-15-10-28-22-27Z"/></g>
   <path class="rf-cerrados rf-linea" d="M185 411q18 16 36 0m54 2q18 16 36 0"/>
+  <path class="rf-apretados rf-linea" d="M187 397l31 13-31 13m123-24-31 13 31 13"/>
+  <path class="rf-mueca rf-linea" d="M234 443q5-7 10 0t10 0 10 0"/>
   <path class="rf-risa rf-linea" d="M185 413q18-22 36 0m54 2q18-22 36 0"/>
   <path class="rf-triste" d="M183 411q20-4 35-18 9 37-14 38-18 0-21-20Zm131 2q-20-4-35-18-9 37 14 38 18 0 21-20Z"/>
   <path class="rf-boca rf-linea" d="M237 438q11 8 22 0"/>
@@ -15,14 +17,16 @@ export const rafiMarkup = (cara = "calma") => `<span class="rafi-vivo" data-cara
   <path class="rf-puchero rf-linea" d="M234 448q14-14 28 0"/>
 </svg></span>`;
 
-/** Una sola lectura de la pantalla decide la cara: contraseña tapada, error, envío, escritura o reposo. */
+/** Una sola lectura de la pantalla decide la cara. Rafi nunca mira la contraseña: con puntos cierra los ojos
+    y, mientras esté a la vista, los aprieta y da vuelta la cara aunque se esté escribiendo en otro campo. */
 export function ponerRafi(root) {
   const pantalla = root.querySelector(".auth-limpia"), rafi = pantalla?.querySelector(".rafi-vivo"), aviso = root.querySelector("#auth-message");
   if (!rafi) return;
   const actualizar = () => {
     const campo = pantalla.querySelector(".auth-field input:focus");
     const estado = aviso?.textContent ? aviso.dataset.state : "";
-    rafi.dataset.cara = campo?.type === "password" ? "cerrados" : estado === "loading" ? "risa" : campo ? "mirando" : estado === "error" ? "triste" : "calma";
+    const aLaVista = !!pantalla.querySelector('.auth-clave input[type="text"]');
+    rafi.dataset.cara = aLaVista ? "nomira" : campo?.type === "password" ? "cerrados" : estado === "loading" ? "risa" : campo ? "mirando" : estado === "error" ? "triste" : "calma";
     // Recorre el renglón: de la izquierda a la derecha a medida que crece lo escrito.
     if (campo) rafi.style.setProperty("--mira", (Math.min(campo.value.length, 22) / 11 - 1).toFixed(2));
   };
