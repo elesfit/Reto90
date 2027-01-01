@@ -162,10 +162,10 @@ const EXAMPLE = (() => {
   };
 })();
 
-export function mountCommunity({ root, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", ownName = () => "", premios = { leer: () => null, respaldo: () => "", emparejar: () => false, guardados() {}, activarRespaldo() {} }, puesto = async () => null, jefes = () => "", vistas = { leer: () => [], guardar() {} }, isCurrent = ()=>true, onBadges = () => {},
+export function mountCommunity({ root, disenar = null, client, shareables = () => [], badgeName, readOnly = false, suggestedName = "", ownName = () => "", premios = { leer: () => null, respaldo: () => "", emparejar: () => false, guardados() {}, activarRespaldo() {} }, puesto = async () => null, jefes = () => "", vistas = { leer: () => [], guardar() {} }, isCurrent = ()=>true, onBadges = () => {},
   // Foto o personaje de la app: es el mismo en los dos lados.
   cara = { look: () => null, foto: async () => null, guardar() {}, adoptar() {}, elegir: null, rechazada() {}, subida() {} } }) {
-  if (!root || root.dataset.cm) return { refresh() {}, entrar() {}, precargar() {}, puedePublicar: () => false, publicar() {}, check() {}, showBadges() {}, repintarPersona() {}, canal() {}, perfil() {}, elegirCara() {}, caraElegida() {}, miPerfil: async () => false, quienSoy: async () => null, closeSheet: () => false, aspecto: async () => {}, foto: async () => {} };
+  if (!root || root.dataset.cm) return { refresh() {}, entrar() {}, precargar() {}, puedePublicar: () => false, publicar() {}, publicarImagen() {}, check() {}, showBadges() {}, repintarPersona() {}, canal() {}, perfil() {}, elegirCara() {}, caraElegida() {}, miPerfil: async () => false, quienSoy: async () => null, closeSheet: () => false, aspecto: async () => {}, foto: async () => {} };
   root.dataset.cm = "1";
   const box = root.querySelector("#cm-box");
   const st = { seguidoresVistos: new Set(vistas.leer("seguidores")), gente: { tab: "buscar", q: "", lista: null, next: "", turno: 0, estado: "" }, profile: null, channel: [], reply: null, visto: new Set(), abiertos: new Set(), openMe: "", posts: [], next: "", buscando: false, chispas: [], chispasVistas: new Set(vistas.leer()), featured: null, people: [], tab: "muro", example: false, comments: new Map(),
@@ -244,12 +244,15 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   const LLENAR = { chispa: "Llenar 9:16", muro: "4:5 Vertical" };
   /** La foto tal como va a quedar: encuadre, fondo desenfocado y lo que lleve encima. */
   function marcoFoto(d, encima) {
-    const f = d.photo, tipo = d.chispa ? "chispa" : "muro", llena = f?.modo === "llenar", url = f ? esc(verFoto(f)) : "";
-    return `<div class="lz ${d.chispa ? "lz-ch" : "lz-mu"}${f ? (llena ? " mueve" : " original") : ""}${d.escribe && d.chispa ? " escribe" : ""}"${llena ? ' tabindex="0" role="group" aria-label="Encuadre de la foto. Arrastrá para moverla y acercá con dos dedos. Con teclado, flechas y más o menos."' : ""}>
+    const f = d.photo, tipo = d.chispa ? "chispa" : "muro", llena = f?.modo === "llenar" && !f.armada, url = f ? esc(verFoto(f)) : "";
+    return `<div class="lz ${d.chispa ? "lz-ch" : "lz-mu"}${f ? (llena ? " mueve" : " original") : ""}${f?.armada ? " armada" : ""}${d.escribe && d.chispa ? " escribe" : ""}"${llena ? ' tabindex="0" role="group" aria-label="Encuadre de la foto. Arrastrá para moverla y acercá con dos dedos. Con teclado, flechas y más o menos."' : ""}>
       ${f ? `${llena ? "" : `<img class="lz-fondo" src="${url}" alt="">`}<img class="lz-foto" src="${url}" alt="Foto elegida" draggable="false">` : ""}${encima}
-      ${f ? `<button type="button" class="lz-modo" data-act="encuadre" aria-label="Formato: ${llena ? LLENAR[tipo] : "Original"}. Tocá para cambiarlo">${llena ? LLENAR[tipo] : "Original"}</button>${llena && !f.movida ? '<p class="lz-tip">Arrastrá o acercá con dos dedos</p>' : ""}` : ""}</div>`;
+      ${f && !f.armada ? `<button type="button" class="lz-modo" data-act="encuadre" aria-label="Formato: ${llena ? LLENAR[tipo] : "Original"}. Tocá para cambiarlo">${llena ? LLENAR[tipo] : "Original"}</button>${llena && !f.movida ? '<p class="lz-tip">Arrastrá o acercá con dos dedos</p>' : ""}` : ""}</div>`;
   }
   const botonFoto = (d, clase, texto) => `<label class="${clase}"${texto ? "" : ` aria-label="${d.photo ? "Cambiar foto" : "Elegir foto"}"`}>${ICON.camera}${texto}<input type="file" id="cm-file" accept="image/*" hidden></label>`;
+  const ICO_DISENO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/></svg>';
+  /** Abre las plantillas 9:16. Una imagen que ya llegó armada desde un logro no se vuelve a abrir. */
+  const botonDiseno = (d, o, texto) => disenar && (d.photo ? !d.photo.armada || d.photo.diseno : o) ? `<button type="button" ${texto ? "" : 'class="lz-ico lz-dis" '}data-act="disenar" aria-label="${d.photo?.armada ? "Editar el diseño" : "Diseñar con plantillas"}">${ICO_DISENO}${texto ? "<span>Diseñar</span>" : ""}</button>` : "";
   function composer() {
     const d = st.draft, o = elegida(d), kind = o?.body.kind, member = !!st.profile?.consent;
     const aud = d.audience || (st.profile?.audience === "amigos" ? "amigos" : "comunidad"), amigos = aud === "amigos";
@@ -263,7 +266,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       const x = { ...(vista || { kind: "mensaje", ref: "", chispa: true }), photo: !!d.photo, text: d.text.trim() }, hay = d.photo || o;
       const encima = `<div class="ver lz-capa">${hay ? escena(x, "") : ""}${d.photo ? '<p class="lz-rev">En revisión · Las 24 h empiezan al aprobarse</p>' : ""}</div>
         ${hay ? "" : botonFoto(d, "lz-elegir", "<span>Elegí una foto</span><small>Entrenando o de tu equipo. Sin terceros sin permiso, menores ni datos personales.</small>")}
-        <div class="lz-der"><button type="button" class="lz-ico" data-act="escribir" aria-label="Escribir una frase" aria-pressed="${!!d.escribe}">Aa</button><button type="button" class="lz-ico" data-act="tarjetas" aria-label="Sumar entreno, racha o insignia" aria-expanded="${!!d.menu}" aria-controls="pu-menu">${ICON.llama}</button>${hay ? botonFoto(d, "lz-ico", "") : ""}${d.photo ? '<button type="button" class="lz-ico" data-act="unphoto" aria-label="Quitar foto">×</button>' : ""}</div>
+        <div class="lz-der">${botonDiseno(d, o)}${d.photo?.armada ? "" : `<button type="button" class="lz-ico" data-act="escribir" aria-label="Escribir una frase" aria-pressed="${!!d.escribe}">Aa</button><button type="button" class="lz-ico" data-act="tarjetas" aria-label="Sumar entreno, racha o insignia" aria-expanded="${!!d.menu}" aria-controls="pu-menu">${ICON.llama}</button>`}${hay ? botonFoto(d, "lz-ico", "") : ""}${d.photo ? '<button type="button" class="lz-ico" data-act="unphoto" aria-label="Quitar foto">×</button>' : ""}</div>
         ${d.escribe && !d.menu ? `<textarea class="inp cm-text" id="cm-text" maxlength="120" rows="2" aria-label="Frase sobre la foto" placeholder="Escribí una frase">${esc(d.text)}</textarea>${cuenta(120)}` : ""}${menu}`;
       return `<div class="pu"><div class="pu-cab">${donde}</div>${marcoFoto(d, encima)}
         <div class="cm-fijo"><div class="seg desliza cm-paud" role="radiogroup" aria-label="Quién lo ve"><button type="button" role="radio" data-paud="comunidad" aria-checked="${!amigos}">Toda la comunidad</button><button type="button" role="radio" data-paud="amigos" aria-checked="${amigos}">${ICON.lock}Solo amigos</button></div>${subir("Subir mi chispa")}</div></div>`;
@@ -274,7 +277,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
       <textarea class="inp cm-text" id="cm-text" maxlength="280" rows="${d.photo || o ? 2 : 4}" aria-label="Mensaje" placeholder="Contá cómo te fue hoy...">${esc(d.text)}</textarea>
       ${d.photo ? `${marcoFoto(d, encima)}<p class="small pu-nota">Tu foto se va a ver cuando ELESFIT la apruebe.</p>` : o ? `<div class="pu-tar">${tarjeta(vista)}</div>` : ""}
       ${extras(d, o, color, conPesos)}
-      <div class="pu-her">${botonFoto(d, "", `<span>${d.photo ? "Cambiar" : "Foto"}</span>`)}<button type="button" data-act="tarjetas" aria-expanded="${!!d.menu}" aria-controls="pu-menu">${ICON.llama}<span>${o ? "Cambiar logro/entreno" : "Sumar logro/entreno"}</span></button></div>${menu}
+      <div class="pu-her">${botonFoto(d, "", `<span>${d.photo ? "Cambiar" : "Foto"}</span>`)}${botonDiseno(d, d.photo && o, true)}${d.photo?.armada ? "" : `<button type="button" data-act="tarjetas" aria-expanded="${!!d.menu}" aria-controls="pu-menu">${ICON.llama}<span>${d.photo && disenar ? "Logro" : o ? "Cambiar logro/entreno" : "Sumar logro/entreno"}</span></button>`}</div>${menu}
       <p class="small cm-photo-rules">Fotos entrenando o de tu equipo. Sin terceros sin permiso, menores ni datos personales. ${cuenta(280)}</p>
       <div class="cm-fijo">${subir("Publicar en el muro")}</div></div>`;
   }
@@ -282,7 +285,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   function prepararLienzo(l) {
     const caja = l.el.querySelector(".lz"); if (!caja) return; const d = st.draft, img = caja.querySelector(".lz-foto"), base = d.chispa ? 390 : 358;
     const escala = () => { caja.style.setProperty("--base", `${base}px`); caja.style.setProperty("--k", caja.clientWidth / base); }; escala(); new ResizeObserver(escala).observe(caja);
-    if (img && d.photo.modo === "llenar") { montarEncuadre(caja, img, d.photo); caja.addEventListener("pointerdown", () => { d.photo && (d.photo.movida = true); }, { once: true }); }
+    if (img && d.photo.modo === "llenar" && !d.photo.armada) { montarEncuadre(caja, img, d.photo); caja.addEventListener("pointerdown", () => { d.photo && (d.photo.movida = true); }, { once: true }); }
   }
 
   /* ---------- Muro ---------- */
@@ -1050,7 +1053,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   /** Encuadra y achica recién al publicar, con el botón girando. */
   async function conFoto(body, foto, esChispa, guardar) {
     if (!foto) return body;
-    let blob; try { blob = await compressImage(await foto.base, foto.modo === "llenar" ? { razon: esChispa ? 9 / 16 : 4 / 5, marco: foto.marco } : {}); }
+    let blob; try { blob = await compressImage(await foto.base, foto.armada ? { max: 1920, quality: 0.9 } : foto.modo === "llenar" ? { razon: esChispa ? 9 / 16 : 4 / 5, marco: foto.marco } : {}); }
     catch { throw Object.assign(new Error("foto"), { texto: "No se pudo usar esa foto. Probá con otra." }); }
     guardar(blob); return { ...body, photo: toBase64(new Uint8Array(await blob.arrayBuffer())) };
   }
@@ -1112,6 +1115,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     if (t.dataset.act === "usarfoto") { cara.compartir?.(); return guard(async () => subirFoto()); }
     if (t.dataset.act === "personaje") { abrir("personaje", "Tu foto o personaje"); return; }
     if (t.dataset.act === "ajustes") { abrir("ajustes", "Editar perfil"); return; }
+    if (t.dataset.act === "disenar") { const f = st.draft.photo; abrirDiseno(f?.armada ? null : f?.file, f?.diseno || undefined); return; }
     if (t.dataset.act === "unphoto") { soltarFoto(st.draft.photo); st.draft.photo = null; dibujar(capa("publicar")); return; }
     if (t.id === "cm-pub") {
       const d = st.draft, text = d.text.trim();
@@ -1201,7 +1205,7 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     let photo; const mal = () => { sonar("error"); toast("No se pudo usar esa foto. Probá con otra."); };
     try { photo = prepararFoto(file); } catch { mal(); return; }
     soltarFoto(st.draft.photo); st.draft.photo = photo; st.draft.menu = false; if (capa("publicar")) dibujar(capa("publicar"));
-    try { await photo.base; } catch { if (!live() || st.draft.photo !== photo) return; soltarFoto(photo); st.draft.photo = null; if (capa("publicar")) dibujar(capa("publicar")); mal(); }
+    try { await photo.base; if (disenar && live() && st.draft.photo === photo && st.draft.chispa && capa("publicar")) abrirDiseno(file); } catch { if (!live() || st.draft.photo !== photo) return; soltarFoto(photo); st.draft.photo = null; if (capa("publicar")) dibujar(capa("publicar")); mal(); }
   };
   const onSubmit = (e) => {
     e.preventDefault();
@@ -1229,13 +1233,21 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
   };
   document.body.append(host);
   // La foto vertical llena la pantalla o la tarjeta. Si es más ancha, se ve entera sobre la misma foto desenfocada, sin franjas negras.
-  const alCargar = (e) => { const i = e.target, f = i.parentElement; if (!f?.matches?.("[data-photo]")) return; const ancha = i.naturalWidth / i.naturalHeight > (f.closest(".ver") ? 0.62 : 1.05); f.classList.toggle("ancha", ancha); if (ancha) f.style.setProperty("--foto", `url("${i.src}")`); };
+  const alCargar = (e) => { const i = e.target, f = i.parentElement; if (!f?.matches?.("[data-photo]")) return; // Las armadas en las plantillas son las únicas que miden más de 1080 de alto: se ven enteras, sin recortarles el marco ni el texto.
+    const armada = i.naturalHeight > 1080, ancha = armada || i.naturalWidth / i.naturalHeight > (f.closest(".ver") ? 0.62 : 1.05); f.classList.toggle("armada", armada); f.classList.toggle("ancha", ancha); if (ancha) f.style.setProperty("--foto", `url("${i.src}")`); };
   for (const x of [root, host]) x.addEventListener("load", alCargar, true);
   for (const x of [root, host]) { x.addEventListener("click", onClick); x.addEventListener("submit", onSubmit); x.addEventListener("input", onInput); x.addEventListener("change", onChange); }
   document.addEventListener("keydown", onKey); window.visualViewport?.addEventListener("resize", fitSheet); window.visualViewport?.addEventListener("scroll", fitSheet);
 
   const puedePublicar = () => !st.example && !readOnly && !!st.profile?.consent && conDetalle();
   function publicar(ref) { if (!puedePublicar()) return; st.draft.share = `entreno|${ref}`; st.draft.pesos = false; st.draft.chispa = false; abrir("publicar", "Compartir"); }
+  /** Una imagen ya armada en las plantillas: entra entera y no lleva otra tarjeta encima. */
+  const conDiseno = (blob, diseno) => Object.assign(prepararFoto(blob), { armada: true, diseno, modo: st.draft.chispa ? "llenar" : "original", movida: true });
+  function publicarImagen(blob, { chispa = false } = {}) { if (!puedePublicar()) return; const d = st.draft; soltarFoto(d.photo); d.share = null; d.pesos = false; d.chispa = chispa && conChispas(); d.photo = conDiseno(blob, null); abrir("publicar", "Compartir"); }
+  function abrirDiseno(foto, inicial) {
+    const d = st.draft, opcion = inicial?.opcion || elegida(d); d.menu = d.escribe = false;
+    void disenar({ foto, inicial, opcion, listo: (blob, estado) => { if (!live() || st.draft !== d || !capa("publicar")) return; soltarFoto(d.photo); d.share = null; d.photo = conDiseno(blob, { ...estado, opcion }); dibujar(capa("publicar")); enfocar("#cm-pub"); } });
+  }
   // Volver a la pestaña no vuelve a pedir todo: se refresca si pasó un minuto o si hay que abrir algo.
   const entrar = () => { if (st.openMe || Date.now() - cargadoEn > 60_000) void load(); else paint(); };
   const precargar = () => { if (live() && client?.community && !cargadoEn && box.getAttribute("aria-busy") !== "true") void load(); };
@@ -1250,5 +1262,5 @@ export function mountCommunity({ root, client, shareables = () => [], badgeName,
     /** Mi cuenta abre el mismo perfil que ve la comunidad, sin salir de la pantalla. */
     async miPerfil(editar = false) { if (!await conPerfil() || !live()) return false; openPerson(st.profile.handle); if (editar) abrir("ajustes", "Editar perfil"); return true; },
     async quienSoy() { return await conPerfil() && live() ? { nombre: st.profile.displayName || "" } : null; },
-    puedePublicar, publicar, check: checkBadges, showBadges() { st.openMe = "ins"; }, repintarPersona() { const l = capa("persona"); if (l && mia(l.who)) { paintPerson(l); hydratePhotos(l.el); } }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;cerca?.disconnect();mas.remove();for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);clearTimeout(esperaBusqueda);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();carasEnVuelo.clear();carasBlob.clear();quitarAviso(box);box.removeAttribute("aria-busy");box.replaceChildren();} };
+    puedePublicar, publicar, publicarImagen, check: checkBadges, showBadges() { st.openMe = "ins"; }, repintarPersona() { const l = capa("persona"); if (l && mia(l.who)) { paintPerson(l); hydratePhotos(l.el); } }, perfil() { st.openMe = "pub"; }, canal() { st.tab = "canal"; }, closeSheet, dispose(){disposed=true;cerca?.disconnect();mas.remove();for(const l of layers)l.visor?.parar();tray.destruir();layers.length=0;host.remove();document.removeEventListener("keydown",onKey);window.visualViewport?.removeEventListener("resize",fitSheet);window.visualViewport?.removeEventListener("scroll",fitSheet);clearTimeout(toast.t);clearTimeout(esperaBusqueda);for(const url of st.photos.values())if(url.startsWith("blob:"))URL.revokeObjectURL(url);resetDraft();st.photos.clear();carasEnVuelo.clear();carasBlob.clear();quitarAviso(box);box.removeAttribute("aria-busy");box.replaceChildren();} };
 }

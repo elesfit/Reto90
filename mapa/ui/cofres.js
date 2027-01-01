@@ -99,7 +99,7 @@ export function ceremonia({ dias, puesto = null, alAbrir, alUsar, alCompartir, a
   let abierto = false, cerrado = false;
   el.style.setProperty("--cf-luz", LUZ[dias][0]);
   el.innerHTML = `<div class="cf-in"><h2>${dias} días de racha</h2><p class="cf-sub" aria-live="polite">Ganaste este cofre. Tocalo para abrirlo</p>
-    <button type="button" class="cf-caja" aria-label="Abrir el cofre"><i class="cf-rayos"></i><i class="cf-luz"></i><i class="cf-onda"></i>
+    <button type="button" class="cf-caja" aria-label="Abrir el cofre"><i class="cf-luz"></i><i class="cf-onda"></i>
       <span class="cf-dibujo"><img src="${cofreSrc(dias, false)}" alt=""><img class="cf-a" src="${cofreSrc(dias, true)}" alt=""></span><img class="cf-medalla" src="${medallaSrc(dias)}" alt="" hidden><span class="cf-rafi fs-rafi">${caraRafi("sorpresa", puesto)}</span></button>
     <ul class="cf-piezas" hidden><li><span class="cf-p-marco"><img src="${marcoSrc(dias)}" alt=""></span>${c.marco}</li><li><span class="cf-p-fondo"><img src="${fondoSrc(dias)}" alt=""></span>${c.fondo}</li><li><span class="cf-p-titulo">${titulo(dias)}</span>Título para tu perfil</li></ul>
     <div class="cf-acts"><button type="button" class="sc-go" data-cf="abrir">Abrir el cofre</button></div></div>`;

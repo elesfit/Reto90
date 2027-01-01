@@ -18,7 +18,7 @@ html #v-racha .rk-hero[data-vista]{isolation:isolate;min-height:150px;background
 #v-racha .rk-hero .vr-frase+small{opacity:.9}
 .vr-rafi{position:relative;z-index:1;flex:none;padding:0;border:0;border-radius:24px;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .vr-rafi:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.vr-rafi span{position:relative;display:block;transform-origin:50% 90%}.vr-rafi .vr-g{width:76%;margin:16% auto 0}.vr-cara{display:block;width:100%;height:auto}
+.vr-rafi span{position:relative;display:block;transform-origin:50% 90%}.vr-rafi .vr-g{width:76%;margin:16% auto 0}.vr-cara{display:block;width:100%;height:auto}.vr-rafi picture,.fs-salto picture{display:contents}
 .rk-hero .vr-rafi{width:132px;margin:-22px -10px -10px 0}.rk-hero .vr-rafi:has(.rk-hielo){width:104px;margin:0}
 body.read-only .view :is(.vr-rafi,.rk-ropero,.rg-tira){opacity:1;pointer-events:auto;cursor:pointer}
 /* Con rachas largas la llama cambia de color en todas las caras. */
@@ -33,11 +33,11 @@ body.read-only .view :is(.vr-rafi,.rk-ropero,.rg-tira){opacity:1;pointer-events:
 .vr-nieve u{left:var(--x);top:calc(var(--d)*90%);width:6px;height:6px;border-radius:50%;background:#e9f8ff;opacity:.75}
 .vr-brasas u{left:var(--x);bottom:calc(var(--d)*60%);width:5px;height:5px;border-radius:50%;background:#ffb070;opacity:.75}
 .vr-papel u{left:var(--x);top:calc(var(--d)*85%);width:7px;height:11px;border-radius:2px;background:#ffd166;rotate:calc(var(--i)*37deg)}.vr-papel u:nth-child(3n){background:#fff}.vr-papel u:nth-child(3n+1){background:#ff5a5f}
-.vr-ondas u,.vr-sol u,.vr-foco u,.vr-rayos u{right:0;top:50%;width:220px;height:220px;translate:20% -50%;border-radius:50%}
+.vr-ondas u,.vr-sol u,.vr-foco u,.vr-halo u{right:0;top:50%;width:220px;height:220px;translate:20% -50%;border-radius:50%}
 .vr-ondas u{border:3px solid #ffffff55;scale:calc(.45 + var(--i)*.3)}
 .vr-sol u{background:radial-gradient(circle,#ffd27a 26%,#ffb34766 42%,transparent 68%)}
 .vr-foco u{width:190px;height:190px;border-radius:0;top:0;translate:8% 0;background:linear-gradient(#fff2c477,transparent);clip-path:polygon(36% 0,64% 0,100% 100%,0 100%)}
-.vr-rayos u{width:300px;height:300px;translate:28% -50%;background:repeating-conic-gradient(#ffffff26 0 9deg,transparent 9deg 24deg);-webkit-mask:radial-gradient(closest-side,#000 14%,#000c 32%,#0008 50%,#0004 68%,#0001 84%,transparent);mask:radial-gradient(closest-side,#000 14%,#000c 32%,#0008 50%,#0004 68%,#0001 84%,transparent)}
+.vr-halo u{width:300px;height:300px;translate:28% -50%;background:radial-gradient(closest-side,#f59e0b3d,#dc26262e 40%,#dc262612 70%,transparent)}
 .vr-llamas u{right:calc(var(--i)*8.5% - 4%);bottom:-6px;width:13%;height:calc(34px + var(--d)*40px);background:linear-gradient(#ff8a2b,#ffe08a 92%);clip-path:polygon(50% 0,62% 24%,84% 46%,98% 74%,88% 100%,12% 100%,2% 74%,18% 50%,34% 34%);opacity:.9;transform-origin:50% 100%}
 
 dialog.vr-momento{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:#fff;background:radial-gradient(circle at 50% 40%,var(--a),var(--b) 55%,var(--c))}
@@ -49,7 +49,7 @@ dialog.vr-momento{position:fixed;inset:0;width:100%;height:100%;max-width:none;m
 @media(prefers-reduced-motion:no-preference){
   .vr-lluvia u{animation:vr-cae calc(.7s + var(--d)*.5s) linear calc(var(--d)*-2s) infinite}.vr-nieve u{animation:vr-cae calc(5s + var(--d)*4s) linear calc(var(--d)*-9s) infinite}
   .vr-papel u{animation:vr-cae calc(3s + var(--d)*2s) linear calc(var(--d)*-5s) infinite}.vr-brasas u{animation:vr-sube calc(2.6s + var(--d)*2s) ease-out calc(var(--d)*-4s) infinite}
-  .vr-zzz u{animation:vr-zz 3s ease-in-out calc(var(--i)*.5s) infinite}.vr-ondas u{animation:vr-onda 1.8s ease-out calc(var(--i)*-.6s) infinite}.vr-rayos u{animation:rg-gira 30s linear infinite}
+  .vr-zzz u{animation:vr-zz 3s ease-in-out calc(var(--i)*.5s) infinite}.vr-ondas u{animation:vr-onda 1.8s ease-out calc(var(--i)*-.6s) infinite}.vr-halo u{animation:vr-late 4s ease-in-out infinite}
   .vr-llamas u{right:calc(var(--i)*8.5% - 4%);bottom:-6px;width:13%;height:calc(34px + var(--d)*40px);background:linear-gradient(#ff8a2b,#ffe08a 92%);clip-path:polygon(50% 0,62% 24%,84% 46%,98% 74%,88% 100%,12% 100%,2% 74%,18% 50%,34% 34%);opacity:.9;transform-origin:50% 100%}.vr-sol u{animation:vr-late 4s ease-in-out infinite}
   [data-vista=alarma] .vr-rafi span{animation:vr-tiembla .5s linear infinite}[data-vista=incendio] .vr-rafi span{animation:vr-tiembla .32s linear infinite}
   [data-vista=fiesta] .vr-rafi span{animation:vr-salta 1.1s cubic-bezier(.3,.6,.4,1) infinite}[data-vista=siesta] .vr-rafi span,[data-vista=noche] .vr-rafi span{animation:vr-respira 3.4s ease-in-out infinite}

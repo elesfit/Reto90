@@ -658,7 +658,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const el = document.createElement("div"), few = list.slice(-6); let cur = few.at(-1);
     el.className = "streak-cel badge-cel"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Insignia ganada");
     el.innerHTML = `<div class="sc-card"><span class="sc-kicker">${list.length === 1 ? "Insignia ganada" : first ? `Ya ganaste ${list.length} insignias` : `Ganaste ${list.length} insignias`}</span>
-      <div class="bc-stage" aria-hidden="true"><i class="bc-rays"></i><div class="bc-img"></div><span class="fs-rafi">${caraRafi("risa", leerRegalos(S).puesto)}</span></div>
+      <div class="bc-stage" aria-hidden="true"><i class="bc-luz"></i><div class="bc-img"></div><span class="fs-rafi">${caraRafi("risa", leerRegalos(S).puesto)}</span></div>
       <div class="bc-txt" aria-live="polite"><h2 class="bc-t"></h2><p class="bc-x"></p></div>
       ${few.length > 1 ? `<div class="bc-imgs">${few.map((b, i) => `<button type="button" data-bc="${i}" aria-label="${esc(b.name)}">${winImg(b)}</button>`).join("")}</div>` : ""}
       <button type="button" class="sc-go" id="sc-share">Compartir</button><button type="button" class="sc-go bc-next" id="sc-continue">Seguir</button><button type="button" class="bc-all" id="sc-badges">Ver mis insignias</button></div>`;
@@ -804,10 +804,10 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const c = currentWeek(), pos = c.before ? -1 : Math.min(89, dayPos(c)), day = pos + 1, st = c.before ? 0 : streakAt(pos);
     const sessions = Object.values(S.w).reduce((a,w) => a + (w.s||[]).filter(Boolean).length, 0), steps = Object.values(S.w).reduce((a,w) => a + (w.p||[]).reduce((x,y) => x + (+y||0), 0), 0);
     const days = shareDays(pos), full = days.filter((v, j) => v === "ok" || (v === "hoy" && dayDone(j))).length;
-    return {c, pos, st, sessions, steps, days, full, flame:rafagaCard(st), dia:day, llenos:`${full} ${full === 1 ? "día completo" : "días completos"}`, fase:arteFase(c.n), day:day ? [`Día ${day}`, "de 90"] : ["90 días", "por delante"], kicker:day ? `Día ${day} de 90` : "Reto ELESFIT 90"};
+    return {c, pos, st, fecha:new Date(serverNow()).toLocaleDateString("es-AR", {day:"numeric", month:"long"}), sessions, steps, days, full, flame:rafagaCard(st), dia:day, llenos:`${full} ${full === 1 ? "día completo" : "días completos"}`, fase:arteFase(c.n), day:day ? [`Día ${day}`, "de 90"] : ["90 días", "por delante"], kicker:day ? `Día ${day} de 90` : "Reto ELESFIT 90"};
   }
   const plural = (n, a, b) => n === 1 ? a : b;
-  const studio = (type, make) => openStudio({type, make, share:shareFile, toast});
+  const studio = (type, make) => openStudio({type, make, share:shareFile, toast, publicar:community.puedePublicar() ? (blob, d) => community.publicarImagen(blob, d) : null});
   function shareBadge(b){
     const o = shareBase();
     return studio("insignia", () => ({...o, fase:arteFase(13), badge:b.src || `../assets/v/insignias/insignia-${BADGE_CAT[b.cat]}-${Math.min(3, b.lvl) + 1}.webp`, title:b.name, sub:"Insignia ganada", poster:["INSIGNIA", b.name.toUpperCase()],
@@ -826,10 +826,11 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const o = shareBase();
     return studio("fase", () => ({...o, fase:f.arte, badge:f.retrato, title:`Fase ${f.n} superada`, sub:`Le gané a ${f.jefe.nombre}`, stats:[[`${promedioFase(f)} %`, "de promedio"],[o.sessions, plural(o.sessions,"entreno","entrenos")],[o.st, plural(o.st,"día de racha","días de racha")]], text:`Superé la fase ${f.n} del Reto ELESFIT 90.`}));
   }
-  function shareProgress(){
+  const shareProgress = () => studio("progreso", datosProgreso());
+  function datosProgreso(){
     const o = shareBase(), full = o.full;
-    return studio("progreso", () => ({...o, big:String(o.pos + 1), unit:"días en el reto", title:o.kicker, sub:"Entrenamiento, pasos y hábitos", poster:o.pos < 0 ? ["90 DÍAS","ARRANCO"] : [`DÍA ${o.pos + 1}`,"DE 90"],
-      stats:[[o.sessions, plural(o.sessions,"entreno","entrenos")],[full, plural(full,"día completo","días completos")],[o.st, plural(o.st,"día de racha","días de racha")]], text:o.pos < 0 ? "Arranco el Reto ELESFIT 90." : `Día ${o.pos + 1} de 90 en el Reto ELESFIT 90.`}));
+    return () => ({...o, big:String(o.pos + 1), unit:"días en el reto", title:o.kicker, sub:"Entrenamiento, pasos y hábitos", poster:o.pos < 0 ? ["90 DÍAS","ARRANCO"] : [`DÍA ${o.pos + 1}`,"DE 90"],
+      stats:[[o.sessions, plural(o.sessions,"entreno","entrenos")],[full, plural(full,"día completo","días completos")],[o.st, plural(o.st,"día de racha","días de racha")]], text:o.pos < 0 ? "Arranco el Reto ELESFIT 90." : `Día ${o.pos + 1} de 90 en el Reto ELESFIT 90.`});
   }
   const nativeShare = () => { const cap = window.Capacitor; return cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.Share ? cap.Plugins : null; };
   async function shareFile(blob, name, text){
@@ -861,21 +862,29 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     } catch (e) { if (e && (e.name === "AbortError" || /cancel/i.test(e.message || ""))) return; }
     try { await navigator.clipboard.writeText(text + " " + url); toast("Link copiado. Pegalo donde quieras."); } catch { toast(url); }
   }
-  function shareWorkout(n, i){
-    const s = slots(n)[i]; if (!s || !s.r) return;
+  function shareWorkout(n, i){ const make = datosEntreno(n, i); if (make) studio("entreno", make); else if (slots(n)[i]?.r) toast("Marcá al menos una serie hecha para compartir"); }
+  function datosEntreno(n, i){
+    const s = slots(n)[i]; if (!s || !s.r) return null;
     const rs = routineSlots(n), pos = rs.findIndex(x => x.i === i) + 1, casa = sessionMode(n,i).mode === "casa";
     let series = 0, vol = 0; const lines = [];
     R[s.r].forEach((e,j) => { const arr = (S.sets[trainingKey(s.r,j,n,i)] || []).filter(z => z && z.done); if (!arr.length) return;
       const lm = exerciseLogMode(e[casa ? 1 : 0], e[2]); series += arr.length; let top = 0; if (lm.kind === "load") arr.forEach(z => { const k = parseFloat(String(z.kg).replace(",", ".")) || 0; top = Math.max(top, k); }); vol += kilosMovidos(arr, lm);
       lines.push([e[casa ? 1 : 0], arr.length + " × " + (arr[0].reps || "–") + (lm.kind === "time" ? " s" : "") + (lm.perSide ? " por " + lm.perSide : "") + (top ? " · " + String(Math.round(top*10)/10).replace(".", ",") + " kg" : "")]); });
-    if (!series) { toast("Marcá al menos una serie hecha para compartir"); return; }
+    if (!series) return null; const min = minutosDe(S,n,i);
     const o = shareBase(), kg = Math.round(vol), noKg = lines.map(([a,b]) => [a, b.replace(/ · [\d,]+ kg$/, "")]);
     const hechos = R[s.r].map((_, j) => j).filter(j => (S.sets[trainingKey(s.r,j,n,i)] || []).some(z => z && z.done)), partes = RUTINA_MUSCULOS[s.r]?.[casa ? "casa" : "gym"] || [];
     const musculos = juntar(hechos.map(j => partes[j]).filter(Boolean).map(([, a, b]) => ({a, b})));
-    studio("entreno", ({kilos}) => { const k = kilos && kg > 0;
+    return ({kilos}) => { const k = kilos && kg > 0;
       return {...o, musculos, flame:{...rafagaCard(1), src:rafagaSrc(1, false, "risa")}, fase:arteFase(5), kilos:kg > 0, big:k ? nf(kg) : String(series), unit:k ? "kg levantados" : plural(series,"serie","series"), title:"Entrenamiento hecho", poster:["ENTRENO","HECHO"],
         kicker:"Semana " + n + " · " + (s.opt ? "Extra" : "Sesión " + pos), sub:s.t.replace(" · mitad de las series","") + " · " + (casa ? "Casa" : "Gimnasio"), lines:k ? lines : noKg,
-        stats:[k ? [series, plural(series,"serie","series")] : [lines.length, plural(lines.length,"ejercicio","ejercicios")],[o.st, plural(o.st,"día de racha","días de racha")],[o.sessions, plural(o.sessions,"entreno","entrenos")]], text:"Terminé mi entrenamiento del Reto ELESFIT 90."}; });
+        stats:[...(min ? [[min, plural(min,"minuto","minutos")]] : []), k ? [series, plural(series,"serie","series")] : [lines.length, plural(lines.length,"ejercicio","ejercicios")],[o.st, plural(o.st,"día de racha","días de racha")],[o.sessions, plural(o.sessions,"entreno","entrenos")]], text:"Terminé mi entrenamiento del Reto ELESFIT 90."}; };
+  }
+  /** La foto de una chispa o del muro pasa por las mismas plantillas, con los datos reales de lo que se elija. */
+  function disenarFoto({foto, opcion, inicial, listo}){
+    const b = opcion?.body, ruta = b?.kind === "entreno" && routineSlots(b.week)[b.session - 1];
+    const entreno = ruta && datosEntreno(b.week, ruta.i), racha = b?.kind === "racha", make = entreno || (racha ? datosRacha() : datosProgreso());
+    const nombre = b && !racha && !entreno && opcion.label;
+    return openStudio({type:entreno ? "entreno" : racha ? "racha" : "progreso", make:x => { const d = make(x); return nombre ? {...d, big:"", title:nombre, sub:d.kicker} : d; }, inicial:{...inicial, foto:inicial?.foto || foto}, listo, share:shareFile, toast});
   }
   /* ---------- Los 90 días: totales y diploma. Sin puesto ni resultado final. ---------- */
   function totalesReto(){
@@ -899,10 +908,11 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     return studio("graduacion", ({kilos}) => ({...o, flame:rafagaCard(t.racha), fase:arteFase(13), kilos:t.kg > 0, nombre:(S.name || "").trim() || "Atleta ELESFIT", filas:resumenGraduacion({...t, kg:kilos ? t.kg : 0}), title:"90 días completos", sub:"Reto ELESFIT 90", poster:["90 DÍAS","HECHOS"],
       stats:[[t.dias, plural(t.dias,"día cumplido","días cumplidos")],[t.racha,"mejor racha"],[t.entrenos, plural(t.entrenos,"entreno","entrenos")]], text:"Terminé los 90 días del Reto ELESFIT 90."}));
   }
-  function shareStreak(){
+  const shareStreak = () => studio("racha", datosRacha());
+  function datosRacha(){
     const o = shareBase(), best = bestStreak(Math.max(0, o.pos));
-    studio("racha", () => ({...o, big:String(o.st), unit:plural(o.st,"día de racha","días de racha"), title:`${o.st} ${plural(o.st,"día","días")} de racha`, sub:`${o.kicker}. ${o.sessions} ${plural(o.sessions,"entreno","entrenos")} y ${nf(o.steps)} pasos.`, poster:[`${o.st} ${plural(o.st,"DÍA","DÍAS")}`,"DE RACHA"],
-      stats:[[best,"mejor racha"],[o.sessions, plural(o.sessions,"entreno","entrenos")],[nf(o.steps),"pasos"]], text:`Llevo ${o.st} ${plural(o.st,"día","días")} de racha en el Reto ELESFIT 90.`}));
+    return () => ({...o, big:String(o.st), unit:plural(o.st,"día de racha","días de racha"), title:`${o.st} ${plural(o.st,"día","días")} de racha`, sub:`${o.kicker}. ${o.sessions} ${plural(o.sessions,"entreno","entrenos")} y ${nf(o.steps)} pasos.`, poster:[`${o.st} ${plural(o.st,"DÍA","DÍAS")}`,"DE RACHA"],
+      stats:[[best,"mejor racha"],[o.sessions, plural(o.sessions,"entreno","entrenos")],[nf(o.steps),"pasos"]], text:`Llevo ${o.st} ${plural(o.st,"día","días")} de racha en el Reto ELESFIT 90.`});
   }
   function renderV2(c){
     const box = $("#v2-home"); if (!box) return;
@@ -2398,7 +2408,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const st=c.before?0:streakDays(c);if(st>0)out.push({label:`Racha de ${Math.min(st,91)} ${st===1?"día":"días"}`,body:{kind:"racha",days:Math.min(st,91)}});
     return out;
   }
-  const community=mountCommunity({root:$("#v-comunidad"),puesto:puestoDe,jefes:estanteJefes,premios:{leer:()=>leerCofres(S),respaldo:()=>!accountBackup?.view().enabled?"":accountBackup.view().on?"activo":"apagado",emparejar:cuentaTiene=>{const antes=JSON.stringify(S.cofres),mandar=emparejarPremios(S,cuentaTiene);if(JSON.stringify(S.cofres)!==antes)guardarCofres();return mandar;},guardados:()=>{premiosEnCuenta(S);guardarCofres();},activarRespaldo:()=>verRespaldo()},cara:caraApp,ownName:()=>S.name,client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",vistas:{leer(que="chispas"){try{return JSON.parse(localStorage.getItem(`${KEY}:${que}-vistas`)||"[]");}catch{return[];}},guardar(l,que="chispas"){try{localStorage.setItem(`${KEY}:${que}-vistas`,JSON.stringify(l));}catch{/* sin lugar: vuelven a aparecer como nuevas */}}},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
+  const community=mountCommunity({root:$("#v-comunidad"),disenar:disenarFoto,puesto:puestoDe,jefes:estanteJefes,premios:{leer:()=>leerCofres(S),respaldo:()=>!accountBackup?.view().enabled?"":accountBackup.view().on?"activo":"apagado",emparejar:cuentaTiene=>{const antes=JSON.stringify(S.cofres),mandar=emparejarPremios(S,cuentaTiene);if(JSON.stringify(S.cofres)!==antes)guardarCofres();return mandar;},guardados:()=>{premiosEnCuenta(S);guardarCofres();},activarRespaldo:()=>verRespaldo()},cara:caraApp,ownName:()=>S.name,client:rankingClient,shareables:communityShareables,readOnly:ENDED,suggestedName:S.rankingDisplayName||S.name||"",vistas:{leer(que="chispas"){try{return JSON.parse(localStorage.getItem(`${KEY}:${que}-vistas`)||"[]");}catch{return[];}},guardar(l,que="chispas"){try{localStorage.setItem(`${KEY}:${que}-vistas`,JSON.stringify(l));}catch{/* sin lugar: vuelven a aparecer como nuevas */}}},isCurrent:()=>!disposed&&isCurrentSession(),onBadges:list=>{communityWins=list;maybeCelebrateStreak();}});
 
   /* ---------- navegación ---------- */
   // Las pantallas quedan armadas: al volver con la barra de abajo, cada una sigue donde estaba.

@@ -1,6 +1,6 @@
-const C = "reto90-shell-v110";
+const C = "reto90-shell-v111";
 const SHELL = [
-  "./ui/negro.css", "./ui/avisos-web.js", "./ui/salto.js", "./assets/rafi/salto.webp", "./assets/avisos/campana.webp", "./assets/avisos/celular.webp", "./assets/avisos/despertador.webp", "./assets/avisos/sobre.webp",
+  "./ui/negro.css", "./ui/avisos-web.js", "./ui/salto.js", "./assets/rafi/salto.webp", "./assets/rafi/anima-animo.webp", "./assets/rafi/anima-calma.webp", "./assets/rafi/anima-sorpresa.webp", "./assets/rafi/anima-triste.webp", "./assets/avisos/campana.webp", "./assets/avisos/celular.webp", "./assets/avisos/despertador.webp", "./assets/avisos/sobre.webp",
   "./sonidos/bien.mp3",
   "./sonidos/boton.mp3",
   "./sonidos/campana.mp3",

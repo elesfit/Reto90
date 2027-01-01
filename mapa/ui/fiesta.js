@@ -5,7 +5,7 @@ import { vibrar } from "./vibrar.js";
 import { caraRafi } from "./vistas-racha.js";
 
 const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const FUEGO = ["#E6454D", "#FF5722", "#FFA726", "#fff"];
+const FUEGO = ["#E6454D", "#FF5722", "#FFA726", "#fff"], ORO = ["#F59E0B", "#FFC65C"];
 
 /** Brasas en un lienzo detrás del contenido. Se apaga solo cuando el panel se va. */
 function brasas(el, colores) {
@@ -13,8 +13,8 @@ function brasas(el, colores) {
   if (!x) return () => {};
   let w = 0, h = 0, antes = 0; const k = Math.min(2, devicePixelRatio || 1), P = [];
   const medir = () => { w = el.clientWidth; h = el.clientHeight; c.width = w * k; c.height = h * k; };
-  const nacer = (p = {}) => Object.assign(p, { x: Math.random() * w, y: h + 12, vx: 0, vy: -(26 + Math.random() * 58), r: 1 + Math.random() * 2.2, f: Math.random() * 6.3, v: 1, baja: .11 + Math.random() * .1, c: colores[Math.floor(Math.random() * 3)], sube: true });
-  medir(); for (let i = 0; i < 24; i++) { const p = nacer(); p.y = Math.random() * h; p.v = Math.random(); P.push(p); }
+  const nacer = (p = {}) => Object.assign(p, { x: Math.random() * w, y: h + 12, vx: 0, vy: -(20 + Math.random() * 38), r: .8 + Math.random() * 2.6, f: Math.random() * 6.3, v: 1, baja: .07 + Math.random() * .06, c: Math.random() < .5 ? ORO[Math.floor(Math.random() * 2)] : colores[Math.floor(Math.random() * 2)], sube: true });
+  medir(); for (let i = 0; i < 16; i++) { const p = nacer(); p.y = Math.random() * h; p.v = Math.random(); P.push(p); }
   function paso(t) {
     if (!el.isConnected) return; requestAnimationFrame(paso);
     const d = Math.min(.05, (t - antes) / 1000); antes = t; if (document.hidden || !(d > 0)) return;
@@ -23,8 +23,10 @@ function brasas(el, colores) {
     for (let i = P.length - 1; i >= 0; i--) {
       const p = P[i]; p.v -= p.baja * d; if (!p.sube) { p.vy += 210 * d; p.vx *= 1 - 1.3 * d; } p.x += (p.vx + Math.sin(t / 700 + p.f) * 12) * d; p.y += p.vy * d;
       if (p.v <= 0) { if (p.sube) nacer(p); else P.splice(i, 1); continue; }
-      x.fillStyle = p.c; x.globalAlpha = Math.min(1, p.v * 1.5) * .2; x.beginPath(); x.arc(p.x, p.y, p.r * 3.4, 0, 6.3); x.fill();
-      x.globalAlpha = Math.min(1, p.v * 1.5); x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.3); x.fill();
+      // Las que flotan aparecen y se van de a poco, y se apagan antes del tercio de arriba: ahí va el texto.
+      const a = p.sube ? Math.min(1, (1 - p.v) * 9, p.v * 2.2) * Math.min(1, Math.max(0, (p.y / h - .33) * 5)) * .85 : Math.min(1, p.v * 1.5);
+      x.fillStyle = p.c; x.globalAlpha = a * .2; x.beginPath(); x.arc(p.x, p.y, p.r * 3.4, 0, 6.3); x.fill();
+      x.globalAlpha = a; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.3); x.fill();
     }
   }
   requestAnimationFrame((t) => { antes = t; paso(t); });
@@ -71,7 +73,7 @@ export function encender(el, { escena, inclina, colores = FUEGO } = {}) {
 export function logro({ titulo, bajada = "", arte = "", cara = "risa", puesto = null, boton = "Continuar", alCerrar = () => {} }) {
   if (typeof HTMLDialogElement === "undefined" || !HTMLDialogElement.prototype.showModal) return null;
   const el = document.createElement("dialog"); el.className = "rg-ap salta fs-logro"; el.setAttribute("aria-label", titulo);
-  el.innerHTML = `<div class="rg-in"><h2></h2><p class="rg-sub"></p><div class="rg-esc"><i class="rg-rayos"></i><i class="rg-luz"></i><span class="fs-premio fs-arte"></span><span class="fs-rafi">${caraRafi(cara, puesto)}</span></div><div class="rg-acts"><button type="button" class="sc-go"></button></div></div>`;
+  el.innerHTML = `<div class="rg-in"><h2></h2><p class="rg-sub"></p><div class="rg-esc"><i class="rg-luz"></i><span class="fs-premio fs-arte"></span><span class="fs-rafi">${caraRafi(cara, puesto)}</span></div><div class="rg-acts"><button type="button" class="sc-go"></button></div></div>`;
   el.querySelector(".rg-sub").textContent = bajada; el.querySelector(".sc-go").textContent = boton; if (arte) { const i = new Image(); i.alt = ""; i.src = arte; el.querySelector(".fs-arte").append(i); } else el.classList.add("solo-rafi");
   let cerrado = false; const cerrar = () => { if (cerrado) return; cerrado = true; if (el.open) el.close(); el.remove(); alCerrar(); };
   document.body.append(el); titular(el.querySelector("h2"), titulo); const estallar = encender(el, { escena: ".rg-esc", inclina: ".fs-arte" });

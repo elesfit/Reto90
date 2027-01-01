@@ -14,8 +14,8 @@
 .pu-aud svg { width: 15px; height: 15px; }
 .pu .cm-text { margin: 0 0 10px; }
 .pu-nota { margin: 6px 0 10px; font-size: 12.5px; text-align: center; }
-.pu-her { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin-bottom: 8px; }
-.pu-her > :is(label, button) { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 14px; background: var(--sup2); color: var(--fg); font: 500 14px/1.1 Poppins, sans-serif; cursor: pointer; }
+.pu-her { display: grid; grid-auto-flow: column; grid-template-columns: auto; grid-auto-columns: 1fr; gap: 8px; margin-bottom: 8px; }
+.pu-her > :is(label, button) { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 14px; background: var(--sup2); color: var(--fg); font: 500 14px/1.1 Poppins, sans-serif; cursor: pointer; }
 .pu-her [aria-expanded="true"] { box-shadow: inset 0 0 0 2px #E6454D; }
 .pu .cm-photo-rules { margin: 0 0 6px; font-size: 12px; }
 .pu .cm-fijo { display: grid; gap: 8px; }
@@ -80,3 +80,9 @@
 /* Mientras una foto o un dibujo carga, el lugar ya tiene su tamaño y un fondo oscuro. */
 html:not([data-theme="light"]) :is(.cm-photo, .nu-foto, .ta-stage, .exf-th) { background-color: #18181b; }
 @media (prefers-reduced-motion: reduce) { .lz-tip { animation-duration: 6s; } }
+
+/* Imágenes armadas en las plantillas 9:16: enteras y sin la sombra de más, que ya traen la suya. */
+.cm-photo.armada:not(.tapada) img { position: absolute !important; inset: 0; width: 100%; height: 100%; max-height: none; }
+.ver .cm-photo.armada img { object-position: 50% 0; }
+.ver .ver-f:has(.cm-photo.armada) + .ver-som { opacity: .3; }
+.lz.armada .ver-som { display: none; }

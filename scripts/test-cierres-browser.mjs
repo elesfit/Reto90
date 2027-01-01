@@ -51,16 +51,16 @@ try {
     // Semana completa: sale una sola vez y se puede compartir.
     let page = await open(size, "2027-02-08T16:00:00Z", estado([4]), { avisos: { ...AVISOS, cierre: 0 }, quieto });
     await ci(page).waitFor({ timeout: 15000 }); assert.match(await titulo(page), /semana 1/i); await page.waitForFunction(() => /66\.500/.test(document.querySelector("dialog.ci[open]")?.innerText), null, { timeout: 6000 }); assert.match(await ci(page).innerText(), /3 de 3[\s\S]*66\.500|66\.500[\s\S]*3 de 3/); assert.ok(await entra(page), "entra sin desplazar " + JSON.stringify(await ci(page).evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth, sh: e.scrollHeight, ch: e.clientHeight, fuera: [...e.querySelectorAll("*")].filter((x) => x.getBoundingClientRect().bottom > innerHeight + 1 || x.getBoundingClientRect().right > innerWidth + 1).map((x) => x.className?.baseVal ?? x.className).slice(0, 6) })))); await foto(page, `${id}-1-semana`);
-    await ci(page).locator('[data-ci="compartir"]').click(); await compartir(page, `${id}-img`, ["semana", "anillo", "simple"]);
+    await ci(page).locator('[data-ci="compartir"]').click(); await compartir(page, `${id}-img`, ["glass", "editorial", "neon", "anillo"]);
     await page.locator(".badge-cel").waitFor(); await page.locator("#sc-continue").click();
     await entrar(page); await page.waitForTimeout(2200); assert.equal(await ci(page).count(), 0, "una vez por semana"); await page.context().close();
     // Fin de fase ganada: primero la semana, después el jefe.
     page = await open(size, "2027-03-01T16:00:00Z", estado([4, 4, 4, 4]), { avisos: { ...AVISOS, cierre: 3 }, quieto });
     await ci(page).waitFor({ timeout: 15000 }); await ci(page).locator('[data-ci="seguir"]').click();
     await page.waitForFunction(() => /Jefe derrotado/i.test(document.querySelector("dialog.ci h2")?.textContent || "")); assert.match(await ci(page).innerText(), /Fase 1 superada · \d+ % de promedio[\s\S]*El Sillón/i); assert.ok(await entra(page)); await foto(page, `${id}-2-fase`);
-    await ci(page).locator('[data-ci="compartir"]').click(); await compartir(page, `${id}-img`, ["jefe", "simple"]);
-    await page.locator(".badge-cel").waitFor(); await page.locator("#sc-share").click(); await compartir(page, `${id}-img`, ["insignia", "poster", "simple"]); await page.locator("#sc-continue").click();
-    await page.locator("#top-racha").click(); await page.locator('[data-share="racha"]').click(); await compartir(page, `${id}-racha`, ["gigante", "anillo", "poster", "simple"]); await page.context().close();
+    await ci(page).locator('[data-ci="compartir"]').click(); await compartir(page, `${id}-img`, ["jefe", "glass", "editorial", "neon"]);
+    await page.locator(".badge-cel").waitFor(); await page.locator("#sc-share").click(); await compartir(page, `${id}-img`, ["glass", "editorial", "neon"]); await page.locator("#sc-continue").click();
+    await page.locator("#top-racha").click(); await page.locator('[data-share="racha"]').click(); await compartir(page, `${id}-racha`, ["glass", "editorial", "neon", "anillo"]); await page.context().close();
     // Fase sin ganar y semana parcial: sin reproche ni botón para compartir la fase.
     page = await open(size, "2027-03-01T16:00:00Z", estado([1, 1, 0, 1]), { avisos: { ...AVISOS, cierre: 3 }, quieto });
     await ci(page).waitFor({ timeout: 15000 }); assert.match(await titulo(page), /Así fue tu semana 4/i); assert.doesNotMatch(await ci(page).innerText(), /falt|perdi|incomplet|no lleg/i); await foto(page, `${id}-3-parcial`); await ci(page).locator('[data-ci="seguir"]').click();
@@ -68,11 +68,11 @@ try {
     // Quien ya usaba la app antes de esta versión no recibe cierres viejos. El cofre también se comparte.
     page = await open(size, "2027-02-15T16:00:00Z", estado([4, 4]), { avisos: { ...AVISOS, cofres: [] }, quieto });
     const cofre = page.locator("dialog.cf-cer[open]"); await cofre.waitFor({ timeout: 15000 }); assert.equal(await ci(page).count(), 0);
-    await cofre.locator('[data-cf="abrir"]').click(); await cofre.locator('[data-cf="compartir"]').click(); await compartir(page, `${id}-cofre`, ["insignia", "poster", "simple"]); await page.context().close();
+    await cofre.locator('[data-cf="abrir"]').click(); await cofre.locator('[data-cf="compartir"]').click(); await compartir(page, `${id}-cofre`, ["glass", "editorial", "neon"]); await page.context().close();
     // Día del reto y entrenamiento sin insignias de por medio.
     page = await open(size, "2027-02-10T16:00:00Z", estado([4]), { avisos: { ...AVISOS, cierre: 1, badges: [], cofres: [7, 30, 60, 90] }, quieto });
     await page.locator(".badge-cel").waitFor({ timeout: 15000 }); await page.locator("#sc-continue").click(); await page.evaluate(() => { const b = document.createElement("button"); b.dataset.share = "progreso"; b.id = "zz"; document.querySelector("#v-inicio").prepend(b); b.click(); b.remove(); });
-    await compartir(page, `${id}-dia`, ["dia", "anillo", "mapa", "simple"]); await page.context().close();
+    await compartir(page, `${id}-dia`, ["glass", "editorial", "neon", "anillo", "mapa"]); await page.context().close();
   }
   assert.deepEqual(errors, []); console.log("Cierre de semana y de fase, e historias para compartir: OK");
 } finally { await browser.close(); server.close(); }

@@ -15,7 +15,8 @@ Resumen para seguir en otro chat. Las reglas están en `CLAUDE.md`.
 |---|---|
 | Acceso | `auth-entry.js`, `auth-client.js`, `google-auth.js`, `ui/acceso.css` |
 | Rafi, llama y atuendos | `ui/rafaga/` (`rafi.js`, `rafi-real.js`, `puestos.js`, `vestidos.js`, dibujos), `ui/vistas-racha.js`, `ui/aviso-rafi.js` |
-| Salto de Rafi | `ui/salto.js`, `assets/rafi/salto.webp` |
+| Animaciones de Rafi | `ui/salto.js`, `assets/rafi/salto.webp` y `assets/rafi/anima-*.webp` (calma, ánimo, triste, sorpresa; las muestra `ui/vistas-racha.js`) |
+| Plantillas 9:16 | `ui/compartir.js`; en la comunidad, `ui/comunidad.js` (`disenar`, `publicarImagen`) |
 | Regalos, cofres y festejos | `ui/regalos.js`, `ui/cofres.js`, `ui/cierres.js`, `ui/graduacion.js`, `ui/fiesta.js`, `ui/fiesta.css`, `ui/movimiento.css` |
 | Avisos | `ui/avisos.js`, `ui/avisos.css`, `data/recordatorios.js`, `assets/avisos/` |
 | Sonidos | `ui/sonidos.js`, `sonidos/` (`CREDITS.md` dice cuál es cada uno) |
@@ -29,6 +30,10 @@ Fuera de `mapa/`: `backend/lib/premios-service.js`, `backend/lib/community-chann
 
 - **Acceso:** una sola pantalla sin desplazamiento. Rafi sigue lo que se escribe y nunca mira la contraseña.
 - **Rafi:** llama en movimiento, atuendos adaptados a su forma, vistas según la racha y salto.
+- **Cierre en Android, causa y arreglo:** faltaba el permiso `ACCESS_NETWORK_STATE` y la app se cerraba al prender los avisos con la app cerrada. El instalador 347 lo tiene; los posteriores no. La acción `emulador` de `android-build.yml` prende los avisos en un Android 15 virtual: correrla antes de cada `firmar`.
+- **Cuatro animaciones nuevas** (1/1): se les sacó cuerpo, brazos y pies. Con una prenda puesta se ve el dibujo quieto con la prenda.
+- **Fondo de los premios** (pedido de Leandro, 1/1): obsidiana `#09090D`, resplandor carmesí y dorado, foco suave y 16 brasas (`--obsidiana` en `ui/fiesta.css`). **No volver a los rayos que giran.** El tercio de arriba queda libre.
+- **Plantillas para compartir** (1/1): Vidrio, Editorial y Fuego, con un toque; texto propio que se arrastra; salida de 1080 × 1920 dibujada con el mismo código que la vista previa. Solo datos reales: la app no mide calorías de un entreno, así que no van.
 - **Animaciones:** regalo semanal, cofres, podio, cierres de semana y fase, insignias. Cada logro tiene la suya; la de inicio no se reutiliza.
 - **Sonidos:** 17 de Leandro y 7 de Pixabay. Falta que los escuche en el teléfono.
 - **Avisos:** campanita, pantalla, recordatorios con la app cerrada y cuadro de inicio en Android.
@@ -65,7 +70,6 @@ Los dos primeros tienen guía: https://claude.ai/artifact/4wjH1j9vpHFqaLsS1xJV51
 - Habilitar Cloud Vision API en el proyecto de prueba, para la revisión automática de fotos. El código ya está.
 - Registrar la app de Android en Firebase, para entrar con Google.
 - Cinco videos (Bienvenida, fases 1, 2 y 3, Cierre) y una foto.
-- Cuatro animaciones más de Rafi: sorpresa, ánimo, triste y dormido. Sin pies ni brazos.
 
 ### 5. Antes de cada fecha
 

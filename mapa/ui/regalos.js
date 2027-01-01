@@ -95,7 +95,7 @@ export function aperturaRegalo({ id, titulo, bajada, caja = true, puesto = 1, ra
   if (sinVentana()) return null;
   const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches; let abierto = false, cerrado = false, apagar = null;
   const el = ventana(`rg-ap${caja ? "" : " podio"}`, titulo, `<div class="rg-in"><h2>${titulo}</h2><p class="rg-sub" aria-live="polite">${bajada}</p>
-    <div class="rg-esc"><i class="rg-rayos"></i><i class="rg-luz"></i>${caja ? `<button type="button" class="rg-caja" aria-label="Abrir el regalo"><img src="${cajaSrc()}" alt=""><img class="rg-a" src="${cajaSrc(true)}" alt=""></button>` : `<div class="rg-pedestal"><img src="assets/podio/podio-${puesto}.webp" alt=""><b>${puesto}º</b></div>`}<div class="rg-rafi" hidden></div></div>
+    <div class="rg-esc"><i class="rg-luz"></i>${caja ? `<button type="button" class="rg-caja" aria-label="Abrir el regalo"><img src="${cajaSrc()}" alt=""><img class="rg-a" src="${cajaSrc(true)}" alt=""></button>` : `<div class="rg-pedestal"><img src="assets/podio/podio-${puesto}.webp" alt=""><b>${puesto}º</b></div>`}<div class="rg-rafi" hidden></div></div>
     <div class="rg-acts"><button type="button" class="sc-go" data-rg="abrir">${caja ? "Abrir el regalo" : "Ver mi premio"}</button></div></div><button type="button" class="cf-x" data-rg="cerrar" aria-label="Cerrar">×</button>`);
   const q = (s) => el.querySelector(s), espera = [], estallar = encender(el, { escena: ".rg-esc", ...(caja ? {} : { colores: ["#FFC54D", "#FFE7A8", "#FF8A3C", "#fff"] }) }); titular(q("h2"));
   const cerrar = () => { if (cerrado) return; cerrado = true; espera.forEach(clearTimeout); apagar?.(); if (el.open) el.close(); el.remove(); };

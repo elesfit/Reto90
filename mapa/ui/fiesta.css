@@ -27,7 +27,6 @@
   .bc-stage .fs-rafi,.fs-logro .fs-rafi{animation:fs-asoma .7s var(--r-rebote) .75s both}
   .fs-rafi .fs-salto,.ci-rafi,.gr-rafi{animation:fs-late 2.6s ease-in-out 1.5s infinite;transform-origin:50% 88%}.fs-rafi .fs-salto{inset:0}
   .fs-salta :is(.fs-premio,.rg-rafi){animation:fs-salto .55s var(--r-rebote)!important}.fs-salta .fs-salto{animation:fs-salto .55s var(--r-rebote)!important}
-  .rg-rayos::after,.bc-rays::after,.cf-rayos::after{content:"";position:absolute;inset:12%;border-radius:50%;background:repeating-conic-gradient(#ffffff14 0 5deg,transparent 5deg 18deg);animation:fs-contra 18s linear infinite}
   .abierto.rg-ap .rg-luz,.fs-logro .rg-luz{animation:fs-luz 2.4s ease-in-out infinite}
   .podio .rg-pedestal{animation:fs-sube .7s var(--r-rebote) both}.podio .rg-luz{animation:fs-luz 2.4s ease-in-out infinite}
   .rg-ap.abierto .rg-acts>*{animation:fs-sube .5s var(--r-rebote) .55s both}.rg-ap.abierto .rg-acts>:nth-child(2){animation-delay:.68s}
@@ -43,7 +42,6 @@
 @keyframes fs-asoma{0%{opacity:0;transform:translate(50%,40%) scale(.3) rotate(18deg)}50%{opacity:1}}
 @keyframes fs-late{0%,70%,100%{transform:none}78%{transform:scale(1.07,.92)}86%{transform:translateY(-9%) scale(.96,1.06)}94%{transform:scale(1.04,.96)}}
 @keyframes fs-salto{0%{transform:scale(1.12,.84)}40%{transform:translateY(-14%) scale(.94,1.1)}}
-@keyframes fs-contra{to{transform:rotate(-360deg)}}
 @keyframes fs-luz{50%{transform:scale(1.16);opacity:.72}}
 @keyframes fs-sube{0%{opacity:0;transform:translateY(34px)}}
 @keyframes fs-ficha{0%{opacity:0;transform:perspective(600px) rotateY(-95deg) scale(.7)}}
@@ -56,8 +54,6 @@
 .bc-stage .fs-rafi{width:min(50vw,25dvh,205px);right:-10px;bottom:-26px}
 .ci-semana .ci-rafi{width:min(88vw,46dvh,370px);margin:0 auto -4px}
 :is(.ci-rafi,.gr-rafi){position:relative}
-.rf-rayos{transform:translate(-50%,-50%);animation:rf-gira 40s linear infinite}@keyframes rf-gira{to{transform:translate(-50%,-50%) rotate(1turn)}}
-@media(prefers-reduced-motion:reduce){.rf-rayos{animation:none}}
 .cf-cer .cf-rafi.fs-rafi{position:absolute;left:auto;right:-14px;top:50%;width:min(46vw,184px);transform:translateY(-92%);animation:none}
 
 /* Pantallas bajas: Rafi no tapa el texto y todo entra sin desplazar */
@@ -80,3 +76,9 @@
 /* Semana completa: Rafi salta. El dibujo trae aire arriba y abajo para el salto. */
 .ci-semana .ci-rafi.brinca{width:min(62vw,30dvh,250px);aspect-ratio:1;animation:none}
 .ci-semana .ci-rafi.brinca img{position:absolute;left:50%;bottom:-22%;width:126%!important;max-width:none;transform:translateX(-50%)}
+
+/* Fondo de los premios: obsidiana, resplandor carmesí y dorado detrás de Rafi y un foco que baja desde arriba.
+   Todo se apaga en varios pasos hasta cero, sin líneas. El tercio de arriba queda libre para el título. */
+:root{--obsidiana:radial-gradient(ellipse 82% 44% at 50% 54%,rgba(220,38,38,.2),rgba(220,38,38,.12) 34%,rgba(220,38,38,.05) 62%,rgba(220,38,38,.015) 82%,transparent),radial-gradient(ellipse 50% 28% at 50% 58%,rgba(245,158,11,.1),rgba(245,158,11,.05) 48%,rgba(245,158,11,.015) 76%,transparent),#09090D}
+:is(.badge-cel,dialog.cf-cer,dialog.rg-ap,dialog.ci)::before,.rf-fondo::before{content:"";position:absolute;z-index:0;inset:0 0 auto;height:82%;pointer-events:none;background:conic-gradient(from 146deg at 50% -14%,transparent,rgba(255,236,218,.02) 7deg,rgba(255,236,218,.075) 17deg,rgba(255,240,226,.14) 34deg,rgba(255,236,218,.075) 51deg,rgba(255,236,218,.02) 61deg,transparent 68deg);-webkit-mask:linear-gradient(#000,#000b 35%,#0005 65%,#0001 88%,transparent);mask:linear-gradient(#000,#000b 35%,#0005 65%,#0001 88%,transparent)}
+.badge-cel::before{position:fixed}

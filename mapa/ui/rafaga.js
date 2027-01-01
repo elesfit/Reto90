@@ -52,14 +52,13 @@ if (typeof window !== "undefined") {
       touch-action:manipulation;overscroll-behavior:contain}
     .rf-fiesta::backdrop{background:black}
     .rf-fiesta *{box-sizing:border-box}
-    .rf-fondo{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 34%,#6d1620,#3a0b11 46%,#120406 84%)}
+    .rf-fondo{position:absolute;inset:0;background:radial-gradient(ellipse 78% 46% at 50% 36%,rgba(220,38,38,.24),rgba(220,38,38,.1) 45%,rgba(220,38,38,.03) 75%,transparent),radial-gradient(ellipse 52% 30% at 50% 40%,rgba(245,158,11,.12),rgba(245,158,11,.04) 60%,transparent),#09090D}
     .rf-aire{position:absolute;width:min(90vw,48dvh,500px);aspect-ratio:1;top:var(--rf-piso);left:50%;transform:translate(-50%,-88.653846%)}
-    .rf-actor,.rf-aro,.rf-rayos{position:absolute;pointer-events:none}
+    .rf-actor,.rf-aro{position:absolute;pointer-events:none}
     .rf-actor{inset:0;transform-origin:50% 88.653846%;z-index:1}
     .rf-aro{left:50%;top:54%;width:82%;height:82%;transform:translate(-50%,-50%);overflow:visible;fill:none;stroke-linecap:round}
     .rf-aro .pista{stroke:#ffffff1c;stroke-width:5}.rf-aro .luz{stroke:#ff5722;stroke-width:13;opacity:.28}.rf-aro .fuego{stroke:#ffb35c;stroke-width:5}
     .rf-aro .punta{fill:#fff;stroke:#ff8a3c;stroke-width:4}
-    .rf-rayos{left:50%;top:54%;width:190%;aspect-ratio:1;opacity:0;background:repeating-conic-gradient(#ffb35c38 0 7deg,#0000 7deg 20deg);-webkit-mask:radial-gradient(circle,#0000 20%,#000 24%,#0000 68%);mask:radial-gradient(circle,#0000 20%,#000 24%,#0000 68%)}
     .rf-num{position:absolute;top:calc(var(--rf-piso) + 2.4dvh);width:100%;font-size:clamp(48px,11.5dvh,108px);line-height:1;letter-spacing:-.045em}
     .rf-texto{position:absolute;top:calc(var(--rf-piso) + 14.7dvh);width:100%;font-size:clamp(15px,2.65dvh,24px)}
     .rf-semana{display:flex;justify-content:center;gap:min(3vw,24px);margin-top:2.5dvh;font-size:clamp(12px,1.8dvh,16px)}
@@ -85,7 +84,6 @@ if (typeof window !== "undefined") {
     dialog.innerHTML = `<style>${estilo}</style>
       <div class="rf-fondo"></div>
       <div class="rf-aire">
-        <div class="rf-rayos"></div>
         <svg class="rf-aro" viewBox="0 0 200 200" aria-hidden="true"><circle class="pista" cx="100" cy="100" r="92"/><circle class="luz" cx="100" cy="100" r="92" pathLength="1" transform="rotate(-90 100 100)"/><circle class="fuego" cx="100" cy="100" r="92" pathLength="1" transform="rotate(-90 100 100)"/><circle class="punta" cx="100" cy="8" r="6"/></svg>
         <div class="rf-actor"></div>
       </div>
@@ -93,7 +91,7 @@ if (typeof window !== "undefined") {
       <div class="rf-texto">${hasta===1?'día':'días'} de racha<div class="rf-semana"></div></div>
       <div class="rf-fin"><button type="button" disabled>Seguir</button></div>`;
     const ver = nombre => dialog.querySelector('.rf-'+nombre);
-    const fondo=ver('fondo'), aire=ver('aire'), actor=ver('actor'), aro=ver('aro'), rayos=ver('rayos');
+    const fondo=ver('fondo'), aire=ver('aire'), actor=ver('actor'), aro=ver('aro');
     const num=ver('num'), texto=ver('texto'), semana=ver('semana'), fin=ver('fin');
     const boton=fin.querySelector('button');
     const hoy = (new Date().getDay()+6)%7;
@@ -137,7 +135,6 @@ if (typeof window !== "undefined") {
       llenar(parte(hasta));
       aro.style.transform = 'translate(-50%,-50%)';
       aro.style.opacity = 1;
-      rayos.style.opacity = corta ? 0 : .8;
       actor.style.transform = 'none';
       actor.style.opacity = 1;
       actor.style.filter = 'none';
@@ -218,7 +215,6 @@ if (typeof window !== "undefined") {
       actor.style.filter = `brightness(${1+1.6*pulso(1.6,1.84,2.3,t)})`;
       const late = .07*pulso(1.74,1.92,2.3,t);
       aro.style.transform = `translate(-50%,-50%) scale(${.82+.18*paso(.05,.45,t)+late})`;
-      rayos.style.opacity = .8*paso(1.8,2.2,t);
       numeroSube(t,2.05);
       cierre(t,2.35);
     }

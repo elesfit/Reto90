@@ -5,6 +5,10 @@ import { puestoEn } from "./rafaga/puestos.js";
 
 const GRANDE = { alerta: "assets/rafi/alerta.webp", celebra: "assets/rafi/celebra.webp", enfocado: "assets/rafi/enfocado.webp" };
 const caraSrc = (c) => GRANDE[c] || `ui/rafaga/fijas/${c === "dia-0" ? c : `cara-${c}`}.webp`;
+/** Caras con animación propia. Con una prenda puesta manda la prenda, que va sobre el dibujo quieto. */
+const ANIMADA = { triste: "triste", cerrados: "calma", guino: "animo", sorpresa: "sorpresa" };
+const imagen = (c, alto, puesto) => { const quieta = `<img class="vr-cara" src="${caraSrc(c)}" alt="" width="240" height="${alto}">`;
+  return ANIMADA[c] && !puesto ? `<picture><source media="(prefers-reduced-motion: no-preference)" srcset="assets/rafi/anima-${ANIMADA[c]}.webp">${quieta}</picture>` : quieta; };
 /** `cara: null` muestra la llama viva del nivel. Una frase por día; al tocar a Rafi salen las otras. */
 export const VISTAS = Object.freeze({
   dormida: { cara: "dia-0", fondo: "noche", efecto: "zzz", frases: ["Despertame con un entreno.", "Estoy a una chispa de prender."] },
@@ -13,13 +17,13 @@ export const VISTAS = Object.freeze({
   tarde: { cara: "guino", fondo: "brasas", efecto: "brasas", frases: ["Te guardé el lugar para hoy.", "¿Entrenamos ahora?", "Todavía hay tiempo de sobra."] },
   peligro: { cara: "alerta", fondo: "alarma", efecto: "ondas", frases: ["¡No la dejes apagar!", "¡Ey! Falta el entreno de hoy.", "¡Me estoy enfriando!"] },
   ultima: { cara: "sorpresa", fondo: "incendio", efecto: "llamas", frases: ["¡Última oportunidad!", "¡Quedan pocas horas!", "¡Es ahora!"] },
-  hecho: { cara: null, fondo: "", efecto: "rayos", frases: ["¡Listo por hoy!", "Un día más, adentro.", "Así se cuida una racha."] },
+  hecho: { cara: null, fondo: "", efecto: "halo", frases: ["¡Listo por hoy!", "Un día más, adentro.", "Así se cuida una racha."] },
   sumado: { cara: "risa", fondo: "campo", efecto: "brasas", frases: ["Caminando también sumamos.", "¡Meta de pasos cumplida!"] },
   descanso: { cara: "cerrados", fondo: "siesta", efecto: "zzz", frases: ["Hoy recupero energía.", "Descansar también es parte.", "Hoy, pasos y a dormir bien."] },
   escudo: { cara: "escudo", fondo: "hielo", efecto: "nieve", frases: ["Tu Escudo me cuidó.", "Un poco congelado, pero sigo.", "Descongelame con un entreno."] },
   cofre: { cara: "sorpresa", fondo: "foco", efecto: "foco", frases: ["¡Mañana hay cofre!", "Falta un solo día para el cofre."] },
   hito: { cara: "celebra", fondo: "fiesta", efecto: "papel", frases: ["¡Mirá hasta dónde llegamos!", "¡Subí de nivel!"] },
-  record: { cara: "enfocado", fondo: "foco", efecto: "rayos", frases: ["¡Es tu mejor racha!", "Nunca llegamos tan lejos."] },
+  record: { cara: "enfocado", fondo: "foco", efecto: "halo", frases: ["¡Es tu mejor racha!", "Nunca llegamos tan lejos."] },
   final: { cara: "guino", fondo: "fiesta", efecto: "papel", frases: ["Gracias por estos 90 días.", "Lo hicimos."] },
 });
 const HITOS = [7, 14, 21, 30, 60, 75, 90];
@@ -40,13 +44,13 @@ export const fraseVista = (id, i = 0) => VISTAS[id].frases[((i % VISTAS[id].fras
 
 const accesorio = (id, cara) => cara === "dia-0" || cara === "escudo" ? "" : puestoEn(id, GRANDE[cara] ? cara : `cara-${cara}`);
 /** Una cara de Rafi con lo que lleve puesto, para los paneles de premio. */
-export const caraRafi = (cara, puesto) => `<span class="fs-salto"><img class="vr-cara" src="${caraSrc(cara)}" alt="" width="240" height="300">${accesorio(puesto, cara)}</span>`;
-const PIEZAS = { zzz: 3, lluvia: 12, brasas: 9, ondas: 3, llamas: 7, nieve: 10, papel: 14, sol: 1, foco: 1, rayos: 1 };
+export const caraRafi = (cara, puesto) => `<span class="fs-salto">${imagen(cara, 300, puesto)}${accesorio(puesto, cara)}</span>`;
+const PIEZAS = { zzz: 3, lluvia: 12, brasas: 9, ondas: 3, llamas: 7, nieve: 10, papel: 14, sol: 1, foco: 1, halo: 1 };
 export const efectoVista = (id) => { const e = VISTAS[id].efecto; return `<i class="vr-ef vr-${e}" aria-hidden="true">${Array.from({ length: PIEZAS[e] }, (_, i) => `<u style="--i:${i};--x:${(i * 37 + 9) % 97}%;--d:${(i * 53 % 100) / 100}"></u>`).join("")}</i>`; };
 /** El dibujo de Rafi de una vista, tocable. */
 export function rafiVista(id, { puesto = null, nivel = 0 } = {}) {
   const { cara } = VISTAS[id];
-  const arte = cara === "escudo" ? '<img class="rk-hielo" src="assets/medallas/rafi-escudo.webp" alt="" width="150" height="168">' : `<img class="vr-cara" src="${caraSrc(cara)}" alt="" width="240" height="${GRANDE[cara] ? 288 : 300}">${accesorio(puesto, cara)}`;
+  const arte = cara === "escudo" ? '<img class="rk-hielo" src="assets/medallas/rafi-escudo.webp" alt="" width="150" height="168">' : imagen(cara, GRANDE[cara] ? 288 : 300, puesto) + accesorio(puesto, cara);
   return `<button type="button" class="vr-rafi" data-vista-rafi data-etapa="${etapa(nivel)}" aria-label="Tocar a Rafi"><span${GRANDE[cara] ? ' class="vr-g"' : ""}>${arte}</span></button>`;
 }
 

@@ -5,18 +5,20 @@ const W = 1080, H = 1920, M = 72, IN = W - M * 2;
 const RED = "#E6454D", DEEP = "#A13036", GREY = "#8C8C8C", SOFT = "#C9C9C9";
 export const HANDLE = "@elesfit.ar";
 const BASE = "../assets/v/app/";
-export const FONDOS = [["fase", "Tu fase"], ["luz", "Luz roja"], ["gym", "Gimnasio", BASE + "training.webp"], ["cima", "Montaña", BASE + "route-mountains.webp"]];
+export const FONDOS = [["fase", "Tu fase"], ["luz", "Obsidiana"], ["gym", "Gimnasio", BASE + "training.webp"], ["cima", "Montaña", BASE + "route-mountains.webp"]];
 // Diseños por tipo de logro. El primero es el que se ve al abrir.
+// Las tres plantillas van primero en todos; después, lo propio de cada logro.
+export const PLANTILLAS = ["glass", "editorial", "neon"];
 export const DISENOS = {
-  entreno: ["kilos", "boleta", "poster", "simple"],
-  racha: ["gigante", "anillo", "poster", "simple"],
-  progreso: ["dia", "anillo", "mapa", "simple"],
-  insignia: ["insignia", "poster", "simple"],
-  semana: ["semana", "anillo", "simple"],
-  fase: ["jefe", "simple"],
-  graduacion: ["diploma", "anillo", "poster", "simple"],
+  entreno: [...PLANTILLAS, "kilos", "boleta"],
+  racha: [...PLANTILLAS, "anillo"],
+  progreso: [...PLANTILLAS, "anillo", "mapa"],
+  insignia: [...PLANTILLAS],
+  semana: [...PLANTILLAS, "anillo"],
+  fase: ["jefe", ...PLANTILLAS],
+  graduacion: ["diploma", ...PLANTILLAS, "anillo"],
 };
-const NOMBRE = { diploma: "Diploma", kilos: "Entreno", gigante: "Racha", dia: "Día", anillo: "90 días", semana: "Semana", jefe: "Fase", boleta: "Boleta", poster: "Póster", simple: "Simple", mapa: "Mapa", insignia: "Insignia" };
+const NOMBRE = { glass: "Vidrio", editorial: "Editorial", neon: "Fuego", diploma: "Diploma", kilos: "Músculos", anillo: "90 días", jefe: "Fase", boleta: "Boleta", mapa: "Mapa" };
 
 const font = (g, w, px, f = "Oswald") => { g.font = `${w} ${px}px ${f}, sans-serif`; };
 const put = (g, t, x, y, color = "#fff", align = "left") => { g.fillStyle = color; g.textAlign = align; g.fillText(t, x, y); };
@@ -35,25 +37,35 @@ export function frame(iw, ih, { zoom = 1, x = 0, y = 0 } = {}, w = W, h = H) {
 function shade(g, y0, a0, y1, a1) { const q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, `rgba(0,0,0,${a0})`); q.addColorStop(1, `rgba(0,0,0,${a1})`); g.fillStyle = q; g.fillRect(0, Math.min(y0, y1), W, Math.abs(y1 - y0)); }
 function glow(g, x, y, r, a) { const q = g.createRadialGradient(x, y, 10, x, y, r); q.addColorStop(0, `rgba(230,69,77,${a})`); q.addColorStop(1, "rgba(230,69,77,0)"); g.fillStyle = q; g.fillRect(0, 0, W, H); }
 
-// Estos diseños van sobre negro: el paisaje de la fase está dentro del número o no hace falta.
-const EN_NEGRO = ["dia", "anillo"];
+/** Obsidiana: base casi negra, foco suave desde arriba, resplandor carmesí y dorado, y brasas quietas lejos del texto. */
+function atmosfera(g) {
+  const base = g.createLinearGradient(0, 0, 0, H); base.addColorStop(0, "#0B0B10"); base.addColorStop(.55, "#09090D"); base.addColorStop(1, "#12080B"); g.fillStyle = base; g.fillRect(0, 0, W, H);
+  halo(g, W / 2, -60, 900, 1150, "255,240,226", .13); halo(g, W / 2, 1000, 900, 900, "220,38,38", .3); halo(g, W / 2, 1060, 520, 520, "245,158,11", .12);
+  brasas(g, 16, 700, 1860);
+}
+function halo(g, x, y, rx, ry, rgb, a) {
+  g.save(); g.translate(x, y); g.scale(1, ry / rx); const q = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+  for (const [k, v] of [[0, 1], [.25, .72], [.5, .36], [.75, .1], [.9, .02], [1, 0]]) q.addColorStop(k, `rgba(${rgb},${a * v})`);
+  g.fillStyle = q; g.beginPath(); g.arc(0, 0, rx, 0, 7); g.fill(); g.restore();
+}
+// Siempre en el mismo lugar: lo que se ve es lo que se guarda.
+function brasas(g, n, y0, y1) {
+  for (let i = 0; i < n; i++) { const y = y0 + (i * 617 + 90) % (y1 - y0), x = y > 1280 && y < 1690 ? (i % 2 ? 1046 : 30) : (i * 397 + 130) % 1000 + 40, r = 3 + i * 7 % 6, c = i % 2 ? "245,158,11" : "239,68,68"; halo(g, x, y, r * 5, r * 5, c, .4); g.fillStyle = `rgba(${i % 2 ? "255,214,130" : "255,140,120"},.9)`; g.beginPath(); g.arc(x, y, r * .7, 0, 7); g.fill(); }
+}
+// El anillo va sobre la atmósfera: el paisaje le saca lectura.
+const EN_NEGRO = ["anillo"];
 function background(g, s, design) {
-  g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
-  if (s.photo) { const f = frame(s.photo.width, s.photo.height, s.view); g.drawImage(s.photo, f.dx, f.dy, f.dw, f.dh); shade(g, 0, .55, 420, 0); return; }
-  if (s.back && !(s.deFase && EN_NEGRO.includes(design))) { const f = frame(s.back.naturalWidth, s.back.naturalHeight); g.drawImage(s.back, f.dx, f.dy, f.dw, f.dh); g.fillStyle = "rgba(0,0,0,.28)"; g.fillRect(0, 0, W, H); glow(g, W * .9, 260, 900, .3); return; }
-  glow(g, W * .82, 420, 1150, .62); glow(g, 60, 1500, 700, .22);
+  g.fillStyle = "#09090D"; g.fillRect(0, 0, W, H);
+  const im = s.photo || (s.back && !(s.deFase && EN_NEGRO.includes(design)) ? s.back : null);
+  if (!im) { atmosfera(g); return; }
+  const f = s.photo ? frame(im.width, im.height, s.view) : frame(im.naturalWidth, im.naturalHeight); g.drawImage(im, f.dx, f.dy, f.dw, f.dh);
+  const q = g.createLinearGradient(0, 0, 0, H); for (const [k, a] of [[0, .62], [.14, .3], [.28, .05], [.5, .05], [.68, .42], [.84, .78], [1, .9]]) q.addColorStop(k, `rgba(5,5,8,${a})`); g.fillStyle = q; g.fillRect(0, 0, W, H);
 }
 let logo = null;
 function brand(g, y = 292) { if (logo) g.drawImage(logo, M, y - 46, 119, 58); else { font(g, 700, 44); put(g, "ELESFIT", M, y); } font(g, 500, 34, "Poppins"); put(g, HANDLE, W - M, y - 6, "#fff", "right"); }
 /** Un renglón centrado o a la izquierda que se achica para entrar. */
 const linea = (g, t, y, { px = 100, w = 600, color = "#fff", f, x = M, align = "left", ancho = IN } = {}) => { fit(g, t, ancho, px, w, f); put(g, t, x, y, color, align); };
 const texto = (g, t, y, o = {}) => { font(g, 400, 38, "Poppins"); put(g, cut(g, t, IN), o.x ?? M, y, SOFT, o.align || "left"); };
-/** El dibujo con más luz: los paisajes son muy oscuros para verse dentro de un número. */
-function conLuz(im, w, h) {
-  const c = document.createElement("canvas"); c.width = Math.ceil(w); c.height = Math.ceil(h); const g = c.getContext("2d"), f = frame(im.naturalWidth, im.naturalHeight, {}, w, h);
-  g.drawImage(im, f.dx, f.dy, f.dw, f.dh); g.globalCompositeOperation = "color-dodge"; g.fillStyle = "#7a4a4d"; g.fillRect(0, 0, w, h);
-  g.globalCompositeOperation = "screen"; const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, "#6a0f18"); q.addColorStop(1, "#26070b"); g.fillStyle = q; g.fillRect(0, 0, w, h); return c;
-}
 const COLOR_DIA = { ok: "#fff", hoy: "#FF303B", part: GREY, miss: "rgba(140,140,140,.42)", fut: "rgba(140,140,140,.26)" };
 function stats(g, list, y, { x = M, w = IN } = {}) {
   const cw = w / list.length;
@@ -62,24 +74,45 @@ function stats(g, list, y, { x = M, w = IN } = {}) {
 }
 
 const draw = {
-  // El número manda y Rafi se apoya adelante.
-  gigante(g, d, s) {
-    shade(g, 0, .55, 460, 0); shade(g, 1640, .95, 900, 0); shade(g, H, .97, 1640, .95); brand(g);
-    const base = 1330, px = fit(g, d.big, 900, 1000), solo = d.big.length === 1; put(g, d.big, solo ? W / 2 : M, base, "#fff", solo ? "center" : "left");
-    if (s.flame) { const h = solo ? px * .62 : Math.min(430, px * .62); flame(g, s.flame, solo ? W / 2 : W - 235, base + (solo ? 30 : 95), h); }
-    linea(g, d.unit, 1470); texto(g, d.sub, 1530);
+  // Minimalista: la foto manda y los datos van en un vidrio abajo.
+  glass(g, d, s) {
+    marca(g, d); const sueltos = datosDe(d), x = M - 16, w = IN + 32, p = 52, y1 = 1640, h = 452, y = y1 - h;
+    protagonistaDe(g, d, s, 800, 560);
+    vidrio(g, x, y, w, h, 56);
+    font(g, 500, 34, "Poppins"); put(g, cut(g, d.sub || d.kicker, w - p * 2), x + p, y + 68, SOFT);
+    linea(g, d.title, y + 186, { px: 102, w: 700, x: x + p, ancho: w - p * 2 });
+    g.fillStyle = "rgba(255,255,255,.14)"; g.fillRect(x + p, y + 222, w - p * 2, 2);
+    stats(g, sueltos, y + 318, { x: x + p, w: w - p * 2 }); pieDe(g, d, y1 - 34, x + p, x + w - p);
   },
-  // El paisaje de la fase vive adentro del número.
-  dia(g, d, s) {
-    shade(g, 0, .55, 460, 0); if (s.photo || s.back) shade(g, H, .95, 500, 0); brand(g);
-    const n = String(d.dia || 90).padStart(2, "0"); linea(g, d.dia ? "Día" : "Empiezo", 470, { px: 104 });
-    const px = fit(g, n, IN, 860), alto = px * .9, k = g.getTransform().a, w = IN, c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(w * k)); c.height = Math.max(1, Math.ceil(alto * k));
-    if (s.fase) {
-      const q = c.getContext("2d"); q.setTransform(k, 0, 0, k, 0, 0); q.font = g.font; q.fillStyle = "#fff"; q.fillText(n, 0, alto - px * .03);
-      q.globalCompositeOperation = "source-in"; q.drawImage(conLuz(s.fase, w, alto), 0, 0, w, alto); g.drawImage(c, M, 1290 - alto + px * .03, w, alto);
-    } else put(g, n, M, 1290);
-    const paso = IN / 30; d.days.forEach((v, j) => { g.fillStyle = COLOR_DIA[v] || COLOR_DIA.fut; g.beginPath(); g.roundRect(M + j % 30 * paso, 1360 + Math.floor(j / 30) * 54, paso - 9, 42, 7); g.fill(); });
-    texto(g, d.dia ? `${d.llenos}. ${d.dia < 90 ? `${plural(90 - d.dia, "Falta", "Faltan")} ${90 - d.dia}.` : "Llegué."}` : "90 días por delante", 1580);
+  // Revista: una cifra o un nombre enorme, una línea de datos y el sello de Rafi.
+  editorial(g, d, s) {
+    marca(g, d, false); const grande = d.big && /^[\d.]+$/.test(d.big), base = 1420;
+    if (!s.photo) protagonistaDe(g, d, s, 660, 430);
+    if (!grande) {
+      const filas = renglones(d.title), alto = filas.length === 1 ? 330 : filas.length === 2 ? 270 : 200; let y = base;
+      for (const f of [...filas].reverse()) { const px = fit(g, f, IN, alto); conSombra(g, () => put(g, f, M - px * .03, y)); y -= px * 1.02; }
+      linea(g, d.sub, base + 84, { px: 58, color: "#FF5A62" });
+    } else {
+      const px = fit(g, d.big, IN - (d.big.length < 3 ? 250 : 0), 640); conSombra(g, () => put(g, d.big, M - px * .04, base - 10)); linea(g, d.unit, base + 112, { px: 116, color: "#FF5A62" });
+    }
+    if (s.flame && (s.photo || d.badge)) sello(g, s.flame, W - M - 96, 470);
+    g.fillStyle = "#E53935"; g.fillRect(M, base + 140, 120, 8);
+    const fila = datosDe(d).filter(([v]) => !grande || String(v) !== d.big).map(([v, l]) => `${v} ${l}`).join("  ·  "); font(g, 500, 36, "Poppins"); fit(g, fila, IN, 36, 500, "Poppins"); put(g, fila, M, base + 206);
+    if (d.fecha) { g.save(); g.translate(W - 34, base - 20); g.rotate(-Math.PI / 2); font(g, 500, 28, "Poppins"); put(g, d.fecha, 0, 0, "rgba(255,255,255,.8)"); g.restore(); }
+  },
+  // Marco encendido de carmesí a dorado, con brasas al pie.
+  neon(g, d, s) {
+    halo(g, W / 2, 1900, 900, 560, "220,38,38", .5); halo(g, W / 2, 1940, 620, 360, "245,158,11", .34); brasas(g, 18, 1180, 1880);
+    const q = g.createLinearGradient(0, 40, 0, H - 40); q.addColorStop(0, "#F59E0B"); q.addColorStop(.35, "#EF4444"); q.addColorStop(.75, "#DC2626"); q.addColorStop(1, "#FFB84D");
+    g.save(); g.lineJoin = "round"; const marco = () => { g.beginPath(); g.roundRect(44, 44, W - 88, H - 88, 76); g.stroke(); }; g.strokeStyle = q;
+    // Capas de luz a mano: el desenfoque de sombras cambia con la escala y se vería distinto al guardar.
+    for (const [an, a] of [[64, .05], [44, .08], [28, .13], [16, .25]]) { g.lineWidth = an; g.globalAlpha = a; marco(); } g.globalAlpha = 1; g.lineWidth = 7; marco(); g.strokeStyle = "rgba(255,244,230,.85)"; g.lineWidth = 2.5; marco(); g.restore();
+    marca(g, d); const c = { x: W / 2, align: "center", ancho: IN - 40 };
+    if (s.photo) { if (s.flame) flame(g, s.flame, W / 2, 1210, 250); } else protagonistaDe(g, d, s, 810, 600);
+    const grande = d.big && /^[\d.]+$/.test(d.big); conSombra(g, () => linea(g, grande ? `${d.big} ${d.unit}` : d.title, 1372, { ...c, px: 142, w: 700 }), "rgba(220,38,38,.95)", 46);
+    font(g, 500, 36, "Poppins"); put(g, cut(g, d.sub || d.kicker, IN - 40), W / 2, 1436, "#fff", "center");
+    const l = datosDe(d), cw = (IN - 40) / l.length; l.forEach(([v, e], i) => { const x = M + 20 + cw * (i + .5); if (i) { g.fillStyle = "rgba(255,190,130,.4)"; g.fillRect(x - cw / 2, 1490, 2, 104); } font(g, 700, 74); put(g, String(v), x, 1556, "#fff", "center"); font(g, 400, 29, "Poppins"); put(g, cut(g, e, cw - 24), x, 1598, SOFT, "center"); });
+    pieDe(g, d, 1668, M + 20, W - M - 20);
   },
   // 90 marcas reales, una por día, con Rafi en el centro.
   anillo(g, d, s) {
@@ -110,34 +143,12 @@ const draw = {
     texto(g, [r.join(" "), d.sub].filter(Boolean).join(" · "), y - 66); g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(M, y - 28, IN, 2);
     rows.forEach(([a, b], i) => { const at = y + 34 + i * 62; font(g, 600, 32, "Poppins"); const bw = g.measureText(b).width; put(g, b, W - M, at, "#fff", "right"); font(g, 400, 32, "Poppins"); put(g, cut(g, a, IN - bw - 40), M, at); });
   },
-  // Lo de la semana en tres renglones grandes.
-  semana(g, d, s) {
-    shade(g, 0, .6, 460, 0); shade(g, 1000, .9, 420, .15); shade(g, H, .97, 1000, .9); brand(g);
-    if (!s.photo && s.flame) flame(g, s.flame, W - 260, 820, 420);
-    linea(g, d.title, 940, { px: 170, w: 700, ancho: s.photo ? IN : 900 });
-    d.filas.forEach(([v, l], i) => { const y = 1130 + i * 150; g.fillStyle = "rgba(255,255,255,.22)"; g.fillRect(M, y - 100, IN, 2); font(g, 700, 92); put(g, v, M, y); font(g, 400, 38, "Poppins"); put(g, l, W - M, y - 8, SOFT, "right"); });
-    if (d.mejor) texto(g, d.mejor, 1560);
-  },
   jefe(g, d, s) {
     shade(g, 0, .6, 460, 0); shade(g, 1640, .95, 900, 0); shade(g, H, .97, 1640, .95); foco(g, W / 2, 1180); brand(g);
     if (s.badge) { badge(g, s.badge, W / 2, 780, 600); }
     const oro = g.createLinearGradient(0, 1130, 0, 1260); oro.addColorStop(0, "#fff0b8"); oro.addColorStop(.55, "#f2b632"); oro.addColorStop(1, "#c98a1c");
     linea(g, "¡JEFE DERROTADO!", 1250, { px: 132, w: 700, x: W / 2, align: "center", color: oro }); linea(g, d.sub, 1335, { px: 60, x: W / 2, align: "center" }); texto(g, d.title, 1400, { x: W / 2, align: "center" });
     if (d.stats) stats(g, d.stats, 1560);
-  },
-  // Palabras gigantes arriba y abajo: la persona queda en el medio.
-  poster(g, d, s) {
-    shade(g, 0, .72, 760, 0); shade(g, 1700, .92, 980, 0); shade(g, H, .96, 1700, .92); brand(g);
-    const [a, b] = d.poster; const p1 = fit(g, a, IN, 400); put(g, a, M, (/[ÁÉÍÓÚÑ]/.test(a) ? 385 : 345) + p1 * .86);
-    if (d.badge && s.badge) badge(g, s.badge, W / 2, 905, s.photo ? 380 : 560);
-    else if (!s.photo && s.flame) flame(g, s.flame, W / 2, 1090, 480);
-    fit(g, b, IN, 330); put(g, b, M, 1425, RED); stats(g, d.stats, 1575);
-  },
-  // Lo mínimo: que mande la foto.
-  simple(g, d, s) {
-    shade(g, 0, .5, 380, 0); shade(g, 1680, .86, 1180, 0); shade(g, H, .92, 1680, .86); brand(g);
-    let x = M; if (d.badge && s.badge) { badge(g, s.badge, M + 100, 1500, 210); x = M + 230; } else if (!s.photo && !s.back) { if (s.flame) flame(g, s.flame, W / 2, 1130, 620); else rays(g, W / 2, 860); }
-    font(g, 700, 88); fit(g, d.title, W - M - x, 88); put(g, d.title, x, 1500); font(g, 400, 36, "Poppins"); put(g, cut(g, d.sub, W - M - x), x, 1560, SOFT);
   },
   // Los 90 días reales de la persona, sobre vidrio oscuro.
   mapa(g, d, s) {
@@ -165,25 +176,59 @@ const draw = {
     y += 6; const bw = (w - p * 2) / 90; d.days.forEach((v, j) => { g.fillStyle = v === "hoy" ? RED : v === "ok" ? ink : v === "part" ? "#8C8C8C" : "#D2D2D2"; g.fillRect(L + j * bw, y, bw * .62, 92); });
     font(g, 500, 27, "Poppins"); put(g, `${d.day[0]} ${d.day[1]}`, L, y + 136, mut); put(g, HANDLE, R, y + 136, ink, "right"); g.restore();
   },
-  insignia(g, d, s) {
-    shade(g, 0, .6, 430, 0); shade(g, 1700, .93, 900, 0); shade(g, H, .96, 1700, .93);
-    if (!s.photo) { if (s.back) foco(g, W / 2, 1180); else rays(g, W / 2, 800); } brand(g);
-    if (s.badge) badge(g, s.badge, s.photo ? M + 190 : W / 2, s.photo ? 1130 : 850, s.photo ? 400 : 600);
-    const align = s.photo ? "left" : "center", x = s.photo ? M : W / 2;
-    linea(g, d.title, 1460, { px: 116, x, align }); texto(g, d.sub, 1524, { x, align });
-  },
 };
 // Luz de reflector que baja hasta el piso.
-function foco(g, cx, piso) { const q = g.createLinearGradient(0, 0, 0, piso); q.addColorStop(0, "rgba(255,190,194,.05)"); q.addColorStop(1, "rgba(230,69,77,.42)"); g.fillStyle = q; g.beginPath(); g.moveTo(cx - 90, 0); g.lineTo(cx + 90, 0); g.lineTo(cx + 360, piso); g.lineTo(cx - 360, piso); g.fill(); }
-const plural = (n, a, b) => n === 1 ? a : b;
+function foco(g, cx, piso) { for (let i = 0; i < 12; i++) { const a = 30 + i * 9, b = 120 + i * 32, q = g.createLinearGradient(0, 0, 0, piso); q.addColorStop(0, "rgba(255,210,200,.006)"); q.addColorStop(.7, "rgba(230,69,77,.042)"); q.addColorStop(1, "rgba(230,69,77,0)"); g.fillStyle = q; g.beginPath(); g.moveTo(cx - a, 0); g.lineTo(cx + a, 0); g.lineTo(cx + b, piso); g.lineTo(cx - b, piso); g.fill(); } }
 function badge(g, im, cx, cy, size) { const k = size / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; g.save(); g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 50; g.drawImage(im, cx - w / 2, cy - h / 2, w, h); g.restore(); }
-function rays(g, cx, cy) { g.save(); g.translate(cx, cy); const q = g.createRadialGradient(0, 0, 100, 0, 0, 780); q.addColorStop(0, "rgba(255,255,255,.17)"); q.addColorStop(1, "rgba(230,69,77,0)"); g.fillStyle = q; for (let k = 0; k < 16; k++) { g.rotate(Math.PI / 8); g.beginPath(); g.moveTo(0, 0); g.lineTo(-64, -780); g.lineTo(64, -780); g.fill(); } g.restore(); }
+const datosDe = (d) => (d.stats || d.filas || []).slice(0, 3);
+/** Parte un nombre en hasta tres renglones parejos. */
+export function renglones(t) { const p = t.split(" "), n = Math.min(3, p.length, Math.ceil(t.length / 9)), out = []; for (let i = n; i > 0; i--) { const meta = p.join(" ").length / i; let l = p.shift(); while (p.length > i - 1 && (l + " " + p[0]).length <= meta + 2) l += " " + p.shift(); out.push(l); } if (p.length) out[out.length - 1] += " " + p.join(" "); return out; }
+function conSombra(g, pintar, color = "rgba(0,0,0,.55)", blur = 34) { const k = g.getTransform().a; g.save(); g.shadowColor = color; g.shadowBlur = blur * k; g.shadowOffsetY = color.startsWith("rgba(0") ? 8 * k : 0; pintar(); g.restore(); }
+/** Arriba: marca y racha de hoy. La racha sale solo si hay. */
+function marca(g, d, conHandle) {
+  if (logo) g.drawImage(logo, M, 236, 119, 58); else { font(g, 700, 44); put(g, "ELESFIT", M, 284); }
+  if (d.st > 0 && conHandle !== false) { const t = `${d.st} ${d.st === 1 ? "día" : "días"} de racha`; font(g, 600, 32, "Poppins"); const w = g.measureText(t).width + 102; vidrio(g, W - M - w, 228, w, 74, 37); g.fillStyle = "#FF6A3D"; g.save(); g.translate(W - M - w + 42, 265); llamita(g); g.restore(); font(g, 600, 32, "Poppins"); put(g, t, W - M - 30, 276, "#fff", "right"); }
+  else { font(g, 500, 34, "Poppins"); put(g, HANDLE, W - M, 278, "#fff", "right"); }
+}
+const llamita = (g) => { g.beginPath(); g.moveTo(2, -24); g.bezierCurveTo(6, -10, 20, -4, 18, 10); g.bezierCurveTo(16, 26, -16, 26, -18, 10); g.bezierCurveTo(-19, 0, -10, -2, -10, -12); g.bezierCurveTo(-4, -8, 2, -14, 2, -24); g.fill(); };
+function pieDe(g, d, y, x0, x1) { font(g, 400, 28, "Poppins"); if (d.fecha) put(g, d.fecha, x0, y, SOFT); put(g, HANDLE, x1, y, "#fff", d.fecha ? "right" : "right"); }
+/** Sin foto, el lugar del medio es de la insignia o de Rafi. */
+function protagonistaDe(g, d, s, cy, alto) { if (s.photo) return; if (d.badge && s.badge) badge(g, s.badge, W / 2, cy, alto); else if (s.flame) flame(g, s.flame, W / 2, cy + alto * .5, alto); }
+function sello(g, f, x, y) { vidrio(g, x - 96, y - 96, 192, 192, 96); g.save(); g.strokeStyle = "#E53935"; g.lineWidth = 5; g.beginPath(); g.arc(x, y, 96, 0, 7); g.stroke(); g.restore(); flame(g, f, x, y + 66, 138); }
+/** Vidrio: lo que hay detrás se achica y se vuelve a agrandar. Así se ve igual en todos los teléfonos y a cualquier escala. */
+function vidrio(g, x, y, w, h, r) {
+  const k = g.getTransform().a, b = lienzoDe(w / 30, h / 30), c = lienzoDe(w / 12, h / 12);
+  for (const q of [b, c]) { const e = q.getContext("2d"); e.imageSmoothingQuality = "high"; if (q === b) e.drawImage(g.canvas, x * k, y * k, w * k, h * k, 0, 0, b.width, b.height); else e.drawImage(b, 0, 0, c.width, c.height); }
+  g.save(); g.beginPath(); g.roundRect(x, y, w, h, r); g.clip(); g.imageSmoothingQuality = "high"; g.drawImage(c, x, y, w, h); g.fillStyle = "rgba(15,15,20,.45)"; g.fillRect(x, y, w, h);
+  const q = g.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, "rgba(255,255,255,.09)"); q.addColorStop(.5, "rgba(255,255,255,0)"); g.fillStyle = q; g.fillRect(x, y, w, h); g.restore();
+  g.strokeStyle = "rgba(255,255,255,.16)"; g.lineWidth = 2; g.beginPath(); g.roundRect(x, y, w, h, r); g.stroke();
+}
+const lienzoDe = (w, h) => Object.assign(document.createElement("canvas"), { width: Math.max(2, Math.round(w)), height: Math.max(2, Math.round(h)) });
+
+/* Texto propio sobre la imagen: se arrastra, se agranda con dos dedos y se toca para cambiarlo. */
+export const COLORES_TEXTO = ["#FFFFFF", "#121212", "#E53935", "#F59E0B"];
+export const LARGO_TEXTO = 120;
+const nuevoTexto = () => ({ t: "", x: W / 2, y: 860, tam: 92, estilo: 0, color: 0 });
+export function cortar(medir, t, ancho) {
+  const out = []; for (const parrafo of t.split("\n")) { let l = ""; for (let p of parrafo.split(" ")) { while (medir(p) > ancho) { let n = p.length; while (n > 1 && medir(p.slice(0, n)) > ancho) n--; if (l) { out.push(l); l = ""; } out.push(p.slice(0, n)); p = p.slice(n); } const q = l ? l + " " + p : p; if (medir(q) > ancho && l) { out.push(l); l = p; } else l = q; } out.push(l); }
+  return out;
+}
+/** Dibuja el texto y devuelve la caja que ocupa, en medidas de la imagen. */
+function pintarTexto(g, x) {
+  if (!x?.t.trim()) return null; font(g, 600, x.tam); const l = cortar((s) => g.measureText(s).width, x.t.trim(), 900), alto = x.tam * 1.24, w = Math.max(...l.map((s) => g.measureText(s).width)), h = alto * l.length, p = x.estilo ? x.tam * .34 : 0;
+  const c = { x: x.x - w / 2 - p, y: x.y - h / 2 - p * .6, w: w + p * 2, h: h + p * 1.2 }, color = COLORES_TEXTO[x.color];
+  if (x.estilo) { g.fillStyle = x.estilo === 1 ? "rgba(12,12,16,.72)" : x.color ? color : "#fff"; g.beginPath(); g.roundRect(c.x, c.y, c.w, c.h, Math.min(44, c.h / 2)); g.fill(); }
+  const tinta = x.estilo === 2 ? (x.color ? "#fff" : "#121212") : x.estilo === 1 && x.color === 1 ? "#fff" : color;
+  const escribir = () => l.forEach((s, i) => put(g, s, x.x, x.y - h / 2 + alto * (i + .78), tinta, "center")); if (x.estilo) escribir(); else conSombra(g, escribir, x.color === 1 ? "rgba(255,255,255,.5)" : "rgba(0,0,0,.7)", 22);
+  return c;
+}
 // Rafi en la etapa de la persona, apoyada en `bottom` y con alto `h`.
 function flame(g, { im, alto }, cx, bottom, h) { const k = h / alto; g.drawImage(im, cx - 240 * k, bottom - 508 * k, 480 * k, 600 * k); }
 
 export function paintCard(canvas, design, data, scene, scale = 1) {
   const w = Math.round(W * scale), h = Math.round(H * scale); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const g = canvas.getContext("2d"); g.setTransform(scale, 0, 0, scale, 0, 0); g.imageSmoothingQuality = "high"; g.textBaseline = "alphabetic"; background(g, scene, design); draw[design](g, data, scene);
+  scene.caja = pintarTexto(g, scene.texto);
 }
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -204,73 +249,100 @@ let current = null, lastBack = "fase";
 export const studioOpen = () => !!current;
 export function closeStudio() { if (!current) return false; current(); return true; }
 
+const ICO = { chispa: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/><path d="M12 8v8M8 12h8"/></svg>', muro: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v11H5zM5 19h14"/></svg>' };
+/** `publicar(blob, {chispa})` aparece solo si la persona puede publicar. `listo(blob, estado)` cambia el botón por «Usar esta imagen»: lo pide la comunidad,
+   que después puede volver a abrir el mismo diseño pasando ese `estado` en `inicial`. */
 /** `make({kilos})` devuelve los datos; así «Mostrar kilos» rehace la imagen sin duplicar cuentas. */
-export function openStudio({ type, make, share, toast = () => {} }) {
+export function openStudio({ type, make, share, publicar = null, listo = null, inicial = {}, toast = () => {} }) {
   closeStudio();
   const back = document.activeElement, el = document.createElement("div"), list = DISENOS[type];
-  let design = list[0], kilos = true, data = make({ kilos }), raf = 0, dead = false;
-  const scene = { photo: null, back: null, deFase: false, fase: null, badge: null, flame: null, cuerpo: null, view: { zoom: 1, x: 0, y: 0 } };
+  let design = list.includes(inicial.design) ? inicial.design : list[0], kilos = true, data = make({ kilos }), raf = 0, dead = false;
+  const scene = { photo: null, back: null, deFase: false, fase: null, badge: null, flame: null, cuerpo: null, view: { zoom: 1, x: 0, y: 0 }, texto: inicial.texto ? { ...inicial.texto } : null, caja: null }; let archivo = inicial.foto || null;
   el.className = "cs"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Compartir"); el.tabIndex = -1;
   el.innerHTML = `<header class="cs-top"><h2>Compartir</h2><button type="button" class="cs-x" data-cs="close" aria-label="Cerrar">×</button></header>
-    <div class="cs-stage"><canvas class="cs-cv" role="img" aria-label="Vista previa de la imagen"></canvas></div>
+    <div class="cs-stage"><canvas class="cs-cv" role="img" aria-label="Vista previa de la imagen" tabindex="0"></canvas><button type="button" class="cs-aa" data-cs="texto" aria-label="Escribir sobre la imagen">Aa</button><p class="cs-tip">Tocá para cambiar el estilo</p></div>
     <div class="cs-zoom" hidden><label for="cs-z">Acercar foto</label><input type="range" id="cs-z" min="1" max="4" step="0.02" value="1"></div>
     <div class="cs-row cs-designs" role="group" aria-label="Diseño">${list.map((k) => `<button type="button" data-design="${k}" aria-pressed="${k === design}"><canvas></canvas><span>${NOMBRE[k]}</span></button>`).join("")}</div>
     <div class="cs-row cs-backs" role="group" aria-label="Fondo"><label class="cs-chip cs-mine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg><span>Usar mi foto</span><input type="file" accept="image/*" class="cs-file"></label>${FONDOS.map(([k, t]) => `<button type="button" class="cs-chip" data-back="${k}" aria-pressed="false">${t}</button>`).join("")}${data.kilos ? '<button type="button" class="cs-chip" data-cs="kilos" aria-pressed="true">Mostrar kilos</button>' : ""}</div>
-    <div class="cs-end"><button type="button" class="sc-go" data-cs="share">Compartir</button><p class="cs-tag">Mencioná a <b>${HANDLE}</b> así la vemos.<button type="button" data-cs="copy">Copiar</button></p></div>`;
+    <div class="cs-end"><div class="cs-ir"><button type="button" class="sc-go" data-cs="share">${listo ? "Usar esta imagen" : "Compartir"}</button>${publicar && !listo ? `<button type="button" class="cs-pub" data-cs="chispa">${ICO.chispa}Chispa</button><button type="button" class="cs-pub" data-cs="muro">${ICO.muro}Muro</button>` : ""}</div><p class="cs-tag">Mencioná a <b>${HANDLE}</b> así la vemos.<button type="button" data-cs="copy">Copiar</button></p></div>
+    <div class="cs-edit" hidden><textarea maxlength="${LARGO_TEXTO}" rows="3" aria-label="Texto sobre la imagen" placeholder="Escribí algo"></textarea><div class="cs-ops"><button type="button" class="cs-chip" data-cs="estilo">Cambiar fondo</button>${COLORES_TEXTO.map((c, i) => `<button type="button" class="cs-color" data-color="${i}" style="--c:${c}" aria-label="${["Blanco", "Negro", "Rojo", "Dorado"][i]}"></button>`).join("")}</div><div class="cs-ops"><button type="button" class="cs-chip" data-cs="borrar">Borrar</button><button type="button" class="sc-go" data-cs="texto-ok">Listo</button></div></div>`;
   document.body.append(el);
   const cv = el.querySelector(".cs-cv"), zoom = el.querySelector(".cs-zoom"), range = el.querySelector("#cs-z"), chips = () => el.querySelectorAll("[data-back]");
   const paint = (thumbs = true) => { if (dead) return; paintCard(cv, design, data, scene, .5); if (thumbs) el.querySelectorAll("[data-design] canvas").forEach((c) => paintCard(c, c.parentElement.dataset.design, data, scene, .16)); };
   const soon = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => paint(false)); };
-  const mark = (k) => { chips().forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.back === k))); el.querySelector(".cs-mine").classList.toggle("on", k === "foto"); el.querySelector(".cs-mine span").textContent = k === "foto" ? "Cambiar foto" : "Usar mi foto"; zoom.hidden = k !== "foto"; cv.classList.toggle("move", k === "foto"); };
+  const mark = (k) => { chips().forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.back === k))); el.querySelector(".cs-mine").classList.toggle("on", k === "foto"); el.querySelector(".cs-mine span").textContent = k === "foto" ? "Cambiar foto" : "Usar mi foto"; zoom.hidden = k !== "foto"; cv.classList.toggle("move", k === "foto" || !!scene.texto); };
   const dropPhoto = () => { scene.photo?.close?.(); scene.photo = null; };
   async function setBack(k) {
     const src = FONDOS.find((x) => x[0] === k)?.[2]; let im = k === "fase" ? scene.fase : null;
     if (src) { try { im = await load(src); } catch { toast("Ese fondo no se pudo cargar."); return; } }
-    if (dead) return; dropPhoto(); scene.back = im; scene.deFase = k === "fase"; lastBack = k; mark(k); paint();
+    if (dead) return; dropPhoto(); archivo = null; scene.back = im; scene.deFase = k === "fase"; lastBack = k; mark(k); paint();
   }
-  async function setPhoto(file) {
-    if (!file) return;
+  async function setPhoto(file, view) {
+    if (!file) return false;
     try {
       let bmp = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => createImageBitmap(file));
       const k = 2400 / Math.max(bmp.width, bmp.height);
       if (k < 1) { const small = await createImageBitmap(bmp, { resizeWidth: Math.round(bmp.width * k), resizeHeight: Math.round(bmp.height * k), resizeQuality: "high" }); bmp.close(); bmp = small; }
       if (dead) { bmp.close(); return; }
-      dropPhoto(); scene.photo = bmp; scene.view = { zoom: 1, x: 0, y: 0 }; range.value = "1"; mark("foto"); paint();
-    } catch { toast("No se pudo abrir esa foto. Probá con otra."); }
+      dropPhoto(); scene.photo = bmp; archivo = file; scene.view = view || { zoom: 1, x: 0, y: 0 }; range.value = String(scene.view.zoom); mark("foto"); paint(); return true;
+    } catch { toast("No se pudo abrir esa foto. Probá con otra."); return false; }
   }
   const setView = (v) => { const f = frame(scene.photo.width, scene.photo.height, v); scene.view = { zoom: f.zoom, x: f.x, y: f.y }; range.value = String(f.zoom); soon(); };
-  // Un dedo mueve la foto; dos la agrandan.
-  const fingers = new Map(); let gap = 0;
+  // Un dedo mueve la foto o el texto, dos lo agrandan y un toque cambia el estilo (o abre el texto si se lo toca).
+  const fingers = new Map(); let gap = 0, sobre = null, corrido = 0;
   const apart = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-  cv.addEventListener("pointerdown", (e) => { if (!scene.photo) return; cv.setPointerCapture(e.pointerId); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) gap = apart(); });
+  const enTexto = (e) => { const c = scene.caja, b = cv.getBoundingClientRect(), k = W / b.width, x = (e.clientX - b.left) * k, y = (e.clientY - b.top) * k, m = 30; return !!c && x > c.x - m && x < c.x + c.w + m && y > c.y - m && y < c.y + c.h + m; };
+  const entre = (n, a, b) => Math.min(b, Math.max(a, n));
+  const moverTexto = (dx, dy, z = 1) => { const x = scene.texto; x.tam = entre(x.tam * z, 48, 220); x.x = entre(x.x + dx, 60, W - 60); x.y = entre(x.y + dy, 120, H - 120); soon(); };
+  const siguiente = (d = 1) => { design = list[(list.indexOf(design) + d + list.length) % list.length]; elegir(); };
+  const elegir = () => { el.querySelectorAll("[data-design]").forEach((x) => { const on = x.dataset.design === design; x.setAttribute("aria-pressed", String(on)); if (on) { const f = x.parentElement; f.scrollLeft = x.offsetLeft - f.clientWidth / 2 + x.offsetWidth / 2; } }); paint(false); };
+  cv.addEventListener("pointerdown", (e) => { if (!fingers.size) { sobre = enTexto(e) ? "texto" : "foto"; corrido = 0; } try { cv.setPointerCapture(e.pointerId); } catch { /* el dedo ya se levantó */ } fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) { gap = apart(); corrido = 99; } });
   cv.addEventListener("pointermove", (e) => {
-    const f = fingers.get(e.pointerId); if (!f || !scene.photo) return; const k = W / cv.clientWidth, v = { ...scene.view }, n = fingers.size;
-    v.x += (e.clientX - f.x) * k / n; v.y += (e.clientY - f.y) * k / n; f.x = e.clientX; f.y = e.clientY;
-    if (n === 2) { const g = apart(); if (gap > 0) { const z = Math.min(4, Math.max(1, v.zoom * g / gap)), r = z / v.zoom; v.x *= r; v.y *= r; v.zoom = z; } gap = g; }
-    setView(v);
+    const f = fingers.get(e.pointerId); if (!f) return; const k = W / cv.clientWidth, n = fingers.size, dx = (e.clientX - f.x) * k / n, dy = (e.clientY - f.y) * k / n; corrido += Math.hypot(e.clientX - f.x, e.clientY - f.y); f.x = e.clientX; f.y = e.clientY;
+    let z = 1; if (n === 2) { const g = apart(); z = gap > 0 ? g / gap : 1; gap = g; }
+    if (corrido < 7) return;
+    if (sobre === "texto") { moverTexto(dx, dy, z); return; }
+    if (!scene.photo) return; const v = { ...scene.view }; v.x += dx; v.y += dy; const nz = entre(v.zoom * z, 1, 4), r = nz / v.zoom; v.x *= r; v.y *= r; v.zoom = nz; setView(v);
   });
-  const lift = (e) => { if (fingers.delete(e.pointerId) && !fingers.size) paint(); gap = fingers.size === 2 ? apart() : 0; };
+  const lift = (e) => { if (fingers.delete(e.pointerId) && !fingers.size) { if (e.type === "pointerup" && corrido < 7) { el.querySelector(".cs-tip")?.remove(); if (sobre === "texto") escribir(); else siguiente(); } else paint(); } gap = fingers.size === 2 ? apart() : 0; };
   cv.addEventListener("pointerup", lift); cv.addEventListener("pointercancel", lift);
+  cv.addEventListener("keydown", (e) => { const f = { ArrowLeft: [-30, 0], ArrowRight: [30, 0], ArrowUp: [0, -30], ArrowDown: [0, 30] }[e.key]; if (f && scene.texto) { e.preventDefault(); moverTexto(...f); } else if (e.key === "Enter") { e.preventDefault(); siguiente(); } });
+  const edit = el.querySelector(".cs-edit"), area = edit.querySelector("textarea"); let borrador = null;
+  const verTexto = () => { const c = COLORES_TEXTO[borrador.color], e = borrador.estilo; area.style.color = e === 2 ? (borrador.color ? "#fff" : "#121212") : e === 1 && borrador.color === 1 ? "#fff" : c; area.style.background = e === 1 ? "rgba(12,12,16,.72)" : e === 2 ? (borrador.color ? c : "#fff") : "transparent"; edit.querySelectorAll("[data-color]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.color === borrador.color))); };
+  function escribir() { borrador = { ...(scene.texto || nuevoTexto()) }; area.value = borrador.t; edit.hidden = false; verTexto(); area.focus(); }
+  function cerrarTexto(guardar) { if (guardar) { borrador.t = area.value.trim(); scene.texto = borrador.t ? borrador : null; } edit.hidden = true; cv.classList.toggle("move", !!scene.photo || !!scene.texto); paint(); el.querySelector(".cs-aa").focus({ preventScroll: true }); }
+  async function imagen(tipo) { const full = document.createElement("canvas"); paintCard(full, design, data, scene, 1); const blob = await new Promise((r) => full.toBlob(r, tipo, .92)); full.width = full.height = 0; if (!blob) throw new Error("sin imagen"); return blob; }
+  const volver = () => new Promise((r) => { addEventListener("popstate", () => setTimeout(r, 30), { once: true }); history.back(); });
   range.addEventListener("input", () => { const z = +range.value, r = z / scene.view.zoom; setView({ zoom: z, x: scene.view.x * r, y: scene.view.y * r }); });
   range.addEventListener("change", () => paint());
   el.querySelector(".cs-file").addEventListener("change", (e) => { const f = e.target.files?.[0]; e.target.value = ""; void setPhoto(f); });
   el.addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.design) { design = b.dataset.design; el.querySelectorAll("[data-design]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); paint(false); return; }
+    if (b.dataset.design) { design = b.dataset.design; elegir(); return; }
+    if (b.dataset.color) { borrador.color = +b.dataset.color; verTexto(); return; }
     if (b.dataset.back) { void setBack(b.dataset.back); return; }
     const act = b.dataset.cs;
+    if (act === "texto") escribir();
+    if (act === "estilo") { borrador.estilo = (borrador.estilo + 1) % 3; verTexto(); }
+    if (act === "texto-ok") cerrarTexto(true);
+    if (act === "borrar") { area.value = ""; cerrarTexto(true); }
+    if ((act === "chispa" || act === "muro" || (act === "share" && listo)) && !b.disabled) {
+      b.disabled = true;
+      try { const blob = await imagen("image/jpeg"), estado = { design, view: { ...scene.view }, texto: scene.texto, foto: archivo }; await volver(); if (listo && act === "share") listo(blob, estado); else publicar(blob, { chispa: act === "chispa" }); }
+      catch { b.disabled = false; toast("No se pudo preparar la imagen. Probá de nuevo."); } return;
+    }
     if (act === "close") history.back();
     if (act === "kilos") { kilos = !kilos; b.setAttribute("aria-pressed", String(kilos)); data = make({ kilos }); paint(); }
     if (act === "copy") { try { await navigator.clipboard.writeText(HANDLE); b.textContent = "Copiado"; setTimeout(() => { b.textContent = "Copiar"; }, 1800); } catch { toast(`Escribí ${HANDLE} en tu historia.`); } }
     if (act === "share" && !b.disabled) {
       b.disabled = true; b.textContent = "Preparando imagen…";
-      try { const full = document.createElement("canvas"); paintCard(full, design, data, scene, 1); const blob = await new Promise((r) => full.toBlob(r, "image/png")); full.width = full.height = 0; if (!blob) throw new Error("sin imagen"); await share(blob, `elesfit90-${type}.png`, `${data.text} ${HANDLE}`); }
+      try { const blob = await imagen("image/png"); await share(blob, `elesfit90-${type}.png`, `${data.text} ${HANDLE}`); }
       catch { toast("No se pudo preparar la imagen. Probá de nuevo."); } finally { b.disabled = false; b.textContent = "Compartir"; }
     }
   });
-  const key = (e) => { if (e.key === "Escape" && !document.querySelector("#share-dlg.on")) history.back(); };
+  const key = (e) => { if (e.key === "Escape" && !edit.hidden) { e.stopPropagation(); cerrarTexto(false); return; } if (e.key === "Escape" && !document.querySelector("#share-dlg.on")) history.back(); };
   document.addEventListener("keydown", key);
   current = () => { dead = true; current = null; cancelAnimationFrame(raf); document.removeEventListener("keydown", key); dropPhoto(); el.remove(); back?.isConnected && back.focus?.({ preventScroll: true }); };
   history.pushState({ ...(history.state || {}), compartir: 1 }, ""); el.focus();
-  return (async () => { try { await document.fonts?.ready; } catch { /* sigue con la letra del sistema */ } if (data.fase) { try { scene.fase = await load(data.fase); } catch { /* queda sobre negro */ } } if (!logo) { try { logo = await load("../assets/logo-elesfit.png"); } catch { /* sale el nombre */ } } if (data.badge) { try { scene.badge = await load(data.badge); } catch { /* sin dibujo */ } } if (data.flame) { try { scene.flame = { im: await load(data.flame.src), alto: data.flame.alto }; } catch { /* sin dibujo */ } } if (data.musculos) { try { scene.cuerpo = await dibujarCuerpo(data.musculos); } catch { /* sin dibujo */ } } if (!dead) await setBack(lastBack); })();
+  return (async () => { try { await document.fonts?.ready; } catch { /* sigue con la letra del sistema */ } if (data.fase) { try { scene.fase = await load(data.fase); } catch { /* queda sobre negro */ } } if (!logo) { try { logo = await load("../assets/logo-elesfit.png"); } catch { /* sale el nombre */ } } if (data.badge) { try { scene.badge = await load(data.badge); } catch { /* sin dibujo */ } } if (data.flame) { try { scene.flame = { im: await load(data.flame.src), alto: data.flame.alto }; } catch { /* sin dibujo */ } } if (data.musculos) { try { scene.cuerpo = await dibujarCuerpo(data.musculos); } catch { /* sin dibujo */ } } if (dead) return; if (!archivo || !(await setPhoto(archivo, inicial.view))) await setBack(lastBack); setTimeout(() => el.querySelector(".cs-tip")?.remove(), 4000); })();
 }
