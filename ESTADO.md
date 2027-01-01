@@ -9,7 +9,7 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 **Página de venta con el aspecto de la app y Android firmado · 31/12/2026 (Claude):**
 - **Ojo, hay dos páginas de venta.** La publicada en `main` (26/12, «90 días para dejar de improvisar») es la vigente. La `index.html` de `claude/presencia-elesfit` viene de una versión vieja: **no publicarla ni integrarla sobre `main`** (le faltan la aclaración de los alumnos de asesorías, los plazos de arrepentimiento y otros textos aprobados). Al integrar, tomar siempre la landing de `main`.
-- **Versión correcta:** `39fedff` en `claude/venta-aspecto-app`, que sale de `main`. Seis capturas reales, dibujos y vidrio de la app. Textos publicados intactos; solo suma los pies de Mapa, Logros y Atlas. **Sin publicar: falta que Leandro vea estas capturas y dé el OK**, porque su OK anterior fue sobre la otra.
+- **Versión correcta:** `39fedff` en `claude/venta-aspecto-app`, que sale de `main`. Seis capturas reales, dibujos y vidrio de la app. Textos publicados intactos; solo suma los pies de Mapa, Logros y Atlas. **Publicada en `main` con OK de Leandro** (`fc0bc6b` → `39fedff`, solo la página y sus imágenes). Para volver atrás: revertir `39fedff`.
 - **Pruebas:** `scripts/test-venta-browser.mjs` (celular y computadora, claro y oscuro, desplegables abiertos y cuatro momentos de venta). Sin probar en un celular real.
 - **Android:** clave cifrada guardada en `native/firma/` (`cc653ce`). Instalador de prueba firmado en la corrida 53035045221; su certificado coincide. No volver a correr `crear-clave`.
 - **Fechas confirmadas por Leandro:** beta 11/1, app oficial a fines de enero, acceso para todos 1/2/2027.
