@@ -7,13 +7,13 @@ Archivo de coordinación entre Leandro (dueño), OpenAI Codex (antes "ChatGPT" e
 
 ---
 
-**Página de venta con el aspecto de la app · 31/12/2026 (Claude):** en `9b0aa5a` de `claude/presencia-elesfit`, **sin publicar**: falta el OK de Leandro. La web de prueba no sirve esta página.
-- Seis capturas reales de la app (cuenta de ejemplo «Atleta») en lugar del dibujo «Vista conceptual». Dibujos de la app en datos, funciones, reconocimientos y premios. Estilo en `assets/venta.css`.
-- El chat dice «Ejemplo de mensajes del grupo» y ya no usa nombres inventados. Precios, fechas, garantía y preguntas quedaron igual. Incluye el arreglo del texto «70 cupos» que no se leía en modo oscuro.
-- **Pruebas:** 360 internas y una nueva, `scripts/test-venta-browser.mjs` (celular y computadora, claro y oscuro, y los cuatro momentos de venta). Sin probar en un celular real.
+**Página de venta con el aspecto de la app y Android firmado · 31/12/2026 (Claude):**
+- **Ojo, hay dos páginas de venta.** La publicada en `main` (26/12, «90 días para dejar de improvisar») es la vigente. La `index.html` de `claude/presencia-elesfit` viene de una versión vieja: **no publicarla ni integrarla sobre `main`** (le faltan la aclaración de los alumnos de asesorías, los plazos de arrepentimiento y otros textos aprobados). Al integrar, tomar siempre la landing de `main`.
+- **Versión correcta:** `39fedff` en `claude/venta-aspecto-app`, que sale de `main`. Seis capturas reales, dibujos y vidrio de la app. Textos publicados intactos; solo suma los pies de Mapa, Logros y Atlas. **Sin publicar: falta que Leandro vea estas capturas y dé el OK**, porque su OK anterior fue sobre la otra.
+- **Pruebas:** `scripts/test-venta-browser.mjs` (celular y computadora, claro y oscuro, desplegables abiertos y cuatro momentos de venta). Sin probar en un celular real.
+- **Android:** clave cifrada guardada en `native/firma/` (`cc653ce`). Instalador de prueba firmado en la corrida 53035045221; su certificado coincide. No volver a correr `crear-clave`.
 - **Fechas confirmadas por Leandro:** beta 11/1, app oficial a fines de enero, acceso para todos 1/2/2027.
-- **Clave Android:** creada bien (corrida 53031265092 del repo Reto90). El archivo cifrado dura 7 días en GitHub y **todavía no está guardado en `native/firma/`**: la red de la sesión bloquea `*.blob.core.windows.net`. No volver a correr `crear-clave`.
-- **Herramientas:** graphify 0.9.139 instalado en la sesión; youtube-skill-architect y last30days entregados como plugins para guardar.
+- **Herramientas:** graphify 0.9.139 en la sesión; youtube-skill-architect y last30days entregados como plugins.
 
 **Resto de pantallas compactas, Chispas y muro nuevos, velocidad · 31/12/2026 (Claude):** en `ec15fec` y `643df4b` de `claude/presencia-elesfit`, caché v106, **sin desplegar**. Lleva web y servidor (la comunidad entrega 15 publicaciones por página, antes 40; sin datos nuevos).
 - **Compactas:** Comunidad, perfil, Mi racha, Atlas, Nutrición, Todo, Mi cuenta, Marco, Editar perfil, Tu día y Semana. Peso y repeticiones muestran un lápiz y se escriben al tocarlos.
