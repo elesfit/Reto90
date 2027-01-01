@@ -1,18 +1,17 @@
 /* Sonidos cortos de la app. Van por Web Audio y no por <audio>: así suenan al instante, no cortan la
    música que la persona está escuchando y en iPhone respetan el modo silencio. Si algo falla, no pasa nada. */
 // De menor a mayor: si un mismo toque dispara varios (por ejemplo, una serie que es récord), suena solo el último.
-export const NOMBRES = ["like", "cuenta", "serie", "chispa", "error", "meta", "descanso", "entreno", "record", "racha", "insignia"];
+export const NOMBRES = ["boton", "campana", "puntos", "like", "rafi-contento", "rafi-triste", "rafi-animo", "cuenta", "serie", "chispa", "error", "bien", "meta", "descanso", "entreno", "record", "racha-perdida", "racha", "nivel", "podio", "insignia", "regalo", "cofre", "inicio"];
 /** Los tipos que se apagan por separado. `error` acompaña a todos. */
 export const TIPOS = [
   ["entreno", "Entreno", "Series y récords", ["serie", "entreno", "record"]],
   ["descanso", "Descanso", "Cuenta y final", ["cuenta", "descanso"]],
-  ["logros", "Logros", "Racha, cofres y metas", ["meta", "racha", "insignia"]],
-  ["comunidad", "Comunidad", "Reacciones y chispas", ["like", "chispa"]],
-  ["toques", "Mapa y botones", "Personajes, jefes y barra de abajo", ["toque", "sinTiempo", "estancado", "versionAnterior", "sillon", "personaje"]],
+  ["logros", "Logros", "Racha, regalos, cofres y metas", ["puntos", "bien", "meta", "racha-perdida", "racha", "nivel", "podio", "regalo", "cofre", "insignia"]],
+  ["comunidad", "Comunidad", "Reacciones, chispas y avisos", ["like", "campana", "chispa"]],
+  ["toques", "Rafi, mapa y botones", "Rafi, personajes, botones e inicio", ["boton", "inicio", "rafi-contento", "rafi-triste", "rafi-animo", "sinTiempo", "estancado", "versionAnterior", "sillon", "personaje"]],
 ];
 /** Efectos generados por código, sin archivos: [onda, Hz inicial, Hz final, comienzo, duración, volumen]. */
 export const EFECTOS = {
-  toque: [["sine", 520, 180, 0, .06, .07]],
   personaje: [["sawtooth", 220, 580, 0, .14, .1], ["triangle", 440, 880, .1, .16, .1]],
   sillon: [["sine", 190, 75, 0, .25, .3], ["sine", 120, 62, .16, .26, .2]],
   sinTiempo: [["square", 950, 950, 0, .04, .07], ["square", 760, 760, .09, .04, .07], ["square", 950, 950, .24, .04, .07], ["square", 760, 760, .33, .04, .07]],
@@ -20,7 +19,6 @@ export const EFECTOS = {
   versionAnterior: [["sawtooth", 140, 320, 0, .22, .15], ["sawtooth", 143, 327, 0, .3, .1]],
 };
 const CLAVE = "elesfit-sonidos", CLAVE_NO = "elesfit-sonidos-apagados", VOLUMEN = .8;
-const archivo = nombre => nombre === "racha" ? "meta" : nombre;
 const listos = new Map(), fuentes = new Set();
 let ctx = null, pedido = null, fin = 0, rachaPendiente;
 const guardado = () => { try { return localStorage.getItem(CLAVE); } catch { return null; } };
@@ -47,14 +45,14 @@ export function prepararSonidos() {
   try {
     if (navigator.audioSession) navigator.audioSession.type = "ambient";
     ctx = new AC();
-    for (const n of new Set(NOMBRES.map(archivo))) listos.set(n, fetch(new URL(`../sonidos/${n}.mp3`, import.meta.url)).then((r) => { if (!r.ok) throw Error("sin sonido"); return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b)).catch(() => null));
+    for (const n of new Set(NOMBRES)) listos.set(n, fetch(new URL(`../sonidos/${n}.mp3`, import.meta.url)).then((r) => { if (!r.ok) throw Error("sin sonido"); return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b)).catch(() => null));
   } catch { ctx = null; }
 }
 /** Devuelve si llegó a sonar. */
 export async function sonar(nombre) {
   // Sin un toque previo el navegador lo guardaría y sonaría más tarde, fuera de lugar.
   if (!NOMBRES.includes(nombre) || !sonidosActivos() || !permitido(nombre) || globalThis.navigator?.userActivation?.hasBeenActive === false) return false;
-  // Un toque rápido en Seguir puede llegar antes de decodificar meta.mp3.
+  // Un toque rápido en Seguir puede llegar antes de decodificar racha.mp3.
   // Esperamos la programación, sin demorar la apertura de ninguna pantalla.
   if (nombre === "racha") {
     rachaPendiente = reproducir(nombre);
@@ -67,6 +65,16 @@ export async function sonar(nombre) {
   return reproducir(NOMBRES[mio.n]);
 }
 
+/** Botones y Rafi: no compite con los demás ni les corre el turno. */
+export async function sonarToque(nombre = "boton") {
+  if (!NOMBRES.includes(nombre) || !sonidosActivos() || !permitido(nombre) || globalThis.navigator?.userActivation?.hasBeenActive === false) return false;
+  return reproducir(nombre, false);
+}
+/** La presentación, solo en la app instalada: en la web el navegador no deja sonar antes del primer toque. */
+export async function sonarInicio() {
+  if (!globalThis.Capacitor?.isNativePlatform?.() || !sonidosActivos() || !permitido("inicio")) return false;
+  return reproducir("inicio", false);
+}
 /** Toque corto en el mapa o en la barra. No pisa a los sonidos importantes: van por su cuenta y duran menos de medio segundo. */
 export async function sonarEfecto(nombre) {
   if (!Object.hasOwn(EFECTOS, nombre) || !sonidosActivos() || !permitido(nombre) || globalThis.navigator?.userActivation?.hasBeenActive === false) return false;
@@ -89,18 +97,18 @@ async function generar(nombre) {
   } catch { return false; }
 }
 
-async function reproducir(nombre) {
+async function reproducir(nombre, turno = true) {
   prepararSonidos(); if (!ctx) return false;
   try {
     if (ctx.state !== "running") await ctx.resume();
-    const audio = await listos.get(archivo(nombre)); if (!audio || !sonidosActivos()) return false;
+    const audio = await listos.get(nombre); if (!audio || !sonidosActivos()) return false;
     const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = VOLUMEN; s.buffer = audio; s.connect(g).connect(ctx.destination);
     // La insignia aparece sola después de otro festejo: espera a que termine.
     const ya = ctx.currentTime || 0, cuando = nombre === "insignia" ? Math.max(ya, fin) : ya;
     s.onended = () => fuentes.delete(s);
     s.start(cuando);
     fuentes.add(s);
-    fin = Math.max(fin, cuando + (audio.duration || 0));
+    if (turno) fin = Math.max(fin, cuando + (audio.duration || 0));
     return true;
   } catch { return false; }
 }

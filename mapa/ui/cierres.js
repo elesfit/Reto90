@@ -2,6 +2,8 @@
    La semana 13 no tiene cierre propio: el resultado final sigue siendo sorpresa hasta la revisión. */
 import { FASES, JEFES } from "./camino.js";
 import { contar, encender, titular } from "./fiesta.js";
+import { SALTO } from "./salto.js";
+import { sonar } from "./sonidos.js";
 import { vibrar } from "./vibrar.js";
 
 const DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
@@ -38,13 +40,15 @@ function abrir(clase, nombre, html, { alCompartir, alCerrar }) {
   el.addEventListener("cancel", (e) => { e.preventDefault(); cerrar(); alCerrar(); });
   el.showModal(); el.querySelector('[data-ci="seguir"]').focus({ preventScroll: true }); titular(el.querySelector("h2"));
   const estallar = encender(el, { escena: ".ci-rafi,.jv-esc" }), datos = [...el.querySelectorAll("dd")];
-  datos.forEach((d, i) => contar(d, { espera: 420 + i * 280, alLlegar: () => { if (!d.isConnected) return; d.parentElement.classList.add("lleno"); vibrar(8); if (i === datos.length - 1) estallar(); } }));
+  datos.forEach((d, i) => contar(d, { espera: 420 + i * 280, alLlegar: () => { if (!d.isConnected) return; d.parentElement.classList.add("lleno"); vibrar(8); if (i === datos.length - 1) { estallar(); sonar("puntos"); } } }));
   return cerrar;
 }
 const botones = '<div class="ci-acts"><button type="button" class="sc-go" data-ci="seguir">Seguir</button><button type="button" class="bc-all" data-ci="compartir">Compartir</button></div>';
 
-export function cierreSemana(r, { arte, rafi, ...acciones }) {
-  return abrir("ci-semana", r.titulo, `<img class="ci-arte" src="${arte}" alt=""><div class="ci-in"><span class="ci-rafi">${rafi}</span><h2>${r.titulo}</h2>
+export function cierreSemana(r, { arte, rafi, salta = false, ...acciones }) {
+  // Con la semana completa Rafi salta. Si lleva algo puesto se queda con su ropa, que el salto no tiene.
+  const brinca = salta && r.completa && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return abrir("ci-semana", r.titulo, `<img class="ci-arte" src="${arte}" alt=""><div class="ci-in"><span class="ci-rafi${brinca ? " brinca" : ""}">${brinca ? `<img src="${SALTO}" alt="">` : rafi}</span><h2>${r.titulo}</h2>
     <dl>${r.filas.map(([v, l], i) => `<div style="--i:${i}"><dt>${l}</dt><dd>${v}</dd></div>`).join("")}</dl><p>${r.mejor || (r.completa ? "" : "Lo que hiciste ya suma.")}</p>${botones}</div>`, acciones);
 }
 

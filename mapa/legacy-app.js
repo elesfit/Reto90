@@ -1,5 +1,5 @@
 import { projectTrainingWeek, planWeeklyReconciliation, restoreTrainingWeek, normalizeTrainingWeek,recordDailySteps,challengeDayIndex,captureSessionModality,hasSessionRecord } from "./data/weekly-progress-sync.js";
-import { sonarEfecto, TIPOS, ponerSonidos, ponerTipo, prepararSonidos, probarTipo, sonar, sonidosActivos, tipoActivo } from "./ui/sonidos.js";
+import { sonarEfecto, TIPOS, ponerSonidos, ponerTipo, prepararSonidos, probarTipo, sonar, sonarToque, sonidosActivos, tipoActivo } from "./ui/sonidos.js";
 import { hayVibracion, ponerVibracion, vibracionActiva, vibrar } from "./ui/vibrar.js";
 import { comparables, montarAntesDespues, tarjetaAntesDespues } from "./ui/antes-despues.js";
 import { abrirGraduacion, resumenGraduacion, seGradua } from "./ui/graduacion.js";
@@ -22,6 +22,7 @@ import { podioDe, tabla as tablaRanking } from "./ui/podio.js";
 import { bandas, chipsLogros, detalleDia, listaLogros, momentoRafi, proximoCofre, tarjetaCofre, tarjetaLogro, tarjetaDesafio, tarjetaMomento } from "./ui/pantallas.js";
 import { colorDe } from "./ui/rafaga/rafi.js";
 import { PODIO, REGALOS, abrirRegalo, aperturaRegalo, avisoRegalo, cajaSrc, celda as celdaRegalo, encima, estadoRegalos, juntarConCuenta, leerRegalos, paraLaCuenta, ponerPuesto, recuperarRegalos, ropero, sumarPodio, tiraPodio, vestir } from "./ui/regalos.js";
+import { rafiSalta } from "./ui/salto.js";
 import { estadoRacha, etapa, festejarRafaga, montarRafaga, nivelDe, nivelesRafi, rafagaCard, rafagaImg, rafagaSrc } from "./ui/racha.js";
 import { avisoRafi } from "./ui/aviso-rafi.js";
 import { montarAvisos } from "./ui/avisos.js";
@@ -411,7 +412,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   const abrirRopero = () => ropero({lista:regalos, leer:() => leerRegalos(S), racha:streakDays(currentWeek()), alCambiar:ponerse, alAbrir:n => showRegalo(n, true)});
   function showRegalo(n, suelto = false){
     closeStreakCelebration();
-    const {id, nombre} = REGALOS[n - 1], abrir = () => { abrirRegalo(S, n); guardarRegalos(); sonar("insignia"); vibrar([40, 60, 40, 60, 140]); };
+    const {id, nombre} = REGALOS[n - 1], abrir = () => { abrirRegalo(S, n); guardarRegalos(); sonar("regalo"); vibrar([40, 60, 40, 60, 140]); };
     streakCelClose = aperturaRegalo({id, titulo:`¡Semana ${n} completa!`, bajada:"Te ganaste un regalo. Tocalo para abrirlo", racha:streakDays(currentWeek()), alAbrir:abrir,
       alUsar:() => { ponerse(id); toast("Listo. Rafi ya lo lleva puesto"); }, alCerrar:() => { streakCelClose = null; if (!suelto || winQueue.length) nextWin(winQueue.shift()); }});
     if (!streakCelClose) { abrir(); toast(`Ganaste: ${nombre}`); nextWin(winQueue.shift()); }
@@ -424,7 +425,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   function showMomento({momento, dia, dias}){
     closeStreakCelebration();
     const cortada = momento === "cortada", mejor = bestStreak(dayPos(currentWeek())), d = new Date(startDate().getTime() + (dia || 0) * 864e5);
-    if (cortada) void sonarEfecto("estancado"); else sonar("insignia");
+    sonar(cortada ? "racha-perdida" : "rafi-animo");
     streakCelClose = momentoRacha({vista:momento, puesto:leerRegalos(S).puesto, nivel:streakDays(currentWeek()),
       titulo:cortada ? `Tu racha de ${dias} días se apagó` : "Tu Escudo cuidó la racha",
       texto:cortada ? `Tu mejor marca sigue guardada: ${mejor} días. Con tu próximo entreno la volvemos a prender.` : `El ${fmt(d)} faltó el entreno y el Escudo lo cubrió. Seguimos desde hoy.`,
@@ -449,7 +450,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     try { if (localStorage.getItem(clave) === hoyEs) return; const t = await rankingClient.getEpsRanking(uid); if (disposed || !isCurrentSession()) return; localStorage.setItem(clave, hoyEs); mirarPodio(t); } catch { /* se intenta en la próxima visita */ }
   }
   function showPodio({podio, puesto, dias}){
-    closeStreakCelebration(); sonar("racha"); vibrar([60, 40, 60, 40, 180]);
+    closeStreakCelebration(); sonar("podio"); vibrar([60, 40, 60, 40, 180]);
     const entra = podio === "laurel";
     streakCelClose = aperturaRegalo({id:podio, caja:false, puesto, racha:streakDays(currentWeek()), titulo:entra ? "¡Estás en el podio!" : `¡${dias} días en el podio!`,
       bajada:entra ? `Puesto ${puesto} de la tabla de hoy` : `Te mantuviste entre los tres primeros. Hoy, puesto ${puesto}`, alAbrir:() => {}, alUsar:() => { ponerse(podio); toast("Listo. Rafi ya lo lleva puesto"); }, alCerrar:cerrarCierre});
@@ -467,7 +468,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   function pintarCofres(){ paintTopStreak(); if (viewNow === "racha") renderStreak(); if (viewNow === "perfil") renderPremios(); community.repintarPersona(); }
   function showCofre(dias, desdeRacha = false){
     closeStreakCelebration();
-    const abrir = () => { abrirCofre(S, dias); guardarCofres(); sonar("insignia"); vibrar([60, 40, 120]); };
+    const abrir = () => { abrirCofre(S, dias); guardarCofres(); sonar("cofre"); vibrar([60, 40, 120]); };
     streakCelClose = ceremonia({dias, puesto:leerRegalos(S).puesto, alAbrir:abrir, alCompartir:() => shareCofre(dias),
       alUsar:() => { for (const p of ["marco","fondo","titulo"]) usarPieza(S, p, dias); guardarCofres(); toast("Listo. Miralo en tu perfil"); void community.avisoPremios(); },
       alCerrar:() => { streakCelClose = null; if (!desdeRacha || winQueue.length) nextWin(winQueue.shift()); }});
@@ -502,7 +503,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   }
   function showStreakCelebration(st, prev, days, todayDone = true){
     closeStreakCelebration();
-    sonar("racha");
+    sonar(nivelDe(st) > nivelDe(prev) ? "nivel" : "racha"); // con cada nivel Rafi cambia de tamaño y suena distinto
     streakCelClose = festejarRafaga({st, days, regalo:regaloFestejo(), alCerrar:() => { streakCelClose = null; nextWin(winQueue.shift()); },
       alCompartir:() => { streakCelClose = null; const win = winQueue.shift(); shareStreak(); nextWin(win); }});
     if (streakCelClose) { encenderPanel($("dialog.rf-fiesta[open]"), {colores:["#FF8A3C", "#FFC54D", "#FF5722", "#fff"]}); return; }
@@ -536,14 +537,14 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   const cerrarCierre = () => { streakCelClose = null; nextWin(winQueue.shift()); };
   function showCierre(n){
     const r = semanaCerrada(n); if (!r) { cerrarCierre(); return; }
-    streakCelClose = cierreSemana(r, {arte:arteFase(n), rafi:rafiVestido(streakDays(currentWeek())), alCompartir:() => shareSemana(r), alCerrar:cerrarCierre});
+    streakCelClose = cierreSemana(r, {arte:arteFase(n), salta:!leerRegalos(S).puesto, rafi:rafiVestido(streakDays(currentWeek())), alCompartir:() => shareSemana(r), alCerrar:cerrarCierre});
     if (!streakCelClose) cerrarCierre();
   }
   function showCierreFase(n){
     const f = faseDe(n), ganada = faseSuperada(f, currentWeek());
     streakCelClose = cierreFase(f, ganada, {alCompartir:() => shareFase(f), alCerrar:cerrarCierre,
       escena:{quien:quienVa(), rafi:rafiVestido(Math.max(1, streakDays(currentWeek()))), promedio:promedioFase(f)}});
-    if (!streakCelClose) cerrarCierre(); else if (ganada) { sonar("insignia"); vibrar([60, 40, 120]); }
+    if (!streakCelClose) cerrarCierre(); else if (ganada) { sonar("nivel"); vibrar([60, 40, 120]); }
   }
   function openCelebration(el){
     document.body.appendChild(el);
@@ -755,7 +756,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       <div class="rk-cal"><em>L</em><em>M</em><em>M</em><em>J</em><em>V</em><em>S</em><em>D</em>${cells}</div>
       <div class="rk-leg"><span><i class="hit"></i>Cumplido</span><span><i class="miss"></i>Sin cumplir</span><span><i class="rest"></i>Descanso</span><span><img src="assets/medallas/escudo.webp" alt="" width="18" height="18">Escudo</span></div></div>${detalle}`;
     montarRafaga(box.querySelector(".rk-raf"), st);
-    const rafi = box.querySelector("[data-vista-rafi]"); if (rafi) rafi.onclick = () => { tocarVista(rafi, box.querySelector(".vr-frase"), vista); vibrar(25); void sonarEfecto("toque"); };
+    const rafi = box.querySelector("[data-vista-rafi]"); if (rafi) rafi.onclick = () => { tocarVista(rafi, box.querySelector(".vr-frase"), vista); vibrar(25); void sonarToque(vista === "cortada" ? "rafi-triste" : ["peligro", "ultima", "tarde", "manana"].includes(vista) ? "rafi-animo" : "rafi-contento"); };
     for (const b of box.querySelectorAll("[data-racha-ir]")) b.onclick = () => b.dataset.rachaIr === "dificil" ? abrirDificil() : $("#go-week").click();
   }
   /* ---------- Perfil: estadísticas arriba ---------- */
@@ -937,7 +938,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const w = W(t.n);
     if (SESSION_RECORDS) { w.habitRecorded ??= w.h.map(Boolean); w.habitRecorded[t.i] = true; }
     w.h[t.i] = w.h[t.i] ? 0 : 1;
-    if (w.h[t.i]) { vib(); sonar("meta"); toast("¡Bien! Comidas del día marcadas", "logro"); }
+    if (w.h[t.i]) { vib(); sonar("bien"); toast("¡Bien! Comidas del día marcadas", "logro"); }
     save(); renderHome(); if (w.h[t.i]) festejarAro("#h-food-btn");
     if (w.h[t.i]) maybeCelebrateStreak();
   });
@@ -1476,7 +1477,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     if (a === "dificil") {
       const d = diaDificil(); if (!d || d.n !== openW) return;
       w.dificil = [0,0,0,0,0,0,0]; if (!d.hecho) w.dificil[d.i] = 1;
-      closeSheet(); save(); renderHome(); if (!d.hecho) { vib(); sonar("meta"); toast("Buenísimo. Hoy también cuenta"); }
+      closeSheet(); save(); renderHome(); if (!d.hecho) { vib(); sonar("rafi-animo"); toast("Buenísimo. Hoy también cuenta"); }
       return;
     }
     if (a === "add-steps") { const inp = b.closest(".dayed").querySelector("[data-steps]"); inp.value = String(Math.min(99999, (Number(inp.value) || 0) + Number(b.dataset.n))); inp.dispatchEvent(new Event("input", {bubbles:true})); vib(); return; }
@@ -1515,7 +1516,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       save(); foldHead(exFold, !!z.done); if(z.done)festejarRecord(row); syncAutoSession(openW, slotIdx); if(window.ElesfitRest){if(z.done&&!allDone)window.ElesfitRest.start();else window.ElesfitRest.stop();} return; }
     if (a === "step-start") { startPedometer(+b.dataset.i); return; }
     if (a === "step-stop") { stopPedometer(); if (S.stepAuto) { S.stepAuto = 0; save(); } paintHomeSteps(); return; }
-    if (a === "food") { const i = +b.dataset.i;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;if(SESSION_RECORDS){w.habitRecorded??=w.h.map(Boolean);w.habitRecorded[i]=true;}w.h[i] = w.h[i]?0:1; b.querySelector(".chk").classList.toggle("on", !!w.h[i]); b.setAttribute("aria-pressed", String(!!w.h[i])); if (w.h[i]) { vib(); sonar("meta"); toast("¡Bien! Comidas del día marcadas", "logro"); } paintDays(); }
+    if (a === "food") { const i = +b.dataset.i;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;if(SESSION_RECORDS){w.habitRecorded??=w.h.map(Boolean);w.habitRecorded[i]=true;}w.h[i] = w.h[i]?0:1; b.querySelector(".chk").classList.toggle("on", !!w.h[i]); b.setAttribute("aria-pressed", String(!!w.h[i])); if (w.h[i]) { vib(); sonar("bien"); toast("¡Bien! Comidas del día marcadas", "logro"); } paintDays(); }
     if (a === "ci") { if (!w.ci) { toast("Se marca al tocar «Mandar mi semana a Leandro»"); return; } w.ci = 0; b.classList.remove("on"); }
     save(); updSheet();
     if (a === "ses" || a === "food") maybeCelebrateStreak();
@@ -1741,7 +1742,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   function metaPasos(n,i,antes,ahora){
     const meta=PASOS[phaseOf(n)-1],k=`${n}|${i}`;
     if((+antes||0)>=meta||ahora<meta||metasOidas.has(k))return;
-    metasOidas.add(k);sonar("meta");vib();toast(`¡Llegaste a tus ${nf(meta)} pasos!`,"racha");festejarAro("#h-steps");
+    metasOidas.add(k);sonar("meta");vib();toast(`¡Llegaste a tus ${nf(meta)} pasos!`,"racha");festejarAro("#h-steps");void rafiSalta();
   }
   /** El aro de Hoy da un salto cuando se completa. */
   function festejarAro(cual){ requestAnimationFrame(() => { const b = $(cual); if (!b) return; b.classList.remove("festeja"); void b.offsetWidth; b.classList.add("festeja"); setTimeout(() => b.classList.remove("festeja"), 1000); }); }
@@ -2422,8 +2423,8 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   let atlasFrom=null,anatomyBack={v:"perfil"};
   document.addEventListener("click",e=>{if(!e.target.closest("#an-back"))return;const {v,rutina}=anatomyBack;go(v);if(rutina)go("semana");});
   function openAnatomy(){const f=atlasFrom;atlasFrom=null;const pos=dayPos(currentWeek()),sesiones=[];for(let j=Math.max(0,pos-7);j<=pos;j++)if(dayTrained(j)){const n=Math.floor(j/7)+1,i=sesionDe(semanaDe,j),s=slots(n)[i];if(s?.r)sesiones.push({dias:pos-j,rutina:s.r,lugar:sessionMode(n,i).mode==="casa"?"casa":"gym"});}
-    montarAtlas($("#at-box"),{alElegir:()=>{vibrar(25);void sonarEfecto("toque");},lugar:S.lugar==="casa"?"casa":"gym",sesiones:pos<0?null:sesiones,desde:f&&{routine:f.routine,slot:f.slot-1,context:f.context==="home"?"casa":"gym",label:f.label}});}
-  $$(".nav button").forEach(b=>b.onclick=()=>{void sonarEfecto("toque");go(b.dataset.v,true);});
+    montarAtlas($("#at-box"),{alElegir:()=>{vibrar(25);void sonarToque();},lugar:S.lugar==="casa"?"casa":"gym",sesiones:pos<0?null:sesiones,desde:f&&{routine:f.routine,slot:f.slot-1,context:f.context==="home"?"casa":"gym",label:f.label}});}
+  $$(".nav button").forEach(b=>b.onclick=()=>{void sonarToque();go(b.dataset.v,true);});
   $("#go-map").onclick=()=>go("mapa");document.addEventListener("click",e=>{const b=e.target.closest("[data-receta]");if(b&&pintarReceta($("#nu-receta"),b.dataset.receta))go("receta");});
   document.addEventListener("click",e=>{
     const rk=e.target.closest("[data-rk]");if(rk){streakMonth+=+rk.dataset.rk;diaVisto=null;renderStreak();return;}
@@ -2533,7 +2534,7 @@ const card = $("#welcome"), name = $("#w-name");
     $("#w-n3").disabled = false; $("#w-n3").onclick = () => { if (dias.length !== 3) return; $("#w-plan-dias").textContent = nombrarDias(dias)[0].toUpperCase() + nombrarDias(dias).slice(1); step(5); };
     pintarSelector();
     const mapa = $("#w-mapa"), marcarQuien = () => mapa.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.quien === "f") === (quienVa() === "mujer"))));
-    mapa.onclick = e => { const b = e.target.closest("[data-quien]"); if (!b) return; try { localStorage.setItem("e90-hero", b.dataset.quien); } catch {} marcarQuien(); vib(); void sonarEfecto("toque"); };
+    mapa.onclick = e => { const b = e.target.closest("[data-quien]"); if (!b) return; try { localStorage.setItem("e90-hero", b.dataset.quien); } catch {} marcarQuien(); vib(); void sonarToque(); };
     marcarQuien();
     $("#w-back").onclick = () => step(Math.max(1, +card.dataset.step - 1));
     $("#w-go").onclick = async () => {
@@ -2569,7 +2570,7 @@ const card = $("#welcome"), name = $("#w-name");
     if (t) { ponerTipo(t.dataset.snd, !tipoActivo(t.dataset.snd)); pintarSonidos(); } else if (p) void probarTipo(p.dataset.probar);
   };
   pintarSonidos();
-  $("#map-son").onclick = () => { const si = !sonidosActivos(); ponerSonidos(si); pintarSonidos(); if (si) void sonarEfecto("toque"); toast(si ? "Sonidos prendidos" : "Sonidos apagados"); };
+  $("#map-son").onclick = () => { const si = !sonidosActivos(); ponerSonidos(si); pintarSonidos(); if (si) void sonarToque(); toast(si ? "Sonidos prendidos" : "Sonidos apagados"); };
   snd.onclick = () => { const si = !sonidosActivos(); ponerSonidos(si); pintarSonidos(); if (si) sonar("serie"); };
   const vibBtn = $("#vib"); vibBtn.hidden = !hayVibracion(); vibBtn.setAttribute("aria-checked", String(vibracionActiva()));
   vibBtn.onclick = () => { const si = !vibracionActiva(); ponerVibracion(si); vibBtn.setAttribute("aria-checked", String(si)); vibrar(30); };

@@ -1,9 +1,10 @@
 // La campanita y la pantalla de avisos. Cada aviso sale de algo que pasó: un mensaje de Leandro, un premio, un pedido para seguirte.
+import { sonar } from "./sonidos.js";
 import { HORAS, OPCIONES, leerAjustes } from "../data/recordatorios.js";
 
 const TOPE = 40, arte = (x) => `assets/${x}.webp`;
 export const TIPOS = Object.freeze({
-  leandro: { foto: arte("habitos/avisos"), ir: "canal" }, regalo: { foto: arte("regalos/regalo-cerrado"), ir: "racha" }, cofre: { foto: arte("habitos/logros"), ir: "racha" },
+  leandro: { foto: arte("avisos/sobre"), ir: "canal" }, regalo: { foto: arte("regalos/regalo-cerrado"), ir: "racha" }, cofre: { foto: arte("habitos/logros"), ir: "racha" },
   insignia: { foto: arte("habitos/logros"), ir: "insignias" }, racha: { foto: arte("medallas/escudo"), ir: "racha" }, podio: { foto: arte("medallas/copa"), ir: "ranking" },
   semana: { foto: arte("habitos/todo"), ir: "mapa" }, comunidad: { foto: arte("habitos/comunidad"), ir: "comunidad" },
 });
@@ -39,11 +40,11 @@ export function montarAvisos({ boton, caja, guardado, guardar, ahora, ir, plugin
     if (!plugin) return `<p class="av-nota">Los avisos con la app cerrada están en la app de Android. Acá los ves al entrar.</p>`;
     const a = g.ajustes, on = a.activo && permiso !== false;
     return `<div class="av-aj">${llave("activo", "Avisarme con la app cerrada", on ? "Podés elegir cuáles" : permiso === false && a.activo ? "Android los tiene bloqueados. Tocá para permitirlos" : "Te recuerdo el entreno y tu racha", on)}
-      ${on ? OPCIONES.map(([k, t, s]) => llave(k, t, s, a[k])).join("") + (a.entreno ? `<label class="av-hora"><span>Hora del aviso de entreno</span><select class="inp" data-avh>${HORAS.map((h) => `<option value="${h}"${h === a.hora ? " selected" : ""}>${h} h</option>`).join("")}</select></label>` : "") : ""}</div>`;
+      ${on ? OPCIONES.map(([k, t, s]) => llave(k, t, s, a[k])).join("") + (a.entreno ? `<label class="av-hora"><img src="${arte("avisos/despertador")}" alt="" width="44" height="44"><span>Hora del aviso de entreno</span><select class="inp" data-avh>${HORAS.map((h) => `<option value="${h}"${h === a.hora ? " selected" : ""}>${h} h</option>`).join("")}</select></label>` : "") : ""}</div>`;
   };
   const pintar = () => {
     if (!caja) return; const n = sinLeer(g);
-    caja.innerHTML = `${g.lista.length ? `<div class="av-l">${g.lista.map(fila).join("")}</div>` : `<div class="av-vacio"><img src="${arte("habitos/avisos")}" alt="" width="72" height="72"><b>Todavía no hay avisos</b><p>Acá te dejo los mensajes de Leandro, tus premios y quién te quiere seguir.</p></div>`}<h2 class="av-t">Con la app cerrada</h2>${ajustes()}`;
+    caja.innerHTML = `${g.lista.length ? `<div class="av-l">${g.lista.map(fila).join("")}</div>` : `<div class="av-vacio"><img src="${arte("avisos/campana")}" alt="" width="96" height="96"><b>Todavía no hay avisos</b><p>Acá te dejo los mensajes de Leandro, tus premios y quién te quiere seguir.</p></div>`}<h2 class="av-t"><img src="${arte("avisos/celular")}" alt="" width="44" height="44">Con la app cerrada</h2>${ajustes()}`;
     caja.dataset.nuevos = n;
   };
   const cambio = () => { guardar(g); campana(); };
@@ -63,7 +64,8 @@ export function montarAvisos({ boton, caja, guardado, guardar, ahora, ir, plugin
   const listo = mirarPermiso();
   return {
     listo, ajustes: () => ({ ...g.ajustes, activo: !!plugin && g.ajustes.activo && permiso !== false }), cantidad: () => sinLeer(g),
-    sumar(nuevos) { const n = sumar(g, nuevos, ahora()); if (n) { cambio(); if (boton) { boton.classList.remove("suena"); void boton.offsetWidth; boton.classList.add("suena"); } } return n; },
+    // Los premios ya suenan en su festejo: la campana es para los mensajes y los pedidos.
+    sumar(nuevos) { const ya = new Set(g.lista.map((a) => a.id)), n = sumar(g, nuevos, ahora()); if (n) { cambio(); if (boton) { if (g.lista.some((a) => !ya.has(a.id) && !a.leido && ["leandro", "comunidad"].includes(a.tipo) && !a.id.startsWith("insignia-"))) sonar("campana"); boton.classList.remove("suena"); void boton.offsetWidth; boton.classList.add("suena"); } } return n; },
     /** Al abrir la pantalla se ven cuáles eran nuevos; quedan leídos para la próxima. */
     async abrir() { await mirarPermiso(); if (!vivo) return; pintar(); if (sinLeer(g)) { g.lista.forEach((a) => { a.leido = true; }); cambio(); } alCambiar(); },
     async ofrecer() { if (!plugin || g.pidio || g.ajustes.activo) return false; g.pidio = true; cambio(); return true; },

@@ -97,7 +97,7 @@ async function lista() {
   assert.equal(await page.locator("#s-body").evaluate((b) => { for (let e = b; e; e = e.parentElement) if (e.scrollLeft) return e.className; return ""; }), "", "la hoja no se corre al costado");
   // Tildar vacío carga lo que se ve en gris; no es récord.
   await rows.nth(0).locator(".set-done").click(); await page.waitForFunction((r) => !r.getAnimations({ subtree: true }).length, await rows.nth(0).elementHandle());
-  v = await look(rows.nth(0)); assert.deepEqual(v, { fondo: "rgb(230, 69, 77)", palomita: "1", fila: "rgb(31, 31, 31)" }, "hecha: círculo rojo, palomita y fila gris"); await oyo(page, ["serie"], assert);
+  v = await look(rows.nth(0)); assert.deepEqual(v, { fondo: "rgb(230, 69, 77)", palomita: "1", fila: "rgb(17, 17, 19)" }, "hecha: círculo rojo, palomita y fila gris"); await oyo(page, ["serie"], assert);
   assert.deepEqual(await sets(page, "f2a|0|7|0"), [{ kg: "40", reps: "10", done: 1 }]); assert.equal(await page.locator("#record.on").count(), 0);
   assert.equal(await rows.nth(0).locator(".set-done").getAttribute("aria-pressed"), "true");
   // Más peso que nunca: aviso en el momento, y no se repite con el mismo peso.
@@ -128,7 +128,7 @@ async function lista() {
   // El aviso de racha puede abrirse al salir de la lista. Cerrarlo antes de navegar.
   await page.addLocatorHandler(page.locator(".rf-fiesta[open]"), () => page.locator("#sc-continue").click());
   await page.locator('.nav [data-v="inicio"]').click(); await page.evaluate(() => { window.oidos.length = 0; });
-  const comida = page.locator("#h-food-btn"); await comida.evaluate((b) => b.click()); await oyo(page, ["meta"], assert); await comida.evaluate((b) => b.click()); await oyo(page, [], assert);
+  const comida = page.locator("#h-food-btn"); await comida.evaluate((b) => b.click()); await oyo(page, ["bien"], assert); await comida.evaluate((b) => b.click()); await oyo(page, [], assert);
   await page.locator('[data-home-day="0"]').evaluate((b) => b.click()); const pasos = page.locator("#s-body #dy-in"); await pasos.fill("500"); await oyo(page, [], assert); await pasos.fill("20000"); await oyo(page, ["meta"], assert); await pasos.fill("21000"); await oyo(page, [], assert);
   await fits(page); assert.deepEqual(errors, []); await page.close();
 }
@@ -167,14 +167,14 @@ async function completa() {
   // Al volver del resumen se festeja la racha, después la insignia y al final se abre la hoja.
   const fiesta = page.locator(".rf-fiesta[open]");
   await fiesta.waitFor();
-  await oyo(page, ["meta"], assert); // racha comparte el archivo con meta
+  await oyo(page, ["racha"], assert);
   await fiesta.locator("#sc-continue:enabled").waitFor();
   await shot(page, "racha");
   await fiesta.locator("#sc-continue").click();
   await cel.waitFor();
   await oyo(page, ["insignia"], assert);
   const agenda = await page.evaluate(() => window.audioAgenda.slice(-3));
-  assert.deepEqual(agenda.map(x => x.n), ["entreno", "meta", "insignia"]);
+  assert.deepEqual(agenda.map(x => x.n), ["entreno", "racha", "insignia"]);
   assert.ok(agenda[2].inicio >= agenda[1].fin, "la insignia no pisa la racha");
   console.log("Resumen, racha e insignia", agenda);
   assert.equal(await pan.count(), 0); for (let i = 0; i < 8 && await cel.count(); i++) { await page.locator("#sc-continue").click(); await page.waitForTimeout(400); }

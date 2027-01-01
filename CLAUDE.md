@@ -37,3 +37,7 @@ App en HTML, CSS y JavaScript sin framework ni paso de armado (`mapa/`). No suma
 - Avisos: campanita y pantalla en `ui/avisos.js`; recordatorios con la app cerrada en `data/recordatorios.js` y `native/plugin/.../avisos`. Apagados hasta que la persona los prende.
 - Herramientas o skills de terceros sirven para revisar, pero no agregan dependencias a la app.
 - Pruebas: `node --test mapa/tests/*.test.* native/tests/*.test.js` y `scripts/test-*-browser.mjs`.
+
+- Tema oscuro casi negro: `mapa/ui/negro.css` va último. Las placas nuevas no llevan velo blanco en oscuro.
+- Sonidos: un archivo por momento en `mapa/sonidos/` (ver `CREDITS.md`). Los botones y Rafi van con `sonarToque`; los premios, con `sonar`. Nunca dos encima.
+- Rafi no tiene pies ni brazos. El salto (`assets/rafi/salto.webp`) sale al completar la semana y al llegar a los pasos; no va en la presentación.

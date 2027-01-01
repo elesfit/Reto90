@@ -1,4 +1,5 @@
 // Este módulo se ejecuta antes de Firebase. El acceso y la presentación comparten una sola instancia.
+import { sonarInicio } from "./ui/sonidos.js";
 import { etapas, fija, cargarTira, indice, pintarCuadro, motorRafi } from "./ui/rafaga/rafi.js";
 
 export const BOOT_DAY_KEY = "elesfit-boot-day";
@@ -323,7 +324,7 @@ export function createBootIntro(root, { doc = globalThis.document, win = globalT
     boot.addEventListener("click", skip);
     motion?.addEventListener?.("change", skip);
     timer = win.setTimeout(skip, BOOT_DURATION_MS);
-    try { detener = animar(boot, win); } catch { skip(); }
+    try { detener = animar(boot, win); void sonarInicio(); } catch { skip(); }
   }
   return Object.freeze({
     isActive() {
