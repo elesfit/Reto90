@@ -30,7 +30,7 @@ fi
 mkdir -p android/app/src/main/java/com/elesfit/reto90
 # Copy just the plugin. The generated MainActivity must belong to the
 # actual application ID (production and staging have separate namespaces).
-cp -R plugin/android/com/elesfit/reto90/steps android/app/src/main/java/com/elesfit/reto90/
+cp -R plugin/android/com/elesfit/reto90/steps plugin/android/com/elesfit/reto90/acceso android/app/src/main/java/com/elesfit/reto90/
 
 python3 - <<'PY'
 from pathlib import Path
@@ -73,6 +73,18 @@ if version:
         raise SystemExit("No se pudo fijar la versión en build.gradle")
     gradle.write_text(text)
 
+# Selector de cuentas de Google del propio Android.
+gradle = Path("android/app/build.gradle")
+if gradle.exists() and "androidx.credentials:credentials:" not in gradle.read_text():
+    import re as _re
+    text, hechos = _re.subn(r"(?m)^dependencies\s*\{", lambda m: m.group(0) + """
+    implementation "androidx.credentials:credentials:1.3.0"
+    implementation "androidx.credentials:credentials-play-services-auth:1.3.0"
+    implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1\"""", gradle.read_text(), count=1)
+    if hechos != 1:
+        raise SystemExit("No se pudieron agregar las dependencias de Google en build.gradle")
+    gradle.write_text(text)
+
 # Register the locally copied Java plugin explicitly. Capacitor does not
 # discover a source file copied into the app module unless it is registered.
 app_id = ("com.elesfit.reto90.prueba" if os.environ.get("ELESFIT_ANDROID_DEMO") == "1"
@@ -102,6 +114,12 @@ if "import com.elesfit.reto90.steps.StepCounterPlugin;" not in activity_source:
         "import com.getcapacitor.BridgeActivity;\nimport com.elesfit.reto90.steps.StepCounterPlugin;",
         1,
     )
+if "import com.elesfit.reto90.acceso.GoogleAccesoPlugin;" not in activity_source:
+    activity_source = activity_source.replace(
+        "import com.getcapacitor.BridgeActivity;",
+        "import com.getcapacitor.BridgeActivity;\nimport com.elesfit.reto90.acceso.Bordes;\nimport com.elesfit.reto90.acceso.GoogleAccesoPlugin;",
+        1,
+    )
 
 import re
 if "registerPlugin(StepCounterPlugin.class)" not in activity_source:
@@ -117,7 +135,6 @@ if "registerPlugin(StepCounterPlugin.class)" not in activity_source:
         activity_source = activity_source[:insert_at] + """
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        getWindow().getDecorView().setBackgroundColor(Color.BLACK);
         registerPlugin(StepCounterPlugin.class);
         super.onCreate(savedInstanceState);
         if (getBridge() != null && getBridge().getWebView() != null) {
@@ -126,15 +143,20 @@ if "registerPlugin(StepCounterPlugin.class)" not in activity_source:
     }
 """ + activity_source[insert_at:]
 
+if "registerPlugin(GoogleAccesoPlugin.class)" not in activity_source:
+    activity_source = activity_source.replace(
+        "registerPlugin(StepCounterPlugin.class);",
+        "registerPlugin(StepCounterPlugin.class);\n        registerPlugin(GoogleAccesoPlugin.class);",
+        1,
+    )
+
+# Siempre después de super.onCreate: tocar la ventana antes deja fija la barra de título del sistema.
 if "getDecorView().setBackgroundColor(Color.BLACK)" not in activity_source:
-    on_create = re.search(r"(public\s+void\s+onCreate\s*\(\s*Bundle\s+savedInstanceState\s*\)\s*\{)", activity_source)
-    if not on_create:
-        raise SystemExit("No se encontró onCreate en MainActivity para fijar el fondo negro")
-    insert_at = on_create.end()
-    activity_source = (
-        activity_source[:insert_at]
-        + "\n        getWindow().getDecorView().setBackgroundColor(Color.BLACK);"
-        + activity_source[insert_at:]
+    activity_source = re.sub(
+        r"(super\.onCreate\s*\(\s*savedInstanceState\s*\)\s*;)",
+        r"\1\n        getWindow().getDecorView().setBackgroundColor(Color.BLACK);",
+        activity_source,
+        count=1,
     )
 
 if "getWebView().setBackgroundColor(Color.BLACK)" not in activity_source:
@@ -150,6 +172,16 @@ if "getWebView().setBackgroundColor(Color.BLACK)" not in activity_source:
         + activity_source[insert_at:]
     )
 
+if "Bordes.aplicar(" not in activity_source:
+    activity_source = activity_source.replace(
+        "getBridge().getWebView().setBackgroundColor(Color.BLACK);",
+        "getBridge().getWebView().setBackgroundColor(Color.BLACK);\n            Bordes.aplicar(this, getBridge().getWebView());",
+        1,
+    )
+if activity_source.index("getDecorView()") < activity_source.index("super.onCreate"):
+    raise SystemExit("La ventana no se puede tocar antes de super.onCreate: aparece la barra de título")
+if "registerPlugin(GoogleAccesoPlugin.class)" not in activity_source or "Bordes.aplicar(" not in activity_source:
+    raise SystemExit("MainActivity quedó sin el acceso con Google o sin los bordes")
 if "registerPlugin(StepCounterPlugin.class)" not in activity_source:
     raise SystemExit("StepCounterPlugin no quedó registrado en MainActivity")
 if "getWebView().setBackgroundColor(Color.BLACK)" not in activity_source:

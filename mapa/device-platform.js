@@ -10,6 +10,8 @@ export function createDevicePlatform(host=globalThis){
   const embeddedWebView=isEmbeddedWebView(host);
   const candidate=platform==="android"&&bridge?.isPluginAvailable?.("StepCounter")===true?bridge.Plugins?.StepCounter:null;
   const counter=candidate&&["prepare","start","stop","getToday"].every(k=>typeof candidate[k]==="function")?candidate:null;
+  const google=platform==="android"&&bridge?.isPluginAvailable?.("GoogleAcceso")===true?bridge.Plugins?.GoogleAcceso:null;
+  const entrarConGoogle=typeof google?.entrar==="function"?opciones=>google.entrar(opciones):null;
   const motion=host.DeviceMotionEvent;
   const motionAvailable=typeof motion==="function";
   async function requestMotion(){
@@ -20,7 +22,7 @@ export function createDevicePlatform(host=globalThis){
   return Object.freeze({platform:native?platform:"web",native,
     steps:Object.freeze({nativeCounter:counter,source:counter?"android-sensor":motionAvailable?"web-motion":null,motionAvailable,requestMotion,
       async prepare(identity){if(counter)return (await counter.prepare(identity))?.prepared===true?"prepared":"unconfirmed";return requestMotion();}}),
-    auth:Object.freeze({webGoogleSupported:!native&&!embeddedWebView,nativeGoogleAvailable:false,nativeGoogleSignIn:null}),
+    auth:Object.freeze({webGoogleSupported:!native&&!embeddedWebView,nativeGoogleAvailable:!!entrarConGoogle,nativeGoogleSignIn:entrarConGoogle}),
     notifications:Object.freeze({webAvailable:typeof host.Notification!=="undefined"&&!!host.navigator?.serviceWorker,nativeAvailable:false}),
     storage:Object.freeze({persistentStorageAvailable:typeof host.navigator?.storage?.persist==="function"}),
     payments:Object.freeze({nativeStoreAvailable:false})});

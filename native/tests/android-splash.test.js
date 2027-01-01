@@ -98,6 +98,7 @@ print(json.dumps(out))
     assert.match(stylesV31, /<item name="android:windowSplashScreenBackground">#000000<\/item>/);
     assert.match(stylesV31, /<item name="android:windowBackground">#000000<\/item>/);
     assert.doesNotMatch(stylesV31, /@drawable\/splash/);
+    for (const estilo of [stylesBase, stylesV31]) assert.match(estilo, /<item name="android:windowActionBar">false<\/item>/);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
@@ -133,6 +134,10 @@ test("prepare-android.sh genera el splash, fija Color.BLACK en MainActivity y va
     assert.match(first, /import android\.graphics\.Color;/);
     assert.match(first, /getWindow\(\)\.getDecorView\(\)\.setBackgroundColor\(Color\.BLACK\);/);
     assert.match(first, /registerPlugin\(StepCounterPlugin\.class\);/);
+    // Tocar la ventana antes de super.onCreate deja a la vista la barra de título del sistema.
+    assert.ok(first.indexOf("getDecorView()") > first.indexOf("super.onCreate"));
+    assert.match(first, /registerPlugin\(GoogleAccesoPlugin\.class\);/);
+    assert.match(first, /Bordes\.aplicar\(this, getBridge\(\)\.getWebView\(\)\);/);
     assert.match(first, /super\.onCreate\(savedInstanceState\);[\s\S]*getBridge\(\)\.getWebView\(\)\.setBackgroundColor\(Color\.BLACK\);/);
   } finally {
     rmSync(work, { recursive: true, force: true });

@@ -1,11 +1,11 @@
 // Prueba de navegador para Tarea 5 · Login con Google (solo staging, proveedor simulado).
 // Verifica:
-// 1. Botón «Continuar con Google» arriba + «o con tu usuario» debajo en Ingresar y Crear cuenta (390x844 y 360x640).
+// 1. Bienvenida, Ingresar y Crear cuenta en una pantalla (390x844, 360x800 y 360x640), con Google y Rafi.
 // 2. Correo existente con contraseña:
 //    - Caso A: Firebase devuelve auth/account-exists-with-different-credential -> pide usuario + contraseña actual -> linkWithCredential al mismo UID (conserva avance e inscripción).
 //    - Caso B: Google devuelve correo verificado directo -> Worker exige contraseña actual antes de vincular -> vincula al mismo UID.
 // 3. Cuenta nueva con Google -> registro normal con nombre y correo de Google + usuario + casilla legal -> inscripción pending + aviso Telegram.
-// 4. App de Android (Capacitor / WebView) y Producción -> botón de Google oculto.
+// 4. Producción y app de Android sin la pieza nativa -> Google oculto. Con la pieza nativa -> entra con la cuenta del celular.
 // 5. «Olvidé mi contraseña» sigue funcionando igual.
 import http from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
@@ -222,6 +222,7 @@ try {
     projectId = PROJECT,
     apiBaseUrl = API,
     androidWebView = false,
+    googleNativo = false,
     seedLocal = null,
   } = {}) {
     const ctx = await browser.newContext({
@@ -233,18 +234,18 @@ try {
     const page = await ctx.newPage();
     page.on("pageerror", (e) => pageErrors.push(e.message));
 
-    await page.addInitScript(({ androidWebView: isWv, seed }) => {
+    await page.addInitScript(({ androidWebView: isWv, seed, googleNativo: nativo }) => {
       const n = new Date();
       const k = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
       localStorage.setItem("elesfit-boot-day", k);
       if (isWv) {
-        window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", isPluginAvailable: () => false };
+        window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", isPluginAvailable: (n) => nativo && n === "GoogleAcceso", Plugins: { GoogleAcceso: { entrar: async (o) => { (window.__pedidos ||= []).push(o); if (window.__nativo) throw Object.assign(new Error("x"), { code: window.__nativo }); return { idToken: "comprobante-ficticio" }; } } } };
       }
       if (seed) {
         for (const [sk, sv] of Object.entries(seed)) localStorage.setItem(sk, JSON.stringify(sv));
       }
       window.__linkedCalls = [];
-    }, { androidWebView, seed: seedLocal });
+    }, { androidWebView, seed: seedLocal, googleNativo });
 
     const firebaseStub = `
       const listeners = [];
@@ -272,7 +273,14 @@ try {
       export class GoogleAuthProvider {
         setCustomParameters(p) { this.params = p; }
         static credentialFromError(err) { return err?.__credential || null; }
+        static credential(idToken) { return { providerId: "google.com", idToken }; }
       }
+      export const signInWithCredential = async (_a, credencial) => {
+        window.__credencial = credencial.idToken;
+        currentUser = { uid: "uid-sofi-google", email: "sofi.nueva@example.invalid", displayName: "Sofía Nueva", providerData: [{ providerId: "google.com" }], getIdToken: async () => window.__tokens["uid-sofi-google"] };
+        notify();
+        return { user: currentUser };
+      };
       export const signInWithPopup = async () => {
         const sc = ${JSON.stringify(googleScenario)};
         if (sc === "conflict-ana") {
@@ -337,6 +345,7 @@ try {
       if (url.pathname.endsWith("firebase-auth.js")) {
         return route.fulfill({ headers: cors, contentType: "text/javascript", body: firebaseStub });
       }
+      if (url.pathname.endsWith("accounts:createAuthUri")) return route.fulfill({ headers: cors, status: req.method() === "OPTIONS" ? 204 : 200, contentType: "application/json", body: JSON.stringify({ authUri: "https://accounts.google.com/o/oauth2/auth?client_id=123-prueba.apps.googleusercontent.com" }) });
       if (url.origin === API) {
         if (req.method() === "OPTIONS") return route.fulfill({ headers: cors, status: 204 });
         const workerHeaders = new Headers(req.headers());
@@ -362,18 +371,42 @@ try {
   }
 
   // ---------- 1. UI Ingresar y Crear cuenta en 390x844 y 360x640 ----------
-  for (const [w, h, suffix] of [[390, 844, "390"], [360, 640, "360"]]) {
+  // Una pantalla sin desplazamiento, sin franjas a los costados, con texto legible y botones cómodos.
+  const entera = async (page, nombre) => {
+    await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {}))));
+    await page.waitForTimeout(750);
+    if (SHOT_DIR) await page.screenshot({ path: path.join(SHOT_DIR, `acceso_${nombre}_${page.viewportSize().width}x${page.viewportSize().height}.png`) });
+    assert.deepEqual(await page.evaluate(() => {
+      const raiz = document.getElementById("access-root"), caja = raiz.querySelector(".auth-hero,.auth-limpia").getBoundingClientRect();
+      const visibles = [...raiz.querySelectorAll("*")].filter((e) => e.getClientRects().length && !e.closest(".sr-only"));
+      return {
+        alto: raiz.scrollHeight - raiz.clientHeight, ancho: raiz.scrollWidth - raiz.clientWidth, franjas: [Math.round(caja.left), Math.round(innerWidth - caja.right)],
+        chicos: visibles.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => e.textContent.trim()),
+        toques: visibles.filter((e) => e.matches("button,.auth-field input,.auth-admin")).filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => e.textContent.trim() || e.id),
+        fondo: getComputedStyle(document.body).backgroundColor,
+      };
+    }), { alto: 0, ancho: 0, franjas: [0, 0], chicos: [], toques: [], fondo: "rgb(10, 10, 10)" }, nombre);
+  };
+  for (const [w, h, suffix] of [[390, 844, "390"], [360, 800, "800"], [360, 640, "360"]]) {
     const p = await openAuthPage({ width: w, height: h });
+    await p.page.locator(".auth-hero").waitFor();
+    assert.deepEqual(await p.page.locator(".auth-hero-actions button").allInnerTexts(), ["Ingresar", "Continuar con Google", "Crear cuenta"]);
+    assert.equal(await p.page.locator("#qa-admin-portal").getAttribute("aria-label"), "Panel de administración");
+    await entera(p.page, "bienvenida");
     await p.page.locator('[data-open-form="login"]').click();
     await p.page.locator("#auth-google").waitFor();
-    assert.equal(await p.page.locator("#auth-google").innerText(), "Continuar con Google");
-    assert.equal(await p.page.locator(".auth-divider").innerText(), "o con tu usuario");
-    // Mismo tamaño/geometría que el botón principal
+    assert.equal(await p.page.locator("#auth-google").innerText(), "Google");
+    assert.equal(await p.page.locator(".auth-divider").innerText(), "o continuá con");
+    assert.equal(await p.page.locator("#qa-admin-portal").count(), 0);
+    await entera(p.page, "ingreso");
+    // Rafi cierra los ojos mientras se escribe la contraseña tapada.
+    const rafi = p.page.locator(".auth-rafi");
+    await p.page.locator("#auth-username").focus(); assert.equal(await rafi.getAttribute("data-cara"), "calma");
+    await p.page.locator("#auth-password").focus(); assert.equal(await rafi.getAttribute("data-cara"), "cerrados");
     const gBox = await p.page.locator("#auth-google").boundingBox();
     const pBox = await p.page.locator(".auth-primary").boundingBox();
     assert.ok(Math.abs(gBox.width - pBox.width) <= 2, "ancho igual al botón principal");
-    assert.ok(Math.abs(gBox.height - pBox.height) <= 2, "alto igual al botón principal");
-    assert.ok(gBox.y < pBox.y, "Google arriba del formulario");
+    assert.ok(gBox.y > pBox.y, "Google debajo del formulario");
     assert.equal(await p.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `sin desborde ingreso ${suffix}`);
     // El ojito muestra y tapa la contraseña; la sesión queda abierta salvo que se saque el tilde.
     const clave = p.page.locator("#auth-password"), ojo = p.page.locator(".auth-ojo");
@@ -387,12 +420,13 @@ try {
 
     await p.page.locator('[data-mode="register"]').click();
     await p.page.locator("#auth-google").waitFor();
-    assert.equal(await p.page.locator("#auth-google").innerText(), "Continuar con Google");
-    assert.equal(await p.page.locator(".auth-divider").innerText(), "o con tu usuario");
+    assert.equal(await p.page.locator("#auth-google").innerText(), "Google");
+    assert.equal(await p.page.locator(".auth-divider").innerText(), "o registrate con");
+    await entera(p.page, "registro");
     assert.equal(await p.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `sin desborde registro ${suffix}`);
     if (SHOT_DIR) await p.page.screenshot({ path: path.join(SHOT_DIR, `t5_registro_${suffix}.png`) });
 
-    assert.equal(await p.page.locator(".auth-ojo").count(), 2, "un ojito por campo"); assert.equal(await p.page.locator("#auth-mantener").count(), 0);
+    assert.equal(await p.page.locator(".auth-ojo").count(), 1, "la contraseña se escribe una sola vez"); assert.equal(await p.page.locator("#auth-mantener").count(), 0);
     // 5. «Olvidé mi contraseña» funciona igual (sin botón Google)
     if (suffix === "390") {
       await p.page.locator('[data-mode="login"]').click();
@@ -498,7 +532,7 @@ try {
   await pAndroid.page.locator("#auth-form").waitFor();
   assert.equal(await pAndroid.page.locator("#auth-google").count(), 0, "oculto en Android WebView (ingreso)");
   assert.equal(await pAndroid.page.locator(".auth-divider").count(), 0);
-  assert.match(await pAndroid.page.locator(".auth-nota").innerText(), /entrás con tu usuario.*Olvidé mi contraseña/s, "la app explica cómo entra quien usó Google");
+  assert.equal(await pAndroid.page.locator("#qa-admin-portal").count(), 0, "sin panel de administración en la app instalada");
   assert.equal(await pAndroid.page.locator(".app-nueva").count(), 0, "sin instalador nuevo no hay aviso");
   await pAndroid.page.evaluate(async () => {
     const { avisarVersion } = await import("./ui/version-app.js");
@@ -513,6 +547,22 @@ try {
   await pAndroid.page.locator('[data-mode="register"]').click();
   assert.equal(await pAndroid.page.locator("#auth-google").count(), 0, "oculto en Android WebView (registro)");
   await pAndroid.ctx.close();
+
+  // ---------- 4B. Instalador con la pieza nativa: Google entra con la cuenta del celular y Rafi saluda ----------
+  const pNativa = await openAuthPage({ width: 360, height: 800, androidWebView: true, googleNativo: true });
+  assert.equal(await pNativa.page.locator("#auth-google").innerText(), "Continuar con Google");
+  assert.equal(await pNativa.page.locator("#qa-admin-portal").count(), 0);
+  await pNativa.page.evaluate(() => { window.__nativo = "CANCELADO"; }); await pNativa.page.locator("#auth-google").click();
+  await pNativa.page.waitForFunction(() => window.__pedidos?.length === 1 && !document.querySelector("#auth-google").disabled);
+  assert.equal(await pNativa.page.locator("#auth-message").innerText(), "");
+  await pNativa.page.evaluate(() => { window.__nativo = "SIN_CUENTA"; }); await pNativa.page.locator("#auth-google").click();
+  await pNativa.page.locator("#auth-message").getByText("No encontramos una cuenta de Google").waitFor();
+  await pNativa.page.evaluate(() => { window.__nativo = ""; }); await pNativa.page.locator("#auth-google").click();
+  await pNativa.page.locator(".auth-hola").getByText("¡Hola, Sofía!").waitFor();
+  if (SHOT_DIR) { await pNativa.page.waitForTimeout(750); await pNativa.page.screenshot({ path: path.join(SHOT_DIR, "acceso_saludo_360x800.png") }); }
+  await pNativa.page.getByRole("heading", { name: "Tu ELESFIT." }).waitFor();
+  assert.deepEqual(await pNativa.page.evaluate(() => [window.__pedidos.at(-1), window.__credencial]), [{ clientId: "123-prueba.apps.googleusercontent.com" }, "comprobante-ficticio"]);
+  await pNativa.ctx.close();
 
   const pProd = await openAuthPage({ width: 390, height: 844, projectId: "elesfit-90", apiBaseUrl: "https://api.elesfit.com.ar" });
   await pProd.page.locator('[data-open-form="login"]').click();

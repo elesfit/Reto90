@@ -161,7 +161,7 @@ async function registerAndLogin(context, username, email) {
   await page.goto(`${SITE}/mapa/`);
   await page.getByRole("button", { name: "Crear cuenta" }).click();
   await page.fill("#auth-username", username); await page.fill("#auth-email", email);
-  await page.fill("#auth-password", "Clave-ficticia-123"); await page.fill("#auth-confirm", "Clave-ficticia-123");
+  await page.fill("#auth-password", "Clave-ficticia-123");
   const legalBox = page.locator("#auth-legal-accept");
   assert.equal(await legalBox.isChecked(), false, "casilla legal debe iniciar sin marcar");
   await page.getByRole("button", { name: "Enviar solicitud" }).click();

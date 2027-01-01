@@ -4,9 +4,9 @@ const RETO_STATES=Object.freeze({pending:"Inscripción pendiente de aprobación"
 const ENTER={prelaunch:"Prepararme","read-write":"Entrar al reto","read-only":"Ver mi historial"};
 const CAN_OPEN=new Set(["prelaunch","read-write","read-only"]);
 // Navigation only: the administrative API still authorizes every request.
-export function qaAdminLinkMarkup({projectId,apiBase}={}){
+export function qaAdminIconMarkup({projectId,apiBase}={}){
   if(projectId!=="elesfit-90-staging"||apiBase!=="https://api-staging.elesfit.com.ar")return "";
-  return '<div class="auth-links"><a id="qa-admin-portal" href="admin/">Panel de administración QA</a></div><p class="auth-note">Acceso exclusivo para administradores autorizados. La inscripción y el calendario del participante son independientes.</p>';
+  return '<a id="qa-admin-portal" class="auth-admin" href="admin/" aria-label="Panel de administración"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5.500c0 4.300 2.900 7.700 7 9.500 4.100-1.800 7-5.200 7-9.500V6l-7-3Z"/><path d="m9.300 12 2 2 3.500-3.700"/></svg></a>';
 }
 export function dashboardModules(state){
   const safeState=Object.hasOwn(RETO_STATES,state)?state:"blocked";

@@ -110,6 +110,8 @@ def patch_styles(res_dir: Path) -> None:
     launch_parent = launch.get("parent") or "Theme.SplashScreen"
     _set_item(launch, "android:background", "@drawable/splash")
     _set_item(launch, "android:windowBackground", "#000000")
+    _set_item(launch, "android:windowActionBar", "false")
+    _set_item(launch, "android:windowNoTitle", "true")
     _set_item(launch, "android:statusBarColor", "#000000")
     _set_item(launch, "android:navigationBarColor", "#000000")
     if "SplashScreen" in launch_parent:
@@ -129,6 +131,8 @@ def patch_styles(res_dir: Path) -> None:
     )
     _set_item(v31_launch, "android:windowSplashScreenBackground", "#000000")
     _set_item(v31_launch, "android:windowBackground", "#000000")
+    _set_item(v31_launch, "android:windowActionBar", "false")
+    _set_item(v31_launch, "android:windowNoTitle", "true")
     _set_item(v31_launch, "android:statusBarColor", "#000000")
     _set_item(v31_launch, "android:navigationBarColor", "#000000")
     if "SplashScreen" in launch_parent:

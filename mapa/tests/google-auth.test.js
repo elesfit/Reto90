@@ -49,10 +49,10 @@ test("suggestUsernameFromGoogle genera usuarios válidos a partir de nombre o co
   assert.equal(suggestUsernameFromGoogle({ displayName: "A", email: "x@example.invalid" }), "");
 });
 
-test("googleButtonMarkup incluye Continuar con Google y el separador o con tu usuario", () => {
+test("googleButtonMarkup usa el ícono oficial y permite un texto corto", () => {
   const html = googleButtonMarkup();
   assert.ok(html.includes("Continuar con Google"));
-  assert.ok(html.includes("o con tu usuario"));
+  assert.match(googleButtonMarkup("Google"), /<\/svg>Google<\/button>$/);
   assert.ok(html.includes('id="auth-google"'));
 });
 
@@ -118,4 +118,19 @@ test("auth-client rechaza las rutas de Google en producción", async () => {
   await assert.rejects(prodClient.getGoogleStatus(), /solo en prueba/);
   await assert.rejects(prodClient.confirmGoogleLink({ password: "Clave-123" }), /solo en prueba/);
   await assert.rejects(prodClient.registerGoogle({ username: "ana.test", legalAccepted: true }), /solo en prueba/);
+});
+
+test("en la app instalada entra con la cuenta del celular y avisa cada problema", async () => {
+  const nativa = createDevicePlatform({ Capacitor: { getPlatform: () => "android", isPluginAvailable: n => n === "GoogleAcceso", Plugins: { GoogleAcceso: { entrar: async () => ({ idToken: "t" }) } } } });
+  assert.equal(nativa.auth.nativeGoogleAvailable, true);
+  const fetchImpl = async () => ({ ok: true, json: async () => ({ authUri: "https://accounts.google.com/?client_id=1-a.apps.googleusercontent.com" }) });
+  const base = { firebaseAuth: {}, apiKey: "k", fetchImpl, GoogleAuthProvider: { credential: idToken => ({ idToken }) }, signInWithCredential: async (_a, c) => ({ user: { uid: c.idToken } }), nativeGoogleSignIn: nativa.auth.nativeGoogleSignIn };
+  assert.deepEqual(await startGoogleSignIn(base), { ok: true, user: { uid: "t" } });
+  const falla = code => async () => { throw Object.assign(new Error("x"), { code }); };
+  assert.deepEqual(await startGoogleSignIn({ ...base, nativeGoogleSignIn: falla("CANCELADO") }), { ok: false, kind: "cancelled" });
+  await assert.rejects(startGoogleSignIn({ ...base, nativeGoogleSignIn: falla("SIN_CUENTA") }), /No encontramos una cuenta/);
+  await assert.rejects(startGoogleSignIn({ ...base, nativeGoogleSignIn: falla("GOOGLE") }), /No se pudo continuar/);
+  await assert.rejects(startGoogleSignIn({ ...base, fetchImpl: async () => ({ ok: false }) }), /No se pudo preparar/);
+  const choque = await startGoogleSignIn({ ...base, signInWithCredential: falla("auth/account-exists-with-different-credential") });
+  assert.deepEqual([choque.kind, choque.credential], ["account-exists-different-credential", { idToken: "t" }]);
 });

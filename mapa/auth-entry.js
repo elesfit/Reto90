@@ -4,7 +4,7 @@ import { firebaseConfig, apiBase } from "./firebase-config.js";
 import { createAuthClient, CURRENT_LEGAL_VERSION } from "./auth-client.js";
 import { validatePlatformAccess, secondEditionCardMarkup } from "./platform-access.js";
 import { mountPrelaunch, baselineKeys, mergeBaseline } from "./prelaunch.js";
-import { dashboardCardsMarkup, qaAdminLinkMarkup } from "./ui/platform-components.js";
+import { dashboardCardsMarkup, qaAdminIconMarkup } from "./ui/platform-components.js";
 import { installErrorReporter } from "./error-reporter.js";
 import { clearDevice, resumeDeviceCleanup } from "./ui/borrar-cuenta.js";
 import { bootIntro, bootLogoOnlyMarkup } from "./boot-intro.js";
@@ -15,11 +15,12 @@ import {
   suggestUsernameFromGoogle, startGoogleSignIn, linkGoogleToCurrentUser,
 } from "./google-auth.js";
 import { avisarVersion } from "./ui/version-app.js";
+import { ponerRafi, prepararSaludo, pantallaSaludo, saludoVisto } from "./ui/rafi-acceso.js";
 
 const {
   getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, onIdTokenChanged,
   signInWithCustomToken, signOut,
-  GoogleAuthProvider, signInWithPopup, linkWithCredential,
+  GoogleAuthProvider, signInWithPopup, signInWithCredential, linkWithCredential,
 } = firebaseAuthSdk;
 
 const errorReporter = installErrorReporter({ source: "app", apiBase });
@@ -66,13 +67,27 @@ function ponerOjitos() {
 function shell(content, kind = "") {
   if (!content.includes("ef-boot")) bootIntro.dismiss();
   root.hidden = false;
-  root.innerHTML = `<section class="auth-card ${kind}"><div class="auth-brand"><img src="../assets/logo-elesfit.png" alt="ELESFIT"> ELESFIT · ACCESO</div>${content}${qaAdminLinkMarkup({projectId:firebaseConfig.projectId,apiBase})}<div class="auth-legal"><a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> · <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Privacidad</a></div><div class="auth-note">TU CUENTA · TUS SERVICIOS</div></section>`;
+  root.innerHTML = `<section class="auth-card ${kind}"><div class="auth-brand"><img src="../assets/logo-elesfit.png" alt="ELESFIT"> ELESFIT · ACCESO</div>${content}<div class="auth-legal"><a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> · <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Privacidad</a></div><div class="auth-note">TU CUENTA · TUS SERVICIOS</div></section>`;
   ponerOjitos();
+}
+/** Ingresar, Crear cuenta y sus pasos de Google: una sola pantalla, de borde a borde y con Rafi mirando. */
+const CONSENTIMIENTO = '<div class="auth-consent"><label for="auth-legal-accept"><input id="auth-legal-accept" name="legalAccepted" type="checkbox" required><span>Leí y acepto los <a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> y la <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Política de Privacidad</a>.</span></label></div>';
+const ICONOS = { username: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.8-4 3.800-6 7.500-6s6.700 2 7.500 6"/>', email: '<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="m4 7.500 8 6 8-6"/>', password: '<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500M12 14.500v2"/>' };
+const campo = (nombre, texto, atributos) => `<div class="auth-field"><label class="sr-only" for="auth-${nombre}">${texto}</label><svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[nombre]}</svg><input id="auth-${nombre}" name="${nombre}" placeholder="${texto}" ${atributos} required></div>`;
+const campoUsuario = () => campo("username", "Usuario", 'autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24"');
+function pantallaAcceso({ titulo, texto = "", volver, contenido }) {
+  bootIntro.dismiss();
+  root.hidden = false;
+  root.innerHTML = `<section class="auth-card auth-limpia"><header><button type="button" class="auth-back" ${volver}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>Volver</button><img src="../assets/logo-elesfit.png" alt="ELESFIT"></header>
+    <div class="auth-titulo"><h1>${titulo}</h1><span class="auth-rafi" aria-hidden="true"></span></div>${texto ? `<p class="auth-texto">${texto}</p>` : ""}${contenido}</section>`;
+  ponerOjitos();
+  ponerRafi(root);
 }
 function renderWelcomeAccess() {
   bootIntro.dismiss();
   root.hidden = false;
   root.innerHTML = `<section class="auth-hero" aria-label="Acceso a ELESFIT">
+    ${devicePlatform.native ? "" : qaAdminIconMarkup({projectId:firebaseConfig.projectId,apiBase})}
     <div class="auth-hero-top">
       <img class="auth-hero-logo" src="../assets/logo-elesfit.png" alt="ELESFIT">
       <span class="auth-hero-tag">ELESFIT</span>
@@ -80,35 +95,36 @@ function renderWelcomeAccess() {
     <div class="auth-hero-bottom">
       <div class="auth-hero-actions">
         <button type="button" class="auth-pill auth-pill-primary" data-open-form="login">Ingresar</button>
-        <button type="button" class="auth-pill auth-pill-secondary" data-open-form="register">Crear cuenta</button>
+        ${showGoogleButton ? `${googleButtonMarkup("Continuar con Google")}<button type="button" class="auth-crear" data-open-form="register">Crear cuenta</button>` : '<button type="button" class="auth-pill auth-pill-secondary" data-open-form="register">Crear cuenta</button>'}
       </div>
-      ${qaAdminLinkMarkup({projectId:firebaseConfig.projectId,apiBase})}
+      <p class="auth-error" id="auth-message" role="status"></p>
       <div class="auth-legal"><a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> · <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Privacidad</a></div>
     </div>
   </section>`;
   root.querySelectorAll("[data-open-form]").forEach(button =>
     button.addEventListener("click", () => renderForm(button.dataset.openForm))
   );
+  root.querySelector("#auth-google")?.addEventListener("click", () => void handleGoogleSignInClick());
 }
 function renderForm(mode = "login", message = "") {
   formMode = mode;
   const login = mode === "login", register = mode === "register";
-  const title = login ? "Bienvenido a ELESFIT." : register ? "Creá tu cuenta." : "Recuperá tu cuenta.";
-  const intro = login ? "Ingresá con tu usuario y contraseña para acceder a tus servicios."
-    : register ? "Creá tu solicitud. El acceso se habilita cuando tu inscripción sea aprobada."
-    : "Ingresá tu usuario. Si la cuenta existe, recibirás instrucciones para recuperar el acceso.";
-  const googleSection = (login || register) && showGoogleButton ? googleButtonMarkup()
-    : login && stagingGoogle && devicePlatform.native ? '<p class="auth-nota">¿Te registraste con Google? Dentro de la app entrás con tu usuario. Si todavía no tenés contraseña, tocá <b>Olvidé mi contraseña</b> y creala.</p>' : "";
-  shell(`<button type="button" class="auth-back" data-auth-back>← Volver</button><h1>${title}</h1><p>${intro}</p>${googleSection}<form id="auth-form" novalidate>
-    <div class="auth-field"><label for="auth-username">Usuario</label><input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="24" required></div>
-    ${register ? '<div class="auth-field"><label for="auth-email">Correo electrónico</label><input id="auth-email" name="email" type="email" autocomplete="email" required></div>' : ""}
-    ${login || register ? `<div class="auth-field"><label for="auth-password">Contraseña</label><input id="auth-password" name="password" type="password" autocomplete="${register ? "new-password" : "current-password"}" minlength="8" maxlength="128" required></div>` : ""}
-    ${register ? '<div class="auth-field"><label for="auth-confirm">Repetí la contraseña</label><input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></div>' : ""}
-    ${register ? '<div class="auth-consent"><label for="auth-legal-accept"><input id="auth-legal-accept" name="legalAccepted" type="checkbox" required><span>Leí y acepto los <a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> y la <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Política de Privacidad</a>.</span></label></div>' : ""}
-    ${login ? `<label class="auth-mantener"><input id="auth-mantener" type="checkbox"${mantener() ? " checked" : ""}><span>Mantener la sesión abierta<small>Sacá el tilde si el celular no es tuyo.</small></span></label>` : ""}
+  const conGoogle = (login || register) && showGoogleButton;
+  pantallaAcceso({
+    titulo: login ? "Bienvenido a ELESFIT." : register ? "Creá tu cuenta." : "Recuperá tu cuenta.",
+    texto: login || register ? "" : "Ingresá tu usuario. Si la cuenta existe, recibirás instrucciones para recuperar el acceso.",
+    volver: "data-auth-back",
+    contenido: `<form id="auth-form" novalidate>
+    ${campoUsuario()}
+    ${register ? campo("email", "Correo electrónico", 'type="email" autocomplete="email"') : ""}
+    ${login || register ? campo("password", "Contraseña", `type="password" autocomplete="${register ? "new-password" : "current-password"}" minlength="8" maxlength="128"`) : ""}
+    ${register ? CONSENTIMIENTO : ""}
+    ${login ? `<label class="auth-mantener"><input id="auth-mantener" type="checkbox"${mantener() ? " checked" : ""}><span>Mantener la sesión abierta</span></label>` : ""}
     <button class="auth-primary" type="submit">${login ? "Ingresar" : register ? "Enviar solicitud" : "Solicitar recuperación"}</button>
     <p class="auth-error" id="auth-message" role="status"></p></form>
-    <nav class="auth-links" aria-label="Opciones de acceso">${login ? '<button type="button" data-mode="register">Crear cuenta</button><button type="button" data-mode="recover">Olvidé mi contraseña</button><button type="button" data-reenviar hidden>Reenviar el correo de confirmación</button>' : '<button type="button" data-mode="login">Volver a ingresar</button>'}</nav>`);
+    ${conGoogle ? `<div class="auth-divider" role="separator">${login ? "o continuá con" : "o registrate con"}</div><div class="auth-social">${googleButtonMarkup("Google")}</div>` : ""}
+    <nav class="auth-links" aria-label="Opciones de acceso">${login ? '<button type="button" data-mode="register">Crear cuenta</button><button type="button" data-mode="recover">Olvidé mi contraseña</button><button type="button" data-reenviar hidden>Reenviar el correo de confirmación</button>' : `<button type="button" data-mode="login">${register ? "Ya tengo cuenta" : "Volver a ingresar"}</button>`}</nav>`,
+  });
   root.querySelector("#auth-message").textContent = message;
   root.querySelector("#auth-message").dataset.state = "notice";
   root.querySelector("[data-auth-back]")?.addEventListener("click", renderWelcomeAccess);
@@ -130,12 +146,16 @@ async function cancelGoogleFlow(targetMode = "login") {
 
 function renderGoogleLinkForm({ mode, email = "", message = "" }) {
   const needsUsername = mode === "credential";
-  shell(`<button type="button" class="auth-back" data-google-cancel>← Volver</button><h1>Vinculá tu cuenta.</h1><p>Este correo ya tiene una cuenta con contraseña. Ingresá tu contraseña actual para vincular Google a tu misma cuenta y conservar tu avance.</p><div class="auth-readonly" id="auth-google-summary" hidden><b>Cuenta de Google</b><span id="auth-google-email"></span></div><form id="auth-google-link-form" novalidate>
-    ${needsUsername ? '<div class="auth-field"><label for="auth-username">Usuario</label><input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="24" required></div>' : ""}
-    <div class="auth-field"><label for="auth-password">Contraseña actual</label><input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="1" maxlength="128" required></div>
+  pantallaAcceso({
+    titulo: "Vinculá tu cuenta.", volver: "data-google-cancel",
+    texto: "Este correo ya tiene una cuenta con contraseña. Ingresá tu contraseña actual para vincular Google a tu misma cuenta y conservar tu avance.",
+    contenido: `<div class="auth-readonly" id="auth-google-summary" hidden><b>Cuenta de Google</b><span id="auth-google-email"></span></div><form id="auth-google-link-form" novalidate>
+    ${needsUsername ? campoUsuario() : ""}
+    ${campo("password", "Contraseña actual", 'type="password" autocomplete="current-password" minlength="1" maxlength="128"')}
     <button class="auth-primary" type="submit">Confirmar y vincular Google</button>
     <p class="auth-error" id="auth-message" role="status"></p></form>
-    <nav class="auth-links" aria-label="Opciones de acceso"><button type="button" data-google-recover>Olvidé mi contraseña</button><button type="button" data-google-cancel>Cancelar</button></nav>`);
+    <nav class="auth-links" aria-label="Opciones de acceso"><button type="button" data-google-recover>Olvidé mi contraseña</button><button type="button" data-google-cancel>Cancelar</button></nav>`,
+  });
   if (email) {
     root.querySelector("#auth-google-summary").hidden = false;
     root.querySelector("#auth-google-email").textContent = email;
@@ -183,12 +203,16 @@ async function submitGoogleLinkForm(event) {
 
 function renderGoogleRegisterForm({ email = "", displayName = "", message = "" }) {
   const suggested = suggestUsernameFromGoogle({ displayName, email });
-  shell(`<button type="button" class="auth-back" data-google-cancel>← Volver</button><h1>Completá tu registro.</h1><p>Elegí tu usuario y aceptá los términos para enviar tu solicitud con tu cuenta de Google.</p><div class="auth-readonly"><b id="auth-google-name"></b><span id="auth-google-email"></span></div><form id="auth-google-register-form" novalidate>
-    <div class="auth-field"><label for="auth-username">Usuario</label><input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="24" required></div>
-    <div class="auth-consent"><label for="auth-legal-accept"><input id="auth-legal-accept" name="legalAccepted" type="checkbox" required><span>Leí y acepto los <a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> y la <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Política de Privacidad</a>.</span></label></div>
+  pantallaAcceso({
+    titulo: "Completá tu registro.", volver: "data-google-cancel",
+    texto: "Elegí tu usuario y aceptá los términos para enviar tu solicitud con tu cuenta de Google.",
+    contenido: `<div class="auth-readonly"><b id="auth-google-name"></b><span id="auth-google-email"></span></div><form id="auth-google-register-form" novalidate>
+    ${campoUsuario()}
+    ${CONSENTIMIENTO}
     <button class="auth-primary" type="submit">Enviar solicitud</button>
     <p class="auth-error" id="auth-message" role="status"></p></form>
-    <nav class="auth-links" aria-label="Opciones de acceso"><button type="button" data-google-cancel>Usar otra cuenta</button></nav>`);
+    <nav class="auth-links" aria-label="Opciones de acceso"><button type="button" data-google-cancel>Usar otra cuenta</button></nav>`,
+  });
   root.querySelector("#auth-google-name").textContent = displayName || "Cuenta de Google";
   root.querySelector("#auth-google-email").textContent = email;
   root.querySelector("#auth-username").value = suggested;
@@ -213,6 +237,7 @@ async function submitGoogleRegisterForm(event) {
     await client.registerGoogle({ username, legalAccepted: true, legalVersion: CURRENT_LEGAL_VERSION });
     pendingGoogleReg = null;
     googleFlowPending = false;
+    prepararSaludo(username); root.innerHTML = pantallaSaludo();
     platformUid = auth.currentUser?.uid || null;
     await refreshPlatform(true);
   } catch (error) {
@@ -235,6 +260,7 @@ async function resolveGoogleSession(user) {
     if (auth.currentUser?.uid !== user.uid) return;
     if (status.status === "ready") {
       googleFlowPending = false;
+      if (screen === "login" && root.querySelector(".auth-limpia,.auth-hero")) { prepararSaludo((user.displayName || "").split(" ")[0]); root.innerHTML = pantallaSaludo(); }
       platformUid = user.uid;
       await refreshPlatform(true);
       return;
@@ -270,6 +296,8 @@ async function handleGoogleSignInClick() {
       firebaseAuth: auth,
       GoogleAuthProvider,
       signInWithPopup,
+      signInWithCredential,
+      apiKey: firebaseConfig.apiKey,
       nativeGoogleSignIn: devicePlatform.auth?.nativeGoogleSignIn || null,
     });
     if (!result.ok && result.kind === "cancelled") {
@@ -306,11 +334,10 @@ async function submitForm(event) {
   try {
     if (formMode === "login") {
       await guardarEleccion();
-      await client.login({ username, password });
-      if(form.isConnected)message.textContent = "Validando tu inscripción…";
+      prepararSaludo(username);
+      try { await client.login({ username, password }); } catch (error) { prepararSaludo(null); throw error; }
     } else if (formMode === "register") {
-      const email = String(data.get("email") || "").trim(), confirm = String(data.get("confirm") || "");
-      if (password !== confirm) throw new Error("Las contraseñas no coinciden.");
+      const email = String(data.get("email") || "").trim();
       const legalAccepted = form.querySelector("#auth-legal-accept")?.checked === true;
       if (!legalAccepted) throw new Error("Tenés que aceptar los Términos y condiciones y la Política de Privacidad.");
       await client.register({ username, email, password, legalAccepted: true, legalVersion: CURRENT_LEGAL_VERSION });
@@ -364,7 +391,7 @@ document.addEventListener("click", async event => {
 
 function renderGate({ state, detail }) {
   document.body.classList.remove("authorized");
-  if (state === "checking") { if (!bootIntro.isActive()) shell(bootLogoOnlyMarkup()); }
+  if (state === "checking") { if (!bootIntro.isActive()) { const hola = pantallaSaludo(); if (hola) root.innerHTML = hola; else shell(bootLogoOnlyMarkup()); } }
   else if (state === "signed-out") { if (notice) { renderForm("login", notice); notice = ""; } else renderWelcomeAccess(); }
   else {
     bootIntro.skip();
@@ -443,6 +470,7 @@ async function refreshPlatform(forceRender=false){
   refreshing=true;let direct=false;
   try{
     const result=validatePlatformAccess(await client.getPlatformAccess());
+    await saludoVisto();
     if(ticket!==generation||auth.currentUser?.uid!==uid)return;
     const prior=platformAccess?.reto;
     const changed=prior?.state!==result.reto.state||prior?.groupId!==result.reto.groupId||prior?.startAt!==result.reto.startAt||prior?.endAt!==result.reto.endAt||prior?.beta?.ended!==result.reto.beta?.ended;
