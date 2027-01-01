@@ -7,7 +7,7 @@ import { motorRafi } from "./rafaga/rafi.js";
 const QUIETO = /ui\/rafi\/fijas\/|ui\/rafaga\/fijas\/|assets\/rafi\//;
 const NOMBRE = /\/((?:chico-)?dia-[1-9]\d*|cara-(?:calma|cerrados|guino|risa|sorpresa|triste)|chico-(?:calma|cerrados|risa|triste)|alerta|celebra|enfocado)\.webp$/;
 // Los niveles que faltan están apagados y las piezas con movimiento propio ya se animan solas.
-const SIN_FUEGO = "[data-quieta],.rk-niv .falta img,.rf-bola,.gr-fija";
+const SIN_FUEGO = "[data-quieta],.rk-niv .falta img,.gr-fija";
 
 /** Ruta animada que le corresponde a un dibujo quieto, o nada si no tiene. */
 export function rutaViva(src) {

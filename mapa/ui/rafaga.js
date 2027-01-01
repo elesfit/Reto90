@@ -1,5 +1,5 @@
 // Interacción de la racha y coreografía del festejo. El dibujo vive en rafaga/rafi.js.
-import { etapas, etapa, fija, figuraRafi } from "./rafaga/rafi.js";
+import { etapas, etapa, figuraRafi } from "./rafaga/rafi.js";
 
 if (typeof window !== "undefined") {
   const hitos = etapas.slice(1);
@@ -52,16 +52,14 @@ if (typeof window !== "undefined") {
       touch-action:manipulation;overscroll-behavior:contain}
     .rf-fiesta::backdrop{background:black}
     .rf-fiesta *{box-sizing:border-box}
-    .rf-fondo{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 36%,#7d1a23,#4d0f16 52%,#26070b)}
+    .rf-fondo{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 34%,#6d1620,#3a0b11 46%,#120406 84%)}
     .rf-aire{position:absolute;width:min(90vw,48dvh,500px);aspect-ratio:1;top:var(--rf-piso);left:50%;transform:translate(-50%,-88.653846%)}
-    .rf-actor,.rf-destello,.rf-bola,.rf-onda,.rf-aire i{position:absolute;pointer-events:none}
+    .rf-actor,.rf-aro,.rf-rayos{position:absolute;pointer-events:none}
     .rf-actor{inset:0;transform-origin:50% 88.653846%;z-index:1}
-    .rf-bola,.rf-destello{z-index:2}
-    .rf-bola,.rf-onda,.rf-destello,.rf-aire i{top:42%;left:50%;border-radius:50%}
-    .rf-bola{width:28%}
-    .rf-onda{width:100%;aspect-ratio:1;border:2px solid #fff}
-    .rf-destello{width:165%;aspect-ratio:1;background:radial-gradient(circle,#fff 0%,#fff9 20%,#fff0 65%)}
-    .rf-aire i{width:1.7%;height:1.7%;background:#fff}
+    .rf-aro{left:50%;top:54%;width:82%;height:82%;transform:translate(-50%,-50%);overflow:visible;fill:none;stroke-linecap:round}
+    .rf-aro .pista{stroke:#ffffff1c;stroke-width:5}.rf-aro .luz{stroke:#ff5722;stroke-width:13;opacity:.28}.rf-aro .fuego{stroke:#ffb35c;stroke-width:5}
+    .rf-aro .punta{fill:#fff;stroke:#ff8a3c;stroke-width:4}
+    .rf-rayos{left:50%;top:54%;width:190%;aspect-ratio:1;opacity:0;background:repeating-conic-gradient(#ffb35c38 0 7deg,#0000 7deg 20deg);-webkit-mask:radial-gradient(circle,#0000 20%,#000 24%,#0000 68%);mask:radial-gradient(circle,#0000 20%,#000 24%,#0000 68%)}
     .rf-num{position:absolute;top:calc(var(--rf-piso) + 2.4dvh);width:100%;font-size:clamp(48px,11.5dvh,108px);line-height:1;letter-spacing:-.045em}
     .rf-texto{position:absolute;top:calc(var(--rf-piso) + 14.7dvh);width:100%;font-size:clamp(15px,2.65dvh,24px)}
     .rf-semana{display:flex;justify-content:center;gap:min(3vw,24px);margin-top:2.5dvh;font-size:clamp(12px,1.8dvh,16px)}
@@ -80,34 +78,35 @@ if (typeof window !== "undefined") {
 
   function fiesta(desde,corta,alCerrar) {
     const hasta = desde+1;
-    const duracion = corta ? 2 : 4.4;
-    const efectos = corta ? '' : `<img class="rf-bola" src="${fija(90,true,'cerrados')}" alt="">
-      <div class="rf-onda"></div><div class="rf-destello"></div>`;
+    const duracion = corta ? 2 : 3.3;
     const dialog = document.createElement('dialog');
     dialog.className = 'rf-fiesta';
     dialog.setAttribute('aria-label',`Racha de ${hasta} ${hasta===1?'día':'días'}`);
     dialog.innerHTML = `<style>${estilo}</style>
       <div class="rf-fondo"></div>
       <div class="rf-aire">
+        <div class="rf-rayos"></div>
+        <svg class="rf-aro" viewBox="0 0 200 200" aria-hidden="true"><circle class="pista" cx="100" cy="100" r="92"/><circle class="luz" cx="100" cy="100" r="92" pathLength="1" transform="rotate(-90 100 100)"/><circle class="fuego" cx="100" cy="100" r="92" pathLength="1" transform="rotate(-90 100 100)"/><circle class="punta" cx="100" cy="8" r="6"/></svg>
         <div class="rf-actor"></div>
-        ${efectos}
       </div>
       <div class="rf-num"></div>
       <div class="rf-texto">${hasta===1?'día':'días'} de racha<div class="rf-semana"></div></div>
       <div class="rf-fin"><button type="button" disabled>Seguir</button></div>`;
     const ver = nombre => dialog.querySelector('.rf-'+nombre);
-    const fondo=ver('fondo'), aire=ver('aire'), actor=ver('actor'), bola=ver('bola');
+    const fondo=ver('fondo'), aire=ver('aire'), actor=ver('actor'), aro=ver('aro'), rayos=ver('rayos');
     const num=ver('num'), texto=ver('texto'), semana=ver('semana'), fin=ver('fin');
-    const onda=ver('onda'), flash=ver('destello'), boton=fin.querySelector('button');
+    const boton=fin.querySelector('button');
     const hoy = (new Date().getDay()+6)%7;
     semana.innerHTML = [...'LMMJVSD'].map((d,i)=>
       `<span class="${(hoy-i+7)%7<hasta?'hecho':''}">${d}</span>`).join('');
-    const particulas = Array.from({length:corta ? 0 : 27},(_,i)=>{
-      const n = document.createElement('i');
-      aire.append(n);
-      const a=i*2.4;
-      return {n,dx:Math.cos(a),dy:Math.sin(a),v:.45+(i%7)*.085};
-    });
+    // El aro va de una etapa de Rafi a la siguiente. Al llegar se completa y Rafi crece.
+    const piso = hitos.filter(d=>d<hasta).pop() ?? 0, meta = hitos.find(d=>d>=hasta) ?? hasta;
+    const parte = n => meta===piso ? 1 : limitar((n-piso)/(meta-piso));
+    const arcos = aro.querySelectorAll('.luz,.fuego'), punta = aro.querySelector('.punta');
+    function llenar(p) {
+      arcos.forEach(c=>{ c.style.strokeDasharray = `${Math.max(.0001,p)} 2`; });
+      punta.setAttribute('transform',`rotate(${p*360} 100 100)`);
+    }
     const inicio = corta ? null : protagonista(actor,Math.max(1,desde),true);
     const destino = protagonista(corta ? actor : document.createElement('div'),hasta);
     const dormida = !corta && desde===0 ? protagonista(document.createElement('div'),0) : null;
@@ -135,14 +134,19 @@ if (typeof window !== "undefined") {
       // Al terminar, conservar la fase del fuego.
       inicioReposo = tiempo<duracion ? tiempo : 0;
       actor.replaceChildren(destino.nodo);
-      aire.replaceChildren(actor);
+      llenar(parte(hasta));
+      aro.style.transform = 'translate(-50%,-50%)';
+      aro.style.opacity = 1;
+      rayos.style.opacity = corta ? 0 : .8;
       actor.style.transform = 'none';
       actor.style.opacity = 1;
+      actor.style.filter = 'none';
       destino.reposo(tiempo-inicioReposo);
-      fondo.style.clipPath = 'none';
+      fondo.style.opacity = 1;
       num.textContent = hasta;
       num.style.color = '#fff';
       num.style.transform = semana.style.transform = 'none';
+      semana.querySelectorAll('span').forEach(d=>{ d.style.transform = 'none'; });
       num.style.opacity = texto.style.opacity = semana.style.opacity = fin.style.opacity = 1;
       dialog.removeAttribute('data-animando');
       fin.inert = false;
@@ -160,97 +164,63 @@ if (typeof window !== "undefined") {
       else hito(tiempo);
     }
 
-    function saltito(t) {
-      // Un solo impulso con el bucle de la etapa actual.
-      const vuelo = limitar((t-.32)/.58);
-      const salto = 4*vuelo*(1-vuelo);
-      const grande = hasta>=90;
-      const carga = .19*pulso(.06,.31,.46,t);
-      const aterrizaje = .13*pulso(.84,.94,1.13,t)-.045*pulso(.97,1.12,1.36,t);
-      const aplaste = carga+aterrizaje-(grande ? .025 : .09)*pulso(.3,.46,.72,t);
-      destino.cuadro(t,{
-        ancho:1+aplaste*.65, alto:1-aplaste
-      });
-      actor.style.transform = `translateY(${-salto*(grande ? 6 : 14)}%) rotate(${-5*salto}deg)`;
-      const nuevo = t>=.84;
-      const numero = String(nuevo ? hasta : desde);
+    function numeroSube(t, t0) {
+      const nuevo = t>=t0, numero = String(nuevo ? hasta : desde);
       if (num.textContent!==numero) num.textContent = numero;
-      const cambio = nuevo ? paso(.84,1.17,t) : paso(.57,.84,t);
-      num.style.opacity = nuevo ? cambio : 1-cambio;
-      const y = nuevo ? 18*(1-cambio) : -22*cambio;
-      num.style.transform = `translateY(${y}%) scale(${1+.105*pulso(.96,1.18,1.43,t)})`;
-      texto.style.opacity = paso(1.13,1.39,t);
-      semana.style.opacity = paso(1.25,1.61,t);
-      fin.style.opacity = paso(1.64,2,t);
+      num.style.opacity = nuevo ? paso(t0,t0+.16,t) : 1-paso(t0-.2,t0,t);
+      const y = nuevo ? 46*(1-paso(t0,t0+.24,t)) : -46*paso(t0-.2,t0,t);
+      num.style.transform = `translateY(${y}%) scale(${1+.2*pulso(t0+.1,t0+.26,t0+.52,t)})`;
+    }
+    function cierre(t, t0) {
+      texto.style.opacity = paso(t0,t0+.3,t);
+      semana.style.opacity = paso(t0+.1,t0+.4,t);
+      semana.querySelectorAll('span').forEach((d,i)=>{ d.style.transform = `scale(${paso(t0+.1+i*.05,t0+.3+i*.05,t)+.25*pulso(t0+.2+i*.05,t0+.32+i*.05,t0+.5+i*.05,t)})`; });
+      fin.style.opacity = paso(t0+.5,t0+.85,t);
+    }
+    function entrar(t) {
+      fondo.style.opacity = paso(0,.3,t);
+      aro.style.opacity = paso(.05,.35,t);
+      aro.style.transform = `translate(-50%,-50%) scale(${.82+.18*paso(.05,.45,t)})`;
     }
 
-    function centro(el,s) {
-      el.style.transform = `translate(-50%,-50%) scale(${s})`;
+    // Un día más: la chispa recorre su tramo del aro y Rafi toma aire.
+    function saltito(t) {
+      entrar(t);
+      const avance = paso(.35,.95,t);
+      llenar(parte(desde)+(parte(hasta)-parte(desde))*avance);
+      const aviva = pulso(.8,1.02,1.4,t);
+      const llega = paso(0,.34,t);
+      destino.cuadro(t,{alto:.55+.45*llega+.13*aviva,ancho:.7+.3*llega-.03*aviva});
+      actor.style.opacity = llega;
+      numeroSube(t,.95);
+      cierre(t,1.1);
     }
+
+    // Etapa nueva: el aro se completa, Rafi se achica a una brasa y vuelve a prender más grande, sin moverse del lugar.
     function hito(t) {
-      const encendido = paso(.5,.94,t);
-      const impulso = pulso(.38,.67,.81,t);
-      const salto = 1-(1-limitar((t-.68)/.84))**2;
-      const carga = paso(1.07,1.54,t);
-      const abrir = paso(2.04,2.41,t);
-      const caida = limitar((t-2.52)/.48)**2;
-      const vuelo = salto*(1-caida);
-      const golpe = Math.max(0,t-3);
-      const rebote = t<3 ? 0 : .235*Math.exp(-golpe*8)*Math.sin(golpe*23);
-      // El cambio de etapa ocurre mientras la esfera tapa ambas siluetas.
+      entrar(t);
+      const avance = paso(.4,1.5,t);
+      llenar(parte(desde)+(1-parte(desde))*avance);
       const nueva = t>=1.78;
       if (nueva && !destino.nodo.isConnected) actor.replaceChildren(destino.nodo);
       const figura = nueva ? destino : inicio;
-      const altura = (figura.centro-.42)*vuelo;
-      const compacto = carga*(1-abrir);
-      const expandir = (hasta>=90 ? .035 : hasta>=60 ? .115 : .19)*pulso(2.19,2.41,2.7,t);
-      const recoger = desde>=60 ? .18 : .08;
-      const giroCompacto = recoger*paso(.7,.95,t)*(1-paso(1.1,1.52,t));
-      const zoom = (1-compacto*.89)*(1+expandir)*(1-giroCompacto);
-      const giro = 360*paso(.72,1.52,t);
-      actor.style.transformOrigin = '50% '+figura.centro*100+'%';
-      actor.style.transform = `translateY(${-altura*100}%) rotate(${giro}deg) scale(${zoom})`;
-      actor.style.opacity = 1-paso(.79,.99,compacto);
-      const aplaste = .13*(1-encendido)+.27*impulso-.17*pulso(.68,.87,1.25,t)+rebote;
+      const baja = paso(1.5,1.78,t), sube = paso(1.78,2.12,t);
+      const tamano = nueva ? .22+.78*sube+.2*pulso(1.96,2.14,2.5,t) : 1-.78*baja;
+      const tiembla = pulso(.9,1.45,1.6,t)*Math.sin(t*64)*.018;
+      figura.cuadro(t,{alto:tamano*(1+.1*pulso(1.9,2.1,2.4,t))+tiembla,ancho:tamano-tiembla});
       if (dormida && !nueva) {
-        dormida.cuadro(t,{alto:1-.27*impulso,ancho:1+.2*impulso});
+        dormida.cuadro(t,{alto:tamano,ancho:tamano});
         const despertar = paso(.49,.76,t);
         dormida.nodo.style.opacity = 1-despertar;
         inicio.nodo.style.opacity = despertar;
       }
-      figura.cuadro(t,{
-        alto:1-aplaste, ancho:1+aplaste*.82
-      });
-      bola.style.opacity = paso(.36,.88,compacto);
-      centro(bola,.94+.19*compacto+.06*Math.sin(t*23)-.28*paso(1.63,2.04,t));
-      const inundar = paso(1.96,2.38,t);
-      fondo.style.clipPath = inundar===1 ? 'none' : `circle(${inundar*110}vmax at 50% 31%)`;
-      const estallido = limitar((t-2.08)/.78);
-      flash.style.opacity = pulso(2,2.18,2.49,t);
-      centro(flash,.2+estallido*2);
-      onda.style.opacity = .75*pulso(2.09,2.2,2.8,t);
-      // La onda se disipa dentro del escenario, por encima del contador.
-      centro(onda,.1+.86*(1-(1-estallido)**2));
-      const conParticulas = t>=1.26 && t<2.87;
-      if (conParticulas || aire.dataset.particulas !== 'inactivas') {
-        aire.dataset.particulas = conParticulas ? 'activas' : 'inactivas';
-        for (const {n,dx,dy,v} of particulas) {
-          const juntando = t<2.09;
-          const u = juntando ? limitar((t-1.26)/.83) : limitar(estallido/v);
-          const dist = juntando ? 2100*v*(1-u)+430 : 2620*v*(1-(1-u)**2);
-          n.style.opacity = pulso(0,.25,1,u);
-          n.style.transform = `translate(${dx*dist}%,${dy*dist+(juntando?0:600*u*u)}%) scale(${v*(juntando ? .72 : 1.3)})`;
-        }
-      }
-      const numero = String(t>=3.08 ? hasta : desde);
-      if (num.textContent!==numero) num.textContent = numero;
-      num.style.color = t>=3.08 ? '#fff' : inundar ? '#ffffff88' : '#777';
-      num.style.opacity = 1-pulso(1.1,1.42,2.99,t);
-      num.style.transform = `scale(${1-.63*pulso(2.93,3.08,3.26,t)+.14*pulso(3.13,3.27,3.5,t)})`;
-      texto.style.opacity = paso(3.22,3.57,t);
-      semana.style.opacity = paso(3.54,3.98,t);
-      semana.style.transform = `translateY(${14*(1-paso(3.54,3.98,t))}px)`;
-      fin.style.opacity = paso(3.98,4.4,t);
+      actor.style.opacity = paso(0,.3,t);
+      actor.style.filter = `brightness(${1+1.6*pulso(1.6,1.84,2.3,t)})`;
+      const late = .07*pulso(1.74,1.92,2.3,t);
+      aro.style.transform = `translate(-50%,-50%) scale(${.82+.18*paso(.05,.45,t)+late})`;
+      rayos.style.opacity = .8*paso(1.8,2.2,t);
+      numeroSube(t,2.05);
+      cierre(t,2.35);
     }
     return {duracion, cuadro, get animando(){return !final}, cerrar(){dialog.close();dialog.remove()}};
   }

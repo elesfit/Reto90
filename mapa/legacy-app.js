@@ -23,7 +23,10 @@ import { bandas, chipsLogros, detalleDia, listaLogros, momentoRafi, proximoCofre
 import { colorDe } from "./ui/rafaga/rafi.js";
 import { PODIO, REGALOS, abrirRegalo, aperturaRegalo, avisoRegalo, cajaSrc, celda as celdaRegalo, encima, estadoRegalos, leerRegalos, ponerPuesto, recuperarRegalos, ropero, sumarPodio, tiraPodio, vestir } from "./ui/regalos.js";
 import { estadoRacha, etapa, festejarRafaga, montarRafaga, nivelDe, nivelesRafi, rafagaCard, rafagaImg, rafagaSrc } from "./ui/racha.js";
-import { efectoVista, fraseVista, momentoRacha, rafiVista, tocarVista, VISTAS, vistaRacha } from "./ui/vistas-racha.js";
+import { avisoRafi } from "./ui/aviso-rafi.js";
+import { puestoEn } from "./ui/rafaga/puestos.js";
+import { encender as encenderPanel, titular } from "./ui/fiesta.js";
+import { caraRafi, efectoVista, fraseVista, momentoRacha, rafiVista, tocarVista, VISTAS, vistaRacha } from "./ui/vistas-racha.js";
 import { abrirCofre, avanceCofres, ceremonia, elegirPremios, emparejarPremios, estadoCofres, fondo, cofreSrc, leerCofres, pista, premiosEnCuenta, recuperarCofres, retrato, titulo, usarPieza } from "./ui/cofres.js";
 import { marcarHora, enCurso, minutosDe, kilosMovidos, historial, cargasPorEjercicio, grupoPrincipal, GRUPOS, resumenSesion, escribirDetalle, esRecord, kilos } from "./data/entreno-historial.js";
 import { avisarRecord, cerrarRecord, recordAbierto } from "./ui/record.js";
@@ -442,7 +445,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   function showCofre(dias, desdeRacha = false){
     closeStreakCelebration();
     const abrir = () => { abrirCofre(S, dias); guardarCofres(); sonar("insignia"); vibrar([60, 40, 120]); };
-    streakCelClose = ceremonia({dias, alAbrir:abrir, alCompartir:() => shareCofre(dias),
+    streakCelClose = ceremonia({dias, puesto:leerRegalos(S).puesto, alAbrir:abrir, alCompartir:() => shareCofre(dias),
       alUsar:() => { for (const p of ["marco","fondo","titulo"]) usarPieza(S, p, dias); guardarCofres(); toast("Listo. Miralo en tu perfil"); void community.avisoPremios(); },
       alCerrar:() => { streakCelClose = null; if (!desdeRacha || winQueue.length) nextWin(winQueue.shift()); }});
     if (!streakCelClose) { abrir(); toast(`Abriste el cofre de ${dias} días`); nextWin(winQueue.shift()); }
@@ -458,6 +461,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   const RES = "../assets/v/recursos/";
   // Rafi, la llama de la racha: crece con los días y duerme en gris cuando no hay racha.
   const flame = (st = 1) => rafagaImg(st);
+  const rafiVestido = st => rafagaImg(st, false) + puestoEn(leerRegalos(S).puesto, "dia-" + etapa(st));
   const PERSON_ICO = '<svg class="me-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>';
   const profileInitial = () => (S.name || "").trim().charAt(0).toUpperCase();
   /* ---------- Festejo de racha: una vez por día cuando el día queda completo ---------- */
@@ -478,7 +482,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     sonar("racha");
     streakCelClose = festejarRafaga({st, days, regalo:regaloFestejo(), alCerrar:() => { streakCelClose = null; nextWin(winQueue.shift()); },
       alCompartir:() => { streakCelClose = null; const win = winQueue.shift(); shareStreak(); nextWin(win); }});
-    if (streakCelClose) return;
+    if (streakCelClose) { encenderPanel($("dialog.rf-fiesta[open]"), {colores:["#FF8A3C", "#FFC54D", "#FF5722", "#fff"]}); return; }
     // Celulares sin ventanas nativas: el festejo simple.
     const el = document.createElement("div");
     el.className = "streak-cel";
@@ -509,13 +513,13 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   const cerrarCierre = () => { streakCelClose = null; nextWin(winQueue.shift()); };
   function showCierre(n){
     const r = semanaCerrada(n); if (!r) { cerrarCierre(); return; }
-    streakCelClose = cierreSemana(r, {arte:arteFase(n), rafi:rafagaImg(streakDays(currentWeek()), false), alCompartir:() => shareSemana(r), alCerrar:cerrarCierre});
+    streakCelClose = cierreSemana(r, {arte:arteFase(n), rafi:rafiVestido(streakDays(currentWeek())), alCompartir:() => shareSemana(r), alCerrar:cerrarCierre});
     if (!streakCelClose) cerrarCierre();
   }
   function showCierreFase(n){
     const f = faseDe(n), ganada = faseSuperada(f, currentWeek());
     streakCelClose = cierreFase(f, ganada, {alCompartir:() => shareFase(f), alCerrar:cerrarCierre,
-      escena:{quien:quienVa(), rafi:rafagaImg(Math.max(1, streakDays(currentWeek())), false), promedio:promedioFase(f)}});
+      escena:{quien:quienVa(), rafi:rafiVestido(Math.max(1, streakDays(currentWeek()))), promedio:promedioFase(f)}});
     if (!streakCelClose) cerrarCierre(); else if (ganada) { sonar("insignia"); vibrar([60, 40, 120]); }
   }
   function openCelebration(el){
@@ -575,19 +579,19 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const el = document.createElement("div"), few = list.slice(-6); let cur = few.at(-1);
     el.className = "streak-cel badge-cel"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Insignia ganada");
     el.innerHTML = `<div class="sc-card"><span class="sc-kicker">${list.length === 1 ? "Insignia ganada" : first ? `Ya ganaste ${list.length} insignias` : `Ganaste ${list.length} insignias`}</span>
-      <div class="bc-stage" aria-hidden="true"><i class="bc-rays"></i><div class="bc-img"></div></div>
+      <div class="bc-stage" aria-hidden="true"><i class="bc-rays"></i><div class="bc-img"></div><span class="fs-rafi">${caraRafi("risa", leerRegalos(S).puesto)}</span></div>
       <div class="bc-txt" aria-live="polite"><h2 class="bc-t"></h2><p class="bc-x"></p></div>
       ${few.length > 1 ? `<div class="bc-imgs">${few.map((b, i) => `<button type="button" data-bc="${i}" aria-label="${esc(b.name)}">${winImg(b)}</button>`).join("")}</div>` : ""}
       <button type="button" class="sc-go" id="sc-share">Compartir</button><button type="button" class="sc-go bc-next" id="sc-continue">Seguir</button><button type="button" class="bc-all" id="sc-badges">Ver mis insignias</button></div>`;
     const show = b => {
-      cur = b; el.querySelector(".bc-img").innerHTML = winImg(b); el.querySelector(".bc-t").textContent = b.name; el.querySelector(".bc-x").textContent = b.how;
+      cur = b; const caja = el.querySelector(".bc-img"); caja.innerHTML = `<span class="fs-premio">${winImg(b)}<i class="fs-brillo"></i></span>`; caja.querySelector(".fs-brillo").style.setProperty("--arte", `url("${caja.querySelector("img").src}")`); titular(el.querySelector(".bc-t"), b.name); el.querySelector(".bc-x").textContent = b.how;
       el.querySelectorAll("[data-bc]").forEach(x => x.setAttribute("aria-pressed", String(few[+x.dataset.bc] === b)));
     };
-    show(cur); openCelebration(el);
-    el.addEventListener("click", e => { const t = e.target.closest("[data-bc]"); if (t && few[+t.dataset.bc] !== cur) { show(few[+t.dataset.bc]); vib(); } });
+    show(cur); openCelebration(el); const estallar = encenderPanel(el, {escena:".bc-stage", inclina:".fs-premio"});
+    el.addEventListener("click", e => { const t = e.target.closest("[data-bc]"); if (t && few[+t.dataset.bc] !== cur) { show(few[+t.dataset.bc]); estallar(undefined, undefined, 20); vib(); } });
     el.querySelector("#sc-badges").addEventListener("click", () => { closeStreakCelebration(); closeSheet(); if (cur.community) { community.showBadges(); go("comunidad"); } else go("insignias"); });
     el.querySelector("#sc-share").addEventListener("click", () => shareBadge(cur));
-    vib(); setTimeout(() => { if (el.isConnected) confetti(); }, 520);
+    vib(); setTimeout(() => { if (el.isConnected) estallar(undefined, undefined, 90); }, 520);
   }
 
   /* ---------- Insignias: 6 categorías × 4 niveles, con texto y fecha ---------- */
@@ -807,7 +811,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   function showGraduacion(){
     closeStreakCelebration();
     const t = totalesReto(), cofre = cofres().some(x => x.dias === 90 && x.estado === "listo");
-    streakCelClose = abrirGraduacion({nombre:(S.name || "").trim(), filas:resumenGraduacion(t), rafi:rafagaImg(t.racha, false), cofre, alCompartir:shareDiploma,
+    streakCelClose = abrirGraduacion({nombre:(S.name || "").trim(), filas:resumenGraduacion(t), rafi:rafiVestido(t.racha), cofre, alCompartir:shareDiploma,
       alCerrar:() => { streakCelClose = null; if (winQueue.length) nextWin(winQueue.shift()); else if (cofre && !studioOpen()) showCofre(90); }});
     if (streakCelClose) { sonar("insignia"); vib(); confetti(); }
   }
@@ -2468,7 +2472,7 @@ const card = $("#welcome"), name = $("#w-name");
   
   /* ---------- extras ---------- */
   function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-  let tt; function toast(m){ if (guiaRafi?.abierta()) return; const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2400); }
+  function toast(m, tono){ if (guiaRafi?.abierta()) return; avisoRafi($("#toast"), m, tono); }
   const vib = () => vibrar(15);
   function confetti(){
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;

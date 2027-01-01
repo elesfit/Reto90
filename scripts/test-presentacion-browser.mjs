@@ -175,7 +175,7 @@ try {
     assert.ok(await page.locator("[data-open-form=login]").isVisible());
     await open();
     await ready.waitFor();
-    await boot.waitFor({ state: "detached", timeout: 3200 });
+    await boot.waitFor({ state: "detached", timeout: 4000 }); // 2,8 s de presentación más la carga del acceso
     assert.equal(await page.locator("img.auth-hero-logo[src$='logo-elesfit.png']").count(), 1);
     assert.equal(await page.locator(".auth-hero-tag").textContent(), "ELESFIT");
     assert.equal(await page.locator(".ef-boot").count(), 0);

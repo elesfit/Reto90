@@ -24,7 +24,6 @@ dialog.cf-cer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-h
 .cf-rafi{position:absolute;left:calc(50% + min(19vw,78px));top:50%;width:min(28vw,112px);transform:translateY(-104%);pointer-events:none}
 .cf-medalla{position:absolute;left:50%;top:50%;width:min(33vw,16dvh,132px);transform:translate(-50%,-92%);pointer-events:none}.cf-medalla[hidden]{display:none}
 .cf-onda{border:3px solid rgb(var(--cf-luz));opacity:0;box-sizing:border-box}
-.cf-polvo{position:absolute;left:50%;top:46%}.cf-polvo i{position:absolute;width:8px;height:8px;border-radius:50%;opacity:0}
 .cf-cer.abriendo .cf-a{opacity:1}.cf-cer.abriendo .cf-dibujo img:first-child{opacity:0}
 .cf-cer.abierto .cf-dibujo{width:min(52vw,27dvh,210px)}.cf-cer.abierto .cf-caja{min-height:150px}
 .cf-piezas{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;margin:0 0 20px;padding:0;list-style:none}.cf-piezas[hidden]{display:none}
@@ -34,7 +33,7 @@ dialog.cf-cer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-h
 .cf-p-titulo .cf-titulo{padding:6px 9px;font-size:12px}
 .cf-acts{width:100%;min-height:54px}
 .cf-x{flex:none;display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font:400 26px/1 Poppins,sans-serif;cursor:pointer}
-.cf-cer .cf-x{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px}.cf-cer.abriendo .cf-x{visibility:hidden}
+.cf-cer .cf-x{position:absolute;z-index:3;top:calc(10px + env(safe-area-inset-top));right:12px}.cf-cer.abriendo .cf-x{visibility:hidden}
 
 /* Premios en el perfil */
 .cf-retrato{position:relative;display:block;aspect-ratio:1;width:var(--cf,190px)}

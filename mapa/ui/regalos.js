@@ -1,7 +1,8 @@
 /* Regalos del reto: uno por semana completa (1 a 12) y dos del podio. Son accesorios para Rafi:
    no dan puntos, no valen dinero y no cambian el ranking. La semana 13 no tiene: su cierre sigue siendo sorpresa.
    Este archivo no guarda nada: recibe el estado y avisa los cambios. */
-import { PUESTOS, lugarChico, puestoSrc } from "./rafaga/puestos.js";
+import { encender, titular } from "./fiesta.js";
+import { PUESTOS, puestoEn, puestoSrc } from "./rafaga/puestos.js";
 import { etapa, fija, vestirRafi } from "./rafaga/rafi.js";
 
 export const REGALOS = Object.freeze([
@@ -57,7 +58,7 @@ export function sumarPodio(state, dia) {
 
 /* ---------- Dibujos ---------- */
 /** Accesorio encima de un Rafi chico. `nombre` es el dibujo: "chico-calma", "chico-dia-7"… */
-export const encima = (id, nombre) => PUESTOS[id] ? `<img class="rg-puesto" src="${puestoSrc(id)}" alt="" decoding="async" style="${lugarChico(id, nombre)}">` : "";
+export const encima = (id, nombre = "chico-calma") => puestoEn(id, nombre);
 /** Celda al final de la semana en Hoy. */
 export function celda(n, { hechos, total, estado }) {
   const dice = { listo: "Listo para abrir", abierto: `Abierto: ${regaloDe(n)?.nombre}`, cerrado: `${hechos} de ${total} cosas hechas` }[estado];
@@ -75,32 +76,24 @@ function rafiCon(caja, id, racha) {
   if (!vivo) caja.innerHTML = `<img src="${fija(Math.max(21, racha))}" alt="">`;
   return () => vivo?.destroy();
 }
-function papelitos(caja) {
-  const color = ["#E6454D", "#fff", "#FF5A3C", "#8C8C8C"];
-  for (let i = 0; i < 30; i++) {
-    const p = document.createElement("i"), a = -Math.PI / 2 + (i / 29 - .5) * 2.7, d = 120 + (i * 41 % 100), x = Math.cos(a) * d, y = Math.sin(a) * d; p.style.background = color[i % 4]; caja.append(p);
-    p.animate([{ transform: "translate(0,0) rotate(0) scale(.4)", opacity: 0 }, { opacity: 1, offset: .12 }, { transform: `translate(${x}px,${y}px) rotate(${i * 50}deg)`, opacity: 1, offset: .5, easing: "ease-in" }, { transform: `translate(${x * 1.2}px,${y + 260}px) rotate(${i * 130}deg)`, opacity: 0 }], { duration: 1900 + (i * 53 % 700), easing: "cubic-bezier(.12,.7,.3,1)", fill: "both" });
-  }
-}
-
 /** La apertura: la caja se sacude, salta la tapa y Rafi aparece con lo que salió. `null` si no hay ventanas nativas. */
 export function aperturaRegalo({ id, titulo, bajada, caja = true, puesto = 1, racha = 7, alAbrir, alUsar, alCerrar }) {
   if (sinVentana()) return null;
   const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches; let abierto = false, cerrado = false, apagar = null;
   const el = ventana(`rg-ap${caja ? "" : " podio"}`, titulo, `<div class="rg-in"><h2>${titulo}</h2><p class="rg-sub" aria-live="polite">${bajada}</p>
-    <div class="rg-esc"><i class="rg-rayos"></i><i class="rg-luz"></i>${caja ? `<button type="button" class="rg-caja" aria-label="Abrir el regalo"><img src="${cajaSrc()}" alt=""><img class="rg-a" src="${cajaSrc(true)}" alt=""></button>` : `<div class="rg-pedestal"><img src="assets/podio/podio-${puesto}.webp" alt=""><b>${puesto}º</b></div>`}<div class="rg-rafi" hidden></div><span class="rg-papel" aria-hidden="true"></span></div>
+    <div class="rg-esc"><i class="rg-rayos"></i><i class="rg-luz"></i>${caja ? `<button type="button" class="rg-caja" aria-label="Abrir el regalo"><img src="${cajaSrc()}" alt=""><img class="rg-a" src="${cajaSrc(true)}" alt=""></button>` : `<div class="rg-pedestal"><img src="assets/podio/podio-${puesto}.webp" alt=""><b>${puesto}º</b></div>`}<div class="rg-rafi" hidden></div></div>
     <div class="rg-acts"><button type="button" class="sc-go" data-rg="abrir">${caja ? "Abrir el regalo" : "Ver mi premio"}</button></div></div><button type="button" class="cf-x" data-rg="cerrar" aria-label="Cerrar">×</button>`);
-  const q = (s) => el.querySelector(s), espera = [];
+  const q = (s) => el.querySelector(s), espera = [], estallar = encender(el, { escena: ".rg-esc", ...(caja ? {} : { colores: ["#FFC54D", "#FFE7A8", "#FF8A3C", "#fff"] }) }); titular(q("h2"));
   const cerrar = () => { if (cerrado) return; cerrado = true; espera.forEach(clearTimeout); apagar?.(); if (el.open) el.close(); el.remove(); };
   function abrir() {
     if (abierto) return; abierto = true;
     // Se guarda en el toque: si la app se cierra en medio de la animación, no se pierde.
     alAbrir(); el.classList.add("abriendo"); q(".rg-acts").innerHTML = "";
-    espera.push(setTimeout(() => { el.classList.add("salta"); if (!quieto) papelitos(q(".rg-papel")); }, quieto || !caja ? 0 : 700), setTimeout(mostrar, quieto ? 0 : caja ? 1150 : 250));
+    espera.push(setTimeout(() => { el.classList.add("salta"); estallar(undefined, undefined, 90); }, quieto || !caja ? 0 : 700), setTimeout(mostrar, quieto ? 0 : caja ? 1150 : 250));
   }
   function mostrar() {
     if (cerrado) return; el.classList.add("abierto"); const r = q(".rg-rafi"); r.hidden = false; apagar = rafiCon(r, id, racha);
-    q("h2").textContent = caja ? nombreDe(id) : titulo; q(".rg-sub").textContent = caja ? "Para Rafi. ¿Se lo ponés?" : `${bajada}. Posición provisional: puede cambiar después de la revisión final.`;
+    titular(q("h2"), caja ? nombreDe(id) : titulo); q(".rg-sub").textContent = caja ? "Para Rafi. ¿Se lo ponés?" : `${bajada}. Posición provisional: puede cambiar después de la revisión final.`;
     q(".rg-acts").innerHTML = '<button type="button" class="sc-go" data-rg="usar">Ponérselo</button><button type="button" class="bc-all" data-rg="cerrar">Ahora no</button>';
     q('[data-rg="usar"]').focus({ preventScroll: true });
   }

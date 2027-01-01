@@ -1,6 +1,7 @@
 // Rafi. Una sola fuente de imágenes y coordenadas para la interfaz y las animaciones.
 // Diez niveles: el lugar en la lista es el nivel, el valor es el día de racha en que se llega.
-import { PUESTOS, dibujarPuesto, puestoSrc } from "./puestos.js";
+import { dibujarVestido } from "./puestos.js";
+import { arteDe } from "./vestidos.js";
 export const etapas = Object.freeze([0, 1, 3, 7, 14, 21, 30, 60, 75, 90]);
 export const etapa = dias => etapas.filter(d => d <= dias).pop() ?? 0;
 export const nivelDe = dias => etapas.indexOf(etapa(dias)) + 1;
@@ -28,14 +29,8 @@ export function pintarCuadro(ctx, tira, i, x = 0, y = 0, ancho = 240) {
 }
 
 // El accesorio que eligió la persona. Lo llevan todas las figuras, salvo las que piden uno propio.
-const artes = new Map();
 let puesto = null;
-function arteDe(id) {
-  if (!PUESTOS[id]) return null;
-  if (!artes.has(id)) { const im = new Image(); im.decoding = "async"; im.src = puestoSrc(id); artes.set(id, im); }
-  return artes.get(id);
-}
-export function vestirRafi(id) { puesto = PUESTOS[id] ? id : null; if (puesto) arteDe(puesto); }
+export function vestirRafi(id) { puesto = arteDe(id) ? id : null; }
 
 // Sin reloj propio. Cada pantalla decide cuándo está visible y puede dibujar.
 export function figuraRafi(dias, chica, propio) {
@@ -64,15 +59,13 @@ export function figuraRafi(dias, chica, propio) {
   // Con movimiento reducido, el accesorio va sobre la foto: el cuadro 8 del ciclo.
   function vestirQuieto(id) {
     const arte = arteDe(id);
-    if (!foto.naturalWidth || !arte.naturalWidth) {
-      if (quietoCon !== id) { quietoCon = id; Promise.all([foto.decode(), arte.decode()]).then(() => { if (quietoCon === id) vestirQuieto(id); }, () => { /* queda la foto */ }); }
+    if (!foto.naturalWidth || !arte.frente.naturalWidth || (arte.atras && !arte.atras.naturalWidth)) {
+      if (quietoCon !== id) { quietoCon = id; Promise.all([foto.decode(), arte.frente.decode(), arte.atras?.decode()]).then(() => { if (quietoCon === id) vestirQuieto(id); }, () => { /* queda la foto */ }); }
       return;
     }
     if (!lienzo()) return;
     quietoCon = id; ultimo = -1;
-    ctx.clearRect(0, 0, 240, 300);
-    ctx.drawImage(foto, 0, 0, 240, 300);
-    dibujarPuesto(ctx, arte, id, etapa(dias), 8);
+    dibujarVestido(ctx, arte, id, "dia-" + etapa(dias), 8, (c, x, y, k) => c.drawImage(foto, x, y, 240 * k, 300 * k));
     foto.hidden = true;
     ctx.canvas.hidden = false;
   }
@@ -94,9 +87,8 @@ export function figuraRafi(dias, chica, propio) {
     const i = indice(seg);
     if (!tira || ultimo === i) return;
     if (!lienzo()) { tira = null; return; }
-    ctx.clearRect(0, 0, 240, 300);
-    pintarCuadro(ctx, tira, i);
-    if (llevo()) dibujarPuesto(ctx, arteDe(llevo()), llevo(), etapa(dias), i);
+    const arte = arteDe(llevo());
+    if (!arte || !dibujarVestido(ctx, arte, llevo(), "dia-" + etapa(dias), i, (c, x, y, k) => pintarCuadro(c, tira, i, x, y, 240 * k))) { ctx.clearRect(0, 0, 240, 300); pintarCuadro(ctx, tira, i); }
     ultimo = i;
     foto.hidden = true;
     ctx.canvas.hidden = false;

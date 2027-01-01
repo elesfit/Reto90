@@ -1,7 +1,7 @@
 /* Las vistas de Rafi según cómo va la racha: cara, fondo, movimiento y una frase corta.
    Son dibujos propios de Rafi; el fondo y los efectos se arman con CSS (vistas-racha.css). */
 import { etapa } from "./rafaga/rafi.js";
-import { PUESTOS, puestoSrc } from "./rafaga/puestos.js";
+import { puestoEn } from "./rafaga/puestos.js";
 
 const GRANDE = { alerta: "assets/rafi/alerta.webp", celebra: "assets/rafi/celebra.webp", enfocado: "assets/rafi/enfocado.webp" };
 const caraSrc = (c) => GRANDE[c] || `ui/rafaga/fijas/${c === "dia-0" ? c : `cara-${c}`}.webp`;
@@ -38,13 +38,9 @@ export function vistaRacha({ estado, racha, mejor, antes = 0, hoy, plan, entrena
 }
 export const fraseVista = (id, i = 0) => VISTAS[id].frases[((i % VISTAS[id].frases.length) + VISTAS[id].frases.length) % VISTAS[id].frases.length];
 
-// Punto medio entre los ojos y distancia entre ellos, en porcentaje del ancho y del alto de cada cara.
-const OJOS = { alerta: [45.8, 64.7, 28.9], celebra: [53.6, 62.9, 28.6], enfocado: [52.8, 66.5, 28.2] }, OJOS_CARA = [51.3, 68.3, 19];
-function accesorio(id, cara) {
-  const p = PUESTOS[id]; if (!p || cara === "dia-0" || cara === "escudo") return "";
-  const [x, y, d] = OJOS[cara] || OJOS_CARA, alto = GRANDE[cara] ? 240 / 288 : 240 / 300;
-  return `<img class="rg-puesto" src="${puestoSrc(id)}" alt="" decoding="async" style="left:${(x + p[1] * d).toFixed(1)}%;top:${(y + p[2] * d * alto).toFixed(1)}%;width:${(p[0] * d).toFixed(1)}%">`;
-}
+const accesorio = (id, cara) => cara === "dia-0" || cara === "escudo" ? "" : puestoEn(id, GRANDE[cara] ? cara : `cara-${cara}`);
+/** Una cara de Rafi con lo que lleve puesto, para los paneles de premio. */
+export const caraRafi = (cara, puesto) => `<span class="fs-salto"><img class="vr-cara" src="${caraSrc(cara)}" alt="" width="240" height="300">${accesorio(puesto, cara)}</span>`;
 const PIEZAS = { zzz: 3, lluvia: 12, brasas: 9, ondas: 3, llamas: 7, nieve: 10, papel: 14, sol: 1, foco: 1, rayos: 1 };
 export const efectoVista = (id) => { const e = VISTAS[id].efecto; return `<i class="vr-ef vr-${e}" aria-hidden="true">${Array.from({ length: PIEZAS[e] }, (_, i) => `<u style="--i:${i};--x:${(i * 37 + 9) % 97}%;--d:${(i * 53 % 100) / 100}"></u>`).join("")}</i>`; };
 /** El dibujo de Rafi de una vista, tocable. */

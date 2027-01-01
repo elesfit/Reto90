@@ -54,7 +54,11 @@ try {
     assert.deepEqual((await guardado(page)).abiertos, [1, 2], "se guarda al tocar"); await ap(page).locator('[data-rg="usar"]').waitFor(); await page.waitForTimeout(1300); await foto(page, `${id}-3-rafi`);
     assert.equal(await ap(page).locator("h2").innerText(), "Gorra de entrenar"); assert.ok(await cabe(page, "dialog.rg-ap .rg-acts button")); assert.ok(await ap(page).evaluate((e) => [...e.querySelectorAll("h2,.rg-rafi,.rg-acts")].every((x) => { const r = x.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })), "entra sin desplazar");
     assert.ok(await tinta(page, "dialog.rg-ap .rg-rafi canvas") > 2000, "Rafi se dibuja");
-    await ap(page).locator('[data-rg="usar"]').click(); assert.equal((await guardado(page)).puesto, "gorra"); await limpiar(page);
+    await ap(page).locator('[data-rg="usar"]').click(); assert.equal((await guardado(page)).puesto, "gorra");
+    // El aviso lleva la cara de Rafi y los paneles se pueden pedir desde cualquier archivo.
+    assert.equal(await page.locator("#toast.on img").count(), 1); assert.match(await page.locator("#toast").innerText(), /Rafi ya lo lleva puesto/); await limpiar(page);
+    await page.evaluate(() => ElesfitMotion.achievement({ title: "Logro de prueba", subtitle: "Con corona", outfit: "corona" })); const lg = page.locator("dialog.fs-logro[open]"); await lg.waitFor(); assert.match(await lg.innerText(), /Logro de prueba[\s\S]*Con corona/i);
+    assert.equal(await lg.locator(".fs-brasas").count(), 1); assert.equal(await lg.locator('.rg-puesto[data-puesto="corona"]').count(), 1, "Rafi lleva la corona"); await page.waitForTimeout(1200); await ancho(page, "logro"); await lg.locator(".sc-go").click(); assert.equal(await lg.count(), 0);
     await entrar(page); await limpiar(page); assert.equal(await ap(page).count(), 0, "no se repite");
     // Hoy: la caja al final de la semana y qué falta.
     await page.locator('.nav [data-v="inicio"]').click(); const celda = page.locator("#v-inicio .v2-regalo"); assert.match(await celda.innerText(), /^3\/5$/); assert.ok(await page.locator("#top-racha .rg-puesto").count(), "la llama de arriba lleva la gorra"); await ancho(page, "hoy");
@@ -77,7 +81,7 @@ try {
     await page.context().close();
     // Movimiento reducido: Rafi lleva el accesorio sobre la foto y la semana cerrada a medias no reprocha.
     const q = estado([4, 1, 4], { cofres, regalos: { abiertos: [1], podio: [], diasPodio: [], puesto: "vincha" } }); page = await open(size, "2027-02-16T16:00:00Z", q, { quieto: true, avisos: { ...AVISOS, regalos: [1, 2, 3] } }); await limpiar(page);
-    await page.locator("#top-racha").click(); await page.locator(".rk-hero .vr-rafi .rg-puesto").waitFor(); await page.waitForTimeout(500); assert.ok(await page.locator(".rk-hero .vr-rafi .rg-puesto").evaluate((x) => x.naturalWidth > 0 && /vincha/.test(x.src)), "en Mi racha también lleva el accesorio"); await foto(page, `${id}-10-quieto`); await page.context().close();
+    await page.locator("#top-racha").click(); await page.locator(".rk-hero .vr-rafi .rg-puesto").waitFor(); await page.waitForTimeout(500); assert.ok(await page.locator(".rk-hero .vr-rafi .rg-puesto").evaluate((x) => x.dataset.puesto === "vincha" && "listo" in x.dataset && getComputedStyle(x.previousElementSibling).visibility === "hidden"), "en Mi racha también lleva el accesorio"); await foto(page, `${id}-10-quieto`); await page.context().close();
   }
   assert.deepEqual(errors, []); console.log("Regalos: OK");
 } finally { await browser.close(); server.close(); }

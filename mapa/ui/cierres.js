@@ -1,6 +1,8 @@
 /* Cierre de semana y de fase: una pantalla por vez, con lo que se hizo y sin reproches.
    La semana 13 no tiene cierre propio: el resultado final sigue siendo sorpresa hasta la revisión. */
 import { FASES, JEFES } from "./camino.js";
+import { contar, encender, titular } from "./fiesta.js";
+import { vibrar } from "./vibrar.js";
 
 const DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
 const nf = (n) => n.toLocaleString("es-AR"), uno = (n, a, b) => `${n === 1 ? a : b}`;
@@ -34,14 +36,16 @@ function abrir(clase, nombre, html, { alCompartir, alCerrar }) {
   const cerrar = () => { if (cerrado) return; cerrado = true; if (el.open) el.close(); el.remove(); };
   el.addEventListener("click", (e) => { const k = e.target.closest("[data-ci]")?.dataset.ci; if (!k) return; cerrar(); if (k === "compartir") alCompartir(); alCerrar(); });
   el.addEventListener("cancel", (e) => { e.preventDefault(); cerrar(); alCerrar(); });
-  el.showModal(); el.querySelector('[data-ci="seguir"]').focus({ preventScroll: true });
+  el.showModal(); el.querySelector('[data-ci="seguir"]').focus({ preventScroll: true }); titular(el.querySelector("h2"));
+  const estallar = encender(el, { escena: ".ci-rafi,.jv-esc" }), datos = [...el.querySelectorAll("dd")];
+  datos.forEach((d, i) => contar(d, { espera: 420 + i * 280, alLlegar: () => { if (!d.isConnected) return; d.parentElement.classList.add("lleno"); vibrar(8); if (i === datos.length - 1) estallar(); } }));
   return cerrar;
 }
 const botones = '<div class="ci-acts"><button type="button" class="sc-go" data-ci="seguir">Seguir</button><button type="button" class="bc-all" data-ci="compartir">Compartir</button></div>';
 
 export function cierreSemana(r, { arte, rafi, ...acciones }) {
   return abrir("ci-semana", r.titulo, `<img class="ci-arte" src="${arte}" alt=""><div class="ci-in"><span class="ci-rafi">${rafi}</span><h2>${r.titulo}</h2>
-    <dl>${r.filas.map(([v, l]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join("")}</dl><p>${r.mejor || (r.completa ? "" : "Lo que hiciste ya suma.")}</p>${botones}</div>`, acciones);
+    <dl>${r.filas.map(([v, l], i) => `<div style="--i:${i}"><dt>${l}</dt><dd>${v}</dd></div>`).join("")}</dl><p>${r.mejor || (r.completa ? "" : "Lo que hiciste ya suma.")}</p>${botones}</div>`, acciones);
 }
 
 const PAPELES = Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37 + 5) % 100}%;--d:${(i * 0.37 % 2.6).toFixed(2)}s;--t:${(3.4 + i % 5 * .5).toFixed(1)}s;--g:${i % 2 ? 1 : -1};--c:${["#f2b632", "#E6454D", "#ffe6a0", "#ff6b73"][i % 4]}"></i>`).join("");

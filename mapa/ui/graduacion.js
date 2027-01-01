@@ -1,5 +1,6 @@
 /* Los 90 días: el recorrido completo de la persona y su diploma. No muestra puesto ni resultado:
    eso se conoce recién después de la revisión final. */
+import { contar, encender, titular } from "./fiesta.js";
 const nf = (n) => Math.round(n).toLocaleString("es-AR"), uno = (n, a, b) => n === 1 ? a : b;
 
 /** `dia` arranca en 0. Sale el último día, cuando ya sumó, o al entrar después. Sin ningún registro no se festeja. */
@@ -20,6 +21,7 @@ export function abrirGraduacion({ nombre, filas, rafi, cofre, alCompartir, alCer
   const cerrar = () => { if (cerrado) return; cerrado = true; if (el.open) el.close(); el.remove(); };
   el.addEventListener("click", (e) => { const k = e.target.closest("[data-ci]")?.dataset.ci; if (!k) return; cerrar(); if (k === "compartir") alCompartir(); alCerrar(); });
   el.addEventListener("cancel", (e) => { e.preventDefault(); cerrar(); alCerrar(); });
-  el.showModal(); el.scrollTop = 0; el.querySelector(".sc-go").focus({ preventScroll: true });
+  el.showModal(); el.scrollTop = 0; el.querySelector(".sc-go").focus({ preventScroll: true }); titular(el.querySelector("h2"));
+  const estallar = encender(el, { escena: ".gr-rafi" }); setTimeout(() => el.isConnected && estallar(undefined, undefined, 90), 500); el.querySelectorAll("dd").forEach((d, i) => contar(d, { espera: 300 + i * 160, dura: 1200 }));
   return cerrar;
 }

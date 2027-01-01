@@ -50,7 +50,7 @@ try {
     const id = size.join("x"), quieto = size[0] === 390;
     // Semana completa: sale una sola vez y se puede compartir.
     let page = await open(size, "2027-02-08T16:00:00Z", estado([4]), { avisos: { ...AVISOS, cierre: 0 }, quieto });
-    await ci(page).waitFor({ timeout: 15000 }); assert.match(await titulo(page), /semana 1/i); assert.match(await ci(page).innerText(), /3 de 3[\s\S]*66\.500|66\.500[\s\S]*3 de 3/); assert.ok(await entra(page), "entra sin desplazar"); await foto(page, `${id}-1-semana`);
+    await ci(page).waitFor({ timeout: 15000 }); assert.match(await titulo(page), /semana 1/i); await page.waitForFunction(() => /66\.500/.test(document.querySelector("dialog.ci[open]")?.innerText), null, { timeout: 6000 }); assert.match(await ci(page).innerText(), /3 de 3[\s\S]*66\.500|66\.500[\s\S]*3 de 3/); assert.ok(await entra(page), "entra sin desplazar " + JSON.stringify(await ci(page).evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth, sh: e.scrollHeight, ch: e.clientHeight, fuera: [...e.querySelectorAll("*")].filter((x) => x.getBoundingClientRect().bottom > innerHeight + 1 || x.getBoundingClientRect().right > innerWidth + 1).map((x) => x.className?.baseVal ?? x.className).slice(0, 6) })))); await foto(page, `${id}-1-semana`);
     await ci(page).locator('[data-ci="compartir"]').click(); await compartir(page, `${id}-img`, ["semana", "anillo", "simple"]);
     await page.locator(".badge-cel").waitFor(); await page.locator("#sc-continue").click();
     await entrar(page); await page.waitForTimeout(2200); assert.equal(await ci(page).count(), 0, "una vez por semana"); await page.context().close();

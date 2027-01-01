@@ -1,0 +1,34 @@
+# Reto ELESFIT 90: reglas para toda la app
+
+App en HTML, CSS y JavaScript sin framework ni paso de armado (`mapa/`). No sumar React, Tailwind ni librerías de animación: lo mismo se hace con lo que ya hay.
+
+**Pantalla**
+- Fondo de borde a borde, sin franjas laterales. Acceso en `#0A0A0A`, `100dvh`, sin desplazamiento, respetando `env(safe-area-inset-*)`.
+- Medidas compactas: `docs/reglas-pantallas-compactas.md` de la rama `coordinacion/estado`. Probar en 360×640 y 390×844, claro y oscuro.
+- Nada tapa a nada: controles de 44 px o con 8 px de separación (`scripts/test-superposicion-browser.mjs`).
+
+**Color y letra**
+- Negro `#0A0A0A`/`#121212`, hojas `#161616`, bordes `#262626`, rojo `#E6454D`, rojo profundo `#A13036`, piso de botón `#991B1B`, gris `#8C8C8C`, blanco. Otros colores solo para dar sentido (racha, hielo, podio). Sin pasteles.
+- Oswald, Teko y Poppins, guardadas en el repo.
+
+**Movimiento**
+- Resortes en `mapa/ui/movimiento.css`: `--r-rebote` premios, `--r-seco` botones, `--r-suave` hojas.
+- Botón principal con piso: clases `.btn` o `.sc-go`. No inventar otro.
+- Avisos: `toast("texto")` en `legacy-app.js`, que muestra a Rafi (`ui/aviso-rafi.js`).
+- Paneles de premio: `encender(panel, { escena, inclina, colores })`, `titular()` y `contar()` de `ui/fiesta.js`. Desde archivos sin módulos: `ElesfitMotion.toast({ title, message, type })`, `.achievement({ title, subtitle, image, outfit })`, `.animateNumber()` y `.haptic()`.
+- Premios: insignias, cofres, regalos, racha y podio pasan por la cola de `checkWins`, de a uno.
+- Vibración solo con `vibrar()` (`ui/vibrar.js`), que respeta la preferencia de la persona.
+- Todo tiene versión quieta con `prefers-reduced-motion`.
+
+**Rafi**
+- Llama roja, interior oscuro, ojos blancos, **sin brazos ni manos**.
+- **Nunca mira la contraseña**, tampoco cuando se muestra.
+- Atuendos: la prenda manda y la llama toma su forma (`ui/rafaga/puestos.js`; los dibujos quietos los viste `vestidos.js`). Lo rígido no se dobla, la tela sí. Con gorra, gorro o casco la llama no asoma; con vincha, corona, cabezal y auriculares sale por arriba; en el casco de astronauta queda adentro. Nunca un PNG suelto encima.
+- La animación de inicio (`boot-intro.js`) es solo del inicio. Cada logro tiene la suya; la racha usa un aro de fuego.
+- No reprocha: avisa, acompaña y festeja.
+
+**Cuidado**
+- Sin claves ni datos reales en el repo, que es público. Sin inventar datos ni promesas.
+- Nadie publica en `main` ni en producción sin el OK de Leandro.
+- Un archivo nuevo de `mapa/` se agrega a `SHELL` en `mapa/sw.js`.
+- Pruebas: `node --test mapa/tests/*.test.* native/tests/*.test.js` y `scripts/test-*-browser.mjs`.

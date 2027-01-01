@@ -7,7 +7,8 @@
 .v2-regalo.cerrado img{opacity:.82}.v2-regalo.pasado img{filter:grayscale(1) brightness(.6)}
 .v2-regalo.listo{color:#fff}.v2-regalo.listo span{border-radius:50%;background:radial-gradient(circle,#ff8a5c,#e6454d80 55%,transparent 72%)}
 .v2-regalo:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:12px}
-.rg-puesto{position:absolute;height:auto!important;max-width:none!important;translate:-50% -50%;pointer-events:none}
+.rg-puesto{position:absolute;left:-25%;top:-30%;width:150%!important;height:150%!important;max-width:none!important;pointer-events:none;object-fit:fill}
+
 #top-racha-ico{position:relative}
 @media(max-width:375px){#v-inicio .v2-days:has(.v2-regalo) .v2-day b{width:31px;height:31px;font-size:14px}.v2-regalo span,.v2-regalo img{width:32px;height:32px}.v2-regalo{font-size:10.500px}}
 
@@ -31,10 +32,9 @@ dialog.rg-ap{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-he
 .abierto:not(.podio) .rg-rafi{margin-bottom:min(26vw,15dvh)}
 .rg-pedestal{align-self:end;width:min(74vw,320px)}.rg-pedestal img{display:block;width:100%;height:auto}
 .podio .rg-rafi{align-self:end;margin-bottom:min(36vw,158px);width:min(56vw,32dvh,250px)}
-.rg-papel{width:0;height:0;position:relative;z-index:2;pointer-events:none}.rg-papel i{position:absolute;width:9px;height:14px;border-radius:2px}
 .rg-acts{display:grid;gap:10px;width:100%;min-height:112px;align-content:end}
 .rg-ap .bc-all{min-height:46px;border:0;background:none;color:#fff;font:500 15px Poppins,sans-serif}
-.rg-ap>.cf-x{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top))}
+.rg-ap>.cf-x{position:absolute;z-index:3;right:12px;top:calc(10px + env(safe-area-inset-top))}
 @media(max-height:680px){.rg-in{padding-top:calc(44px + env(safe-area-inset-top))}.rg-in h2{font-size:26px}}
 
 /* Cuánto falta */

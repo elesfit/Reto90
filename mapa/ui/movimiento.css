@@ -1,0 +1,31 @@
+/* Sistema de movimiento: los mismos resortes y el mismo botón en toda la app. Va después de las demás hojas. */
+:root{
+  --r-rebote:cubic-bezier(.34,1.56,.64,1); /* logros y premios */
+  --r-seco:cubic-bezier(.3,1.25,.5,1);     /* botones y llaves */
+  --r-suave:cubic-bezier(.2,.8,.2,1);      /* hojas y pantallas */
+  --piso:#991B1B;
+}
+/* Botón principal con piso: al apretarlo baja y el piso desaparece. El piso es sombra, así no cambia ninguna medida. */
+html :is(.btn:not(.ghost,.sec,.cm-cform .btn),.sc-go,.pl-big,.tr-start,.auth-primary,.auth-pill-primary):not(:disabled,[data-estado]){
+  box-shadow:0 4px 0 var(--piso),inset 0 1px 0 rgb(255 255 255 / 28%)!important;transition:transform .22s var(--r-seco),box-shadow .22s var(--r-seco),background-color .2s!important}
+html :is(.btn:not(.ghost,.sec,.cm-cform .btn),.sc-go,.pl-big,.tr-start,.auth-primary,.auth-pill-primary):not(:disabled,[data-estado]):active{
+  transform:translateY(4px)!important;box-shadow:0 0 0 var(--piso),inset 0 1px 0 rgb(255 255 255 / 12%)!important;transition-duration:.05s!important}
+.rf-fiesta #sc-continue:not(:disabled){--piso:#b9b9b9}
+
+/* Aviso con Rafi */
+#toast.toast{--borde:#E6454D;left:50%;top:calc(10px + env(safe-area-inset-top));bottom:auto;display:flex;align-items:center;gap:10px;box-sizing:border-box;width:max-content;max-width:min(calc(100% - 24px),420px);min-height:60px;padding:5px 18px 5px 10px;border:1.5px solid var(--borde)!important;border-radius:20px;background:#161616!important;color:#fff!important;font:500 14px/1.35 Poppins,sans-serif;text-align:left;box-shadow:0 14px 34px -10px #000c,0 0 22px -8px var(--borde);transform:translate(-50%,-130%);transition:transform .3s var(--r-suave),opacity .2s}
+#toast.toast.on{transform:translate(-50%,0);transition:transform .5s var(--r-rebote),opacity .15s}
+#toast img{flex:none;width:58px;height:68px;margin:-12px -6px -4px -6px;object-fit:contain}
+#toast[data-tono=error]{--borde:#8C8C8C}#toast[data-tono=racha]{--borde:#ffb35c}
+@media(prefers-reduced-motion:no-preference){
+  #toast.on img{animation:av-salta .7s .12s var(--r-rebote) both}
+  #toast.on[data-tono=error] img{animation:av-niega .5s .15s ease-in-out both}
+}
+@media(prefers-reduced-motion:reduce){#toast.toast,#toast.toast.on{transform:translate(-50%,0);transition:opacity .15s}}
+@keyframes av-salta{0%{transform:translateY(14px) scale(.6)}55%{transform:translateY(-5px) scale(1.06)}100%{transform:none}}
+@keyframes av-niega{20%,60%{transform:translateX(-3px) rotate(-5deg)}40%,80%{transform:translateX(3px) rotate(5deg)}}
+/* Lugar para el piso cuando el botón es lo último de una hoja que recorta. */
+#s-body .tr-start{margin-bottom:6px}
+.sc-go:focus-visible{outline-offset:6px}
+
+#toast.toast.on{pointer-events:auto;touch-action:none}

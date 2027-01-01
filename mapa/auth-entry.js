@@ -16,6 +16,8 @@ import {
 } from "./google-auth.js";
 import { avisarVersion } from "./ui/version-app.js";
 import { encenderRafi, vigilarRafi } from "./ui/rafi-encendido.js";
+import { vigilarVestidos } from "./ui/rafaga/vestidos.js";
+import "./ui/vibrar.js";
 import { rafiMarkup, ponerRafi, seguirTeclado, prepararSaludo, pantallaSaludo, saludoVisto } from "./ui/rafi-acceso.js";
 
 const {
@@ -81,6 +83,7 @@ const campoUsuario = () => campo("username", "Usuario", 'autocomplete="username"
 seguirTeclado(root);
 encenderRafi(root);
 vigilarRafi();
+vigilarVestidos();
 function pantallaAcceso({ titulo, texto = "", volver, contenido }) {
   bootIntro.dismiss();
   root.hidden = false;

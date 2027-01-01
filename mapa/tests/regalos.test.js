@@ -38,3 +38,26 @@ test("entre semanas hay entrenos y regalo sobre el camino, y Rafi solo donde no 
 test("la app guarda los regalos, los descarga sin conexión y los suelta al salir", () => {
   const sw = lee("../sw.js"), app = lee("../legacy-app.js"); for (const f of ["ui/regalos.js", "ui/regalos.css", "ui/rafaga/puestos.js"]) assert.ok(sw.includes(f), f); assert.match(lee("../index.html"), /ui\/regalos\.css/); assert.match(app, /removeEventListener\("click",tocarRegalo\)/);
 });
+
+test("Rafi toma la forma de cada atuendo", async () => {
+  const { existsSync } = await import("node:fs"); const { alturaDe, atrasSrc, moldear, puestaSrc, puestoEn } = await import("../ui/rafaga/puestos.js"); const sw = lee("../sw.js");
+  for (const id of Object.keys(PUESTOS)) for (const src of [puestaSrc(id), atrasSrc(id)].filter(Boolean)) { assert.ok(existsSync(new URL("../" + src, import.meta.url)), src); assert.ok(sw.includes(src), src); }
+  // Lo rígido no se dobla; la tela sí.
+  for (const id of ["gorra", "casco", "vikingo", "corona", "cabezal", "astronauta"]) assert.equal(PUESTOS[id].flex, 0, id);
+  for (const id of ["vincha", "panuelo", "gorro"]) assert.ok(PUESTOS[id].flex > 0, id);
+  // Con gorra, gorro, casco y casco medieval la llama no se ve; con vincha, corona y cabezal sale por arriba.
+  for (const id of ["gorra", "gorro", "casco", "vikingo"]) { assert.ok(PUESTOS[id].tapa < 0, id); assert.equal(PUESTOS[id].sale, undefined); }
+  for (const id of ["vincha", "panuelo", "corona", "cabezal", "auriculares"]) { assert.equal(PUESTOS[id].tapa, undefined); const [, ancho] = moldear(id, PUESTOS[id].sale[0] - .1, 0, 1.3); assert.ok(ancho * 1.3 <= PUESTOS[id].sale[1] + .001, id); assert.ok(alturaDe(id, -2, -1.45) > -1.46, id); }
+  // En el casco de astronauta entra toda la llama, hasta la más alta.
+  assert.ok(Math.abs(alturaDe("astronauta", -1.55, -2.62) + 2.62) < .001); assert.ok(PUESTOS.astronauta.dentro);
+  // Donde apoya la prenda, el cuerpo queda del mismo ancho aunque la llama se mueva.
+  for (const medio of [.8, 1, 1.3]) assert.ok(Math.abs(moldear("gorra", -.3, .2, medio)[1] * medio - 1.3) < .001);
+  // Los lentes, las antiparras y el laurel no cambian a Rafi.
+  for (const id of ["lentes", "anteojos", "antiparras", "laurel"]) assert.deepEqual(moldear(id, -.5, .1, 1.2).slice(0, 2), [.1, 1]);
+  assert.match(puestoEn("corona", "chico-calma"), /data-puesto="corona" data-dibujo="chico-calma"/); assert.equal(puestoEn(null, "chico-calma"), ""); assert.equal(puestoEn("corona", "chico-dia-0"), "");
+});
+
+test("la animación de inicio no se repite en los logros", () => {
+  const racha = lee("../ui/rafaga.js"); assert.doesNotMatch(racha, /rf-bola|rf-onda|rf-destello|rotate\(\$\{giro/); assert.match(racha, /rf-aro/);
+  for (const f of ["../ui/rafaga.js", "../ui/racha.js", "../ui/regalos.js", "../ui/cofres.js", "../ui/cierres.js", "../ui/graduacion.js", "../ui/fiesta.js", "../legacy-app.js"]) assert.doesNotMatch(lee(f), /boot-intro/, f);
+});

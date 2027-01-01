@@ -18,7 +18,8 @@ const SHELL = [
   "./ui/cierres.js",
   "./ui/cofres.css",
   "./ui/cofres.js",
-  "./ui/regalos.css", "./ui/vistas-racha.css", "./ui/vistas-racha.js", "./ui/regalos.js", "./ui/rafaga/puestos.js", "./assets/regalos/regalo-cerrado.webp", "./assets/regalos/regalo-abierto.webp",
+  
+  "./assets/regalos/puesto/anteojos.webp", "./assets/regalos/puesto/antiparras-atras.webp", "./assets/regalos/puesto/antiparras.webp", "./assets/regalos/puesto/astronauta-atras.webp", "./assets/regalos/puesto/astronauta.webp", "./assets/regalos/puesto/auriculares-atras.webp", "./assets/regalos/puesto/auriculares.webp", "./assets/regalos/puesto/cabezal-atras.webp", "./assets/regalos/puesto/cabezal.webp", "./assets/regalos/puesto/casco-atras.webp", "./assets/regalos/puesto/casco.webp", "./assets/regalos/puesto/corona-atras.webp", "./assets/regalos/puesto/corona.webp", "./assets/regalos/puesto/gorra.webp", "./assets/regalos/puesto/gorro-atras.webp", "./assets/regalos/puesto/gorro.webp", "./assets/regalos/puesto/laurel-atras.webp", "./assets/regalos/puesto/laurel.webp", "./assets/regalos/puesto/lentes.webp", "./assets/regalos/puesto/panuelo.webp", "./assets/regalos/puesto/vikingo.webp", "./assets/regalos/puesto/vincha-atras.webp", "./assets/regalos/puesto/vincha.webp", "./ui/regalos.css", "./ui/vistas-racha.css", "./ui/movimiento.css", "./ui/fiesta.css", "./ui/fiesta.js", "./ui/aviso-rafi.js", "./ui/vistas-racha.js", "./ui/regalos.js", "./ui/rafaga/puestos.js", "./ui/rafaga/vestidos.js", "./assets/regalos/regalo-cerrado.webp", "./assets/regalos/regalo-abierto.webp",
   "./ui/podio.js", "./data/racha.js", "./data/frases-mapa.js",
   "./ui/resultado-final.js",
   "./boot-intro.js",

@@ -84,7 +84,7 @@ dialog.jv { background: radial-gradient(90% 46% at 50% 47%, #5c121c, #1c0508 62%
 .jv-base { left: 2%; bottom: -4%; width: 78%; aspect-ratio: 1; background: url(../assets/camino/plataforma-jefe.webp) center / contain; }
 .jv-atleta { left: 8%; bottom: 26%; width: 56%; aspect-ratio: 1; background-size: contain; animation: jv-salta .75s ease-in-out infinite alternate; }
 .jv-rafi { right: 6%; bottom: 46%; width: 44%; animation: jv-salta .9s ease-in-out infinite alternate; }
-.jv-rafi img { display: block; width: 100% !important; height: auto !important; }
+.jv-rafi img:not(.rg-puesto) { display: block; width: 100% !important; height: auto !important; }
 @keyframes jv-salta { to { transform: translateY(-14px); } }
 .jv-jefe { right: -1%; bottom: 1%; width: 62%; aspect-ratio: 1; background-size: 500% 100%; background-position: 100% 0; animation: jv-derrumbe 1.1s steps(4) .7s both; filter: drop-shadow(0 10px 10px #000); }
 @keyframes jv-derrumbe { from { background-position: 0 0; } to { background-position: 100% 0; } }

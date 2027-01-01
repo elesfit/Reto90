@@ -1,5 +1,7 @@
 /* Cofres de racha y premios del perfil. Se ganan con la mejor racha, no dan puntos
    ni cambian el ranking. Este archivo no guarda nada: recibe el estado y avisa los cambios. */
+import { encender, titular } from "./fiesta.js";
+import { caraRafi } from "./vistas-racha.js";
 export const COFRES = Object.freeze([
   { dias: 7, titulo: "Constante", marco: "Marco de piedra", fondo: "Fondo de la fase 1" },
   { dias: 30, titulo: "Imparable", marco: "Marco rojo con puntas", fondo: "Fondo de la fase 2", brillo: true },
@@ -90,38 +92,30 @@ function ventana(clase, nombre) {
 
 /* ---------- Abrir el cofre ---------- */
 /** Devuelve la función que lo cierra, o null si el celular no tiene ventanas nativas. */
-export function ceremonia({ dias, alAbrir, alUsar, alCompartir, alCerrar }) {
+export function ceremonia({ dias, puesto = null, alAbrir, alUsar, alCompartir, alCerrar }) {
   const c = cofreDe(dias);
   if (!c || typeof HTMLDialogElement === "undefined" || !HTMLDialogElement.prototype.showModal) return null;
   const el = ventana("cf-cer", `Cofre de ${dias} días de racha`), quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let abierto = false, cerrado = false;
   el.style.setProperty("--cf-luz", LUZ[dias][0]);
-  const rafi = (cara) => `ui/rafi/fijas/cara-${cara}.webp`;
   el.innerHTML = `<div class="cf-in"><h2>${dias} días de racha</h2><p class="cf-sub" aria-live="polite">Ganaste este cofre. Tocalo para abrirlo</p>
     <button type="button" class="cf-caja" aria-label="Abrir el cofre"><i class="cf-rayos"></i><i class="cf-luz"></i><i class="cf-onda"></i>
-      <span class="cf-dibujo"><img src="${cofreSrc(dias, false)}" alt=""><img class="cf-a" src="${cofreSrc(dias, true)}" alt=""></span><img class="cf-medalla" src="${medallaSrc(dias)}" alt="" hidden><img class="cf-rafi" src="${rafi("sorpresa")}" alt=""><span class="cf-polvo"></span></button>
+      <span class="cf-dibujo"><img src="${cofreSrc(dias, false)}" alt=""><img class="cf-a" src="${cofreSrc(dias, true)}" alt=""></span><img class="cf-medalla" src="${medallaSrc(dias)}" alt="" hidden><span class="cf-rafi fs-rafi">${caraRafi("sorpresa", puesto)}</span></button>
     <ul class="cf-piezas" hidden><li><span class="cf-p-marco"><img src="${marcoSrc(dias)}" alt=""></span>${c.marco}</li><li><span class="cf-p-fondo"><img src="${fondoSrc(dias)}" alt=""></span>${c.fondo}</li><li><span class="cf-p-titulo">${titulo(dias)}</span>Título para tu perfil</li></ul>
     <div class="cf-acts"><button type="button" class="sc-go" data-cf="abrir">Abrir el cofre</button></div></div>`;
-  const q = (s) => el.querySelector(s), acts = q(".cf-acts");
+  const q = (s) => el.querySelector(s), acts = q(".cf-acts"), estallar = encender(el, { escena: ".cf-caja", colores: [LUZ[dias][1], LUZ[dias][2], LUZ[dias][1], "#fff"] }); titular(q("h2"));
   const cerrar = () => { if (cerrado) return; cerrado = true; if (el.open) el.close(); el.remove(); };
   const salir = (hacer) => { cerrar(); alCerrar(); hacer?.(); };
   function abrir() {
     if (abierto) return; abierto = true;
     // Se guarda en el toque: si la app se cierra en medio de la animación, no se pierde.
     alAbrir(); el.classList.add("abriendo"); q(".cf-caja").disabled = true; acts.innerHTML = "";
-    if (!quieto) {
-      const polvo = q(".cf-polvo"), COLOR = [LUZ[dias][1], LUZ[dias][2], "#fff"];
-      for (let i = 0; i < 26; i++) {
-        const n = document.createElement("i"), a = -Math.PI / 2 + (i / 25 - .5) * 2.5, d = 110 + (i * 37 % 90), x = Math.cos(a) * d, y = Math.sin(a) * d;
-        n.style.background = COLOR[i % 3]; polvo.append(n);
-        n.animate([{ transform: "translate(0,0) scale(.4)", opacity: 0 }, { opacity: 1, offset: .15 }, { transform: `translate(${x}px,${y}px) scale(1)`, opacity: 1, offset: .55, easing: "ease-in" }, { transform: `translate(${x * 1.15}px,${y + 130}px) scale(.6)`, opacity: 0 }], { duration: 1300 + (i * 53 % 500), delay: 480, easing: "cubic-bezier(.12,.7,.3,1)", fill: "backwards" });
-      }
-    }
+    if (!quieto) setTimeout(() => estallar(undefined, undefined, 90), 480);
     setTimeout(mostrar, quieto ? 0 : 1050);
   }
   function mostrar() {
     if (cerrado) return;
-    el.classList.add("abierto"); q(".cf-medalla").hidden = false; q(".cf-rafi").src = "assets/rafi/celebra.webp"; q(".cf-sub").textContent = "Esto ya es tuyo, aunque se corte la racha"; q(".cf-piezas").hidden = false;
+    el.classList.add("abierto"); q(".cf-medalla").hidden = false; q(".cf-rafi").innerHTML = caraRafi("risa", puesto); q(".cf-sub").textContent = "Esto ya es tuyo, aunque se corte la racha"; q(".cf-piezas").hidden = false;
     acts.innerHTML = `<button type="button" class="sc-go" data-cf="usar">Usar ahora</button><button type="button" class="sc-go bc-next" data-cf="despues">Después</button><button type="button" class="bc-all" data-cf="compartir">Compartir</button>`;
     q('[data-cf="usar"]').focus({ preventScroll: true });
   }
