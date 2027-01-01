@@ -172,3 +172,7 @@ html #v-inicio #go-week[data-dia="descanso"] .obj-arte { top: 2px; right: 2px; w
 html #v-inicio .bx-racha[data-racha="peligro"] > img { top: -2px; right: 0; width: 74px; height: 88px; }
 html[data-theme="light"] .rh.alerta b { color: #121212; }
 html[data-theme="light"] .rh.alerta button { background: #121212; color: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  .arte[data-arte="racha"] { background-image: url("rafaga/vivas/celebra.webp"), url("../assets/rafi/celebra.webp"); }
+  .arte[data-arte="racha"].sin { background-image: url("rafaga/vivas/enfocado.webp"), url("../assets/rafi/enfocado.webp"); }
+}

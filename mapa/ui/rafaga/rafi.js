@@ -32,6 +32,7 @@ export function figuraRafi(dias, chica) {
   nodo.style.cssText = "display:block;position:relative;width:100%;height:100%;pointer-events:none;transform-origin:50% 85%";
   const foto = new Image();
   foto.alt = "";
+  if (!chica) foto.dataset.quieta = "";
   foto.decoding = "async";
   foto.src = fija(dias, chica);
   foto.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:contain";
@@ -101,20 +102,21 @@ export async function motorRafi(lado, cancelado, foto) {
     if (lado <= 192) usarTira();
     else { lado = 192; vivo.reducir(lado); }
   }
-  function pintar(ctx, seg, { cara, llama = 1, gesto }) {
+  function pintar(ctx, seg, { cara, llama = 1, gesto, mira, sinRasgos }) {
     if (vivo?.perdido()) { liberar(); usarTira(); }
     if (!vivo && !tira && !(foto?.naturalWidth && fondo)) return false;
     // La foto cerrada coincide con el instante 8 del ciclo.
     const i = tira ? indice(seg) : 8;
     const capas = capasRafi(vivo ? seg : i / 24, { cara, llama });
+    if (sinRasgos) capas.expresion = real.SIN_RASGOS;
     if (gesto) real.colocarRasgos(capas, gesto);
-    if (vivo) vivo.pintar(ctx, capas, seg, { llama, lado: 480 });
+    if (vivo) vivo.pintar(ctx, capas, seg, { llama, lado: 480, mira });
     else {
       if (tira) pintarCuadro(ctx, tira, i, 0, 0, 480);
       else ctx.drawImage(foto, 0, 0);
       if (fondo) real.rasgosSobreTira(ctx, fondo, i, capas);
     }
-    return true;
+    return sinRasgos ? real.lugarCara(capas) : true;
   }
   return { pintar, liberar, reducir };
 }

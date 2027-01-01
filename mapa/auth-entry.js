@@ -15,6 +15,7 @@ import {
   suggestUsernameFromGoogle, startGoogleSignIn, linkGoogleToCurrentUser,
 } from "./google-auth.js";
 import { avisarVersion } from "./ui/version-app.js";
+import { encenderRafi, vigilarRafi } from "./ui/rafi-encendido.js";
 import { rafiMarkup, ponerRafi, seguirTeclado, prepararSaludo, pantallaSaludo, saludoVisto } from "./ui/rafi-acceso.js";
 
 const {
@@ -78,6 +79,8 @@ const ICONOS = { username: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500
 const campo = (nombre, texto, atributos) => `<div class="auth-field"><label class="sr-only" for="auth-${nombre}">${texto}</label><svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[nombre]}</svg><input id="auth-${nombre}" name="${nombre}" placeholder="${texto}" ${atributos} required></div>`;
 const campoUsuario = () => campo("username", "Usuario", 'autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24"');
 seguirTeclado(root);
+encenderRafi(root);
+vigilarRafi();
 function pantallaAcceso({ titulo, texto = "", volver, contenido }) {
   bootIntro.dismiss();
   root.hidden = false;

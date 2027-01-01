@@ -92,6 +92,13 @@ function matrizCuerpo(c) {
   return new DOMMatrix().translate(x, y).rotate(giro).scale(sx, sy).translate(-1023, -1735);
 }
 
+export const SIN_RASGOS = { ojos: "", blanco: "", boca: "", lengua: "" };
+/** Cuánto se corre y gira la cara en este instante, en % del cuadro, para dibujarla por fuera. */
+export function lugarCara(c) {
+  const M = matrizCuerpo(c), [dx, dy] = c.rasgos.match(/-?[\d.]+/g).map(Number), p = M.transformPoint({ x: 1023 + dx, y: 1327 + dy });
+  return { x: ((p.x - 1023) / 19).toFixed(3), y: ((p.y - 1327) / 23.75).toFixed(3), giro: (Math.atan2(M.b, M.a) * 180 / Math.PI).toFixed(2) };
+}
+
 // El encuadre modifica los rasgos originales alrededor de su centro, sin alterar el fuego.
 export function colocarRasgos(c, { escala, giro, foco, desplazamiento, trazar }) {
   const centro = matrizCuerpo(c).inverse().transformPoint({ x: 1023, y: 411 * 1900 / 480 - 300 });

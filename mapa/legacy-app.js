@@ -2358,7 +2358,7 @@ const card = $("#welcome"), name = $("#w-name");
       card.scrollTop = 0; const h = $(`#welcome .w-step[data-s="${n}"] h1`); if (n > 1) h.focus({preventScroll:true});
     };
     const named = () => { if (name.value.trim()) return true; step(1); name.focus(); toast("Escribí tu nombre"); return false; };
-    const rafi = $("#w-rafi"), reaccionar = () => { const src = `ui/rafi/fijas/cara-${name.value.trim() ? "risa" : "calma"}.webp`; if (rafi.getAttribute("src") !== src) rafi.src = src; };
+    const rafi = $("#w-rafi"), reaccionar = () => { const cara = name.value.trim() ? "risa" : "calma"; if (rafi.dataset.cara !== cara) { rafi.dataset.cara = cara; rafi.src = `ui/rafi/fijas/cara-${cara}.webp`; } };
     name.oninput = reaccionar; reaccionar();
     $("#w-n1").onclick = () => { if (named()) { name.blur(); step(2); } };
     name.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("#w-n1").click(); } };
