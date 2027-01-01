@@ -144,12 +144,20 @@ jobs:
         run: |
           sudo chmod 666 /dev/kvm
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           IMG="system-images;android-35;google_apis;x86_64"
           yes | sdkmanager --install "$IMG" emulator platform-tools > /dev/null
           echo no | avdmanager create avd -n prueba -k "$IMG" -d pixel_6
-          emulator -avd prueba -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > emulador.log 2>&1 &
-          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
+          emulator -avd prueba -no-window -no-audio -no-snapshot -no-boot-anim -memory 3072 -gpu swiftshader_indirect > emulador.log 2>&1 &
+          for i in $(seq 75); do [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && listo=1 && break; sleep 4; done
+          [ -n "${listo:-}" ] || { tail -40 emulador.log; exit 1; }
           cd native/android && ./gradlew :app:connectedDebugAndroidTest || { adb logcat -d -s AndroidRuntime TestRunner | tail -60; exit 1; }
+      - name: Control (sin el permiso tiene que fallar)
+        run: |
+          cd native/android
+          sed -i '/ACCESS_NETWORK_STATE/d' app/src/main/AndroidManifest.xml
+          if ./gradlew :app:connectedDebugAndroidTest > control.log 2>&1; then echo "Sin el permiso también anda"; exit 1; fi
+          grep -rhoE "SecurityException[^<]{0,160}" app/build/outputs/androidTest-results | head -3
 
   firmada:
     if: github.event_name == 'workflow_dispatch' && (inputs.accion == 'firmar' || inputs.accion == 'ensayo')
