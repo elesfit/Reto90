@@ -12,7 +12,8 @@ html:has(#access-root:not([hidden]) :is(.auth-hero,.auth-limpia,.auth-hola)),bod
 .auth-hero .auth-error{min-height:0;margin:0!important;text-align:center;font-size:13px!important}
 .auth-hero .auth-legal{margin:0;font-size:13px;color:#a8a8a8}
 .auth-hero .auth-legal a{display:inline-block;padding:13px 2px}
-.auth-admin{position:absolute;top:calc(8px + env(safe-area-inset-top));right:8px;width:44px;height:44px;display:grid;place-items:center;color:rgba(255,255,255,.62)}
+.auth-card:has(>.auth-admin){position:relative}
+#access-root .auth-admin{position:absolute;z-index:3;top:calc(8px + env(safe-area-inset-top));right:8px;width:44px;height:44px;display:grid;place-items:center;color:rgba(255,255,255,.62)}
 .auth-admin svg,.auth-back svg,.auth-field>svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
 #access-root .auth-card.auth-limpia{width:min(440px,100%);min-height:100%;margin:0 auto;padding:env(safe-area-inset-top) 20px calc(8px + env(safe-area-inset-bottom));border:0;border-radius:0;background:#0A0A0A;box-shadow:none;overflow:clip}

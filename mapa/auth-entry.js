@@ -64,10 +64,12 @@ function ponerOjitos() {
     input.form?.addEventListener("submit", () => ver(false), true);
   }
 }
+// Solo en la web de prueba: la app instalada y producción no lo muestran.
+const iconoAdmin = () => devicePlatform.native ? "" : qaAdminIconMarkup({projectId:firebaseConfig.projectId,apiBase});
 function shell(content, kind = "") {
   if (!content.includes("ef-boot")) bootIntro.dismiss();
   root.hidden = false;
-  root.innerHTML = `<section class="auth-card ${kind}"><div class="auth-brand"><img src="../assets/logo-elesfit.png" alt="ELESFIT"> ELESFIT · ACCESO</div>${content}<div class="auth-legal"><a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> · <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Privacidad</a></div><div class="auth-note">TU CUENTA · TUS SERVICIOS</div></section>`;
+  root.innerHTML = `<section class="auth-card ${kind}"><div class="auth-brand"><img src="../assets/logo-elesfit.png" alt="ELESFIT"> ELESFIT · ACCESO</div>${content.includes("ef-boot") ? "" : iconoAdmin()}${content}<div class="auth-legal"><a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> · <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Privacidad</a></div><div class="auth-note">TU CUENTA · TUS SERVICIOS</div></section>`;
   ponerOjitos();
 }
 /** Ingresar, Crear cuenta y sus pasos de Google: una sola pantalla, de borde a borde y con Rafi mirando. */
@@ -87,7 +89,7 @@ function renderWelcomeAccess() {
   bootIntro.dismiss();
   root.hidden = false;
   root.innerHTML = `<section class="auth-hero" aria-label="Acceso a ELESFIT">
-    ${devicePlatform.native ? "" : qaAdminIconMarkup({projectId:firebaseConfig.projectId,apiBase})}
+    ${iconoAdmin()}
     <div class="auth-hero-top">
       <img class="auth-hero-logo" src="../assets/logo-elesfit.png" alt="ELESFIT">
       <span class="auth-hero-tag">ELESFIT</span>
