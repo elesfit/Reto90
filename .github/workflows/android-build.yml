@@ -139,7 +139,7 @@ jobs:
           bash scripts/prepare-android.sh
           mkdir -p android/app/src/androidTest/java/com/elesfit/reto90/avisos
           cp prueba/AvisosTest.java android/app/src/androidTest/java/com/elesfit/reto90/avisos/
-          cd android && chmod +x gradlew && ./gradlew assembleDebug assembleDebugAndroidTest
+          cd android && chmod +x gradlew && ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Probar en el emulador
         run: |
           sudo chmod 666 /dev/kvm
@@ -149,7 +149,7 @@ jobs:
           echo no | avdmanager create avd -n prueba -k "$IMG" -d pixel_6
           emulator -avd prueba -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > emulador.log 2>&1 &
           timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
-          cd native/android && ./gradlew connectedDebugAndroidTest || { adb logcat -d -s AndroidRuntime TestRunner | tail -60; exit 1; }
+          cd native/android && ./gradlew :app:connectedDebugAndroidTest || { adb logcat -d -s AndroidRuntime TestRunner | tail -60; exit 1; }
 
   firmada:
     if: github.event_name == 'workflow_dispatch' && (inputs.accion == 'firmar' || inputs.accion == 'ensayo')
