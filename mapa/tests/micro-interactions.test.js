@@ -65,12 +65,12 @@ test("4. barra de abajo: cinco pestañas con ícono y nombre siempre a la vista,
   assert.match(navJs, /prefers-reduced-motion: reduce/);
 });
 
-test("5. pantalla de acceso a pantalla completa: gear.webp, logo arriba y píldoras Ingresar (rojo) y Crear cuenta (gris)", () => {
+test("5. pantalla de acceso a pantalla completa: logo arriba, Rafi en grande y Google, Ingresar (rojo) y Crear cuenta", () => {
   assert.match(auth, /function renderWelcomeAccess\(\)/);
-  assert.match(auth, /class="auth-pill auth-pill-primary" data-open-form="login">Ingresar</);
-  assert.match(auth, /class="auth-pill auth-pill-secondary" data-open-form="register">Crear cuenta</);
+  assert.match(auth, /class="auth-pill auth-pill-primary" data-open-form="login">\$\{showGoogleButton/);
+  assert.match(auth, /class="auth-crear" data-open-form="register">Crear cuenta</);
+  assert.match(auth, /rafiMarkup\("recibe"\)/);
   assert.match(auth, /renderForm\(button\.dataset\.openForm\)/);
-  assert.match(accessCss, /url\("\.\.\/\.\.\/assets\/v\/app\/gear\.webp"\)/);
   assert.match(accessCss, /\.auth-pill-primary\{background:#E6454D/);
   assert.match(accessCss, /\.auth-pill-secondary\{background:rgba\(140,140,140/);
   assert.match(accessCss, /border-radius:999px/);

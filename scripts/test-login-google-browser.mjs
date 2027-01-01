@@ -390,7 +390,7 @@ try {
   for (const [w, h, suffix] of [[390, 844, "390"], [360, 800, "800"], [360, 640, "360"]]) {
     const p = await openAuthPage({ width: w, height: h });
     await p.page.locator(".auth-hero").waitFor();
-    assert.deepEqual(await p.page.locator(".auth-hero-actions button").allInnerTexts(), ["Ingresar", "Continuar con Google", "Crear cuenta"]);
+    assert.deepEqual(await p.page.locator(".auth-hero-actions button").allInnerTexts(), ["Continuar con Google", "Ingresar con usuario", "Crear cuenta"]);
     assert.equal(await p.page.locator("#qa-admin-portal").getAttribute("aria-label"), "Panel de administración");
     await entera(p.page, "bienvenida");
     await p.page.locator('[data-open-form="login"]').click();
@@ -399,10 +399,28 @@ try {
     assert.equal(await p.page.locator(".auth-divider").innerText(), "o continuá con");
     assert.equal(await p.page.locator("#qa-admin-portal").count(), 0);
     await entera(p.page, "ingreso");
-    // Rafi cierra los ojos mientras se escribe la contraseña tapada.
-    const rafi = p.page.locator(".auth-rafi");
-    await p.page.locator("#auth-username").focus(); assert.equal(await rafi.getAttribute("data-cara"), "calma");
-    await p.page.locator("#auth-password").focus(); assert.equal(await rafi.getAttribute("data-cara"), "cerrados");
+    // Rafi: reposo, mira el renglón, cierra los ojos con la contraseña tapada y los abre al mostrarla o salir.
+    const cara = (esperada) => p.page.waitForFunction((c) => document.querySelector(".auth-asoma .rafi-vivo").dataset.cara === c, esperada, { timeout: 5000 });
+    const mira = () => p.page.locator(".rafi-vivo").evaluate((e) => Number(e.style.getPropertyValue("--mira")));
+    await cara("calma");
+    await p.page.locator("#auth-username").focus(); await cara("mirando"); assert.equal(await mira(), -1);
+    await p.page.locator("#auth-username").fill("sofia.fuerte.2027"); await p.page.waitForFunction(() => Number(document.querySelector(".rafi-vivo").style.getPropertyValue("--mira")) > 0);
+    if (SHOT_DIR) { await p.page.waitForTimeout(300); await p.page.screenshot({ path: path.join(SHOT_DIR, `rafi_mirando_${h}.png`) }); }
+    await p.page.locator("#auth-password").focus(); await cara("cerrados");
+    await p.page.locator("#auth-password").fill("clave-de-prueba");
+    if (SHOT_DIR) { await p.page.waitForTimeout(300); await p.page.screenshot({ path: path.join(SHOT_DIR, `rafi_cerrados_${h}.png`) }); }
+    // Teclado abierto: entran los campos y el botón, sin desplazamiento.
+    await p.page.setViewportSize({ width: w, height: h - 290 });
+    await p.page.waitForFunction(() => document.getElementById("access-root").classList.contains("con-teclado"));
+    await p.page.waitForTimeout(350);
+    if (SHOT_DIR) await p.page.screenshot({ path: path.join(SHOT_DIR, `teclado_ingreso_${h}.png`) });
+    assert.deepEqual(await p.page.evaluate(() => { const r = document.getElementById("access-root"), b = r.querySelector(".auth-primary").getBoundingClientRect(); return [r.scrollHeight <= r.clientHeight, b.bottom <= innerHeight]; }), [true, true], `teclado ${h}`);
+    await p.page.setViewportSize({ width: w, height: h });
+    await p.page.waitForFunction(() => !document.getElementById("access-root").classList.contains("con-teclado"));
+    await p.page.locator(".auth-ojo").click(); await cara("calma");
+    await p.page.locator("#auth-password").focus(); await cara("mirando");
+    await p.page.locator(".auth-ojo").click(); await p.page.locator("#auth-password").focus(); await cara("cerrados");
+    await p.page.locator("#auth-password").fill(""); await p.page.locator("#auth-username").fill(""); await p.page.locator("#auth-mantener").focus(); await cara("calma");
     const gBox = await p.page.locator("#auth-google").boundingBox();
     const pBox = await p.page.locator(".auth-primary").boundingBox();
     assert.ok(Math.abs(gBox.width - pBox.width) <= 2, "ancho igual al botón principal");
@@ -423,6 +441,14 @@ try {
     assert.equal(await p.page.locator("#auth-google").innerText(), "Google");
     assert.equal(await p.page.locator(".auth-divider").innerText(), "o registrate con");
     await entera(p.page, "registro");
+    await p.page.locator("#auth-email").focus();
+    await p.page.setViewportSize({ width: w, height: h - 290 });
+    await p.page.waitForFunction(() => document.getElementById("access-root").classList.contains("con-teclado"));
+    await p.page.waitForTimeout(350);
+    if (SHOT_DIR) await p.page.screenshot({ path: path.join(SHOT_DIR, `teclado_registro_${h}.png`) });
+    assert.deepEqual(await p.page.evaluate(() => { const r = document.getElementById("access-root"); return [r.scrollHeight, r.querySelector(".auth-primary").getBoundingClientRect().bottom <= innerHeight]; }), [h - 290, true], `teclado en registro ${h}`);
+    await p.page.setViewportSize({ width: w, height: h });
+    await p.page.waitForFunction(() => !document.getElementById("access-root").classList.contains("con-teclado"));
     assert.equal(await p.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `sin desborde registro ${suffix}`);
     if (SHOT_DIR) await p.page.screenshot({ path: path.join(SHOT_DIR, `t5_registro_${suffix}.png`) });
 

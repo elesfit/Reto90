@@ -25,7 +25,7 @@ const SHELL = [
   "./ui/rafaga/rafi-real.js",
   "./ui/rafaga/rafi-fuego.js",
   "./ui/rafaga/rafi-fuego.json",
-  "./ui/rafaga/fijas/cara-cerrados.webp",
+  "./ui/rafaga/fijas/cara-cerrados.webp", "./ui/rafaga/fijas/cuerpo.webp",
   "./ui/rafaga.js",
   "./ui/racha.js",
   ...["0","1","3","7","14","21","30","60","75","90"].flatMap(day => ["./ui/rafaga/fijas/dia-"+day+".webp","./ui/rafaga/fijas/chico-dia-"+day+".webp"]),

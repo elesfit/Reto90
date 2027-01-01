@@ -15,7 +15,7 @@ import {
   suggestUsernameFromGoogle, startGoogleSignIn, linkGoogleToCurrentUser,
 } from "./google-auth.js";
 import { avisarVersion } from "./ui/version-app.js";
-import { ponerRafi, prepararSaludo, pantallaSaludo, saludoVisto } from "./ui/rafi-acceso.js";
+import { rafiMarkup, ponerRafi, seguirTeclado, prepararSaludo, pantallaSaludo, saludoVisto } from "./ui/rafi-acceso.js";
 
 const {
   getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, onIdTokenChanged,
@@ -77,11 +77,12 @@ const CONSENTIMIENTO = '<div class="auth-consent"><label for="auth-legal-accept"
 const ICONOS = { username: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.8-4 3.800-6 7.500-6s6.700 2 7.500 6"/>', email: '<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="m4 7.500 8 6 8-6"/>', password: '<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500M12 14.500v2"/>' };
 const campo = (nombre, texto, atributos) => `<div class="auth-field"><label class="sr-only" for="auth-${nombre}">${texto}</label><svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[nombre]}</svg><input id="auth-${nombre}" name="${nombre}" placeholder="${texto}" ${atributos} required></div>`;
 const campoUsuario = () => campo("username", "Usuario", 'autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24"');
+seguirTeclado(root);
 function pantallaAcceso({ titulo, texto = "", volver, contenido }) {
   bootIntro.dismiss();
   root.hidden = false;
   root.innerHTML = `<section class="auth-card auth-limpia"><header><button type="button" class="auth-back" ${volver}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>Volver</button><img src="../assets/logo-elesfit.png" alt="ELESFIT"></header>
-    <div class="auth-titulo"><h1>${titulo}</h1><span class="auth-rafi" aria-hidden="true"></span></div>${texto ? `<p class="auth-texto">${texto}</p>` : ""}${contenido}</section>`;
+    <div class="auth-asoma">${rafiMarkup()}</div><div class="auth-hoja"><h1>${titulo}</h1>${texto ? `<p class="auth-texto">${texto}</p>` : ""}${contenido}</div></section>`;
   ponerOjitos();
   ponerRafi(root);
 }
@@ -94,10 +95,12 @@ function renderWelcomeAccess() {
       <img class="auth-hero-logo" src="../assets/logo-elesfit.png" alt="ELESFIT">
       <span class="auth-hero-tag">ELESFIT</span>
     </div>
+    ${rafiMarkup("recibe")}
     <div class="auth-hero-bottom">
       <div class="auth-hero-actions">
-        <button type="button" class="auth-pill auth-pill-primary" data-open-form="login">Ingresar</button>
-        ${showGoogleButton ? `${googleButtonMarkup("Continuar con Google")}<button type="button" class="auth-crear" data-open-form="register">Crear cuenta</button>` : '<button type="button" class="auth-pill auth-pill-secondary" data-open-form="register">Crear cuenta</button>'}
+        ${showGoogleButton ? googleButtonMarkup("Continuar con Google") : ""}
+        <button type="button" class="auth-pill auth-pill-primary" data-open-form="login">${showGoogleButton ? "Ingresar con usuario" : "Ingresar"}</button>
+        <button type="button" class="auth-crear" data-open-form="register">Crear cuenta</button>
       </div>
       <p class="auth-error" id="auth-message" role="status"></p>
       <div class="auth-legal"><a href="legal.html#terminos" target="_blank" rel="noopener noreferrer">Términos y condiciones</a> · <a href="legal.html#privacidad" target="_blank" rel="noopener noreferrer">Privacidad</a></div>
