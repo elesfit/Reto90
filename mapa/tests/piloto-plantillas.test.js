@@ -14,7 +14,7 @@ test("serie sin duración y carga opcional",()=>{
   assert.equal(modelo("S01",make,true,true).kg,"700");
   assert.equal(modelo("S01",make,false,false).kg,null);
 });
-test("sin fecha no se infiere ni la fecha del plan ni el total",()=>{
+test("sin fecha no se atribuyen minutos a un día",()=>{
   assert.deepEqual(balance(1,[{min:30}]),Array(7).fill(null));
 });
 test("suma sesiones del mismo día y separa ausencia de cero",()=>{
@@ -23,5 +23,24 @@ test("suma sesiones del mismo día y separa ausencia de cero",()=>{
 });
 test("se pueden ocultar la mejor racha y los minutos",()=>{
   assert.equal(modelo("R01",()=>({st:1,stats:[[8]]}),false,false).mejor,null);
-  assert.equal(modelo("C01",()=>({semana:1,sesiones:[]}),false,false).dias,null);
+  assert.equal(modelo("C01",()=>({semana:1,sesiones:[{dia:1,min:23}]}),false,false).dias,null);
+});
+test("C01 distingue descanso, cero y duración faltante, conservando el subtotal",()=>{
+  const sesiones=[{dia:0,min:65},{dia:2,min:0},{dia:4,min:null},{dia:5,min:55}];
+  const make=()=>({semana:2,descansos:[false,true,true,false,false,false,true],sesiones});
+  const d=modelo("C01",make,true,false);
+  assert.deepEqual(d.dias,[65,"descanso",0,0,null,55,"descanso"]);
+  assert.equal(d.registrados,120);
+  assert.equal(d.parcial,true);
+  sesiones[2].min=45;
+  assert.equal(modelo("C01",make,true,false).parcial,false);
+});
+test("no hay piloto para racha cero ni semana vacía",()=>{
+  assert.equal(modelo("R01",()=>({st:0}),true,false),null);
+  assert.equal(modelo("C01",()=>({sesiones:[]}),true,false),null);
+});
+test("S01 muestra las series sin minutos ni kilos y conserva el detalle",()=>{
+  const d=modelo("S01",()=>({big:"18",sub:"Día C",stats:[[65,"minutos"]]}),true,false,false);
+  assert.ok(!d.minutos && d.detalle && !d.kg);
+  assert.equal(d.series,"18");
 });

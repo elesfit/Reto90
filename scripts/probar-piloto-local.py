@@ -29,10 +29,14 @@ with sync_playwright() as p:
   a.wait_for_selector('dialog button[type=button]:enabled')
   cv=a.locator('canvas')
   data=lambda: cv.evaluate('c=>c.toDataURL()')
+  assert a.locator("dialog label:visible,dialog select,dialog button").evaluate_all("els=>els.every(e=>e.offsetHeight>=44 && e.offsetWidth>=44)")
   before=data()
   a.locator('[name=detalle]').uncheck();assert before!=data()
   a.locator('[name=detalle]').check();assert before==data()
   if k=='S01':
+   minutos=a.locator('[name=minutos]')
+   minutos.uncheck();assert before!=data() and a.locator('[name=detalle]').is_checked()
+   minutos.check();assert before==data()
    kg=a.locator('[name=kg]');assert not kg.is_checked()
    kg.check();assert before!=data()
    a.get_by_text('Cancelar').click();a.get_by_text(t,exact=True).click()
@@ -51,7 +55,7 @@ with sync_playwright() as p:
  a.goto(url)
  print(a.evaluate("""async()=>{
  const mod=await import('./ui/compartir.js'), old=await import('./ui/base.js');
- const d={day:['Día 14','de 90'],kicker:"Semana 2",sub:"Torso A · Casa",days:Array(90).fill('ok'),nombre:"QA",title:"Torso A",big:"18",unit:"series",stats:[[65,"minutos"],[5,"ejercicios"]],lines:[["Press","3"]],filas:[[4,"entrenos"]],st:14,sesiones:[],semana:2,fecha:'Enero',dia:14,poster:['A','B']};
+ const d={day:['Día 14','de 90'],kicker:"Semana 2",sub:"Torso A · Casa",days:Array(90).fill('ok'),nombre:"QA",title:"Torso A",big:"18",unit:"series",stats:[[65,"minutos"],[5,"ejercicios"]],lines:[["Press","3"]],filas:[[4,"entrenos"]],st:14,sesiones:[{dia:1,min:30}],semana:2,fecha:'Enero',dia:14,poster:['A','B']};
  window.d=d;window.mod=mod;window.llamadas=0;
  const ids=[...new Set(Object.values(mod.DISENOS).flat())];
  await document.fonts.ready;
@@ -72,6 +76,10 @@ with sync_playwright() as p:
     a.keyboard.press('Escape');a.locator("dialog").wait_for(state='detached')
     assert a.evaluate('mod.studioOpen()')
    assert a.evaluate('mod.closeStudio() && !window.llamadas')
+ for tipo in ['racha','semana']:
+  a.evaluate("""async type=>{await mod.openStudio({type,make:()=>({...d,st:0,sesiones:[]})})}""",tipo)
+  assert a.get_by_text("Piloto PNG",exact=True).is_disabled()
+  assert a.evaluate('mod.closeStudio() && !window.llamadas')
  assert not errors,errors
  print('Studio OK')
 server.shutdown()

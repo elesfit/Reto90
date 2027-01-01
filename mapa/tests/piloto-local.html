@@ -1,16 +1,16 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><base href="../">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Prueba local de plantillas</title><link rel="stylesheet" href="../assets/fonts/fonts.css">
-<style>body{font:16px system-ui;background:#101012;color:white}button{padding:12px;margin:4px}dialog::backdrop{background:#000c}</style></head>
+<style>body{font:16px system-ui;background:#101012;color:white}button{min-height:44px;min-width:44px;padding:12px;margin:4px}dialog::backdrop{background:#000c}</style></head>
 <body><h1>Prueba local</h1><p>Datos de prueba · Sin publicación</p>
 <script type="module">
 if (["localhost","127.0.0.1","[::1]"].includes(location.hostname) && new URLSearchParams(location.search).get("plantillas")==="1"){
   const { paintCard } = await import("./ui/compartir.js");
   const { abrirPiloto } = await import("./ui/piloto-plantillas.js");
   const demos={
-    entreno:({kilos})=>({kilos:true,sub:"Torso A · Gimnasio",kicker:"Semana 2 · Sesión 1",big:kilos?"3.240":"18",unit:kilos?"kg levantados":"series",stats:[[65,"minutos"]]}),
-    racha:()=>({st:14,stats:[[21,"mejor racha"]]}),
-    semana:()=>({semana:2,sesiones:[{dia:0,min:65},{dia:2,min:50},{dia:4,min:45},{dia:5,min:55}]})
+    entreno:({kilos})=>({kilos:true,sub:"Día C · Gimnasio",kicker:"Semana 2 · Sesión 1",big:kilos?"3.240":"18",unit:kilos?"kg levantados":"series",stats:[[65,"minutos"]]}),
+    racha:()=>({st:1,stats:[[21,"mejor racha"]]}),
+    semana:()=>({semana:2,descansos:[false,true,false,false,false,false,true],sesiones:[{dia:0,min:65},{dia:2,min:50},{dia:4,min:null},{dia:5,min:55}]})
   };
   for(const [tipo,make] of Object.entries(demos)){
     const b=document.createElement("button"); b.textContent=tipo;

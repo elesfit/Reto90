@@ -263,13 +263,20 @@ export function openStudio({ type, make, share, publicar = null, listo = null, i
     prueba.className = "cs-chip";
     prueba.textContent = "Piloto PNG";
     el.querySelector(".cs-designs").append(prueba);
+    prueba.style.minHeight = prueba.style.minWidth = "44px";
+    const disponible = () => {
+      if (type === "entreno") return true;
+      const datos = make({ kilos:false, piloto:true });
+      return type === "racha" ? datos.st > 0 : datos.sesiones?.length > 0;
+    };
+    prueba.disabled = !disponible();
     prueba.onclick = async () => {
       prueba.disabled = true;
       try {
         const { abrirPiloto } = await import("./piloto-plantillas.js");
         if (el.isConnected) abrirPiloto(el, type, make, paintCard);
       } catch { toast("No se pudo abrir el piloto local."); }
-      finally { prueba.disabled = false; }
+      finally { prueba.disabled = !disponible(); }
     };
   }
   document.body.append(el);
