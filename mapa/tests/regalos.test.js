@@ -47,7 +47,9 @@ test("Rafi toma la forma de cada atuendo", async () => {
   for (const id of ["vincha", "panuelo", "gorro"]) assert.ok(PUESTOS[id].flex > 0, id);
   // Con gorra, gorro, casco y casco medieval la llama no se ve; con vincha, corona y cabezal sale por arriba.
   for (const id of ["gorra", "gorro", "casco", "vikingo"]) { assert.ok(PUESTOS[id].tapa < 0, id); assert.equal(PUESTOS[id].sale, undefined); }
-  for (const id of ["vincha", "panuelo", "corona", "cabezal", "auriculares"]) { assert.equal(PUESTOS[id].tapa, undefined); const [, ancho] = moldear(id, PUESTOS[id].sale[0] - .1, 0, 1.3); assert.ok(ancho * 1.3 <= PUESTOS[id].sale[1] + .001, id); assert.ok(alturaDe(id, -2, -1.45) > -1.46, id); }
+  for (const id of ["vincha", "panuelo", "corona", "cabezal", "auriculares"]) { assert.equal(PUESTOS[id].tapa, undefined); const [, ancho] = moldear(id, PUESTOS[id].sale[0] - .1, 0, 1.3); assert.ok(ancho * 1.3 <= PUESTOS[id].sale[1] + .001, id); for (const punta of [-1.45, -2.46]) assert.ok(Math.abs(alturaDe(id, PUESTOS[id].punta[1], punta) - punta) < .001, id); assert.ok(PUESTOS[id].punta[1] >= -2, "la llama no se estira: " + id); }
+  // El cabezal de boxeo tiene un hueco a cada lado de la correa: sale una lengua por cada uno.
+  assert.ok(PUESTOS.cabezal.bocas[0][0] < 0 && PUESTOS.cabezal.bocas[1][0] > 0);
   // En el casco de astronauta entra toda la llama, hasta la más alta.
   assert.ok(Math.abs(alturaDe("astronauta", -1.55, -2.62) + 2.62) < .001); assert.ok(PUESTOS.astronauta.dentro);
   // Donde apoya la prenda, el cuerpo queda del mismo ancho aunque la llama se mueva.
@@ -60,4 +62,18 @@ test("Rafi toma la forma de cada atuendo", async () => {
 test("la animación de inicio no se repite en los logros", () => {
   const racha = lee("../ui/rafaga.js"); assert.doesNotMatch(racha, /rf-bola|rf-onda|rf-destello|rotate\(\$\{giro/); assert.match(racha, /rf-aro/);
   for (const f of ["../ui/rafaga.js", "../ui/racha.js", "../ui/regalos.js", "../ui/cofres.js", "../ui/cierres.js", "../ui/graduacion.js", "../ui/fiesta.js", "../legacy-app.js"]) assert.doesNotMatch(lee(f), /boot-intro/, f);
+});
+
+test("los regalos viajan con la cuenta y nunca se pierden", async () => {
+  const { juntarConCuenta, paraLaCuenta } = await import("../ui/regalos.js");
+  const cuenta = { guardado: true, abiertos: [1, 2], podio: ["laurel"], diasPodio: [9], cofres: [7], puesto: "gorra" };
+  // Celular nuevo: llega todo, con lo que Rafi llevaba puesto.
+  const nuevo = {}; assert.equal(juntarConCuenta(nuevo, cuenta), false); assert.deepEqual(paraLaCuenta(nuevo), { abiertos: [1, 2], podio: ["laurel"], diasPodio: [9], cofres: [7], puesto: "gorra" });
+  // Con algo sin mandar, gana lo elegido en este celular y se suma lo de la cuenta.
+  const viejo = { regalos: { abiertos: [1, 3], podio: [], diasPodio: [10], puesto: "lentes" }, cofres: { abiertos: [30], marco: 30 } };
+  assert.equal(juntarConCuenta(viejo, cuenta, true), true); assert.deepEqual(paraLaCuenta(viejo), { abiertos: [1, 2, 3], podio: ["laurel"], diasPodio: [9, 10], cofres: [7, 30], puesto: "lentes" }); assert.equal(viejo.cofres.marco, 30);
+  // Cuenta vacía: no borra nada de lo que ya estaba.
+  const solo = { regalos: { abiertos: [1], puesto: "vincha" } }; assert.equal(juntarConCuenta(solo, { guardado: false, abiertos: [], podio: [], diasPodio: [], cofres: [], puesto: null }), true); assert.equal(paraLaCuenta(solo).puesto, "vincha");
+  // El servidor conoce las mismas prendas.
+  const srv = lee("../../backend/lib/premios-service.js"); for (const id of Object.keys(PUESTOS)) assert.ok(srv.includes(`"${id}"`), id);
 });

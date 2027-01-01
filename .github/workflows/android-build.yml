@@ -59,7 +59,7 @@ jobs:
           node-version: "22"
       - name: Run native step-counter lifecycle contract tests
         working-directory: native
-        run: node --test tests/step-counter-contract.test.js
+        run: node --test tests/step-counter-contract.test.js tests/avisos-contract.test.js
       - name: Install dependencies and prepare Android project
         env:
           ELESFIT_ANDROID_STAGING: "1"
@@ -134,7 +134,7 @@ jobs:
           node-version: "22"
       - name: Pruebas del contenedor nativo
         working-directory: native
-        run: node --test tests/step-counter-contract.test.js
+        run: node --test tests/step-counter-contract.test.js tests/avisos-contract.test.js
       - name: Preparar el proyecto Android
         working-directory: native
         run: |

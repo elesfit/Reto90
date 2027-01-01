@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { firestoreFields } from "../lib/firestore-rest.js";
 import { setCommunityProfile, readCommunityFeed, createCommunityPost, readCommunityComments, addCommunityComment, deleteCommunityComment,
   editCommunityComment, setCommunityFuerza, setChannelReaction, changeCommunityRelation, getCommunityProfile, SPACE_PATH, CLEANUP_PATH, memberPath, fieldsOf } from "../lib/community-service.js";
-import { readCommunityChannel, listChannelMessages, publishChannelMessage, deleteChannelMessage } from "../lib/community-channel-service.js";
+import { latestChannelMessage, readCommunityChannel, listChannelMessages, publishChannelMessage, deleteChannelMessage } from "../lib/community-channel-service.js";
 import { drainCommunityCleanup, purgeExpiredCommunityMembers } from "../lib/community-purge.js";
 import { handleApiRequest } from "../routes.js";
 
@@ -162,4 +162,15 @@ test("rutas del canal: solo en pruebas, con sesión y parámetros fijos", async 
   assert.equal(await hit("/v1/reto90/community/channel/react?message=abcdefgh", { body: { on: true, kind: "odio" } }), 400);
   assert.equal(await hit("/admin/community/channel", { body: { text: "" } }), 400);
   assert.equal(await hit("/admin/community/channel-delete", { body: { id: "../x" } }), 400);
+});
+
+test("canal: con la app cerrada el teléfono pregunta solo por el último mensaje, sin sesión y sin ver el texto", async () => {
+  const w = await group(), deps = { dependencies: w.base };
+  assert.deepEqual(await latestChannelMessage(E, "ene27", deps), { ok: true, id: "" });
+  const todos = (await publishChannelMessage(E, "ok", { text: "Para todos" }, w.admin())).item, ene = (await publishChannelMessage(E, "ok", { text: "Solo enero", groupId: "ene27" }, w.admin())).item;
+  assert.deepEqual(await latestChannelMessage(E, "ene27", deps), { ok: true, id: ene.id }); assert.deepEqual(await latestChannelMessage(E, "abr27", deps), { ok: true, id: todos.id });
+  assert.equal((await latestChannelMessage(E, "otra", deps)).status, 400);
+  // En producción, mientras la comunidad siga apagada, el aviso tampoco existe.
+  const pide = (q, env) => handleApiRequest(new Request(`https://api.elesfit.com.ar/v1/reto90/avisos/ultimo${q}`), { ENVIRONMENT: "production", ...env });
+  assert.equal((await pide("?grupo=ene27")).status, 404);
 });

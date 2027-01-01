@@ -13,6 +13,7 @@ import { readCurrentGoal,saveCurrentGoal } from "./lib/current-goal-service.js";
 import { ownChanges, listChanges } from "./lib/change-photos.js";
 import { deleteOwnAccount, retryErasures } from "./lib/delete-account.js";
 import { readGuideState, saveGuideState } from "./lib/guide-state-service.js";
+import { readPremios, savePremios } from "./lib/premios-service.js";
 import { readAssessment,saveAssessment } from "./lib/assessment-service.js";
 import { createSandboxRetoOrder,getSandboxRetoOrder,refreshSandboxRetoOrder,handleSandboxOrderWebhook } from "./lib/mercadopago-orders-service.js";
 import { getAdminSandboxPaymentReadiness } from "./lib/admin-service.js";
@@ -37,7 +38,7 @@ import { listCommunityReports, resolveCommunityReport, listCommunityPhotos, read
 import { getCommunityProfile, setCommunityProfile, setCommunityFace, readCommunityFace, readCommunityFeed, readCommunityChispas, createCommunityPost, deleteCommunityPost, readCommunityComments, addCommunityComment, editCommunityComment, deleteCommunityComment, setCommunityFuerza, setChannelReaction, readCommunityPhoto, reportCommunityContent, readCommunityFriends, readCommunityPerson, listCommunityPeople, changeCommunityRelation } from "./lib/community-service.js";
 import { readFollowup } from "./lib/coach-followup.js";
 import { setCommunityPrizes } from "./lib/community-prizes.js";
-import { readCommunityChannel, listChannelMessages, publishChannelMessage, deleteChannelMessage } from "./lib/community-channel-service.js";
+import { latestChannelMessage, readCommunityChannel, listChannelMessages, publishChannelMessage, deleteChannelMessage } from "./lib/community-channel-service.js";
 import { validateClientErrorPayload, queueErrorAlert, recordAndAlertError } from "./lib/error-notice.js";
 import { getBetaSocialConsent, setBetaSocialConsent, listAdminBetaSocialConsents } from "./lib/beta-consent-service.js";
 import { getGoogleAuthStatus, confirmGoogleAccountLink, registerGoogleParticipant } from "./lib/google-account-service.js";
@@ -138,6 +139,13 @@ export async function handleApiRequest(request, env, ctx) {
     if(requestUrl.hostname!=="api-staging.elesfit.com.ar"||env?.ELESFIT_ENVIRONMENT!=="staging")return response({ok:false},404,"");
     let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","mp-orders-webhook",request);}catch{return rateLimitUnavailable("");}if(!allowed)return rateLimited("");
     try{const result=await handleSandboxOrderWebhook(env,request);return result.ok?response({ok:true},200,""):response({ok:false},result.status,"");}catch{return genericFailure("",503);}
+  }
+  // Lo consulta el teléfono con la app cerrada, sin navegador ni sesión: solo dice cuál es el último mensaje del canal.
+  if(path==="/v1/reto90/avisos/ultimo"&&request.method==="GET"){
+    if(!servedByDeployment(env,requestUrl.hostname)||!productionOpen(env,"community"))return response({ok:false},404,"");
+    const params=[...requestUrl.searchParams];if(params.length!==1||params[0][0]!=="grupo")return genericFailure("",400);
+    let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","avisos-ultimo",request);}catch{return rateLimitUnavailable("");}if(!allowed)return rateLimited("");
+    try{const result=await latestChannelMessage(env,params[0][1]);return result.ok?response(result,200,""):response({ok:false},result.status,"");}catch{return genericFailure("",503);}
   }
   const preflight = corsPreflight(request);
   if (preflight) return preflight;
@@ -418,6 +426,15 @@ export async function handleApiRequest(request, env, ctx) {
     let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","guide-state",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
     let body;if(request.method==="POST"){try{body=await readJsonBody(request,256);}catch{return genericFailure(origin,400);}}
     try{const result=request.method==="GET"?await readGuideState(env,token):await saveGuideState(env,token,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
+  }
+
+  if(path==="/v1/reto90/premios"&&["GET","POST"].includes(request.method)){
+    if(!servedByDeployment(env,requestUrl.hostname))return response({ok:false},404,origin);
+    if(requestUrl.search)return genericFailure(origin,400);
+    const token=readBearerToken(request);if(!token)return response({ok:false},401,origin);
+    let allowed;try{allowed=await limitRequest(env,"EDITION_LIMITER","premios",request);}catch{return rateLimitUnavailable(origin);}if(!allowed)return rateLimited(origin);
+    let body;if(request.method==="POST"){try{body=await readJsonBody(request,1024);}catch{return genericFailure(origin,400);}}
+    try{const result=request.method==="GET"?await readPremios(env,token):await savePremios(env,token,body);return result.ok?response(result,200,origin):response({ok:false},result.status,origin);}catch{return genericFailure(origin,503);}
   }
 
   if(path==="/v1/reto90/weekly-progress"&&["GET","POST"].includes(request.method)){

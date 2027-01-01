@@ -7,11 +7,11 @@ const plegable = ([t, d]) => `<details class="nu-d"><summary>${t}</summary><p>${
 
 function recetas(hora) {
   const ya = momentoDe(hora), orden = [...MOMENTOS].sort((a, b) => (b[0] === ya) - (a[0] === ya));
-  return orden.map(([id, nombre]) => { const l = RECETAS.filter((x) => x.momento === id); return `<section class="nu-g"><h2>${nombre}</h2><div class="nu-car" data-noswipe role="group" aria-label="${nombre}">${l.map(tarjeta).join("")}</div></section>`; }).join("");
+  return orden.map(([id, nombre], n) => { const l = RECETAS.filter((x) => x.momento === id); return `<section class="nu-g" style="--i:${n}"><h2>${nombre}${id === ya ? '<i class="nu-ya">Ahora</i>' : ""}</h2><div class="nu-car" data-noswipe role="group" aria-label="${nombre}">${l.map(tarjeta).join("")}</div></section>`; }).join("");
 }
 const plato = () => `<figure class="nu-foto"><img src="../assets/v/app/plate.webp" decoding="async" alt="Plato con mitad de verduras, un cuarto de pollo y un cuarto de papas con arroz"></figure>
   <p class="nu-p">Sirve para almuerzo y cena. Es una referencia, no hace falta que cada comida sea perfecta. Tocá un grupo para ver opciones.</p>
-  <div class="nu-pl">${PLATO.map(([f, n, m, d, o]) => `<details><summary><span class="fr">${f}</span><span><b>${n}</b><small>${d}</small></span><em>${m}</em><i class="nu-ir" aria-hidden="true">›</i></summary><p>${o}</p></details>`).join("")}</div>
+  <div class="nu-pl">${PLATO.map(([f, n, m, d, o], i) => `<details style="--i:${i}"><summary><span class="fr">${f}</span><span><b>${n}</b><small>${d}</small></span><em>${m}</em><i class="nu-ir" aria-hidden="true">›</i></summary><p>${o}</p></details>`).join("")}</div>
   <p class="nu-n">Las medidas son con tu mano: palma, puño y pulgar.</p>`;
 const dudas = () => `<section class="nu-g"><h2>Cambios fáciles</h2>${CAMBIOS.map(plegable).join("")}</section>
   <section class="nu-g"><h2>Entre comidas</h2>${ENTRE_COMIDAS.map(plegable).join("")}</section>
@@ -19,7 +19,7 @@ const dudas = () => `<section class="nu-g"><h2>Cambios fáciles</h2>${CAMBIOS.ma
 
 let abierta = "recetas";
 export function pintarNutricion(box, { hora = new Date().getHours() } = {}) {
-  box.innerHTML = `<h1 class="pf-title">Nutrición</h1>
+  box.innerHTML = `<div class="nu-cab"><h1 class="pf-title">Nutrición</h1><img src="ui/rafaga/fijas/cara-risa.webp" alt="" width="40" height="50"></div>
     <div class="cm-sol desliza" role="tablist" aria-label="Nutrición">${TABS.map(([k, n]) => `<button type="button" role="tab" id="nu-t-${k}" data-nu="${k}" aria-controls="nu-panel" aria-selected="${k === abierta}">${n}</button>`).join("")}</div>
     <div id="nu-panel" role="tabpanel" aria-labelledby="nu-t-${abierta}"></div><p class="nu-n">Orientación general. No reemplaza un plan nutricional individual ni la consulta con profesionales.</p>`;
   const ver = () => {

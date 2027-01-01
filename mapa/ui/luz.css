@@ -138,11 +138,11 @@ html:not([data-theme="light"]) #pg-hero .pw-row-inline,html:not([data-theme="lig
 @keyframes sella{0%{background:#1a1a1a;border-color:rgba(255,255,255,.16)}40%{transform:scale(.8)}100%{transform:none}}
 
 /* ---------- Insignia ganada: pantalla completa ---------- */
-.badge-cel{padding:calc(28px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));place-items:stretch center;background:radial-gradient(circle at 50% 36%,rgba(var(--luz),.34),transparent 58%),#000;overflow:hidden auto}
+.badge-cel{padding:calc(28px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));place-items:stretch center;background:radial-gradient(circle at 50% 36%,rgba(var(--luz),.34),rgba(var(--luz),.2) 20%,rgba(var(--luz),.09) 40%,rgba(var(--luz),.02) 62%,transparent 84%),#000;overflow:hidden auto}
 .badge-cel .sc-card{min-height:100%;width:min(390px,100%)}
 .badge-cel .sc-kicker{margin:0;font:600 17px/1.2 Oswald,sans-serif;letter-spacing:.02em;text-transform:none;color:#fff}
 .bc-stage{position:relative;flex:1 1 auto;width:100%;min-height:210px;display:grid;place-items:center;perspective:900px}
-.bc-rays{position:absolute;left:50%;top:50%;width:640px;height:640px;margin:-320px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.1) 0 9deg,transparent 9deg 24deg);-webkit-mask:radial-gradient(circle,#000 12%,transparent 66%);mask:radial-gradient(circle,#000 12%,transparent 66%);pointer-events:none}
+.bc-rays{position:absolute;left:50%;top:50%;width:640px;height:640px;margin:-320px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.1) 0 9deg,transparent 9deg 24deg);-webkit-mask:radial-gradient(closest-side,#000 14%,#000c 32%,#0008 50%,#0004 68%,#0001 84%,transparent);mask:radial-gradient(closest-side,#000 14%,#000c 32%,#0008 50%,#0004 68%,#0001 84%,transparent);pointer-events:none}
 .bc-img{position:relative}
 .bc-img img{display:block;width:min(70vw,38vh,290px);height:min(70vw,38vh,290px);object-fit:contain;filter:drop-shadow(0 18px 38px rgba(var(--luz),.55))}
 .badge-cel .bc-t{font-size:32px;text-transform:none;text-wrap:balance}

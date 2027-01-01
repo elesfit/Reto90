@@ -48,6 +48,20 @@ export function ponerPuesto(state, id) {
 export function recuperarRegalos(state, pct) {
   if (!state.regalos) state.regalos = { ...leerRegalos(null), abiertos: REGALOS.map((r) => r.n).filter((n) => pct(n) === 100) };
 }
+/** Lo que viaja con la cuenta: lo ganado y lo que Rafi lleva puesto. */
+export function paraLaCuenta(state) {
+  const { abiertos, podio, diasPodio, puesto } = leerRegalos(state), c = state?.cofres?.abiertos;
+  return { abiertos, podio, diasPodio, cofres: [7, 30, 60, 90].filter((d) => Array.isArray(c) && c.includes(d)), puesto };
+}
+/** Suma lo que trae la cuenta. Nunca quita nada. Devuelve si hay algo que mandar. */
+export function juntarConCuenta(state, cuenta, pendiente = false) {
+  const mio = paraLaCuenta(state), unir = (a, b) => [...new Set([...a, ...(Array.isArray(b) ? b : [])])];
+  state.regalos = { ...leerRegalos(state), abiertos: unir(mio.abiertos, cuenta.abiertos), podio: unir(mio.podio, cuenta.podio), diasPodio: unir(mio.diasPodio, cuenta.diasPodio),
+    puesto: pendiente || !cuenta.guardado ? mio.puesto : cuenta.puesto };
+  state.regalos = leerRegalos(state);
+  const cofres = unir(mio.cofres, cuenta.cofres).sort((a, b) => a - b); if (cofres.length) state.cofres = { ...state.cofres, abiertos: cofres };
+  const queda = paraLaCuenta(state); return Object.keys(queda).some((k) => JSON.stringify(queda[k]) !== JSON.stringify(cuenta[k] ?? null));
+}
 /** Anota un día en el podio, según la tabla del servidor. Devuelve lo que se ganó recién, o nada. */
 export function sumarPodio(state, dia) {
   const g = leerRegalos(state); if (!Number.isInteger(dia) || dia < 1 || dia > 90 || g.diasPodio.includes(dia)) return null;

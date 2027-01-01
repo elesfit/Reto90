@@ -10,7 +10,7 @@
 .top-racha.cf-hay::after{content:"";position:absolute;top:1px;right:3px;width:11px;height:11px;border-radius:50%;background:#FF303B;border:2px solid #121212}
 
 /* Ceremonia: siempre sobre negro, en los dos temas. */
-dialog.cf-cer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden auto;overscroll-behavior:contain;background:radial-gradient(circle at 50% 40%,rgba(var(--cf-luz),.34),rgba(var(--cf-luz),.12) 40%,transparent 72%),#000;color:#fff}
+dialog.cf-cer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden auto;overscroll-behavior:contain;background:radial-gradient(circle at 50% 40%,rgba(var(--cf-luz),.34),rgba(var(--cf-luz),.17) 30%,rgba(var(--cf-luz),.07) 52%,rgba(var(--cf-luz),.02) 72%,transparent 92%),#000;color:#fff}
 .cf-cer::backdrop{background:#000}
 .cf-in{box-sizing:border-box;overflow:clip;display:flex;flex-direction:column;align-items:center;width:min(100%,420px);min-height:100%;margin:auto;padding:calc(30px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom));text-align:center}
 .cf-in h2{margin:0;color:#fff;font:600 34px/1.1 Oswald,sans-serif;text-transform:none;letter-spacing:0}
@@ -19,8 +19,8 @@ dialog.cf-cer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-h
 .cf-dibujo{position:relative;display:block;width:min(74vw,40dvh,300px);aspect-ratio:1}
 .cf-dibujo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.cf-dibujo .cf-a{opacity:0}
 .cf-luz,.cf-onda{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px;border-radius:50%;pointer-events:none}
-.cf-luz{background:radial-gradient(circle,rgba(var(--cf-luz),.55),transparent 66%)}
-.cf-rayos{position:absolute;left:50%;top:50%;width:560px;height:560px;margin:-280px;border-radius:50%;pointer-events:none;opacity:.5;background:repeating-conic-gradient(rgba(var(--cf-luz),.26) 0 9deg,transparent 9deg 24deg);-webkit-mask:radial-gradient(circle,#000 12%,transparent 66%);mask:radial-gradient(circle,#000 12%,transparent 66%)}
+.cf-luz{background:radial-gradient(closest-side,rgba(var(--cf-luz),0.55) 0%,rgba(var(--cf-luz),0.44) 20%,rgba(var(--cf-luz),0.3) 40%,rgba(var(--cf-luz),0.16) 60%,rgba(var(--cf-luz),0.05) 80%,rgba(var(--cf-luz),0) 100%)}
+.cf-rayos{position:absolute;left:50%;top:50%;width:560px;height:560px;margin:-280px;border-radius:50%;pointer-events:none;opacity:.5;background:repeating-conic-gradient(rgba(var(--cf-luz),.26) 0 9deg,transparent 9deg 24deg);-webkit-mask:radial-gradient(closest-side,#000 14%,#000c 32%,#0008 50%,#0004 68%,#0001 84%,transparent);mask:radial-gradient(closest-side,#000 14%,#000c 32%,#0008 50%,#0004 68%,#0001 84%,transparent)}
 .cf-rafi{position:absolute;left:calc(50% + min(19vw,78px));top:50%;width:min(28vw,112px);transform:translateY(-104%);pointer-events:none}
 .cf-medalla{position:absolute;left:50%;top:50%;width:min(33vw,16dvh,132px);transform:translate(-50%,-92%);pointer-events:none}.cf-medalla[hidden]{display:none}
 .cf-onda{border:3px solid rgb(var(--cf-luz));opacity:0;box-sizing:border-box}

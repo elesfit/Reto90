@@ -5,21 +5,22 @@ const LADO = 4.8, OX = 2.4, OY = 3.2;
  * flex: cuánto acompaña la tela el vaivén de la llama (0 = rígido).
  * forma: [altura, medio ancho del cuerpo ahí, cuánto manda la prenda]. Sin `forma`, Rafi queda igual.
  * tapa: desde esa altura la llama queda adentro y no se ve.
- * punta: [desde, hasta]: el fuego que asoma llega por lo menos hasta ahí. Con `dentro`, entra completo en el casco.
+ * punta: [desde, hasta]: el fuego que asoma llega siempre hasta ahí, para que no quede estirado. Con `dentro`, entra completo en el casco.
+ * bocas: el casco tiene más de un hueco arriba; por cada uno sale una lengua: [lado, medio ancho, altura].
  * sale: altura y medio ancho de la abertura por donde pasa la llama.
  */
 const CERRADO = [[-3, .3, 1], [-1.6, .5, 1], [-1, 1, 1]];
 export const PUESTOS = Object.freeze({
-  vincha: { flex: .6, atras: 1, forma: [[-1.25, .7, 1], [-1.05, 1.02, 1], [-.35, 1.26, 1], [.1, 1.33, 0]], sale: [-1.25, .7], punta: [-1, -2.1] },
-  panuelo: { flex: .6, forma: [[-1.25, .7, 1], [-1.05, 1.02, 1], [-.35, 1.26, 1], [.1, 1.33, 0]], sale: [-1.25, .7], punta: [-1, -2.1] },
+  vincha: { flex: .6, atras: 1, forma: [[-1.25, .7, 1], [-1.05, 1.02, 1], [-.35, 1.26, 1], [.1, 1.33, 0]], sale: [-1.25, .8], punta: [-1, -1.78] },
+  panuelo: { flex: .6, forma: [[-1.25, .7, 1], [-1.05, 1.02, 1], [-.35, 1.26, 1], [.1, 1.33, 0]], sale: [-1.25, .8], punta: [-1, -1.78] },
   gorro: { flex: .5, atras: 1, tapa: -.75, forma: [...CERRADO, [-.3, 1.32, 1], [.1, 1.33, 0]] },
   gorra: { flex: 0, tapa: -.7, forma: [...CERRADO, [-.3, 1.3, 1], [.1, 1.33, 0]] },
   casco: { flex: 0, atras: 1, tapa: -.8, forma: [...CERRADO, [-.5, 1.3, 1], [0, 1.33, 0]] },
   vikingo: { flex: 0, tapa: -.7, forma: [[-3, .3, 1], [-1.3, .5, 1], [-.5, 1.06, 1], [.2, 1.12, 1], [.55, 1.1, 0]] },
-  corona: { flex: 0, atras: 1, forma: [[-1.1, .66, 1], [-.92, .74, 1], [-.7, .97, .95], [-.4, 1.19, .6], [0, 1.33, 0]], sale: [-.95, .5], punta: [-.9, -2.7] },
-  cabezal: { flex: 0, atras: 1, forma: [[-1.5, .34, 1], [-1.3, .8, 1], [-.6, 1.14, 1], [.5, 1.1, 1], [1, .7, 1], [1.4, .3, 1]], sale: [-1.45, .36], punta: [-.9, -2.6] },
+  corona: { flex: 0, atras: 1, forma: [[-1.1, .66, 1], [-.92, .74, 1], [-.7, .97, .95], [-.4, 1.19, .6], [0, 1.33, 0]], sale: [-.95, .62], punta: [-.9, -1.95] },
+  cabezal: { flex: 0, atras: 1, forma: [[-1.55, .5, 1], [-1.3, .86, 1], [-.6, 1.14, 1], [.5, 1.1, 1], [1, .7, 1], [1.4, .3, 1], [2.3, .3, 0]], sale: [-1.4, .8], punta: [-.9, -1.95], bocas: [[-.5, .34, 1], [.56, .3, .68]] },
   astronauta: { flex: 0, atras: 1, dentro: true, forma: [[-1.6, .5, 1], [-1, .92, 1], [-.4, 1.12, 1], [.5, 1.1, 1], [1, .7, 1]], sale: [-.9, .85], punta: [-.45, -1.55] },
-  auriculares: { flex: .25, atras: 1, forma: [[-1.25, .6, 1], [-1, .86, 1], [-.6, 1.1, 1], [-.1, 1.21, 1], [.5, 1.14, 0]], sale: [-1.25, .6], punta: [-1, -2.2] },
+  auriculares: { flex: .25, atras: 1, forma: [[-1.25, .6, 1], [-1, .86, 1], [-.6, 1.1, 1], [-.1, 1.21, 1], [.5, 1.14, 0]], sale: [-1.25, .7], punta: [-1, -1.8] },
   laurel: { flex: 0, atras: 1 }, lentes: { flex: 0 }, anteojos: { flex: 0 }, antiparras: { flex: 0, atras: 1 },
 });
 const es = (id) => typeof id === "string" && Object.hasOwn(PUESTOS, id);
@@ -45,7 +46,7 @@ function enForma(forma, r) {
 /** De qué altura del dibujo sale lo que se ve a la altura `r`. Estira o junta la punta de la llama. */
 export function alturaDe(id, r, punta) {
   const g = PUESTOS[id]; if (!g.punta || r >= g.punta[0]) return r;
-  const [desde, hasta] = g.punta, fin = g.dentro ? hasta : Math.min(hasta, punta); return desde + (r - desde) * (punta - desde) / (fin - desde);
+  const [desde, hasta] = g.punta, fin = hasta; return desde + (r - desde) * (punta - desde) / (fin - desde);
 }
 /** Dónde queda el cuerpo a la altura `r`. Entra centro y medio ancho del dibujo; sale centro, ensanche y cuánto mandó la prenda. */
 export function moldear(id, r, centro, medio, enSalida = 0, vaiven = centro) {
@@ -108,10 +109,11 @@ export function dibujarVestido(ctx, arte, id, nombre, i, dibujar, { margen = [0,
     liso.canvas.width = w; liso.canvas.height = h; dibujar(liso, 0, 0, esc);
     for (const x of [moldeado, lados]) { x.canvas.width = AN; x.canvas.height = AL; }
     const enSalida = g.sale ? leer(b, alturaDe(id, g.sale[0], punta), 0) : 0, seno = Math.sin(giro);
-    for (let n = 0; n < AL; n += 2) {
-      const r = (n + 1 - Y) / d, r0 = alturaDe(id, r, punta), sy = r0 * d + y * esc, paso = Math.abs(alturaDe(id, r + 2 / d, punta) - r0) * d; if (sy < 0 || sy >= h) continue;
+    for (let n = 0; n < AL; n += 2) for (const boca of g.bocas && (n + 1 - Y) / d < g.sale[0] ? g.bocas : [null]) {
+      const r = (n + 1 - Y) / d, baja = (q) => boca ? g.sale[0] + (q - g.sale[0]) / boca[2] : q, r0 = alturaDe(id, baja(r), punta), sy = r0 * d + y * esc, paso = Math.abs(alturaDe(id, baja(r + 2 / d), punta) - r0) * d; if (sy < 0 || sy >= h) continue;
       const apaga = g.tapa === undefined ? 1 : Math.min(1, Math.max(0, 1 - (g.tapa - r) / .45)); if (!apaga) continue;
-      const centro = leer(b, r0, 0), medio = leer(b, r0, 1), [lugar, an, manda] = moldear(id, r, centro, medio, enSalida, correr(b, Math.max(-1.1, r)));
+      const centro = leer(b, r0, 0), medio = leer(b, r0, 1), molde = moldear(id, r, centro, medio, enSalida, correr(b, Math.max(-1.1, r)));
+      const manda = molde[2], lugar = boca ? boca[0] + molde[0] * .5 : molde[0], an = boca && medio ? Math.min(1, boca[1] / medio) : molde[1];
       // Solo se ensancha el cuerpo. El resplandor de los costados se corre con el borde, sin estirarse.
       const de = Math.max(0, sy - paso / 2), alto = Math.max(.5, Math.min(paso, h - de)), cx = X + (lugar - r * seno * manda) * d, fx = (x + centro * c[2]) * esc, m0 = Math.min(medio * d + .11 * d, fx - 1, w - fx - 1), m1 = m0 * an;
       // Donde manda la prenda, el resplandor lo rehace la sombra de abajo. En el resto queda el del dibujo, con sus chispas.

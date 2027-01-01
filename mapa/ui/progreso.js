@@ -47,6 +47,13 @@ export function mountProgressChart(root, { series, selected, onSelect = () => {}
       ${X.length > 1 ? `<path class="ln" d="${d}"/>` : ""}<circle class="pt" cx="${X[at]}" cy="${Y[at]}" r="7"/>
       ${cur.ticks.map(([i, t]) => `<text x="${px(i)}" y="${H - 5}" text-anchor="middle"${cur.points[at].x === i ? ' class="on"' : ""}>${esc(t)}</text>`).join("")}`;
   }
+  // Sin registros: se ven las semanas y dónde va a empezar la curva. Ningún valor inventado.
+  function vacio() {
+    const w = svg.clientWidth || 340, base = H - BOTTOM, x = px(Math.min(cur.span - 1, Math.max(0, cur.ahora || 0))), y = (TOP + base) / 2;
+    svg.setAttribute("viewBox", `0 0 ${w} ${H}`);
+    svg.innerHTML = `${[TOP, y, base].map((v) => `<line class="gu" x1="${izq() - 8}" x2="${w}" y1="${v}" y2="${v}"/>`).join("")}<line class="cr" x1="${x}" x2="${x}" y1="8" y2="${base}"/><circle class="pv" cx="${x}" cy="${y}" r="7"/><text class="on" x="${x + (x > w / 2 ? -16 : 16)}" y="${y + 5}" text-anchor="${x > w / 2 ? "end" : "start"}">${esc(cur.primero || "Acá empieza")}</text>
+      ${cur.ticks.map(([i, t]) => `<text x="${px(i)}" y="${H - 5}" text-anchor="middle">${esc(t)}</text>`).join("")}`;
+  }
   function read(spin) {
     const p = cur.points[at];
     if (spin && p) rollNumber(big, p.text, "curva-" + cur.id); else { clearTimeout(big.rollTimer); delete big.dataset.rolling; big.textContent = p ? p.text : ""; } note.innerHTML = p ? `${esc(cur.unit)} · ${esc(p.note)}` : "";
@@ -57,16 +64,16 @@ export function mountProgressChart(root, { series, selected, onSelect = () => {}
     cur = series.find((s) => s.id === id) || series[0]; at = cur.points.length - 1; onSelect(cur.id);
     root.querySelectorAll("[data-serie]").forEach((b) => { const on = b.dataset.serie === cur.id; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
     const empty = !cur.points.length;
-    svg.toggleAttribute("hidden", empty); svg.style.display = empty ? "none" : ""; root.querySelector(".pg-read").hidden = empty;
-    foot.innerHTML = (empty ? `<p class="pg-empty"><img src="ui/rafi/fijas/cara-calma.webp" alt="">${esc(cur.empty)}</p>` : "") + (cur.foot || "");
+    root.querySelector(".pg-read").hidden = empty;
+    foot.innerHTML = (empty ? `<p class="pg-empty"><img src="ui/rafaga/fijas/cara-guino.webp" alt="">${esc(cur.empty)}</p>` : "") + (cur.foot || "");
     read(true); cancelAnimationFrame(raf);
-    if (empty) return;
+    if (empty) { vacio(); return; }
     if (calm) { draw(); return; }
     const t0 = performance.now(), step = (t) => { const q = Math.min(1, Math.max(0, (t - t0) / 520)); draw(1 - (1 - q) ** 3); if (q < 1 && svg.isConnected) raf = requestAnimationFrame(step); };
     raf = requestAnimationFrame(step);
   }
   function move(i) {
-    i = Math.max(0, Math.min(cur.points.length - 1, i)); if (i === at) return;
+    if (!cur.points.length) return; i = Math.max(0, Math.min(cur.points.length - 1, i)); if (i === at) return;
     at = i; vibrar(5);
     cancelAnimationFrame(raf); draw(); read();
   }

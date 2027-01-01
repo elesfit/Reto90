@@ -30,7 +30,7 @@ fi
 mkdir -p android/app/src/main/java/com/elesfit/reto90
 # Copy just the plugin. The generated MainActivity must belong to the
 # actual application ID (production and staging have separate namespaces).
-cp -R plugin/android/com/elesfit/reto90/steps plugin/android/com/elesfit/reto90/acceso android/app/src/main/java/com/elesfit/reto90/
+cp -R plugin/android/com/elesfit/reto90/steps plugin/android/com/elesfit/reto90/acceso plugin/android/com/elesfit/reto90/avisos android/app/src/main/java/com/elesfit/reto90/
 
 python3 - <<'PY'
 from pathlib import Path
@@ -150,6 +150,17 @@ if "registerPlugin(GoogleAccesoPlugin.class)" not in activity_source:
         1,
     )
 
+if "registerPlugin(AvisosPlugin.class)" not in activity_source:
+    activity_source = activity_source.replace(
+        "import com.getcapacitor.BridgeActivity;",
+        "import com.getcapacitor.BridgeActivity;\nimport com.elesfit.reto90.avisos.AvisosPlugin;",
+        1,
+    ).replace(
+        "registerPlugin(StepCounterPlugin.class);",
+        "registerPlugin(StepCounterPlugin.class);\n        registerPlugin(AvisosPlugin.class);",
+        1,
+    )
+
 # Siempre después de super.onCreate: tocar la ventana antes deja fija la barra de título del sistema.
 if "getDecorView().setBackgroundColor(Color.BLACK)" not in activity_source:
     activity_source = re.sub(
@@ -182,6 +193,8 @@ if activity_source.index("getDecorView()") < activity_source.index("super.onCrea
     raise SystemExit("La ventana no se puede tocar antes de super.onCreate: aparece la barra de título")
 if "registerPlugin(GoogleAccesoPlugin.class)" not in activity_source or "Bordes.aplicar(" not in activity_source:
     raise SystemExit("MainActivity quedó sin el acceso con Google o sin los bordes")
+if "registerPlugin(AvisosPlugin.class)" not in activity_source:
+    raise SystemExit("AvisosPlugin no quedó registrado en MainActivity")
 if "registerPlugin(StepCounterPlugin.class)" not in activity_source:
     raise SystemExit("StepCounterPlugin no quedó registrado en MainActivity")
 if "getWebView().setBackgroundColor(Color.BLACK)" not in activity_source:
@@ -193,6 +206,7 @@ PY
 python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow
 python3 scripts/android-icons.py
 python3 scripts/android-splash.py
+python3 scripts/android-avisos.py
 
 npx cap sync android
 

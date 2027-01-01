@@ -24,6 +24,18 @@ export async function readCommunityChannel(env, idToken, { dependencies = {} } =
   return { ok: true, messages: list.map(({ id, m }, i) => ({ ...message(id, m), myReaction: reactionOf(mine[i] && fieldsOf(mine[i])) })) };
 }
 
+/**
+ * Para el aviso del teléfono: solo el identificador del último mensaje de la edición.
+ * Es público a propósito, sin texto ni datos de nadie. El teléfono lo compara con el último que vio.
+ */
+export async function latestChannelMessage(env, groupId, { dependencies = {} } = {}) {
+  const deps = { ...communityDefaults, ...dependencies };
+  if (!ALLOWED_GROUP_IDS.includes(groupId)) return { ok: false, status: 400 };
+  const page = await deps.listPrivateDocuments(env, CHANNEL, 20, "");
+  const ultimo = (page.documents || []).find((d) => { const e = fieldsOf(d).edition; return isDocId(idOf(d)) && (!e || e === groupId); });
+  return { ok: true, id: ultimo ? idOf(ultimo) : "" };
+}
+
 const adminDefaults = { ...communityDefaults, authorizeAdmin: authorizeAdministrator, auditId: () => crypto.randomUUID() };
 const audit = (deps, actorUid, action, edition, from, to, reason, now) => ({ mode: "create", path: `adminAudit/${deps.auditId()}`,
   fields: deps.firestoreFields({ actorUid, action, editionId: EDITION_ID, ...(edition ? { groupId: edition } : {}), fromStatus: from, toStatus: to, reason, createdAt: now }) });

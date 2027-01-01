@@ -248,6 +248,15 @@ export function createAuthClient({
       if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
       return result;
     },
+    get apiBase(){return base;},
+    // Regalos de Rafi y cofres abiertos: sin cuerpo los lee, con cuerpo los suma.
+    async premios(uid,body){
+      if(!uid||firebaseAuth?.currentUser?.uid!==uid)throw Error("Regalos no disponibles.");
+      const token=await currentIdToken();if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+      const result=body?await post("/v1/reto90/premios",body,token):await parseResponse(await fetchImpl(`${base}/v1/reto90/premios`,{method:"GET",mode:"cors",credentials:"omit",cache:"no-store",redirect:"error",headers:{Authorization:`Bearer ${token}`}}));
+      if(firebaseAuth?.currentUser?.uid!==uid)throw Error("La sesión cambió.");
+      return result;
+    },
     async getAssessment(day,uid){return assessmentRequest(day,uid);},
     async saveAssessment(day,uid,{data,revision,shareConsent}){return assessmentRequest(day,uid,{data,revision,shareConsent});},
     async getWeeklyProgress(week,uid){return weeklyRequest(week,uid);},

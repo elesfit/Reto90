@@ -1,0 +1,32 @@
+/* Nutrición y Atlas con movimiento: todo se apaga si el celular pide menos animación. */
+.nu-cab { display: contents; }
+#v-nutricion { position: relative; }
+.nu-cab img { position: absolute; top: 0; right: 18px; width: 44px; height: 55px; object-fit: contain; pointer-events: none; }
+.nu-ya { margin-left: 8px; padding: 3px 9px; border-radius: 99px; background: #c93440; color: #fff; font: 600 12px/1.2 Poppins, sans-serif; font-style: normal; vertical-align: 2px; }
+.at-cu .musc { position: relative; }
+@media (prefers-reduced-motion: no-preference) {
+  .nu-cab img { animation: vv-late 2.6s ease-in-out infinite; transform-origin: 50% 88%; }
+  #nu-panel .nu-g[style] { animation: vv-entra .45s cubic-bezier(.22, 1, .36, 1) calc(var(--i) * 80ms) both; }
+  #nu-panel .nu-g[style="--i:0"] .nu-r img { animation: vv-acerca 9s ease-in-out infinite alternate; }
+  #nu-panel .nu-foto img { animation: vv-acerca 11s ease-in-out infinite alternate; }
+  #nu-panel .nu-pl details { animation: vv-entra .4s cubic-bezier(.22, 1, .36, 1) calc(.1s + var(--i) * 80ms) both; }
+  :is(.nu-pl details, .nu-d)[open] > p { animation: vv-baja .28s ease-out both; }
+  /* El cuerpo respira, una luz lo recorre al entrar y el músculo elegido se prende con un latido. */
+  .at-cu .musc { animation: vv-respira 4.4s ease-in-out infinite; transform-origin: 50% 100%; }
+  .at-cu .musc::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(transparent 42%, rgb(255 120 120 / 48%) 50%, transparent 58%) 0 -20% / 100% 300% no-repeat; -webkit-mask: var(--silueta) center / 100% 100% no-repeat; mask: var(--silueta) center / 100% 100% no-repeat; animation: vv-barre 1.5s .25s ease-in-out both; }
+  .at-cu .musc .a { animation: vv-prende .5s cubic-bezier(.3, 1.3, .5, 1) both, vv-pulso 2s ease-in-out .6s infinite; }
+  .at-cu .musc .b { animation: vv-asoma .5s ease-out both; }
+  .at-in > * { animation: vv-entra .32s cubic-bezier(.22, 1, .36, 1) both; }
+  .at-in > :nth-child(2) { animation-delay: 50ms; } .at-in > :nth-child(n+3) { animation-delay: 100ms; }
+}
+.at-cu [data-vista="front"] { --silueta: url("../../assets/v/musculos/front-base.webp"); }
+.at-cu [data-vista="back"] { --silueta: url("../../assets/v/musculos/back-base.webp"); }
+@keyframes vv-late { 0%, 100% { transform: none; } 50% { transform: scale(1.05, .96) translateY(1px); } }
+@keyframes vv-entra { from { opacity: 0; transform: translateY(12px); } }
+@keyframes vv-baja { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes vv-acerca { from { transform: scale(1); } to { transform: scale(1.08); } }
+@keyframes vv-respira { 50% { transform: scale(1.008, 1.012); } }
+@keyframes vv-barre { from { background-position: 0 100%; opacity: 1; } 90% { opacity: 1; } to { background-position: 0 0; opacity: 0; } }
+@keyframes vv-prende { from { opacity: 0; transform: scale(1.04); } }
+@keyframes vv-pulso { 50% { opacity: .72; } }
+@keyframes vv-asoma { from { opacity: 0; } }

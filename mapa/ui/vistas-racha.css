@@ -37,7 +37,7 @@ body.read-only .view :is(.vr-rafi,.rk-ropero,.rg-tira){opacity:1;pointer-events:
 .vr-ondas u{border:3px solid #ffffff55;scale:calc(.45 + var(--i)*.3)}
 .vr-sol u{background:radial-gradient(circle,#ffd27a 26%,#ffb34766 42%,transparent 68%)}
 .vr-foco u{width:190px;height:190px;border-radius:0;top:0;translate:8% 0;background:linear-gradient(#fff2c477,transparent);clip-path:polygon(36% 0,64% 0,100% 100%,0 100%)}
-.vr-rayos u{width:300px;height:300px;translate:28% -50%;background:repeating-conic-gradient(#ffffff26 0 9deg,transparent 9deg 24deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%)}
+.vr-rayos u{width:300px;height:300px;translate:28% -50%;background:repeating-conic-gradient(#ffffff26 0 9deg,transparent 9deg 24deg);-webkit-mask:radial-gradient(closest-side,#000 14%,#000c 32%,#0008 50%,#0004 68%,#0001 84%,transparent);mask:radial-gradient(closest-side,#000 14%,#000c 32%,#0008 50%,#0004 68%,#0001 84%,transparent)}
 .vr-llamas u{right:calc(var(--i)*8.5% - 4%);bottom:-6px;width:13%;height:calc(34px + var(--d)*40px);background:linear-gradient(#ff8a2b,#ffe08a 92%);clip-path:polygon(50% 0,62% 24%,84% 46%,98% 74%,88% 100%,12% 100%,2% 74%,18% 50%,34% 34%);opacity:.9;transform-origin:50% 100%}
 
 dialog.vr-momento{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:#fff;background:radial-gradient(circle at 50% 40%,var(--a),var(--b) 55%,var(--c))}

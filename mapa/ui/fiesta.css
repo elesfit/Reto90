@@ -63,3 +63,14 @@
   .rg-ap.podio .rg-rafi{width:min(72vw,36dvh);margin-bottom:min(22vw,13dvh)}.rg-ap.podio .rg-pedestal{width:min(56vw,34dvh)}
   .ci-semana .ci-rafi{width:min(70vw,34dvh)}
 }
+/* Rafi y el aro festejan cuando se completan las comidas o los pasos. */
+.ring .rg{position:relative}
+@media(prefers-reduced-motion:no-preference){
+  .ring.festeja .rg{animation:fs-salto .6s var(--r-rebote)}
+  .ring.festeja .rg::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:3px solid #ffb35c;animation:fs-onda .8s ease-out both;pointer-events:none}
+}
+@keyframes fs-onda{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+/* Curva todavía vacía: el punto donde va a empezar. */
+.pg-chart .pv{fill:none;stroke:#E6454D;stroke-width:3}
+@media(prefers-reduced-motion:no-preference){.pg-chart .pv{transform-box:fill-box;transform-origin:center;animation:fs-pv 1.8s ease-in-out infinite}}
+@keyframes fs-pv{50%{transform:scale(1.35);opacity:.55}}

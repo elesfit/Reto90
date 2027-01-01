@@ -21,9 +21,11 @@ import { DESAFIOS, PASOS_META, PLAN_BASE, adelantado, diaDeSesion, planSemana, p
 import { podioDe, tabla as tablaRanking } from "./ui/podio.js";
 import { bandas, chipsLogros, detalleDia, listaLogros, momentoRafi, proximoCofre, tarjetaCofre, tarjetaLogro, tarjetaDesafio, tarjetaMomento } from "./ui/pantallas.js";
 import { colorDe } from "./ui/rafaga/rafi.js";
-import { PODIO, REGALOS, abrirRegalo, aperturaRegalo, avisoRegalo, cajaSrc, celda as celdaRegalo, encima, estadoRegalos, leerRegalos, ponerPuesto, recuperarRegalos, ropero, sumarPodio, tiraPodio, vestir } from "./ui/regalos.js";
+import { PODIO, REGALOS, abrirRegalo, aperturaRegalo, avisoRegalo, cajaSrc, celda as celdaRegalo, encima, estadoRegalos, juntarConCuenta, leerRegalos, paraLaCuenta, ponerPuesto, recuperarRegalos, ropero, sumarPodio, tiraPodio, vestir } from "./ui/regalos.js";
 import { estadoRacha, etapa, festejarRafaga, montarRafaga, nivelDe, nivelesRafi, rafagaCard, rafagaImg, rafagaSrc } from "./ui/racha.js";
 import { avisoRafi } from "./ui/aviso-rafi.js";
+import { montarAvisos } from "./ui/avisos.js";
+import { recordatorios } from "./data/recordatorios.js";
 import { puestoEn } from "./ui/rafaga/puestos.js";
 import { encender as encenderPanel, titular } from "./ui/fiesta.js";
 import { caraRafi, efectoVista, fraseVista, momentoRacha, rafiVista, tocarVista, VISTAS, vistaRacha } from "./ui/vistas-racha.js";
@@ -109,6 +111,25 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     if (!S.guiaRafi || !S.guiaRafiPend) { S.guiaRafi ||= 1; S.guiaRafiPend = 1; persistLocal(); }
     void syncGuiaVistaRemota();
   };
+  // Regalos y cofres viajan con la cuenta: se juntan al entrar y se mandan al cambiar.
+  let premiosReloj = null, premiosEnVuelo = false;
+  async function mandarPremios(){
+    if (premiosEnVuelo || disposed || !S.premiosPend || !isCurrentSession() || typeof rankingClient?.premios !== "function") return;
+    premiosEnVuelo = true; const envio = paraLaCuenta(S);
+    try { const r = await rankingClient.premios(uid, envio); if (r?.guardado && !disposed && JSON.stringify(envio) === JSON.stringify(paraLaCuenta(S))) { delete S.premiosPend; persistLocal(); } }
+    catch { /* queda pendiente para el próximo inicio */ }
+    finally { premiosEnVuelo = false; }
+  }
+  const premiosCambiaron = () => { S.premiosPend = 1; clearTimeout(premiosReloj); premiosReloj = setTimeout(() => void mandarPremios(), 1500); };
+  async function traerPremios(){
+    if (disposed || typeof rankingClient?.premios !== "function") return;
+    let cuenta; try { cuenta = await rankingClient.premios(uid); } catch { return; }
+    if (disposed || !isCurrentSession() || !Array.isArray(cuenta?.abiertos)) return;
+    const antes = JSON.stringify(paraLaCuenta(S)), falta = juntarConCuenta(S, cuenta, !!S.premiosPend);
+    if (falta) S.premiosPend = 1; else delete S.premiosPend;
+    persistLocal(); if (JSON.stringify(paraLaCuenta(S)) !== antes) { pintarRegalos(); pintarCofres(); }
+    if (falta) void mandarPremios();
+  }
   let disposed=false;
   const final=resultadoFinal({host:$("#eps-monolito-host"),client:rankingClient,uid,
     active:()=>STAGING&&ENDED&&today()>=90&&authorization.groupId==="ene27"&&!disposed&&isCurrentSession()&&document.visibilityState==="visible"});
@@ -118,7 +139,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   let accountBackup = null; // se crea al final, cuando la pantalla ya existe
   // El desafío vale con lo cargado entre el sábado y el domingo: el lunes ya no cambia.
   const anotarFinde = () => { const t = today(), n = Math.floor(t / 7) + 1, w = S.w?.[n]; if (!w || !DESAFIOS[n] || t % 7 < 5) return; if (cumpleDesafio(k => S.w[k], n)) w.finde = 1; else if (w.finde) w.finde = 0; };
-  const save = () => { if (READ_ONLY) return; anotarFinde(); accountBackup?.touch(); maybeCelebrateStreak(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast("No se pudo guardar en este navegador"); } };
+  const save = () => { if (READ_ONLY) return; anotarFinde(); accountBackup?.touch(); maybeCelebrateStreak(); programarAvisos(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { toast("No se pudo guardar en este navegador"); } };
   // Marca breve «Guardado ✓» junto al campo que se acaba de guardar (el guardado es automático).
   const savedMark = host => { if (READ_ONLY || !host) return; let m = host.querySelector(".svd"); if (!m) { m = document.createElement("span"); m.className = "svd"; m.setAttribute("aria-live", "polite"); host.appendChild(m); } m.textContent = "Guardado ✓"; m.classList.add("on"); clearTimeout(m._t); m._t = setTimeout(() => m.classList.remove("on"), 1800); };
   const W = n => { const w = (S.w[n] = S.w[n] || {s:[0,0,0,0], h:[0,0,0,0,0,0,0], ci:0, ct:0, nt:""}); w.p = w.p || [0,0,0,0,0,0,0]; return w; };
@@ -372,6 +393,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   const cofres = () => estadoCofres(S, bestStreak(dayPos(currentWeek())));
   // Terminado el reto ya no se guarda avance, pero un cofre ganado se puede abrir y usar igual.
   function guardarCofres(){
+    premiosCambiaron();
     if (!READ_ONLY) save();
     else try { localStorage.setItem(KEY, JSON.stringify({...JSON.parse(localStorage.getItem(KEY) || "{}"), cofres:S.cofres})); } catch { toast("No se pudo guardar en este navegador"); }
     pintarCofres();
@@ -379,6 +401,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   /* ---------- Regalos: uno por semana completa. Son accesorios para Rafi y quedan en este celular ---------- */
   const regalos = () => estadoRegalos(S, weekPct, n => weekState(n) === "closed");
   function guardarRegalos(){
+    premiosCambiaron();
     if (!READ_ONLY) persistLocal();
     else try { localStorage.setItem(KEY, JSON.stringify({...JSON.parse(localStorage.getItem(KEY) || "{}"), regalos:S.regalos})); } catch { toast("No se pudo guardar en este navegador"); }
     pintarRegalos();
@@ -416,7 +439,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     if (!esta && !antes) return;
     const gana = esta ? sumarPodio(S, dia) : null, lugar = esta ? yo.rank : null;
     if (gana || antes !== lugar) { S.regalos = {...leerRegalos(S), lugar}; }
-    persistLocal(); if (gana) { podioNuevo = {podio:gana, puesto:yo.rank, dias:leerRegalos(S).diasPodio.length}; maybeCelebrateStreak(900); }
+    if (esta) premiosCambiaron(); persistLocal(); if (gana) { podioNuevo = {podio:gana, puesto:yo.rank, dias:leerRegalos(S).diasPodio.length}; maybeCelebrateStreak(900); }
     else if (esta && antes !== lugar) toast(!antes ? `Volviste al podio: puesto ${lugar}` : lugar < antes ? `Subiste al puesto ${lugar} del podio` : `Seguís en el podio: puesto ${lugar}`);
   }
   /** Una vez por día, sin entrar al ranking: así el podio avisa solo. */
@@ -532,6 +555,51 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     document.addEventListener("keydown", streakCelKeyDown);
     el.tabIndex = -1; el.focus?.();
   }
+  /* ---------- Campanita, avisos con la app cerrada y cuadro del teléfono ---------- */
+  var avisosReloj = null;
+  const avisosClave = `${KEY}:avisos`, avisosTelefono = createDevicePlatform(window).notifications.plugin;
+  const irAviso = a => { if (a === "canal") { community.canal(); go("comunidad"); } else if (["semana", "inicio", "racha", "insignias", "ranking", "mapa", "comunidad", "avisos"].includes(a)) go(a); };
+  const avisos = montarAvisos({boton:$("#top-av"), caja:$("#av-box"), plugin:avisosTelefono, ahora:serverNow, ir:irAviso, aviso:m => toast(m), alCambiar:() => programarAvisos(0),
+    guardado:(() => { try { return JSON.parse(localStorage.getItem(avisosClave) || "null"); } catch { return null; } })(),
+    guardar:g => { try { localStorage.setItem(avisosClave, JSON.stringify(g)); } catch { /* sin lugar: se vuelven a armar */ } }});
+  // Los calcula este celular con lo cargado: no se manda nada a ningún lado.
+  function programarAvisos(espera = 1500){
+    if (!avisosTelefono || disposed) return;
+    clearTimeout(avisosReloj); avisosReloj = setTimeout(async () => {
+      await avisos.listo; if (disposed || !isCurrentSession()) return;
+      const a = avisos.ajustes(), c = currentWeek(), pos = dayPos(c), st = c.before ? 0 : streakDays(c), toca = today() >= 0 && !ENDED;
+      const rutina = j => { const n = Math.floor(j / 7) + 1, x = planDeSemana(n).indexOf(j % 7); return x < 0 ? "" : slots(n)[x]?.t.split(" · ")[0] || ""; };
+      const lista = ENDED ? [] : recordatorios({ajustes:a, inicio:startDate().getTime(), ahora:serverNow(), corre:Date.now() - serverNow(), racha:st, dia:j => ({entreno:planDay(j), hecho:dayTrained(j), cuenta:dayHit(j), rutina:rutina(j)})});
+      let visto; try { visto = localStorage.getItem(`${avisosClave}:canal`) ?? undefined; } catch { /* sin almacenamiento */ }
+      try {
+        await avisosTelefono.programar({lista, canal:a.activo && a.leandro && !!rankingClient?.apiBase, api:rankingClient?.apiBase || "", grupo:authorization.groupId, ...(visto === undefined ? {} : {visto})});
+        const hecho = toca && dayHit(pos), plan = toca && planDay(pos);
+        await avisosTelefono.widget({racha:st, dia:stepDate(), etapa:`dia-${etapa(st)}`, hecho, texto:!toca ? (c.before ? `El reto empieza en ${c.before} ${c.before === 1 ? "día" : "días"}` : "Reto terminado") : hecho ? "Hoy ya cuenta" : plan ? `Hoy toca ${rutina(pos) || "entrenar"}` : "Hoy cuenta con tus pasos"});
+      } catch { /* instalador viejo: se usa al actualizar */ }
+    }, espera);
+  }
+  async function mirarNovedades(){
+    if (disposed || typeof rankingClient?.community !== "function") return;
+    const [canal, gente] = await Promise.allSettled([rankingClient.community("channel"), rankingClient.community("friends")]); if (disposed || !isCurrentSession()) return;
+    const nuevos = [];
+    if (canal.status === "fulfilled" && Array.isArray(canal.value?.messages)) {
+      const m = canal.value.messages; try { localStorage.setItem(`${avisosClave}:canal`, m[0]?.id || ""); } catch { /* sin almacenamiento */ }
+      for (const x of m.slice(0, 8)) nuevos.push({id:`leandro-${x.id}`, tipo:"leandro", titulo:"Mensaje de Leandro", texto:x.text, t:Date.parse(x.createdAt) || undefined});
+    }
+    if (gente.status === "fulfilled") for (const p of gente.value?.people || []) if (p.state === "recibida") nuevos.push({id:`pedido-${p.who}`, tipo:"comunidad", titulo:`${p.name || "Alguien"} te mandó una solicitud`, texto:"Respondé desde Comunidad."});
+    avisos.sumar(nuevos); programarAvisos(0);
+  }
+  const volvio = () => { if (document.visibilityState === "visible") void mirarNovedades(); };
+  document.addEventListener("visibilitychange", volvio);
+  let abrirAviso = null;
+  if (avisosTelefono) {
+    Promise.resolve(avisosTelefono.destino?.()).then(r => { if (!disposed && r?.ir) irAviso(r.ir); }).catch(() => {});
+    Promise.resolve(avisosTelefono.addListener?.("abrir", r => { if (!disposed) irAviso(r?.ir); })).then(h => { abrirAviso = h; }).catch(() => {});
+  }
+  function quitarAvisos(){
+    clearTimeout(avisosReloj); document.removeEventListener("visibilitychange", volvio); avisos.quitar(); void abrirAviso?.remove?.();
+    void Promise.resolve(avisosTelefono?.cancelar?.()).catch(() => {});
+  }
   /* ---------- Avisos de logros: racha que sube e insignias nuevas ----------
      Se revisa después de cada guardado y al abrir la app, sin importar qué día
      se haya cargado. Espera a que la persona termine de escribir o de entrenar. */
@@ -565,6 +633,14 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const next = {escudo:va.dia ?? seen?.escudo ?? null, graduado:!!seen?.graduado || gradua, cierre:cierre.vista, streak:st, badgeDay:fresh.length ? day : seen?.badgeDay ?? null, cofres:[...vistos, ...nuevos], regalos:[...new Set([...(seen?.regalos || []), ...regListos])], celDay:up ? day : seen?.celDay ?? null, celStreak:up ? st : seen?.celStreak ?? 0, badges:[...new Set([...(first ? [] : seen.badges), ...won.map(b => b.key)])]};
     try { localStorage.setItem(winKey(), JSON.stringify(next)); } catch { return; }
     winQueue = [...(gradua ? [{graduacion:true}, ...nuevos.filter(x => x === 90).map(cofre => ({cofre}))] : []), ...(pasada && semanaCerrada(pasada) ? [{semana:pasada}] : []), ...(pasada && faseDe(pasada) ? [{fase:pasada}] : []), ...(momento ? [momento] : []), ...(regNuevo ? [{regalo:regNuevo}] : []), ...(podioNuevo ? [podioNuevo] : []), ...nuevos.filter(x => !gradua || x !== 90).map(cofre => ({cofre})), ...(fresh.length ? [{list:fresh, first, chico}] : [])];
+    avisos.sumar([
+      ...regListos.filter(x => !(seen?.regalos || []).includes(x)).map(x => ({id:`regalo-${x}`, tipo:"regalo", titulo:"Tenés un regalo para abrir", texto:`Por completar la semana ${x}.`})),
+      ...nuevos.map(x => ({id:`cofre-${x}`, tipo:"cofre", titulo:`Tenés un cofre para abrir`, texto:`Por llegar a ${x} días de racha.`})),
+      ...(first ? [] : fresh.map(b => ({id:`insignia-${b.key}`, tipo:b.community ? "comunidad" : "insignia", titulo:`Ganaste la insignia ${b.name}`, texto:b.how}))),
+      ...(podioNuevo ? [{id:`podio-${podioNuevo.podio}`, tipo:"podio", titulo:podioNuevo.podio === "laurel" ? "Entraste al podio" : `Llevás ${podioNuevo.dias} días en el podio`, texto:`Puesto ${podioNuevo.puesto} de la tabla de hoy.`}] : []),
+      ...(pasada ? [{id:`semana-${pasada}`, tipo:"semana", titulo:`Cerró la semana ${pasada}`, texto:"Mirá cómo te fue en el mapa."}] : []),
+      ...(momento?.momento === "escudo" ? [{id:`escudo-${momento.dia}`, tipo:"racha", titulo:"Tu Escudo cuidó la racha", texto:"Tu racha sigue."}] : []),
+    ]);
     podioNuevo = null;
     if (up) {
       const pos = dayPos(c), base = Math.floor(pos / 7) * 7;
@@ -861,8 +937,8 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const w = W(t.n);
     if (SESSION_RECORDS) { w.habitRecorded ??= w.h.map(Boolean); w.habitRecorded[t.i] = true; }
     w.h[t.i] = w.h[t.i] ? 0 : 1;
-    if (w.h[t.i]) { vib(); sonar("meta"); }
-    save(); renderHome();
+    if (w.h[t.i]) { vib(); sonar("meta"); toast("¡Bien! Comidas del día marcadas", "logro"); }
+    save(); renderHome(); if (w.h[t.i]) festejarAro("#h-food-btn");
     if (w.h[t.i]) maybeCelebrateStreak();
   });
   $("#ctl-card").addEventListener("click", e => { const b = e.target.closest("[data-ctl]"); if (b) openControl(+b.dataset.ctl); });
@@ -1439,7 +1515,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       save(); foldHead(exFold, !!z.done); if(z.done)festejarRecord(row); syncAutoSession(openW, slotIdx); if(window.ElesfitRest){if(z.done&&!allDone)window.ElesfitRest.start();else window.ElesfitRest.stop();} return; }
     if (a === "step-start") { startPedometer(+b.dataset.i); return; }
     if (a === "step-stop") { stopPedometer(); if (S.stepAuto) { S.stepAuto = 0; save(); } paintHomeSteps(); return; }
-    if (a === "food") { const i = +b.dataset.i;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;if(SESSION_RECORDS){w.habitRecorded??=w.h.map(Boolean);w.habitRecorded[i]=true;}w.h[i] = w.h[i]?0:1; b.querySelector(".chk").classList.toggle("on", !!w.h[i]); b.setAttribute("aria-pressed", String(!!w.h[i])); if (w.h[i]) { vib(); sonar("meta"); } paintDays(); }
+    if (a === "food") { const i = +b.dataset.i;if(READ_ONLY||!isCurrentSession()||dayState(openW,i)!=="open")return;if(SESSION_RECORDS){w.habitRecorded??=w.h.map(Boolean);w.habitRecorded[i]=true;}w.h[i] = w.h[i]?0:1; b.querySelector(".chk").classList.toggle("on", !!w.h[i]); b.setAttribute("aria-pressed", String(!!w.h[i])); if (w.h[i]) { vib(); sonar("meta"); toast("¡Bien! Comidas del día marcadas", "logro"); } paintDays(); }
     if (a === "ci") { if (!w.ci) { toast("Se marca al tocar «Mandar mi semana a Leandro»"); return; } w.ci = 0; b.classList.remove("on"); }
     save(); updSheet();
     if (a === "ses" || a === "food") maybeCelebrateStreak();
@@ -1665,8 +1741,10 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   function metaPasos(n,i,antes,ahora){
     const meta=PASOS[phaseOf(n)-1],k=`${n}|${i}`;
     if((+antes||0)>=meta||ahora<meta||metasOidas.has(k))return;
-    metasOidas.add(k);sonar("meta");
+    metasOidas.add(k);sonar("meta");vib();toast(`¡Llegaste a tus ${nf(meta)} pasos!`,"racha");festejarAro("#h-steps");
   }
+  /** El aro de Hoy da un salto cuando se completa. */
+  function festejarAro(cual){ requestAnimationFrame(() => { const b = $(cual); if (!b) return; b.classList.remove("festeja"); void b.offsetWidth; b.classList.add("festeja"); setTimeout(() => b.classList.remove("festeja"), 1000); }); }
   function storeTodaySteps(count){
     const t=todaySlot();if(!t||READ_ONLY||!isCurrentSession())return false;
     if(!Number.isInteger(count)||count<0||count>99999)return false;
@@ -1930,16 +2008,16 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const cargas = cargasPorEjercicio(S, {modo:S.lugar === "casa" ? "casa" : "gym", porSesion:SESSION_RECORDS}), carga = cargas.find(x => x.nombre === progEjercicio) || cargas[0];
     const suba = v => { const d = v - carga.puntos[0].kg, p = Math.round(d / carga.puntos[0].kg * 1000) / 10; return !d ? "igual que al inicio" : `${d > 0 ? "+" : "−"}${kg(Math.abs(d))} kg (${d > 0 ? "+" : "−"}${String(Math.abs(p)).replace(".", ",")} %)`; };
     progSeries = [
-      { id:"peso", label:"Peso", unit:"kg", span:13, minSpan:5, ticks:[[0,"S1"],[3,"S4"],[6,"S7"],[9,"S10"],[12,"S13"]], empty:"Anotá tu peso y acá vas a ver la curva.",
+      { id:"peso", ahora:cw-1, label:"Peso", unit:"kg", span:13, minSpan:5, ticks:[[0,"S1"],[3,"S4"],[6,"S7"],[9,"S10"],[12,"S13"]], empty:"Anotá tu peso y acá vas a ver la curva.",
         points: pts.map(([k,v]) => ({x:k-1, y:v, text:kg(v), note:`Semana ${k}` + (pts.length > 1 && k !== pts[0][0] ? " · " + diff(v - pts[0][1]) : "")})),
         foot:`<div class="pw-row-inline"><div class="fld" style="margin:0"><label for="pw-week">Peso semana ${cw}<small>Opcional · se guarda solo</small></label><input id="pw-week" inputmode="decimal" data-pw-week="${cw}" value="${esc(W(cw).pw||"")}" placeholder="kg"></div></div>` },
-      { id:"pasos", label:"Pasos", unit:"pasos", span:7, goal:meta, goalLabel:nf(meta), ticks:D.map((d,i) => [i,d]), empty:"Los pasos aparecen cuando arranca el reto.",
+      { id:"pasos", ahora:0, label:"Pasos", unit:"pasos", span:7, goal:meta, goalLabel:nf(meta), ticks:D.map((d,i) => [i,d]), empty:"Los pasos aparecen cuando arranca el reto.",
         points: idx < 0 ? [] : D.slice(0, idx+1).map((_,i) => { const v = +w.p[i] || 0, km = (v*0.00075).toFixed(1).replace(".", ","); return {x:i, y:v, text:nf(v), note:`${i === idx ? "Hoy" : dayName[i]} · ≈ ${km} km · ≈ ${nf(Math.round(v*(wkg||70)*0.0005))} kcal`}; }),
         foot:`<p class="pg-sum">Semana ${n}: ${nf(w.p.reduce((a,v) => a+(+v||0), 0))} pasos</p>` },
-      { id:"fuerza", label:"Fuerza", unit:"reps", span:4, ticks:[[0,"Día 1"],[1,"Día 30"],[2,"Día 60"],[3,"Día 90"]], empty:"La sentadilla goblet se mide en cada control.",
+      { id:"fuerza", ahora:0, label:"Fuerza", unit:"reps", span:4, ticks:[[0,"Día 1"],[1,"Día 30"],[2,"Día 60"],[3,"Día 90"]], empty:"La sentadilla goblet se mide en cada control.",
         points: gob.map(([i,v,t]) => ({x:i, y:v, text:kg(v), note:`Sentadilla goblet · ${t}` + (gob.length > 1 && i !== gob[0][0] ? ` · ${v >= gob[0][1] ? "+" : "−"}${kg(Math.abs(v-gob[0][1]))} reps` : "")})),
         foot: ctOpen(nextCtl) && !ctDone(nextCtl) ? `<button type="button" class="pg-link" data-ctl="${nextCtl}">Cargar el control del ${lab[nextCtl].toLowerCase()} ›</button>` : "" },
-      { id:"cargas", label:"Kilos", unit:"kg", span:13, minSpan:5, ticks:[[0,"S1"],[3,"S4"],[6,"S7"],[9,"S10"],[12,"S13"]], empty:"Anotá los kilos al entrenar y acá vas a ver cómo suben.",
+      { id:"cargas", ahora:cw-1, label:"Kilos", unit:"kg", span:13, minSpan:5, ticks:[[0,"S1"],[3,"S4"],[6,"S7"],[9,"S10"],[12,"S13"]], empty:"Anotá los kilos al entrenar y acá vas a ver cómo suben.",
         points: carga ? carga.puntos.map((p,i) => ({x:p.sem-1, y:p.kg, text:kg(p.kg), note:`Semana ${p.sem}${i ? " · " + suba(p.kg) : ""}`})) : [],
         foot: carga ? `<div class="pg-ej"><label for="pg-ej">Ejercicio</label><select class="inp" id="pg-ej">${cargas.map(x => `<option${x === carga ? " selected" : ""}>${esc(x.nombre)}</option>`).join("")}</select></div>` : "" }];
     // 3. Los 90 días: cada cuadrado se toca y cuenta qué pasó
@@ -2333,9 +2411,9 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
    const altura=volver&&viewNow!==v?alturas[v]||0:0;closeSheet();viewNow=v;
    $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
    if(v==="cambios") changes.load();
-   const navKey=v==="cambios"||v==="nutricion"||v==="receta"||v==="todo"?"inicio":v==="racha"?"inicio":v==="perfil"||v==="anatomia"?"":v;
-   if(meBtn)meBtn.classList.toggle("on",v==="perfil"||v==="anatomia");
-   paintTopStreak();if(v==="todo")pintarTodo();if(v==="inicio"){renderHome();betaUi?.refresh();}if(v==="progreso")renderProg();if(v==="nutricion")pintarNutricion($("#nu-box"));if(v==="perfil"){renderPerfil();betaUi?.refresh();}renderReto();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.entrar();
+   const navKey=v==="cambios"||v==="avisos"||v==="nutricion"||v==="receta"||v==="todo"?"inicio":v==="racha"?"inicio":v==="perfil"||v==="anatomia"?"":v;
+   if(meBtn)meBtn.classList.toggle("on",v==="perfil"||v==="anatomia");$("#top-av")?.classList.toggle("on",v==="avisos");
+   paintTopStreak();if(v==="todo")pintarTodo();if(v==="inicio"){renderHome();betaUi?.refresh();}if(v==="progreso")renderProg();if(v==="avisos")void avisos.abrir();if(v==="nutricion")pintarNutricion($("#nu-box"));if(v==="perfil"){renderPerfil();betaUi?.refresh();}renderReto();if(v==="anatomia")openAnatomy();if(v==="racha")renderStreak();if(v==="comunidad")community.entrar();
    scrollTo({top:altura,behavior:"instant"});
    $$(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===navKey));
    syncTab();if(!guiando)explicar(v);
@@ -2545,8 +2623,8 @@ const card = $("#welcome"), name = $("#w-name");
     startAccountBackup();
     saludarAlVolver(); setTimeout(explicar, 2600, "inicio");
     maybeCelebrateStreak(1200);
-    void revisarPodio();
-    setTimeout(() => { if (!disposed) void community.check(); }, 2500);
+    void traerPremios().finally(() => { if (!disposed) void revisarPodio(); });
+    setTimeout(() => { if (!disposed) { void community.check(); void mirarNovedades(); } }, 2500);
     // El muro se trae con la app quieta: al tocar «Comunidad» ya está. Con ahorro de datos se espera a que entre.
     setTimeout(() => { if (!disposed && viewNow !== "comunidad" && !navigator.connection?.saveData) community.precargar(); }, 4000);
     if (LAST_CALL) { document.addEventListener("visibilitychange", lastCallEnd); lastCallTimer = setInterval(lastCallEnd, 30000); }
@@ -2575,7 +2653,7 @@ const card = $("#welcome"), name = $("#w-name");
     clearTimeout(winTimer);winQueue=[];document.removeEventListener("click",tocarCofre);document.removeEventListener("click",tocarRegalo);vestir(null);document.querySelectorAll("dialog:is(.cf-elegir,.rg-ap,.rg-aviso,.vr-momento)").forEach(x=>x.remove());clearInterval(lastCallTimer);document.removeEventListener("visibilitychange",lastCallEnd);
     community.dispose?.();
     accountBackup?.stop();document.removeEventListener("visibilitychange",backupFlush);window.removeEventListener("online",backupOnline);
-    camino.quitar();
+    clearTimeout(premiosReloj);quitarAvisos();camino.quitar();
     if(homeStepPoll){clearInterval(homeStepPoll);homeStepPoll=null;}
     clearMonolito();document.removeEventListener("visibilitychange",monolitoVisibility);
     try { if (typeof stopPedometer === "function") await stopPedometer(); } catch {}
