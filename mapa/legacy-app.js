@@ -18,11 +18,12 @@ import { openStudio, closeStudio, studioOpen, HANDLE } from "./ui/compartir.js";
 import { cierreFase, cierrePendiente, cierreSemana, faseDe, resumenCierre } from "./ui/cierres.js";
 import { DIAS, montarDias, nombrarDias } from "./ui/dias-entreno.js";
 import { DESAFIOS, PASOS_META, PLAN_BASE, adelantado, diaDeSesion, planSemana, planValido, sesionDe, cuenta, cumpleDesafio, diaDesafio, dificil, entreno, esDiaDeEntreno, faseDe as faseDeSemana, mejorRacha, puedeSerDificil, rachaEn, recorrido, tramoDe } from "./data/racha.js";
-import { tabla as tablaRanking } from "./ui/podio.js";
+import { podioDe, tabla as tablaRanking } from "./ui/podio.js";
 import { bandas, chipsLogros, detalleDia, listaLogros, momentoRafi, proximoCofre, tarjetaCofre, tarjetaLogro, tarjetaDesafio, tarjetaMomento } from "./ui/pantallas.js";
 import { colorDe } from "./ui/rafaga/rafi.js";
-import { PODIO, REGALOS, abrirRegalo, aperturaRegalo, avisoRegalo, cajaSrc, celda as celdaRegalo, encima, estadoRegalos, leerRegalos, ponerPuesto, recuperarRegalos, ropero, sumarPodio, vestir } from "./ui/regalos.js";
+import { PODIO, REGALOS, abrirRegalo, aperturaRegalo, avisoRegalo, cajaSrc, celda as celdaRegalo, encima, estadoRegalos, leerRegalos, ponerPuesto, recuperarRegalos, ropero, sumarPodio, tiraPodio, vestir } from "./ui/regalos.js";
 import { estadoRacha, etapa, festejarRafaga, montarRafaga, nivelDe, nivelesRafi, rafagaCard, rafagaImg, rafagaSrc } from "./ui/racha.js";
+import { efectoVista, fraseVista, momentoRacha, rafiVista, tocarVista, VISTAS, vistaRacha } from "./ui/vistas-racha.js";
 import { abrirCofre, avanceCofres, ceremonia, elegirPremios, emparejarPremios, estadoCofres, fondo, cofreSrc, leerCofres, pista, premiosEnCuenta, recuperarCofres, retrato, titulo, usarPieza } from "./ui/cofres.js";
 import { marcarHora, enCurso, minutosDe, kilosMovidos, historial, cargasPorEjercicio, grupoPrincipal, GRUPOS, resumenSesion, escribirDetalle, esRecord, kilos } from "./data/entreno-historial.js";
 import { avisarRecord, cerrarRecord, recordAbierto } from "./ui/record.js";
@@ -394,6 +395,40 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const c = currentWeek(), g = !c.before && regalos()[c.n - 1]; if (!g) return null;
     const q = requisitosSemana(c.n); return {texto:g.estado === "cerrado" ? `${q.filter(x => x.hecho).length}/${q.length}` : "Tuyo", src:g.estado === "abierto" ? `assets/regalos/${g.id}.webp` : cajaSrc()};
   }
+  function showMomento({momento, dia, dias}){
+    closeStreakCelebration();
+    const cortada = momento === "cortada", mejor = bestStreak(dayPos(currentWeek())), d = new Date(startDate().getTime() + (dia || 0) * 864e5);
+    if (cortada) void sonarEfecto("estancado"); else sonar("insignia");
+    streakCelClose = momentoRacha({vista:momento, puesto:leerRegalos(S).puesto, nivel:streakDays(currentWeek()),
+      titulo:cortada ? `Tu racha de ${dias} días se apagó` : "Tu Escudo cuidó la racha",
+      texto:cortada ? `Tu mejor marca sigue guardada: ${mejor} días. Con tu próximo entreno la volvemos a prender.` : `El ${fmt(d)} faltó el entreno y el Escudo lo cubrió. Seguimos desde hoy.`,
+      boton:cortada ? "Volver a prenderla" : "Seguir la racha", alIr:() => go("semana", true), alCerrar:cerrarCierre});
+    if (!streakCelClose) cerrarCierre();
+  }
+  /* ---------- Podio: laureles al entrar y corona al mantenerse. El puesto sale siempre de la tabla del servidor ---------- */
+  let podioNuevo = null;
+  function mirarPodio(t){
+    if (ENDED || t?.provisional !== true || !Array.isArray(t.rows)) return;
+    const yo = t.rows.find(r => r?.me), esta = !!yo && podioDe(t.rows).includes(yo), dia = t.throughDay, antes = leerRegalos(S).lugar;
+    if (!esta && !antes) return;
+    const gana = esta ? sumarPodio(S, dia) : null, lugar = esta ? yo.rank : null;
+    if (gana || antes !== lugar) { S.regalos = {...leerRegalos(S), lugar}; }
+    persistLocal(); if (gana) { podioNuevo = {podio:gana, puesto:yo.rank, dias:leerRegalos(S).diasPodio.length}; maybeCelebrateStreak(900); }
+    else if (esta && antes !== lugar) toast(!antes ? `Volviste al podio: puesto ${lugar}` : lugar < antes ? `Subiste al puesto ${lugar} del podio` : `Seguís en el podio: puesto ${lugar}`);
+  }
+  /** Una vez por día, sin entrar al ranking: así el podio avisa solo. */
+  async function revisarPodio(){
+    const clave = winKey() + ":podio", hoyEs = String(today());
+    if (ENDED || disposed || today() < 0 || !S.rankingConsent || typeof rankingClient?.getEpsRanking !== "function") return;
+    try { if (localStorage.getItem(clave) === hoyEs) return; const t = await rankingClient.getEpsRanking(uid); if (disposed || !isCurrentSession()) return; localStorage.setItem(clave, hoyEs); mirarPodio(t); } catch { /* se intenta en la próxima visita */ }
+  }
+  function showPodio({podio, puesto, dias}){
+    closeStreakCelebration(); sonar("racha"); vibrar([60, 40, 60, 40, 180]);
+    const entra = podio === "laurel";
+    streakCelClose = aperturaRegalo({id:podio, caja:false, puesto, racha:streakDays(currentWeek()), titulo:entra ? "¡Estás en el podio!" : `¡${dias} días en el podio!`,
+      bajada:entra ? `Puesto ${puesto} de la tabla de hoy` : `Te mantuviste entre los tres primeros. Hoy, puesto ${puesto}`, alAbrir:() => {}, alUsar:() => { ponerse(podio); toast("Listo. Rafi ya lo lleva puesto"); }, alCerrar:cerrarCierre});
+    if (!streakCelClose) { toast(entra ? "¡Estás en el podio!" : `¡${dias} días en el podio!`); cerrarCierre(); }
+  }
   function verRegalo(n){
     const g = regalos()[n - 1]; if (!g) return;
     if (g.estado === "listo") { showRegalo(n, true); return; }
@@ -467,7 +502,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   // Si hay otro aviso esperando (cofre o insignia), sale cuando no tapa nada.
   var winHeld = false;
   // La primera insignia del día tiene su ventana; las que lleguen más tarde, un aviso chico.
-  const showWin = win => { if (win.graduacion) showGraduacion(); else if (win.semana) showCierre(win.semana); else if (win.fase) showCierreFase(win.fase); else if (win.cofre) showCofre(win.cofre); else if (win.regalo) showRegalo(win.regalo); else if (win.chico) toast(win.list.length === 1 ? `Nueva insignia: ${win.list[0].name}` : `Ganaste ${win.list.length} insignias más`); else showBadgeCelebration(win); };
+  const showWin = win => { if (win.graduacion) showGraduacion(); else if (win.semana) showCierre(win.semana); else if (win.fase) showCierreFase(win.fase); else if (win.cofre) showCofre(win.cofre); else if (win.regalo) showRegalo(win.regalo); else if (win.momento) showMomento(win); else if (win.podio) showPodio(win); else if (win.chico) toast(win.list.length === 1 ? `Nueva insignia: ${win.list[0].name}` : `Ganaste ${win.list.length} insignias más`); else showBadgeCelebration(win); };
   function nextWin(win){ winHeld = false; if (!win || disposed || !isCurrentSession()) return; if (winsBusy()) { winHeld = true; setTimeout(nextWin, 700, win); return; } showWin(win); }
   const semanaCerrada = n => { const w = S.w[n] || {}; return resumenCierre({n, entrenos:(w.s || []).slice(0,3).filter(Boolean).length, meta:3, pasos:Array.from({length:7}, (_, i) => +w.p?.[i] || 0), dias:habitDays(n), pct:weekPct(n)}); };
   const quienVa = () => { try { return localStorage.getItem("e90-hero") === "f" ? "mujer" : "hombre"; } catch { return "hombre"; } };
@@ -520,9 +555,13 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const chico = !first && seen.badgeDay === day;
     const cierre = c.before || ENDED ? {mostrar:0, vista:seen?.cierre ?? 0} : cierrePendiente(c.n, seen?.cierre), pasada = cierre.mostrar;
     const gradua = !seen?.graduado && graduado();
-    const next = {graduado:!!seen?.graduado || gradua, cierre:cierre.vista, streak:st, badgeDay:fresh.length ? day : seen?.badgeDay ?? null, cofres:[...vistos, ...nuevos], regalos:[...new Set([...(seen?.regalos || []), ...regListos])], celDay:up ? day : seen?.celDay ?? null, celStreak:up ? st : seen?.celStreak ?? 0, badges:[...new Set([...(first ? [] : seen.badges), ...won.map(b => b.key)])]};
+    // Racha cortada o cuidada por el Escudo: una sola vez, y nunca en la primera visita.
+    const va = c.before || ENDED ? {estado:""} : comoVaLaRacha();
+    const momento = first || seen.escudo === undefined || gradua || up ? null : va.estado === "escudo" && seen.escudo !== va.dia ? {momento:"escudo", dia:va.dia} : !st && seen.streak >= 3 && !c.before && !ENDED ? {momento:"cortada", dias:seen.streak} : null;
+    const next = {escudo:va.dia ?? seen?.escudo ?? null, graduado:!!seen?.graduado || gradua, cierre:cierre.vista, streak:st, badgeDay:fresh.length ? day : seen?.badgeDay ?? null, cofres:[...vistos, ...nuevos], regalos:[...new Set([...(seen?.regalos || []), ...regListos])], celDay:up ? day : seen?.celDay ?? null, celStreak:up ? st : seen?.celStreak ?? 0, badges:[...new Set([...(first ? [] : seen.badges), ...won.map(b => b.key)])]};
     try { localStorage.setItem(winKey(), JSON.stringify(next)); } catch { return; }
-    winQueue = [...(gradua ? [{graduacion:true}, ...nuevos.filter(x => x === 90).map(cofre => ({cofre}))] : []), ...(pasada && semanaCerrada(pasada) ? [{semana:pasada}] : []), ...(pasada && faseDe(pasada) ? [{fase:pasada}] : []), ...(regNuevo ? [{regalo:regNuevo}] : []), ...nuevos.filter(x => !gradua || x !== 90).map(cofre => ({cofre})), ...(fresh.length ? [{list:fresh, first, chico}] : [])];
+    winQueue = [...(gradua ? [{graduacion:true}, ...nuevos.filter(x => x === 90).map(cofre => ({cofre}))] : []), ...(pasada && semanaCerrada(pasada) ? [{semana:pasada}] : []), ...(pasada && faseDe(pasada) ? [{fase:pasada}] : []), ...(momento ? [momento] : []), ...(regNuevo ? [{regalo:regNuevo}] : []), ...(podioNuevo ? [podioNuevo] : []), ...nuevos.filter(x => !gradua || x !== 90).map(cofre => ({cofre})), ...(fresh.length ? [{list:fresh, first, chico}] : [])];
+    podioNuevo = null;
     if (up) {
       const pos = dayPos(c), base = Math.floor(pos / 7) * 7;
       showStreakCelebration(st, Math.max(0, seen.streak), ["L","M","M","J","V","S","D"].map((label, i) => ({label, done:base + i <= pos && dayHit(base + i), today:base + i === pos})), isTodayComplete());
@@ -596,6 +635,10 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   }
   /* ---------- Pantalla de racha: número, premios y calendario del mes ---------- */
   let streakMonth = null, diaVisto = null;
+  /** La vista de Rafi de hoy. `antes`: la mejor racha anterior a la que va corriendo. */
+  function vistaHoy(va, st, best, pos){
+    return vistaRacha({estado:va.estado, racha:st, mejor:best, antes:st && pos >= st ? bestStreak(pos - st) : 0, hoy:dayHit(pos), plan:planDay(pos), entrenado:dayTrained(pos), hora:horaArg(), terminado:ENDED, faltaCofre:proximoCofre(st, best)?.faltan ?? 0});
+  }
   function renderStreak(){
     const box = $("#rk-box"); if (!box) return;
     const c = currentWeek(), pos = dayPos(c), {racha:st, mejor:best, cumplidos, reservas:propias, extra, extras} = recorrido(semanaDe, pos), reservas = [...propias, ...extras], usada = reservas[tramoDe(Math.max(0, pos))], nx = [7,30,60,90].find(t => t > best);
@@ -621,9 +664,9 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     const label = first.toLocaleDateString("es-AR",{month:"long", year:"numeric"}), mi = months.indexOf(streakMonth);
     const va = comoVaLaRacha(), d = diaDificil(), aviso = va.estado === "peligro" ? (usada === null || extra ? "Hoy te falta entrenar. Si no llegás, tu Escudo cuida la racha." : "Hoy te falta entrenar para que la racha siga.")
       : va.estado === "escudo" ? `Tu Escudo cuidó la racha el ${fmt(dOf(va.dia))}. Seguimos desde hoy.` : "";
-    const como = !!box.querySelector(".rk-como")?.open; // cambiar de mes no cierra la explicación
-    box.innerHTML = `<div class="rk-hero" data-racha="${va.estado}" data-color="${colorDe(st)}"><div><b>${st}</b><span>${st===1?"día de racha":"días de racha"}</span><small>Mejor racha: ${best} ${best===1?"día":"días"}</small></div>${va.estado === "escudo" ? '<img class="rk-hielo" src="assets/medallas/rafi-escudo.webp" alt="" width="150" height="168">' : `<div class="rk-raf${st ? " lit" : ""}"></div>`}</div>
-      ${aviso ? `<div class="rk-aviso" data-racha="${va.estado}">${va.estado === "peligro" ? '<img src="assets/rafi/alerta.webp" alt="" width="60" height="72">' : ""}<p>${aviso}</p>${va.estado === "peligro" ? `<button type="button" class="btn" data-racha-ir="entrenar">Entrenar hoy</button>${d && !d.hecho ? '<button type="button" class="btn-text" data-racha-ir="dificil">Hacer solo 15 minutos</button>' : ""}` : ""}</div>` : ""}
+    const vista = c.before ? "dormida" : vistaHoy(va, st, best, pos), como = !!box.querySelector(".rk-como")?.open; // cambiar de mes no cierra la explicación
+    box.innerHTML = `<div class="rk-hero" data-racha="${va.estado}" data-color="${colorDe(st)}"${VISTAS[vista].fondo ? ` data-vista="${VISTAS[vista].fondo}"` : ""} data-vista-id="${vista}">${efectoVista(vista)}<div><b>${st}</b><span>${st===1?"día de racha":"días de racha"}</span><em class="vr-frase" aria-live="polite" data-i="${Math.max(0, pos)}">${fraseVista(vista, Math.max(0, pos))}</em><small>Mejor racha: ${best} ${best===1?"día":"días"}</small></div>${VISTAS[vista].cara ? rafiVista(vista, {puesto:leerRegalos(S).puesto, nivel:st}) : `<div class="rk-raf${st ? " lit" : ""}"></div>`}</div>
+      ${aviso ? `<div class="rk-aviso" data-racha="${va.estado}"><p>${aviso}</p>${va.estado === "peligro" ? `<button type="button" class="btn" data-racha-ir="entrenar">Entrenar hoy</button>${d && !d.hecho ? '<button type="button" class="btn-text" data-racha-ir="dificil">Hacer solo 15 minutos</button>' : ""}` : ""}</div>` : ""}
       <details class="rk-como"${como ? " open" : ""}><summary>¿Cómo funciona? <span aria-hidden="true">ⓘ</span></summary><p class="rk-rule">Los días de entreno suman si <b>entrenás</b>. Los de descanso suman si llegás a tu <b>meta de pasos</b>; si no llegás, no la cortan. Si faltás a un entreno, tu <b>Escudo</b> la cuida una vez cada 30 días. Los desafíos de fin de semana te dan uno extra.</p></details>
       <div class="rk-duo"><div class="rk-esc${usada === null ? "" : " usado"}"><img src="assets/medallas/escudo.webp" alt="" width="52" height="52"><b>${usada === null ? "Disponible" : "Usado"}</b><small>${usada === null ? "Tu Escudo de estos 30 días" : `Escudo usado el ${fmt(dOf(usada))}`}${extra ? ". Tenés un Escudo extra" : ""}</small></div><div><b>${cumplidos} de ${Math.max(0, pos + 1)}</b><small>${cumplidos === 1 ? "Día cumplido" : "Días cumplidos"}</small></div></div>
       <div class="rk-card"><div class="rk-h"><b>Rafi crece con tu racha</b><small>Nivel ${nivelDe(st)} de 10</small></div>${nivelesRafi(st, best)}<button type="button" class="rk-ropero" data-ropero><img src="${cajaSrc()}" alt="" width="40" height="42"><span><b>Regalos de Rafi</b><small>${(g => `${g.abiertos.length + g.podio.length} de ${REGALOS.length + PODIO.length}${regalos().some(x => x.estado === "listo") ? " · hay uno para abrir" : ""}`)(leerRegalos(S))}</small></span><i aria-hidden="true">›</i></button></div>
@@ -632,6 +675,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
       <div class="rk-cal"><em>L</em><em>M</em><em>M</em><em>J</em><em>V</em><em>S</em><em>D</em>${cells}</div>
       <div class="rk-leg"><span><i class="hit"></i>Cumplido</span><span><i class="miss"></i>Sin cumplir</span><span><i class="rest"></i>Descanso</span><span><img src="assets/medallas/escudo.webp" alt="" width="18" height="18">Escudo</span></div></div>${detalle}`;
     montarRafaga(box.querySelector(".rk-raf"), st);
+    const rafi = box.querySelector("[data-vista-rafi]"); if (rafi) rafi.onclick = () => { tocarVista(rafi, box.querySelector(".vr-frase"), vista); vibrar(25); void sonarEfecto("toque"); };
     for (const b of box.querySelectorAll("[data-racha-ir]")) b.onclick = () => b.dataset.rachaIr === "dificil" ? abrirDificil() : $("#go-week").click();
   }
   /* ---------- Perfil: estadísticas arriba ---------- */
@@ -1736,6 +1780,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
     if(!list)return;
     if(conTabla){
       const table=resultado.value;
+      mirarPodio(table);
       puntosSemana = participacion.value?.consent && table?.provisional === true &&
         Number.isInteger(table.throughDay) && table.throughDay > 0 && table.throughDay <= 90 &&
         Number.isInteger(table.mine?.week?.total)
@@ -1757,7 +1802,7 @@ export function mountLegacyApp({ uid, onDeleted, authorization, authClient: rank
   let tablaVista={filtro:"todos",todo:false},tablaActual=null;
   function tablaDiaria({rows,mine}){
     tablaActual=rows;
-    return (mine===undefined?"":misPuntos(mine))+panelProvisional(`<div class="rk-cuerpo">${tablaRanking(rows,tablaVista,S.name,{cara:miCaraTabla})}</div>`);
+    return (mine===undefined?"":misPuntos(mine))+tiraPodio(leerRegalos(S))+panelProvisional(`<div class="rk-cuerpo">${tablaRanking(rows,tablaVista,S.name,{cara:miCaraTabla})}</div>`);
   }
   let pedidoPuestos=null;
   /** El puesto de alguien de mi edición, con la misma tabla del ranking. Se pide una sola vez por visita. */
@@ -2496,6 +2541,7 @@ const card = $("#welcome"), name = $("#w-name");
     startAccountBackup();
     saludarAlVolver(); setTimeout(explicar, 2600, "inicio");
     maybeCelebrateStreak(1200);
+    void revisarPodio();
     setTimeout(() => { if (!disposed) void community.check(); }, 2500);
     // El muro se trae con la app quieta: al tocar «Comunidad» ya está. Con ahorro de datos se espera a que entre.
     setTimeout(() => { if (!disposed && viewNow !== "comunidad" && !navigator.connection?.saveData) community.precargar(); }, 4000);
@@ -2522,7 +2568,7 @@ const card = $("#welcome"), name = $("#w-name");
     changes.dispose();
     removeDeletion();
     betaUi?.dispose();betaUi=null;inicioPasos?.dispose();inicioPasos=null;
-    clearTimeout(winTimer);winQueue=[];document.removeEventListener("click",tocarCofre);document.removeEventListener("click",tocarRegalo);vestir(null);document.querySelectorAll("dialog:is(.cf-elegir,.rg-ap,.rg-aviso)").forEach(x=>x.remove());clearInterval(lastCallTimer);document.removeEventListener("visibilitychange",lastCallEnd);
+    clearTimeout(winTimer);winQueue=[];document.removeEventListener("click",tocarCofre);document.removeEventListener("click",tocarRegalo);vestir(null);document.querySelectorAll("dialog:is(.cf-elegir,.rg-ap,.rg-aviso,.vr-momento)").forEach(x=>x.remove());clearInterval(lastCallTimer);document.removeEventListener("visibilitychange",lastCallEnd);
     community.dispose?.();
     accountBackup?.stop();document.removeEventListener("visibilitychange",backupFlush);window.removeEventListener("online",backupOnline);
     camino.quitar();

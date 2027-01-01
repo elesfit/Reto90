@@ -77,7 +77,7 @@ try {
     await page.context().close();
     // Movimiento reducido: Rafi lleva el accesorio sobre la foto y la semana cerrada a medias no reprocha.
     const q = estado([4, 1, 4], { cofres, regalos: { abiertos: [1], podio: [], diasPodio: [], puesto: "vincha" } }); page = await open(size, "2027-02-16T16:00:00Z", q, { quieto: true, avisos: { ...AVISOS, regalos: [1, 2, 3] } }); await limpiar(page);
-    await page.locator("#top-racha").click(); await page.locator("#rk-rafi canvas, .rk-hero canvas").first().waitFor(); await page.waitForTimeout(500); assert.ok(await tinta(page, ".rk-hero canvas") > 2000); await foto(page, `${id}-10-quieto`); await page.context().close();
+    await page.locator("#top-racha").click(); await page.locator(".rk-hero .vr-rafi .rg-puesto").waitFor(); await page.waitForTimeout(500); assert.ok(await page.locator(".rk-hero .vr-rafi .rg-puesto").evaluate((x) => x.naturalWidth > 0 && /vincha/.test(x.src)), "en Mi racha también lleva el accesorio"); await foto(page, `${id}-10-quieto`); await page.context().close();
   }
   assert.deepEqual(errors, []); console.log("Regalos: OK");
 } finally { await browser.close(); server.close(); }

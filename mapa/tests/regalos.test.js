@@ -19,7 +19,7 @@ test("se gana con la semana completa, queda para siempre y lo cerrado a medias n
 });
 test("Rafi solo usa lo ganado y los datos raros no rompen nada", () => {
   const s = {}; assert.equal(ponerPuesto(s, "vincha"), false); abrirRegalo(s, 1); assert.equal(ponerPuesto(s, "vincha"), true); assert.equal(leerRegalos(s).puesto, "vincha"); ponerPuesto(s, null); assert.equal(leerRegalos(s).puesto, null);
-  assert.deepEqual(leerRegalos({ regalos: { abiertos: "x", podio: ["oro"], diasPodio: [0, 91, 2.5, 3, 3], puesto: "corona" } }), { abiertos: [], podio: [], diasPodio: [3], puesto: null });
+  assert.deepEqual(leerRegalos({ regalos: { abiertos: "x", podio: ["oro"], diasPodio: [0, 91, 2.5, 3, 3], puesto: "corona" } }), { abiertos: [], podio: [], diasPodio: [3], lugar: null, puesto: null });
 });
 test("en un celular nuevo lo ganado vuelve sin repetir aperturas ni pisar lo guardado", () => {
   const s = {}; recuperarRegalos(s, (n) => (n < 3 ? 100 : 0)); assert.deepEqual(leerRegalos(s).abiertos, [1, 2]); recuperarRegalos(s, () => 100); assert.deepEqual(leerRegalos(s).abiertos, [1, 2]);

@@ -1,0 +1,67 @@
+/* Vistas de Rafi según la racha (ui/vistas-racha.js). */
+[data-vista]{--a:#7d1a23;--b:#26070b;--c:#0c0607}
+[data-vista=noche]{--a:#34334a;--b:#15151f;--c:#09090d}
+[data-vista=siesta]{--a:#3c3a63;--b:#1b1932;--c:#0c0b16}
+[data-vista=lluvia]{--a:#4a5866;--b:#212932;--c:#0d1115}
+[data-vista=amanecer]{--a:#e07a2d;--b:#8c2a26;--c:#2c0b0e}
+[data-vista=brasas]{--a:#a13036;--b:#4d0f16;--c:#180608}
+[data-vista=alarma]{--a:#e6454d;--b:#8f1620;--c:#33070c}
+[data-vista=incendio]{--a:#ff6a2b;--b:#b3201f;--c:#3b0708}
+[data-vista=campo]{--a:#2f8f5b;--b:#14492f;--c:#071c12}
+[data-vista=hielo]{--a:#4aa9d9;--b:#184a6b;--c:#08202f}
+[data-vista=foco]{--a:#c98a1b;--b:#4a2c08;--c:#140b03}
+[data-vista=fiesta]{--a:#8a3fd1;--b:#3d1766;--c:#140722}
+html #v-racha .rk-hero[data-vista]{isolation:isolate;min-height:150px;background:radial-gradient(70% 130% at 82% 56%,var(--a),var(--b) 58%,var(--c))!important}
+#v-racha .rk-hero>div:first-of-type{position:relative;z-index:1;flex:1;min-width:0}
+#v-racha .rk-hero>div:first-of-type{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:10px}#v-racha .rk-hero>div:first-of-type>:is(.vr-frase,small){grid-column:1/-1}#v-racha .rk-hero>div:first-of-type>span{font-size:16px;line-height:1.2;max-width:5.5em}
+#v-racha .rk-hero .vr-frase{display:block;margin-top:4px;font:600 15px/1.25 Poppins,sans-serif;color:#fff;text-wrap:balance;text-shadow:0 1px 4px #0007}
+#v-racha .rk-hero .vr-frase+small{opacity:.9}
+.vr-rafi{position:relative;z-index:1;flex:none;padding:0;border:0;border-radius:24px;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.vr-rafi:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.vr-rafi span{position:relative;display:block;transform-origin:50% 90%}.vr-rafi .vr-g{width:76%;margin:16% auto 0}.vr-cara{display:block;width:100%;height:auto}
+.rk-hero .vr-rafi{width:132px;margin:-22px -10px -10px 0}.rk-hero .vr-rafi:has(.rk-hielo){width:104px;margin:0}
+body.read-only .view :is(.vr-rafi,.rk-ropero,.rg-tira){opacity:1;pointer-events:auto;cursor:pointer}
+/* Con rachas largas la llama cambia de color en todas las caras. */
+.vr-rafi[data-etapa="30"] .vr-cara{filter:hue-rotate(218deg) saturate(.85) brightness(1.25)}.vr-rafi[data-etapa="60"] .vr-cara{filter:hue-rotate(276deg) saturate(.9) brightness(1.15)}
+.vr-rafi[data-etapa="75"] .vr-cara{filter:hue-rotate(38deg) brightness(1.35)}.vr-rafi[data-etapa="90"] .vr-cara{filter:hue-rotate(292deg) brightness(1.2)}
+
+.vr-ef{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}.vr-ef u{position:absolute;text-decoration:none}
+.vr-zzz u{right:calc(10% + var(--i)*7%);top:calc(34% - var(--i)*12%);opacity:.8}.vr-zzz u:before{content:"z";font:600 calc(15px + var(--i)*6px)/1 Oswald,sans-serif;color:#d9d8f2}
+.vr-zzz{transform:scaleX(-1)}.vr-zzz u:before{display:block;transform:scaleX(-1)}
+#v-racha .vr-zzz{transform:none}#v-racha .vr-zzz u{right:calc(30px + var(--i)*-9px);top:calc(50px - var(--i)*17px)}#v-racha .vr-zzz u:before{transform:none}
+.vr-lluvia u{left:var(--x);top:calc(var(--d)*80%);width:2px;height:15px;border-radius:2px;background:#bcd3e488;rotate:12deg}
+.vr-nieve u{left:var(--x);top:calc(var(--d)*90%);width:6px;height:6px;border-radius:50%;background:#e9f8ff;opacity:.75}
+.vr-brasas u{left:var(--x);bottom:calc(var(--d)*60%);width:5px;height:5px;border-radius:50%;background:#ffb070;opacity:.75}
+.vr-papel u{left:var(--x);top:calc(var(--d)*85%);width:7px;height:11px;border-radius:2px;background:#ffd166;rotate:calc(var(--i)*37deg)}.vr-papel u:nth-child(3n){background:#fff}.vr-papel u:nth-child(3n+1){background:#ff5a5f}
+.vr-ondas u,.vr-sol u,.vr-foco u,.vr-rayos u{right:0;top:50%;width:220px;height:220px;translate:20% -50%;border-radius:50%}
+.vr-ondas u{border:3px solid #ffffff55;scale:calc(.45 + var(--i)*.3)}
+.vr-sol u{background:radial-gradient(circle,#ffd27a 26%,#ffb34766 42%,transparent 68%)}
+.vr-foco u{width:190px;height:190px;border-radius:0;top:0;translate:8% 0;background:linear-gradient(#fff2c477,transparent);clip-path:polygon(36% 0,64% 0,100% 100%,0 100%)}
+.vr-rayos u{width:300px;height:300px;translate:28% -50%;background:repeating-conic-gradient(#ffffff26 0 9deg,transparent 9deg 24deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%)}
+.vr-llamas u{right:calc(var(--i)*8.5% - 4%);bottom:-6px;width:13%;height:calc(34px + var(--d)*40px);background:linear-gradient(#ff8a2b,#ffe08a 92%);clip-path:polygon(50% 0,62% 24%,84% 46%,98% 74%,88% 100%,12% 100%,2% 74%,18% 50%,34% 34%);opacity:.9;transform-origin:50% 100%}
+
+dialog.vr-momento{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:#fff;background:radial-gradient(circle at 50% 40%,var(--a),var(--b) 55%,var(--c))}
+.vr-in{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;width:min(100%,440px);height:100%;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 20px calc(14px + env(safe-area-inset-bottom));text-align:center}
+.vr-esc{flex:1;display:grid;place-items:center;min-height:0;width:100%}.vr-esc .vr-rafi{width:min(74vw,31dvh,300px)}.vr-esc .rk-hielo{display:block;width:100%!important;height:auto!important;margin:0}
+.vr-in h2{margin:0;font:600 32px/1.15 Oswald,sans-serif;text-transform:none;color:#fff;text-wrap:balance}.vr-in p{margin:10px 0 20px;font:400 16px/1.45 Poppins,sans-serif;color:#eef1f4;text-wrap:balance}
+.vr-momento .bc-all{min-height:48px;border:0;background:none;color:#fff;font:500 15px Poppins,sans-serif}
+.vr-momento .vr-lluvia u{height:26px}
+@media(prefers-reduced-motion:no-preference){
+  .vr-lluvia u{animation:vr-cae calc(.7s + var(--d)*.5s) linear calc(var(--d)*-2s) infinite}.vr-nieve u{animation:vr-cae calc(5s + var(--d)*4s) linear calc(var(--d)*-9s) infinite}
+  .vr-papel u{animation:vr-cae calc(3s + var(--d)*2s) linear calc(var(--d)*-5s) infinite}.vr-brasas u{animation:vr-sube calc(2.6s + var(--d)*2s) ease-out calc(var(--d)*-4s) infinite}
+  .vr-zzz u{animation:vr-zz 3s ease-in-out calc(var(--i)*.5s) infinite}.vr-ondas u{animation:vr-onda 1.8s ease-out calc(var(--i)*-.6s) infinite}.vr-rayos u{animation:rg-gira 30s linear infinite}
+  .vr-llamas u{right:calc(var(--i)*8.5% - 4%);bottom:-6px;width:13%;height:calc(34px + var(--d)*40px);background:linear-gradient(#ff8a2b,#ffe08a 92%);clip-path:polygon(50% 0,62% 24%,84% 46%,98% 74%,88% 100%,12% 100%,2% 74%,18% 50%,34% 34%);opacity:.9;transform-origin:50% 100%}.vr-sol u{animation:vr-late 4s ease-in-out infinite}
+  [data-vista=alarma] .vr-rafi span{animation:vr-tiembla .5s linear infinite}[data-vista=incendio] .vr-rafi span{animation:vr-tiembla .32s linear infinite}
+  [data-vista=fiesta] .vr-rafi span{animation:vr-salta 1.1s cubic-bezier(.3,.6,.4,1) infinite}[data-vista=siesta] .vr-rafi span,[data-vista=noche] .vr-rafi span{animation:vr-respira 3.4s ease-in-out infinite}
+  .vr-rafi.toca span{animation:rg-pum .5s cubic-bezier(.2,1.3,.4,1)!important}
+}
+@keyframes vr-cae{from{transform:translateY(-420px)}to{transform:translateY(520px)}}
+#v-racha .vr-ef u{--alto:1}
+@keyframes vr-sube{0%{transform:none;opacity:0}20%{opacity:.85}100%{transform:translate(8px,-130px) scale(.3);opacity:0}}
+@keyframes vr-zz{0%,100%{transform:none;opacity:.35}50%{transform:translate(4px,-7px);opacity:1}}
+@keyframes vr-onda{from{transform:scale(.3);opacity:1}to{transform:scale(1.5);opacity:0}}
+@keyframes vr-llama{to{transform:scaleY(1.35) skewX(4deg)}}
+@keyframes vr-late{50%{transform:scale(1.1)}}
+@keyframes vr-tiembla{0%,100%{transform:none}25%{transform:translateX(-2px) rotate(-1.5deg)}75%{transform:translateX(2px) rotate(1.5deg)}}
+@keyframes vr-salta{0%,100%{transform:scale(1.04,.95)}45%{transform:translateY(-10%) scale(.97,1.04)}}
+@keyframes vr-respira{50%{transform:scale(1.03,.96)}}

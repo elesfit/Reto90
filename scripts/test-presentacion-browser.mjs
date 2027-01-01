@@ -68,7 +68,7 @@ try {
         return route.fulfill({ path: fileURLToPath(new URL("../assets/logo-elesfit.png", import.meta.url)) });
       }
       if (!url.startsWith(base)) return route.abort();
-      if (missing && url.includes("/ui/rafaga/") && !url.endsWith("/rafi.js")) return route.fulfill({ status: 404 });
+      if (missing && url.includes("/ui/rafaga/") && !url.endsWith(".js")) return route.fulfill({ status: 404 });
       const file = new URL(url).pathname.slice("/mapa/".length) || "index.html";
       return route.fulfill({ path: fileURLToPath(new URL("../mapa/" + file, import.meta.url)) });
     });

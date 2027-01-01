@@ -126,6 +126,8 @@ for(const size of [[360,640],[390,844]]){
   assert.equal(await g.locator(".diaria tbody tr:last-child td").first().innerText(),"—");
   await capture("ranking");
     assert.equal(await g.locator(".nav .wrap button").count(),5);
+  // Segundo puesto: se festeja la entrada al podio, una sola vez.
+  await g.locator('dialog.rg-ap.podio[open]').waitFor();assert.match(await g.locator('dialog.rg-ap.podio').innerText(),/¡Estás en el podio![\s\S]*Puesto 2/);await g.locator('dialog.rg-ap.podio [data-rg="cerrar"]').first().click();await g.locator('dialog.rg-ap[open]').waitFor({state:'detached'});
   // Siguiendo: vacío, después de seguir a Valen desde su perfil aparece con su puesto real.
   await g.locator('[data-rk=siguiendo]').click();
   assert.match(await g.locator(".rk-cuerpo").innerText(),/Nadie de los que seguís/);assert.equal(await g.locator(".rk-pod").count(),1);

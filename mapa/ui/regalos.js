@@ -28,7 +28,7 @@ export function leerRegalos(state) {
   const podio = PODIO.map((p) => p.id).filter((id) => lista(g?.podio).includes(id));
   const dias = [...new Set(lista(g?.diasPodio).filter((d) => Number.isInteger(d) && d > 0 && d <= 90))].sort((a, b) => a - b);
   const mios = [...REGALOS.filter((r) => abiertos.includes(r.n)).map((r) => r.id), ...podio];
-  return { abiertos, podio, diasPodio: dias, puesto: mios.includes(g?.puesto) ? g.puesto : null };
+  return { abiertos, podio, diasPodio: dias, lugar: [1, 2, 3].includes(g?.lugar) ? g.lugar : null, puesto: mios.includes(g?.puesto) ? g.puesto : null };
 }
 /** `pct(n)` avance de la semana, `cerrada(n)` si ya no se puede completar. Un regalo abierto no se cierra más. */
 export function estadoRegalos(state, pct, cerrada = () => false) {
@@ -84,11 +84,11 @@ function papelitos(caja) {
 }
 
 /** La apertura: la caja se sacude, salta la tapa y Rafi aparece con lo que salió. `null` si no hay ventanas nativas. */
-export function aperturaRegalo({ id, titulo, bajada, caja = true, racha = 7, alAbrir, alUsar, alCerrar }) {
+export function aperturaRegalo({ id, titulo, bajada, caja = true, puesto = 1, racha = 7, alAbrir, alUsar, alCerrar }) {
   if (sinVentana()) return null;
   const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches; let abierto = false, cerrado = false, apagar = null;
   const el = ventana(`rg-ap${caja ? "" : " podio"}`, titulo, `<div class="rg-in"><h2>${titulo}</h2><p class="rg-sub" aria-live="polite">${bajada}</p>
-    <div class="rg-esc"><i class="rg-rayos"></i><i class="rg-luz"></i>${caja ? `<button type="button" class="rg-caja" aria-label="Abrir el regalo"><img src="${cajaSrc()}" alt=""><img class="rg-a" src="${cajaSrc(true)}" alt=""></button>` : `<div class="rg-pedestal"><img src="assets/podio/podio-1.webp" alt=""></div>`}<div class="rg-rafi" hidden></div><span class="rg-papel" aria-hidden="true"></span></div>
+    <div class="rg-esc"><i class="rg-rayos"></i><i class="rg-luz"></i>${caja ? `<button type="button" class="rg-caja" aria-label="Abrir el regalo"><img src="${cajaSrc()}" alt=""><img class="rg-a" src="${cajaSrc(true)}" alt=""></button>` : `<div class="rg-pedestal"><img src="assets/podio/podio-${puesto}.webp" alt=""><b>${puesto}º</b></div>`}<div class="rg-rafi" hidden></div><span class="rg-papel" aria-hidden="true"></span></div>
     <div class="rg-acts"><button type="button" class="sc-go" data-rg="abrir">${caja ? "Abrir el regalo" : "Ver mi premio"}</button></div></div><button type="button" class="cf-x" data-rg="cerrar" aria-label="Cerrar">×</button>`);
   const q = (s) => el.querySelector(s), espera = [];
   const cerrar = () => { if (cerrado) return; cerrado = true; espera.forEach(clearTimeout); apagar?.(); if (el.open) el.close(); el.remove(); };
@@ -100,7 +100,7 @@ export function aperturaRegalo({ id, titulo, bajada, caja = true, racha = 7, alA
   }
   function mostrar() {
     if (cerrado) return; el.classList.add("abierto"); const r = q(".rg-rafi"); r.hidden = false; apagar = rafiCon(r, id, racha);
-    q("h2").textContent = nombreDe(id); q(".rg-sub").textContent = "Para Rafi. ¿Se lo ponés?";
+    q("h2").textContent = caja ? nombreDe(id) : titulo; q(".rg-sub").textContent = caja ? "Para Rafi. ¿Se lo ponés?" : `${bajada}. Posición provisional: puede cambiar después de la revisión final.`;
     q(".rg-acts").innerHTML = '<button type="button" class="sc-go" data-rg="usar">Ponérselo</button><button type="button" class="bc-all" data-rg="cerrar">Ahora no</button>';
     q('[data-rg="usar"]').focus({ preventScroll: true });
   }
@@ -144,5 +144,10 @@ export function ropero({ lista, leer, racha, alCambiar, alAbrir }) {
     const tope = el.scrollTop; alCambiar(leer().puesto === id ? null : id); pintar(); el.scrollTop = tope; el.querySelector(`[data-id="${id}"]`).focus({ preventScroll: true });
   });
   el.addEventListener("cancel", (e) => { e.preventDefault(); cerrar(); }); pintar(); el.showModal(); return cerrar;
+}
+/** Arriba de la tabla, mientras estás en el podio. */
+export function tiraPodio({ lugar, podio, diasPodio }) {
+  if (!lugar) return ""; const n = diasPodio.length;
+  return `<button type="button" class="rg-tira" data-ropero><img src="${puestoSrc(podio.includes("corona") ? "corona" : "laurel")}" alt="" width="46" height="40"><span><b>Estás en el podio</b><small>${podio.includes("corona") ? `${n} días entre los tres primeros` : `${n} de ${DIAS_CORONA} días para la corona`}</small></span><i class="rg-dias" aria-hidden="true">${Array.from({ length: DIAS_CORONA }, (_, i) => `<u class="${i < n ? "on" : ""}"></u>`).join("")}</i></button>`;
 }
 export const vestir = (state) => vestirRafi(leerRegalos(state).puesto);

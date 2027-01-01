@@ -16,7 +16,7 @@ export const JEFES = {
 };
 // Dejá sitio para tocar al jefe sin pisar la parada anterior, y para su ficha debajo.
 // Entre una semana y la siguiente van los entrenos, el regalo y Rafi: por eso el tramo es largo.
-const BANDA = 118, PASO = 244, APOYO_JEFE = 165, PASO_JEFE = APOYO_JEFE + 321 + 128;
+const BANDA = 118, PASO = 276, APOYO_JEFE = 165, PASO_JEFE = APOYO_JEFE + 321 + 128;
 
 /** Posición de cada parada: `x` en % del ancho, `y` en px. */
 export function trazado() {
@@ -33,7 +33,7 @@ export function trazado() {
 /** Lo que hay después de cada semana: los entrenos, el regalo y, del lado libre, Rafi. La 13 no tiene: ahí termina. */
 export function entremedio(paradas = trazado().paradas) {
   return paradas.slice(0, -1).map((a, i) => {
-    const b = paradas[i + 1], [d1, d2, dr] = a.jefe ? [306, 368, 336] : [84, 138, 128];
+    const b = paradas[i + 1], [d1, d2, dr] = a.jefe ? [306, 368, 336] : [90, 145, 144];
     const en = (dy) => { let t0 = 0, t1 = 1; for (let k = 0; k < 24; k++) { const t = (t0 + t1) / 2; if (pasoEntre(a, b, t).y < a.y + dy) t0 = t; else t1 = t; } return { x: +pasoEntre(a, b, t0).x.toFixed(2), y: a.y + dy }; };
     return { n: a.n, entrenos: en(d1), regalo: en(d2), rafi: b.jefe ? null : { x: a.jefe ? 78 : a.x < b.x && a.x > 30 ? 15 : 85, y: a.y + dr } };
   });

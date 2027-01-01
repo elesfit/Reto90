@@ -1,0 +1,21 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+globalThis.Image ??= class { };
+const { VISTAS, efectoVista, fraseVista, rafiVista, vistaRacha } = await import("../ui/vistas-racha.js");
+const base = { estado: "encendida", racha: 9, mejor: 20, hoy: false, plan: true, hora: 10 };
+
+test("cada momento de la racha tiene su vista", () => {
+  const v = (x) => vistaRacha({ ...base, ...x });
+  assert.deepEqual([9, 12, 18, 21].map((hora) => v({ hora })), ["manana", "tarde", "peligro", "ultima"]);
+  assert.equal(v({ racha: 0, mejor: 0 }), "dormida"); assert.equal(v({ racha: 0 }), "cortada"); assert.equal(v({ racha: 0, hora: 19 }), "peligro"); assert.equal(v({ plan: false }), "descanso");
+  assert.equal(v({ hoy: true, entrenado: true }), "hecho"); assert.equal(v({ hoy: true }), "sumado"); assert.equal(v({ estado: "escudo" }), "escudo"); assert.equal(v({ hoy: true, racha: 30 }), "hito"); assert.equal(v({ hoy: true, faltaCofre: 1 }), "cofre");
+  assert.equal(v({ hoy: true, racha: 12, mejor: 12, antes: 11 }), "record"); assert.equal(v({ hoy: true, racha: 12, mejor: 12, antes: 0, entrenado: true }), "hecho", "la primera racha no es récord todos los días"); assert.equal(v({ terminado: true }), "final");
+});
+test("las vistas usan dibujos que existen, frases cortas y fondos con estilo", () => {
+  const css = readFileSync(new URL("../ui/vistas-racha.css", import.meta.url), "utf8");
+  for (const [id, v] of Object.entries(VISTAS)) {
+    assert.ok(v.frases.length >= 2 && v.frases.every((f) => f.length <= 34), id); assert.notEqual(fraseVista(id, 0), fraseVista(id, 1)); assert.match(efectoVista(id), /vr-/); if (v.fondo) assert.ok(css.includes(`[data-vista=${v.fondo}]`), v.fondo);
+    if (v.cara) for (const [, src] of rafiVista(id, { puesto: "gorra" }).matchAll(/src="([^"]+)"/g)) assert.ok(existsSync(new URL(`../${src}`, import.meta.url)), src);
+  }
+});
