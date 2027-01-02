@@ -69,7 +69,6 @@ function foco(c, fuerza, arriba, color = "255,214,170") {
   suma(c, () => { const g = c.createLinearGradient(0, -arriba, 0, 0); g.addColorStop(0, `rgba(${color},${.024 * fuerza})`); g.addColorStop(.7, `rgba(${color},${.012 * fuerza})`); g.addColorStop(1, `rgba(${color},0)`); c.fillStyle = g; for (let i = 0; i < 9; i++) { const k = 1.15 - i * .11; c.beginPath(); c.moveTo(-.07 * k, -arriba); c.lineTo(.07 * k, -arriba); c.lineTo(.52 * k, 0); c.lineTo(-.52 * k, 0); c.fill(); } c.scale(1, .2); luz(c, 0, 0, .6, color, .3 * fuerza); });
 }
 const fogonazo = (c, e, f) => { if (f > .004) suma(c, () => { luz(c, 0, -.34, 1.7, "255,110,50", .8 * f); if (f > .45) { c.fillStyle = `rgba(255,226,196,${min(.8, (f - .45) * 1.4)})`; c.fillRect(-e.ancho, -e.arriba * 1.5, e.ancho * 2, (e.arriba + e.abajo) * 2); } }); };
-const oscuro = (c, e, f) => { if (f > 0) { c.fillStyle = `rgba(4,2,4,${f})`; c.fillRect(-e.ancho, -e.arriba * 1.5, e.ancho * 2, (e.arriba + e.abajo) * 2); } };
 /** La cámara se acerca, se aleja y tiembla. */
 function camara(c, t, { zoom = 1, tiembla = 0, x = 0, y = 0 }) {
   const a = floor(t * 50); c.translate((azar(a) - .5) * tiembla + x, -.3 + (azar(a + 99) - .5) * tiembla + y); c.rotate((azar(a + 7) - .5) * tiembla * .35); c.scale(zoom, zoom); c.translate(0, .3);
@@ -82,32 +81,24 @@ function salto(t, sale, cae, alto) {
   return { sube, sx: 1 + ap * .75 - es * .45, sy: 1 - ap + es };
 }
 
-/* ---------- Día 1: el despertar ---------- */
+/** Resorte: llega, se pasa un poco y se acomoda. */
+const resorte = (t, rapidez = 15, freno = 7) => t <= 0 ? 0 : 1 - exp(-freno * t) * cos(rapidez * t);
+/** Reposo tranquilo: respira, mira a un costado y parpadea. */
+const reposo = (t) => { const k = t % 4.2, b = sin(t * 2.4); return { sx: 1 - .012 * b, sy: 1 + .018 * b, mira: [.45 * pulso(1.5, 1.68, 2.5, k), 0], parpadea: k > 3.3 && k < 3.42 }; };
+
+/* ---------- Día 1: el despertar. Una sola idea: la llamita se despierta. ---------- */
 function despertar(e) {
-  const { c, t, rafi, golpe, fx, clip } = e, cae = 1.05, calla = 2.95, estalla = 3.08, baja = 3.95;
-  golpe(cae, [25, 30, 15]); golpe(2, 12); golpe(2.5, 15); golpe(estalla, [40, 20, 70]); golpe(baja, 30);
-  const carga = paso(1.5, calla, t), silencio = paso(calla - .08, calla, t) * (1 - paso(estalla, estalla + .01, t)), roto = t >= estalla, q = t - estalla;
-  camara(c, t, { zoom: roto ? 1.3 - .36 * paso(0, .18, q) + .02 * paso(.3, 1.1, q) : 1 + .3 * carga, tiembla: .05 * golpeDe(t, cae) + .012 * carga * (1 - silencio) * !roto + .09 * golpeDe(t, estalla, 4) + .03 * golpeDe(t, baja) });
-  oscuro(c, e, .55 * paso(0, .3, t) * (1 - paso(estalla, estalla + .1, t))); foco(c, paso(baja - .2, baja + .5, t), e.arriba);
-  suelo(e, paso(0, .4, t), roto ? estalla : cae); sombra(c, 0, 1);
-  if (roto) clip("rayos", .5 + q * 1.5, 0, -.36, 1.7, 1); else clip("rayos", .1 + .8 * carga, 0, mezcla(-.17, -.3, carga), 1.25, .6 * carga * (1 - silencio));
-  if (roto) { // todo lo que juntó sale de golpe
-    fx(MODO.estallido, 0, -.3, 2.9, 3.1, t, { fuerza: .8 * (1 - paso(.3, 1.2, q)), forma: paso(0, .3, q), color: ROJO });
-    fx(MODO.columna, 0, -e.arriba * .625 + .05, 1.5, e.arriba * 1.25, t, { fuerza: .8 * paso(0, .05, q) * (1 - paso(.35, .9, q)), forma: mezcla(.25, .55, paso(0, .15, q)) * (1 - .6 * paso(.4, .95, q)), color: ROJO });
-  }
-  const fin = t > baja + .6, v = vivo(t - baja - .6), s = salto(t, estalla, baja, .3), crece = paso(1.2, calla, t);
-  const tam = roto ? 1.26 + .18 * golpeDe(t, estalla, 5) : mezcla(.56, .84, crece) * (1 - .22 * silencio), alto = fin ? v.sube : s.sube;
-  fx(MODO.aura, 0, mezcla(-.2, -.43, roto ? 1 : carga) * tam - alto, 1.15 * tam, mezcla(.5, 1.12, roto ? 1 : carga) * tam, t, { fuerza: roto ? mezcla(.9, .42, paso(.6, 2, q)) : .8 * paso(1.6, 2.3, t) * (1 - silencio), forma: roto ? 1 + .25 * golpeDe(t, estalla, 2) : .5 + .45 * carga });
-  
-  const ap = .28 * pulso(cae - .01, cae + .06, cae + .34, t) + .2 * silencio, tie = (crece * .014 + .02 * pulso(cae, cae + .1, cae + .4, t)) * !roto * (1 - silencio);
-fogonazo(c, e, .55 * golpeDe(t, cae, 14) + golpeDe(t, estalla, 11));
-    rafi({ x: sin(t * 71) * tie, y: -alto, tam, sx: (1 + ap * .7) * s.sx * (fin ? v.sx : 1), sy: (1 - ap) * s.sy * (fin ? v.sy : 1), llama: roto ? .72 + .28 * golpeDe(t, estalla, 2) : .42 + .25 * carga, luz: roto ? 1 : mezcla(.3, 1, paso(cae, 2.2, t)), blanco: .5 * golpeDe(t, estalla, 7) + .35 * silencio + .2 * carga * !roto * (.5 + .5 * sin(t * 40)),
-    cara: t < cae ? "cerrados" : t < 1.75 ? "sorpresa" : !roto ? "decidido" : "risa" });
-  if (t > .4 && t < cae) { const u = (t - .4) / (cae - .4), k = u * u, x = (1 - k) * .62, y = mezcla(-e.arriba * 1.05, -.3, k); suma(c, () => { for (let i = 26; i >= 0; i--) { const z = max(0, u - i * .016) ** 2, f = 1 - i / 27; luz(c, (1 - z) * .62 + (azar(i + floor(t * 40)) - .5) * .02 * i / 9, mezcla(-e.arriba * 1.05, -.3, z), .035 + .05 * f, i > 12 ? "230,69,40" : "255,140,55", .55 * f); } luz(c, x, y, .3, "255,120,50", .7); luz(c, x, y, .07, "255,252,240", 1); }); }
-  absorbe(c, t, carga * (1 - silencio) * !roto);
-  for (const [t0, k] of [[cae, .7], [estalla, 1.25], [baja, .9]]) if (t > t0 && t < t0 + 1.4) { const z = t - t0; fx(MODO.humo, 0, -.02, (.7 + 1.1 * (1 - exp(-3 * z))) * k, (.28 + .34 * z) * k, z + 3, { fuerza: .6 * (1 - paso(.3, 1.4, z)), forma: limitar(z), color: POLVO, suma: false }); }
-  chispas(c, q, { n: 60, y: -.35, r0: .36, fuerza: 3.2, semilla: 90, dura: 1.8 });
-  brasas(c, t, paso(estalla, 4.4, t), e.arriba);
+  const { c, t, rafi, golpe } = e, abre = .6, mira = .92, toma = 1.5, crece = 1.78, q = t - crece; golpe(abre, 8); golpe(crece, [18, 30, 28]);
+  const sube = resorte(q), toma1 = paso(toma, toma + .16, t) * (1 - paso(crece - .02, crece + .05, t)), fin = t > crece + 1, r = reposo(max(0, t - crece - 1));
+  const tam = mezcla(.74, 1.2, sube), dormido = 1 - paso(abre, abre + .25, t), aire = sin(t * 4.2 - .6);
+  luz(c, 0, -.32 * tam, mezcla(.34, .78, sube), "229,57,53", mezcla(.05, .2, sube) * paso(0, .4, t));
+  // Estira cuando crece, se aplasta al tomar impulso; dormido respira hondo.
+  const es = .2 * pulso(crece - .01, crece + .08, crece + .26, t), sy = (1 + .035 * aire * dormido) * (1 - .2 * toma1 + es), sx = (1 - .02 * aire * dormido) * (1 + .13 * toma1 - es * .5);
+  // Abre un ojo, después los dos, mira para cada lado, junta fuerza y sonríe.
+  const cierra = (a) => t > a && t < a + .07, lado = - pulso(mira + .06, mira + .16, mira + .3, t) + pulso(mira + .28, mira + .4, toma + .04, t);
+  const cara = t < abre ? "cerrados" : cierra(mira - .05) ? "cerrados" : t < mira ? "guino" : t < toma ? "calma" : t < crece ? "cerrados" : fin && r.parpadea ? "cerrados" : t < crece + 1.9 ? "risa" : "calma";
+  c.save(); c.globalAlpha = paso(0, .25, t);
+  rafi({ y: -.07 * pulso(crece, crece + .16, crece + .36, t), tam, sx: sx * (fin ? r.sx : 1), sy: sy * (fin ? r.sy : 1), giro: .05 * sin((t - toma) * 42) * toma1, llama: mezcla(.3, .72, sube), luz: mezcla(.62, 1, paso(abre - .05, crece + .1, t)), mira: fin ? r.mira : [lado, 0], cara }); c.restore();
 }
 
 /* ---------- Día 3: los tres portales ---------- */
@@ -194,7 +185,7 @@ function hielo(e) {
 
 /** `numero`: cuándo cambia el número; `dura`: cuándo aparecen los botones. Después Rafi sigue vivo. */
 export const ESCENAS = Object.freeze({
-  1: { nombre: "El despertar", pinta: despertar, numero: 3.2, dura: 4.6, clips: ["piso", "rayos"] },
+  1: { nombre: "El despertar", pinta: despertar, numero: 1.95, dura: 2.9, clips: [] },
   3: { nombre: "Los tres portales", pinta: portales, numero: 4.5, dura: 5.5, clips: ["piso", "rayos"] },
   7: { nombre: "Rompe el hielo", pinta: hielo, numero: 3.5, dura: 5.6, clips: ["piso", "hielo"] },
 });
@@ -235,13 +226,13 @@ export function montarEscena(dias, caja, aire) {
     if (!motor) return false; medir(); dibujado = true;
     // Fondo propio: los videos suman luz sobre negro.
     c.save(); c.fillStyle = "#060608"; c.fillRect(0, 0, W, H); c.translate(W / 2, piso); c.scale(U, U);
-    const rafi = ({ x = 0, y = 0, tam = 1, sx = 1, sy = 1, giro = 0, llama = .7, luz: brillo = 1, blanco = 0, estela = 0, cara = "calma" }) => {
+    const rafi = ({ x = 0, y = 0, tam = 1, sx = 1, sy = 1, giro = 0, llama = .7, luz: brillo = 1, blanco = 0, estela = 0, mira = [0, 0], cara = "calma" }) => {
       f.globalCompositeOperation = "source-over"; f.globalAlpha = 1; f.clearRect(0, 0, 480, 600);
-      if (!motor.pintar(f, t + 8 / 24, { cara, llama: min(1, llama) })) { dibujado = false; return; }
+      if (!motor.pintar(f, t + 8 / 24, { cara, mira, llama: min(1, llama) })) { dibujado = false; return; }
       f.globalCompositeOperation = "source-atop";
       if (brillo < 1) { f.fillStyle = `rgba(6,3,5,${.72 * (1 - brillo)})`; f.fillRect(0, 0, 480, 600); }
       if (blanco > .01) { f.fillStyle = `rgba(255,240,220,${min(.95, blanco)})`; f.fillRect(0, 0, 480, 600); }
-      const k = tam * .8 / 480, uno = (dx, a) => { c.save(); c.globalAlpha = a; c.translate(x + dx, y - .26 * tam); c.rotate(giro); c.translate(0, .26 * tam); c.scale(k * sx, k * sy); c.drawImage(figura, -240, -514); c.restore(); };
+      const k = tam * .8 / 480, uno = (dx, a) => { c.save(); c.globalAlpha *= a; c.translate(x + dx, y - .26 * tam); c.rotate(giro); c.translate(0, .26 * tam); c.scale(k * sx, k * sy); c.drawImage(figura, -240, -514); c.restore(); };
       if (estela > .02) for (let i = 4; i > 0; i--) uno(-.055 * i * estela, .13 * estela * (1.2 - i * .2)); uno(0, 1);
     };
     escena.pinta({ c, t, rafi, ancho: W / U, arriba: piso / U, abajo: (H - piso) / U, fx: (...a) => energia.pintar(c, ...a), clip: (...a) => pintarClip(c, hojas, ...a), golpe: (q, p) => { if (t >= q && !hechos.has(q)) { hechos.add(q); if (t < q + .2) vibrar(p); } } }); c.restore();
