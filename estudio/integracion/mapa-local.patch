@@ -1,0 +1,51 @@
+--- a/mapa/legacy-app.js
++++ b/mapa/legacy-app.js
+@@ -816,3 +816,9 @@
+   const plural = (n, a, b) => n === 1 ? a : b;
+-  const studio = (type, make) => openStudio({type, make, share:shareFile, toast, plantillas:community.plantillas, publicar:community.puedePublicar() ? (blob, d) => community.publicarImagen(blob, d) : null});
++  const studio = (type, make, fresh) => openStudio({type, make,
++    estudio: STAGING && pilotoLocal() && fresh ? {
++      type, project:firebaseProjectId, auth:authorization,
++      current:()=>!disposed && isCurrentSession() && document.visibilityState==="visible",
++      access:()=>rankingClient.getPlatformAccess(),
++      make:opts=>fresh()?.(opts), week:n=>S.w[n]
++    } : null, share:shareFile, toast, plantillas:community.plantillas, publicar:community.puedePublicar() ? (blob, d) => community.publicarImagen(blob, d) : null});
+   function shareBadge(b){
+@@ -827,3 +833,3 @@
+   }
+-  function shareSemana(r){ return studio("semana", datosSemana(r)); }
++  function shareSemana(r){ return studio("semana", datosSemana(r), ()=>datosSemana(r)); }
+   function datosSemana(r){
+@@ -842,3 +848,3 @@
+   }
+-  const shareProgress = () => studio("progreso", datosProgreso());
++  const shareProgress = () => studio("progreso", datosProgreso(), datosProgreso);
+   function datosProgreso(){
+@@ -878,3 +884,3 @@
+   }
+-  function shareWorkout(n, i){ const make = datosEntreno(n, i); if (make) studio("entreno", make); else if (slots(n)[i]?.r) toast("Marcá al menos una serie hecha para compartir"); }
++  function shareWorkout(n, i){ const make = datosEntreno(n, i); if (make) studio("entreno", make, ()=>datosEntreno(n,i)); else if (slots(n)[i]?.r) toast("Marcá al menos una serie hecha para compartir"); }
+   function datosEntreno(n, i){
+@@ -925,3 +931,3 @@
+   }
+-  const shareStreak = () => studio("racha", datosRacha());
++  const shareStreak = () => studio("racha", datosRacha(), datosRacha);
+   function datosRacha(){
+--- a/mapa/ui/compartir.js
++++ b/mapa/ui/compartir.js
+@@ -248,3 +248,3 @@
+ /** `make({kilos})` devuelve los datos; así «Mostrar kilos» rehace la imagen sin duplicar cuentas. */
+-export function openStudio({ type, make, share, plantillas = null, publicar = null, listo = null, inicial = {}, toast = () => {} }) {
++export function openStudio({ type, make, share, estudio = null, plantillas = null, publicar = null, listo = null, inicial = {}, toast = () => {} }) {
+   closeStudio();
+@@ -401,3 +401,9 @@
+   document.addEventListener("keydown", key); addEventListener("resize", marcar);
+-  current = () => { dead = true; current = null; cancelAnimationFrame(raf); document.removeEventListener("keydown", key); removeEventListener("resize", marcar); editor.quitar(); dropPhoto(); el.remove(); back?.isConnected && back.focus?.({ preventScroll: true }); };
++  const controlEstudio = estudio ? new AbortController() : null;
++  if (estudio && pilotoLocal() && !listo) {
++    import("../../estudio/integracion/sesion.js").then(({montar}) => {
++      if (!dead && estudio.current()) montar(estudio, el.querySelector(".cs-end"), controlEstudio.signal, toast);
++    }).catch(() => { if (!dead) toast("Estudio no está disponible en esta prueba."); });
++  }
++  current = () => { controlEstudio?.abort(); dead = true; current = null; cancelAnimationFrame(raf); document.removeEventListener("keydown", key); removeEventListener("resize", marcar); editor.quitar(); dropPhoto(); el.remove(); back?.isConnected && back.focus?.({ preventScroll: true }); };
+   history.pushState({ ...(history.state || {}), compartir: 1 }, ""); el.focus();

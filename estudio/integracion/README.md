@@ -38,6 +38,14 @@ Los callbacks se consultan antes y después del render. El anfitrión debe inval
 | M02, C03 | getEpsRanking provisional con consentimiento, una sola fila me y throughDay. El acumulado proviene de la fila propia. Se omiten mine.today y mine.week. Sin desglose acumulado verificado. |
 | F01, F02 | Foto Blob seleccionada con consentimiento. F01 usa duración y series de datosEntreno, grupo y lado elegidos. F02 toma el mensaje de la persona. |
 
-## Pendiente de integración
+## Piloto local con sesión · 4.4
 
-Conectar los callbacks en la nueva base autorizada, revisar el estado de participación y consentimiento en el servidor, disponer de concesiones oficiales para premios, validar las categorías acumuladas EPS y probar la experiencia Android con una cuenta de prueba. No sustituir el compositor existente hasta esa validación.
+En una copia temporal del repositorio, desde la raíz, ejecutar `git apply --check estudio/integracion/mapa-local.patch`. Si coincide con la base, aplicar con `git apply estudio/integracion/mapa-local.patch`. Se verificó sobre los archivos de mapa en a875f04. Para deshacer ejecutar `git apply -R estudio/integracion/mapa-local.patch`. No incorporar el parche al despliegue.
+
+El selector se agrega al compositor en localhost con `?plantillas=1` y Firebase elesfit-90-staging. Requiere la sesión normal del mapa, grupo ene27, permiso de escritura durante E01 y sin beta. No adelantar el reloj ni cambiar autorizaciones. Entrenamiento abre S01, P02 y F03, progreso abre S02, C02 y S03, racha abre R01 y semana abre C01 y R02, según los datos disponibles. Guardar PNG crea una composición nueva con los datos del mapa sin las capas del otro editor. No publica en comunidad.
+
+El mapa conserva el acceso al cliente autenticado. Se usa getPlatformAccess antes y después, con validatePlatformAccess, fecha del servidor y revisión de los valores del diseño. Al cerrar se cancela el render. Los datos deportivos provienen del estado local de la sesión. El permiso de acceso no certifica las métricas ni garantiza por sí solo que el Worker excluya a todos los retirados.
+
+Para probar sin cuenta, desde la raíz ejecutar `node --test estudio/tests/datos.mjs estudio/tests/sesion.mjs` y servir la raíz con `python3 -m http.server 8080 --bind 127.0.0.1`. Abrir /estudio/tests/sesion.html. Se ejercitan los módulos de sesión y render con nueve PNG cuadrados y 18 consultas simuladas. No se monta Firebase. Las pruebas sin cuenta funcionan sin aplicar el parche.
+
+Antes de habilitarlo, comprobar con cuentas de staging la respuesta para participación activa y retirada, el cambio de usuario, el cierre del compositor y la descarga en Android. Verificar también que el paquete sirva la ruta /estudio/. Quedan fuera de este selector las otras nueve plantillas, incluidas las que necesitan consentimiento, foto o validación de resultados.

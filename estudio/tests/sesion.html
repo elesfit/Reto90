@@ -1,0 +1,39 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Prueba de sesión E01</title>
+<h1>Prueba local con permisos simulados</h1><p id="estado">Iniciando…</p>
+<script type="module">
+import {opciones,exportar,montar} from '../integracion/sesion.js';
+const run=async()=>{
+  const auth={authorized:true,access:'read-write',groupId:'ene27',editionId:'ELESFIT_90'};
+  let reads=0;
+  const access=async()=>{
+    reads++;
+    return {ok:true,serverNow:'2027-02-05T12:00:00Z',modules:{coaching:{state:'development',allowed:false},
+      reto90:{...auth,state:'read-write',startAt:'2027-02-01T03:00:00Z',endAt:'2027-05-02T03:00:00Z'}}};
+  };
+  const values={
+    entreno:{unit:'series',big:'13',sub:'Torso B · Gimnasio',stats:[[48,'minutos']]},
+    progreso:{},racha:{st:4},
+    semana:{semana:1,descansos:[false,true,false,true,false,true,true],sesiones:[{dia:0,min:39},{dia:2,min:37}]}
+  };
+  const ids=[];
+  for(const type of Object.keys(values)){
+    const host={project:'elesfit-90-staging',auth,access,type,current:()=>true,
+      week:()=>({p:[0,0,0,0,8234],s:[1,1,0,0]}),make:()=>({dia:5,...values[type]})};
+    const control=new AbortController();
+    const box=document.createElement('div');
+    montar(host,box,control.signal,()=>{});
+    if(box.querySelectorAll('select').length!==2)throw Error('Selector '+type);
+    for(const id of opciones(host)){
+      const png=await exportar(host,id,1080,control.signal);
+      if(!png)throw Error(id);
+      const img=new Image();img.src=URL.createObjectURL(png);await new Promise((ok,no)=>{img.onload=ok;img.onerror=no});
+      if(img.naturalWidth!==1080||img.naturalHeight!==1080)throw Error('Tamaño '+id);
+      URL.revokeObjectURL(img.src);ids.push(id);console.warn('PASS '+id);
+    }
+    control.abort();
+  }
+  if(new Set(ids).size!==9||reads!==18||document.querySelector('iframe'))throw Error('Conteo '+ids+' '+reads);
+  return 'PASS '+ids.join(' ')+' · 18 verificaciones simuladas';
+};
+run().then(s=>{console.warn(s);document.getElementById('estado').textContent=s}).catch(e=>{console.error(String(e));document.getElementById('estado').textContent=String(e)});
+</script></html>

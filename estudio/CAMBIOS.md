@@ -28,3 +28,7 @@ La opción automática utilizó WebM al no existir VideoEncoder en Qt WebEngine.
 ## 4.3 · Adaptador de datos E01
 
 Se agregó un adaptador de solo lectura para las 18 plantillas sin modificar las entradas de Reto90. Se probaron 54 imágenes PNG con datos ficticios y diez casos de validación. También se verificó que la imagen no se entregue al vencer la sesión ni al cambiar los datos durante el render. Quedan fuera de esta prueba las cuentas reales, la entrega de premios oficiales y el dispositivo Android físico. El editor independiente continúa en modo manual.
+
+## 4.4 · Piloto local de sesión
+
+Se preparó un parche opcional para el compositor con nueve diseños, lectura actualizada de datos y doble consulta de acceso. Se aplicó en una copia temporal y se comprobó la sintaxis de ambos módulos. Pasaron 25 pruebas de Node y nueve exportaciones de 1080 × 1080 en Qt WebEngine con respuestas simuladas. No se probó el mapa completo autenticado. El editor independiente sigue en 4.3.

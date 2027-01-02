@@ -1,4 +1,5 @@
 # ELESFIT Estudio 4.3
+[Piloto local 4.4 y pruebas de sesión](integracion/README.md#piloto-local-con-sesión--44)
 
 [Integración E01 y pruebas](integracion/README.md) · [Vista de las 18 muestras](muestras/ELESFIT-E01-Prueba-43.jpg)
 
