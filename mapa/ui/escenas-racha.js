@@ -5,6 +5,8 @@
 import { COLOR, rafiPlano, tenir } from "./rafi-plano.js";
 import { colorDe } from "./rafaga/rafi.js";
 import { vibrar } from "./vibrar.js";
+import { bulto, conRelieve } from "./relieve.js";
+import { pieza, prepara } from "./objetos-3d.js";
 import { TAU, PI, TAM, sin, cos, max, min, exp, limitar, paso, pulso, mezcla, resorte, sombra, chispas, brasas, LATE, alPiso, inunda, tope, altura, estrella, fuego } from "./racha-piezas.js";
 import { SEMANAS_6_A_9 } from "./escenas-racha-2.js";
 import { SEMANAS_10_A_13 } from "./escenas-racha-3.js";
@@ -69,9 +71,9 @@ function remolino(e) {
 }
 
 /* ---------- Día 11: la barra. Lo aplasta, se enciende de la fuerza y la levanta. ---------- */
-function pesa(c, y, giro, curva) { // la barra y sus discos, lisos
+function pesa(c, y, giro, curva, luz = 0) { // la barra y sus discos, lisos
   const X = .43, baja = curva * .16; c.save(); c.translate(0, y); c.rotate(giro); c.lineCap = "round"; c.strokeStyle = "#B9B9C0"; c.lineWidth = .022; c.beginPath(); c.moveTo(-X - .05, baja * 1.15); c.quadraticCurveTo(0, -baja, X + .05, baja * 1.15); c.stroke();
-  for (const l of [-1, 1]) { c.save(); c.translate(l * X, baja); c.rotate(l * curva * .55); c.scale(l, 1); for (const [x, a, h, k] of [[-.085, .05, .25, "#E53935"], [-.03, .045, .19, "#F2F2F4"], [.02, .035, .13, "#6A6A72"]]) { c.fillStyle = k; c.beginPath(); c.roundRect(x, -h / 2, a, h, .016); c.fill(); } c.restore(); } c.restore();
+  for (const l of [-1, 1]) { c.save(); c.translate(l * X, baja); c.rotate(l * curva * .55); if (pieza(c, "discos", { ry: -.42, rz: l < 0 ? PI : 0, luz, desde: [-l, -.2] })) { c.restore(); continue; } c.scale(l, 1); for (const [x, a, h, k] of [[-.085, .05, .25, "#E53935"], [-.03, .045, .19, "#F2F2F4"], [.02, .035, .13, "#6A6A72"]]) { c.fillStyle = k; c.beginPath(); c.roundRect(x, -h / 2, a, h, .016); c.fill(); } c.restore(); } c.restore();
 }
 function levantar(e) {
   const { c, t, golpe } = e, falla = .98, junta = 1.3, sale = 1.58, cae = 2.16, q = t - sale; golpe(falla, 10); golpe(sale, 16); golpe(cae, [22, 26, 22]);
@@ -81,7 +83,7 @@ function levantar(e) {
   const techo = t < sale ? mezcla(.4, .25, min(1, aplasta)) : t < cae ? .46 : .375 * p.sy;
   sombra(c, 1.15, 0, prende ? COLOR.rojo : COLOR.gris); chispas(c, t - sale, -.3, 9, .46);
   rafiPlano(c, { x: tiembla, tam: TAM, t, forma, prende, vivo: t < sale ? 0 : t < cae ? 1 : .6, sx: p.sx, sy: p.sy, cara: p.cara || (t < .46 ? "cerrados" : t < .86 ? "decidido" : t < junta ? "cerrados" : t < sale ? "fuerza" : "sorpresa"), mira: t > sale && t < cae ? [0, -.9] : p.mira });
-  pesa(c, -techo - subeBarra - .01, tiembla * 1.5 + .025 * sin(t * 1.8) * paso(cae + .5, cae + 1.2, t), t < sale ? .5 - .2 * intento + .5 * rebote + .1 * mas : t < cae ? -.3 * pulso(sale, sale + .14, cae - .1, t) : .15 + .8 * pulso(cae - .01, cae + .06, cae + .28, t));
+  pesa(c, -techo - subeBarra - .01, tiembla * 1.5 + .025 * sin(t * 1.8) * paso(cae + .5, cae + 1.2, t), t < sale ? .5 - .2 * intento + .5 * rebote + .1 * mas : t < cae ? -.3 * pulso(sale, sale + .14, cae - .1, t) : .15 + .8 * pulso(cae - .01, cae + .06, cae + .28, t), prende);
   if (t > cae) brasas(c, t, cae + .8, .5);
 }
 
@@ -140,7 +142,7 @@ function carrera(e) {
 const SALTITOS = [1.12, 1.3, 1.48];
 /** La corona, lisa: tres puntas, una por semana. Lo de atrás va antes de Rafi y lo de adelante después, así la llama sale por el medio. */
 function corona(c, y, giro, atras) {
-  const A = .168, H = [.085, .115, .085]; c.save(); c.translate(0, y); c.rotate(giro); c.lineJoin = "round";
+  const A = .168, H = [.085, .115, .085]; c.save(); c.translate(0, y); c.rotate(giro); if (pieza(c, "corona", { rx: .3, ry: giro * 2, corte: atras ? -1 : 1, luz: .9 })) { c.restore(); return; } c.lineJoin = "round";
   if (atras) { c.fillStyle = "#B8791A"; c.beginPath(); c.ellipse(0, -.05, A, .03, 0, 0, TAU); c.fill(); c.restore(); return; }
   c.fillStyle = "#FFC53D"; c.beginPath(); c.moveTo(-A, 0); c.quadraticCurveTo(0, .05, A, 0); c.lineTo(A * 1.1, -H[2]); c.lineTo(A * .5, -.035); c.lineTo(0, -H[1] + .02); c.lineTo(-A * .5, -.035); c.lineTo(-A * 1.1, -H[0]); c.closePath(); c.fill();
   c.strokeStyle = "#E29A1F"; c.lineWidth = .012; c.beginPath(); c.moveTo(-A * .98, -.008); c.quadraticCurveTo(0, .042, A * .98, -.008); c.stroke();
@@ -255,7 +257,7 @@ function elMes(e) {
 /* ---------- Día 32: los bolos. Toma carrera, rueda encendido y hace un pleno. ---------- */
 const BOLOS = [[.17, -.55, 1.75, -9], [.26, -.1, 2.1, 11], [.35, .15, 1.8, -8], [.44, .1, 1.5, 10]];
 function bolo(c, x, y, giro, k) {
-  c.save(); c.globalAlpha *= k; c.translate(x, y - .11); c.rotate(giro); c.fillStyle = "#F2F2F4"; c.beginPath(); c.moveTo(-.024, .11); c.bezierCurveTo(-.06, .03, -.03, -.03, -.018, -.06); c.bezierCurveTo(-.04, -.13, .04, -.13, .018, -.06); c.bezierCurveTo(.03, -.03, .06, .03, .024, .11); c.closePath(); c.fill();
+  c.save(); c.globalAlpha *= k; c.translate(x, y - .11); c.rotate(giro); if (pieza(c, "bolo", { rx: .12 + .6 * sin(giro * .5), luz: giro ? 1 : .5, desde: [-1, 0] })) { c.restore(); return; } c.fillStyle = "#F2F2F4"; c.beginPath(); c.moveTo(-.024, .11); c.bezierCurveTo(-.06, .03, -.03, -.03, -.018, -.06); c.bezierCurveTo(-.04, -.13, .04, -.13, .018, -.06); c.bezierCurveTo(.03, -.03, .06, .03, .024, .11); c.closePath(); c.fill();
   c.strokeStyle = "#E53935"; c.lineWidth = .013; for (const q of [-.045, -.022]) { c.beginPath(); c.moveTo(-.02, q); c.lineTo(.02, q); c.stroke(); } c.restore();
 }
 function bolos(e) {
@@ -272,7 +274,7 @@ function bolos(e) {
 /* ---------- Día 35: cinco semanas. Sube un escalón por semana hasta llegar a una nube. ---------- */
 const SUBE = [[.45, .8], [.83, 1.14], [1.17, 1.45], [1.48, 1.74], [1.77, 2.06]], ESCALON = [-.19, .19, -.19, .19, 0], TRAMO = .2, BASE = .085;
 function nube(c, x, y, k, delante, color = "#E9E9EC") { // lisa, de bolitas; `delante`: el borde que lo abraza
-  c.save(); c.translate(x, y); c.scale(k, k); c.fillStyle = color; c.beginPath(); for (const [a, b, r] of delante ? [[-.2, .032, .045], [-.07, .04, .038], [.06, .038, .04], [.19, .032, .046]] : [[-.27, .035, .045], [-.15, .01, .065], [0, .008, .07], [.16, .008, .066], [.28, .035, .043]]) { c.moveTo(a + r, b); c.arc(a, b, r, 0, TAU); } if (!delante) c.rect(-.27, .03, .55, .0495); c.fill(); c.restore();
+  c.save(); c.translate(x, y); c.scale(k, k); bulto(c, color, color === "#E9E9EC" ? "#A9ABB8" : "#131317", delante ? .014 : .03, () => { for (const [a, b, r] of delante ? [[-.2, .032, .045], [-.07, .04, .038], [.06, .038, .04], [.19, .032, .046]] : [[-.27, .035, .045], [-.15, .01, .065], [0, .008, .07], [.16, .008, .066], [.28, .035, .043]]) { c.moveTo(a + r, b); c.arc(a, b, r, 0, TAU); } if (!delante) c.rect(-.27, .03, .55, .0495); }); c.restore();
 }
 function cincoSemanas(e) {
   const { c, t, golpe, arriba } = e, junta = 2.16, sale = 2.42, abre = 2.7, baja = 3.4, cae = 3.72, k = tope(arriba), vuelo = .34 * k; SUBE.forEach(([, b], i) => golpe(b, 8 + i * 2)); golpe(sale, 12); golpe(abre, [30, 24, 20]); golpe(cae, [24, 30, 28]);
@@ -315,8 +317,10 @@ export const ESCENAS = Object.freeze({
 /** Pone a la llama el color de su racha. El día que estrena uno, le sube en vivo desde `cambia`. */
 export function colorea(dias, t) { const de = colorDe(dias - 1), a = colorDe(dias), k = ESCENAS[dias].cambia; tenir(de, a, de === a || t === Infinity ? 1 : paso(k - .02, k + .4, t)); }
 /** Monta la escena del día sobre la ventana del festejo. `null` si ese día no tiene o el celular no puede dibujarla. */
+/** Las piezas en 3D de cada escena, para tenerlas listas antes de empezar. */
+const CON_VOLUMEN = { 11: ["discos"], 21: ["corona"], 28: ["estrella"], 32: ["bolo"], 42: ["pelota"], 60: ["cohete", "estrella"], 70: ["globo"], 79: ["estrella"], 84: ["reloj"], 88: ["canon", "rueda", "estrella"], 90: ["copa"] };
 export function montarEscena(dias, caja, aire) {
-  const escena = ESCENAS[dias], lienzo = document.createElement("canvas"), c = escena && lienzo.getContext("2d"); if (!c) return null;
+  const escena = ESCENAS[dias], lienzo = document.createElement("canvas"), c = escena && lienzo.getContext("2d"); if (!c) return null; conRelieve(c); prepara(CON_VOLUMEN[dias]);
   lienzo.className = "rf-escena"; lienzo.setAttribute("aria-hidden", "true"); aire.before(lienzo);
   colorea(dias, Infinity); const numeral = { color: COLOR.vivo, galaxia: colorDe(dias) === "galaxia" };
   let W = 0, H = 0, U = 0, piso = 0; const hechos = new Set();

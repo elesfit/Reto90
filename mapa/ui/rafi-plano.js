@@ -1,6 +1,7 @@
 /* Rafi en 2D, dibujado por código y con su aspecto de siempre: borde encendido que se funde hacia el interior oscuro, brillo propio,
    cuerpo bajo y ancho con ondas suaves, ojos separados y boca fina. Los colores y las medidas salen del Rafi original (`rafaga/rafi.js`), también los de la llama azul, violeta, dorada y de todos los colores.
    Además cambia de forma: llama, pastilla, gota, bola y llama alta. Medida: 1 es el ancho de su cuerpo; (0, 0) es donde apoya, hacia arriba negativo. */
+import { liso } from "./relieve.js";
 const TAU = Math.PI * 2, { sin, cos, max, min, PI } = Math, N = 96, limitar = (x) => min(1, max(0, x)), mezcla = (a, b, u) => a + (b - a) * u;
 /** Los colores de la llama según la racha (los nombres y los días los da `colorDe`, en `rafaga/rafi.js`).
     `rojo` y `claro`: la llama y sus puntitos; `vivo`: el número y lo que él enciende; `hondo`: estelas; `fondo` y `rayo`: la pantalla llena; `halo`: su luz. */
@@ -49,7 +50,8 @@ const ESTRELLAS = Array.from({ length: 46 }, (_, i) => { const a = i * 2.4, k = 
 const DESTELLOS = [[-.66, -.62, .035, "#FFC53D", 0], [.68, -.78, .045, "#FF8AD8", 1.4], [-.62, -.16, .03, "#8AD0FF", 2.6], [.66, -.2, .034, "#FFC53D", 3.7], [-.46, -1.02, .03, "#FF8AD8", 4.6], [.5, -1.1, .032, "#8AD0FF", 5.5]];
 
 /** Dibuja a Rafi. `forma`: nombre, o [de, a, cuánto]. `prende`: 0 gris, 1 rojo. `nivel`: hasta qué altura está encendido. `hielo`: 1 congelado. */
-export function rafiPlano(c, { x = 0, y = 0, tam = 1, sx = 1, sy = 1, giro = 0, forma = "llama", prende = 1, nivel = 1, hielo = 0, t = 0, vivo = 1, cara = "calma", mira = [0, 0], gira = 0, vincha = 0 } = {}) {
+export const rafiPlano = (c, o) => liso(() => dibujar(c, o));
+function dibujar(c, { x = 0, y = 0, tam = 1, sx = 1, sy = 1, giro = 0, forma = "llama", prende = 1, nivel = 1, hielo = 0, t = 0, vivo = 1, cara = "calma", mira = [0, 0], gira = 0, vincha = 0 } = {}) {
   const [a, b, u] = Array.isArray(forma) ? forma : [forma, forma, 0], A = FORMAS[a], B = FORMAS[b];
   const chata = a === "pastilla" ? limitar(1 - u) : b === "pastilla" ? limitar(u) : 0, medio = -.4 + .13 * chata;
   // Las ondas del fuego suben por los costados; abajo queda quieto.

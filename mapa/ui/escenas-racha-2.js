@@ -1,6 +1,8 @@
 /* Escenas de la racha, semanas 6 a 9. Misma receta y mismas medidas que `escenas-racha.js`. */
 import { COLOR, rafiPlano } from "./rafi-plano.js";
-import { TAU, PI, TAM, sin, cos, max, min, exp, limitar, paso, pulso, mezcla, resorte, chispas, tope, altura, estrella, fuego, velo, en, linea, disco, caja, poligono, humo, actor, cielo, rayos, salen } from "./racha-piezas.js";
+import { liso } from "./relieve.js";
+import { pieza } from "./objetos-3d.js";
+import { TAU, PI, TAM, sin, cos, max, min, exp, limitar, paso, pulso, mezcla, resorte, chispas, tope, altura, estrella, fuego, velo, en, linea, disco, caja, poligono, humo, estela, actor, cielo, rayos, salen } from "./racha-piezas.js";
 const HUESO = "#E9E9EC", ROJO = "#E53935", FIERRO = "#6A6A72", ORO = "#FFC53D";
 
 /* ---------- Día 37: el globo. Se infla en tres soplidos, se suelta y sale volando para cualquier lado. ---------- */
@@ -22,10 +24,11 @@ function bateria(e) {
 }
 
 /* ---------- Día 42: seis semanas. Hace malabares con seis pelotas y las junta todas. ---------- */
+const bola = (c, color, x, y, k) => pieza(c, "pelota", { x, y, k, color, quieta: true }) || disco(c, color, x, y, k);
 function malabares(e) {
   const { c, t, golpe, arriba } = e, T = { junta: 2.02, sale: 2.28, abre: 2.56, baja: 3.26, cae: 3.58 }, kk = mezcla(.75, 1, tope(arriba)), A = (i) => .36 + i * .17, S = cielo(e, T), cae = paso(1.72, 2, t), nivel = [0, 1, 2, 3, 4, 5].reduce((s, i) => s + paso(A(i) + .1, A(i) + .25, t) / 6, 0); for (let i = 0; i < 6; i++) golpe(A(i), 7);
-  salen(t - T.abre, 6, .62, (x, y, k, i) => disco(c, i % 2 ? COLOR.blanco : ORO, x, S.centro + y, .05 * k)); salen(t - T.abre - .12, 12, .5, (x, y, k) => disco(c, COLOR.claro, x, S.centro + y, .018 * k)); chispas(c, t - T.sale, -.15, 8, .4);
-  const pelota = (atras) => { for (let i = 0; i < 6; i++) { const q = t - A(i); if (q <= 0 || cae >= 1) continue; const f = (q * .95 + .0) % 1, v = f / .74, va = f < .74; if (va === atras) continue; const x = va ? mezcla(-.25, .25, v) : mezcla(.25, -.25, (f - .74) / .26), y = va ? -.27 - .44 * kk * 4 * v * (1 - v) : -.27 + .1 * sin(PI * (f - .74) / .26); disco(c, [COLOR.rojo, COLOR.blanco, COLOR.claro][i % 3], mezcla(x, 0, cae), mezcla(y, -.16, cae), .036 * min(1, resorte(q)) * (1 - cae ** 2)); } };
+  salen(t - T.abre, 6, .62, (x, y, k, i) => bola(c, i % 2 ? COLOR.blanco : ORO, x, S.centro + y, .05 * k)); salen(t - T.abre - .12, 12, .5, (x, y, k) => disco(c, COLOR.claro, x, S.centro + y, .018 * k)); chispas(c, t - T.sale, -.15, 8, .4);
+  const pelota = (atras) => { for (let i = 0; i < 6; i++) { const q = t - A(i); if (q <= 0 || cae >= 1) continue; const f = (q * .95 + .0) % 1, v = f / .74, va = f < .74; if (va === atras) continue; const x = va ? mezcla(-.25, .25, v) : mezcla(.25, -.25, (f - .74) / .26), y = va ? -.27 - .44 * kk * 4 * v * (1 - v) : -.27 + .1 * sin(PI * (f - .74) / .26); bola(c, [COLOR.rojo, COLOR.blanco, COLOR.claro][i % 3], mezcla(x, 0, cae), mezcla(y, -.16, cae), .036 * min(1, resorte(q)) * (1 - cae ** 2)); } };
   pelota(true); const ritmo = sin(t * 11) * paso(.35, .5, t) * (1 - paso(1.8, 2, t));
   actor(e, T.cae, { prende: t > A(0) + .1, nivel, tam: .66, sx: 1 + .03 * ritmo, sy: 1 - .05 * ritmo, sombra: .7, cara: t < .36 ? "calma" : t < 1.2 ? "sorpresa" : "risa", mira: [.8 * sin(t * 6), -.8], ...(t >= T.junta ? S : {}) }); if (t < T.junta) pelota(false);
 }
@@ -49,7 +52,7 @@ function rampa(e) {
   const { c, t, golpe } = e, arranca = .36, sale = 2.2, cae = 2.68, R = .42, tam = .54, r = .45 * TAM * tam, prende = t >= 1.28, w = TAU * 2 / (sale - arranca), q = limitar((t - arranca) / (sale - arranca)); golpe(1.28, 14); golpe(sale, 12);
   const a = mezcla(.45, 1.42, q) * sin(w * (min(t, sale) - arranca)) * (t > arranca ? 1 : 0), cx = (R - r) * sin(a), cy = -R + (R - r) * cos(a), v = Math.abs(cos(w * (t - arranca))) * q;
   velo(c, paso(.05, .25, t) * (1 - paso(sale, sale + .3, t)), () => { c.lineCap = "round"; c.strokeStyle = prende ? COLOR.vivo : "#4A4A52"; c.lineWidth = .03; c.beginPath(); c.arc(0, -R, R + .015, PI * .06, PI * .94); c.stroke(); for (const l of [-1, 1]) linea(c, HUESO, .034, [l * (R + .008), -R + .075], [l * (R + .055), -R + .075]); });
-  if (t > arranca && t < sale) for (let i = 1; i < 5; i++) { const b = mezcla(.45, 1.42, q) * sin(w * (t - arranca - i * .035)); disco(c, prende ? COLOR.hondo : "#26262C", (R - r) * sin(b), -R + (R - r) * cos(b), r * .7 * v * (1 - i / 5)); }
+  if (t > arranca && t < sale) for (let i = 1; i < 5; i++) { const b = mezcla(.45, 1.42, q) * sin(w * (t - arranca - i * .035)); estela(c, prende ? COLOR.hondo : "#26262C", (R - r) * sin(b), -R + (R - r) * cos(b), r * .7 * v * (1 - i / 5)); }
   chispas(c, t - 1.28, -.1, 8, .32); const aire = t > sale;
   actor(e, cae, { x: aire ? cx * (1 - paso(sale, cae, t)) : cx, y: aire ? altura(t, sale, cae, .42) : -cy - r, giro: aire ? 0 : -a, sinSombra: !aire, prende, tam: aire ? mezcla(tam, 1, paso(sale, cae, t)) : tam, forma: aire ? ["bola", "gota", paso(sale, sale + .15, t)] : ["llama", "bola", .6 * v], sx: 1 + .1 * v, sy: 1 - .08 * v, cara: t < arranca ? "calma" : Math.abs(a) > .75 ? "sorpresa" : prende ? "risa" : "decidido" });
 }
@@ -114,7 +117,8 @@ function cohete(e) {
   for (let i = 0; i < 12; i++) { const q = t - T.abre - .1 - i * .05; if (q > 0 && q < 1.1) estrella(c, -.5 + ((i * .37) % 1), -1.1 + ((i * .53) % 1) * .9 + .35 * q, .024 * (1 - paso(.5, 1.1, q)) * limitar(q * 8), i + q, 1); }
   if (t < T.abre) {
     const tiembla = .005 * sin(t * 80) * paso(prendido, parte, t), fuegoK = paso(prendido, prendido + .15, t); velo(c, paso(.05, .25, t), () => en(c, .04 * 0 + tiembla, -.07 - sube, 0, () => {
-      if (fuegoK > 0) for (const [w, h, col] of [[.085, .2, "#E53935"], [.055, .13, ORO], [.028, .07, COLOR.blanco]]) { const l = h * fuegoK * (1 + .18 * sin(t * 50)) * (t > parte ? 1.6 : .7); poligono(c, col, [-w, -.005], [0, l], [w, -.005]); }
+      if (fuegoK > 0) liso(() => { for (const [w, h, col] of [[.085, .2, "#E53935"], [.055, .13, ORO], [.028, .07, COLOR.blanco]]) { const l = h * fuegoK * (1 + .18 * sin(t * 50)) * (t > parte ? 1.6 : .7); poligono(c, col, [-w, -.005], [0, l], [w, -.005]); } });
+      if (pieza(c, "cohete", { ry: -1.1 * (1 - paso(.1, .75, t)), luz: 1.2 * fuegoK })) return;
       for (const l of [-1, 1]) { c.fillStyle = ROJO; c.beginPath(); c.moveTo(l * .13, -.2); c.quadraticCurveTo(l * .25, -.12, l * .24, .03); c.lineTo(l * .12, -.02); c.closePath(); c.fill(); }
       c.fillStyle = "#F2F2F4"; c.beginPath(); c.moveTo(-.11, 0); c.bezierCurveTo(-.2, -.2, -.16, -.42, 0, -.6); c.bezierCurveTo(.16, -.42, .2, -.2, .11, 0); c.closePath(); c.fill(); c.fillStyle = ROJO; c.beginPath(); c.moveTo(-.108, -.452); c.quadraticCurveTo(-.065, -.53, 0, -.6); c.quadraticCurveTo(.065, -.53, .108, -.452); c.quadraticCurveTo(0, -.425, -.108, -.452); c.fill(); caja(c, FIERRO, -.11, -.015, .22, .03, .01); disco(c, "#8C8C8C", 0, -.26, .128); disco(c, "#0C0C0F", 0, -.26, .112); linea(c, ROJO, .012, [-.125, -.075], [.125, -.075]);
     }));

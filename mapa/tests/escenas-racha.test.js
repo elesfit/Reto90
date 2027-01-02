@@ -3,6 +3,8 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { ESCENAS, colorea } from "../ui/escenas-racha.js";
 import { COLOR, FORMAS } from "../ui/rafi-plano.js";
+import { pieza } from "../ui/objetos-3d.js";
+import { conRelieve, liso } from "../ui/relieve.js";
 
 const lee = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
 test("cada escena de racha termina después de mostrar el número y se dibuja entera sin fallar", () => {
@@ -13,9 +15,10 @@ test("cada escena de racha termina después de mostrar el número y se dibuja en
     for (; t < 12; t += .02) { trazos = 0; colorea(+dia, t); e.pinta({ c, t, ancho: 1.1, arriba: 1.3, abajo: 1, golpe() {} }); assert.equal(abiertos, 0, `${dia} ${t}`); assert.ok(trazos > 2, `${dia} ${t}: Rafi está en todos los cuadros`); }
   }
 });
-test("las trece semanas tienen tres escenas cada una, en 2D, sin imágenes y sin conexión", () => {
+test("las trece semanas tienen tres escenas cada una, sin imágenes y sin conexión; el 3D es solo para los objetos", () => {
   assert.deepEqual(Object.keys(ESCENAS), ["1", "3", "7", "9", "11", "14", "16", "18", "21", "23", "25", "28", "30", "32", "35", "37", "39", "42", "44", "46", "49", "51", "53", "56", "58", "60", "63", "65", "67", "70", "72", "75", "77", "79", "81", "84", "86", "88", "90"]); const sw = lee("../sw.js");
-  for (const f of ["escenas-racha", "escenas-racha-2", "escenas-racha-3", "racha-piezas", "rafi-plano"]) { assert.ok(sw.includes(`"./ui/${f}.js"`), f); assert.doesNotMatch(lee(`../ui/${f}.js`), /drawImage|new Image|\.webp|webgl|Gradient/i, f); }
+  for (const f of ["escenas-racha", "escenas-racha-2", "escenas-racha-3", "racha-piezas", "rafi-plano", "relieve"]) { assert.ok(sw.includes(`"./ui/${f}.js"`), f); assert.doesNotMatch(lee(`../ui/${f}.js`), /drawImage|new Image|\.webp|webgl|Gradient/i, f); }
+  assert.ok(sw.includes(`"./ui/objetos-3d.js"`)); assert.doesNotMatch(lee("../ui/objetos-3d.js"), /new Image|\.webp|\.png|fetch\(|https?:/i);
 });
 test("la llama cambia de color con la racha y lo estrena en vivo el día que llega", () => {
   const llama = (d, t) => { colorea(d, t); return COLOR.rojo; }, tono = [28, 32, 63, 77].map((d) => llama(d, 0)), todos = [...tono, llama(90, 9)]; assert.equal(new Set(todos).size, 5);
@@ -24,4 +27,16 @@ test("la llama cambia de color con la racha y lo estrena en vivo el día que lle
 });
 test("todas las formas de Rafi tienen los mismos puntos y apoyan en el piso", () => {
   for (const [n, f] of Object.entries(FORMAS)) { assert.equal(f.length, 96, n); assert.deepEqual(f[0], [0, 0]); assert.ok(f.every(([x, y]) => Math.abs(x) < .8 && y < .02 && y > -2.2), n); }
+});
+test("el acabado de los objetos tiene la luz fija aunque giren, y no toca a Rafi", () => {
+  const antes = globalThis.Path2D; globalThis.Path2D = class { constructor() { this.corridas = []; } addPath(p, m) { if (m) this.corrida = [m.e, m.f]; else this.corridas.push(p.corrida); } moveTo() {} lineTo() {} arc() {} rect() {} closePath() {} };
+  try {
+    const arma = (giro) => { const l = []; const c = conRelieve({ fillStyle: "#E53935", l, getTransform: () => ({ a: Math.cos(giro), b: Math.sin(giro), c: -Math.sin(giro), d: Math.cos(giro) }), fill: (p) => l.push(p?.corridas[0] || "base"), stroke() {}, beginPath() {}, arc() {}, save() {}, restore() {}, clip() {}, translate() {} }); return c; };
+    const disco = (c) => { c.beginPath(); c.arc(0, 0, .1, 0, 7); c.fill(); return c.l; };
+    for (const giro of [0, 1, 2.5]) { const [base, [x, y], brillo] = disco(arma(giro)), X = x * Math.cos(giro) - y * Math.sin(giro), Y = x * Math.sin(giro) + y * Math.cos(giro); assert.equal(base, "base"); assert.ok(brillo); assert.ok(X < 0 && Y < 0 && Math.abs(X / Y - .55 / .835) < 1e-6, giro); }
+    const c = arma(0); liso(() => disco(c)); assert.deepEqual(c.l, ["base"]);
+  } finally { globalThis.Path2D = antes; }
+});
+test("si el teléfono no puede con el 3D, la pieza avisa y la escena usa su dibujo", () => {
+  assert.equal(pieza({ getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }, "corona"), false); assert.equal(pieza({}, "bolo"), false);
 });
