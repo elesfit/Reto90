@@ -1,0 +1,108 @@
+--- a/mapa/legacy-app.js
++++ b/mapa/legacy-app.js
+@@ -815,5 +815,41 @@
+   }
+   const plural = (n, a, b) => n === 1 ? a : b;
+-  const studio = (type, make) => openStudio({type, make, share:shareFile, toast, publicar:community.puedePublicar() ? (blob, d) => community.publicarImagen(blob, d) : null});
++  function primeraMarcaEstudio(n,i){
++    const r=slots(n)[i]?.r, {saved,mode}=sessionMode(n,i);
++    if(!r||!saved)return null;
++    for(const [j,e] of R[r].entries()){
++      const exercise=e[mode==="casa"?1:0];
++      if(!exercise||exercise.length>26||/kg|kilos?/i.test(exercise))continue;
++      const series=S.sets[trainingKey(r,j,n,i)]||[];
++      const {marcas}=historial(S,{rutina:r,ejercicio:j,semana:n,sesion:i,modo:mode,porSesion:SESSION_RECORDS});
++      if(!marcas||!Object.keys(marcas).length)continue;
++      for(const z of series){
++        const mark=z?.done&&esRecord(marcas,z.kg,z.reps);
++        if(mark)return {exercise,tipo:mark.tipo};
++      }
++    }
++    return null;
++  }
++  const studio = (type, make, fresh, extra={}) => openStudio({type, make,
++    estudio: STAGING && fresh && rankingClient?.apiBase==="https://api-staging.elesfit.com.ar" ? {
++      ...extra,interactive:true,
++      ranking:async()=>{
++        const c=await rankingClient.getRankingConsent();
++        if(c?.consent!==true||disposed||!isCurrentSession())return null;
++        const t=await rankingClient.getEpsRanking(uid);
++        if(!Array.isArray(t?.rows)||disposed||!isCurrentSession())return null;
++        return {ok:t.ok,fixture:t.fixture,published:t.published,stage:t.stage,throughDay:t.throughDay,
++          provisional:t.provisional,rows:t.rows.filter(r=>r?.me===true).map(r=>({
++          me:true,rank:r.rank,total:r.total,withdrawn:r.withdrawn,excluded:r.excluded,eligible:r.eligible}))};
++      },
++      badges:async()=>{
++        const result=await rankingClient.getPrivateEps(uid);
++        return result?.ok===true&&!result.fixture?result.monolito:null;
++      },
++      type, project:firebaseProjectId, auth:authorization,
++      current:()=>!disposed && isCurrentSession() && document.visibilityState==="visible",
++      access:()=>rankingClient.getPlatformAccess(),
++      make:opts=>fresh()?.(opts), week:n=>S.w[n]
++    } : null, share:shareFile, toast, publicar:community.puedePublicar() ? (blob, d) => community.publicarImagen(blob, d) : null});
+   function shareBadge(b){
+     const o = shareBase();
+@@ -826,13 +862,21 @@
+       stats:[[bestStreak(Math.max(0, o.pos)), "mejor racha"],[o.sessions, plural(o.sessions,"entreno","entrenos")]], text:`Abrí el cofre de ${dias} días de racha en el Reto ELESFIT 90.`}));
+   }
+-  function shareSemana(r){
++  function shareSemana(r){ return studio("semana", datosSemana(r), ()=>datosSemana(r)); }
++  function datosSemana(r){
+     const o = shareBase();
+-    return studio("semana", () => ({...o, fase:arteFase(r.n), title:r.completa ? r.titulo : `Semana ${r.n}`, sub:`${r.filas[0].join(" ")} y ${r.filas[1].join(" ")}`, filas:r.filas, mejor:r.mejor, text:`Cerré la semana ${r.n} del Reto ELESFIT 90.`}));
++    return ({ piloto = false } = {}) => ({...o,
++      ...(piloto && { semana:r.n,
++        descansos:Array.from({length:7}, (_,i) => !planDay(dayAbs(r.n,i))),
++        sesiones:routineSlots(r.n)
++        .filter(({i}) => S.w[r.n]?.s?.[i])
++        .map(({i}) => ({ dia:S.w[r.n].sd?.[i], min:minutosDe(S,r.n,i) || null })) }),
++       fase:arteFase(r.n), title:r.completa ? r.titulo : `Semana ${r.n}`, sub:`${r.filas[0].join(" ")} y ${r.filas[1].join(" ")}`, filas:r.filas, mejor:r.mejor, text:`Cerré la semana ${r.n} del Reto ELESFIT 90.`});
+   }
+   function shareFase(f){
+     const o = shareBase();
+-    return studio("fase", () => ({...o, fase:f.arte, badge:f.retrato, title:`Fase ${f.n} superada`, sub:`Le gané a ${f.jefe.nombre}`, stats:[[`${promedioFase(f)} %`, "de promedio"],[o.sessions, plural(o.sessions,"entreno","entrenos")],[o.st, plural(o.st,"día de racha","días de racha")]], text:`Superé la fase ${f.n} del Reto ELESFIT 90.`}));
+-  }
+-  const shareProgress = () => studio("progreso", datosProgreso());
++    return studio("fase", () => ({...o, fase:f.arte, badge:f.retrato, title:`Fase ${f.n} superada`, sub:`Le gané a ${f.jefe.nombre}`, stats:[[`${promedioFase(f)} %`, "de promedio"],[o.sessions, plural(o.sessions,"entreno","entrenos")],[o.st, plural(o.st,"día de racha","días de racha")]], text:`Superé la fase ${f.n} del Reto ELESFIT 90.`}), ()=>()=>({...shareBase(),title:`Fase ${f.n} superada`}),
++      {phase:()=>({phase:f.n,won:faseSuperada(f,currentWeek())})});
++  }
++  const shareProgress = () => studio("progreso", datosProgreso(), datosProgreso);
+   function datosProgreso(){
+     const o = shareBase(), full = o.full;
+@@ -870,5 +914,5 @@
+     try { await navigator.clipboard.writeText(text + " " + url); toast("Link copiado. Pegalo donde quieras."); } catch { toast(url); }
+   }
+-  function shareWorkout(n, i){ const make = datosEntreno(n, i); if (make) studio("entreno", make); else if (slots(n)[i]?.r) toast("Marcá al menos una serie hecha para compartir"); }
++  function shareWorkout(n, i){ const make = datosEntreno(n, i); if (make) studio("entreno", make, ()=>datosEntreno(n,i), {record:()=>primeraMarcaEstudio(n,i)}); else if (slots(n)[i]?.r) toast("Marcá al menos una serie hecha para compartir"); }
+   function datosEntreno(n, i){
+     const s = slots(n)[i]; if (!s || !s.r) return null;
+@@ -916,5 +960,5 @@
+       stats:[[t.dias, plural(t.dias,"día cumplido","días cumplidos")],[t.racha,"mejor racha"],[t.entrenos, plural(t.entrenos,"entreno","entrenos")]], text:"Terminé los 90 días del Reto ELESFIT 90."}));
+   }
+-  const shareStreak = () => studio("racha", datosRacha());
++  const shareStreak = () => studio("racha", datosRacha(), datosRacha);
+   function datosRacha(){
+     const o = shareBase(), best = bestStreak(Math.max(0, o.pos));
+--- a/mapa/ui/compartir.js
++++ b/mapa/ui/compartir.js
+@@ -241,5 +241,5 @@
+    que después puede volver a abrir el mismo diseño pasando ese `estado` en `inicial`. */
+ /** `make({kilos})` devuelve los datos; así «Mostrar kilos» rehace la imagen sin duplicar cuentas. */
+-export function openStudio({ type, make, share, publicar = null, listo = null, inicial = {}, toast = () => {} }) {
++export function openStudio({ type, make, share, estudio = null, publicar = null, listo = null, inicial = {}, toast = () => {} }) {
+   closeStudio();
+   const back = document.activeElement, el = document.createElement("div"), list = DISENOS[type];
+@@ -360,5 +360,11 @@
+   const key = (e) => { if (e.key === "Escape" && editor.abierto()) { e.stopPropagation(); editor.cerrar(false); return; } if (e.key === "Escape" && !document.querySelector("#share-dlg.on")) history.back(); };
+   document.addEventListener("keydown", key); addEventListener("resize", marcar);
+-  current = () => { dead = true; current = null; cancelAnimationFrame(raf); document.removeEventListener("keydown", key); removeEventListener("resize", marcar); editor.quitar(); dropPhoto(); el.remove(); back?.isConnected && back.focus?.({ preventScroll: true }); };
++  const controlEstudio = estudio ? new AbortController() : null;
++  if (estudio && !listo) {
++    import("../../estudio/integracion/sesion.js").then(({montar}) => {
++      if (!dead && estudio.current()) montar(estudio, el.querySelector(".cs-end"), controlEstudio.signal, toast);
++    }).catch(() => { if (!dead) toast("Estudio no está disponible en esta prueba."); });
++  }
++  current = () => { controlEstudio?.abort(); dead = true; current = null; cancelAnimationFrame(raf); document.removeEventListener("keydown", key); removeEventListener("resize", marcar); editor.quitar(); dropPhoto(); el.remove(); back?.isConnected && back.focus?.({ preventScroll: true }); };
+   history.pushState({ ...(history.state || {}), compartir: 1 }, ""); el.focus();
+   return (async () => { try { await document.fonts?.ready; await cargarFuentes(); } catch { /* sigue con la letra del sistema */ } if (data.fase) { try { scene.fase = await load(data.fase); } catch { /* queda sobre negro */ } } if (!logo) { try { logo = await load("../assets/logo-elesfit.png"); } catch { /* sale el nombre */ } } if (data.badge) { try { scene.badge = await load(data.badge); } catch { /* sin dibujo */ } } if (data.flame) { try { scene.flame = { im: await load(data.flame.src), alto: data.flame.alto }; } catch { /* sin dibujo */ } } if (data.musculos) { try { scene.cuerpo = await dibujarCuerpo(data.musculos); } catch { /* sin dibujo */ } } if (dead) return; if (!archivo || !(await setPhoto(archivo, inicial.view))) await setBack(lastBack); setTimeout(() => el.querySelector(".cs-tip")?.remove(), 4000); })();
