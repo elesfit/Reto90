@@ -264,6 +264,68 @@ function cuatroSemanas(e) {
   rafiPlano(c, { x, y: -y, tam: TAM * (t < sale ? chico : mezcla(chico, 1, resorte(t - sale)) * (1 + .1 * crece)), t, giro: t < 1.82 ? .1 * sin(x * 6) * (y > 0 ? 1 : 0) : 0, forma, prende, nivel, vivo: prende ? 1 : .35, sx: p.sx, sy: p.sy, cara: p.cara || (t < .42 ? "calma" : t < toque[0] ? "decidido" : t < 1.82 ? "risa" : t < sale ? "cerrados" : t < abre ? "sorpresa" : t < baja ? "risa" : "sorpresa"), mira: t < .45 ? [-.9 * paso(.15, .28, t), -.9 * paso(.15, .28, t)] : p.mira });
 }
 
+/* ---------- Día 30: el primer mes. Los 30 días del calendario se encienden y entran en Rafi. ---------- */
+const DIA = (i) => .45 + i * .036, LUGAR = (i) => [(i % 6 - 2.5) * .088, -.655 + Math.floor(i / 6) * .062];
+function elMes(e) {
+  const { c, t, golpe, arriba } = e, vuelan = 1.68, junta = 2.16, sale = 2.44, abre = 2.72, baja = 3.4, cae = 3.72, k = tope(arriba), vuelo = .36 * k; for (let f = 0; f < 5; f++) golpe(DIA(f * 6), 7 + f); golpe(sale, 12); golpe(abre, [30, 24, 20]); golpe(cae, [24, 30, 28]);
+  const p = alPiso(t, cae, .3), llena = paso(vuelan + .32, junta, t), prende = t >= vuelan + .3 ? 1 : 0, uno = limitar((t - sale) / (abre - sale)), chico = .66;
+  let y = 0, pica = 0; if (t < sale) for (let f = 0; f < 5; f++) { const a = DIA(f * 6); y += altura(t, a, a + .19, .035); pica += .6 * pulso(a - .04, a, a + .05, t); } else y = t < baja ? vuelo * sin(uno * PI / 2) : vuelo * (1 - limitar((t - baja) / (cae - baja)) ** 2);
+  const centro = -y - .22, u = paso(junta, junta + .14, t) * (1 - paso(sale, sale + .08, t)), entra = t > vuelan + .3 && t < junta ? .05 * sin((t - vuelan) * 30) : 0, crece = pulso(abre - .04, abre + .1, abre + .4, t);
+  inunda(e, centro, abre, baja, cae);
+  // La hoja del mes: se va para arriba cuando los días la dejan.
+  const hoja = paso(.06, .3, t) * (1 - paso(vuelan + .15, vuelan + .5, t)); if (hoja > 0) { c.save(); c.globalAlpha *= hoja; c.translate(0, -.1 * paso(vuelan + .15, vuelan + .5, t)); c.lineJoin = c.lineCap = "round"; c.fillStyle = c.strokeStyle = "#1B1B20"; c.lineWidth = .04; c.beginPath(); c.rect(-.27, -.77, .54, .4); c.fill(); c.stroke(); c.strokeStyle = "#E53935"; c.lineWidth = .05; c.beginPath(); c.moveTo(-.265, -.765); c.lineTo(.265, -.765); c.stroke(); c.strokeStyle = "#E9E9EC"; c.lineWidth = .016; for (const l of [-1, 1]) { c.beginPath(); c.moveTo(l * .15, -.81); c.lineTo(l * .15, -.765); c.stroke(); } c.restore(); }
+  for (let i = 0; i < 30; i++) {
+    const [X, Y] = LUGAR(i), q = t - DIA(i), v = limitar((t - vuelan - (29 - i) * .008) / .34), r = .021 * (1 + .55 * pulso(0, .05, .18, q)); if (v >= 1) continue; const w = v * v, lado = (i % 2 ? 1 : -1) * .16 * sin(PI * v);
+    c.save(); c.globalAlpha *= paso(.1, .32, t); c.fillStyle = q > 0 ? (q < .1 ? COLOR.blanco : COLOR.rojo) : "#3B3B42"; c.beginPath(); c.arc(mezcla(X, 0, w) + lado, mezcla(Y, -.15, w), r * (1 - .45 * v), 0, TAU); c.fill(); c.restore();
+  }
+  // Y salen otra vez: los 30 días, en dos vueltas de puntos.
+  const s = t - abre; if (s > 0 && s < .95) for (let i = 0; i < 30; i++) { const a = TAU * i / 30, f = 1 - (1 - limitar(s / .8)) ** 3, d = .2 + (i % 2 ? .48 : .32) * f; c.fillStyle = [COLOR.blanco, COLOR.claro, "#FFC53D"][i % 3]; c.beginPath(); c.arc(cos(a) * d, centro + sin(a) * d, .018 * (1 - paso(.45, .95, s)), 0, TAU); c.fill(); }
+  sombra(c, t < sale ? .7 : 1.1, y, prende ? COLOR.rojo : COLOR.gris); chispas(c, t - sale, -.15, 8, .4); chispas(c, t - cae, -.24, 12, .5);
+  const forma = t < sale ? ["llama", "pastilla", max(u, .5 * pica)] : t < abre ? ["pastilla", "gota", paso(sale, sale + .1, t)] : t < baja ? ["gota", "alta", resorte(t - abre) * .42 * k] : t < cae ? ["alta", "gota", mezcla(1 - .42 * k, 1, paso(baja, baja + .15, t))] : ["pastilla", "llama", resorte(t - cae + .06)];
+  rafiPlano(c, { y: -y, tam: TAM * (t < sale ? chico + .14 * llena : mezcla(chico + .14, 1.06, resorte(t - sale)) * (1 + .1 * crece)), t, forma, prende, nivel: t < junta ? max(.02, llena) : 1, vivo: prende ? 1 : .35, sx: p.sx * (1 + entra), sy: p.sy * (1 - entra), cara: p.cara || (t < DIA(6) ? "calma" : t < vuelan ? "sorpresa" : t < junta ? "risa" : t < sale ? "cerrados" : t < abre ? "sorpresa" : t < baja ? "risa" : "sorpresa"), mira: t < vuelan + .2 ? [.8 * sin((t - .45) * 8.7), -.9 * paso(.15, .3, t)] : p.mira });
+  if (t > cae) brasas(c, t, cae + .5, .52);
+}
+
+/* ---------- Día 32: los bolos. Toma carrera, rueda encendido y hace un pleno. ---------- */
+const BOLOS = [[.17, -.55, 1.75, -9], [.26, -.1, 2.1, 11], [.35, .15, 1.8, -8], [.44, .1, 1.5, 10]];
+function bolo(c, x, y, giro, k) {
+  c.save(); c.globalAlpha *= k; c.translate(x, y - .11); c.rotate(giro); c.fillStyle = "#F2F2F4"; c.beginPath(); c.moveTo(-.024, .11); c.bezierCurveTo(-.06, .03, -.03, -.03, -.018, -.06); c.bezierCurveTo(-.04, -.13, .04, -.13, .018, -.06); c.bezierCurveTo(.03, -.03, .06, .03, .024, .11); c.closePath(); c.fill();
+  c.strokeStyle = "#E53935"; c.lineWidth = .013; for (const q of [-.045, -.022]) { c.beginPath(); c.moveTo(-.02, q); c.lineTo(.02, q); c.stroke(); } c.restore();
+}
+function bolos(e) {
+  const { c, t, golpe } = e, sale = 1.02, choca = 1.22, frena = 1.74, vuelve = 2, cae = 2.44, prende = t >= sale - .12 ? 1 : 0, p = alPiso(t, cae); golpe(sale, 12); golpe(choca, [26, 18, 20, 18, 12]); golpe(cae, [22, 30, 24]);
+  const u = limitar((t - sale) / (frena - sale)), rueda = .6 * (1 - (1 - u) ** 2), x = t < sale ? mezcla(-.17, -.3, paso(.45, .78, t)) : t < vuelve ? -.3 + rueda : .3 * (1 - limitar((t - vuelve) / (cae - vuelve))), y = altura(t, vuelve, cae, .26);
+  const junta = paso(.74, .9, t) * (1 - paso(sale, sale + .07, t)), agacha = pulso(vuelve - .16, vuelve - .05, vuelve + .03, t), bola = t > sale ? 1 - paso(vuelve, cae, t) : 0, tam = TAM * mezcla(.74, 1, paso(vuelve, cae, t));
+  const q = t - choca; for (const [X, vx, vy, g] of BOLOS) { const s = max(0, q - (X - .17) * .7), k = paso(.1, .3, t) * (1 - paso(.6, .82, s)); if (k > 0) bolo(c, X + vx * s * .7, -vy * s + 2.1 * s * s, g * s, k); }
+  if (t > sale && t < frena) { c.lineCap = "round"; c.strokeStyle = COLOR.claro; c.lineWidth = .009; for (let i = 0; i < 4; i++) { const l = .2 * sin(PI * u); c.save(); c.globalAlpha *= .7 * sin(PI * u); c.beginPath(); c.moveTo(x - .22 - .03 * (i % 2), -.06 - i * .08); c.lineTo(x - .22 - .03 * (i % 2) - l, -.06 - i * .08); c.stroke(); c.restore(); } }
+  c.save(); c.translate(x, 0); sombra(c, .85, y, prende ? COLOR.rojo : COLOR.gris); c.restore(); c.save(); c.translate(.2, 0); chispas(c, q, -.16, 12, .44); c.restore(); chispas(c, t - cae, -.24, 12, .48);
+  rafiPlano(c, { x, y: -y, tam, t, giro: t < sale ? -.16 * pulso(.45, .7, .9, t) : t < vuelve ? TAU * (1 - (1 - u) ** 2) : 0, forma: t > cae ? ["gota", "llama", resorte(t - cae)] : t > vuelve ? ["bola", "gota", paso(vuelve, vuelve + .2, t)] : agacha > .02 ? ["bola", "pastilla", .7 * agacha] : t > sale ? ["pastilla", "bola", paso(sale, sale + .07, t)] : ["llama", "pastilla", junta], prende, vivo: prende ? max(.3, 1 - bola) : .35, sx: p.sx, sy: p.sy, cara: p.cara || (t < .4 ? "calma" : t < choca ? "decidido" : t < choca + .22 ? "fuerza" : "risa"), mira: t < .6 ? [.95, 0] : p.mira });
+  if (t > cae) brasas(c, t, cae + .5, .5);
+}
+
+/* ---------- Día 35: cinco semanas. Sube un escalón por semana hasta llegar a una nube. ---------- */
+const SUBE = [[.45, .8], [.83, 1.14], [1.17, 1.45], [1.48, 1.74], [1.77, 2.06]], ESCALON = [-.19, .19, -.19, .19, 0], TRAMO = .2, BASE = .085;
+function nube(c, x, y, k, delante, color = "#E9E9EC") { // lisa, de bolitas; `delante`: el borde que lo abraza
+  c.save(); c.translate(x, y); c.scale(k, k); c.fillStyle = color; c.beginPath(); for (const [a, b, r] of delante ? [[-.2, .032, .045], [-.07, .04, .038], [.06, .038, .04], [.19, .032, .046]] : [[-.27, .035, .045], [-.15, .01, .065], [0, .008, .07], [.16, .008, .066], [.28, .035, .043]]) { c.moveTo(a + r, b); c.arc(a, b, r, 0, TAU); } if (!delante) c.rect(-.27, .03, .55, .0495); c.fill(); c.restore();
+}
+function cincoSemanas(e) {
+  const { c, t, golpe, arriba } = e, junta = 2.16, sale = 2.42, abre = 2.7, baja = 3.4, cae = 3.72, k = tope(arriba), vuelo = .34 * k; SUBE.forEach(([, b], i) => golpe(b, 8 + i * 2)); golpe(sale, 12); golpe(abre, [30, 24, 20]); golpe(cae, [24, 30, 28]);
+  let x = 0, mundo = 0, camara = 0, pica = 0, nivel = 0; SUBE.forEach(([a, b], i) => { const u = limitar((t - a) / (b - a)); if (t >= a) x = mezcla(i ? ESCALON[i - 1] : 0, ESCALON[i], u); mundo += TRAMO * u; camara += TRAMO * paso(a + .06, b + .1, t); mundo += altura(t, a, b, .11); pica += .55 * pulso(a - .07, a - .01, a + .05, t) + (i === 4 ? .5 * pulso(b - .02, b + .03, b + .1, t) : 0); nivel += .2 * paso(b - .02, b + .08, t); });
+  const uno = limitar((t - sale) / (abre - sale)), aire = t < sale ? 0 : t < baja ? vuelo * sin(uno * PI / 2) : vuelo * (1 - limitar((t - baja) / (cae - baja)) ** 2), y = mundo - camara + aire, prende = t >= SUBE[0][1] - .02 ? 1 : 0, p = alPiso(t, cae, .3), centro = -y - BASE - .22, u = paso(junta, junta + .15, t) * (1 - paso(sale, sale + .08, t)), crece = pulso(abre - .04, abre + .1, abre + .4, t), chico = .62;
+  inunda(e, centro, abre, baja, cae); if (t > abre) chispas(c, (t - abre) * .8, centro, 15, .62, [COLOR.claro, COLOR.blanco, "#FFC53D"]);
+  // El mundo baja mientras él sube: escalones cerca, nubecitas lejos. Lo que queda abajo se apaga antes de tocar el número.
+  const velo = (q) => paso(-.66, -.4, q) * (1 - paso(.0, .07, q)), lejos = 1 - paso(sale, abre, t);
+  if (lejos > 0) for (const [X, Y, r] of [[.4, .5, .42], [-.4, 1.02, .46]]) { const q = camara * .8 - Y; c.save(); c.globalAlpha *= velo(q) * lejos; nube(c, X, q, r, false, "#1E1E23"); c.restore(); }
+  ESCALON.forEach((X, i) => { const q = camara - (i + 1) * TRAMO, pisado = t >= SUBE[i][1] - .02; if (i === 4) return; c.save(); c.globalAlpha *= velo(q) * lejos * paso(.05, .3, t); c.lineCap = "round"; c.lineWidth = .034; c.strokeStyle = pisado ? "#E53935" : "#4A4A52"; c.beginPath(); const h = q - BASE + .017 + .02 * pulso(-.02, .04, .16, t - SUBE[i][1]); c.moveTo(X - .11, h); c.lineTo(X + .11, h); c.stroke(); c.restore(); });
+  const hunde = .018 * (pica + u) + .03 * pulso(cae - .01, cae + .06, cae + .24, t) + (t > cae + .2 ? .004 * sin(t * 2) : 0), qn = camara - 5 * TRAMO, kn = mezcla(.8, 1, paso(SUBE[4][1], SUBE[4][1] + .2, t)); c.save(); c.globalAlpha *= paso(-.66, -.4, qn) * paso(.05, .3, t); nube(c, 0, qn - BASE + .045 + hunde, kn, false); c.restore();
+  if (t < SUBE[0][1]) { c.save(); c.translate(x, camara); sombra(c, .7, mundo, COLOR.gris); c.restore(); }
+  SUBE.forEach(([, b], i) => { c.save(); c.translate(ESCALON[i], camara - (i + 1) * TRAMO); if (t < sale) chispas(c, t - b, -.06, 5, .2); c.restore(); }); chispas(c, t - sale, -.2, 8, .4); chispas(c, t - cae, -.26, 12, .5);
+  const forma = t < sale ? ["llama", "pastilla", max(u, limitar(pica))] : t < abre ? ["pastilla", "gota", paso(sale, sale + .1, t)] : t < baja ? ["gota", "alta", resorte(t - abre) * .42 * k] : t < cae ? ["alta", "gota", mezcla(1 - .42 * k, 1, paso(baja, baja + .15, t))] : ["pastilla", "llama", resorte(t - cae + .06)], gira = SUBE.reduce((s, [a, b], i) => s + (ESCALON[i] - (i ? ESCALON[i - 1] : 0)) * .7 * sin(PI * limitar((t - a) / (b - a))), 0);
+  rafiPlano(c, { x, y: -y - (t < SUBE[0][1] ? BASE * limitar((t - SUBE[0][0]) / .35) : BASE) + hunde * .8, tam: TAM * (t < sale ? chico : mezcla(chico, 1, resorte(t - sale)) * (1 + .1 * crece)), t, giro: gira, forma, prende, nivel: t >= sale - .1 ? 1 : nivel, vivo: prende ? 1 : .35, sx: p.sx, sy: p.sy, cara: p.cara || (t < .35 ? "calma" : t < SUBE[1][1] ? "decidido" : t < junta ? "risa" : t < sale ? "cerrados" : t < abre ? "sorpresa" : t < baja ? "risa" : "sorpresa"), mira: t < .42 ? [-.5 * paso(.12, .25, t), -.9 * paso(.12, .25, t)] : p.mira });
+  if (t > SUBE[4][1] - .06) nube(c, 0, qn - BASE + .045 + hunde, kn, true);
+  if (t > cae) { c.save(); c.translate(0, -BASE); brasas(c, t, cae + .5, .5); c.restore(); }
+}
+
 /** `numero`: cuándo cambia el número; `dura`: cuándo aparecen los botones; `enciende`: cuándo se prende cada uno de los últimos días; `antes`: color del número que se va. Después Rafi sigue vivo. */
 export const ESCENAS = Object.freeze({
   1: { nombre: "Se enciende", pinta: encender, numero: 1.8, dura: 2.6 },
@@ -278,6 +340,9 @@ export const ESCENAS = Object.freeze({
   23: { nombre: "El trampolín", pinta: trampolin, numero: 2.58, dura: 3.3 },
   25: { nombre: "El aro", pinta: embocada, numero: 2.96, dura: 3.7 },
   28: { nombre: "Cuatro semanas", pinta: cuatroSemanas, numero: 3.46, dura: 4.4 },
+  30: { nombre: "El primer mes", pinta: elMes, numero: 3.74, dura: 4.6 },
+  32: { nombre: "Los bolos", pinta: bolos, numero: 2.46, dura: 3.2 },
+  35: { nombre: "Cinco semanas", pinta: cincoSemanas, numero: 3.74, dura: 4.6 },
 });
 
 /** Monta la escena del día sobre la ventana del festejo. `null` si ese día no tiene o el celular no puede dibujarla. */
