@@ -1,0 +1,43 @@
+<!doctype html><html lang="es"><meta charset=utf-8><title>Estudio · compositor de staging</title>
+<p id="result">Solo en la copia temporal local generada con Estudio.</p>
+<script type="module">
+import {openStudio,closeStudio} from '/mapa/ui/compartir.js';
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn){
+  for(let i=0;i<200;i++){if(fn())return;await wait(100)}
+  throw Error('Se agotó el tiempo de la prueba');
+}
+async function test(){
+  if(!['localhost','127.0.0.1'].includes(location.hostname))throw Error('Solo local');
+  const auth={authorized:true,editionId:'ELESFIT_90',groupId:'ene27',access:'read-write'};
+  let calls=0,files=[],message='';
+  const make=()=>({dia:5,big:'5',title:'Día 5',kicker:'Día 5',sub:'Mi progreso',unit:'días',
+    stats:[[2,'entrenos'],[1,'día completo'],[3,'racha']],day:['Día 5','de 90'],days:Array(90).fill('fut'),
+    poster:['DÍA 5','DE 90'],llenos:'1 día completo',st:3,sessions:2});
+  const access=async()=>{
+    calls++;
+    return {ok:true,serverNow:'2027-02-05T12:00:00Z',modules:{coaching:{state:'development',allowed:false},
+      reto90:{...auth,state:'read-write',startAt:'2027-02-01T03:00:00Z',endAt:'2027-05-02T03:00:00Z'}}};
+  };
+  const estudio={auth,project:'elesfit-90-staging',type:'progreso',current:()=>true,interactive:true,access,make};
+  const original=HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click=function(){files.push([this.download,this.href])};
+  try{
+    await openStudio({type:'progreso',make,estudio,toast:m=>{message=m}});
+    await until(()=>document.querySelector('.cs-end details'));
+    const group=document.querySelector('.cs-end details');
+    group.open=true;
+    const save=group.querySelector('button');
+    save.click();
+    await until(()=>!save.disabled);
+    if(files.length!==1||calls!==2||files[0][0]!=='ELESFIT-S02-1920.png')throw Error(message||'Falta el archivo');
+    const img=new Image();img.src=files[0][1];
+    await new Promise((ok,no)=>{img.onload=ok;img.onerror=no});
+    if(img.naturalWidth!==1080||img.naturalHeight!==1920)throw Error('Tamaño incorrecto');
+    save.click();closeStudio();await wait(250);
+    if(files.length!==1||document.querySelector('.cs,iframe'))throw Error('No se canceló al cerrar');
+    return 'PASS compositor · 1080 × 1920 · cierre verificado';
+  }finally{HTMLAnchorElement.prototype.click=original;closeStudio()}
+}
+test().then(s=>{console.warn(s);document.querySelector('#result').textContent=s}).catch(e=>console.error(e.stack||String(e)));
+</script></html>

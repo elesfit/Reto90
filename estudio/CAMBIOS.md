@@ -36,3 +36,7 @@ Se preparó un parche opcional para el compositor con nueve diseños, lectura ac
 ## 4.5 · Selector completo de prueba
 
 Se añadieron nueve opciones al piloto local. Se comprobaron 18 imágenes cuadradas en Qt WebEngine, con 36 verificaciones simuladas de acceso, y pasaron 36 pruebas de Node. Se aplicó y revirtió el parche en una copia, comparando ambos archivos con los originales. La prueba del contenedor MP4 conservó los 72 cuadros de una fuente AVC de 720 × 1280 al decodificar con FFmpeg. No se ejecutó el codificador nativo Android ni se inició sesión en staging. Los resultados de MONOLITO siguen siendo muestras y la respuesta de EPS privado requiere verificación. El HTML manual permanece en 4.3.
+
+## 4.6 · Integración opcional en el paquete de staging
+
+Se incorporó el selector plegable al compositor de la copia generada y se mantuvo el otro piloto de publicación limitado a localhost. Se probaron el empaquetador y los módulos relevantes con una copia parcial del repo, configuración ficticia y 40 pruebas de Node. En Qt WebEngine se verificó una exportación de progreso de 1080 × 1920 y su cancelación al cerrar. Se corrigió la compatibilidad de los rectángulos redondeados y del selector de vibración en la copia de staging. No hubo despliegue, inicio de sesión, prueba de Android ni cambios de producción.

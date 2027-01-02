@@ -91,6 +91,11 @@ export async function buildStaging({ env = process.env, rootDir = defaultRoot, o
     filter: (source) => source !== designLab && safeAsset(source),
   });
   await cp(path.join(root, "assets"), path.join(temp, "assets"), { recursive: true, filter: safeAsset });
+  if (env.ELESFIT_ESTUDIO_STAGING === "1") {
+    if (env.ELESFIT_ENVIRONMENT !== "staging" || betaEnd) throw Error("Estudio requires staging without early beta");
+    const { includeStudio } = await import("../estudio/integracion/staging.mjs");
+    await includeStudio({root,temp,safeAsset,calendar});
+  }
   if(calendar){const file=path.join(temp,"mapa","legacy-app.js"),adminFile=path.join(temp,"mapa","admin","admin.js");const patched=patchStagingCalendar({map:await readFile(file,"utf8"),admin:await readFile(adminFile,"utf8")},calendar);await writeFile(file,patched.map,{encoding:"utf8",flag:"w"});await writeFile(adminFile,patched.admin,{encoding:"utf8",flag:"w"});}
   const workerPath = path.join(temp, "mapa", "sw.js");
   const workerSource = await readFile(workerPath, "utf8");

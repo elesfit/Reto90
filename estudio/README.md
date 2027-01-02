@@ -1,4 +1,6 @@
 # ELESFIT Estudio 4.3
+[Preparar Estudio 4.6 para staging](integracion/STAGING.md)
+
 [Piloto local 4.5 y pruebas de sesión](integracion/README.md#piloto-local-con-sesión--45)
 
 [Integración E01 y pruebas](integracion/README.md) · [Vista de las 18 muestras](muestras/ELESFIT-E01-Prueba-43.jpg)

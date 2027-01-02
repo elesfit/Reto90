@@ -86,7 +86,15 @@ export function montar(host,container,signal,toast){
   panel.append(button);
   panel.style.maxHeight='32vh';
   panel.style.overflowY='auto';
-  container.prepend(panel);
+  const group=document.createElement('details');
+  const title=document.createElement('summary');
+  title.textContent='ELESFIT Estudio · Guardar diseño';
+  title.style.cssText='cursor:pointer;padding:12px;color:white;font:600 14px system-ui;background:#28282b;border-radius:10px';
+  const help=document.createElement('p');
+  help.textContent='El PNG usa tus datos del reto. Las capas de la vista anterior se editan por separado.';
+  help.style.cssText='font:13px system-ui;color:#ddd;margin:6px';
+  group.append(title,help,panel);
+  container.prepend(group);
   button.onclick=async()=>{
     if(button.disabled)return;
     button.disabled=design.disabled=format.disabled=true;
