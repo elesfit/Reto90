@@ -26,7 +26,7 @@ Los callbacks se consultan antes y después del render. El anfitrión debe inval
 
 | Plantillas | Origen y condiciones |
 | --- | --- |
-| P01 | readRecord obtenido de recordDe en una serie finalizada y nombre del ejercicio. No se copia la carga. |
+| P01 | readRecord obtenido de esRecord e historial en una serie finalizada y nombre del ejercicio. No se copia la carga. |
 | P02, S01, F03 | datosEntreno con kilos desactivados. Sin minutos, solo S01 con series. |
 | P03 | shareFase con phase y won corroborados por el cierre de fase. |
 | S02, C02 | datosProgreso.dia dentro de 1 a 90. Sin fase deducida de un recurso gráfico. |
@@ -38,7 +38,7 @@ Los callbacks se consultan antes y después del render. El anfitrión debe inval
 | M02, C03 | getEpsRanking provisional con consentimiento, una sola fila me y throughDay. El acumulado proviene de la fila propia. Se omiten mine.today y mine.week. Sin desglose acumulado verificado. |
 | F01, F02 | Foto Blob seleccionada con consentimiento. F01 usa duración y series de datosEntreno, grupo y lado elegidos. F02 toma el mensaje de la persona. |
 
-## Piloto local con sesión · 4.4
+## Piloto local con sesión · 4.5
 
 En una copia temporal del repositorio, desde la raíz, ejecutar `git apply --check estudio/integracion/mapa-local.patch`. Si coincide con la base, aplicar con `git apply estudio/integracion/mapa-local.patch`. Se verificó sobre los archivos de mapa en a875f04. Para deshacer ejecutar `git apply -R estudio/integracion/mapa-local.patch`. No incorporar el parche al despliegue.
 
@@ -46,6 +46,21 @@ El selector se agrega al compositor en localhost con `?plantillas=1` y Firebase 
 
 El mapa conserva el acceso al cliente autenticado. Se usa getPlatformAccess antes y después, con validatePlatformAccess, fecha del servidor y revisión de los valores del diseño. Al cerrar se cancela el render. Los datos deportivos provienen del estado local de la sesión. El permiso de acceso no certifica las métricas ni garantiza por sí solo que el Worker excluya a todos los retirados.
 
-Para probar sin cuenta, desde la raíz ejecutar `node --test estudio/tests/datos.mjs estudio/tests/sesion.mjs` y servir la raíz con `python3 -m http.server 8080 --bind 127.0.0.1`. Abrir /estudio/tests/sesion.html. Se ejercitan los módulos de sesión y render con nueve PNG cuadrados y 18 consultas simuladas. No se monta Firebase. Las pruebas sin cuenta funcionan sin aplicar el parche.
+Para probar sin cuenta, desde la raíz ejecutar `node --test estudio/tests/datos.mjs estudio/tests/sesion.mjs` y servir la raíz con `python3 -m http.server 8080 --bind 127.0.0.1`. Abrir /estudio/tests/sesion.html. Se ejercitan los módulos de sesión y render con 18 PNG cuadrados y 36 consultas de acceso simuladas. No se monta Firebase. Las pruebas sin cuenta funcionan sin aplicar el parche.
 
-Antes de habilitarlo, comprobar con cuentas de staging la respuesta para participación activa y retirada, el cambio de usuario, el cierre del compositor y la descarga en Android. Verificar también que el paquete sirva la ruta /estudio/. Quedan fuera de este selector las otras nueve plantillas, incluidas las que necesitan consentimiento, foto o validación de resultados.
+Antes de habilitarlo, comprobar con cuentas de staging la respuesta para participación activa y retirada, el cambio de usuario, el cierre del compositor y la descarga en Android. Verificar también que el paquete sirva la ruta /estudio/.
+
+### Opciones adicionales
+
+El parche exige también que el cliente apunte a https://api-staging.elesfit.com.ar. El HTML independiente no carga la integración. El parche de esta versión sustituye al anterior y se aplica sobre los archivos originales.
+
+| Entrada | Diseño | Condiciones |
+| --- | --- | --- |
+| Entrenamiento | Marca | Primer récord compatible con la modalidad guardada y con series hechas. Sin cargas ni repeticiones en el PNG. |
+| Entrenamiento | Silueta | Duración disponible, foto elegida y autorizada, grupo y lado. |
+| Fase | Ascenso | La función faseSuperada vuelve a confirmar el cierre. |
+| Progreso | Volví y Pie de foto | Mensaje propio o foto con permiso y título. Cambiar de diseño descarta los campos. |
+| Progreso | Ranking y Puntaje | Consentimiento en el formulario y en getRankingConsent. Solo la fila propia de getEpsRanking con corte hasta hoy. El archivo se identifica como provisional. El PNG de puntaje muestra total y corte sin desglose. |
+| Progreso | Insignia y Finisher | Solo muestras. Se espera que getPrivateEps entregue ok y monolito con la proyección validada. Esta forma de respuesta está pendiente de confirmación con el servidor. Si falta, no se exporta. No se usa demoResult para conceder premios. |
+
+Los formularios se muestran según el origen y se validan al guardar. La prueba HTML ejercita el selector y las exportaciones con funciones simuladas. No acredita la recepción de resultados reales, la disponibilidad de insignias en una cuenta ni el flujo de descarga nativo. No se consultan datos de producción.

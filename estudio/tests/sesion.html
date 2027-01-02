@@ -12,19 +12,30 @@ const run=async()=>{
   };
   const values={
     entreno:{unit:'series',big:'13',sub:'Torso B · Gimnasio',stats:[[48,'minutos']]},
-    progreso:{},racha:{st:4},
+    fase:{title:'Fase 1 superada'},progreso:{},racha:{st:4},
     semana:{semana:1,descansos:[false,true,false,true,false,true,true],sesiones:[{dia:0,min:39},{dia:2,min:37}]}
   };
   const ids=[];
+  const photo=await (await fetch('./disco.jpg')).blob();
+  const badges='week-01 phase-01 phase-02 day-01 day-30 day-60 day-90 finisher champion elite top-05 transformation discipline resilience companion'.split(' ');
+  const read=()=>({photo,photoConsent:true,muscle:'Pecho',side:'Derecha',line1:'Mi entrenamiento',
+    face:'cara-risa',message:'Volví a mi ritmo.',consent:true,badgeId:'week-01'});
   for(const type of Object.keys(values)){
-    const host={project:'elesfit-90-staging',auth,access,type,current:()=>true,
+    const host={interactive:true,phase:()=>({phase:1,won:true}),
+      record:()=>({tipo:'kg',exercise:'Press inclinado'}),
+      ranking:async()=>({ok:true,provisional:true,throughDay:5,rows:[{me:true,rank:7,total:238}]}),
+      badges:async()=>({version:'monolito-relieve-v1',official:false,edition:'2027-02',bonusPoints:0,
+        badges:badges.map(id=>({id,state:'earned',assetState:'earned'}))}),project:'elesfit-90-staging',auth,access,type,current:()=>true,
       week:()=>({p:[0,0,0,0,8234],s:[1,1,0,0]}),make:()=>({dia:5,...values[type]})};
     const control=new AbortController();
     const box=document.createElement('div');
     montar(host,box,control.signal,()=>{});
     if(box.querySelectorAll('select').length!==2)throw Error('Selector '+type);
     for(const id of opciones(host)){
-      const png=await exportar(host,id,1080,control.signal);
+      const selector=box.querySelector('select');
+      selector.value=id;selector.dispatchEvent(new Event('change'));
+      if(selector.value!==id)throw Error('Falta '+id);
+      const png=await exportar(host,id,1080,control.signal,undefined,read);
       if(!png)throw Error(id);
       const img=new Image();img.src=URL.createObjectURL(png);await new Promise((ok,no)=>{img.onload=ok;img.onerror=no});
       if(img.naturalWidth!==1080||img.naturalHeight!==1080)throw Error('Tamaño '+id);
@@ -32,8 +43,8 @@ const run=async()=>{
     }
     control.abort();
   }
-  if(new Set(ids).size!==9||reads!==18||document.querySelector('iframe'))throw Error('Conteo '+ids+' '+reads);
-  return 'PASS '+ids.join(' ')+' · 18 verificaciones simuladas';
+  if(new Set(ids).size!==18||reads!==36||document.querySelector('iframe'))throw Error('Conteo '+ids+' '+reads);
+  return 'PASS '+ids.join(' ')+' · 36 verificaciones simuladas';
 };
 run().then(s=>{console.warn(s);document.getElementById('estado').textContent=s}).catch(e=>{console.error(String(e));document.getElementById('estado').textContent=String(e)});
 </script></html>

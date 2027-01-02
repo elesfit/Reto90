@@ -1,32 +1,67 @@
 --- a/mapa/legacy-app.js
 +++ b/mapa/legacy-app.js
-@@ -816,3 +816,9 @@
+@@ -816,3 +816,39 @@
    const plural = (n, a, b) => n === 1 ? a : b;
 -  const studio = (type, make) => openStudio({type, make, share:shareFile, toast, plantillas:community.plantillas, publicar:community.puedePublicar() ? (blob, d) => community.publicarImagen(blob, d) : null});
-+  const studio = (type, make, fresh) => openStudio({type, make,
-+    estudio: STAGING && pilotoLocal() && fresh ? {
++  function primeraMarcaEstudio(n,i){
++    const r=slots(n)[i]?.r, {saved,mode}=sessionMode(n,i);
++    if(!r||!saved)return null;
++    for(const [j,e] of R[r].entries()){
++      const exercise=e[mode==="casa"?1:0];
++      if(!exercise||exercise.length>26||/kg|kilos?/i.test(exercise))continue;
++      const series=S.sets[trainingKey(r,j,n,i)]||[];
++      const {marcas}=historial(S,{rutina:r,ejercicio:j,semana:n,sesion:i,modo:mode,porSesion:SESSION_RECORDS});
++      if(!marcas||!Object.keys(marcas).length)continue;
++      for(const z of series){
++        const mark=z?.done&&esRecord(marcas,z.kg,z.reps);
++        if(mark)return {exercise,tipo:mark.tipo};
++      }
++    }
++    return null;
++  }
++  const studio = (type, make, fresh, extra={}) => openStudio({type, make,
++    estudio: STAGING && pilotoLocal() && fresh && rankingClient?.apiBase==="https://api-staging.elesfit.com.ar" ? {
++      ...extra,interactive:true,
++      ranking:async()=>{
++        const c=await rankingClient.getRankingConsent();
++        if(c?.consent!==true||disposed||!isCurrentSession())return null;
++        const t=await rankingClient.getEpsRanking(uid);
++        if(!Array.isArray(t?.rows)||disposed||!isCurrentSession())return null;
++        return {ok:t.ok,fixture:t.fixture,published:t.published,stage:t.stage,throughDay:t.throughDay,
++          provisional:t.provisional,rows:t.rows.filter(r=>r?.me===true).map(r=>({
++          me:true,rank:r.rank,total:r.total,withdrawn:r.withdrawn,excluded:r.excluded,eligible:r.eligible}))};
++      },
++      badges:async()=>{
++        const result=await rankingClient.getPrivateEps(uid);
++        return result?.ok===true&&!result.fixture?result.monolito:null;
++      },
 +      type, project:firebaseProjectId, auth:authorization,
 +      current:()=>!disposed && isCurrentSession() && document.visibilityState==="visible",
 +      access:()=>rankingClient.getPlatformAccess(),
 +      make:opts=>fresh()?.(opts), week:n=>S.w[n]
 +    } : null, share:shareFile, toast, plantillas:community.plantillas, publicar:community.puedePublicar() ? (blob, d) => community.publicarImagen(blob, d) : null});
    function shareBadge(b){
-@@ -827,3 +833,3 @@
+@@ -827,3 +863,3 @@
    }
 -  function shareSemana(r){ return studio("semana", datosSemana(r)); }
 +  function shareSemana(r){ return studio("semana", datosSemana(r), ()=>datosSemana(r)); }
    function datosSemana(r){
-@@ -842,3 +848,3 @@
-   }
+@@ -840,5 +876,6 @@
+     const o = shareBase();
+-    return studio("fase", () => ({...o, fase:f.arte, badge:f.retrato, title:`Fase ${f.n} superada`, sub:`Le gané a ${f.jefe.nombre}`, stats:[[`${promedioFase(f)} %`, "de promedio"],[o.sessions, plural(o.sessions,"entreno","entrenos")],[o.st, plural(o.st,"día de racha","días de racha")]], text:`Superé la fase ${f.n} del Reto ELESFIT 90.`}));
+-  }
 -  const shareProgress = () => studio("progreso", datosProgreso());
++    return studio("fase", () => ({...o, fase:f.arte, badge:f.retrato, title:`Fase ${f.n} superada`, sub:`Le gané a ${f.jefe.nombre}`, stats:[[`${promedioFase(f)} %`, "de promedio"],[o.sessions, plural(o.sessions,"entreno","entrenos")],[o.st, plural(o.st,"día de racha","días de racha")]], text:`Superé la fase ${f.n} del Reto ELESFIT 90.`}), ()=>()=>({...shareBase(),title:`Fase ${f.n} superada`}),
++      {phase:()=>({phase:f.n,won:faseSuperada(f,currentWeek())})});
++  }
 +  const shareProgress = () => studio("progreso", datosProgreso(), datosProgreso);
    function datosProgreso(){
-@@ -878,3 +884,3 @@
+@@ -878,3 +915,3 @@
    }
 -  function shareWorkout(n, i){ const make = datosEntreno(n, i); if (make) studio("entreno", make); else if (slots(n)[i]?.r) toast("Marcá al menos una serie hecha para compartir"); }
-+  function shareWorkout(n, i){ const make = datosEntreno(n, i); if (make) studio("entreno", make, ()=>datosEntreno(n,i)); else if (slots(n)[i]?.r) toast("Marcá al menos una serie hecha para compartir"); }
++  function shareWorkout(n, i){ const make = datosEntreno(n, i); if (make) studio("entreno", make, ()=>datosEntreno(n,i), {record:()=>primeraMarcaEstudio(n,i)}); else if (slots(n)[i]?.r) toast("Marcá al menos una serie hecha para compartir"); }
    function datosEntreno(n, i){
-@@ -925,3 +931,3 @@
+@@ -925,3 +962,3 @@
    }
 -  const shareStreak = () => studio("racha", datosRacha());
 +  const shareStreak = () => studio("racha", datosRacha(), datosRacha);

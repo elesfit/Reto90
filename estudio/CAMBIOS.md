@@ -32,3 +32,7 @@ Se agregó un adaptador de solo lectura para las 18 plantillas sin modificar las
 ## 4.4 · Piloto local de sesión
 
 Se preparó un parche opcional para el compositor con nueve diseños, lectura actualizada de datos y doble consulta de acceso. Se aplicó en una copia temporal y se comprobó la sintaxis de ambos módulos. Pasaron 25 pruebas de Node y nueve exportaciones de 1080 × 1080 en Qt WebEngine con respuestas simuladas. No se probó el mapa completo autenticado. El editor independiente sigue en 4.3.
+
+## 4.5 · Selector completo de prueba
+
+Se añadieron nueve opciones al piloto local. Se comprobaron 18 imágenes cuadradas en Qt WebEngine, con 36 verificaciones simuladas de acceso, y pasaron 36 pruebas de Node. Se aplicó y revirtió el parche en una copia, comparando ambos archivos con los originales. La prueba del contenedor MP4 conservó los 72 cuadros de una fuente AVC de 720 × 1280 al decodificar con FFmpeg. No se ejecutó el codificador nativo Android ni se inició sesión en staging. Los resultados de MONOLITO siguen siendo muestras y la respuesta de EPS privado requiere verificación. El HTML manual permanece en 4.3.
