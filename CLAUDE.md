@@ -45,7 +45,7 @@ App en HTML, CSS y JavaScript sin framework ni paso de armado (`mapa/`). No suma
 - Llama roja, interior oscuro, ojos blancos, **sin brazos ni manos**.
 - **Nunca mira la contraseña**, tampoco cuando se muestra.
 - Atuendos: la prenda manda y la llama toma su forma (`ui/rafaga/puestos.js`; los dibujos quietos los viste `vestidos.js`). Lo rígido no se dobla, la tela sí. Con gorra, gorro o casco la llama no asoma; con vincha, corona, cabezal y auriculares sale por arriba; en el casco de astronauta queda adentro. Nunca un PNG suelto encima.
-- Escenas de racha: una por día en `mapa/ui/escenas-racha.js`, dibujadas en vivo. Meta: 3 principales por semana y una distinta para cada uno de los 90 días.
+- Escenas de racha: una por día en `mapa/ui/escenas-racha.js`, dibujadas en vivo con los efectos de `mapa/ui/efectos-energia.js`. Cada una tiene calma, carga y estallido, con cámara, rayos y fuego: nada simple. Meta: 3 principales por semana y una distinta para cada uno de los 90 días.
 - La animación de inicio (`boot-intro.js`) es solo del inicio. Cada logro tiene la suya; la racha usa un aro de fuego.
 - No reprocha: avisa, acompaña y festeja.
 

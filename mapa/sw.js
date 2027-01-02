@@ -1,4 +1,4 @@
-const C = "reto90-shell-v117";
+const C = "reto90-shell-v118";
 const SHELL = [
   "./ui/negro.css", "./ui/barra.css", "./ui/texto-historia.css", "./ui/texto-historia.js", "./ui/avisos-web.js", "./ui/salto.js", "./assets/rafi/salto.webp", "./assets/rafi/anima-animo.webp", "./assets/rafi/anima-calma.webp", "./assets/rafi/anima-sorpresa.webp", "./assets/rafi/anima-triste.webp", "./assets/avisos/campana.webp", "./assets/avisos/celular.webp", "./assets/avisos/despertador.webp", "./assets/avisos/sobre.webp",
   "./sonidos/bien.mp3",
@@ -53,7 +53,7 @@ const SHELL = [
   "./ui/rafaga/rafi-fuego.js",
   "./ui/rafaga/rafi-fuego.json",
   "./ui/rafaga/fijas/cara-cerrados.webp", "./ui/rafaga/fijas/cuerpo.webp",
-  "./ui/rafaga.js", "./ui/escenas-racha.js",
+  "./ui/rafaga.js", "./ui/escenas-racha.js", "./ui/efectos-energia.js",
   "./ui/racha.js",
   ...["0","1","3","7","14","21","30","60","75","90"].flatMap(day => ["./ui/rafaga/fijas/dia-"+day+".webp","./ui/rafaga/fijas/chico-dia-"+day+".webp"]),
   ...["calma","cerrados","risa","triste"].map(cara => "./ui/rafaga/fijas/chico-"+cara+".webp"),
