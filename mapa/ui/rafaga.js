@@ -56,7 +56,7 @@ if (typeof window !== "undefined") {
     .rf-fondo{position:absolute;inset:0;background:radial-gradient(ellipse 78% 46% at 50% 36%,rgba(220,38,38,.24),rgba(220,38,38,.1) 45%,rgba(220,38,38,.03) 75%,transparent),radial-gradient(ellipse 52% 30% at 50% 40%,rgba(245,158,11,.12),rgba(245,158,11,.04) 60%,transparent),#09090D}
     .rf-aire{position:absolute;width:min(90vw,48dvh,500px);aspect-ratio:1;top:var(--rf-piso);left:50%;transform:translate(-50%,-88.653846%)}
     .rf-escena{position:absolute;left:0;top:0;z-index:1;pointer-events:none}
-    .rf-num,.rf-texto,.rf-fin{z-index:2}.rf-escena~.rf-num,.rf-escena~.rf-texto{text-shadow:0 2px 10px #000,0 0 3px #000}
+    .rf-num,.rf-texto,.rf-fin{z-index:2}.rf-escena~.rf-num,.rf-escena~.rf-texto{text-shadow:none}
     .rf-actor{position:absolute;pointer-events:none}
     .rf-actor{inset:0;transform-origin:50% 88.653846%;z-index:1}
     .rf-num{position:absolute;top:calc(var(--rf-piso) + 2.4dvh);width:100%;font-size:clamp(48px,11.5dvh,108px);line-height:1;letter-spacing:-.045em}
@@ -137,7 +137,7 @@ if (typeof window !== "undefined") {
       destino.reposo(tiempo-inicioReposo);
       fondo.style.opacity = 1;
       num.textContent = hasta;
-      num.style.color = '#fff';
+      num.style.color = escena ? '#E53935' : '#fff';
       num.style.transform = semana.style.transform = 'none';
       semana.querySelectorAll('span').forEach(d=>{ d.style.transform = 'none'; });
       encender(Infinity);
@@ -178,6 +178,7 @@ if (typeof window !== "undefined") {
       const nuevo = t>=t0, numero = String(nuevo ? hasta : desde);
       if (num.textContent!==numero) num.textContent = numero;
       num.style.opacity = nuevo ? paso(t0,t0+.16,t) : 1-paso(t0-.2,t0,t);
+      if (escena) num.style.color = nuevo ? '#E53935' : escena.antes || '#4A4A52';
       const y = nuevo ? (escena?.enciende ? 14 : 46)*(1-paso(t0,t0+.24,t)) : -46*paso(t0-.2,t0,t);
       num.style.transform = `translateY(${y}%) scale(${1+.2*pulso(t0+.1,t0+.26,t0+.52,t)})`;
     }
@@ -200,7 +201,7 @@ if (typeof window !== "undefined") {
     let prendidos = null;
     function encender(t) {
       const golpes = escena?.enciende; if (!golpes) return;
-      prendidos ||= [...semana.querySelectorAll('.hecho')].slice(-golpes.length);
+      if (!prendidos?.[0]?.isConnected) prendidos = [...semana.querySelectorAll('.hecho')].slice(-golpes.length);
       texto.style.opacity = semana.style.opacity = t===Infinity ? 1 : paso(0,.3,t);
       golpes.slice(-prendidos.length).forEach((g,i)=>{
         const d = prendidos[i]; if (!d) return;

@@ -2,16 +2,21 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { ESCENAS } from "../ui/escenas-racha.js";
+import { FORMAS } from "../ui/rafi-plano.js";
 
+const lee = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
 test("cada escena de racha termina después de mostrar el número y se dibuja entera sin fallar", () => {
-  const grad = { addColorStop() {} }, c = new Proxy({}, { get: (o, k) => k in o ? o[k] : k.startsWith("create") ? (...n) => { assert.ok(n.every(Number.isFinite), k); return grad; } : (...n) => { assert.ok(n.every((x) => typeof x !== "number" || Number.isFinite(x)), String(k)); }, set: (o, k, v) => { o[k] = v; return true; } });
   for (const [dia, e] of Object.entries(ESCENAS)) {
-    assert.ok(+dia >= 1 && +dia <= 90 && e.nombre && e.numero < e.dura && e.dura <= 6, dia); let veces = 0;
-    for (let t = 0; t < 12; t += .04) e.pinta({ c, t, ancho: 1.1, arriba: 1.3, abajo: 1, golpe() {}, dibujos: Object.fromEntries((e.dibujos || []).map((n) => [n, { width: 560, height: 412 }])), rafi: (r) => { veces++; for (const k of ["y", "tam", "sx", "sy", "llama", "luz"]) assert.ok(r[k] === undefined || Number.isFinite(r[k]), `${dia} ${t} ${k}`); assert.ok(r.sx > .5 && r.sy > .5 && ["calma", "medio", "cerrados", "guino", "risa", "decidido", "sorpresa"].includes(r.cara)); } });
-    assert.ok(veces > 290, "Rafi está en todos los cuadros");
+    let trazos = 0, abiertos = 0, t = 0;
+    const c = new Proxy({ globalAlpha: 1 }, { get: (o, k) => k in o ? o[k] : (...n) => { if (k === "save") abiertos++; if (k === "restore") abiertos--; if (k === "fill") trazos++; assert.ok(n.every((x) => typeof x !== "number" || Number.isFinite(x)), `${dia} ${t} ${String(k)}`); if (k === "arc") assert.ok(n[2] >= 0, `${dia} ${t} radio`); if (k === "ellipse") assert.ok(n[2] >= 0 && n[3] >= 0, `${dia} ${t} radio`); }, set: (o, k, v) => { assert.ok(!String(v).includes("undefined") && !Number.isNaN(v), `${dia} ${t} ${String(k)}`); o[k] = v; return true; } });
+    assert.ok(+dia >= 1 && +dia <= 90 && e.nombre && e.numero < e.dura && e.dura <= 6, dia);
+    for (; t < 12; t += .02) { trazos = 0; e.pinta({ c, t, ancho: 1.1, arriba: 1.3, abajo: 1, golpe() {} }); assert.equal(abiertos, 0, `${dia} ${t}`); assert.ok(trazos > 2, `${dia} ${t}: Rafi está en todos los cuadros`); }
   }
 });
-test("las dos primeras semanas tienen tres escenas cada una y funcionan sin conexión", () => {
-  assert.deepEqual(Object.keys(ESCENAS), ["1", "3", "7", "9", "11", "14"]); const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8"); assert.ok(sw.includes('"./ui/escenas-racha.js"'));
-  for (const e of Object.values(ESCENAS)) for (const f of e.dibujos || []) assert.ok(sw.includes(`"./assets/racha/${f}.webp"`), f);
+test("las dos primeras semanas tienen tres escenas cada una, en 2D, sin imágenes y sin conexión", () => {
+  assert.deepEqual(Object.keys(ESCENAS), ["1", "3", "7", "9", "11", "14"]); const sw = lee("../sw.js");
+  for (const f of ["escenas-racha", "rafi-plano"]) { assert.ok(sw.includes(`"./ui/${f}.js"`), f); assert.doesNotMatch(lee(`../ui/${f}.js`), /drawImage|new Image|\.webp|webgl|Gradient/i, f); }
+});
+test("todas las formas de Rafi tienen los mismos puntos y apoyan en el piso", () => {
+  for (const [n, f] of Object.entries(FORMAS)) { assert.equal(f.length, 96, n); assert.deepEqual(f[0], [0, 0]); assert.ok(f.every(([x, y]) => Math.abs(x) < .8 && y < .02 && y > -2.2), n); }
 });

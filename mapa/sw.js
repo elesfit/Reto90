@@ -53,7 +53,7 @@ const SHELL = [
   "./ui/rafaga/rafi-fuego.js",
   "./ui/rafaga/rafi-fuego.json",
   "./ui/rafaga/fijas/cara-cerrados.webp", "./ui/rafaga/fijas/cuerpo.webp",
-  "./ui/rafaga.js", "./ui/escenas-racha.js", "./assets/racha/hielo.webp", "./assets/racha/barra.webp", "./assets/racha/campana.webp", "./assets/racha/corona.webp",
+  "./ui/rafaga.js", "./ui/escenas-racha.js", "./ui/rafi-plano.js",
   "./ui/racha.js",
   ...["0","1","3","7","14","21","30","60","75","90"].flatMap(day => ["./ui/rafaga/fijas/dia-"+day+".webp","./ui/rafaga/fijas/chico-dia-"+day+".webp"]),
   ...["calma","cerrados","risa","triste"].map(cara => "./ui/rafaga/fijas/chico-"+cara+".webp"),

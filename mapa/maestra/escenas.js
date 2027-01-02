@@ -9,7 +9,7 @@ import { INSIGNIA_COM } from "../ui/personajes.js";
 const CATEGORIAS = { ent: "Entrenos", rac: "Rachas", pas: "Pasos", hab: "Hábitos", ctl: "Controles", fas: "Fases" };
 const NIVEL = ["I", "II", "III", "IV"];
 const VISTA = { dormida: "Antes de empezar", cortada: "Racha cortada", manana: "A la mañana", tarde: "A la tarde", peligro: "En peligro", ultima: "Última oportunidad", hecho: "Ya entrenó", sumado: "Meta de pasos", descanso: "Día de descanso", escudo: "Cuidado por el Escudo", cofre: "Mañana hay cofre", hito: "Día especial", record: "Mejor racha", final: "Reto terminado" };
-const NOMBRE_RACHA = { 1: "Primer día: el despertar", 3: "3 días: tres saltitos", 7: "7 días: sale del hielo", 9: "9 días: la barra", 11: "11 días: la campana", 14: "14 días: la corona" };
+const NOMBRE_RACHA = { 1: "Primer día: se enciende", 3: "3 días: tres saltitos", 7: "7 días: rompe el hielo", 9: "9 días: el remolino", 11: "11 días: la barra", 14: "14 días: el capullo" };
 const racha = (d) => ({ id: `racha-${d}`, nombre: NOMBRE_RACHA[d] || `${d} días`, dia: d - 1, hacer: (a) => a.showStreakCelebration(a.racha(), a.racha() - 1, a.dias(), true) });
 const aviso = (id, nombre, texto, tono) => ({ id: `aviso-${id}`, nombre, dia: 9, hacer: (a) => a.toast(texto, tono) });
 const pantalla = (id, nombre, mas = {}) => ({ id: `pantalla-${id}`, nombre, dia: 25, hacer: (a) => a.go(id), ...mas });
