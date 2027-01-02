@@ -195,6 +195,23 @@ function tresSemanas(e) {
   ponla(false); if (t > cae) brasas(c, t, cae + .8, .56);
 }
 
+/* ---------- Día 23: el trampolín. Rebota cada vez más alto, se enciende en la lona y da una vuelta en el aire. ---------- */
+const REBOTES = [.5, 1.02, 1.64], LONA = .1;
+function trampolin(e) {
+  const { c, t, golpe, arriba } = e, cae = 2.56, k = tope(arriba), [a, b, d] = REBOTES, prende = t >= d ? 1 : 0; REBOTES.forEach((x, i) => golpe(x, 8 + i * 5)); golpe(cae, [22, 30, 24]);
+  const y = altura(t, a + .06, b, .12) + altura(t, b + .06, d, .24 * k) + altura(t, d + .07, cae, .46 * k), aire = (t > a + .06 && t < b) || (t > b + .06 && t < d) || (t > d + .07 && t < cae);
+  // La lona se hunde con cada caída y queda vibrando; Rafi baja con ella.
+  let hunde = .012; [[a, .04], [b, .055], [d, .075], [cae, .07]].forEach(([x, h]) => { hunde += h * pulso(x - .1 * (x === a), x + .035, x + .09, t); if (t > x + .09) hunde += h * .35 * sin((t - x - .09) * 26) * Math.exp(-(t - x - .09) * 7); });
+  const piso = LONA - (aire ? 0 : hunde), aprieta = REBOTES.reduce((s, x) => s + pulso(x - .03, x + .035, x + .1, t), 0), p = alPiso(t, cae), vuelta = paso(d + .16, cae - .12, t), X = .33;
+  c.save(); c.translate(0, .01); c.lineCap = "round"; c.strokeStyle = "#6A6A72"; c.lineWidth = .018; for (const l of [-1, 1]) { c.beginPath(); c.moveTo(l * X * .86, -LONA); c.lineTo(l * X, 0); c.stroke(); } c.restore();
+  sombra(c, 1, y, prende ? COLOR.rojo : COLOR.gris);
+  c.strokeStyle = "#E9E9EC"; c.lineWidth = .014; c.lineCap = "round"; c.beginPath(); c.moveTo(-X, -LONA); c.bezierCurveTo(-X * .45, -LONA + hunde * 1.33, X * .45, -LONA + hunde * 1.33, X, -LONA); c.stroke();
+  c.strokeStyle = "#E53935"; c.lineWidth = .034; for (const l of [-1, 1]) { c.beginPath(); c.moveTo(l * X * .84, -LONA); c.lineTo(l * X * 1.06, -LONA); c.stroke(); }
+  c.save(); c.translate(0, -LONA); chispas(c, t - d, -.2, 8, .4); chispas(c, t - cae, -.24, 12, .5); c.restore();
+  rafiPlano(c, { y: -y - piso, tam: TAM * mezcla(.82, .96, resorte(t - cae)), t, giro: TAU * vuelta, forma: t > cae ? ["gota", "llama", resorte(t - cae)] : t > d + .07 ? ["pastilla", "gota", paso(d + .07, d + .25, t) * .9] : ["llama", "pastilla", limitar(aprieta * .75)], prende, vivo: prende ? 1 : .35, sx: p.sx, sy: p.sy, cara: p.cara || (t < .3 ? "calma" : t < d ? (aire ? "sorpresa" : "decidido") : "risa"), mira: t < .4 ? [0, .9] : p.mira });
+  if (t > cae) { c.save(); c.translate(0, -LONA); brasas(c, t, cae + .5, .48); c.restore(); }
+}
+
 /** `numero`: cuándo cambia el número; `dura`: cuándo aparecen los botones; `enciende`: cuándo se prende cada uno de los últimos días; `antes`: color del número que se va. Después Rafi sigue vivo. */
 export const ESCENAS = Object.freeze({
   1: { nombre: "Se enciende", pinta: encender, numero: 1.8, dura: 2.6 },
@@ -206,6 +223,7 @@ export const ESCENAS = Object.freeze({
   16: { nombre: "La soga", pinta: soga, numero: 2.64, dura: 3.3 },
   18: { nombre: "La carrera", pinta: carrera, numero: 2.8, dura: 3.5 },
   21: { nombre: "Tres semanas", pinta: tresSemanas, numero: 3.22, dura: 4.1 },
+  23: { nombre: "El trampolín", pinta: trampolin, numero: 2.58, dura: 3.3 },
 });
 
 /** Monta la escena del día sobre la ventana del festejo. `null` si ese día no tiene o el celular no puede dibujarla. */

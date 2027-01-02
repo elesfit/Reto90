@@ -14,7 +14,7 @@ test("cada escena de racha termina después de mostrar el número y se dibuja en
   }
 });
 test("las tres primeras semanas tienen tres escenas cada una, en 2D, sin imágenes y sin conexión", () => {
-  assert.deepEqual(Object.keys(ESCENAS), ["1", "3", "7", "9", "11", "14", "16", "18", "21"]); const sw = lee("../sw.js");
+  assert.deepEqual(Object.keys(ESCENAS), ["1", "3", "7", "9", "11", "14", "16", "18", "21", "23"]); const sw = lee("../sw.js");
   for (const f of ["escenas-racha", "rafi-plano"]) { assert.ok(sw.includes(`"./ui/${f}.js"`), f); assert.doesNotMatch(lee(`../ui/${f}.js`), /drawImage|new Image|\.webp|webgl|Gradient/i, f); }
 });
 test("todas las formas de Rafi tienen los mismos puntos y apoyan en el piso", () => {
