@@ -15,5 +15,6 @@ if __name__=='__main__':
     html=(root/'editor.html.in').read_text(encoding='utf-8')
     for key,value in assets.items():html=html.replace('@@'+key+'@@',value)
     html=html.replace('@@MP4@@',(root/'mp4.js').read_text(encoding='utf-8'))
+    html=html.replace('@@CONEXION@@',(root/'conexion.js').read_text(encoding='utf-8'))
     assert '@@' not in html
-    (root.parent/'ELESFIT-Estudio-v4.2.html').write_bytes(html.encode())
+    (root.parent/'ELESFIT-Estudio-v4.3.html').write_bytes(html.encode())

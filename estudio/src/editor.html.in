@@ -1,4 +1,4 @@
-<!doctype html><html lang=es-AR><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ELESFIT Estudio 4.2</title>
+<!doctype html><html lang=es-AR><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ELESFIT Estudio 4.3</title>
 <style>
 @font-face{font-family:O;src:url(@@8c9d6a0b711190eafa7a@@)}@font-face{font-family:P;src:url(@@3cfb1f86b5a746552efb@@)}
 *{box-sizing:border-box}body{background:#101012;color:#fafafa;margin:auto;max-width:1040px;font:14px P,sans-serif;padding:14px}header,nav,.row{display:flex;align-items:center;gap:6px}header{margin:6px 0 18px;gap:12px}header img{width:48px}header span{margin-left:auto;color:#aaa;font-size:11px}button,input,select,.btn{font:inherit;color:inherit;background:#252528;border:1px solid #38383c;border-radius:11px;min-width:0;padding:11px 8px;width:100%}button,.btn{cursor:pointer;text-align:center;touch-action:manipulation}button[aria-pressed=true]{background:white;color:#111}nav button{font-size:clamp(11px,4.0vw,15px);padding:11px 2px}main{display:grid;grid-template-columns:1fr 370px;gap:25px;margin-top:14px}canvas{display:block;width:auto;height:auto;max-width:100%;max-height:75vh;margin:auto;box-shadow:0 6px 28px #0006}aside{min-width:0}section{background:#19191c;border-radius:14px;padding:13px;margin:12px 0}label{display:block;font-size:12px;color:#ccc;margin:6px 0;flex:1;min-width:0}input,select{display:block;color:white;font-size:16px;margin-top:4px}input[type=checkbox]{display:inline;width:18px;height:18px;vertical-align:middle}input[type=range],input{accent-color:#e7474f}small,p{font:13px/1.5 sans-serif;color:#bcbcc1}#save{background:#e63e48;border-color:#e63e48}button:disabled{opacity:.45}summary{cursor:pointer}[hidden]{display:none!important}#note{color:#ffc1b9}h1{font:26px O;margin:0 0 7px;text-transform:uppercase}
@@ -19,7 +19,7 @@
 #probeResult{display:block;margin:9px 0;color:#f6d594}#sendClip{max-width:520px}#play{background:#e63e48}#probe{margin-top:10px}
 @media(max-width:720px){#tools button,#sizes button,button{min-height:44px}#artboard canvas{max-height:40vh;max-height:40svh}#movie canvas{max-height:52vh}header{font-size:12px;gap:6px}header img{width:40px}#openGal{padding:9px}label{overflow-wrap:anywhere}#gallery article button{min-width:0;overflow-wrap:anywhere}#tools button{touch-action:manipulation}#tools{gap:3px}}
 </style>
-<header><img src="@@03644f3ed9695eef7e44@@"> ESTUDIO 4.2 <button id=openGal>▦　18 plantillas</button></header>
+<header><img src="@@03644f3ed9695eef7e44@@"> ESTUDIO 4.3 <button id=openGal>▦　18 plantillas</button></header>
 <div class=row id=groups style="margin-bottom:8px"><button>Recap</button><button>Photo</button><button>Monolito</button><button>Rafi</button><button>Signature</button><button>Performance</button></div><nav><button>01　Marca</button><button>02　Última serie</button><button>03　Ascenso</button><button>01　Serie</button><button>02　Tramo</button><button>03　Huella</button><button>01　Encendido</button><button>02　Semana</button><button>03　Volví</button><button>01　Relieve</button><button>02　Podio</button><button>03　Firma</button><button>01　Silueta</button><button>02　Pie de foto</button><button>03　Tinta</button><button>01　Balance</button><button>02　Constelación</button><button>03　Puntaje</button></nav>
 <div id=gallery hidden><header>Plantillas <button id=closeGal>Cerrar ✕</button></header><small>Elegí un diseño para editarlo. Las vistas usan datos de ejemplo.</small><div id=grid></div></div>
 <div id=movie hidden><div class=row><strong>Vista animada</strong><button id=exitMovie style="width:auto;margin-left:auto">Cerrar ✕</button></div><canvas id=screen></canvas><small id=clipStatus></small><a id=getClip hidden>Guardar video</a><button id=sendClip hidden>Compartir video</button></div>
@@ -168,6 +168,7 @@ function fields(parent,titles,values,max){
 return values.map((v,j)=>{let label=document.createElement('label'),input=document.createElement('input');label.textContent=titles[j];input.type='number';input.min=0;input.max=max[j];input.value=v;label.append(input);$(parent).append(label);return input})
 }
 let weekFields=fields('weekdata',['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],[55,0,60,0,48,52,0],Array(7).fill(1440)),epsFields=fields('cats',categories,[1500,1000,825,625,575,250,225],limits);
+let linkedWeek=null;
 function paint(){
 if(!ready)return;
 let H=cv.height=[1920,1350,1080][k],top=[194,83,72][k],bot=H-[245,94,79][k],i=custom[n]||(choice[n]?backgrounds[n]:pics[n])||pics[0], [z,x,y]=pos[n]||[100,50,50],s=Math.max(1080/i.width,H/i.height)*z/100;
@@ -223,15 +224,16 @@ rect(90,y0+292,900,16,red);
 txt(num('length3')+' MIN   /   '+num('reps3')+(num('reps3')===1?' SERIE':' SERIES'),86,y0+438,112,918,col);return}
 if(n===15){
 rect(0,0,1080,H,'#f24a45');let count=num('numberwork'),values=weekFields.map(a=>a.value===''?null:+a.value),total=values.reduce((a,b)=>a+(b||0),0);
-txt('ELESFIT',70,top+59,74,490,ink);txt('MI SEMANA',1010,top+53,40,345,ink,'P','right');
+txt('ELESFIT',70,top+59,74,490,ink);txt(linkedWeek?'SEMANA '+(linkedWeek.week):'MI SEMANA',1010,top+53,40,345,ink,'P','right');
 txt(count,55,top+D*.442,D*.37,370,ink);
 txt(count===1?'ENTRENAMIENTO':'ENTRENAMIENTOS',1010,top+D*.338,78,555,ink,'O','right');
-txt((values.every(a=>a===null)?'—':fmt(total))+' MIN',1010,top+D*.442,D*.103,545,white,'O','right');
+if(linkedWeek){values=values.slice(0,linkedWeek.length);total=linkedWeek.total}
+txt(((linkedWeek?total===null:values.every(a=>a===null))?'—':fmt(total))+' MIN',1010,top+D*.442,D*.103,545,white,'O','right');
 let vMax=Math.max(1,...values),yy=top+D*.847;
-values.forEach((v,j)=>{let h=v/vMax*D*.266,xx=130+j*136;
+values.forEach((v,j)=>{let h=v/vMax*D*.266,xx=130+j*816/(values.length-1);
 rect(xx-49,yy-h-5,98,h+5,v===null?'#ffffff66':ink);
 txt(v===null?'—':v,xx,yy-h-22,40,106,ink,'P','center');txt(days[j],xx,yy+55,39,100,ink,'P','center')});
-txt(values.includes(null)?'MINUTOS PARCIALES   /   — SIN DATO':'MINUTOS POR DÍA',70,bot,32,825,ink,'P');txt('EF',1010,bot,41,130,ink,'O','right');return}
+txt(linkedWeek?(linkedWeek.undated?(linkedWeek.partial?'MINUTOS PARCIALES · SIN FECHA':'SIN DETALLE POR DÍA'):linkedWeek.partial?'MINUTOS PARCIALES · — SIN DATO':values.includes(null)?'MINUTOS POR DÍA · — SIN DATO':'MINUTOS POR DÍA'):values.includes(null)?'MINUTOS PARCIALES   /   — SIN DATO':'MINUTOS POR DÍA',70,bot,32,825,ink,'P');txt('EF',1010,bot,41,130,ink,'O','right');return}
 if(n===16){
 rect(0,0,1080,H,'#0c1831');head();let v=num('actual');
 txt('DÍA '+v,65,top+D*.289,D*.18,610,paper);
@@ -589,5 +591,6 @@ $('play').onclick=async()=>{
 
 $('codecInfo').textContent=window.VideoEncoder&&window.VideoFrame?'Se comprobará la compatibilidad al exportar.':'Este navegador dispone de la opción WebM. Para MP4 se requiere WebCodecs con H.264.';
 $('save').onclick=()=>output(false);$('share').onclick=()=>output(true);change(0);sizes[0].click();
-Promise.all([...pics,...backgrounds,...Object.values(sprites),...Object.values(medals),...Object.values(muscleArt),logo].map(i=>i.complete&&i.naturalWidth?Promise.resolve():new Promise((ok,fail)=>{i.onload=ok;i.onerror=fail})).concat(['O','P'].map(f=>document.fonts.load('40px '+f)))).then(()=>{ready=true;draw()}).catch(()=>$('note').textContent='Error al cargar recursos. Abrí el archivo completo en Chrome.')
+const resources=Promise.all([...pics,...backgrounds,...Object.values(sprites),...Object.values(medals),...Object.values(muscleArt),logo].map(i=>i.complete&&i.naturalWidth?Promise.resolve():new Promise((ok,fail)=>{i.onload=ok;i.onerror=fail})).concat(['O','P'].map(f=>document.fonts.load('40px '+f)))).then(()=>{ready=true;draw()}).catch(()=>$('note').textContent='Error al cargar recursos. Abrí el archivo completo en Chrome.')
+@@CONEXION@@
 </script></html>

@@ -6,7 +6,7 @@ parser.add_argument('--mobile',action='store_true')
 args=parser.parse_args()
 here=Path(__file__).resolve().parent
 target=Path(args.file)
-src=(here.parent/'ELESFIT-Estudio-v4.2.html').read_text(encoding='utf-8')
+src=(here.parent/'ELESFIT-Estudio-v4.3.html').read_text(encoding='utf-8')
 js=(here/'editor.js').read_text(encoding='utf-8')
 if args.mobile:
     js=(here/'mobile.js').read_text(encoding='utf-8')+'\n'+js.replace('if(window.onTestVideo)',"await mobileChecks();await checkWidths();console.log('PASS móvil');if(window.onTestVideo)")

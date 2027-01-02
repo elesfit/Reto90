@@ -1,0 +1,52 @@
+<!doctype html><html lang="es"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Prueba local de Estudio</title>
+<style>body{margin:20px auto;padding:12px;max-width:980px;background:#141416;color:white;font:16px system-ui}article{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}img{width:100%;display:block;background:#333}figure{margin:0}small{color:#ff646a}</style>
+<small>ELESFIT · DATOS FICTICIOS</small><h1>Integración E01</h1><p id=state>Abriendo el editor local…</p><article></article>
+<script type=module>
+import {generarPNG} from '../integracion/puente.js';
+import {preparar} from '../integracion/datos.js';
+const base={sample:true,edition:'E01',active:()=>true,eligible:()=>true};
+const scenarios=[
+ ['marca',{}],['fase',{dia:56,title:'Fase 2 superada'}],['mensaje',{}],['foto',{}],['monolito',{}],
+ ['entreno',{dia:33,unit:'series',sub:'Torso B · Gimnasio',big:'13',stats:[[48,'minutos']]}],
+ ['progreso',{dia:58}],
+ ['pasos',{dia:22}],
+ ['racha',{dia:48,st:21}],
+ ['semana',{dia:90,semana:13,descansos:[false,true,false,true,false,true,true],sesiones:[{dia:0,min:42},{dia:2,min:null},{dia:4,min:37}]}],
+ ['ranking',{}]
+];
+const status=document.getElementById('state');
+let i=0;
+async function test(){
+ const photo=await (await fetch('./disco.jpg')).blob();
+ const ids='week-01 phase-01 phase-02 day-01 day-30 day-60 day-90 finisher champion elite top-05 transformation discipline resilience companion'.split(' ');
+ const projection={version:'monolito-relieve-v1',official:false,edition:'2027-02',bonusPoints:0,badges:ids.map(id=>({id,state:'earned',assetState:'earned'}))};
+ for(const [type,d] of scenarios){
+  const ctx={...base,type,exercise:'Press inclinado',readRecord:()=>({tipo:'kg'}),phase:2,won:true,
+    message:'Volví a mi ritmo.',face:'cara-risa',explicit:true,photo,photoConsent:true,
+    muscle:'Hombros',side:'Derecha',line1:'Un viernes de fuerza.',line2:'Entreno terminado.',
+    projection,badgeId:'finisher',make:()=>d,leerSemana:()=>({p:[9281],s:[1,1,1]}),consent:true,table:{provisional:true,throughDay:42,rows:[{me:true,rank:7,total:4310}]}};
+  const m=preparar(ctx);
+  if(!m)throw Error(type);
+  for(const id of Object.keys(m)){
+   for(const format of [1920,1350,1080]){
+   const png=await generarPNG(ctx,id,format);
+   if(!png)throw Error(id+' sin imagen');
+   const img=new Image();img.src=URL.createObjectURL(png);
+   await new Promise((ok,no)=>{img.onload=ok;img.onerror=no});
+   if(img.naturalWidth!==1080||img.naturalHeight!==format)throw Error(id+' tamaño');
+   const fig=document.createElement('figure');fig.append(img,id+' · '+format+' · Ejemplo');document.querySelector('article').append(fig);
+   if(document.querySelector('iframe'))throw Error('Marco sin limpiar');
+   console.info('PASS '+id);
+   status.textContent=++i+' composiciones verificadas';}
+  }
+ }
+ if(i!==54)throw Error('Cantidad');
+ const ctx={...base,type:'racha',make:()=>({dia:33,st:7})};
+ const p=generarPNG(ctx,'R01');ctx.active=()=>false;
+ if(await p)throw Error('Sesión vencida');
+ let st=13;
+ if(await generarPNG({...base,type:'racha',make:()=>({dia:33,st:st++})},'R01'))throw Error('Datos caducados');
+ console.info('PASS FIN');status.textContent+=' · Sesión y datos caducados descartados.';
+}
+test().catch(e=>{status.textContent=e.message;console.error('ERROR '+e.message)});
+</script></html>

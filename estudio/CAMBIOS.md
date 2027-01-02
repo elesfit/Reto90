@@ -24,3 +24,7 @@ El entorno de prueba carece de VideoEncoder. La generación de AVC directamente 
 Se ejecutaron las 54 combinaciones en cada uno de cuatro anchos de 320, 360, 390 y 412 px con altura de 800 px. No se detectó desbordamiento horizontal del documento. Se verificaron carga JPG, selección cancelada, entrada inválida, sustitución rápida, restablecimiento, cierre de exportación y doble toque. La prueba de envío usa un servicio simulado para comprobar éxito, falta de soporte, cancelación y permiso denegado.
 
 La opción automática utilizó WebM al no existir VideoEncoder en Qt WebEngine. El clip de Rafi generado en la prueba se decodificó sin errores con FFmpeg, con 72 cuadros VP8 de 720 × 1280 en cuatro segundos. El reproductor del navegador sin pantalla no confirmó reproducción. La prueba del teléfono se mantiene como pendiente, incluida la codificación nativa de H.264. No hubo cambios en la app, Firebase, staging ni producción.
+
+## 4.3 · Adaptador de datos E01
+
+Se agregó un adaptador de solo lectura para las 18 plantillas sin modificar las entradas de Reto90. Se probaron 54 imágenes PNG con datos ficticios y diez casos de validación. También se verificó que la imagen no se entregue al vencer la sesión ni al cambiar los datos durante el render. Quedan fuera de esta prueba las cuentas reales, la entrega de premios oficiales y el dispositivo Android físico. El editor independiente continúa en modo manual.

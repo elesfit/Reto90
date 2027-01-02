@@ -1,6 +1,8 @@
-# ELESFIT Estudio 4.2
+# ELESFIT Estudio 4.3
 
-Editor independiente para historias, publicaciones y stickers. Descargá [el HTML completo](ELESFIT-Estudio-v4.2.html) y abrilo en Chrome. Las fuentes, los gráficos, las fotos de muestra y las miniaturas están incluidos. No necesita servidor. Los cambios se descartan al cerrar.
+[Integración E01 y pruebas](integracion/README.md) · [Vista de las 18 muestras](muestras/ELESFIT-E01-Prueba-43.jpg)
+
+Editor independiente para historias, publicaciones y stickers. Descargá [el HTML completo](ELESFIT-Estudio-v4.3.html) y abrilo en Chrome. Las fuentes, los gráficos, las fotos de muestra y las miniaturas están incluidos. No necesita servidor. Los cambios se descartan al cerrar.
 
 [Catálogo de los 18 diseños](muestras/ELESFIT-18-Plantillas.jpg) · [Video de ejemplo](muestras/ELESFIT-Estudio-4.2-Rafi.webm) · [Registro de cambios](CAMBIOS.md)
 
@@ -23,7 +25,7 @@ Este prototipo no lee cuentas, resultados, permisos ni datos de Firebase. No con
 
 ## Mantenimiento
 
-El editor se guarda en una carpeta independiente sobre la base del compositor 50998cd. No se conecta con el menú, el service worker ni el despliegue de Reto90. El HTML 4.0 es la fuente local de recursos de la compilación. Conservá ese archivo sin cambios. La versión 4.2 generada funciona sola.
+El editor se guarda en una carpeta independiente sobre la base del compositor 50998cd. No se conecta con el menú, el service worker ni el despliegue de Reto90. El HTML 4.0 es la fuente local de recursos de la compilación. Conservá ese archivo sin cambios. La versión 4.3 generada funciona sola.
 
 Desde esta carpeta ejecutá `python3 src/build.py` para reconstruir el HTML. Editá la interfaz y el motor de dibujo en `src/editor.html.in` y el exportador AVC en `src/mp4.js`.
 
