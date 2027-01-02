@@ -140,6 +140,7 @@ if (typeof window !== "undefined") {
       num.style.color = '#fff';
       num.style.transform = semana.style.transform = 'none';
       semana.querySelectorAll('span').forEach(d=>{ d.style.transform = 'none'; });
+      encender(Infinity);
       num.style.opacity = texto.style.opacity = semana.style.opacity = fin.style.opacity = 1;
       sellar(0,1,0);
       dialog.removeAttribute('data-animando');
@@ -160,7 +161,7 @@ if (typeof window !== "undefined") {
         if (!escena.pinta(tiempo+(saltada||0))) { sinEscena(); duracion = tiempo; }
         else if (!final) {
           if (tiempo>=escena.dura) terminar();
-          else { entrar(tiempo+.4); numeroSube(tiempo,escena.numero); cierre(tiempo,escena.numero+.2); }
+          else { entrar(tiempo+.4); numeroSube(tiempo,escena.numero); cierre(tiempo,escena.numero+.2); encender(tiempo); }
           return;
         } else return;
       }
@@ -177,13 +178,13 @@ if (typeof window !== "undefined") {
       const nuevo = t>=t0, numero = String(nuevo ? hasta : desde);
       if (num.textContent!==numero) num.textContent = numero;
       num.style.opacity = nuevo ? paso(t0,t0+.16,t) : 1-paso(t0-.2,t0,t);
-      const y = nuevo ? 46*(1-paso(t0,t0+.24,t)) : -46*paso(t0-.2,t0,t);
+      const y = nuevo ? (escena?.enciende ? 14 : 46)*(1-paso(t0,t0+.24,t)) : -46*paso(t0-.2,t0,t);
       num.style.transform = `translateY(${y}%) scale(${1+.2*pulso(t0+.1,t0+.26,t0+.52,t)})`;
     }
     function sellar(y, escala, onda) {
-      const hoy = [...semana.querySelectorAll('.hecho')].pop(); if (!hoy) return;
-      hoy.style.setProperty('--sello',`translateY(${y}px) scale(${escala})`);
-      hoy.style.setProperty('--onda',y<0 || !onda ? 'none' : `0 0 0 ${10*(1-onda)}px rgba(255,138,60,${.7*onda})`);
+      const ultimo = [...semana.querySelectorAll('.hecho')].pop(); if (!ultimo) return;
+      ultimo.style.setProperty('--sello',`translateY(${y}px) scale(${escala})`);
+      ultimo.style.setProperty('--onda',y<0 || !onda ? 'none' : `0 0 0 ${10*(1-onda)}px rgba(255,138,60,${.7*onda})`);
     }
     function cierre(t, t0) {
       texto.style.opacity = paso(t0,t0+.3,t);
@@ -193,6 +194,21 @@ if (typeof window !== "undefined") {
       const u = limitar((t-t0-.4)/.24), cae = t0+.64;
       sellar(-52*(1-u*u),paso(0,.3,u)*(1+.9*(1-u*u)+.35*pulso(cae,cae+.07,cae+.28,t)),1-paso(cae,cae+.5,t));
       fin.style.opacity = paso(t0+.65,t0+.95,t);
+    }
+    // Algunas escenas encienden los últimos días de a uno, al ritmo de Rafi: la semana se ve desde el principio.
+    // Solo días cumplidos de esta semana: si son menos que los golpes, se prenden con los últimos.
+    let prendidos = null;
+    function encender(t) {
+      const golpes = escena?.enciende; if (!golpes) return;
+      prendidos ||= [...semana.querySelectorAll('.hecho')].slice(-golpes.length);
+      texto.style.opacity = semana.style.opacity = t===Infinity ? 1 : paso(0,.3,t);
+      golpes.slice(-prendidos.length).forEach((g,i)=>{
+        const d = prendidos[i]; if (!d) return;
+        d.classList.toggle('hecho',t>=g);
+        d.style.setProperty('--sello',`scale(${1+.5*pulso(g,g+.08,g+.3,t===Infinity ? 1e6 : t)})`);
+        d.style.setProperty('--onda','none');
+      });
+      if (t!==Infinity) semana.querySelectorAll('span').forEach(d=>{ d.style.transform = 'none'; });
     }
     function entrar(t) {
       fondo.style.opacity = paso(0,.3,t);

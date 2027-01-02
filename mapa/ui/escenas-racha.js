@@ -1,24 +1,16 @@
-/* Las escenas de la racha: un momento propio de Rafi para cada festejo.
+/* Las escenas de la racha: un momento propio de Rafi para cada festejo, al estilo de Duolingo.
+   Fondo liso, una sola idea y Rafi bien actuado: se aplasta antes de moverse, se estira al salir y se acomoda con un resorte.
    Se dibujan en vivo, así se ven nítidas en cualquier celular y no suman videos a la descarga.
    Medidas: 1 es el ancho del cuadro de Rafi; (0, 0) es el piso donde se para Rafi, hacia arriba negativo.
-   Toda escena tiene tres tiempos: calma, carga y estallido. Para sumar una, agregarla a ESCENAS. */
+   Para sumar una, agregarla a ESCENAS. */
 import { motorRafi } from "./rafaga/rafi.js";
-import { crearEnergia, MODO } from "./efectos-energia.js";
 import { vibrar } from "./vibrar.js";
 
-const TAU = Math.PI * 2, { sin, cos, abs, max, min, floor, exp } = Math;
+const TAU = Math.PI * 2, { sin, cos, max, min, exp } = Math;
 const limitar = (x) => min(1, max(0, x));
 const paso = (a, b, x) => { const u = limitar((x - a) / (b - a)); return u * u * (3 - 2 * u); };
 const pulso = (a, b, d, x) => paso(a, b, x) * (1 - paso(b, d, x));
 const mezcla = (a, b, u) => a + (b - a) * u;
-/** Golpe seco que se apaga solo. */
-const golpeDe = (t, t0, caida = 7) => t < t0 ? 0 : exp(-(t - t0) * caida);
-/** Azar que siempre da lo mismo: la escena es igual en cada pasada. */
-const azar = (n) => { const x = sin(n * 127.1 + 11.7) * 43758.5453; return x - floor(x); };
-/** Cámara lenta: desde `a` y por `dura` segundos el reloj corre a `k`. */
-const lento = (t, a, dura, k) => t < a ? t : t < a + dura ? a + (t - a) * k : t - dura * (1 - k);
-const ROJO = [1, .17, .1], ORO = [1, .55, .12], FRIO = [.16, .5, .95], POLVO = [.3, .22, .2], VAPOR = [.78, .86, .92];
-const BRASAS = ["#fff1d6", "#ffb35c", "#ff5722", "#e6454d"], DORADAS = ["#fffbe8", "#ffe08a", "#ffb72e", "#ff7a2e"];
 
 function luz(c, x, y, r, color, fuerza) {
   if (fuerza <= .003 || r <= 0) return;
@@ -26,61 +18,6 @@ function luz(c, x, y, r, color, fuerza) {
   for (const [p, a] of [[0, 1], [.25, .55], [.5, .22], [.75, .06], [1, 0]]) g.addColorStop(p, `rgba(${color},${a * min(1, fuerza)})`);
   c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
 }
-const suma = (c, hacer) => { c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = c.lineJoin = "round"; hacer(); c.restore(); };
-/** Chispas que saltan de un punto y caen, con cola según la velocidad. */
-function chispas(c, t, { n = 40, x = 0, y = 0, fuerza = 1, semilla = 0, abre = TAU, hacia = -Math.PI / 2, dura = 1.1, peso = .9, r0 = .16, colores = BRASAS }) {
-  if (t < 0 || t > dura) return;
-  suma(c, () => { for (let i = 0; i < n; i++) {
-    const s = semilla + i * 3, vida = dura * (.45 + .55 * azar(s)); if (t > vida) continue;
-    const a = hacia + (azar(s + 1) - .5) * abre, v = fuerza * (.3 + 1.2 * azar(s + 2) ** 1.4), e = exp(-2.6 * t), fr = (1 - e) / 2.6;
-    const ini = r0 * (.2 + azar(s + 5)), px = x + cos(a) * (v * fr + ini), py = y + sin(a) * (v * fr + ini) + peso * t * t * .5, vx = cos(a) * v * e, vy = sin(a) * v * e + peso * t;
-    c.globalAlpha = (1 - t / vida) ** .7; c.strokeStyle = colores[i % colores.length]; c.lineWidth = .0025 + .005 * azar(s + 4);
-    c.beginPath(); c.moveTo(px, py); c.lineTo(px - vx * .022, py - vy * .022); c.stroke();
-  } });
-}
-/** Energía que viene de todos lados y entra en Rafi. `u`: cuánto se cargó. */
-function absorbe(c, t, u, { y = -.28, n = 60, colores = BRASAS } = {}) {
-  if (u <= 0) return;
-  suma(c, () => { for (let i = 0; i < n * u; i++) {
-    const vel = .8 + 1.3 * u + azar(i) * .6, k = (t * vel + azar(i + 50)) % 1, v = floor(t * vel + azar(i + 50)), a = azar(i * 7 + v) * TAU, r = mezcla(.95, .08, k * k), r2 = mezcla(.95, .08, max(0, k - .03) ** 2), g = a + k * 1.1, g2 = a + (k - .03) * 1.1;
-    c.globalAlpha = paso(0, .25, k) * (1 - paso(.9, 1, k)) * (.35 + .65 * u); c.strokeStyle = colores[i % colores.length]; c.lineWidth = .003 + .004 * azar(i + 9);
-    c.beginPath(); c.moveTo(cos(g) * r, y + sin(g) * r); c.lineTo(cos(g2) * r2, y + sin(g2) * r2); c.stroke();
-  } });
-}
-/** Papelitos que caen girando. */
-function papelitos(c, t, { n = 60, colores = ["#e6454d", "#ffb72e", "#fff", "#a13036"], semilla = 0, y = -.5 } = {}) {
-  if (t < 0 || t > 3.4) return;
-  c.save(); for (let i = 0; i < n; i++) {
-    const s = semilla + i * 5, a = -Math.PI / 2 + (azar(s) - .5) * 2.6, v = .9 + 1.7 * azar(s + 1), fr = (1 - exp(-2.3 * t)) / 2.3, px = cos(a) * v * fr + sin(t * 3 + i) * .03, py = y + sin(a) * v * fr + .2 * t * t, g = t * (4 + 6 * azar(s + 2)) + i;
-    c.save(); c.globalAlpha = 1 - paso(2.1, 3.3, t); c.translate(px, py); c.rotate(g * .6); c.scale(1, cos(g)); c.fillStyle = colores[i % colores.length]; c.fillRect(-.011, -.006, .022, .012); c.restore();
-  } c.restore();
-}
-/** Brasas lentas que suben: el aire sigue vivo cuando todo terminó. */
-function brasas(c, t, fuerza, arriba) {
-  if (fuerza <= 0) return;
-  suma(c, () => { for (let i = 0; i < 26; i++) { const k = (t * (.1 + .14 * azar(i)) + azar(i + 4)) % 1, x = (azar(i * 3) - .5) * 1.25 + sin(t * 1.4 + i) * .03, r = .004 + .007 * azar(i + 8); luz(c, x, .1 - k * (arriba * .9), r * 3, i % 3 ? "255,120,50" : "255,210,140", fuerza * sin(k * Math.PI) * .9); } });
-}
-/** El piso del video: entero hasta `golpe`, después se parte y queda la lava respirando. */
-const IMPACTO = 26 / 24, suelo = (e, entra, golpe, fuerza = 1) => e.clip("piso", e.t < golpe ? 0 : IMPACTO + e.t - golpe, 0, 0, 1.3, fuerza * entra * (e.t < golpe ? 1 : mezcla(1, .74 + .05 * sin(e.t * 2), paso(1.4, 2.6, e.t - golpe))));
-const sombra = (c, alto, tam) => { const k = 1 - .55 * limitar(alto / .5); c.save(); c.scale(1, .2); luz(c, 0, 0, .36 * tam * k, "0,0,0", .85 * k); c.restore(); };
-/** Foco de escenario. */
-function foco(c, fuerza, arriba, color = "255,214,170") {
-  if (fuerza <= 0) return;
-  suma(c, () => { const g = c.createLinearGradient(0, -arriba, 0, 0); g.addColorStop(0, `rgba(${color},${.024 * fuerza})`); g.addColorStop(.7, `rgba(${color},${.012 * fuerza})`); g.addColorStop(1, `rgba(${color},0)`); c.fillStyle = g; for (let i = 0; i < 9; i++) { const k = 1.15 - i * .11; c.beginPath(); c.moveTo(-.07 * k, -arriba); c.lineTo(.07 * k, -arriba); c.lineTo(.52 * k, 0); c.lineTo(-.52 * k, 0); c.fill(); } c.scale(1, .2); luz(c, 0, 0, .6, color, .3 * fuerza); });
-}
-const fogonazo = (c, e, f) => { if (f > .004) suma(c, () => { luz(c, 0, -.34, 1.7, "255,110,50", .8 * f); if (f > .45) { c.fillStyle = `rgba(255,226,196,${min(.8, (f - .45) * 1.4)})`; c.fillRect(-e.ancho, -e.arriba * 1.5, e.ancho * 2, (e.arriba + e.abajo) * 2); } }); };
-/** La cámara se acerca, se aleja y tiembla. */
-function camara(c, t, { zoom = 1, tiembla = 0, x = 0, y = 0 }) {
-  const a = floor(t * 50); c.translate((azar(a) - .5) * tiembla + x, -.3 + (azar(a + 99) - .5) * tiembla + y); c.rotate((azar(a + 7) - .5) * tiembla * .35); c.scale(zoom, zoom); c.translate(0, .3);
-}
-/** Cómo respira y festeja cuando la escena ya terminó: nunca queda duro. */
-const vivo = (t) => { const k = t % 3.2, s = pulso(.28, .5, .74, k); return { sube: s * .08, sy: 1 - .1 * pulso(.08, .22, .34, k) + .05 * s - .07 * pulso(.68, .78, .92, k), sx: 1 + .07 * pulso(.08, .22, .34, k) - .03 * s + .05 * pulso(.68, .78, .92, k) }; };
-/** El salto del final, común a todas: sale disparado, cuelga un instante y cae con peso. */
-function salto(t, sale, cae, alto) {
-  const u = (t - sale) / (cae - sale), sube = u > 0 && u < 1 ? alto * (1 - abs(2 * u - 1) ** 2.6) : 0, ap = .3 * pulso(cae - .02, cae + .07, cae + .32, t) - .1 * pulso(cae + .2, cae + .36, cae + .55, t), es = .22 * pulso(sale, sale + .1, sale + .4, t);
-  return { sube, sx: 1 + ap * .75 - es * .45, sy: 1 - ap + es };
-}
-
 /** Resorte: llega, se pasa un poco y se acomoda. */
 const resorte = (t, rapidez = 15, freno = 7) => t <= 0 ? 0 : 1 - exp(-freno * t) * cos(rapidez * t);
 /** Reposo tranquilo: respira, mira a un costado y parpadea. */
@@ -101,122 +38,70 @@ function despertar(e) {
   rafi({ y: -.07 * pulso(crece, crece + .16, crece + .36, t), tam, sx: sx * (fin ? r.sx : 1), sy: sy * (fin ? r.sy : 1), giro: .05 * sin((t - toma) * 42) * toma1, llama: mezcla(.3, .72, sube), luz: mezcla(.62, 1, paso(abre - .05, crece + .1, t)), mira: fin ? r.mira : [lado, 0], cara }); c.restore();
 }
 
-/* ---------- Día 3: los tres portales ---------- */
-const CRUCES = [1.15, 2.05, 2.85];
-function portales(e) {
-  const { c, t, rafi, golpe, fx, clip } = e, frena = 3.35, sale = 3.7, cae = 4.45; CRUCES.forEach((x, i) => golpe(x, 15 + i * 12)); golpe(frena, 10); golpe(cae, [45, 20, 70]);
-  const corre = 1 - paso(frena - .05, frena + .3, t), nivel = CRUCES.reduce((s, x) => s + paso(x, x + .12, t), 0), choque = CRUCES.reduce((s, x) => s + golpeDe(t, x, 6), 0), roto = t >= cae, q = t - cae;
-  const concentra = pulso(sale - .3, sale - .04, sale + .04, t);
-  camara(c, t, { zoom: 1 + .03 * nivel * (1 - paso(frena, sale, t)) + .07 * choque + .12 * paso(sale, sale + .4, t) * (1 - paso(cae, cae + .15, t)) + .12 * golpeDe(t, cae, 4), tiembla: .035 * choque + .08 * golpeDe(t, cae, 5), y: .12 * pulso(sale, sale + .4, cae, t) });
-  foco(c, paso(cae, cae + .6, t), e.arriba);
-  // Todo el fondo corre hacia atrás: cada portal lo acelera.
-  if (corre > 0) suma(c, () => { for (let i = 0; i < 46; i++) { const v = (1.6 + 1.8 * azar(i) + nivel * .8), largo = (.1 + .2 * azar(i + 3)) * (.6 + nivel * .35), k = (azar(i + 9) * 3 + t * v) % 2.6, x = 1.3 - k, piso = i % 2, y = piso ? .01 + .17 * azar(i + 14) : -azar(i + 14) * 1.15; c.globalAlpha = corre * paso(0, .3, t) * (piso ? .6 : .4); c.strokeStyle = ["#7a2226", "#e6454d", "#ff8a3c", "#ffd9a0"][min(3, floor(azar(i + 5) * (1.6 + nivel)))]; c.lineWidth = .003 + .007 * azar(i + 30) * (piso ? 1.4 : 1); c.beginPath(); c.moveTo(x, y); c.lineTo(x + largo, y); c.stroke(); } });
-  suelo(e, paso(frena, sale, t), cae); sombra(c, 0, 1); if (roto) clip("rayos", .5 + q * 1.6, 0, -.36, 1.7, 1);
-  CRUCES.forEach((x, i) => { const z = t - x; if (z < 0 || z > .8) return; c.save(); c.globalAlpha = .5 * (1 - paso(.2, .8, z)); c.translate(-.16 * z, -.42); const k = (.9 + .5 * (1 - exp(-6 * z))) / 100; c.scale(k, k); c.font = "700 100px Teko, Oswald, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = ["#e6454d", "#ff7a3c", "#ffc24a"][i]; c.fillText(String(i + 1), 0, 8); c.restore(); });
-  const anillo = (i, delante) => { // se ve de costado: una mitad pasa por detrás de Rafi y la otra por delante
-    const x = (CRUCES[i] - t) * (1.7 + .35 * i), r = .5 + .05 * i, z = t - CRUCES[i]; if (abs(x) > 1.2) return; const abre = 1 + .5 * paso(0, .5, z), f = paso(1.2, .7, x) * (1 - paso(.12, .55, z));
-    c.save(); c.beginPath(); if (delante) c.rect(x - 1, -2, 1, 3); else c.rect(x, -2, 1, 3); c.clip(); fx(MODO.portal, x, -.36, r * 1.05 * abre, r * 2.9 * abre, t + i * 7, { fuerza: 1.15 * f, forma: .58, color: [ROJO, [1, .3, .08], ORO][i] }); c.restore(); };
-  for (let i = 0; i < 3; i++) anillo(i, false);
-  if (roto) { fx(MODO.estallido, 0, -.25, 2.9, 3, t, { fuerza: .8 * (1 - paso(.3, 1.1, q)), forma: paso(0, .28, q), color: [1, .28, .08] }); fx(MODO.columna, 0, -e.arriba * .625 + .05, 1.3, e.arriba * 1.25, t, { fuerza: .7 * paso(0, .05, q) * (1 - paso(.3, .75, q)), forma: .48 * (1 - .6 * paso(.3, .75, q)), color: [1, .25, .08] }); }
-  const fin = t > cae + .6, v = vivo(t - cae - .6), u = (t - sale) / (cae - sale), vuelo = u > 0 && u < 1 ? .52 * (u < .55 ? 1 - (1 - u / .55) ** 2.6 : 1 - ((u - .55) / .45) ** 3) : 0;
-  const trote = abs(sin(t * (8 + nivel * 1.6))), alto = fin ? v.sube : vuelo + .055 * trote * corre, entra = mezcla(-1.1, 0, 1 - (1 - limitar(t / .6)) ** 3), tam = 1 + .05 * nivel + .12 * paso(cae, cae + .2, t) + .1 * golpeDe(t, cae, 4);
-  const inclina = (.2 + .05 * nivel) * corre * paso(0, .2, t) - .24 * pulso(frena, frena + .14, frena + .4, t) + (u > 0 && u < 1 ? TAU * paso(.05, .75, u) : 0), ap = .3 * concentra + .34 * pulso(cae - .01, cae + .06, cae + .34, t) + .08 * (1 - trote) * corre, es = .2 * pulso(.55, .85, 1.02, u);
-  // La estela de fuego crece con cada portal.
-  if (corre > 0 && t > .2) { c.save(); c.translate(entra - .1, -.26 - alto); c.rotate(-Math.PI / 2); fx(MODO.aura, 0, -.34 - .08 * nivel, .5 + .1 * nivel, .8 + .28 * nivel, t * 1.7, { fuerza: corre * (.5 + .2 * nivel), forma: 1, color: nivel > 2 ? [1, .34, .08] : ROJO }); c.restore(); }
-  fx(MODO.aura, 0, -.43 * tam - alto, 1.15 * tam, 1.12 * tam, t, { fuerza: (1 - corre) * (t < cae ? .6 + .4 * concentra : mezcla(.9, .42, paso(.6, 2, q))), forma: 1 + .25 * golpeDe(t, cae, 2), color: [1, .26, .09] });
-  
-fogonazo(c, e, .22 * choque + golpeDe(t, cae, 11));
-    rafi({ x: entra, y: -alto, tam, giro: inclina, sx: (1 + ap * .7 - es * .4) * (fin ? v.sx : 1), sy: (1 - ap + es) * (fin ? v.sy : 1), llama: .62 + .1 * nivel * (1 - paso(5, 6, t)), blanco: .25 * choque + .45 * golpeDe(t, cae, 7), estela: corre * (.5 + .16 * nivel), cara: t < frena ? (choque > .35 ? "risa" : "decidido") : t < cae ? "decidido" : "risa" });
-  for (let i = 0; i < 3; i++) anillo(i, true);
-  absorbe(c, t, concentra, { n: 50 });
-  CRUCES.forEach((x, i) => { chispas(c, t - x, { n: 26 + i * 12, y: -.35, r0: .32, fuerza: 1.9 + i * .5, hacia: Math.PI, abre: 4.2, semilla: 60 * i, dura: 1, colores: i === 2 ? DORADAS : BRASAS }); });
-  if (t > frena && t < frena + 1) { const z = t - frena; fx(MODO.humo, .16 + z * .22, -.05, .5 + .6 * z, .22 + .2 * z, z + 1, { fuerza: .6 * (1 - paso(.2, 1, z)), forma: limitar(z), color: POLVO, suma: false }); chispas(c, z, { n: 30, x: .1, fuerza: 1.2, hacia: -.5, abre: .9, semilla: 222, dura: .7 }); }
-  if (roto && q < 1.4) fx(MODO.humo, 0, -.02, 1 + 1.2 * (1 - exp(-3 * q)), .34 + .4 * q, q + 3, { fuerza: .6 * (1 - paso(.3, 1.4, q)), forma: limitar(q), color: POLVO, suma: false });
-  chispas(c, q, { n: 60, y: -.1, r0: .36, fuerza: 3, semilla: 800, dura: 1.7, abre: 3.6, colores: DORADAS }); papelitos(c, q - .05, { n: 44 });
-  brasas(c, t, paso(cae, cae + .8, t), e.arriba);
+/* ---------- Día 3: tres saltitos, cada uno más alto. Cada caída enciende un día. ---------- */
+const CAE = [.8, 1.45, 2.3], SALE = [.45, 1.02, 1.72], ALTO = [.13, .25, .5];
+function saltitos(e) {
+  const { c, t, rafi, golpe } = e, llega = CAE[2], fin = t > llega + 1, r = reposo(max(0, t - llega - 1)); CAE.forEach((x, i) => golpe(x, [10, 14, [18, 30, 28]][i]));
+  let alto = 0, junta = 0, cae = 0, estira = 0, sube = 0;
+  CAE.forEach((x, i) => {
+    const u = (t - SALE[i]) / (x - SALE[i]); if (u > 0 && u < 1) { alto = ALTO[i] * 4 * u * (1 - u); estira = (.1 + .05 * i) * (2 * u - 1) ** 2; sube = 1 - 2 * u; }
+    junta += (.14 + .06 * i) * paso(SALE[i] - .2, SALE[i] - .05, t) * (1 - paso(SALE[i] - .03, SALE[i] + .03, t)); cae += (.16 + .07 * i) * pulso(x - .01, x + .06, x + .24, t);
+  });
+  const tam = .78 + .1 * resorte(t - CAE[0]) + .1 * resorte(t - CAE[1]) + .22 * resorte(t - llega), ap = junta + cae, vuela = alto > .01;
+  luz(c, 0, -.3 * tam - alto * .7, mezcla(.4, .78, (tam - .78) / .42), "229,57,53", mezcla(.08, .2, (tam - .78) / .42) * paso(0, .3, t));
+  c.save(); c.scale(1, .16); luz(c, 0, 0, .3 * tam * (1 - alto * .7), "229,57,53", .4 * (1 - alto * 1.4) * paso(0, .3, t)); c.restore();
+  const cara = vuela ? "risa" : t < SALE[0] - .2 ? "calma" : t < SALE[0] ? "decidido" : t < SALE[2] - .22 ? "calma" : t < SALE[2] ? "cerrados" : fin && r.parpadea ? "cerrados" : t < llega + 2 ? "risa" : "calma";
+  c.save(); c.globalAlpha = paso(0, .25, t);
+  rafi({ y: -alto, tam, sx: (1 + ap * .7 - estira * .55) * (fin ? r.sx : 1), sy: (1 - ap + estira) * (fin ? r.sy : 1), llama: mezcla(.45, .72, (tam - .78) / .42), mira: fin ? r.mira : [0, -.5 * sube * vuela], cara }); c.restore();
 }
 
-/* ---------- Día 7: rompe el hielo ---------- */
-/** Nevada en diagonal, de arriba a la derecha hacia abajo a la izquierda. `cerca`: la capa que pasa por delante. */
-function nieve(c, t, e, fuerza, cerca) {
-  if (fuerza <= 0) return; const ancho = e.ancho + .5, alto = e.arriba + .5;
-  c.save(); for (let i = 0; i < (cerca ? 16 : 80); i++) {
-    const s = i * 5 + cerca * 900, z = azar(s), r = cerca ? .0075 + .003 * z : .0028 + .004 * z * z, v = (cerca ? .34 : .16) + .14 * z, resto = (x, m) => ((x % m) + m) % m;
-    c.globalAlpha = fuerza * (.45 + .5 * z); c.fillStyle = i % 3 ? "#fff" : "#a9dcf2"; c.beginPath(); c.arc(resto(azar(s + 1) * ancho - v * t + .012 * sin(t * 1.3 + i), ancho) - ancho / 2, resto(azar(s + 2) * alto + v * t, alto) - e.arriba - .1, r, 0, TAU); c.fill();
-  } c.restore();
-}
-const GOLPES = [1, 1.6, 2.3];
-/** Segundo del video del hielo: cada golpe arranca en su cuadro y espera al siguiente. */
-const segHielo = (t) => { const i = GOLPES.findLastIndex((g) => t >= g); return i < 0 ? 0 : min([11, 27, 51][i] / 24 + t - GOLPES[i], [20, 45, 70][i] / 24); };
+/* ---------- Día 7: sale del hielo. Tres golpecitos, el bloque se parte limpio y se sacude el frío. ---------- */
+const TOCA = [.95, 1.4, 1.9], CAIDA = 2.2, HIELO = { w: 584, h: 820, x: .505, y: .498, ancho: .74, centro: -.5 };
+/** Cómo se parte el bloque: cada pedazo es una porción del mismo dibujo, desde el centro hacia un borde. */
+const CORTES = [-2.75, -1.95, -.95, -.1, .75, 1.6, 2.5], QUIEBRE = [.16, -.14, .12, -.15, .13, -.12, .15];
 function hielo(e) {
-  const { c, t, rafi, golpe, fx, clip } = e, calla = 2.95, rompe = 3.1, real = lento(t, rompe + .15, .5, .5), cae = rompe + 1.45; GOLPES.forEach((g, i) => golpe(g, 18 + i * 10)); golpe(rompe, [50, 20, 80]); golpe(cae, 35);
-  const roto = t >= rompe, q = t - rompe, z = real - rompe, fuerza = GOLPES.reduce((s, g) => s + pulso(g, g + .05, g + .3, t), 0), calor = paso(1, calla, t), silencio = paso(calla - .06, calla, t) * !roto, frio = 1 - paso(rompe, rompe + .15, t);
-  camara(c, t, { zoom: roto ? 1.3 - .32 * paso(0, .16, q) : 1 + .05 * paso(0, 1, t) + .07 * calor + .03 * fuerza, tiembla: .04 * fuerza + .014 * paso(2.3, calla, t) * !roto * (1 - silencio) + .09 * golpeDe(t, rompe, 4) + .035 * golpeDe(t, cae) });
-  luz(c, 0, -.4, 1.1, "70,150,215", .32 * paso(0, .4, t) * frio); foco(c, .7 * frio * (1 - calor), e.arriba, "150,210,255"); foco(c, paso(cae - .2, cae + .5, t), e.arriba, "255,205,120");
-  c.save(); c.scale(1, .22); luz(c, 0, 0, .75, "150,215,250", .5 * frio); c.restore();
-  suelo(e, paso(0, .4, t), cae); sombra(c, 0, 1.15); nieve(c, t, e, paso(0, .5, t) * frio, 0);
-  if (frio > 0) for (let i = 0; i < 2; i++) fx(MODO.humo, (i ? .32 : -.35) + sin(t * .7 + i * 2) * .1, .0, 1.3, .36, t * 1.4 + i * 9, { fuerza: .34 * frio * paso(0, .5, t) * (1 - .4 * calor), forma: 1, color: [.5, .7, .84], suma: false });
-  if (roto) {
-    fx(MODO.estallido, 0, -.36, 3, 3.2, real, { fuerza: .8 * (1 - paso(.45, 1.5, q)), forma: paso(0, .35, q), color: [1, .26, .09] });
-    fx(MODO.columna, 0, -e.arriba * .625 + .05, 1.5, e.arriba * 1.25, t, { fuerza: .75 * paso(0, .06, q) * (1 - paso(.5, 1.15, q)), forma: .52 * (1 - .6 * paso(.7, 1.3, q)), color: ROJO });
-    const oro = paso(cae - .1, cae + .4, t); if (oro) { c.save(); c.translate(0, -.36); c.rotate(t * .12); fx(MODO.estallido, 0, 0, 2.1, 2.1, t * .6, { fuerza: .32 * oro, forma: .9, color: ORO }); c.restore(); }
-  }
-  const fin = t > cae + .6, v = vivo(t - cae - .6), s = salto(t, rompe, cae, .34), alto = fin ? v.sube : s.sube, x = roto ? 0 : fuerza * sin(t * 90) * .016 + .008 * sin(t * 77) * paso(2.3, calla, t) * (1 - silencio), tam = roto ? 1.24 + .2 * golpeDe(t, rompe, 3) : 1.06 - .07 * silencio;
-  fx(MODO.aura, x, -.43 * tam - alto, 1.15 * tam, 1.15 * tam, t, { fuerza: roto ? mezcla(.9, .42, paso(1, 2.4, q)) : .5 * calor, forma: roto ? 1.05 + .25 * golpeDe(t, rompe, 1.5) : .7 });
-  
-  // El bloque del video va por delante: Rafi se ve por la ventana de hielo. Al romperse, sale disparado entre los pedazos.
-  const bloque = (seg, tam, f = 1) => clip("hielo", seg, x, -.33, 1.02 * tam, f * paso(0, .3, t));
-  if (roto && z < 1) bloque(3 + z, 1 + .75 * paso(0, .7, z), 1 - paso(.75, 1, z));
-  fogonazo(c, e, .1 * fuerza + golpeDe(t, rompe, 10));
-    rafi({ x, y: -alto - (roto ? 0 : .05), tam, sx: (roto ? s.sx : 1 + .07 * fuerza) * (fin ? v.sx : 1), sy: (roto ? s.sy : 1 - .07 * fuerza) * (fin ? v.sy : 1), llama: roto ? .76 + .24 * golpeDe(t, rompe, 1.2) : .44 + .2 * calor, luz: roto ? 1 : .6 + .4 * calor, blanco: .5 * golpeDe(t, rompe, 7) + .5 * silencio, cara: roto ? "risa" : t < .7 ? "cerrados" : t < .95 ? "medio" : "decidido" });
-  if (!roto) bloque(segHielo(t), 1);
-  if (!roto) {
-    GOLPES.forEach((h, i) => { if (t > h && t < h + .9) fx(MODO.humo, 0, -.55 - (t - h) * .3, .7, .5, t + i * 5, { fuerza: .3 * (1 - (t - h) / .9), forma: .8, color: VAPOR, suma: false }); });
-    nieve(c, t, e, paso(0, .5, t), 1);
-    absorbe(c, t, paso(2.2, calla, t) * (1 - silencio), { y: -.38, n: 40 });
-  } else {
-    if (q < 1.9) { fx(MODO.humo, 0, -.25, 1 + 1.6 * (1 - exp(-2 * z)), .8 + 1.1 * z, z + 2, { fuerza: .42 * (1 - paso(.2, 1.5, z)), forma: limitar(z + .3), color: VAPOR, suma: false }); }
-    chispas(c, z, { n: 50, y: -.38, r0: .36, fuerza: 3.2, semilla: 700, dura: 1.7 }); papelitos(c, t - cae, { n: 64, y: -.3 });
-    // Siete fuegos, uno por cada día de la semana.
-    for (let i = 0; i < 7; i++) { const sale = cae + .12 + i * .09; if (t < sale) break; const a = Math.PI * (1.12 + .76 * i / 6), k = paso(sale, sale + .18, t) + .6 * golpeDe(t, sale, 9), fx0 = cos(a) * .47, fy = -.4 + sin(a) * .52; suma(c, () => { luz(c, fx0, fy, .1 * k, "255,150,50", .8); luz(c, fx0, fy, .03 * k, "255,250,225", 1); }); fx(MODO.aura, fx0, fy - .045 * k, .17 * k, .2 * k, t + i * 3, { fuerza: 1, forma: 1.05, color: ORO }); }
-  }
-  brasas(c, t, paso(rompe, cae, t), e.arriba);
+  const { c, t, rafi, golpe, dibujos } = e, rompe = TOCA[2], q = t - rompe, roto = q >= 0, fin = t > CAIDA + 1.35, r = reposo(max(0, t - CAIDA - 1.35)); TOCA.forEach((x, i) => golpe(x, [8, 12, [25, 20, 20]][i])); golpe(CAIDA, 16);
+  const toque = TOCA.reduce((s, x, i) => s + (i < 2 || !roto ? pulso(x - .07, x, x + .16, t) : 0), 0), junta = TOCA.reduce((s, x) => s + paso(x - .24, x - .1, t) * (1 - paso(x - .08, x - .01, t)), 0);
+  const bajada = limitar(q / (CAIDA - rompe)) ** 2, cae = .26 * pulso(CAIDA - .01, CAIDA + .07, CAIDA + .28, t), crece = resorte(t - CAIDA - .04), sacude = paso(CAIDA + .42, CAIDA + .5, t) * (1 - paso(CAIDA + .74, CAIDA + .94, t)), vaiven = sin((t - CAIDA) * 46) * sacude;
+  const tam = mezcla(.86, 1.2, crece), luzR = mezcla(.85, 1, paso(rompe - .05, CAIDA, t)), entra = paso(0, .3, t);
+  luz(c, 0, mezcla(-.5, -.36, bajada), .7, roto ? "229,57,53" : "90,170,215", mezcla(.13, .2, crece) * entra);
+  const cara = t < .5 ? "cerrados" : t < .56 ? "medio" : t < TOCA[0] - .2 ? "calma" : !roto ? "decidido" : t < CAIDA ? "sorpresa" : sacude > .1 || (fin && r.parpadea) ? "cerrados" : t < CAIDA + 2.4 ? "risa" : "calma";
+  c.save(); c.globalAlpha = entra;
+  rafi({ x: .012 * vaiven, y: mezcla(-.27, 0, bajada), tam, sx: (1 + .1 * junta + .05 * toque + cae * .7 - .07 * bajada * !crece) * (1 + .03 * vaiven) * (fin ? r.sx : 1), sy: (1 - .13 * junta + .1 * toque - cae + .1 * bajada * !crece) * (fin ? r.sy : 1), giro: .07 * vaiven, llama: mezcla(.34, .72, crece), luz: luzR, mira: fin ? r.mira : [.9 * pulso(.58, .64, .76, t) * (t < TOCA[0] - .2), 0], cara }); c.restore();
+  if (q > .55) { escarcha(c, t - CAIDA - .45, tam); return; }
+  const { w, h, x, y, ancho, centro } = HIELO, alto = ancho * h / w, rajado = t >= TOCA[1];
+  const bloque = () => c.drawImage(dibujos.hielo, rajado ? w : 0, 0, w, h, -ancho * x, -alto * y, ancho, alto);
+  if (!roto) { c.save(); c.globalAlpha = entra; c.translate(0, centro + alto * (1 - y)); c.rotate(.035 * toque * (t < TOCA[1] - .1 ? -1 : 1)); c.scale(1 + .015 * toque, 1 + .015 * toque); c.translate(0, -alto * (1 - y)); bloque(); c.restore(); return; }
+  CORTES.forEach((a, i) => { // cada pedazo se abre hacia su lado, gira un poco y cae
+    const b = CORTES[(i + 1) % CORTES.length] + (i === CORTES.length - 1 ? TAU : 0), m = (a + b) / 2, v = .55 + .12 * (i % 3), va = (1 - exp(-3 * q)) / 3 * 2.2 * v;
+    c.save(); c.globalAlpha = 1 - paso(.25, .55, q); c.translate(cos(m) * va, centro + sin(m) * va * .8 + 1.5 * q * q); c.translate(cos(m) * .25, sin(m) * .35); c.rotate((cos(m) >= 0 ? 1 : -1) * q * (.5 + .25 * (i % 3))); const k = 1 - .6 * paso(.02, .5, q); c.scale(k, k); c.translate(-cos(m) * .25, -sin(m) * .35);
+    const quiebra = (ang, k) => [cos(ang + QUIEBRE[k]) * .22, sin(ang + QUIEBRE[k]) * .3], j = (i + 1) % CORTES.length;
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(...quiebra(a, i)); c.lineTo(cos(a) * 1.2, sin(a) * 1.2); c.lineTo(cos(m) * 1.6, sin(m) * 1.6); c.lineTo(cos(b) * 1.2, sin(b) * 1.2); c.lineTo(...quiebra(b, j)); c.closePath(); c.clip(); bloque(); c.restore();
+  });
+}
+/** La poca escarcha que se saca de encima al sacudirse. */
+function escarcha(c, t, tam) {
+  if (t < 0 || t > .9) return;
+  c.save(); c.fillStyle = "#dff3fb"; for (let i = 0; i < 9; i++) { const a = -Math.PI * (.08 + .84 * i / 8), v = .5 + .16 * ((i * 5) % 4), u = t - .02 * ((i * 3) % 5); if (u < 0) continue; c.globalAlpha = 1 - paso(.35, .8, u); c.beginPath(); c.arc(cos(a) * (.2 * tam + v * u), -.28 * tam + sin(a) * (.2 * tam + v * u) + .9 * u * u, .008 + .003 * (i % 3), 0, TAU); c.fill(); } c.restore();
 }
 
-/** `numero`: cuándo cambia el número; `dura`: cuándo aparecen los botones. Después Rafi sigue vivo. */
+/** `numero`: cuándo cambia el número; `dura`: cuándo aparecen los botones; `enciende`: cuándo se prende cada uno de los últimos días. Después Rafi sigue vivo. */
 export const ESCENAS = Object.freeze({
-  1: { nombre: "El despertar", pinta: despertar, numero: 1.95, dura: 2.9, clips: [] },
-  3: { nombre: "Los tres portales", pinta: portales, numero: 4.5, dura: 5.5, clips: ["piso", "rayos"] },
-  7: { nombre: "Rompe el hielo", pinta: hielo, numero: 3.5, dura: 5.6, clips: ["piso", "hielo"] },
+  1: { nombre: "El despertar", pinta: despertar, numero: 1.95, dura: 2.9 },
+  3: { nombre: "Tres saltitos", pinta: saltitos, numero: 2.32, dura: 3.2, enciende: CAE },
+  7: { nombre: "Sale del hielo", pinta: hielo, numero: 2.25, dura: 3.5, dibujos: ["hielo"] },
 });
-
-/** Los videos de Leandro, guardados como hojas de cuadros para que salgan justo con cada golpe y sin conexión.
-    `cuadros`: qué cuadro del video (a 24 por segundo) es cada uno; `centro`: el punto que se apoya en (x, y). */
-const CLIPS = {
-  piso: { cols: 5, w: 432, h: 648, centro: [.5, .597], modo: "lighter", cuadros: [10, 26, 27, 28, 29, 30, 32, 34, 36, 38, 40, 42, 44, 47, 50, 53, 56, 60, 64, 68, 73, 78, 84, 90, 95] },
-  rayos: { cols: 4, w: 432, h: 768, centro: [.5, .505], modo: "lighter", funde: true, cuadros: [3, 7, 11, 15, 19, 24, 30, 36, 44, 54, 64, 74, 82, 90, 98, 106] },
-  hielo: { cols: 6, w: 396, h: 704, centro: [.5, .5], modo: "source-over", cuadros: [0, 11, 13, 16, 20, 27, 29, 32, 36, 40, 45, 51, 53, 55, 57, 60, 64, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90, 92, 95] },
-};
 const cargar = async (n) => { const i = new Image(); i.src = `assets/racha/${n}.webp`; await i.decode(); return [n, i]; };
-/** Dibuja el cuadro que toca en el segundo `seg` del video, de `ancho` de lado a lado. */
-function pintarClip(c, hojas, nombre, seg, x, y, ancho, fuerza = 1) {
-  if (fuerza <= .004 || ancho <= 0) return;
-  const k = CLIPS[nombre], n = max(0, k.cuadros.findLastIndex((q) => q <= seg * 24 + .01)), sigue = min(n + 1, k.cuadros.length - 1), alto = ancho * k.h / k.w;
-  const u = k.funde && sigue > n ? limitar((seg * 24 - k.cuadros[n]) / (k.cuadros[sigue] - k.cuadros[n])) : 0;
-  c.save(); c.globalCompositeOperation = k.modo; c.imageSmoothingQuality = "high";
-  for (const [i, a] of [[n, 1 - u], [sigue, u]]) if (a > .004) { c.globalAlpha = min(1, fuerza) * a; c.drawImage(hojas[nombre], i % k.cols * k.w + 1, floor(i / k.cols) * k.h + 1, k.w - 2, k.h - 2, x - ancho * k.centro[0], y - alto * k.centro[1], ancho, alto); }
-  c.restore();
-}
 
 /** Monta la escena del día sobre la ventana del festejo. `null` si ese día no tiene o el celular no puede dibujarla. */
 export function montarEscena(dias, caja, aire) {
   const escena = ESCENAS[dias], lienzo = document.createElement("canvas"), c = escena && lienzo.getContext("2d"); if (!c) return null;
   lienzo.className = "rf-escena"; lienzo.setAttribute("aria-hidden", "true"); aire.before(lienzo);
   const figura = document.createElement("canvas"), f = figura.getContext("2d"); figura.width = 480; figura.height = 600;
-  let motor = null, energia = null, hojas = null, estado = "espera", vivoAun = true, W = 0, H = 0, U = 0, piso = 0, ms = 0, cuadros = 0, suma20 = 0, nitidez = 2, dibujado = true;
+  let motor = null, dibujos = null, estado = "espera", vivoAun = true, W = 0, H = 0, U = 0, piso = 0, ms = 0, cuadros = 0, suma20 = 0, nitidez = 2, dibujado = true;
   const foto = new Image(); foto.src = "ui/rafaga/fijas/cuerpo.webp";
-  const videos = Promise.all(escena.clips.map(cargar)).then(Object.fromEntries, () => null);
-  motorRafi(480, () => !vivoAun, foto).then(async (m) => { hojas = await videos; if (!vivoAun || !m || !hojas) { m?.liberar(); estado = "falla"; } else { motor = m; energia = crearEnergia(); estado = "listo"; } }, () => { estado = "falla"; });
+  const pedidos = Promise.all((escena.dibujos || []).map(cargar)).then(Object.fromEntries, () => null);
+  motorRafi(480, () => !vivoAun, foto).then(async (m) => { dibujos = await pedidos; if (!vivoAun || !m || !dibujos) { m?.liberar(); estado = "falla"; } else { motor = m; estado = "listo"; } }, () => { estado = "falla"; });
   function medir() {
     const r = aire.getBoundingClientRect(), d = min(nitidez, devicePixelRatio || 1); if (r.width === U && innerWidth === W && innerHeight === H && lienzo.width === Math.round(W * d)) return;
     U = r.width; W = innerWidth; piso = r.top + r.height * .8865; H = innerHeight; lienzo.width = Math.round(W * d); lienzo.height = Math.round(H * d); lienzo.style.cssText = `width:${W}px;height:${H}px`; c.setTransform(d, 0, 0, d, 0, 0);
@@ -224,21 +109,19 @@ export function montarEscena(dias, caja, aire) {
   const hechos = new Set();
   function pinta(t) {
     if (!motor) return false; medir(); dibujado = true;
-    // Fondo propio: los videos suman luz sobre negro.
     c.save(); c.fillStyle = "#060608"; c.fillRect(0, 0, W, H); c.translate(W / 2, piso); c.scale(U, U);
-    const rafi = ({ x = 0, y = 0, tam = 1, sx = 1, sy = 1, giro = 0, llama = .7, luz: brillo = 1, blanco = 0, estela = 0, mira = [0, 0], cara = "calma" }) => {
+    const rafi = ({ x = 0, y = 0, tam = 1, sx = 1, sy = 1, giro = 0, llama = .7, luz: brillo = 1, mira = [0, 0], cara = "calma" }) => {
       f.globalCompositeOperation = "source-over"; f.globalAlpha = 1; f.clearRect(0, 0, 480, 600);
       if (!motor.pintar(f, t + 8 / 24, { cara, mira, llama: min(1, llama) })) { dibujado = false; return; }
       f.globalCompositeOperation = "source-atop";
       if (brillo < 1) { f.fillStyle = `rgba(6,3,5,${.72 * (1 - brillo)})`; f.fillRect(0, 0, 480, 600); }
-      if (blanco > .01) { f.fillStyle = `rgba(255,240,220,${min(.95, blanco)})`; f.fillRect(0, 0, 480, 600); }
-      const k = tam * .8 / 480, uno = (dx, a) => { c.save(); c.globalAlpha *= a; c.translate(x + dx, y - .26 * tam); c.rotate(giro); c.translate(0, .26 * tam); c.scale(k * sx, k * sy); c.drawImage(figura, -240, -514); c.restore(); };
-      if (estela > .02) for (let i = 4; i > 0; i--) uno(-.055 * i * estela, .13 * estela * (1.2 - i * .2)); uno(0, 1);
+      const k = tam * .8 / 480;
+      c.save(); c.translate(x, y - .26 * tam); c.rotate(giro); c.translate(0, .26 * tam); c.scale(k * sx, k * sy); c.drawImage(figura, -240, -514); c.restore();
     };
-    escena.pinta({ c, t, rafi, ancho: W / U, arriba: piso / U, abajo: (H - piso) / U, fx: (...a) => energia.pintar(c, ...a), clip: (...a) => pintarClip(c, hojas, ...a), golpe: (q, p) => { if (t >= q && !hechos.has(q)) { hechos.add(q); if (t < q + .2) vibrar(p); } } }); c.restore();
-    // Si el celular no llega, todo se dibuja más liviano: primero el fuego y la nitidez, después Rafi.
-    const ya = performance.now(); if (ms && ya - ms < 400) { suma20 += ya - ms; if (++cuadros === 12) { if (suma20 / 12 > 38) { if (nitidez > 1.25) { nitidez = 1.25; energia.reducir(); } else motor.reducir(); } cuadros = suma20 = 0; } } ms = ya;
+    escena.pinta({ c, t, rafi, ancho: W / U, arriba: piso / U, abajo: (H - piso) / U, dibujos, golpe: (q, p) => { if (t >= q && !hechos.has(q)) { hechos.add(q); if (t < q + .2) vibrar(p); } } }); c.restore();
+    // Si el celular no llega, todo se dibuja más liviano: primero la nitidez, después Rafi.
+    const ya = performance.now(); if (ms && ya - ms < 400) { suma20 += ya - ms; if (++cuadros === 12) { if (suma20 / 12 > 38) { if (nitidez > 1.25) nitidez = 1.25; else motor.reducir(); } cuadros = suma20 = 0; } } ms = ya;
     return dibujado;
   }
-  return { ...escena, lienzo, pinta, get estado() { return estado; }, soltar() { vivoAun = false; motor?.liberar(); energia?.liberar(); motor = energia = hojas = null; lienzo.remove(); } };
+  return { ...escena, lienzo, pinta, get estado() { return estado; }, soltar() { vivoAun = false; motor?.liberar(); motor = dibujos = null; lienzo.remove(); } };
 }
