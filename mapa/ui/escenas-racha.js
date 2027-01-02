@@ -1,6 +1,6 @@
 /* Las escenas de la racha: un momento propio de Rafi para cada festejo.
    Se dibujan en vivo, así se ven nítidas en cualquier celular y no suman videos a la descarga.
-   Medidas: 1 es el ancho del aro; (0, 0) es el piso donde se para Rafi, hacia arriba negativo.
+   Medidas: 1 es el ancho del cuadro de Rafi; (0, 0) es el piso donde se para Rafi, hacia arriba negativo.
    Toda escena tiene tres tiempos: calma, carga y estallido. Para sumar una, agregarla a ESCENAS. */
 import { motorRafi } from "./rafaga/rafi.js";
 import { crearEnergia, MODO } from "./efectos-energia.js";
@@ -124,7 +124,7 @@ function despertar(e) {
     fx(MODO.columna, 0, -e.arriba * .625 + .05, 1.5, e.arriba * 1.25, t, { fuerza: .8 * paso(0, .05, q) * (1 - paso(.35, .9, q)), forma: mezcla(.25, .55, paso(0, .15, q)) * (1 - .6 * paso(.4, .95, q)), color: ROJO });
   }
   const fin = t > baja + .6, v = vivo(t - baja - .6), s = salto(t, estalla, baja, .3), crece = paso(1.2, calla, t);
-  const tam = roto ? 1.12 + .22 * golpeDe(t, estalla, 5) : mezcla(.56, .84, crece) * (1 - .22 * silencio), alto = fin ? v.sube : s.sube;
+  const tam = roto ? 1.26 + .18 * golpeDe(t, estalla, 5) : mezcla(.56, .84, crece) * (1 - .22 * silencio), alto = fin ? v.sube : s.sube;
   fx(MODO.aura, 0, mezcla(-.2, -.43, roto ? 1 : carga) * tam - alto, 1.15 * tam, mezcla(.5, 1.12, roto ? 1 : carga) * tam, t, { fuerza: roto ? mezcla(.9, .42, paso(.6, 2, q)) : .8 * paso(1.6, 2.3, t) * (1 - silencio), forma: roto ? 1 + .25 * golpeDe(t, estalla, 2) : .5 + .45 * carga });
   
   const ap = .28 * pulso(cae - .01, cae + .06, cae + .34, t) + .2 * silencio, tie = (crece * .014 + .02 * pulso(cae, cae + .1, cae + .4, t)) * !roto * (1 - silencio);
@@ -164,7 +164,7 @@ function portales(e) {
   for (let i = 0; i < 3; i++) anillo(i, false);
   if (roto) { fx(MODO.estallido, 0, -.25, 2.9, 3, t, { fuerza: .8 * (1 - paso(.3, 1.1, q)), forma: paso(0, .28, q), color: [1, .28, .08] }); fx(MODO.columna, 0, -e.arriba * .625 + .05, 1.3, e.arriba * 1.25, t, { fuerza: .7 * paso(0, .05, q) * (1 - paso(.3, .75, q)), forma: .48 * (1 - .6 * paso(.3, .75, q)), color: [1, .25, .08] }); }
   const fin = t > cae + .6, v = vivo(t - cae - .6), u = (t - sale) / (cae - sale), vuelo = u > 0 && u < 1 ? .52 * (u < .55 ? 1 - (1 - u / .55) ** 2.6 : 1 - ((u - .55) / .45) ** 3) : 0;
-  const trote = abs(sin(t * (8 + nivel * 1.6))), alto = fin ? v.sube : vuelo + .055 * trote * corre, entra = mezcla(-1.1, 0, 1 - (1 - limitar(t / .6)) ** 3), tam = 1 + .05 * nivel + .1 * golpeDe(t, cae, 4);
+  const trote = abs(sin(t * (8 + nivel * 1.6))), alto = fin ? v.sube : vuelo + .055 * trote * corre, entra = mezcla(-1.1, 0, 1 - (1 - limitar(t / .6)) ** 3), tam = 1 + .05 * nivel + .12 * paso(cae, cae + .2, t) + .1 * golpeDe(t, cae, 4);
   const inclina = (.2 + .05 * nivel) * corre * paso(0, .2, t) - .24 * pulso(frena, frena + .14, frena + .4, t) + (u > 0 && u < 1 ? TAU * paso(.05, .75, u) : 0), ap = .3 * concentra + .34 * pulso(cae - .01, cae + .06, cae + .34, t) + .08 * (1 - trote) * corre, es = .2 * pulso(.55, .85, 1.02, u);
   // La estela de fuego crece con cada portal.
   if (corre > 0 && t > .2) { c.save(); c.translate(entra - .1, -.26 - alto); c.rotate(-Math.PI / 2); fx(MODO.aura, 0, -.34 - .08 * nivel, .5 + .1 * nivel, .8 + .28 * nivel, t * 1.7, { fuerza: corre * (.5 + .2 * nivel), forma: 1, color: nivel > 2 ? [1, .34, .08] : ROJO }); c.restore(); }
@@ -205,7 +205,7 @@ function hielo(e) {
     fx(MODO.columna, 0, -e.arriba * .625 + .05, 1.5, e.arriba * 1.25, t, { fuerza: .75 * paso(0, .06, q) * (1 - paso(.5, 1.15, q)), forma: .52 * (1 - .6 * paso(.7, 1.3, q)), color: ROJO });
     const oro = paso(cae - .1, cae + .4, t); if (oro) { c.save(); c.translate(0, -.36); c.rotate(t * .12); fx(MODO.estallido, 0, 0, 2.1, 2.1, t * .6, { fuerza: .32 * oro, forma: .9, color: ORO }); c.restore(); }
   }
-  const fin = t > cae + .6, v = vivo(t - cae - .6), s = salto(t, rompe, cae, .34), alto = fin ? v.sube : s.sube, x = roto ? 0 : fuerza * sin(t * 90) * .016 + .008 * sin(t * 77) * paso(2.3, calla, t) * (1 - silencio), tam = roto ? 1.14 + .2 * golpeDe(t, rompe, 3) : .92 - .08 * silencio;
+  const fin = t > cae + .6, v = vivo(t - cae - .6), s = salto(t, rompe, cae, .34), alto = fin ? v.sube : s.sube, x = roto ? 0 : fuerza * sin(t * 90) * .016 + .008 * sin(t * 77) * paso(2.3, calla, t) * (1 - silencio), tam = roto ? 1.24 + .2 * golpeDe(t, rompe, 3) : .92 - .08 * silencio;
   fx(MODO.aura, x, -.43 * tam - alto, 1.15 * tam, 1.15 * tam, t, { fuerza: roto ? mezcla(.9, .42, paso(1, 2.4, q)) : .5 * calor, forma: roto ? 1.05 + .25 * golpeDe(t, rompe, 1.5) : .7 });
   
 fogonazo(c, e, .15 * fuerza + 1.15 * golpeDe(t, rompe, 7));

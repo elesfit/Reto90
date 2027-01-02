@@ -56,16 +56,13 @@ if (typeof window !== "undefined") {
     .rf-fondo{position:absolute;inset:0;background:radial-gradient(ellipse 78% 46% at 50% 36%,rgba(220,38,38,.24),rgba(220,38,38,.1) 45%,rgba(220,38,38,.03) 75%,transparent),radial-gradient(ellipse 52% 30% at 50% 40%,rgba(245,158,11,.12),rgba(245,158,11,.04) 60%,transparent),#09090D}
     .rf-aire{position:absolute;width:min(90vw,48dvh,500px);aspect-ratio:1;top:var(--rf-piso);left:50%;transform:translate(-50%,-88.653846%)}
     .rf-escena{position:absolute;left:0;top:0;z-index:1;pointer-events:none}
-    .rf-actor,.rf-aro{position:absolute;pointer-events:none}
+    .rf-actor{position:absolute;pointer-events:none}
     .rf-actor{inset:0;transform-origin:50% 88.653846%;z-index:1}
-    .rf-aro{left:50%;top:54%;width:82%;height:82%;transform:translate(-50%,-50%);overflow:visible;fill:none;stroke-linecap:round}
-    .rf-aro .pista{stroke:#ffffff1c;stroke-width:5}.rf-aro .luz{stroke:#ff5722;stroke-width:13;opacity:.28}.rf-aro .fuego{stroke:#ffb35c;stroke-width:5}
-    .rf-aro .punta{fill:#fff;stroke:#ff8a3c;stroke-width:4}
     .rf-num{position:absolute;top:calc(var(--rf-piso) + 2.4dvh);width:100%;font-size:clamp(48px,11.5dvh,108px);line-height:1;letter-spacing:-.045em}
     .rf-texto{position:absolute;top:calc(var(--rf-piso) + 14.7dvh);width:100%;font-size:clamp(15px,2.65dvh,24px)}
     .rf-semana{display:flex;justify-content:center;gap:min(3vw,24px);margin-top:2.5dvh;font-size:clamp(12px,1.8dvh,16px)}
     .rf-semana span::after{content:"";display:block;width:min(7vw,3.5dvh,32px);aspect-ratio:1;border-radius:50%;margin-top:.7dvh;background:#0004}
-    .rf-semana .hecho::after{background:white}
+    .rf-semana .hecho::after{background:white;transform:var(--sello,none);box-shadow:var(--onda,none)}
     .rf-semana .rf-regalo::after{content:none}.rf-regalo img{display:block;width:min(8.4vw,4.2dvh,38px);margin:.3dvh auto 0}
     .rf-fin{position:absolute;left:50%;bottom:max(3.5dvh,env(safe-area-inset-bottom));width:min(90%,420px);transform:translateX(-50%);
       display:flex;flex-direction:column;gap:10px;min-height:102px}
@@ -86,27 +83,18 @@ if (typeof window !== "undefined") {
     dialog.innerHTML = `<style>${estilo}</style>
       <div class="rf-fondo"></div>
       <div class="rf-aire">
-        <svg class="rf-aro" viewBox="0 0 200 200" aria-hidden="true"><circle class="pista" cx="100" cy="100" r="92"/><circle class="luz" cx="100" cy="100" r="92" pathLength="1" transform="rotate(-90 100 100)"/><circle class="fuego" cx="100" cy="100" r="92" pathLength="1" transform="rotate(-90 100 100)"/><circle class="punta" cx="100" cy="8" r="6"/></svg>
         <div class="rf-actor"></div>
       </div>
       <div class="rf-num"></div>
       <div class="rf-texto">${hasta===1?'día':'días'} de racha<div class="rf-semana"></div></div>
       <div class="rf-fin"><button type="button" disabled>Seguir</button></div>`;
     const ver = nombre => dialog.querySelector('.rf-'+nombre);
-    const fondo=ver('fondo'), aire=ver('aire'), actor=ver('actor'), aro=ver('aro');
+    const fondo=ver('fondo'), aire=ver('aire'), actor=ver('actor');
     const num=ver('num'), texto=ver('texto'), semana=ver('semana'), fin=ver('fin');
     const boton=fin.querySelector('button');
     const hoy = (new Date().getDay()+6)%7;
     semana.innerHTML = [...'LMMJVSD'].map((d,i)=>
       `<span class="${(hoy-i+7)%7<hasta?'hecho':''}">${d}</span>`).join('');
-    // El aro va de una etapa de Rafi a la siguiente. Al llegar se completa y Rafi crece.
-    const piso = hitos.filter(d=>d<hasta).pop() ?? 0, meta = hitos.find(d=>d>=hasta) ?? hasta;
-    const parte = n => meta===piso ? 1 : limitar((n-piso)/(meta-piso));
-    const arcos = aro.querySelectorAll('.luz,.fuego'), punta = aro.querySelector('.punta');
-    function llenar(p) {
-      arcos.forEach(c=>{ c.style.strokeDasharray = `${Math.max(.0001,p)} 2`; });
-      punta.setAttribute('transform',`rotate(${p*360} 100 100)`);
-    }
     const inicio = corta ? null : protagonista(actor,Math.max(1,desde),true);
     const destino = protagonista(corta ? actor : document.createElement('div'),hasta);
     const dormida = !corta && desde===0 ? protagonista(document.createElement('div'),0) : null;
@@ -141,9 +129,6 @@ if (typeof window !== "undefined") {
       // Al terminar, conservar la fase del fuego.
       inicioReposo = tiempo<duracion ? tiempo : 0;
       actor.replaceChildren(destino.nodo);
-      llenar(parte(hasta));
-      aro.style.transform = 'translate(-50%,-50%)';
-      aro.style.opacity = 1;
       actor.style.transform = 'none';
       actor.style.opacity = 1;
       actor.style.filter = 'none';
@@ -154,6 +139,7 @@ if (typeof window !== "undefined") {
       num.style.transform = semana.style.transform = 'none';
       semana.querySelectorAll('span').forEach(d=>{ d.style.transform = 'none'; });
       num.style.opacity = texto.style.opacity = semana.style.opacity = fin.style.opacity = 1;
+      sellar(0,1,0);
       dialog.removeAttribute('data-animando');
       fin.inert = false;
       boton.disabled = false;
@@ -162,7 +148,7 @@ if (typeof window !== "undefined") {
     function cuadro(segundos, quieta) {
       if (escena && !quieta) {
         if (escena.estado==='falla' || (escena.estado==='espera' && segundos>1.2)) { sinEscena(); arranque = segundos; }
-        else if (escena.estado==='espera') { entrar(segundos); num.textContent = desde; num.style.opacity = paso(.1,.4,segundos); aro.style.opacity = 0; return; }
+        else if (escena.estado==='espera') { entrar(segundos); num.textContent = desde; num.style.opacity = paso(.1,.4,segundos); return; }
         else if (!arranque) { arranque = segundos || .001; duracion = escena.dura; }
       }
       tiempo = segundos = Math.max(0,segundos-arranque);
@@ -172,7 +158,7 @@ if (typeof window !== "undefined") {
         if (!escena.pinta(tiempo+(saltada||0))) { sinEscena(); duracion = tiempo; }
         else if (!final) {
           if (tiempo>=escena.dura) terminar();
-          else { entrar(tiempo+.4); aro.style.opacity = paso(escena.numero-.25,escena.numero+.1,tiempo); llenar(parte(desde)+(parte(hasta)-parte(desde))*paso(escena.numero,escena.numero+.6,tiempo)); numeroSube(tiempo,escena.numero); cierre(tiempo,escena.numero+.2); }
+          else { entrar(tiempo+.4); numeroSube(tiempo,escena.numero); cierre(tiempo,escena.numero+.2); }
           return;
         } else return;
       }
@@ -192,23 +178,27 @@ if (typeof window !== "undefined") {
       const y = nuevo ? 46*(1-paso(t0,t0+.24,t)) : -46*paso(t0-.2,t0,t);
       num.style.transform = `translateY(${y}%) scale(${1+.2*pulso(t0+.1,t0+.26,t0+.52,t)})`;
     }
+    function sellar(y, escala, onda) {
+      const hoy = [...semana.querySelectorAll('.hecho')].pop(); if (!hoy) return;
+      hoy.style.setProperty('--sello',`translateY(${y}px) scale(${escala})`);
+      hoy.style.setProperty('--onda',y<0 || !onda ? 'none' : `0 0 0 ${10*(1-onda)}px rgba(255,138,60,${.7*onda})`);
+    }
     function cierre(t, t0) {
       texto.style.opacity = paso(t0,t0+.3,t);
       semana.style.opacity = paso(t0+.1,t0+.4,t);
       semana.querySelectorAll('span').forEach((d,i)=>{ d.style.transform = `scale(${paso(t0+.1+i*.05,t0+.3+i*.05,t)+.25*pulso(t0+.2+i*.05,t0+.32+i*.05,t0+.5+i*.05,t)})`; });
-      fin.style.opacity = paso(t0+.5,t0+.85,t);
+      // El día de hoy cae desde arriba y queda sellado.
+      const u = limitar((t-t0-.4)/.24), cae = t0+.64;
+      sellar(-52*(1-u*u),paso(0,.3,u)*(1+.9*(1-u*u)+.35*pulso(cae,cae+.07,cae+.28,t)),1-paso(cae,cae+.5,t));
+      fin.style.opacity = paso(t0+.65,t0+.95,t);
     }
     function entrar(t) {
       fondo.style.opacity = paso(0,.3,t);
-      aro.style.opacity = paso(.05,.35,t);
-      aro.style.transform = `translate(-50%,-50%) scale(${.82+.18*paso(.05,.45,t)})`;
     }
 
-    // Un día más: la chispa recorre su tramo del aro y Rafi toma aire.
+    // Un día más: Rafi toma aire.
     function saltito(t) {
       entrar(t);
-      const avance = paso(.35,.95,t);
-      llenar(parte(desde)+(parte(hasta)-parte(desde))*avance);
       const aviva = pulso(.8,1.02,1.4,t);
       const llega = paso(0,.34,t);
       destino.cuadro(t,{alto:.55+.45*llega+.13*aviva,ancho:.7+.3*llega-.03*aviva});
@@ -217,11 +207,9 @@ if (typeof window !== "undefined") {
       cierre(t,1.1);
     }
 
-    // Etapa nueva: el aro se completa, Rafi se achica a una brasa y vuelve a prender más grande, sin moverse del lugar.
+    // Etapa nueva: Rafi se achica a una brasa y vuelve a prender más grande, sin moverse del lugar.
     function hito(t) {
       entrar(t);
-      const avance = paso(.4,1.5,t);
-      llenar(parte(desde)+(1-parte(desde))*avance);
       const nueva = t>=1.78;
       if (nueva && !destino.nodo.isConnected) actor.replaceChildren(destino.nodo);
       const figura = nueva ? destino : inicio;
@@ -237,8 +225,6 @@ if (typeof window !== "undefined") {
       }
       actor.style.opacity = paso(0,.3,t);
       actor.style.filter = `brightness(${1+1.6*pulso(1.6,1.84,2.3,t)})`;
-      const late = .07*pulso(1.74,1.92,2.3,t);
-      aro.style.transform = `translate(-50%,-50%) scale(${.82+.18*paso(.05,.45,t)+late})`;
       numeroSube(t,2.05);
       cierre(t,2.35);
     }

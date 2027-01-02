@@ -60,7 +60,7 @@ test("Rafi toma la forma de cada atuendo", async () => {
 });
 
 test("la animación de inicio no se repite en los logros", () => {
-  const racha = lee("../ui/rafaga.js"); assert.doesNotMatch(racha, /rf-bola|rf-onda|rf-destello|rotate\(\$\{giro/); assert.match(racha, /rf-aro/);
+  const racha = lee("../ui/rafaga.js"); assert.doesNotMatch(racha, /rf-bola|rf-onda|rf-destello|rotate\(\$\{giro/); assert.doesNotMatch(racha, /rf-aro/, "Rafi festeja sin un aro alrededor");
   for (const f of ["../ui/rafaga.js", "../ui/racha.js", "../ui/regalos.js", "../ui/cofres.js", "../ui/cierres.js", "../ui/graduacion.js", "../ui/fiesta.js", "../legacy-app.js"]) assert.doesNotMatch(lee(f), /boot-intro/, f);
 });
 
