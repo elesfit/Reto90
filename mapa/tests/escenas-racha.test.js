@@ -40,3 +40,6 @@ test("el acabado de los objetos tiene la luz fija aunque giren, y no toca a Rafi
 test("si el teléfono no puede con el 3D, la pieza avisa y la escena usa su dibujo", () => {
   assert.equal(pieza({ getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }, "corona"), false); assert.equal(pieza({}, "bolo"), false);
 });
+test("las formas 3D se juntan de a un número, para que no se corten en ningún teléfono", () => {
+  assert.doesNotMatch(lee("../ui/objetos-3d.js").replace(/v\.push\(\.\.\.G\[.*$/m, ""), /\.push\(\.\.\./);
+});

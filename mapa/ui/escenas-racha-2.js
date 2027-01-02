@@ -91,12 +91,12 @@ function paracaidas(e) {
 
 /* ---------- Día 56: ocho semanas. Una torta con ocho velas, y él las prende saltando. ---------- */
 function torta(e) {
-  const { c, t, golpe } = e, T = { junta: 2.16, sale: 2.42, abre: 2.7, baja: 3.44, cae: 3.76 }, S = cielo(e, T, .56), alto = .17, V = (i) => .55 + i * .15, X = (i) => -.294 + i * .084, ult = V(7) + .15; for (let i = 0; i < 8; i++) golpe(V(i), 7 + i);
+  const { c, t, golpe } = e, T = { junta: 2.16, sale: 2.42, abre: 2.7, baja: 3.44, cae: 3.76 }, S = cielo(e, T, .56), alto = .19, V = (i) => .55 + i * .15, X = (i) => -.294 + i * .084, ult = V(7) + .15; for (let i = 0; i < 8; i++) golpe(V(i), 7 + i);
   for (let i = 0; i < 8; i++) fuego(c, (i % 2 ? 1 : -1) * (.3 + .07 * (i % 3)), -.12 - Math.floor(i / 2) * .22, t - T.abre - .05 - i * .07, .16, [ORO, COLOR.blanco, COLOR.claro][i % 3]);
   let x = X(0), y = alto + .1, toca = 0; for (let i = 0; i < 8; i++) { const a = V(i), b = i < 7 ? V(i + 1) : ult; toca += pulso(a - .03, a, a + .05, t); if (t >= a && t < b) { const u = (t - a) / (b - a); x = i < 7 ? mezcla(X(i), X(i + 1), u) : mezcla(X(7), 0, u); y += altura(t, a, b, i < 7 ? .05 : .09); } } if (t >= ult) { x = 0; y = alto + .1; } y += altura(t, .3, V(0), .07);
-  const hay = paso(.05, .25, t) * (1 - paso(T.abre, T.abre + .2, t)); velo(c, hay, () => {
-    for (let i = 0; i < 8; i++) { const q = t - V(i), f = resorte(q); caja(c, i % 2 ? COLOR.claro : HUESO, X(i) - .009, -alto - .07, .018, .08, .008); if (q > 0) { c.fillStyle = ORO; c.beginPath(); const h = .05 * f * (1 + .12 * sin(t * 14 + i)); c.ellipse(X(i) + .003 * sin(t * 11 + i * 2), -alto - .078 - h * .45, .013 * f, max(0, h * .55), 0, 0, TAU); c.fill(); } }
-    caja(c, "#7A2226", -.35, -alto, .7, alto, .03); caja(c, HUESO, -.35, -alto - .005, .7, .05, .024); for (let i = 0; i < 7; i++) disco(c, HUESO, -.3 + i * .1, -alto + .045, .026 + .008 * (i % 2)); linea(c, ROJO, .014, [-.33, -.045], [.33, -.045]); linea(c, FIERRO, .016, [-.4, .006], [.4, .006]);
+  const hay = paso(.05, .25, t) * (1 - paso(T.abre, T.abre + .2, t)); velo(c, hay, () => { const volumen = pieza(c, "torta", { y: -.05, rx: .16 });
+    for (let i = 0; i < 8; i++) { const q = t - V(i), f = resorte(q); if (!volumen || !pieza(c, "velita", { x: X(i), y: -alto - .036, color: i % 2 ? COLOR.claro : HUESO, quieta: true })) caja(c, i % 2 ? COLOR.claro : HUESO, X(i) - .009, -alto - .07, .018, .08, .008); if (q > 0) { c.fillStyle = ORO; c.beginPath(); const h = .05 * f * (1 + .12 * sin(t * 14 + i)); c.ellipse(X(i) + .003 * sin(t * 11 + i * 2), -alto - .078 - h * .45, .013 * f, max(0, h * .55), 0, 0, TAU); c.fill(); } }
+    if (volumen) return; caja(c, "#7A2226", -.35, -alto, .7, alto, .03); caja(c, HUESO, -.35, -alto - .005, .7, .05, .024); for (let i = 0; i < 7; i++) disco(c, HUESO, -.3 + i * .1, -alto + .045, .026 + .008 * (i % 2)); linea(c, ROJO, .014, [-.33, -.045], [.33, -.045]); linea(c, FIERRO, .016, [-.4, .006], [.4, .006]);
   });
   const s = t >= T.junta ? { ...S, y: S.y + (t < T.cae ? (alto + .1) * (1 - paso(T.sale, T.abre, t)) : 0) } : {};
   actor(e, T.cae, { x, y, prende: t > V(0), nivel: max(.02, paso(V(0), V(7) + .1, t)), tam: .5 + .06 * paso(V(7), ult, t), sinSombra: t < T.sale, sx: 1 + .14 * toca, sy: 1 - .2 * toca, cara: t < .4 ? "calma" : t < V(3) ? "decidido" : "risa", mira: [.7, .6], ...s });
