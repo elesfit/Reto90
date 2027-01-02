@@ -1,7 +1,7 @@
 /* Las escenas de la racha: una por festejo, en 2D y sin imágenes, con la receta de las rachas de Duolingo (estudiadas en la colección Open UI).
    Rafi empieza gris, se aplasta hasta ser una pastilla, ahí se enciende, sale como una gota y cae. Recién entonces el número toma color.
    Cada día cuenta algo propio con esa misma base. Medidas: 1 es el ancho del cuadro; (0, 0) es el piso, hacia arriba negativo.
-   El hielo (7) y los días que estrenan color (30, 60 y 90) están en `escenas-hitos.js`. Las semanas 6 a 13 están en `escenas-racha-2.js` y `escenas-racha-3.js`; lo que comparten, en `racha-piezas.js`. */
+   El hielo (7) y los días que estrenan color (30, 60 y 90) están en `escenas-hitos.js`; las semanas completas ya rehechas, en `escenas-semanas.js`. Las semanas 6 a 13 están en `escenas-racha-2.js` y `escenas-racha-3.js`; lo que comparten, en `racha-piezas.js`. */
 import { COLOR, rafiPlano, tenir } from "./rafi-plano.js";
 import { colorDe } from "./rafaga/rafi.js";
 import { vibrar } from "./vibrar.js";
@@ -11,6 +11,7 @@ import { TAU, PI, TAM, sin, cos, max, min, exp, limitar, paso, pulso, mezcla, re
 import { SEMANAS_6_A_9 } from "./escenas-racha-2.js";
 import { SEMANAS_10_A_13 } from "./escenas-racha-3.js";
 import { HITOS } from "./escenas-hitos.js";
+import { SEMANAS } from "./escenas-semanas.js";
 import { preparaHielo } from "./hielo-3d.js";
 
 /* ---------- Día 1: se enciende por primera vez. ---------- */
@@ -67,21 +68,6 @@ function levantar(e) {
   if (t > cae) brasas(c, t, cae + .8, .5);
 }
 
-/* ---------- Día 14: el capullo. Se hace bolita, la cáscara se raja, estalla en color y cae con su vincha. ---------- */
-const CASCARA = [1.14, 1.38, 1.62];
-function capullo(e) {
-  const { c, t, golpe, arriba } = e, junta = .5, sale = .78, abre = 1.86, baja = 2.5, cae = 2.82, k = tope(arriba), vuelo = .34 * k; golpe(sale, 12); CASCARA.forEach((x, i) => golpe(x, 8 + i * 3)); golpe(abre, [30, 24, 20]); golpe(cae, [22, 30, 26]);
-  const { u, prende } = LATE(t, junta, sale), y = t < sale ? 0 : t < baja ? vuelo * (1 - (1 - limitar((t - sale) / .28)) ** 3) : vuelo * (1 - limitar((t - baja) / (cae - baja)) ** 2), dentro = t > sale && t < abre, p = alPiso(t, cae, .3), centro = -y - .2;
-  inunda(e, centro, abre, baja, cae);
-  sombra(c, 1, y, prende ? COLOR.rojo : COLOR.gris); if (t > abre) chispas(c, (t - abre) * .8, centro, 14, .62, [COLOR.claro, COLOR.blanco]);
-  const golpecito = CASCARA.reduce((s, x, i) => s + pulso(x - .03, x + .03, x + .17, t) * (i % 2 ? -1 : 1), 0), crece = pulso(abre, abre + .12, abre + .4, t);
-  const forma = t < sale ? ["llama", "pastilla", u] : t < abre ? ["pastilla", "bola", paso(sale, sale + .12, t)] : t < baja ? ["bola", "alta", resorte(t - abre) * .42 * k] : t < cae ? ["alta", "gota", mezcla(1 - .42 * k, 1, paso(baja, baja + .15, t))] : ["pastilla", "llama", resorte(t - cae + .06)];
-  rafiPlano(c, { y: -y, tam: TAM * (t < sale ? .86 : dentro ? .8 : t < cae ? 1.08 : 1.04) * (1 + .12 * crece), t, forma, prende, vivo: dentro ? 0 : prende ? 1 : .35, giro: dentro ? .12 * golpecito : t < sale ? .08 * sin(t * 8) * pulso(.1, .25, .48, t) : 0, sx: p.sx, sy: p.sy, vincha: resorte(t - abre - .06), cara: p.cara || (t < junta ? "calma" : t < abre ? "cerrados" : t < baja ? "risa" : "sorpresa"), mira: p.mira });
-  // La cáscara: seis gajos lisos; con cada golpecito se sueltan dos.
-  if (t > sale + .08 && t < abre + .6) { const nace = paso(sale + .08, sale + .22, t); for (let i = 0; i < 6; i++) { const suelta = CASCARA[[0, 2, 1, 0, 2, 1][i]], q = max(0, t - suelta), a = i * TAU / 6 - .3 + .12 * golpecito, m = a + TAU / 12, d = (1 - exp(-5 * q)) * .34; if (q > .55) continue; c.save(); c.translate(cos(m) * d, centro + .015 + sin(m) * d + 1.2 * q * q); c.rotate(q * (i % 2 ? 4 : -4)); const k = nace * (1 - paso(.2, .55, q)); c.scale(k, k); c.strokeStyle = i % 2 ? COLOR.claro : "#FFD3CC"; c.lineWidth = .042; c.lineCap = "butt"; c.beginPath(); c.arc(0, 0, .232, a + (q ? .05 : 0), a + TAU / 6 + (q ? -.05 : .01)); c.stroke(); c.restore(); } }
-  if (t > cae) brasas(c, t, cae + .8, .5);
-}
-
 /* ---------- Día 16: la soga. Cada vuelta es más rápida; en la tercera se enciende. ---------- */
 const PASA = [.72, 1.2, 1.58, 1.88, 2.12];
 function soga(e) {
@@ -116,37 +102,6 @@ function carrera(e) {
   const aire = t > salta && t < cae;
   rafiPlano(c, { x: -.06 * paso(.3, .7, t), y: -y, tam: TAM * mezcla(.86, 1, paso(arde, cae, t)), t: t + d, giro: -.34 * v + .26 * frena, forma: t > cae ? ["gota", "llama", resorte(t - cae)] : aire ? ["llama", "gota", .8] : junta > .02 ? ["llama", "pastilla", .6 * junta] : v > .05 ? ["llama", "gota", .85 * v * prende + .3 * v] : "llama", prende, vivo: prende ? 1 : .35, sx: p.sx * (1 + .13 * toca + .1 * frena), sy: p.sy * (1 - .15 * toca - .12 * frena), cara: p.cara || (t < .35 ? "calma" : t < 1.5 ? "decidido" : aire || t < LLEGA - .2 ? "risa" : "sorpresa"), mira: t < salta ? [.9 * paso(.2, .35, t), 0] : p.mira });
   if (t > cae) brasas(c, t, cae + .5, .5);
-}
-
-/* ---------- Día 21: tres semanas. Se divide en tres, festejan en ronda y se juntan en uno grande, con corona de tres puntas. ---------- */
-const SALTITOS = [1.12, 1.3, 1.48];
-/** La corona, lisa: tres puntas, una por semana. Lo de atrás va antes de Rafi y lo de adelante después, así la llama sale por el medio. */
-function corona(c, y, giro, atras) {
-  const A = .168, H = [.085, .115, .085]; c.save(); c.translate(0, y); c.rotate(giro); if (pieza(c, "corona", { rx: .3, ry: giro * 2, corte: atras ? -1 : 1, luz: .9 })) { c.restore(); return; } c.lineJoin = "round";
-  if (atras) { c.fillStyle = "#B8791A"; c.beginPath(); c.ellipse(0, -.05, A, .03, 0, 0, TAU); c.fill(); c.restore(); return; }
-  c.fillStyle = "#FFC53D"; c.beginPath(); c.moveTo(-A, 0); c.quadraticCurveTo(0, .05, A, 0); c.lineTo(A * 1.1, -H[2]); c.lineTo(A * .5, -.035); c.lineTo(0, -H[1] + .02); c.lineTo(-A * .5, -.035); c.lineTo(-A * 1.1, -H[0]); c.closePath(); c.fill();
-  c.strokeStyle = "#E29A1F"; c.lineWidth = .012; c.beginPath(); c.moveTo(-A * .98, -.008); c.quadraticCurveTo(0, .042, A * .98, -.008); c.stroke();
-  for (let i = 0; i < 3; i++) { c.fillStyle = "#FFF0B8"; c.beginPath(); c.arc((i - 1) * A * 1.1, -H[i] + (i === 1 ? .012 : -.006), .017, 0, TAU); c.fill(); } c.restore();
-}
-function tresSemanas(e) {
-  const { c, t, golpe, arriba } = e, junta = .42, prendeEn = .6, parte = .8, sube = 2.02, une = 2.28, baja = 2.9, cae = 3.2, k = tope(arriba); golpe(parte, [12, 20, 12]); SALTITOS.forEach((x) => golpe(x + .3, 9)); golpe(une, [30, 24, 20]); golpe(cae, [24, 30, 28]);
-  const vuelo = .32 * k, u = limitar((t - sube) / (une - sube)), y = t < une ? 0 : t < baja ? vuelo : vuelo * (1 - limitar((t - baja) / (cae - baja)) ** 2), centro = -y - .2, p = alPiso(t, cae, .3);
-  inunda(e, centro, une, baja, cae); if (t > une) chispas(c, (t - une) * .8, centro, 14, .62, [COLOR.claro, COLOR.blanco]);
-  if (t < parte) { const a = paso(junta, junta + .16, t), largo = paso(parte - .14, parte, t); sombra(c, 1 + .5 * largo, 0, t >= prendeEn ? COLOR.rojo : COLOR.gris); rafiPlano(c, { tam: TAM * .86, t, forma: ["llama", "pastilla", a], prende: t >= prendeEn ? 1 : 0, vivo: .35, giro: .08 * sin(t * 8) * pulso(.08, .2, .4, t), sx: 1 + .5 * largo, sy: 1 - .22 * largo, cara: t < junta ? "calma" : "cerrados" }); return; }
-  if (t < une) {
-    // Tres Rafis chicos: saltan de a uno, se miran y se encuentran arriba.
-    const abre = resorte(t - parte), encoge = paso(sube - .2, sube - .05, t) * (1 - paso(sube - .02, sube + .05, t)); chispas(c, t - parte, -.15, 8, .4);
-    for (const i of [0, 2, 1]) {
-      const l = i - 1, s = SALTITOS[i], h = altura(t, s, s + .3, .16) + altura(t, parte - .02, parte + .26, .1), x = l * mezcla(.2, .335, abre) * (1 - paso(0, 1, u)), yy = h + vuelo * sin(u * PI / 2), toca = pulso(s - .1, s - .03, s + .03, t) + pulso(s + .29, s + .35, s + .46, t);
-      c.save(); c.translate(x, 0); sombra(c, .62, yy); c.restore();
-      rafiPlano(c, { x, y: -yy, tam: TAM * .6, t: t + i * 1.7, forma: u > 0 ? ["llama", "bola", u] : encoge > .02 ? ["llama", "pastilla", .7 * encoge] : ["pastilla", "llama", abre], sx: 1 + .14 * toca, sy: 1 - .18 * toca, giro: -l * .25 * u, cara: u > 0 ? "risa" : encoge > .3 ? "cerrados" : t > s - .05 || h > 0 ? "risa" : "calma", mira: [l ? -l * .9 * paso(1.05, 1.15, t) : .9 * sin((t - 1.1) * 6) * pulso(1.05, 1.15, 1.9, t), 0] });
-    } return;
-  }
-  const llega = cae + .42, cu = limitar((t - cae - .1) / (llega - cae - .1)), cy = -.335 * p.sy - .5 * k * (1 - cu * cu) - altura(t, llega, llega + .2, .035), cg = .22 * (1 - cu) + .05 * sin((t - llega) * 16) * Math.exp(-max(0, t - llega) * 5); golpe(llega, 12);
-  const ponla = (atras) => { if (cu > 0) { c.save(); c.globalAlpha *= limitar(cu * 4); corona(c, cy, cg, atras); c.restore(); } }, pesa = 1 - .07 * pulso(llega - .02, llega + .04, llega + .2, t);
-  const crece = pulso(une, une + .12, une + .4, t); sombra(c, 1.1, y); ponla(true);
-  rafiPlano(c, { y: -y, tam: TAM * mezcla(.95, 1.12, resorte(t - une)) * (1 + .1 * crece), t, forma: t < baja ? ["bola", "alta", resorte(t - une) * .42 * k] : t < cae ? ["alta", "gota", mezcla(1 - .42 * k, 1, paso(baja, baja + .15, t))] : ["pastilla", "llama", resorte(t - cae + .06)], sx: p.sx / pesa, sy: p.sy * pesa, cara: p.cara || (t < baja ? "risa" : "sorpresa"), mira: p.mira });
-  ponla(false); if (t > cae) brasas(c, t, cae + .8, .56);
 }
 
 /* ---------- Día 23: el trampolín. Rebota cada vez más alto, se enciende en la lona y da una vuelta en el aire. ---------- */
@@ -191,25 +146,6 @@ function embocada(e) {
   rafiPlano(c, { x, y: -y, tam: TAM * mezcla(mezcla(.84, .56, chico), 1, t > toca ? paso(toca, cae, t) : 0), t, giro: vuela ? TAU * paso(0, .72, u) : 0, forma: t > cae ? ["bola", "llama", resorte(t - cae)] : junta > .01 ? [t < sale ? "bola" : "pastilla", t < sale ? "pastilla" : "bola", t < sale ? junta : 1 - junta] : ["llama", "bola", t < sale ? bola : 1], prende, vivo: prende ? 1 : .35, sx: p.sx * (1 + .14 * pica), sy: p.sy * (1 - .18 * pica), cara: p.cara || (t < .4 ? "calma" : t < sale - .1 ? "decidido" : t < mete ? "sorpresa" : "risa"), mira: t < .45 ? [.9, -.9] : vuela ? [.6, -.5] : p.mira });
   if (t <= toca) pon(true);
   if (t > cae) brasas(c, t, cae + .5, .5);
-}
-
-/* ---------- Día 28: cuatro semanas. Enciende una estrella por semana, de a saltos, y sale como un fuego artificial. ---------- */
-const ESTRELLAS = [[-.345, -.5], [-.125, -.615], [.125, -.615], [.345, -.5]], SALTOS = [[.5, .9], [.9, 1.24], [1.24, 1.54], [1.54, 1.82]];
-function cuatroSemanas(e) {
-  const { c, t, golpe, arriba } = e, junta = 1.86, sale = 2.14, abre = 2.42, baja = 3.12, cae = 3.44, k = tope(arriba), vuelo = .36 * k, toque = SALTOS.map(([a, b]) => (a + b) / 2); toque.forEach((x, i) => golpe(x, 9 + i * 2)); golpe(sale, 12); golpe(abre, [30, 24, 20]); golpe(cae, [24, 30, 28]);
-  const chico = .66, alto = TAM * chico, p = alPiso(t, cae, .3), prende = t >= toque[0] ? 1 : 0, nivel = t >= sale - .1 ? 1 : toque.reduce((s, x) => s + .25 * paso(x, x + .1, t), 0);
-  let x = 0, y = 0, pica = 0; const ruta = [[.5, 0], ...toque.map((q, i) => [q, ESTRELLAS[i][0]]), [1.82, 0]]; for (let i = 0; i < 5; i++) if (t >= ruta[i][0] && t < ruta[i + 1][0]) x = mezcla(ruta[i][1], ruta[i + 1][1], (t - ruta[i][0]) / (ruta[i + 1][0] - ruta[i][0]));
-  SALTOS.forEach(([a, b], i) => { y += altura(t, a, b, -ESTRELLAS[i][1] - alto - .01); pica += pulso(a - .08, a - .02, a + .05, t); }); pica += pulso(1.79, 1.83, 1.9, t);
-  const uno = limitar((t - sale) / (abre - sale)); if (t >= sale) y = t < baja ? vuelo * sin(uno * PI / 2) : vuelo * (1 - limitar((t - baja) / (cae - baja)) ** 2);
-  const centro = -y - .22, u = paso(junta, junta + .16, t) * (1 - paso(sale, sale + .08, t)), crece = pulso(abre - .04, abre + .1, abre + .4, t);
-  inunda(e, centro, abre, baja, cae);
-  // Cada estrella suelta su fuego artificial; después vuelven arriba de él y quedan flotando.
-  [[-.35, -.6], [.35, -.72], [-.33, -.17], [.37, -.26]].forEach(([X, Y], i) => fuego(c, X, Y, t - abre - .08 - i * .13, .2, i % 2 ? COLOR.blanco : "#FFC53D"));
-  ESTRELLAS.forEach(([X, Y], i) => { const q = t - toque[i], luz = q >= 0 ? 1 : 0, va = paso(sale + .02, abre, t) * (1 - paso(cae + .12 + i * .09, cae + .2 + i * .09, t)), nace = resorte(t - .12 - i * .07), vuelve = t > cae ? resorte(t - cae - .14 - i * .09) : 1 - va, salto = luz ? .5 * pulso(0, .07, .3, q) : 0, flota = .008 * sin(t * 2.2 + i * 1.3) * luz;
-    estrella(c, X, Y + flota - .05 * pulso(0, .06, .24, q) - (t > cae ? .035 : 0), .04 * (t > abre ? max(0, vuelve) : nace * (1 - va)) * (1 + salto), luz ? .5 * exp(-q * 4) * sin(q * 18) : 0, luz); if (luz && t < sale) { c.save(); c.translate(X, 0); chispas(c, q, Y, 6, .17, ["#FFC53D", "#FFF0B8"]); c.restore(); } });
-  c.save(); c.translate(x, 0); sombra(c, t < sale ? .7 : 1.1, y, prende ? COLOR.rojo : COLOR.gris); c.restore(); chispas(c, t - sale, -.15, 8, .4); chispas(c, t - cae, -.24, 12, .5);
-  const forma = t < sale ? ["llama", "pastilla", max(u, .5 * limitar(pica))] : t < abre ? ["pastilla", "gota", paso(sale, sale + .1, t)] : t < baja ? ["gota", "alta", resorte(t - abre) * .42 * k] : t < cae ? ["alta", "gota", mezcla(1 - .42 * k, 1, paso(baja, baja + .15, t))] : ["pastilla", "llama", resorte(t - cae + .06)];
-  rafiPlano(c, { x, y: -y, tam: TAM * (t < sale ? chico : mezcla(chico, 1, resorte(t - sale)) * (1 + .1 * crece)), t, giro: t < 1.82 ? .1 * sin(x * 6) * (y > 0 ? 1 : 0) : 0, forma, prende, nivel, vivo: prende ? 1 : .35, sx: p.sx, sy: p.sy, cara: p.cara || (t < .42 ? "calma" : t < toque[0] ? "decidido" : t < 1.82 ? "risa" : t < sale ? "cerrados" : t < abre ? "sorpresa" : t < baja ? "risa" : "sorpresa"), mira: t < .45 ? [-.9 * paso(.15, .28, t), -.9 * paso(.15, .28, t)] : p.mira });
 }
 
 /* ---------- Día 32: los bolos. Toma carrera, rueda encendido y hace un pleno. ---------- */
@@ -258,23 +194,20 @@ export const ESCENAS = Object.freeze({
   3: { nombre: "Tres saltitos", pinta: llenarse, numero: 2.26, dura: 3, enciende: CAE },
   9: { nombre: "El remolino", pinta: remolino, numero: 2.06, dura: 2.9 },
   11: { nombre: "La barra", pinta: levantar, numero: 2.18, dura: 3 },
-  14: { nombre: "El capullo", pinta: capullo, numero: 2.84, dura: 3.7 },
   16: { nombre: "La soga", pinta: soga, numero: 2.64, dura: 3.3 },
   18: { nombre: "La carrera", pinta: carrera, numero: 2.8, dura: 3.5 },
-  21: { nombre: "Tres semanas", pinta: tresSemanas, numero: 3.22, dura: 4.1 },
   23: { nombre: "El trampolín", pinta: trampolin, numero: 2.58, dura: 3.3 },
   25: { nombre: "El aro", pinta: embocada, numero: 2.96, dura: 3.7 },
-  28: { nombre: "Cuatro semanas", pinta: cuatroSemanas, numero: 3.46, dura: 4.4 },
   32: { nombre: "Los bolos", pinta: bolos, numero: 2.46, dura: 3.2 },
   35: { nombre: "Cinco semanas", pinta: cincoSemanas, numero: 3.74, dura: 4.6 },
-  ...SEMANAS_6_A_9, ...SEMANAS_10_A_13, ...HITOS,
+  ...SEMANAS_6_A_9, ...SEMANAS_10_A_13, ...HITOS, ...SEMANAS,
 });
 
 /** Pone a la llama el color de su racha. El día que estrena uno, le sube en vivo desde `cambia`. */
 export function colorea(dias, t) { const de = colorDe(dias - 1), a = colorDe(dias), k = ESCENAS[dias].cambia; tenir(de, a, de === a || t === Infinity ? 1 : paso(k - .02, k + .4, t)); }
 /** Monta la escena del día sobre la ventana del festejo. `null` si ese día no tiene o el celular no puede dibujarla. */
 /** Las piezas en 3D de cada escena, para tenerlas listas antes de empezar. */
-const CON_VOLUMEN = { 11: ["discos"], 21: ["corona"], 28: ["estrella"], 32: ["bolo"], 42: ["pelota"], 56: ["torta", "velita"], 60: ["cohete", "pelota"], 70: ["globo"], 72: ["yoyo"], 77: ["arco", "futbol"], 79: ["cajon", "tapa", "manija"], 84: ["reloj"], 86: ["ladrillo", "medio"], 88: ["canon", "rueda", "estrella"], 90: ["copa"] };
+const CON_VOLUMEN = { 11: ["discos"], 14: ["cascara", "tapita", "huevo"], 21: ["corona"], 28: ["estrella"], 32: ["bolo"], 42: ["pelota"], 56: ["torta", "velita"], 60: ["cohete", "pelota"], 70: ["globo"], 72: ["yoyo"], 77: ["arco", "futbol"], 79: ["cajon", "tapa", "manija"], 84: ["reloj"], 86: ["ladrillo", "medio"], 88: ["canon", "rueda", "estrella"], 90: ["copa"] };
 export function montarEscena(dias, caja, aire) {
   const escena = ESCENAS[dias], lienzo = document.createElement("canvas"), c = escena && lienzo.getContext("2d"); if (!c) return null; conRelieve(c); prepara(CON_VOLUMEN[dias]); if (dias === 7) preparaHielo();
   lienzo.className = "rf-escena"; lienzo.setAttribute("aria-hidden", "true"); aire.before(lienzo);

@@ -20,7 +20,7 @@ test("las trece semanas tienen tres escenas cada una, sin imágenes y sin conexi
   assert.deepEqual(Object.keys(ESCENAS), ["1", "3", "7", "9", "11", "14", "16", "18", "21", "23", "25", "28", "30", "32", "35", "37", "39", "42", "44", "46", "49", "51", "53", "56", "58", "60", "63", "65", "67", "70", "72", "75", "77", "79", "81", "84", "86", "88", "90"]); const sw = lee("../sw.js");
   for (const f of ["escenas-racha", "escenas-racha-2", "escenas-racha-3", "racha-piezas", "rafi-plano", "relieve"]) { assert.ok(sw.includes(`"./ui/${f}.js"`), f); assert.doesNotMatch(lee(`../ui/${f}.js`), /drawImage|new Image|\.webp|webgl|Gradient/i, f); }
   // Los hitos llevan degradados en los fondos y en el planeta; tampoco usan imágenes.
-  assert.ok(sw.includes(`"./ui/escenas-hitos.js"`)); assert.doesNotMatch(lee("../ui/escenas-hitos.js"), /drawImage|new Image|\.webp|webgl/i);
+  for (const f of ["escenas-hitos", "escenas-semanas"]) { assert.ok(sw.includes(`"./ui/${f}.js"`), f); assert.doesNotMatch(lee(`../ui/${f}.js`), /drawImage|new Image|\.webp|webgl/i, f); }
   for (const f of ["objetos-3d", "hielo-3d"]) { assert.ok(sw.includes(`"./ui/${f}.js"`), f); assert.doesNotMatch(lee(`../ui/${f}.js`), /new Image|\.webp|\.png|fetch\(|https?:/i, f); }
   assert.doesNotMatch(lee("../ui/objetos-3d.js"), /new Image|\.webp|\.png|fetch\(|https?:/i);
 });

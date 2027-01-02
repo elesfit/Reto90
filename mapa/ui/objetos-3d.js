@@ -47,12 +47,21 @@ const redondea = (P, veces = 2) => { for (let k = 0; k < veces; k++) P = P.flatM
 /* ---------- Las piezas. Medida de la escena (1 es el ancho del cuadro), con el alto hacia arriba. `R`: lo que ocupa. ---------- */
 const ROJO = "#E53935", HUESO = "#F4F2F0", FIERRO = "#8A8A94", ORO = "#FFB71F", ACOSTADO = { rot: [0, 0, -PI / 2] };
 const disco = (r, a, b, color, o = {}) => torno([[0, a], [r * .4, a], [r * .45, a + .006], [r - .016, a + .006], [r - .005, a + .01], [r, a + .018], [r, b - .018], [r - .005, b - .01], [r - .016, b - .006], [r * .45, b - .006], [r * .4, b], [0, b]], color, { ...ACOSTADO, ...o });
+/** Medio huevo: `l` 1 la de arriba, -1 la de abajo. El 0 es la rotura; por dentro es más oscuro. */
+function media(l, pico = .13) {
+  const perfil = (f, s) => { const h = -cos(f); return [(.205 - s) * sin(f) * (1 - .13 * h), .255 * h * (1 - s * 3)]; }, v = [], n = 72;
+  for (const [s, color] of [[0, "#FBE9D2"], [.012, "#C98F6A"]]) suma(v, malla((i, j) => { const a = TAU * i / n, k = i * 9 / n % 1, f0 = PI / 2 + pico * (Math.abs(k * 2 - 1) * 2 - 1), f = f0 + (l > 0 ? PI - f0 : -f0) * j / 14, [r, y] = perfil(f, s), [r1, y1] = perfil(f + .01, s), [r0, y0] = perfil(f - .01, s), w = unidad([y1 - y0, r0 - r1, 0]), d = s ? -1 : 1; return [[r * cos(a), y, r * sin(a)], [w[0] * cos(a) * d, w[1] * d, w[0] * sin(a) * d]]; }, n, 14, color, {}));
+  return v;
+}
 const PIEZAS = {
   discos: { R: .17, arma: () => [...disco(.125, -.085, -.035, ROJO), ...disco(.097, -.032, .014, HUESO), ...disco(.068, .017, .052, "#50505A"), ...torno([[.016, -.1], [.016, .075], [.011, .082], [0, .082]], "#C9C9D2", { ...ACOSTADO, metal: 1 }, 20)] },
   corona: { R: .26, arma: () => {
     const A = .168, n = 120, alto = (a) => .045 + .075 * Math.abs(1 - ((a / TAU * 6 + .5) % 1) * 2) ** 1.15, v = malla((i, j) => { const a = TAU * i / n, h = alto(a) * j, r = A * (1 + h * 1.1); return [[r * sin(a), h, r * cos(a)], [sin(a), -.15, cos(a)]]; }, n, 1, ORO, { metal: 1 });
     suma(v, aro(A, .014, ORO, { metal: 1 }), aro(A * 1.03, .006, "#FFE08A", { metal: 1, en: [0, .034, 0] }));
     for (let i = 0; i < 6; i++) { const a = TAU * i / 6, h = alto(a), r = A * (1 + h * 1.1); suma(v, esfera(.019, "#FFE9A8", { metal: .6, en: [r * sin(a), h + .006, r * cos(a)] }, 16)); const b = a + TAU / 12; suma(v, esfera(.013, i % 2 ? "#3AA0FF" : ROJO, { en: [A * 1.02 * sin(b), .018, A * 1.02 * cos(b)] }, 14), esfera(.015, i % 2 ? ROJO : "#3AA0FF", { en: [A * 1.02 * sin(a), .018, A * 1.02 * cos(a)] }, 14)); } return v; } },
+  cascara: { R: .27, centro: -.12, arma: () => media(-1) }, // las dos mitades del huevo, con el borde quebrado que encaja
+  huevo: { R: .3, arma: () => suma(media(-1, 0), media(1, 0)) }, // entero, antes del primer golpe
+  tapita: { R: .28, centro: .13, arma: () => media(1) },
   bolo: { R: .135, arma: () => { const P = suave([[.022, -.11], [.032, -.095], [.042, -.045], [.038, -.01], [.022, .03], [.0175, .052], [.022, .078], [.024, .088], [.017, .104], [0, .11]], 6), y = (a, b) => P.filter((q) => q[1] >= a && q[1] <= b), corta = [[-1, .018, HUESO], [.018, .03, ROJO], [.03, .04, HUESO], [.04, .052, ROJO], [.052, 1, HUESO]], v = torno([[0, -.11], [.022, -.11]], HUESO); let ult = null; for (const [a, b, col] of corta) { const s = y(a, b); if (ult) s.unshift(ult); ult = s.at(-1); suma(v, torno(s, col, {}, 32)); } return v; } },
   cohete: { R: .44, centro: .27, arma: () => {
     const P = suave([[.108, 0], [.137, .1], [.147, .22], [.137, .34], [.108, .45], [.062, .535], [.02, .59], [0, .6]], 8), i = P.findIndex((q) => q[1] > .45), v = [...torno(P.slice(0, i + 1), HUESO), ...torno(P.slice(i), ROJO), ...torno([[0, -.03], [.085, -.03], [.1, -.02], [.108, 0]], FIERRO, { metal: 1 }), ...aro(.136, .007, ROJO, { en: [0, .08, 0] }), ...aro(.11, .006, "#C9C9D2", { metal: 1, en: [0, .45, 0] })], aleta = redondea([[-.05, .1], [.0, .09], [.075, .02], [.09, -.1], [.06, -.12], [-.05, -.06]], 2);

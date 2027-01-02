@@ -5,11 +5,11 @@ import { liso } from "./relieve.js";
 import { pieza } from "./objetos-3d.js";
 import { hielo } from "./hielo-3d.js";
 import { TAU, PI, TAM, sin, cos, max, min, exp, limitar, paso, pulso, mezcla, resorte, sombra, brasas, alPiso, tope, altura, velo, en, linea, disco, caja, poligono } from "./racha-piezas.js";
-const ROJO = "#E53935", FIERRO = "#6A6A72", ORO = "#FFC53D", azar = (n) => Math.abs(sin(n) * 43758.5) % 1;
+const ROJO = "#E53935", FIERRO = "#6A6A72", ORO = "#FFC53D"; export const azar = (n) => Math.abs(sin(n) * 43758.5) % 1;
 /** La pantalla llena de un color, más claro detrás de Rafi. `r`: hasta dónde llegó. */
-const llena = (e, claro, hondo, r = 9) => liso(() => { const { c, ancho, arriba, abajo } = e, todo = Math.hypot(ancho / 2, max(arriba, abajo) + .4); if (r <= 0) return; const g = c.createRadialGradient(0, -.42, .05, 0, -.42, 1.2); g.addColorStop(0, claro); g.addColorStop(1, hondo); c.fillStyle = g; c.beginPath(); c.arc(0, -.35, min(r, 1) * todo, 0, TAU); c.fill(); });
+export const llena = (e, claro, hondo, r = 9) => liso(() => { const { c, ancho, arriba, abajo } = e, todo = Math.hypot(ancho / 2, max(arriba, abajo) + .4); if (r <= 0) return; const g = c.createRadialGradient(0, -.42, .05, 0, -.42, 1.2); g.addColorStop(0, claro); g.addColorStop(1, hondo); c.fillStyle = g; c.beginPath(); c.arc(0, -.35, min(r, 1) * todo, 0, TAU); c.fill(); });
 /** Un Rafi del color que se pida; `chica`, una llamita sin cara. */
-const de = (c, color, o) => { tenir(color === "gris" ? "" : color); rafiPlano(c, { prende: color === "gris" ? 0 : 1, vivo: color === "gris" ? .35 : 1, ...o, tam: TAM * (o.tam || 1) }); };
+export const de = (c, color, o) => { tenir(color === "gris" ? "" : color); rafiPlano(c, { prende: color === "gris" ? 0 : 1, vivo: color === "gris" ? .35 : 1, ...o, tam: TAM * (o.tam || 1) }); };
 const chica = (c, color, x, y, tam, o) => { if (tam > .01) de(c, color, { x, y, tam, gira: PI, fino: 1, ...o }); };
 const astilla = (c, color, x, y, k, giro) => { if (k > 0) en(c, x, y, giro, () => liso(() => poligono(c, color, [-k, -k * .5], [k * .5, -k], [k, k * .6], [-k * .4, k]))); };
 

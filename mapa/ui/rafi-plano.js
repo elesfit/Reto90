@@ -90,7 +90,7 @@ function dibujar(c, { x = 0, y = 0, tam = 1, sx = 1, sy = 1, giro = 0, forma = "
     if (lleno > 0) hasta(lleno, .04 - 1.06 * lleno, () => { if (sube < 1) llama(antes); if (sube > 0) hasta(sube, .06 - 2.1 * sube, () => llama(ahora)); });
   }
   if (ahora === "galaxia" && sube >= 1 && lleno >= 1) for (const [X, Y, r, color, q] of DESTELLOS) { const k = max(0, sin(t * 1.7 + q)) * r; if (k < .004) continue; c.fillStyle = color; c.beginPath(); for (let i = 0; i < 8; i++) { const a = TAU * i / 8, l = i % 2 ? k * .2 : k; c.lineTo(X + cos(a) * l, Y + sin(a) * l); } c.closePath(); c.fill(); }
-  if (vincha > 0) { c.save(); capa(1); c.clip(); c.globalAlpha *= min(1, vincha * 3); for (const [w, k] of [[.125, COLOR.blanco], [.038, "#E53935"]]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.moveTo(-.6, -.56); c.quadraticCurveTo(0, -.67, .6, -.56); c.stroke(); } c.restore(); }
+  if (vincha > 0) { c.save(); capa(1); c.clip(); c.globalAlpha *= min(1, vincha * 3); for (const [w, k] of [[.13, "#FFFFFF"], [.108, "#E6E6EE"], [.084, "#CDCDD8"], [.06, "#BDBDCA"], [.042, "#FF5A50"], [.024, "#C4262B"]]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.moveTo(-.6, -.56); c.quadraticCurveTo(0, -.67, .6, -.56); c.stroke(); } c.restore(); }
   // Al girar, la cara pasa de un lado al otro y se esconde atrás.
   if (cos(gira) > .15) { c.save(); capa(.97); c.clip(); c.translate(.36 * sin(gira) + mira[0] * .07, -.37 + .09 * chata + mira[1] * .06); c.scale(cos(gira), 1); rasgos(c, cara, hielo >= 1 ? "#E4F6FD" : lleno > .3 ? COLOR.blanco : "#A2A2AA", lleno > .3 || hielo >= 1); c.restore(); }
   c.restore();
