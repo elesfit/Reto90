@@ -56,12 +56,14 @@ if (typeof window !== "undefined") {
     .rf-fondo{position:absolute;inset:0;background:radial-gradient(ellipse 78% 46% at 50% 36%,rgba(220,38,38,.24),rgba(220,38,38,.1) 45%,rgba(220,38,38,.03) 75%,transparent),radial-gradient(ellipse 52% 30% at 50% 40%,rgba(245,158,11,.12),rgba(245,158,11,.04) 60%,transparent),#09090D}
     .rf-aire{position:absolute;width:min(90vw,48dvh,500px);aspect-ratio:1;top:var(--rf-piso);left:50%;transform:translate(-50%,-88.653846%)}
     .rf-escena{position:absolute;left:0;top:0;z-index:1;pointer-events:none}
+    .rf-num,.rf-texto,.rf-fin{z-index:2}.rf-escena~.rf-num,.rf-escena~.rf-texto{text-shadow:0 2px 10px #000,0 0 3px #000}
     .rf-actor{position:absolute;pointer-events:none}
     .rf-actor{inset:0;transform-origin:50% 88.653846%;z-index:1}
     .rf-num{position:absolute;top:calc(var(--rf-piso) + 2.4dvh);width:100%;font-size:clamp(48px,11.5dvh,108px);line-height:1;letter-spacing:-.045em}
     .rf-texto{position:absolute;top:calc(var(--rf-piso) + 14.7dvh);width:100%;font-size:clamp(15px,2.65dvh,24px)}
     .rf-semana{display:flex;justify-content:center;gap:min(3vw,24px);margin-top:2.5dvh;font-size:clamp(12px,1.8dvh,16px)}
     .rf-semana span::after{content:"";display:block;width:min(7vw,3.5dvh,32px);aspect-ratio:1;border-radius:50%;margin-top:.7dvh;background:#0004}
+    .rf-escena~.rf-texto .rf-semana span:not(.hecho)::after{background:rgba(70,70,74,.75)}
     .rf-semana .hecho::after{background:white;transform:var(--sello,none);box-shadow:var(--onda,none)}
     .rf-semana .rf-regalo::after{content:none}.rf-regalo img{display:block;width:min(8.4vw,4.2dvh,38px);margin:.3dvh auto 0}
     .rf-fin{position:absolute;left:50%;bottom:max(3.5dvh,env(safe-area-inset-bottom));width:min(90%,420px);transform:translateX(-50%);
@@ -147,7 +149,7 @@ if (typeof window !== "undefined") {
 
     function cuadro(segundos, quieta) {
       if (escena && !quieta) {
-        if (escena.estado==='falla' || (escena.estado==='espera' && segundos>1.2)) { sinEscena(); arranque = segundos; }
+        if (escena.estado==='falla' || (escena.estado==='espera' && segundos>1.8)) { sinEscena(); arranque = segundos; }
         else if (escena.estado==='espera') { entrar(segundos); num.textContent = desde; num.style.opacity = paso(.1,.4,segundos); return; }
         else if (!arranque) { arranque = segundos || .001; duracion = escena.dura; }
       }

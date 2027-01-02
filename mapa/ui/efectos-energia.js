@@ -28,19 +28,13 @@ if(m==0){ // aura de llamas en punta que suben; f: altura
 }else if(m==3){ // humo o niebla; f: 0 a 1, cuánto se abrió
  vec2 q=p*1.5;q+=vec2(b(q*1.7+t*.25),b(q*1.7+5.-t*.2))-.5;float r=length(q);
  float s=b(q*2.2+vec2(t*.15,-t*.3));al=smoothstep(.34,.86,s+.42-r*(1.15-.35*f))*.85;c=mix(k*.42,k,smoothstep(.3,.7,s+p.y*.18))*al;
-}else if(m==4){ // columna de fuego; f: ancho
+}else{ // columna de fuego; f: ancho
  float y=p.y*.5+.5,x=p.x/f+(b(vec2(p.x*3.,y*4.-t*6.))-.47)*.55;
  float s=b(vec2(x*5.,y*2.2-t*7.))*.7+n(vec2(x*14.,y*1.2-t*9.))*.4;float q=exp(-x*x*3.)*(.45+.95*s);
  c=fuego(q)*(1.+.5*exp(-x*x*16.));
-}else{ // hielo: caras, vetas y escarcha
- vec2 q=p*vec2(2.1,2.6);float d1=9.,d2=9.;vec2 ce=vec2(0);for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec2 g=floor(q)+vec2(float(i),float(j));vec2 o=g+vec2(h(g),h(g+9.3))*.9;float d=length(q-o);if(d<d1){d2=d1;d1=d;ce=g;}else if(d<d2)d2=d;}
- float ve=smoothstep(.07,0.,d2-d1),ca=h(ce+2.7),es=b(p*9.)*b(p*3.+4.);
- float ba=dot(p-vec2(.1,0.),vec2(.5,.86)),br=smoothstep(.05,0.,abs(fract(ba*1.3+ca*.25)-.5)-.07);
- float ma=smoothstep(.45,1.,max(abs(p.x),abs(p.y)));
- al=.2+.2*ca+.3*ve+.5*es+.2*br+.35*ma;c=mix(vec3(.2,.5,.7),vec3(.9,.98,1.),clamp(.15+ca*.38+ve*.6+es*1.1+br*.3+ma*.25,0.,1.))*al;borde=1.;
 }
 c*=borde*a;gl_FragColor=vec4(min(c,1.),al<0.?max(min(c.r,1.),max(min(c.g,1.),min(c.b,1.))):min(al*borde*a,1.));}`;
-export const MODO = Object.freeze({ aura: 0, portal: 1, estallido: 2, humo: 3, columna: 4, hielo: 5 });
+export const MODO = Object.freeze({ aura: 0, portal: 1, estallido: 2, humo: 3, columna: 4 });
 
 export function crearEnergia(ancho = 288, alto = 360) {
   const lienzo = document.createElement("canvas"); lienzo.width = ancho; lienzo.height = alto;
