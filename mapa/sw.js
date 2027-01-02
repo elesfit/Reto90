@@ -1,4 +1,4 @@
-const C = "reto90-shell-v130";
+const C = "reto90-shell-v131";
 const SHELL = [
   "./ui/negro.css", "./ui/barra.css", "./ui/texto-historia.css", "./ui/texto-historia.js", "./ui/avisos-web.js", "./ui/salto.js", "./assets/rafi/salto.webp", "./assets/rafi/anima-animo.webp", "./assets/rafi/anima-calma.webp", "./assets/rafi/anima-sorpresa.webp", "./assets/rafi/anima-triste.webp", "./assets/avisos/campana.webp", "./assets/avisos/celular.webp", "./assets/avisos/despertador.webp", "./assets/avisos/sobre.webp",
   "./sonidos/bien.mp3",
@@ -53,7 +53,7 @@ const SHELL = [
   "./ui/rafaga/rafi-fuego.js",
   "./ui/rafaga/rafi-fuego.json",
   "./ui/rafaga/fijas/cara-cerrados.webp", "./ui/rafaga/fijas/cuerpo.webp",
-  "./ui/rafaga.js", "./ui/escenas-racha.js", "./ui/escenas-racha-2.js", "./ui/escenas-racha-3.js", "./ui/racha-piezas.js", "./ui/rafi-plano.js", "./ui/relieve.js", "./ui/objetos-3d.js",
+  "./ui/rafaga.js", "./ui/escenas-racha.js", "./ui/escenas-racha-2.js", "./ui/escenas-racha-3.js", "./ui/racha-piezas.js", "./ui/rafi-plano.js", "./ui/relieve.js", "./ui/objetos-3d.js", "./ui/hielo-3d.js", "./ui/escenas-hitos.js",
   "./ui/racha.js",
   ...["0","1","3","7","14","21","30","60","75","90"].flatMap(day => ["./ui/rafaga/fijas/dia-"+day+".webp","./ui/rafaga/fijas/chico-dia-"+day+".webp"]),
   ...["calma","cerrados","risa","triste"].map(cara => "./ui/rafaga/fijas/chico-"+cara+".webp"),
@@ -83,7 +83,7 @@ const ON_DEMAND = [
   ...["podio-1","podio-2","podio-3","marco-0","marco-1","marco-2","marco-3"].map(f => "./assets/podio/"+f+".webp"), ...["mancuerna","brazo","rayo","reloj","trofeo-1","trofeo-2","trofeo-3","trofeo-4"].map(f => "./assets/logros/"+f+".webp"),
   ...["agua","pasos","descanso","comida","cronometro","mancuerna","torso","nutricion","avisos","logros","todo","comunidad","cuenta","respaldo","escribir"].map(f => "./assets/habitos/"+f+".webp"), ...["hombre","mujer"].flatMap(q => ["celebra","fuerza","descansa"].map(p => "./assets/poses/"+q+"-"+p+".webp")), ...["jefe1","jefe2","jefe3","jefe-final","jefe-final-f"].flatMap(j => ["toque","ataque","derrotado"].map(p => "./assets/poses/"+j+"-"+p+".webp")),
   ...["pecho","espalda","hombros","brazos","core","piernas"].map(f => "./assets/musculos/"+f+".webp"), ...["celebra","enfocado","alerta"].map(f => "./assets/rafi/"+f+".webp"),
-  ...["copa","escudo","rafi-escudo","medalla-7","medalla-30","medalla-60","medalla-90"].map(f => "./assets/medallas/"+f+".webp"),
+  ...["copa","escudo","rafi-congelado","medalla-7","medalla-30","medalla-60","medalla-90"].map(f => "./assets/medallas/"+f+".webp"),
   ...["calma","risa","triste","medio","sorpresa","guino","decidido"].map(cara => "./ui/rafaga/fijas/cara-"+cara+".webp"),
 ];
 let otraVersion = false;

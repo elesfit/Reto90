@@ -4,21 +4,25 @@ import { readFileSync } from "node:fs";
 import { ESCENAS, colorea } from "../ui/escenas-racha.js";
 import { COLOR, FORMAS } from "../ui/rafi-plano.js";
 import { pieza } from "../ui/objetos-3d.js";
+import { hielo, trozos } from "../ui/hielo-3d.js";
 import { conRelieve, liso } from "../ui/relieve.js";
 
 const lee = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
 test("cada escena de racha termina después de mostrar el número y se dibuja entera sin fallar", () => {
   for (const [dia, e] of Object.entries(ESCENAS)) {
     let trazos = 0, abiertos = 0, t = 0;
-    const c = new Proxy({ globalAlpha: 1 }, { get: (o, k) => k in o ? o[k] : (...n) => { if (k === "save") abiertos++; if (k === "restore") abiertos--; if (k === "fill") trazos++; assert.ok(n.every((x) => typeof x !== "number" || Number.isFinite(x)), `${dia} ${t} ${String(k)}`); if (k === "arc") assert.ok(n[2] >= 0, `${dia} ${t} radio`); if (k === "ellipse") assert.ok(n[2] >= 0 && n[3] >= 0, `${dia} ${t} radio`); }, set: (o, k, v) => { assert.ok(!String(v).includes("undefined") && !Number.isNaN(v), `${dia} ${t} ${String(k)}`); o[k] = v; return true; } });
-    assert.ok(+dia >= 1 && +dia <= 90 && e.nombre && e.numero < e.dura && e.dura <= 6, dia);
+    const c = new Proxy({ globalAlpha: 1, createRadialGradient: (...n) => { assert.ok(n.every(Number.isFinite) && n[2] >= 0 && n[5] >= 0); return { addColorStop() {} }; } }, { get: (o, k) => k in o ? o[k] : (...n) => { if (k === "save") abiertos++; if (k === "restore") abiertos--; if (k === "fill") trazos++; assert.ok(n.every((x) => typeof x !== "number" || Number.isFinite(x)), `${dia} ${t} ${String(k)}`); if (k === "arc") assert.ok(n[2] >= 0, `${dia} ${t} radio`); if (k === "ellipse") assert.ok(n[2] >= 0 && n[3] >= 0, `${dia} ${t} radio`); }, set: (o, k, v) => { assert.ok(!String(v).includes("undefined") && !Number.isNaN(v), `${dia} ${t} ${String(k)}`); o[k] = v; return true; } });
+    assert.ok(+dia >= 1 && +dia <= 90 && e.nombre && e.numero < e.dura && e.dura <= ({ 60: 8, 90: 7 }[dia] || 6), dia) /* el 60 y el 90 son más largos: aprobado por Leandro el 2/1/2027 */;
     for (; t < 12; t += .02) { trazos = 0; colorea(+dia, t); e.pinta({ c, t, ancho: 1.1, arriba: 1.3, abajo: 1, golpe() {} }); assert.equal(abiertos, 0, `${dia} ${t}`); assert.ok(trazos > 2, `${dia} ${t}: Rafi está en todos los cuadros`); }
   }
 });
 test("las trece semanas tienen tres escenas cada una, sin imágenes y sin conexión; el 3D es solo para los objetos", () => {
   assert.deepEqual(Object.keys(ESCENAS), ["1", "3", "7", "9", "11", "14", "16", "18", "21", "23", "25", "28", "30", "32", "35", "37", "39", "42", "44", "46", "49", "51", "53", "56", "58", "60", "63", "65", "67", "70", "72", "75", "77", "79", "81", "84", "86", "88", "90"]); const sw = lee("../sw.js");
   for (const f of ["escenas-racha", "escenas-racha-2", "escenas-racha-3", "racha-piezas", "rafi-plano", "relieve"]) { assert.ok(sw.includes(`"./ui/${f}.js"`), f); assert.doesNotMatch(lee(`../ui/${f}.js`), /drawImage|new Image|\.webp|webgl|Gradient/i, f); }
-  assert.ok(sw.includes(`"./ui/objetos-3d.js"`)); assert.doesNotMatch(lee("../ui/objetos-3d.js"), /new Image|\.webp|\.png|fetch\(|https?:/i);
+  // Los hitos llevan degradados en los fondos y en el planeta; tampoco usan imágenes.
+  assert.ok(sw.includes(`"./ui/escenas-hitos.js"`)); assert.doesNotMatch(lee("../ui/escenas-hitos.js"), /drawImage|new Image|\.webp|webgl/i);
+  for (const f of ["objetos-3d", "hielo-3d"]) { assert.ok(sw.includes(`"./ui/${f}.js"`), f); assert.doesNotMatch(lee(`../ui/${f}.js`), /new Image|\.webp|\.png|fetch\(|https?:/i, f); }
+  assert.doesNotMatch(lee("../ui/objetos-3d.js"), /new Image|\.webp|\.png|fetch\(|https?:/i);
 });
 test("la llama cambia de color con la racha y lo estrena en vivo el día que llega", () => {
   const llama = (d, t) => { colorea(d, t); return COLOR.rojo; }, tono = [28, 32, 63, 77].map((d) => llama(d, 0)), todos = [...tono, llama(90, 9)]; assert.equal(new Set(todos).size, 5);
@@ -42,4 +46,8 @@ test("si el teléfono no puede con el 3D, la pieza avisa y la escena usa su dibu
 });
 test("las formas 3D se juntan de a un número, para que no se corten en ningún teléfono", () => {
   assert.doesNotMatch(lee("../ui/objetos-3d.js").replace(/v\.push\(\.\.\.G\[.*$/m, ""), /\.push\(\.\.\./);
+});
+test("el hielo se parte en trozos enteros, con grosor, que juntos forman a Rafi", () => {
+  const T = trozos(); assert.ok(T.length >= 18 && T.length <= 30, String(T.length)); for (const t of T) { assert.ok(t.v.length % 27 === 0 && t.v.every(Number.isFinite)); let a = 9, b = -9; for (let i = 2; i < t.v.length; i += 9) { a = Math.min(a, t.v[i]); b = Math.max(b, t.v[i]); } assert.ok(b - a > .05, "tiene grosor"); }
+  assert.equal(hielo({}, null, () => ({})), false, "sin 3D avisa, y la escena muestra a Rafi congelado en 2D");
 });

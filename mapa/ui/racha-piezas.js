@@ -40,7 +40,7 @@ export const tope = (arriba) => limitar((arriba - .58) / .62);
 export const altura = (t, a, b, h) => { const u = (t - a) / (b - a); return u > 0 && u < 1 ? h * 4 * u * (1 - u) : 0; };
 export const estrella = (...n) => liso(() => estrella_(...n));
 function estrella_(c, x, y, r, giro, luz) {
-  if (r <= 0 || pieza(c, "estrella", { x, y, k: r, rz: -giro, color: luz ? "#FFC22E" : "#45454E", quieta: true })) return; c.save(); c.translate(x, y); c.rotate(giro); c.lineJoin = "round"; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -PI / 2 + i * PI / 5, q = i % 2 ? r * .52 : r; c.lineTo(cos(a) * q, sin(a) * q); } c.closePath();
+  if (r <= 0 || pieza(c, "estrella", { x, y, k: r, rz: -giro, color: luz ? "#FFC22E" : "#45454E", quieta: true, claro: .8, halo: luz ? .6 : 0 })) return; c.save(); c.translate(x, y); c.rotate(giro); c.lineJoin = "round"; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -PI / 2 + i * PI / 5, q = i % 2 ? r * .52 : r; c.lineTo(cos(a) * q, sin(a) * q); } c.closePath();
   c.fillStyle = c.strokeStyle = luz ? "#FFC53D" : "#33333A"; c.lineWidth = r * .32; c.stroke(); c.fill(); c.fillStyle = luz ? "rgba(190,96,0,.34)" : "rgba(0,0,0,.28)"; c.beginPath(); for (let i = 0; i < 5; i++) { const a = -PI / 2 + i * TAU / 5, b = a + PI / 5; c.moveTo(0, 0); c.lineTo(cos(a) * r * 1.06, sin(a) * r * 1.06); c.lineTo(cos(b) * r * .6, sin(b) * r * .6); c.closePath(); } c.fill(); if (luz) { c.fillStyle = "#FFF0B8"; c.beginPath(); c.arc(-r * .22, -r * .2, r * .16, 0, TAU); c.fill(); } c.restore();
 }
 /** Un fuego artificial liso: rayas que se abren y se apagan. */

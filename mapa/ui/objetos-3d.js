@@ -84,17 +84,23 @@ const PIEZAS = {
 };
 
 /* ---------- Dibujarlas ---------- */
-const VERT = `attribute vec3 p,n,k;attribute float m;uniform mat3 g;uniform float R,y0;varying vec3 N,K;varying float M,Z;
-void main(){vec3 q=g*(p-vec3(0.,y0,0.));N=g*n;K=k;M=m;Z=(g*p).z;gl_Position=vec4(q.xy/R,-q.z/R*.45,1.-q.z/R*.16);}`;
-const FRAG = `precision highp float;varying vec3 N,K;varying float M,Z;uniform vec3 tinte,luz;uniform vec2 desde;uniform float corte;
+const VERT = `attribute vec3 p,n,k;attribute float m;uniform mat3 g;uniform float R,y0;varying vec3 N,K;varying float M,Z,D;
+void main(){vec3 q=g*(p-vec3(0.,y0,0.));N=g*n;D=length(q.xy)/R;K=k;M=m;Z=(g*p).z;gl_Position=vec4(q.xy/R,-q.z/R*.45,1.-q.z/R*.16);}`;
+const FRAG = `precision highp float;varying vec3 N,K;varying float M,Z,D;uniform vec3 tinte,luz;uniform vec2 desde;uniform float corte,claro;
 float panel(vec2 q,vec2 c,vec2 t,float b){vec2 d=abs(q-c)-t;return 1.-smoothstep(0.,b,length(max(d,0.)));}
 void main(){if(corte*Z<0.)discard;vec3 n=normalize(N);if(n.z<0.)n=-n;vec3 k=K*tinte,r=vec3(2.*n.z*n.x,2.*n.z*n.y,2.*n.z*n.z-1.);vec2 s=r.xy/(1.15+r.z);
 float f=pow(1.-n.z,4.),a=panel(s,vec2(-.4,.47),vec2(.13,.17),.1),b=panel(s,vec2(.82,.05),vec2(.02,.5),.14);
-float d=clamp(dot(n,normalize(vec3(-.5,.72,.6)))*.62+.38,0.,1.);d=mix(d,smoothstep(.16,.62,d),.55);
-vec3 plas=k*(.16+.98*d)+vec3(.9)*a*.62+vec3(.7,.78,1.)*b*.16+f*.1;
-float h=smoothstep(-.35,.1,r.y)*.55+smoothstep(.1,.8,r.y)*.5;vec3 met=k*k*(.62-.4*h)+k*(.2+h*.9)+mix(k,vec3(1.),.6)*(a*.95+b*.5)+k*f*.5;
-vec3 c=mix(plas,met,M);float l=max(dot(n.xy,desde),0.)*pow(1.-n.z,1.3);c+=luz*l*.9*(.35+k);
+float d=clamp(dot(n,normalize(vec3(-.45,.7,.55)))*.55+.45,0.,1.),q=1.-n.z,mx=max(k.r,max(k.g,k.b)),sat=mx>0.?1.-min(k.r,min(k.g,k.b))/mx:0.;
+// Como Rafi: el borde encendido se funde hacia un interior oscuro del mismo color. Lo blanco se oscurece menos, para que siga siendo blanco.
+vec3 centro=mix(k*vec3(.2,.21,.3),k*k*.12+k*.05,smoothstep(.1,.6,sat))*(.55+.9*d),filo=k*(.7+.45*d);float v=smoothstep(.0,.72,q+.1*d*d+.42*smoothstep(.25,1.,D));
+centro=mix(centro,k*(.5+.5*d),claro);vec3 c=mix(centro,filo,v);c=mix(c,mix(k,vec3(1.),.42),smoothstep(.5,1.,q)*.6*(.4+.6*d));c+=mix(k,vec3(1.),.5)*smoothstep(.0,1.,a)*.24*M;float l=max(dot(n.xy,desde),0.)*pow(1.-n.z,1.3);c+=luz*l*.9*(.35+k);
 c=c/(1.+max(0.,max(c.r,max(c.g,c.b))-1.)*.6);gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1.);}`;
+/* El resplandor de Rafi, para los objetos: la misma pieza achicada y vuelta a agrandar queda difuminada, con sus colores y sin ningún borde. */
+const nieblas = []; function resplandor(c, de, l, medio, fuerza) {
+  if (!nieblas.length) for (const n of [48, 24, 12, 24, 48]) { const d = document.createElement("canvas"); d.width = d.height = n; nieblas.push(d); }
+  let antes = de, w = l; for (const [i, d] of nieblas.entries()) { const q = d.getContext("2d"), n = d.width, r = i ? n : n * .5; q.clearRect(0, 0, n, n); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = "high"; q.drawImage(antes, 0, 0, w, w, (n - r) / 2, (n - r) / 2, r, r); antes = d; w = n; }
+  const a = c.globalAlpha; c.globalAlpha = a * fuerza; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; c.drawImage(antes, -medio * 2, -medio * 2, medio * 4, medio * 4); c.globalAlpha = a;
+}
 let motor; const hechas = new Map(), guardadas = new Map();
 function enciende() {
   if (motor !== undefined) return motor && !motor.gl.isContextLost() ? motor : null; motor = null; if (typeof document === "undefined") return null;
@@ -103,31 +109,31 @@ function enciende() {
     const pr = gl.createProgram(); for (const [tipo, txt] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const s = gl.createShader(tipo); gl.shaderSource(s, txt); gl.compileShader(s); gl.attachShader(pr, s); }
     ["p", "n", "k", "m"].forEach((a, i) => gl.bindAttribLocation(pr, i, a)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
     gl.useProgram(pr); gl.enable(gl.DEPTH_TEST); gl.enable(gl.SCISSOR_TEST); for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
-    const u = Object.fromEntries(["g", "R", "y0", "tinte", "luz", "desde", "corte"].map((x) => [x, gl.getUniformLocation(pr, x)])); motor = { cv, gl, u };
+    const u = Object.fromEntries(["g", "R", "y0", "tinte", "luz", "desde", "corte", "claro"].map((x) => [x, gl.getUniformLocation(pr, x)])); motor = { cv, gl, u };
   } catch { motor = null; } return motor;
 }
 function deja(nombre) { // la forma se arma una sola vez
   const { gl } = motor; if (!hechas.has(nombre)) { const d = new Float32Array(PIEZAS[nombre].arma()), b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); hechas.set(nombre, { b, n: d.length / 10 }); }
   const q = hechas.get(nombre); gl.bindBuffer(gl.ARRAY_BUFFER, q.b); [[3, 0], [3, 12], [3, 24], [1, 36]].forEach(([n, o], i) => gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o)); return q.n;
 }
-function retrata(nombre, lado, { rx = 0, ry = 0, rz = 0, color = "#FFFFFF", luz = 0, desde = [0, -1], corte = 0 }) {
+function retrata(nombre, lado, { rx = 0, ry = 0, rz = 0, color = "#FFFFFF", luz = 0, desde = [0, -1], corte = 0, claro = 0 }) {
   const { gl, u } = motor, { R, centro = 0 } = PIEZAS[nombre], n = deja(nombre), ejes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((v) => gira(gira(v, [0, ry, 0]), [rx, 0, rz]));
   gl.viewport(0, LADO - lado, lado, lado); gl.scissor(0, LADO - lado - 2, lado + 2, lado + 2); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.uniformMatrix3fv(u.g, false, ejes.flat()); gl.uniform1f(u.R, R); gl.uniform1f(u.y0, centro); gl.uniform3fv(u.tinte, rgb(color)); gl.uniform3fv(u.luz, rgb(COLOR.vivo).map((x) => x * luz)); gl.uniform2fv(u.desde, desde); gl.uniform1f(u.corte, corte); gl.drawArrays(gl.TRIANGLES, 0, n);
+  gl.uniformMatrix3fv(u.g, false, ejes.flat()); gl.uniform1f(u.R, R); gl.uniform1f(u.y0, centro); gl.uniform3fv(u.tinte, rgb(color)); gl.uniform3fv(u.luz, rgb(COLOR.vivo).map((x) => x * luz)); gl.uniform2fv(u.desde, desde); gl.uniform1f(u.corte, corte); gl.uniform1f(u.claro, claro); gl.drawArrays(gl.TRIANGLES, 0, n);
 }
 /** Arma de antemano lo que va a usar una escena, para que no se trabe al aparecer. */
 export function prepara(nombres = []) { if (!enciende()) return false; for (const n of nombres) deja(n); return true; }
 /** Dónde cae en la escena un punto de una pieza inclinada `rx`, para dibujarle cosas 2D encima. */
 export function apunta(nombre, [x, y, z], rx) { const { R, centro = 0 } = PIEZAS[nombre], h = y - centro, f = 1 / (1 - (h * sin(rx) + z * cos(rx)) / R * .16); return [x * f, -centro - (h * cos(rx) - z * sin(rx)) * f]; }
 /** Dibuja una pieza donde está parado el lienzo. `k`: tamaño; `rx`, `ry`, `rz`: cómo está girada; `corte`: 1 solo la mitad de adelante, -1 la de atrás;
-    `luz` y `desde`: cuánto le pega la luz de Rafi y de qué lado; `quieta`: se dibuja una vez por color y se repite. */
+    `luz` y `desde`: cuánto le pega la luz de Rafi y de qué lado; `claro`: 0 a 1, menos oscura en el centro, para lo muy chico; `halo`: su resplandor; `quieta`: se dibuja una vez por color y se repite. */
 export function pieza(c, nombre, o = {}) {
   if (!c.getTransform || !enciende()) return false; const { k = 1, x = 0, y = 0, quieta = false } = o; if (k <= 0) return true;
   const m = c.getTransform(), escala = hypot(m.a, m.b), { R, centro = 0 } = PIEZAS[nombre], giro = -atan2(m.b, m.a), medio = R * k * escala, lado = min(LADO, max(8, Math.ceil(medio * 2)));
   let de = motor.cv, l = lado; const rz = (o.rz || 0) + giro;
-  if (quieta) { const q = `${nombre}${o.color}${COLOR.vivo}${o.luz || 0},${o.rx || 0},${o.ry || 0}`; if (!guardadas.has(q)) { if (guardadas.size > 60) guardadas.clear(); const g = document.createElement("canvas"); g.width = g.height = 160; retrata(nombre, 160, { ...o, rz: 0 }); g.getContext("2d").drawImage(motor.cv, 0, 0, 160, 160, 0, 0, 160, 160); guardadas.set(q, g); } de = guardadas.get(q); l = 160; }
+  if (quieta) { const q = `${nombre}${o.color}${COLOR.vivo}${o.luz || 0},${o.rx || 0},${o.ry || 0},${o.claro || 0}`; if (!guardadas.has(q)) { if (guardadas.size > 60) guardadas.clear(); const g = document.createElement("canvas"); g.width = g.height = 160; retrata(nombre, 160, { ...o, rz: 0 }); g.getContext("2d").drawImage(motor.cv, 0, 0, 160, 160, 0, 0, 160, 160); guardadas.set(q, g); } de = guardadas.get(q); l = 160; }
   else retrata(nombre, lado, { ...o, rz });
   c.save(); const X = m.a * x + m.c * y + m.e, Y = m.b * x + m.d * y + m.f, sube = centro * k * escala;
   // El punto de apoyo de la pieza gira con ella; el resto queda derecho para que la luz no se mueva.
-  c.setTransform(1, 0, 0, 1, X + (quieta ? 0 : -sin(rz) * sube), Y - (quieta ? sube : cos(rz) * sube)); if (quieta) c.rotate(-rz); c.drawImage(de, 0, 0, l, l, -medio, -medio, medio * 2, medio * 2); c.restore(); return true;
+  c.setTransform(1, 0, 0, 1, X + (quieta ? 0 : -sin(rz) * sube), Y - (quieta ? sube : cos(rz) * sube)); if (quieta) c.rotate(-rz); if (!o.corte && medio > 9) resplandor(c, de, l, medio, o.halo ?? .5); c.drawImage(de, 0, 0, l, l, -medio, -medio, medio * 2, medio * 2); c.restore(); return true;
 }

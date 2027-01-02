@@ -49,9 +49,9 @@ const AURAS = [[-.3, -.25, .5, "#1E4CFF"], [.3, -.55, .55, "#4A20D0"], [.05, -.0
 const ESTRELLAS = Array.from({ length: 46 }, (_, i) => { const a = i * 2.4, k = (i * .618) % 1, d = .33 + .15 * k; return i % 5 ? [cos(a) * d, -.4 + sin(a) * d * .88, .005 + .007 * ((i * .37) % 1) ** 2, i * 1.7] : [.14 * sin(i * 3.1), -.74 - .9 * k, .005 + .004 * k, i * 1.7]; });
 const DESTELLOS = [[-.66, -.62, .035, "#FFC53D", 0], [.68, -.78, .045, "#FF8AD8", 1.4], [-.62, -.16, .03, "#8AD0FF", 2.6], [.66, -.2, .034, "#FFC53D", 3.7], [-.46, -1.02, .03, "#FF8AD8", 4.6], [.5, -1.1, .032, "#8AD0FF", 5.5]];
 
-/** Dibuja a Rafi. `forma`: nombre, o [de, a, cuánto]. `prende`: 0 gris, 1 rojo. `nivel`: hasta qué altura está encendido. `hielo`: 1 congelado. */
+/** Dibuja a Rafi. `fino`: para las llamitas chicas, con menos capas. `forma`: nombre, o [de, a, cuánto]. `prende`: 0 gris, 1 rojo. `nivel`: hasta qué altura está encendido. `hielo`: 1 congelado. */
 export const rafiPlano = (c, o) => liso(() => dibujar(c, o));
-function dibujar(c, { x = 0, y = 0, tam = 1, sx = 1, sy = 1, giro = 0, forma = "llama", prende = 1, nivel = 1, hielo = 0, t = 0, vivo = 1, cara = "calma", mira = [0, 0], gira = 0, vincha = 0 } = {}) {
+function dibujar(c, { x = 0, y = 0, tam = 1, sx = 1, sy = 1, giro = 0, forma = "llama", prende = 1, nivel = 1, hielo = 0, t = 0, vivo = 1, cara = "calma", mira = [0, 0], gira = 0, vincha = 0, fino = 0 } = {}) {
   const [a, b, u] = Array.isArray(forma) ? forma : [forma, forma, 0], A = FORMAS[a], B = FORMAS[b];
   const chata = a === "pastilla" ? limitar(1 - u) : b === "pastilla" ? limitar(u) : 0, medio = -.4 + .13 * chata;
   // Las ondas del fuego suben por los costados; abajo queda quieto.
@@ -62,8 +62,8 @@ function dibujar(c, { x = 0, y = 0, tam = 1, sx = 1, sy = 1, giro = 0, forma = "
   // Hacia adentro y en el brillo las ondas se alisan: así la luz se funde pareja, sin pliegues.
   const S = A.map(([px, py], i) => { const X = mezcla(px, B[i][0], u), Y = mezcla(py, B[i][1], u), h = vivo * (1 - chata) * limitar((-Y - .3) / .45); return [X + h * max(0, -Y - .6) * .17 * sin(t * 3.7 + Y * 2), Y]; });
   const Q = FORMAS.bola.map(([X, Y], i) => [mezcla(X, FORMAS.pastilla[i][0], chata), mezcla(Y, FORMAS.pastilla[i][1], chata)]);
-  const capa = (s) => { const k = limitar((1 - s) * 1.5), e = 1 - k, o = limitar(Math.abs(1 - s) * 3.5); c.beginPath(); for (let i = 0; i < N; i++) { const X = (mezcla(P[i][0], S[i][0], o) * e + Q[i][0] * k) * s, Y = medio + (mezcla(P[i][1], S[i][1], o) * e + Q[i][1] * k - medio) * s; i ? c.lineTo(X, Y) : c.moveTo(X, Y); } c.closePath(); };
-  const pinta = (tono) => { for (const [s, color] of TONOS[tono]) { c.fillStyle = color; capa(s); c.fill(); } };
+  const capa = (s) => { const k = limitar((1 - s) * 1.5), e = 1 - k, o = limitar(Math.abs(1 - s) * 3.5); c.beginPath(); for (let i = 0; i < N; i += fino ? 3 : 1) { const X = (mezcla(P[i][0], S[i][0], o) * e + Q[i][0] * k) * s, Y = medio + (mezcla(P[i][1], S[i][1], o) * e + Q[i][1] * k - medio) * s; i ? c.lineTo(X, Y) : c.moveTo(X, Y); } c.closePath(); };
+  const pinta = (tono) => { for (const [j, [s, color]] of TONOS[tono].entries()) { if (fino && j % 3) continue; c.fillStyle = color; capa(s); c.fill(); } };
   // La de los 90 días lleva todos los colores a la vez, que se corren despacio, y estrellitas.
   const mancha = (color, k, n, mx, my, rx, ry) => { c.fillStyle = color; for (let i = 0; i < n; i++) { const e = 1 - i / n; c.globalAlpha = k * min(1, .08 + 1.6 * i / n); // empieza casi en nada: no deja anillos
       c.beginPath(); c.ellipse(mx, my, rx * e, ry * e, 0, 0, TAU); c.fill(); } };
@@ -79,7 +79,7 @@ function dibujar(c, { x = 0, y = 0, tam = 1, sx = 1, sy = 1, giro = 0, forma = "
   const llama = (color) => color === "galaxia" ? galaxia() : pinta(color);
   // Tapa de ondas: deja ver solo lo encendido hasta esa altura.
   const hasta = (q, h, f) => { c.save(); if (q < 1) { c.beginPath(); c.moveTo(-1, .2); c.lineTo(-1, h); for (let i = 0; i <= 16; i++) c.lineTo(-1 + i / 8, h + .022 * sin(i * 1.3 + t * 9)); c.lineTo(1, .2); c.closePath(); c.clip(); } f(); c.restore(); };
-  const brillo = (fuerza) => { const g = c.globalAlpha; c.save(); c.globalCompositeOperation = "lighter"; c.fillStyle = COLOR.halo; for (let i = 0; i < 13; i++) { const q = i / 12; c.globalAlpha = g * fuerza * (.009 + .03 * q * q); capa(1.66 - .64 * q ** .75); c.fill(); } c.restore(); };
+  const brillo = (fuerza) => { const g = c.globalAlpha; c.save(); c.globalCompositeOperation = "lighter"; c.fillStyle = COLOR.halo; for (let i = 0; i < 13; i += fino ? 3 : 1) { const q = i / 12; c.globalAlpha = g * fuerza * (.009 + .03 * q * q) * (fino ? 2.6 : 1); capa(1.66 - .64 * q ** .75); c.fill(); } c.restore(); };
   c.save(); c.translate(x, y); c.scale(tam, tam); c.translate(0, -.45); c.rotate(giro); c.translate(0, .45); c.scale(sx, sy);
   const lleno = min(prende, nivel);
   if (lleno > 0 && hielo < 1) brillo(lleno);

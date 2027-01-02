@@ -50,7 +50,7 @@ export const efectoVista = (id) => { const e = VISTAS[id].efecto; return `<i cla
 /** El dibujo de Rafi de una vista, tocable. */
 export function rafiVista(id, { puesto = null, nivel = 0 } = {}) {
   const { cara } = VISTAS[id];
-  const arte = cara === "escudo" ? '<img class="rk-hielo" src="assets/medallas/rafi-escudo.webp" alt="" width="150" height="168"><i class="vr-destello"></i>'
+  const arte = cara === "escudo" ? '<img class="rk-hielo" src="assets/medallas/rafi-congelado.webp" alt="" width="150" height="168"><i class="vr-destello"></i>'
     : cara === "ceniza" ? `<i class="vr-ceniza">${imagen(cara, 300)}</i><i class="vr-humo"><u></u><u></u><u></u></i>` : imagen(cara, GRANDE[cara] ? 288 : 300, puesto) + accesorio(puesto, cara);
   return `<button type="button" class="vr-rafi" data-vista-rafi data-etapa="${etapa(nivel)}" aria-label="Tocar a Rafi"><span${GRANDE[cara] ? ' class="vr-g"' : ""}>${arte}</span></button>`;
 }

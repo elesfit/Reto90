@@ -1,8 +1,7 @@
 /* Escenas de la racha, semanas 6 a 9. Misma receta y mismas medidas que `escenas-racha.js`. */
-import { COLOR, rafiPlano } from "./rafi-plano.js";
-import { liso } from "./relieve.js";
+import { COLOR } from "./rafi-plano.js";
 import { pieza } from "./objetos-3d.js";
-import { TAU, PI, TAM, sin, cos, max, min, exp, limitar, paso, pulso, mezcla, resorte, chispas, tope, altura, estrella, fuego, velo, en, linea, disco, caja, poligono, humo, estela, actor, cielo, rayos, salen } from "./racha-piezas.js";
+import { TAU, PI, TAM, sin, cos, max, min, exp, limitar, paso, pulso, mezcla, resorte, chispas, tope, altura, fuego, velo, en, linea, disco, caja, estela, actor, cielo, rayos, salen } from "./racha-piezas.js";
 const HUESO = "#E9E9EC", ROJO = "#E53935", FIERRO = "#6A6A72", ORO = "#FFC53D";
 
 /* ---------- Día 37: el globo. Se infla en tres soplidos, se suelta y sale volando para cualquier lado. ---------- */
@@ -111,24 +110,6 @@ function honda(e) {
   actor(e, cae, { x: temblor, y, prende, tam: mezcla(.66, 1, paso(1.6, cae, t)), forma: t < suelta ? ["llama", "pastilla", .95 * tenso] : ["pastilla", "gota", paso(suelta, suelta + .1, t)], cara: t < tira ? "calma" : t < 1.02 ? "decidido" : t < suelta ? "fuerza" : v < .6 ? "sorpresa" : "risa", mira: [0, t < tira ? .6 : -.9] }); if (!(v > .5 || y > P)) a();
 }
 
-/* ---------- Día 60: dos meses. Se sube a un cohete y vuelve desde arriba. ---------- */
-function cohete(e) {
-  const { c, t, golpe, arriba } = e, T = { junta: 2.02, sale: 2.02, abre: 2.06, baja: 3.3, cae: 3.66 }, entra = .92, prendido = 1.12, parte = 1.4, S = cielo(e, T), k = tope(arriba), sube = (arriba + .4) * limitar((t - parte) / .6) ** 2.2; golpe(entra, 10); golpe(prendido, 14); golpe(parte, [40, 20, 40]);
-  for (let i = 0; i < 12; i++) { const q = t - T.abre - .1 - i * .05; if (q > 0 && q < 1.1) estrella(c, -.5 + ((i * .37) % 1), -1.1 + ((i * .53) % 1) * .9 + .35 * q, .024 * (1 - paso(.5, 1.1, q)) * limitar(q * 8), i + q, 1); }
-  if (t < T.abre) {
-    const tiembla = .005 * sin(t * 80) * paso(prendido, parte, t), fuegoK = paso(prendido, prendido + .15, t); velo(c, paso(.05, .25, t), () => en(c, .04 * 0 + tiembla, -.07 - sube, 0, () => {
-      if (fuegoK > 0) liso(() => { for (const [w, h, col] of [[.085, .2, "#E53935"], [.055, .13, ORO], [.028, .07, COLOR.blanco]]) { const l = h * fuegoK * (1 + .18 * sin(t * 50)) * (t > parte ? 1.6 : .7); poligono(c, col, [-w, -.005], [0, l], [w, -.005]); } });
-      if (pieza(c, "cohete", { ry: -1.1 * (1 - paso(.1, .75, t)), luz: 1.2 * fuegoK })) return;
-      for (const l of [-1, 1]) { c.fillStyle = ROJO; c.beginPath(); c.moveTo(l * .13, -.2); c.quadraticCurveTo(l * .25, -.12, l * .24, .03); c.lineTo(l * .12, -.02); c.closePath(); c.fill(); }
-      c.fillStyle = "#F2F2F4"; c.beginPath(); c.moveTo(-.11, 0); c.bezierCurveTo(-.2, -.2, -.16, -.42, 0, -.6); c.bezierCurveTo(.16, -.42, .2, -.2, .11, 0); c.closePath(); c.fill(); c.fillStyle = ROJO; c.beginPath(); c.moveTo(-.108, -.452); c.quadraticCurveTo(-.065, -.53, 0, -.6); c.quadraticCurveTo(.065, -.53, .108, -.452); c.quadraticCurveTo(0, -.425, -.108, -.452); c.fill(); caja(c, FIERRO, -.11, -.015, .22, .03, .01); disco(c, "#8C8C8C", 0, -.26, .128); disco(c, "#0C0C0F", 0, -.26, .112); linea(c, ROJO, .012, [-.125, -.075], [.125, -.075]);
-    }));
-    for (const l of [-1, 1]) for (let i = 0; i < 4; i++) humo(c, t - prendido - i * .1, l * (.12 + i * .05), -.02, .1);
-    const u = limitar((t - .46) / (entra - .46)), ya = t >= entra, dib = () => rafiPlano(c, { x: mezcla(-.34, 0, u) + (ya ? tiembla : 0), y: -(.235 * u + altura(t, .46, entra, .2)) - sube, tam: TAM * mezcla(.52, .42, u), t, prende: t >= prendido ? 1 : 0, vivo: t >= prendido ? .5 : .3, forma: ["llama", "pastilla", .5 * pulso(.32, .43, .5, t)], cara: t < .4 ? "calma" : !ya ? "risa" : t < prendido ? "calma" : t < parte ? "sorpresa" : "risa", mira: t < .46 ? [.8, -.4] : [0, 0] });
-    if (ya) { c.save(); c.beginPath(); c.arc(tiembla, -.33 - sube, .112, 0, TAU); c.clip(); dib(); c.restore(); en(c, -.05 + tiembla, -.375 - sube, -.7, () => velo(c, .5, () => linea(c, COLOR.blanco, .012, [-.025, 0], [.025, 0]))); } else dib(); return;
-  }
-  const baja = paso(T.abre, T.abre + .45, t); actor(e, T.cae, { ...S, tam: 1.06, fin: 1.06, y: t < T.baja ? mezcla(arriba + .1, .35 * k, baja) + .02 * sin(t * 4) * baja : S.y, forma: t < T.baja ? ["gota", "alta", .3 * k * baja] : S.forma });
-}
-
 /* ---------- Día 63: nueve semanas. Nueve fichas de dominó que caen en cadena. ---------- */
 function domino(e) {
   const { c, t, golpe } = e, T = { junta: 2.06, sale: 2.32, abre: 2.6, baja: 3.3, cae: 3.62 }, S = cielo(e, T, .6), F = (i) => .74 + i * .085, X = (i) => -.155 + i * .066, salta = 1.68; for (let i = 0; i < 9; i++) golpe(F(i), 6 + i);
@@ -150,6 +131,5 @@ export const SEMANAS_6_A_9 = {
   53: { nombre: "El paracaídas", pinta: paracaidas, numero: 2.12, dura: 3 },
   56: { nombre: "Ocho semanas", pinta: torta, numero: 3.78, dura: 4.6 },
   58: { nombre: "La honda", pinta: honda, numero: 2.2, dura: 3 },
-  60: { nombre: "Dos meses", pinta: cohete, cambia: 2.05, numero: 3.68, dura: 4.5 },
   63: { nombre: "Nueve semanas", pinta: domino, numero: 3.64, dura: 4.5 },
 };

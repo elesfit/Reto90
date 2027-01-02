@@ -1,7 +1,7 @@
 /* Escenas de la racha, semanas 10 a 13 y el final. Misma receta y mismas medidas que `escenas-racha.js`. */
 import { COLOR } from "./rafi-plano.js";
 import { apunta, pieza } from "./objetos-3d.js";
-import { TAU, PI, TAM, sin, cos, max, min, exp, limitar, paso, pulso, mezcla, resorte, chispas, tope, altura, estrella, fuego, velo, en, linea, disco, caja, poligono, humo, estela, actor, cielo, rayos, salen } from "./racha-piezas.js";
+import { TAU, PI, TAM, sin, cos, max, min, exp, limitar, paso, pulso, mezcla, resorte, chispas, tope, altura, estrella, velo, en, linea, disco, caja, poligono, humo, estela, actor, cielo, rayos, salen } from "./racha-piezas.js";
 const HUESO = "#E9E9EC", ROJO = "#E53935", FIERRO = "#6A6A72", ORO = "#FFC53D";
 
 /* ---------- Día 65: la ola. Se sube a la tabla y la surfea. ---------- */
@@ -123,22 +123,6 @@ function canon(e) {
   humo(c, t - pum, ...boca, .24, "#8C8C8C"); humo(c, t - pum - .05, boca[0] + .05, boca[1] - .05, .15, COLOR.claro); en(c, ...boca, 0, () => chispas(c, t - pum, 0, 12, .42, [ORO, COLOR.claro, COLOR.blanco])); if (t >= pum) P();
 }
 
-/* ---------- Día 90: el final. Noventa luces, una por día, entran en él; y queda encendido para siempre. ---------- */
-function copa(c, k, adelante) { // el pebetero, liso y dorado
-  if (k <= 0 || pieza(c, "copa", { rx: .22, k, corte: adelante ? 1 : -1, luz: 1.1, desde: [0, 1] })) return; c.save(); c.scale(k, k); if (!adelante) { c.fillStyle = "#8A5A10"; c.beginPath(); c.ellipse(0, -.2, .25, .035, 0, 0, TAU); c.fill(); c.restore(); return; }
-  caja(c, "#B8791A", -.13, -.022, .26, .034, .012); poligono(c, "#E29A1F", [-.035, -.08], [.035, -.08], [.075, -.018], [-.075, -.018]); c.fillStyle = ORO; c.beginPath(); c.moveTo(-.25, -.2); c.quadraticCurveTo(0, -.13, .25, -.2); c.bezierCurveTo(.23, -.11, .12, -.068, 0, -.068); c.bezierCurveTo(-.12, -.068, -.23, -.11, -.25, -.2); c.fill(); c.strokeStyle = "#FFF0B8"; c.lineWidth = .012; c.lineCap = "round"; c.beginPath(); c.moveTo(-.25, -.2); c.quadraticCurveTo(0, -.13, .25, -.2); c.stroke(); c.restore();
-}
-function elFinal(e) {
-  const { c, t, golpe } = e, T = { junta: 2.14, sale: 2.42, abre: 2.72, baja: 4.1, cae: 4.46 }, hasta = .165, S = cielo(e, T, .74, 1.04, hasta), L = (i) => .62 + 1.4 * (i / 90) ** .75; for (let i = 0; i < 90; i += 9) golpe(L(i), 6 + i / 9);
-  golpe(T.abre + .5, [20, 40, 20]); golpe(T.abre + .9, [20, 40, 20]); rayos(e, T, S.centro, 13);
-  if (t < T.junta) for (let i = 0; i < 90; i++) { const v = limitar((t - L(i) + .8) / .8); if (v <= 0 || v >= 1) continue; const a = i * 2.4 + 3.4 * v * v, d = .78 * (1 - v) ** 1.1; velo(c, limitar(v * 5) * paso(.05, .3, t), () => disco(c, [COLOR.rojo, COLOR.blanco, COLOR.claro, ORO][i % 4], cos(a) * d * .8, -.2 + sin(a) * d, .013 + .006 * (i % 3) / 2)); }
-  const q = t - T.abre; for (let o = 0; o < 3; o++) salen(q - o * .28, 30, .5 + o * .13, (x, y, k, i) => disco(c, [COLOR.blanco, ORO, COLOR.claro][(i + o) % 3], x, S.centro + y, .018 * k), 1.1);
-  [[-.34, -.62], [.34, -.74], [-.36, -.16], [.36, -.3], [-.2, -.84], [.22, -.1], [-.38, -.4], [.38, -.55]].forEach(([x, y], i) => fuego(c, x, y, q - .15 - i * .13, .21, [ORO, COLOR.blanco, COLOR.claro][i % 3]));
-  const taza = resorte(t - T.baja + .12, 12, 6); copa(c, taza, false);
-  const gira = t < T.junta ? .004 * sin(t * 70) * paso(1.2, 2, t) : 0, llena = Array.from({ length: 10 }, (_, i) => pulso(L(i * 9) - .02, L(i * 9) + .03, L(i * 9) + .12, t)).reduce((a, b) => a + b, 0);
-  actor(e, T.cae, { x: gira, prende: t > L(0), nivel: max(.02, paso(L(0), L(89), t)), tam: .62 + .12 * paso(L(0), L(89), t), sombra: .8, sx: 1 + .04 * llena, sy: 1 + .03 * llena, cara: t < .5 ? "calma" : t < 1.4 ? "sorpresa" : "risa", mira: [.7 * cos(t * 5), -.5 + .5 * sin(t * 5)], ...(t >= T.junta ? { ...S, sinSombra: t > T.baja, queda: .55 } : {}) }); copa(c, taza, true);
-}
-
 export const SEMANAS_10_A_13 = {
   65: { nombre: "La ola", pinta: ola, numero: 2.64, dura: 3.4 },
   67: { nombre: "La hamaca", pinta: hamaca, numero: 2.52, dura: 3.3 },
@@ -151,5 +135,4 @@ export const SEMANAS_10_A_13 = {
   84: { nombre: "Doce semanas", pinta: reloj, numero: 3.76, dura: 4.6 },
   86: { nombre: "El muro", pinta: muro, numero: 2.26, dura: 3.1 },
   88: { nombre: "El cañón", pinta: canon, numero: 2.52, dura: 3.3 },
-  90: { nombre: "Los noventa", pinta: elFinal, cambia: 2.7, numero: 4.48, dura: 5.6 },
 };
