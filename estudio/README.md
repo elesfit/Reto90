@@ -1,8 +1,10 @@
-# ELESFIT Estudio 4.1
+# ELESFIT Estudio 4.2
 
-Editor independiente para historias, publicaciones y stickers. Descargá [el HTML completo](ELESFIT-Estudio-v4.1.html) y abrilo en Chrome. Las fuentes, los gráficos, las fotos de muestra y las miniaturas están incluidos. No necesita servidor. Los cambios se descartan al cerrar.
+Editor independiente para historias, publicaciones y stickers. Descargá [el HTML completo](ELESFIT-Estudio-v4.2.html) y abrilo en Chrome. Las fuentes, los gráficos, las fotos de muestra y las miniaturas están incluidos. No necesita servidor. Los cambios se descartan al cerrar.
 
-[Catálogo de los 18 diseños](muestras/ELESFIT-18-Plantillas.jpg) · [Video de ejemplo](muestras/ELESFIT-Estudio-4.1-Demo.mp4) · [Registro de cambios](CAMBIOS.md)
+[Catálogo de los 18 diseños](muestras/ELESFIT-18-Plantillas.jpg) · [Video de ejemplo](muestras/ELESFIT-Estudio-4.2-Rafi.webm) · [Registro de cambios](CAMBIOS.md)
+
+[Guía de Android y prueba de video](MOVIL.md)
 
 ## Edición desde el teléfono
 
@@ -21,11 +23,13 @@ Este prototipo no lee cuentas, resultados, permisos ni datos de Firebase. No con
 
 ## Mantenimiento
 
-El editor se guarda en una carpeta independiente sobre la base del compositor 50998cd. No se conecta con el menú, el service worker ni el despliegue de Reto90. El HTML 4.0 es la fuente local de recursos de la compilación. Conservá ese archivo sin cambios. La versión 4.1 generada funciona sola.
+El editor se guarda en una carpeta independiente sobre la base del compositor 50998cd. No se conecta con el menú, el service worker ni el despliegue de Reto90. El HTML 4.0 es la fuente local de recursos de la compilación. Conservá ese archivo sin cambios. La versión 4.2 generada funciona sola.
 
 Desde esta carpeta ejecutá `python3 src/build.py` para reconstruir el HTML. Editá la interfaz y el motor de dibujo en `src/editor.html.in` y el exportador AVC en `src/mp4.js`.
 
 ## Verificación
+
+- Para ejecutar también las pruebas móviles, generá un HTML local con `python3 tests/prepare.py --mobile prueba-movil.html` y abrilo en un navegador. La consola debe mostrar «PASS móvil». La prueba simula la API de compartir, no abre aplicaciones externas y recorre cuatro anchos en un iframe.
 
 - Ejecutá `python3 tests/prepare.py` y abrí el archivo temporal prueba-local.html en un navegador. La consola debe mostrar «PASS 54 + capas». El script recorre las 18 plantillas en los tres tamaños y prueba controles de privacidad, orden, movimiento y restablecimiento.
 - Para probar el contenedor con Node y FFmpeg, usá `node tests/mp4.cjs muestras/ELESFIT-Estudio-4.1-Demo.mp4 prueba.mp4`. Se verifican la cantidad de cuadros y la igualdad de los fotogramas decodificados.

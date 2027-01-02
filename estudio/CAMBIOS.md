@@ -9,6 +9,7 @@
 | 3.4 | Photo y Recap. Silueta, Pie de foto, Tinta, Balance, Constelación y Puntaje. |
 | 4.0 | Galería, 13 stickers, capas de texto y tres efectos generales. Exportación PNG y WebM. |
 | 4.1 | Orden de capas agregadas, controles táctiles, cuatro movimientos independientes con inicio configurable, opción de MP4 y alternativa WebM. |
+| 4.2 | Prueba de codificación y reproducción local, envío de video, selección de fotos protegida contra cargas tardías y controles móviles. |
 
 ## Procedencia y estado de pruebas
 
@@ -17,3 +18,9 @@ El archivo histórico incluye los HTML 3.x en historial, el HTML 4.0 en la raíz
 Se comprobó el renderizado de las 54 combinaciones en Qt WebEngine, el orden de las capas, el movimiento por elemento, la eliminación, el restablecimiento y la desactivación de kilos al cambiar la plantilla. Se generó un WebM de 72 cuadros a 720 × 1280. Para la demo 4.1 se codificó localmente esa secuencia a H.264 con FFmpeg y se empaquetó con el escritor MP4 de Estudio. Se verificó que los 72 cuadros decodificados coinciden con los de entrada.
 
 El entorno de prueba carece de VideoEncoder. La generación de AVC directamente en el navegador y el uso desde Android físico siguen pendientes. El ZIP de Monolito se dividió en dos partes para el transporte al repositorio. Este registro cubre el editor independiente y sus muestras. No incluye cambios en el código de la app activa.
+
+## Verificación de 4.2
+
+Se ejecutaron las 54 combinaciones en cada uno de cuatro anchos de 320, 360, 390 y 412 px con altura de 800 px. No se detectó desbordamiento horizontal del documento. Se verificaron carga JPG, selección cancelada, entrada inválida, sustitución rápida, restablecimiento, cierre de exportación y doble toque. La prueba de envío usa un servicio simulado para comprobar éxito, falta de soporte, cancelación y permiso denegado.
+
+La opción automática utilizó WebM al no existir VideoEncoder en Qt WebEngine. El clip de Rafi generado en la prueba se decodificó sin errores con FFmpeg, con 72 cuadros VP8 de 720 × 1280 en cuatro segundos. El reproductor del navegador sin pantalla no confirmó reproducción. La prueba del teléfono se mantiene como pendiente, incluida la codificación nativa de H.264. No hubo cambios en la app, Firebase, staging ni producción.

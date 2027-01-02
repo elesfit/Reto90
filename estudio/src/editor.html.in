@@ -1,4 +1,4 @@
-<!doctype html><html lang=es-AR><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ELESFIT Estudio 4.1</title>
+<!doctype html><html lang=es-AR><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ELESFIT Estudio 4.2</title>
 <style>
 @font-face{font-family:O;src:url(@@8c9d6a0b711190eafa7a@@)}@font-face{font-family:P;src:url(@@3cfb1f86b5a746552efb@@)}
 *{box-sizing:border-box}body{background:#101012;color:#fafafa;margin:auto;max-width:1040px;font:14px P,sans-serif;padding:14px}header,nav,.row{display:flex;align-items:center;gap:6px}header{margin:6px 0 18px;gap:12px}header img{width:48px}header span{margin-left:auto;color:#aaa;font-size:11px}button,input,select,.btn{font:inherit;color:inherit;background:#252528;border:1px solid #38383c;border-radius:11px;min-width:0;padding:11px 8px;width:100%}button,.btn{cursor:pointer;text-align:center;touch-action:manipulation}button[aria-pressed=true]{background:white;color:#111}nav button{font-size:clamp(11px,4.0vw,15px);padding:11px 2px}main{display:grid;grid-template-columns:1fr 370px;gap:25px;margin-top:14px}canvas{display:block;width:auto;height:auto;max-width:100%;max-height:75vh;margin:auto;box-shadow:0 6px 28px #0006}aside{min-width:0}section{background:#19191c;border-radius:14px;padding:13px;margin:12px 0}label{display:block;font-size:12px;color:#ccc;margin:6px 0;flex:1;min-width:0}input,select{display:block;color:white;font-size:16px;margin-top:4px}input[type=checkbox]{display:inline;width:18px;height:18px;vertical-align:middle}input[type=range],input{accent-color:#e7474f}small,p{font:13px/1.5 sans-serif;color:#bcbcc1}#save{background:#e63e48;border-color:#e63e48}button:disabled{opacity:.45}summary{cursor:pointer}[hidden]{display:none!important}#note{color:#ffc1b9}h1{font:26px O;margin:0 0 7px;text-transform:uppercase}
@@ -14,12 +14,15 @@
 #crumb{font:14px P;color:#eee;margin-bottom:9px;display:flex;justify-content:space-between}#crumb span{color:#fe6668}#clipStatus{display:block;margin:10px auto}#undo{width:auto;padding:7px 12px}#toolbarTitle{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 @media(max-width:720px){#artboard canvas{max-height:44vh;max-height:44svh}main{margin-top:6px}header button{font-size:12px}#gallery article{gap:6px}#gallery article button{font-size:11px}}
 #editBox button,#motion button,#editBox select{min-height:44px}#editBox select{font-size:14px}#frontLayer,#backLayer{font-size:13px}#codecInfo{display:block;padding:6px 0 12px}#outline{outline:1px solid #0004}#stageWrap{overflow:hidden}#movie{padding-bottom:60px}
-@media(max-width:720px){#tools{margin:6px 0}#tools button{min-height:42px}#editBox{padding:9px}#editBox label{margin-block:3px}body:has(#editBox:not([hidden])) #artboard canvas{max-height:34svh}#sizes button{min-height:42px}}
+@media(max-width:720px){#tools{margin:6px 0}#tools button{min-height:42px}#editBox{padding:9px}#editBox label{margin-block:3px}#sizes button{min-height:42px}}
+#artboard{overflow:hidden}#movie,#gallery{top:0;bottom:0;left:0;right:0}
+#probeResult{display:block;margin:9px 0;color:#f6d594}#sendClip{max-width:520px}#play{background:#e63e48}#probe{margin-top:10px}
+@media(max-width:720px){#tools button,#sizes button,button{min-height:44px}#artboard canvas{max-height:40vh;max-height:40svh}#movie canvas{max-height:52vh}header{font-size:12px;gap:6px}header img{width:40px}#openGal{padding:9px}label{overflow-wrap:anywhere}#gallery article button{min-width:0;overflow-wrap:anywhere}#tools button{touch-action:manipulation}#tools{gap:3px}}
 </style>
-<header><img src="@@03644f3ed9695eef7e44@@"> ESTUDIO 4.1 <button id=openGal>▦　18 plantillas</button></header>
+<header><img src="@@03644f3ed9695eef7e44@@"> ESTUDIO 4.2 <button id=openGal>▦　18 plantillas</button></header>
 <div class=row id=groups style="margin-bottom:8px"><button>Recap</button><button>Photo</button><button>Monolito</button><button>Rafi</button><button>Signature</button><button>Performance</button></div><nav><button>01　Marca</button><button>02　Última serie</button><button>03　Ascenso</button><button>01　Serie</button><button>02　Tramo</button><button>03　Huella</button><button>01　Encendido</button><button>02　Semana</button><button>03　Volví</button><button>01　Relieve</button><button>02　Podio</button><button>03　Firma</button><button>01　Silueta</button><button>02　Pie de foto</button><button>03　Tinta</button><button>01　Balance</button><button>02　Constelación</button><button>03　Puntaje</button></nav>
 <div id=gallery hidden><header>Plantillas <button id=closeGal>Cerrar ✕</button></header><small>Elegí un diseño para editarlo. Las vistas usan datos de ejemplo.</small><div id=grid></div></div>
-<div id=movie hidden><div class=row><strong>Vista animada</strong><button id=exitMovie style="width:auto;margin-left:auto">Cerrar ✕</button></div><canvas id=screen></canvas><small id=clipStatus></small><a id=getClip hidden>Guardar video</a></div>
+<div id=movie hidden><div class=row><strong>Vista animada</strong><button id=exitMovie style="width:auto;margin-left:auto">Cerrar ✕</button></div><canvas id=screen></canvas><small id=clipStatus></small><a id=getClip hidden>Guardar video</a><button id=sendClip hidden>Compartir video</button></div>
 <main><div><div id=crumb></div><div id=artboard><canvas width=1080 height=1920 aria-label="Vista previa"></canvas><div id=outline hidden></div></div></div><aside>
 <div id=tools><button>Datos</button><button>＋ Texto</button><button>Rafi</button><button>Animar</button></div>
 <div id=editBox hidden>
@@ -31,7 +34,7 @@
 <div class=row><button id=backLayer>Al fondo</button><button id=frontLayer>Al frente</button></div>
 <div class=row style="margin-top:8px"><button id=remove>Eliminar</button><button id=done>Listo</button></div></div>
 <div id=libraryBox hidden><small>Tocá un Rafi para agregarlo al diseño.</small><div id=stickers></div></div>
-<div id=motion hidden><label>Movimiento general<select id=effect><option>Entrada suave</option><option>Barrido de luz</option><option>Pulso</option><option selected>Solo capas</option></select></label><label>Duración<select id=seconds><option value=4>4 segundos</option><option value=6>6 segundos</option><option value=8>8 segundos</option></select></label><label>Formato<select id=codec><option>MP4 si está disponible</option><option>WebM</option></select></label><small id=codecInfo></small><button id=play>Ver y exportar video</button><p>Video sin sonido, a 18 cuadros por segundo. Si falla H.264 se usará WebM. La plantilla Tinta conserva transparencia solo en PNG.</p></div>
+<div id=motion hidden><label>Movimiento general<select id=effect><option selected>Entrada suave</option><option>Barrido de luz</option><option>Pulso</option><option>Solo capas</option></select></label><label>Duración<select id=seconds><option value=4>4 segundos</option><option value=6>6 segundos</option><option value=8>8 segundos</option></select></label><label>Formato<select id=codec><option>MP4 si está disponible</option><option>WebM</option></select></label><small id=codecInfo></small><button id=play>Ver y exportar video</button><button id=probe>Probar video en este dispositivo</button><small id=probeResult role=status>Prueba local con un gráfico de un segundo. No usa tu foto.</small><p>Video sin sonido, a 18 cuadros por segundo. Si falla H.264 se usará WebM. La plantilla Tinta conserva transparencia solo en PNG.</p></div>
 <h1>Performance</h1>
 <div class=row id=sizes><button>Historia 9:16</button><button>Muro 4:5</button><button>1:1</button></div>
 <section>
@@ -120,7 +123,7 @@ function txt(s,x,y,h,w,color=white,font='O',align='left'){
 }
 function draw(){
  boxes=[];serial=0;paint();$('play').disabled=!valid;
- if(!valid||!ready){$('outline').hidden=true;return}
+ syncButtons();if(!valid||!ready){$('outline').hidden=true;return}
  for(let ref of board().items){
  let px=540+ref.dx,py=cv.height/2+ref.dy,w,h;g.save();g.translate(px,py);motionOf(ref);g.scale(ref.scale,ref.scale);
  if(ref.sticker){let img=sprites[ref.sticker];w=360;h=w*img.height/img.width;g.drawImage(img,-w/2,-h/2,w,h)}
@@ -414,12 +417,116 @@ document.querySelector('h1').textContent=j<3?'Performance':j<6?'Signature':j<9?'
 $('frame').hidden=j>=3&&j!==12&&j!==13;$('alternatives').hidden=j>1;
 $('alt').options[1].textContent=j===0?'Disco · luz roja':'Manos · magnesio';$('alt').value=choice[j]||0;
 tabs.forEach((a,b)=>a.hidden=Math.floor(b/3)!==Math.floor(j/3));$('show').checked=$('pr').checked=false;$('kg').value='';$('photo').value='';tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===j);$('abcdefghijklmnopqr'[i]).hidden=i!==j});['z','x','y'].forEach((id,i)=>$(id).value=(pos[n]||[100,50,50])[i]);draw()}
-tabs.forEach((b,j)=>b.onclick=()=>change(j));sizes.forEach((b,j)=>b.onclick=()=>{k=j;panel(0);sizes.forEach((a,i)=>a.setAttribute('aria-pressed',i===k));draw()});
+tabs.forEach((b,j)=>b.onclick=()=>change(j));sizes.forEach((b,j)=>b.onclick=()=>{k=j;$('probeResult').textContent='Prueba local sin fotos personales.';panel(0);sizes.forEach((a,i)=>a.setAttribute('aria-pressed',i===k));draw()});
 document.querySelector('section').oninput=e=>{if(['badge','cut','rank'].includes(e.target.id))$('confirmed').checked=false;if(n===17&&e.target.id!=='report')$('report').checked=false;if(n<3||n===12||n===13)pos[n]=['z','x','y'].map(id=>+$(id).value);if(!$('show').checked)$('pr').checked=false;draw()};
-$('photo').onchange=async e=>{let f=e.target.files[0],j=n;if(!f)return;try{let im=await createImageBitmap(f);custom[j]?.close();custom[j]=im;pos[j]=[100,50,50];if(n===j)change(j)}catch{$('note').textContent='Probá otra foto en JPG o PNG.'}};
-$('reset').onclick=()=>{custom[n]?.close();custom[n]=null;pos[n]=[100,50,50];change(n)};
-async function output(send){if(!valid)return;let name='ELESFIT-'+(n<3?'P':n<6?'S':n<9?'R':n<12?'M':n<15?'F':'C')+'0'+(n%3+1)+'-'+cv.height+'.png',blob=await new Promise(r=>cv.toBlob(r)),file=new File([blob],name,{type:'image/png'});if(send)try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e.name==='AbortError')return}
-if(send)$('note').textContent='Compartir no está disponible. Se descarga el PNG.';let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+const photoJobs=new Map();
+let exporting=false,sharing=false,testing=false,clipFile=null;
+function syncButtons(){
+ const busy=photoJobs.has(n)||!valid||!ready;
+ $('save').disabled=$('share').disabled=busy||exporting;
+ $('play').disabled=busy||testing||!$('movie').hidden;
+ $('probe').disabled=testing||!$('movie').hidden;
+}
+function setPhotoPosition(j){
+ pos[j]=[100,50,50];
+ if(j!==n)return;
+ ['z','x','y'].forEach((id,i)=>$(id).value=pos[j][i]);draw()
+}
+async function choosePhoto(f,decode=blob=>createImageBitmap(blob)){
+ if(!f)return;
+ const j=n,token={};photoJobs.set(j,token);syncButtons();
+ $('note').textContent='Preparando foto…';
+ try{
+   let im=await decode(f);
+   if(photoJobs.get(j)!==token){im.close();return}
+   custom[j]?.close();custom[j]=im;
+   setPhotoPosition(j)
+ }catch(e){
+   if(n===j&&photoJobs.get(j)===token)$('note').textContent='No se pudo abrir esa imagen. Probá un JPG o PNG.'
+ }finally{
+   if(photoJobs.get(j)===token)photoJobs.delete(j);
+   syncButtons()
+ }
+}
+$('photo').onchange=e=>{let f=e.target.files[0];e.target.value='';return choosePhoto(f)};
+$('reset').onclick=()=>{photoJobs.delete(n);custom[n]?.close();custom[n]=null;setPhotoPosition(n)};
+function saveFile(file){
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+async function sendFile(file,service=navigator){
+ if(sharing)return 'busy';
+ sharing=true;
+ try{
+   if(typeof service.share!=='function'||!service.canShare?.({files:[file]}))return 'unsupported';
+   await service.share({files:[file]});return 'sent'
+ }catch(e){return e.name==='AbortError'?'cancelled':'failed'}
+ finally{sharing=false}
+}
+async function output(send){
+ if(!valid||exporting||photoJobs.has(n)||!ready)return;
+ exporting=true;syncButtons();
+ const j=n,f=k,name='ELESFIT-'+('PSRMFC'[Math.floor(n/3)])+'0'+(n%3+1)+'-'+cv.height+'.png';
+ try{
+   const blob=await new Promise(resolve=>cv.toBlob(resolve,'image/png'));
+   if(!blob)throw Error('PNG');
+   const file=new File([blob],name,{type:'image/png'});
+   if(n!==j||k!==f)return;
+   if(send){
+     const status=await sendFile(file);
+     if(status==='sent'||status==='busy')return;
+     if(status==='cancelled'){$('note').textContent='Envío cancelado.';return}
+     $('note').textContent='No se pudo compartir. Se descarga el PNG.'
+   }
+   saveFile(file)
+ }catch(e){$('note').textContent='No se pudo generar el PNG. Probá con una foto más chica.'}
+ finally{exporting=false;syncButtons()}
+}
+$('sendClip').onclick=async()=>{
+ if(!clipFile||sharing)return;
+ const current=clipFile;
+ $('sendClip').disabled=true;
+ const state=await sendFile(current);
+ if(current!==clipFile)return;
+ $('sendClip').disabled=false;
+ $('clipStatus').textContent=state==='cancelled'?'Envío cancelado. El video sigue disponible.':state==='sent'?'Video compartido.':'Usá Guardar video y compartilo desde Archivos.'
+};
+async function playback(blob,h){
+ const video=document.createElement('video'),url=URL.createObjectURL(blob);
+ video.muted=true;video.playsInline=true;video.preload='auto';video.style.cssText='position:fixed;width:2px;height:2px;left:0;bottom:0;opacity:.01;pointer-events:none';document.body.append(video);
+ let timer;
+ try{
+   return await new Promise(resolve=>{
+     timer=setTimeout(()=>resolve(false),8000);
+     video.onerror=()=>resolve(false);
+     video.ontimeupdate=()=>{if(video.currentTime>.1&&video.readyState>=2)resolve(video.videoWidth===720&&video.videoHeight===h)};
+     video.src=url;video.play().catch(()=>resolve(false))
+   })
+ }finally{clearTimeout(timer);video.pause();video.removeAttribute('src');video.load();video.remove();URL.revokeObjectURL(url)}
+}
+async function probeMovie(){
+ if(testing||!$('movie').hidden)return;
+ testing=true;syncButtons();
+ const note=$('probeResult'),src=document.createElement('canvas'),job=generation;
+ src.width=1080;src.height=cv.height;
+ const ctx=src.getContext('2d');ctx.fillStyle='#111';ctx.fillRect(0,0,src.width,src.height);
+ ctx.fillStyle='#ef4444';ctx.fillRect(180,src.height/2-50,720,100);
+ const h=src.height*2/3,results=[];
+ try{
+   for(let [label,fn] of [['MP4',avcMovie],['WebM',encode]]){
+     note.textContent='Probando '+label+'…';
+     try{
+       const b=await fn(src,1,1,job,()=>{});
+       if(!b?.size)throw Error('Vacío');
+       let ok=await playback(b,h);
+       results.push(label+(ok?' creado y reproducido':' creado, reproducción sin confirmar'));
+       if(ok){$('codec').selectedIndex=label==='MP4'?0:1;break}
+     }catch(e){results.push(label+' sin codificador disponible')}
+   }
+   note.textContent='720 × '+h+' · '+results.join(' · ')+'.';
+ }finally{testing=false;syncButtons()}
+}
+$('probe').onclick=probeMovie;
 let generation=0,clipUrl='',loop;
 const u8=(...v)=>new Uint8Array(v),bytes=v=>{let a=[];do{a.unshift(v&255);v=Math.floor(v/256)}while(v>0);return u8(...a)},str=v=>new TextEncoder().encode(v);
 function element(id,...data){let len=data.reduce((v,a)=>v+(a.byteLength||a.size||0),0),size=len<127?u8(128+len):len<16383?u8(64+(len>>8),len):len<2097151?u8(32+(len>>16),len>>8,len):u8(16+(len>>24),len>>16,len>>8,len);return new Blob([bytes(id),size,...data])}
@@ -445,7 +552,7 @@ async function encode(src,secs,style,job,progress){
  let frames=[],out=document.createElement('canvas');out.width=720;out.height=src.height*2/3;
  for(let j=0;j<18*secs;j++){
  if(job!==generation)return;
- frame(out,src,j/(18*secs-1),style);
+ frame(out,src,j/(18*secs-1),style);if(!$('movie').hidden)$('screen').getContext('2d').drawImage(out,0,0,540,$('screen').height);
  let blob=await new Promise(resolve=>out.toBlob(resolve,'image/webp',.88));
  if(!blob||blob.type!=='image/webp')throw Error('WebP');
  let a=new Uint8Array(await blob.arrayBuffer()),dv=new DataView(a.buffer),p=12;
@@ -455,13 +562,13 @@ async function encode(src,secs,style,job,progress){
  }
  return webm(frames,out.width,out.height,secs)
 }
-$('exitMovie').onclick=()=>{generation++;clearInterval(loop);$('movie').hidden=true;draw();if(clipUrl)URL.revokeObjectURL(clipUrl);clipUrl=''};
+$('exitMovie').onclick=()=>{generation++;document.querySelector('main').inert=false;clearInterval(loop);clipFile=null;$('sendClip').hidden=true;$('movie').hidden=true;draw();if(clipUrl)URL.revokeObjectURL(clipUrl);clipUrl=''};
 $('play').onclick=async()=>{
- if(!valid)return;let job=++generation,screen=$('screen'),secs=+$('seconds').value,style=$('effect').selectedIndex,src=document.createElement('canvas');src.width=1080;src.height=cv.height;src.getContext('2d').drawImage(cv,0,0);
+ if(!valid||!ready||testing||photoJobs.has(n)||!$('movie').hidden)return;let job=++generation,screen=$('screen'),secs=+$('seconds').value,style=$('effect').selectedIndex,src=document.createElement('canvas');src.width=1080;src.height=cv.height;src.getContext('2d').drawImage(cv,0,0);
  src.live=boxes.some(b=>b.ref.fx);
  $('clipStatus').textContent='Preparando…';
- screen.width=540;screen.height=cv.height/2;$('movie').hidden=false;$('getClip').hidden=true;
- let start=Date.now(),tick=()=>frame(screen,src,((Date.now()-start)%(secs*1000))/(secs*1000),style);tick();loop=setInterval(tick,50);
+ document.querySelector('main').inert=true;screen.width=540;screen.height=cv.height/2;$('movie').hidden=false;syncButtons();$('getClip').hidden=true;$('sendClip').hidden=true;
+ frame(screen,src,.65,style);
  try{
  let result,format='MP4';
  const update=p=>{if(job===generation)$('clipStatus').textContent='Preparando '+format+' · '+p+' %'};
@@ -471,8 +578,13 @@ $('play').onclick=async()=>{
  if(job!==generation)return;
  if(!result){format='WebM';update(0);result=await encode(src,secs,style,job,update)}
  if(!result||job!==generation)return;
- clipUrl=URL.createObjectURL(result);$('getClip').href=clipUrl;$('getClip').download='ELESFIT-'+n+'-'+secs+'s.'+format.toLowerCase();$('getClip').hidden=false;$('clipStatus').textContent=format+' · 720 × '+src.height*2/3+' · '+secs+' s'
- }catch(e){$('clipStatus').textContent='Este navegador no pudo codificar WebM. Probá abrir el HTML en Chrome.'}
+ clearInterval(loop);
+ let elapsed=0;
+ loop=setInterval(()=>{if(document.hidden)return;frame(screen,src,elapsed/(secs*18),style);elapsed=(elapsed+1)%(secs*18)},1000/18);
+ clipUrl=URL.createObjectURL(result);$('getClip').href=clipUrl;$('getClip').download='ELESFIT-'+n+'-'+secs+'s.'+format.toLowerCase();$('getClip').hidden=false;
+ clipFile=new File([result],$('getClip').download,{type:result.type});
+ $('sendClip').disabled=false;$('sendClip').hidden=false;$('clipStatus').textContent=format+' · 720 × '+src.height*2/3+' · '+secs+' s'
+ }catch(e){if(job!==generation)return;$('clipStatus').textContent='Este navegador no pudo codificar WebM. Probá abrir el HTML en Chrome.'}
 };
 
 $('codecInfo').textContent=window.VideoEncoder&&window.VideoFrame?'Se comprobará la compatibilidad al exportar.':'Este navegador dispone de la opción WebM. Para MP4 se requiere WebCodecs con H.264.';
