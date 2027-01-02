@@ -22,7 +22,7 @@ export function chispas(c, q, y, n = 9, lejos = .42, colores = COLOR.chispas) {
   for (let i = 0; i < n; i++) { const a = TAU * (i + .35 * (i % 2)) / n - .4, r = mezcla(.16, lejos * (.8 + .1 * (i % 4)), 1 - (1 - limitar(q / .6)) ** 3), k = (.011 + .004 * (i % 3)) * (1 - paso(.2, .72, q)); c.fillStyle = colores[i % colores.length]; c.beginPath(); c.arc(cos(a) * r, y + sin(a) * r + .25 * q * q, k, 0, TAU); c.fill(); }
 }
 /** Las brasas del Rafi original: un punto claro con su halo, que sube de la punta mientras descansa. */
-export function brasas(c, t, desde, alto) { for (let i = 0; i < 3; i++) { const q = t - desde - i * .7; if (q < 0) continue; const u = (q % 2.1) / 2.1, k = sin(PI * u), x = [.05, -.06, .11][i] + .02 * sin(u * 7 + i), y = -alto - .2 * u; c.save(); for (let j = 0; j < 6; j++) { c.globalAlpha = .09 * k; c.fillStyle = COLOR.halo; c.beginPath(); c.ellipse(x, y, .006 + .004 * (6 - j), .008 + .006 * (6 - j), 0, 0, TAU); c.fill(); } c.globalAlpha = .9 * k; c.fillStyle = COLOR.claro; c.beginPath(); c.ellipse(x, y, .004, .006, 0, 0, TAU); c.fill(); c.restore(); } }
+export function brasas(c, t, desde, alto) { for (let i = 0; i < 3; i++) { const q = t - desde - i * .7; if (q < 0) continue; const u = (q % 2.1) / 2.1, k = sin(PI * u), x = [.05, -.06, .11][i] + .02 * sin(u * 7 + i), y = -alto - .2 * u; c.save(); for (let j = 0; j < 6; j++) { c.globalAlpha = .026 * (j + 1) * k; c.fillStyle = COLOR.brasa; c.beginPath(); c.ellipse(x, y, .006 + .004 * (6 - j), .008 + .006 * (6 - j), 0, 0, TAU); c.fill(); } c.globalAlpha = .9 * k; c.fillStyle = COLOR.chispa; c.beginPath(); c.ellipse(x, y, .004, .006, 0, 0, TAU); c.fill(); c.restore(); } }
 /** Lo que tienen en común todas: se aplasta hasta ser pastilla, cambia de color ahí y sale disparado. */
 export const LATE = (t, junta, sale) => ({ u: paso(junta, junta + .16, t) * (1 - paso(sale, sale + .07, t)), prende: t >= sale - .1 ? 1 : 0 });
 /** Al caer: se aplasta, rebota y queda quieto, respirando. */
@@ -56,7 +56,7 @@ export function actor(e, cae, o) {
   const { c, t, golpe } = e, ya = t >= cae, x = ya ? 0 : o.x || 0, y = o.y || 0, p = alPiso(t, cae, o.fuerza); golpe(cae, o.fuerza ? [24, 30, 28] : [22, 30, 24]);
   if (!o.sinSombra) en(c, x, 0, 0, () => sombra(c, o.sombra ?? 1, y, o.prende ? COLOR.rojo : COLOR.gris));
   en(c, 0, -y, 0, () => chispas(c, t - cae, -.24, 12, .5));
-  rafiPlano(c, { x, y: -y, t, tam: TAM * (ya ? o.fin || 1 : o.tam ?? 1), giro: ya ? 0 : o.giro || 0, forma: ya ? [o.llega || "gota", "llama", resorte(t - cae + .03)] : o.forma || "llama", prende: o.prende ? 1 : 0, nivel: ya ? 1 : o.nivel ?? 1, vivo: o.prende ? 1 : .35, sx: ya ? p.sx : o.sx || 1, sy: ya ? p.sy : o.sy || 1, cara: ya ? p.cara : o.cara || "calma", mira: ya ? p.mira : o.mira || [0, 0] });
+  rafiPlano(c, { x, y: -y, t, tam: TAM * (ya ? o.fin || 1 : o.tam ?? 1), giro: ya ? 0 : o.giro || 0, forma: ya && o.queda && t > cae + .7 ? ["llama", "gota", o.queda * paso(cae + .7, cae + 1.3, t)] : ya ? [o.llega || "gota", "llama", resorte(t - cae + .03)] : o.forma || "llama", prende: o.prende ? 1 : 0, nivel: ya ? 1 : o.nivel ?? 1, vivo: o.prende ? 1 : .35, sx: ya ? p.sx : o.sx || 1, sy: ya ? p.sy : o.sy || 1, cara: ya ? p.cara : o.cara || "calma", mira: ya ? p.mira : o.mira || [0, 0] });
   if (ya) en(c, 0, -y, 0, () => brasas(c, t, cae + .5, .5 * (o.fin || 1)));
 }
 /** El momento grande de cada semana completa: pastilla, sale, el color llena la pantalla y vuelve. Devuelve lo que hace Rafi desde `junta`. */

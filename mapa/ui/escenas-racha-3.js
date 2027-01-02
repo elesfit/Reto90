@@ -129,7 +129,7 @@ function elFinal(e) {
   [[-.34, -.62], [.34, -.74], [-.36, -.16], [.36, -.3], [-.2, -.84], [.22, -.1], [-.38, -.4], [.38, -.55]].forEach(([x, y], i) => fuego(c, x, y, q - .15 - i * .13, .21, [ORO, COLOR.blanco, COLOR.claro][i % 3]));
   const taza = resorte(t - T.baja + .12, 12, 6); copa(c, taza, false);
   const gira = t < T.junta ? .004 * sin(t * 70) * paso(1.2, 2, t) : 0, llena = Array.from({ length: 10 }, (_, i) => pulso(L(i * 9) - .02, L(i * 9) + .03, L(i * 9) + .12, t)).reduce((a, b) => a + b, 0);
-  actor(e, T.cae, { x: gira, prende: t > L(0), nivel: max(.02, paso(L(0), L(89), t)), tam: .62 + .12 * paso(L(0), L(89), t), sombra: .8, sx: 1 + .04 * llena, sy: 1 + .03 * llena, cara: t < .5 ? "calma" : t < 1.4 ? "sorpresa" : "risa", mira: [.7 * cos(t * 5), -.5 + .5 * sin(t * 5)], ...(t >= T.junta ? { ...S, sinSombra: t > T.baja } : {}) }); copa(c, taza, true);
+  actor(e, T.cae, { x: gira, prende: t > L(0), nivel: max(.02, paso(L(0), L(89), t)), tam: .62 + .12 * paso(L(0), L(89), t), sombra: .8, sx: 1 + .04 * llena, sy: 1 + .03 * llena, cara: t < .5 ? "calma" : t < 1.4 ? "sorpresa" : "risa", mira: [.7 * cos(t * 5), -.5 + .5 * sin(t * 5)], ...(t >= T.junta ? { ...S, sinSombra: t > T.baja, queda: .55 } : {}) }); copa(c, taza, true);
 }
 
 export const SEMANAS_10_A_13 = {
