@@ -1,7 +1,7 @@
 /* Escenas de la racha, semanas 6 a 9. Misma receta y mismas medidas que `escenas-racha.js`. */
 import { COLOR } from "./rafi-plano.js";
 import { pieza } from "./objetos-3d.js";
-import { TAU, PI, TAM, sin, cos, max, min, exp, limitar, paso, pulso, mezcla, resorte, chispas, tope, altura, fuego, velo, en, linea, disco, caja, estela, actor, cielo, rayos, salen } from "./racha-piezas.js";
+import { TAU, PI, TAM, sin, cos, max, min, exp, limitar, paso, pulso, mezcla, resorte, chispas, tope, altura, fuego, velo, en, linea, disco, caja, estela, actor, cielo, salen } from "./racha-piezas.js";
 const HUESO = "#E9E9EC", ROJO = "#E53935", FIERRO = "#6A6A72", ORO = "#FFC53D";
 
 /* ---------- Día 37: el globo. Se infla en tres soplidos, se suelta y sale volando para cualquier lado. ---------- */
@@ -20,16 +20,6 @@ function bateria(e) {
   velo(c, paso(.05, .25, t) * (1 - paso(sale, sale + .28, t)), () => { c.translate(tiembla, -.28); const z = 1 + .35 * paso(sale, sale + .28, t); c.scale(z, z); caja(c, "#3B3B42", -.09, -.31, .18, .06); caja(c, prende ? "#8C8C8C" : "#4A4A52", -.28, -.27, .56, .54, .05); caja(c, "#0C0C0F", -.255, -.245, .51, .49, .035); B.forEach((x, i) => { const q = paso(x, x + .1, t); if (q > 0) velo(c, q, () => caja(c, t - x < .12 ? COLOR.claro : COLOR.hondo, -.235, .225 - (i + 1) * .1125, .47, .098, .02)); }); });
   const u = paso(junta, junta + .14, t) * (1 - paso(sale, sale + .07, t)), salto = B.reduce((s, x) => s + pulso(x - .03, x + .04, x + .16, t), 0); chispas(c, t - sale, -.28, 12, .5, [ORO, COLOR.claro, COLOR.blanco]);
   actor(e, cae, { x: tiembla, y: t < sale ? .05 : .05 * (1 - paso(sale, cae, t)) + altura(t, sale, cae, .38), prende, nivel: t < junta ? max(.02, carga) : 1, tam: mezcla(.62, 1, paso(sale, cae, t)), sx: 1 - .06 * salto, sy: 1 + .09 * salto, forma: t < sale ? ["llama", "pastilla", u] : ["pastilla", "gota", paso(sale, sale + .12, t)], sombra: t < sale ? .1 : 1, cara: t < B[0] ? "cerrados" : t < B[2] ? "sorpresa" : t < junta ? "risa" : t < sale ? "fuerza" : "risa" });
-}
-
-/* ---------- Día 42: seis semanas. Hace malabares con seis pelotas y las junta todas. ---------- */
-const bola = (c, color, x, y, k) => pieza(c, "pelota", { x, y, k, color, quieta: true }) || disco(c, color, x, y, k);
-function malabares(e) {
-  const { c, t, golpe, arriba } = e, T = { junta: 2.02, sale: 2.28, abre: 2.56, baja: 3.26, cae: 3.58 }, kk = mezcla(.75, 1, tope(arriba)), A = (i) => .36 + i * .17, S = cielo(e, T), cae = paso(1.72, 2, t), nivel = [0, 1, 2, 3, 4, 5].reduce((s, i) => s + paso(A(i) + .1, A(i) + .25, t) / 6, 0); for (let i = 0; i < 6; i++) golpe(A(i), 7);
-  salen(t - T.abre, 6, .62, (x, y, k, i) => bola(c, i % 2 ? COLOR.blanco : ORO, x, S.centro + y, .05 * k)); salen(t - T.abre - .12, 12, .5, (x, y, k) => disco(c, COLOR.claro, x, S.centro + y, .018 * k)); chispas(c, t - T.sale, -.15, 8, .4);
-  const pelota = (atras) => { for (let i = 0; i < 6; i++) { const q = t - A(i); if (q <= 0 || cae >= 1) continue; const f = (q * .95 + .0) % 1, v = f / .74, va = f < .74; if (va === atras) continue; const x = va ? mezcla(-.25, .25, v) : mezcla(.25, -.25, (f - .74) / .26), y = va ? -.27 - .44 * kk * 4 * v * (1 - v) : -.27 + .1 * sin(PI * (f - .74) / .26); bola(c, [COLOR.rojo, COLOR.blanco, COLOR.claro][i % 3], mezcla(x, 0, cae), mezcla(y, -.16, cae), .036 * min(1, resorte(q)) * (1 - cae ** 2)); } };
-  pelota(true); const ritmo = sin(t * 11) * paso(.35, .5, t) * (1 - paso(1.8, 2, t));
-  actor(e, T.cae, { prende: t > A(0) + .1, nivel, tam: .66, sx: 1 + .03 * ritmo, sy: 1 - .05 * ritmo, sombra: .7, cara: t < .36 ? "calma" : t < 1.2 ? "sorpresa" : "risa", mira: [.8 * sin(t * 6), -.8], ...(t >= T.junta ? S : {}) }); if (t < T.junta) pelota(false);
 }
 
 /* ---------- Día 44: el martillo de la feria. Cae sobre la base y hace sonar la campana. ---------- */
@@ -54,16 +44,6 @@ function rampa(e) {
   if (t > arranca && t < sale) for (let i = 1; i < 5; i++) { const b = mezcla(.45, 1.42, q) * sin(w * (t - arranca - i * .035)); estela(c, prende ? COLOR.hondo : "#26262C", (R - r) * sin(b), -R + (R - r) * cos(b), r * .7 * v * (1 - i / 5)); }
   chispas(c, t - 1.28, -.1, 8, .32); const aire = t > sale;
   actor(e, cae, { x: aire ? cx * (1 - paso(sale, cae, t)) : cx, y: aire ? altura(t, sale, cae, .42) : -cy - r, giro: aire ? 0 : -a, sinSombra: !aire, prende, tam: aire ? mezcla(tam, 1, paso(sale, cae, t)) : tam, forma: aire ? ["bola", "gota", paso(sale, sale + .15, t)] : ["llama", "bola", .6 * v], sx: 1 + .1 * v, sy: 1 - .08 * v, cara: t < arranca ? "calma" : Math.abs(a) > .75 ? "sorpresa" : prende ? "risa" : "decidido" });
-}
-
-/* ---------- Día 49: siete semanas. Amanece: sube desde el horizonte con un rayo por semana. ---------- */
-function amanecer(e) {
-  const { c, t, golpe } = e, T = { junta: 1.96, sale: 2.24, abre: 2.52, baja: 3.3, cae: 3.62 }, S = cielo(e, T, .74), R = (i) => .62 + i * .15, sube = paso(.1, 1.7, t), va = paso(1.74, 1.98, t); for (let i = 0; i < 7; i++) golpe(R(i), 7 + i);
-  rayos(e, T, S.centro, 14); salen(t - T.abre, 14, .6, (x, y, k, i) => disco(c, i % 2 ? COLOR.blanco : ORO, x, S.centro + y, .022 * k));
-  const y = -.3 * (1 - sube); for (let i = 0; i < 7; i++) { const q = t - R(i), a = PI + PI * (i + .5) / 7, s = resorte(q), d = .29 + .02 * sin(t * 5 + i); if (q > 0 && va < 1) velo(c, 1 - va, () => linea(c, i % 2 ? ORO : COLOR.claro, .026, [cos(a) * d, -y * 0 - .17 + sin(a) * d], [cos(a) * (d + .085 * s), -.17 + sin(a) * (d + .085 * s)])); }
-  c.save(); if (t < T.junta) { c.beginPath(); c.rect(-2, -4, 4, 4); c.clip(); }
-  actor(e, T.cae, { y, prende: t > R(0), nivel: max(.02, paso(R(0), R(6) + .1, t)), tam: .74, sinSombra: true, cara: t < .7 ? "cerrados" : t < 1.1 ? "guino" : t < 1.5 ? "calma" : "risa", ...(t >= T.junta ? S : {}) }); c.restore();
-  velo(c, paso(0, .2, t) * (1 - paso(T.sale, T.abre, t)), () => { linea(c, t > R(3) ? COLOR.vivo : FIERRO, .014, [-.44, .006], [.44, .006]); linea(c, "#4A4A52", .01, [-.24, .045], [-.06, .045]); linea(c, "#4A4A52", .01, [.06, .045], [.28, .045]); });
 }
 
 /* ---------- Día 51: la bolsa. Tres cabezazos, cada uno más fuerte. ---------- */
@@ -123,10 +103,8 @@ function domino(e) {
 export const SEMANAS_6_A_9 = {
   37: { nombre: "El globo", pinta: globo, numero: 2.78, dura: 3.5 },
   39: { nombre: "La batería", pinta: bateria, numero: 2.28, dura: 3.1 },
-  42: { nombre: "Seis semanas", pinta: malabares, numero: 3.6, dura: 4.5 },
   44: { nombre: "El martillo", pinta: feria, numero: 2.32, dura: 3.1 },
   46: { nombre: "La rampa", pinta: rampa, numero: 2.7, dura: 3.4 },
-  49: { nombre: "Siete semanas", pinta: amanecer, numero: 3.64, dura: 4.5 },
   51: { nombre: "La bolsa", pinta: bolsa, numero: 2.44, dura: 3.2 },
   53: { nombre: "El paracaídas", pinta: paracaidas, numero: 2.12, dura: 3 },
   56: { nombre: "Ocho semanas", pinta: torta, numero: 3.78, dura: 4.6 },

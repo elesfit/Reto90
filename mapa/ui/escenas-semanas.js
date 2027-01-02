@@ -3,10 +3,10 @@ import { COLOR, rafiPlano } from "./rafi-plano.js";
 import { pieza } from "./objetos-3d.js";
 import { liso } from "./relieve.js";
 import { llena } from "./escenas-hitos.js";
-import { TAU, PI, TAM, sin, cos, max, min, exp, limitar, paso, pulso, mezcla, resorte, sombra, brasas, alPiso, tope, altura, estrella, velo, en, poligono, disco } from "./racha-piezas.js";
+import { TAU, PI, TAM, sin, cos, max, min, exp, limitar, paso, pulso, mezcla, resorte, sombra, brasas, alPiso, tope, altura, estrella, velo, en, poligono, disco, caja } from "./racha-piezas.js";
 const ORO = "#FFC53D", CLARO = "#E0252E", HONDO = "#5A0A10";
 /** El color que llena la pantalla desde que estalla hasta que cae. */
-const cielo = (e, E, baja, cae) => llena(e, CLARO, HONDO, min(paso(E, E + .34, e.t), 1 - paso(baja, cae, e.t)) * 1.1);
+const AZUL = ["#1C6FE0", "#08286E"], cielo = (e, E, baja, cae, [claro, hondo] = [CLARO, HONDO]) => llena(e, claro, hondo, min(paso(E, E + .34, e.t), 1 - paso(baja, cae, e.t)) * 1.1);
 /** Lo que hace en el aire: sale estirado, flota y baja como gota. */
 const enElAire = (t, E, baja, cae, k) => ({ y: t < baja ? .34 * k * (1 - (1 - limitar((t - E) / .32)) ** 3) + .012 * sin((t - E) * 5) : .34 * k * (1 - limitar((t - baja) / (cae - baja)) ** 2), forma: t < baja ? ["pastilla", "alta", min(1, resorte(t - E)) * (.3 + .25 * k) + .5 * (1 - paso(E, E + .1, t))] : t < cae ? ["alta", "gota", paso(baja, baja + .18, t)] : ["pastilla", "llama", resorte(t - cae + .06)] });
 
@@ -90,8 +90,71 @@ function estrellas(e) {
   if (t > cae) brasas(c, t, cae + .8, .5);
 }
 
+/* ---------- Día 35: la escalera. Cinco escalones de gelatina, uno por semana: se hunden y se encienden al pisarlos. Arriba lo espera una nube. ---------- */
+const SUBE = [[.45, .8], [.84, 1.16], [1.2, 1.5], [1.54, 1.82], [1.86, 2.18]], LADO = [-.19, .19, -.19, .19, 0], TRAMO = .2, BASE = .11;
+function gelatina(c, x, y, q, pisado, k) { // `q`: hace cuánto la pisó
+  if (k <= 0) return; const h = q > 0 ? .5 * exp(-q * 5) * cos(q * 19) : 0, luz = pisado ? .45 + .9 * exp(-max(0, q) * 3) : 0;
+  velo(c, k, () => { if (!pieza(c, "gelatina", { x, y: y + .012 * h, rx: .34, color: pisado ? COLOR.vivo : "#5A5A66", brasa: [0, 0, 0, luz], halo: pisado ? .7 : 0, quieta: !pisado, estira: [1 + .2 * h, 1 - .5 * h] })) caja(c, pisado ? COLOR.vivo : "#4A4A52", x - .12, y - .025, .24, .05, .022); });
+}
+function nube(c, x, y, k, fuerza, corte) { if (pieza(c, "nube", { x, y, k, rx: .14, luz: 1, brasa: [0, .11, .05, fuerza], corte, halo: .3 }) || corte > 0) return; for (const [X, Y, r] of [[-.2, 0, .055], [-.1, -.04, .085], [.02, -.06, .1], [.13, -.03, .08], [.22, .005, .05]]) disco(c, "#DDE1EE", x + X * k, y + Y * k, r * k); }
+function escalera(e) {
+  const { c, t, golpe, arriba } = e, junta = 2.34, E = 2.6, baja = 3.55, cae = 3.88, k = tope(arriba), q = t - E; SUBE.forEach(([, b], i) => golpe(b, 8 + i * 2)); golpe(E, [30, 24, 20]); golpe(cae, [24, 30, 28]); cielo(e, E, baja, cae, AZUL);
+  let x = 0, mundo = 0, camara = 0, pica = 0, nivel = 0, gira = 0; SUBE.forEach(([a, b], i) => { const u = limitar((t - a) / (b - a)), de = i ? LADO[i - 1] : 0; if (t >= a) x = mezcla(de, LADO[i], u); mundo += TRAMO * u + altura(t, a, b, .12); camara += TRAMO * paso(a + .06, b + .12, t); pica += .6 * (pulso(a - .09, a - .01, a + .05, t) + .7 * pulso(b - .01, b + .05, b + .16, t)); nivel += .2 * paso(b - .02, b + .1, t); gira += (LADO[i] - de) * .8 * sin(PI * u); });
+  const A = enElAire(t, E, baja, cae, k), p = alPiso(t, cae, .3), prende = t >= SUBE[0][1] - .02 ? 1 : 0, lejos = (Y) => paso(-.95, -.7, Y) * (1 - paso(.02, .1, Y)) * (1 - paso(junta, E + .1, t)) * paso(.05, .3, t);
+  LADO.forEach((X, i) => { const Y = camara - (i + 1) * TRAMO; if (i < 4) gelatina(c, X, Y - BASE + .031, t - SUBE[i][1], t >= SUBE[i][1] - .02, lejos(Y)); });
+  // La nube cede cuando él cae y le guarda la luz adentro.
+  const llega = SUBE[4][1], yn = camara - 5 * TRAMO, hunde = .05 * (pulso(llega - .02, llega + .06, llega + .3, t) + pulso(junta, E - .03, E + .1, t) + 1.3 * pulso(cae - .01, cae + .07, cae + .32, t)) - .02 * pulso(cae + .2, cae + .4, cae + .6, t) + .004 * sin(t * 2), brilla = .85 * paso(llega - .1, llega + .1, t) * (1 - .6 * (pulso(E, E + .3, cae, t))) + .4 * pulso(cae - .02, cae + .08, cae + .6, t), kn = mezcla(.85, 1.08, paso(llega, llega + .25, t)), ve = paso(-1.05, -.8, yn) * paso(.05, .3, t), N = (corte) => velo(c, ve, () => nube(c, 0, yn - BASE + .078 + hunde, kn, brilla, corte));
+  const arrimado = t > SUBE[4][0] + .12; N(arrimado ? -1 : 0); velo(c, 1 - paso(.5, .7, t), () => en(c, x, camara, 0, () => sombra(c, .7, mundo, COLOR.gris)));
+  const y = q < 0 ? mundo - camara : A.y, u = paso(junta, junta + .16, t); rafiPlano(c, { x: q < 0 ? x : 0, y: -y - (t < SUBE[0][1] ? BASE * limitar((t - SUBE[0][0]) / .35) : BASE) + hunde * .85, tam: TAM * (q < 0 ? .62 : mezcla(.62, 1, resorte(q))), t, giro: gira, forma: q < 0 ? ["llama", "pastilla", max(u, .55 * limitar(pica))] : A.forma, prende, nivel: t >= E - .1 ? 1 : nivel, vivo: prende ? 1 : .35, sx: p.sx, sy: p.sy, cara: p.cara || (t < .35 ? "calma" : t < SUBE[1][1] ? "decidido" : t < junta ? "risa" : q < 0 ? "cerrados" : t < baja ? "risa" : "sorpresa"), mira: t < .42 ? [-.5 * paso(.12, .25, t), -.9 * paso(.12, .25, t)] : p.mira });
+  if (arrimado) N(1); if (t > cae) en(c, 0, -BASE, 0, () => brasas(c, t, cae + .5, .5));
+}
+
+/* ---------- Día 42: las burbujas. Sopla seis, una por semana, cada una con una llamita adentro. Revientan y las llamitas vuelven a él. ---------- */
+const SOPLA = (i) => .5 + i * .27, SITIO = [[-.375, -.34], [.375, -.34], [-.285, -.545], [.285, -.545], [-.1, -.665], [.1, -.665]];
+function burbuja(c, x, y, r, t, conLlama, estira) {
+  if (r <= .002) return; if (conLlama) rafiPlano(c, { x, y: y + r * .52, tam: r * 1.15, t, fino: 1, cara: "risa" });
+  if (!pieza(c, "burbuja", { x, y, k: r, color: "#9BD8FF", halo: 0, quieta: true, estira })) { c.strokeStyle = "#9BD8FF"; c.lineWidth = .006; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); }
+}
+/** Revienta: unas gotitas que se abren y se van. */
+const revienta = (c, x, y, r, q) => { if (q > 0 && q < .32) liso(() => { for (let i = 0; i < 7; i++) { const a = TAU * i / 7 + .3, d = r * (1 + 2.2 * q); disco(c, "#D5F0FF", x + cos(a) * d, y + sin(a) * d + 1.2 * q * q, .007 * (1 - q / .32)); } }); };
+function burbujas(e) {
+  const { c, t, golpe, arriba, ancho } = e, explota = (i) => 2.36 + i * .055, E = 3.02, baja = 3.95, cae = 4.27, pop = cae + 1.25, k = tope(arriba), q = t - E, alto = min(1, (arriba - .09) / .74); for (let i = 0; i < 6; i++) { golpe(SOPLA(i), 7 + i); golpe(explota(i), 6); } golpe(E, [30, 24, 20]); golpe(cae, [22, 30, 26]); cielo(e, E, baja, cae, AZUL);
+  // En el cielo suben burbujas vacías, pocas.
+  if (q > 0) for (const [x, r, v, d] of [[-.4, .06, 1.5, .05], [.36, .085, 1.25, 0], [-.27, .035, 1.8, .2], [.22, .04, 1.9, .3], [-.44, .03, 1.5, .42], [.43, .035, 1.7, .38]]) { const s = q - d, y = e.abajo * .5 - v * s * (arriba + .3); if (s > 0) velo(c, 1 - paso(baja, cae, t), () => burbuja(c, x * ancho + .025 * sin(s * 6 + x * 9), y, r, t)); }
+  let infla = 0, echa = 0; for (let i = 0; i < 6; i++) { infla += pulso(SOPLA(i) - .17, SOPLA(i) - .03, SOPLA(i) + .05, t); echa += pulso(SOPLA(i) - .03, SOPLA(i) + .05, SOPLA(i) + .17, t); }
+  const A = enElAire(t, E, baja, cae, k), p = alPiso(t, cae, .3), nivel = [0, 1, 2, 3, 4, 5].reduce((s, i) => s + paso(SOPLA(i) - .05, SOPLA(i) + .1, t) / 6, 0), traga = [0, 1, 2, 3, 4, 5].reduce((s, i) => s + pulso(explota(i) + .26, explota(i) + .32, explota(i) + .5, t), 0), u = paso(E - .2, E - .05, t) * (q < 0 ? 1 : 0), prende = t > SOPLA(0) - .05 ? 1 : 0, mira = t > SOPLA(0) && t < E ? SITIO[min(5, Math.floor((t - SOPLA(0)) / .27))] : null;
+  sombra(c, q < 0 ? .75 : 1, A.y * (q > 0 ? 1 : 0), prende ? COLOR.rojo : COLOR.gris);
+  // Espera la última, que baja despacio y le revienta en la punta.
+  const juega = t > cae + .5 ? paso(cae + .5, cae + .75, t) * (1 - paso(pop, pop + .08, t)) : 0, susto = pulso(pop - .01, pop + .05, pop + .3, t);
+  rafiPlano(c, { t, y: q < 0 ? 0 : -A.y, tam: TAM * (q < 0 ? .68 + .035 * limitar(traga) : mezcla(.68, 1, resorte(q))), prende, nivel: q > -.1 ? 1 : nivel, vivo: prende ? 1 : .35, forma: q < 0 ? ["llama", "pastilla", u] : A.forma, sx: p.sx * (1 + .1 * infla - .07 * echa + .1 * susto), sy: p.sy * (1 + .06 * infla - .03 * echa - .13 * susto), cara: juega ? "calma" : susto > .05 ? "cerrados" : p.cara || (t < .3 ? "calma" : echa > .1 ? "sorpresa" : infla > .15 ? "cerrados" : t < 2.3 ? "risa" : q < -.2 ? "sorpresa" : q < 0 ? "cerrados" : t < baja ? "risa" : "sorpresa"), mira: juega ? [.3 * sin((t - cae) * 4), -.9 * juega] : mira ? [Math.sign(mira[0]) * .7, -.8] : p.mira });
+  for (let i = 0; i < 6; i++) {
+    const s = t - SOPLA(i), b = t - explota(i); if (s <= 0 || q > .1) continue; const sube = 1 - (1 - limitar(s / .6)) ** 3, [X, Y0] = SITIO[i], Y = Y0 * alto, r = .078 * limitar(.25 + resorte(s, 9, 5)), x = X * sube + .012 * sin(t * 2.1 + i * 2), y = mezcla(-.12, Y, sube) + .014 * sin(t * 1.7 + i * 1.3), tiembla = .14 * exp(-s * 3.5) * sin(s * 17);
+    if (b < 0) burbuja(c, x, y, r, t + i, true, [1 + tiembla, 1 - tiembla]);
+    else { revienta(c, x, y, r, b); const v = limitar((b - .03) / .3) ** 2; if (v < 1) rafiPlano(c, { x: x * (1 - v) + .1 * sin(v * PI) * Math.sign(-X), y: mezcla(y + r * .52, -.1, v) - .09 * sin(v * PI), tam: r * 1.15 * (1 - .45 * v), t: t + i, fino: 1, cara: "sorpresa", giro: (X > 0 ? -1 : 1) * 1.4 * v }); }
+  }
+  if (t > cae + .35 && t < pop) { const s = (t - cae - .35) / (pop - cae - .35); velo(c, paso(0, .15, s), () => burbuja(c, .05 * sin(s * 7) * (1 - s), mezcla(-.68 * alto, -.415, s), .052, t)); } revienta(c, 0, -.4, .052, t - pop);
+  if (t > cae) brasas(c, t, pop + .3, .5);
+}
+
+/* ---------- Día 49: la flor. Un capullo con él adentro: se abre un pétalo por semana y cada uno deja pasar más luz. Después es su nido. ---------- */
+const ORDEN = [3, 4, 2, 5, 1, 6, 0], ABRE = (i) => .5 + ORDEN.indexOf(i) * .21;
+function flor(e) {
+  const { c, t, golpe, arriba } = e, junta = 2.24, E = 2.56, baja = 3.55, cae = 3.88, k = tope(arriba), q = t - E; for (let i = 0; i < 7; i++) golpe(ABRE(i), 7 + ORDEN.indexOf(i)); golpe(E, [30, 24, 20]); golpe(cae, [22, 30, 26]); cielo(e, E, baja, cae, AZUL);
+  const A = enElAire(t, E, baja, cae, k), p = alPiso(t, cae, .3), abiertos = [0, 1, 2, 3, 4, 5, 6].reduce((s, i) => s + paso(ABRE(i), ABRE(i) + .25, t) / 7, 0), Z = mezcla(1, 1.2, paso(E, E + .4, t)) * resorte(t + .1, 11, 7), cierra = .42 * pulso(junta, E - .04, E + .02, t), sacude = q > 0 ? .3 * exp(-q * 4) * cos(q * 13) : 0, peso = t > cae ? .26 * exp(-(t - cae) * 5) * cos((t - cae) * 15) : 0;
+  const fuerza = (.12 + .88 * abiertos) * (1 - .45 * pulso(E + .05, E + .3, cae - .02, t)) * (1 + .05 * sin(t * 5)) + .3 * pulso(cae - .03, cae + .06, cae + .5, t), hoja = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ i, ry: TAU * (i + .5) / 7 + PI, a: (1.02 + .05 * sin(t * 1.6 + i * 2)) * resorte(t - ABRE(i), 9, 5) * (1 - cierra) + sacude + peso })).sort((a, b) => cos(a.ry) - cos(b.ry));
+  const petalos = (frente) => { const P = hoja.filter(({ ry }) => cos(ry) > 0 === frente); if (!pieza(c, "petalo", { y: -.07, k: Z, rx: .27, luz: 1, halo: 0, varias: P.map(({ ry, a }) => ({ ry, abre: a, brasa: [0, .13 * cos(a), -.13 * sin(a), fuerza] })) })) for (const { ry, a } of P) en(c, 0, -.07, sin(ry) * (.25 + .8 * a), () => poligono(c, frente ? "#B9B2EE" : "#8E88C4", [0, 0], [-.09 * Z, -.14 * Z], [0, -.34 * Z], [.09 * Z, -.14 * Z])); };
+  if (q > 0) for (let i = 0; i < 5; i++) { const s = q - i * .1, x = [-.4, .36, -.27, .42, .2][i]; if (s > 0 && s < 1.3) velo(c, (1 - paso(baja, cae, t)) * paso(0, .15, s), () => pieza(c, "petalo", { x: x + .05 * sin(s * 4 + i), y: -arriba - .1 + (arriba + .4) * s * (.75 + .1 * (i % 3)), k: .24 + .05 * (i % 3), rx: .6 + sin(s * 3 + i), ry: s * 3 + i, rz: s * 2 + i, luz: 1, halo: 0, brasa: [0, .1, .1, .5] })); }
+  sombra(c, 1.25, 0, abiertos > .1 ? COLOR.rojo : COLOR.gris); petalos(false);
+  const u = paso(junta, junta + .18, t) * (q < 0 ? 1 : 0), prende = t > ABRE(3) ? 1 : 0, mirada = t > 1.3 && t < 2 ? sin((t - 1.3) * 9) * .9 : 0;
+  rafiPlano(c, { t, y: -.137 - (q < 0 ? 0 : A.y * .86), tam: TAM * (q < 0 ? .68 : mezcla(.68, .94, resorte(q))), prende, nivel: q > -.1 ? 1 : abiertos, vivo: prende ? 1 : .35, forma: q < 0 ? ["llama", "pastilla", u * .8] : A.forma, sx: p.sx, sy: p.sy, cara: p.cara || (t < 1.15 ? "cerrados" : t < 2 ? "calma" : t < junta ? "risa" : q < 0 ? "cerrados" : t < baja ? "risa" : "sorpresa"), mira: mirada ? [mirada, 0] : p.mira });
+  petalos(true); if (t > cae) en(c, 0, -.137, 0, () => brasas(c, t, cae + .8, .44));
+}
+
 export const SEMANAS = {
   14: { nombre: "El huevo", pinta: huevo, numero: 3.87, dura: 4.8 },
   21: { nombre: "La torre", pinta: torre, numero: 4.07, dura: 5.2 },
   28: { nombre: "Cuatro estrellas", pinta: estrellas, numero: 3.69, dura: 4.7 },
+  35: { nombre: "La escalera", pinta: escalera, numero: 3.93, dura: 4.9 },
+  42: { nombre: "Las burbujas", pinta: burbujas, numero: 4.32, dura: 5.2 },
+  49: { nombre: "La flor", pinta: flor, numero: 3.93, dura: 4.9 },
 };

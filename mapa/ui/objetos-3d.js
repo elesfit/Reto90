@@ -48,7 +48,8 @@ const redondea = (P, veces = 2) => { for (let k = 0; k < veces; k++) P = P.flatM
 const ROJO = "#E53935", HUESO = "#F4F2F0", FIERRO = "#8A8A94", ORO = "#FFB71F", ACOSTADO = { rot: [0, 0, -PI / 2] };
 const disco = (r, a, b, color, o = {}) => torno([[0, a], [r * .4, a], [r * .45, a + .006], [r - .016, a + .006], [r - .005, a + .01], [r, a + .018], [r, b - .018], [r - .005, b - .01], [r - .016, b - .006], [r * .45, b - .006], [r * .4, b], [0, b]], color, { ...ACOSTADO, ...o });
 /* Huevo, corona y estrella: técnicas de los estudios 90 (porcelana con luz detrás), 625 (lámina inflada), 63 y 232 (joyas) de
-   github.com/petergpt/cpp-3d-styles (licencia MIT), vueltas a escribir para la app. El material va en `metal`: 2 lámina, 3 oro, 4 piedra, 5 porcelana, 6 su lado de adentro. */
+   github.com/petergpt/cpp-3d-styles (licencia MIT), vueltas a escribir para la app. El material va en `metal`: 2 lámina, 3 oro, 4 piedra, 5 porcelana, 6 su lado de adentro.
+   Después: 7 gelatina (381), 8 nube con el corazón encendido (548), 9 burbuja de vidrio (605) y 10 pétalo que deja pasar la luz (43). En esos cuatro la luz de `brasa` toma el color de `luz`. */
 /** Una superficie cualquiera: la normal sale de la propia forma. `l` -1 la da vuelta. */
 const piel = (f, n, m, color, o, l = 1) => malla((i, j) => { const e = .02, a = f(i + e, j), b = f(i - e, j), c = f(i, min(m, j + e)), d = f(i, max(0, j - e)), u = a.map((x, k) => x - b[k]), v = c.map((x, k) => x - d[k]); return [f(i, j), unidad([(u[1] * v[2] - u[2] * v[1]) * l, (u[2] * v[0] - u[0] * v[2]) * l, (u[0] * v[1] - u[1] * v[0]) * l])]; }, n, m, color, o);
 /** Medio huevo, con pared de verdad: `l` 1 la de arriba, -1 la de abajo. El 0 es la rotura. */
@@ -71,6 +72,13 @@ function lamina(borde, alto, n, color) {
   const v = []; for (const l of [1, -1]) { suma(v, piel((i, j) => { const a = i / n, s = sin(j / 14 * PI / 2), [x, y] = borde(a), q = min(1, s), arruga = 1 + .05 * q ** 16 * sin(a * TAU * 40) + .012 * q ** 6 * sin(a * TAU * 15 + 1); return [x * q, y * q, l * (.012 + alto * sqrt(max(0, 1 - q ** 1.75)) * arruga)]; }, n, 14, color, { metal: 2 }, -l),
     piel((i, j) => { const [x, y] = borde(i / n), q = 1 + .075 * j; return [x * q, y * q, l * .012 * (1 - j * .9)]; }, n, 1, color, { metal: 2.5 }, -l)); } return v;
 }
+/** Una nube: bolas encimadas que comparten la luz, para que se lean como una sola masa. Panza casi plana. */
+function masa() {
+  const v = []; for (const [x, y, z, r] of [[-.235, -.012, 0, .05], [-.165, .022, .012, .075], [-.085, .062, -.1, .088], [.02, .082, -.12, .1], [.115, .05, -.095, .085], [.19, .012, .01, .068], [.25, -.018, 0, .044], [-.1, -.004, .062, .066], [.005, .004, .075, .076], [.105, -.004, .062, .066]])
+    suma(v, malla((i, j) => { const a = TAU * i / 40, b = PI * j / 24, w = [sin(b) * cos(a), cos(b), sin(b) * sin(a)], q = [x + w[0] * r, y + w[1] * r, z + w[2] * r]; if (q[1] < -.045) q[1] = -.045 + (q[1] + .045) * .3; return [q, unidad([w[0] * .62 + q[0] * 1.1, w[1] * .62 + (q[1] - .02) * 2.6, w[2] * .8 + .12])]; }, 40, 24, "#F3F5FC", { metal: 8 })); return v;
+}
+/** Un pétalo parado sobre su base, mirando hacia adelante: acanalado, con panza y punta. `abre` lo vuelca hacia afuera. */
+const petalo = () => piel((i, j) => { const u = i / 20 - 1, v = .004 + .992 * j / 28, w = .112 * sin(PI * v ** .8) ** .72 * (1 - .18 * v), x = u * w; return [x, .37 * v, .014 + .15 * sin(PI * v ** .9) * (1 - .1 * v) - x * x * 3.2 + .0022 * sin(u * PI * 7) * sin(PI * v) + .006 * Math.abs(u) ** 3]; }, 40, 28, "#DCD6FF", { metal: 10 });
 const PIEZAS = {
   discos: { R: .17, arma: () => [...disco(.125, -.085, -.035, ROJO), ...disco(.097, -.032, .014, HUESO), ...disco(.068, .017, .052, "#50505A"), ...torno([[.016, -.1], [.016, .075], [.011, .082], [0, .082]], "#C9C9D2", { ...ACOSTADO, metal: 1 }, 20)] },
   corona: { R: .27, arma: () => {
@@ -83,6 +91,10 @@ const PIEZAS = {
   cascara: { R: .27, centro: -.12, arma: () => media(-1) }, // las dos mitades del huevo, con el borde quebrado que encaja
   huevo: { R: .3, arma: () => suma(media(-1, 0), media(1, 0)) }, // entero, antes del primer golpe
   tapita: { R: .28, centro: .13, arma: () => media(1) },
+  nube: { R: .36, arma: masa },
+  gelatina: { R: .17, arma: () => cubo(.25, .062, .15, "#FFFFFF", { r: .029, metal: 7 }) },
+  burbuja: { R: 1.03, arma: () => piel((i, j) => { const a = TAU * i / 64, b = PI * min(.999, max(.001, j / 40)); return [sin(b) * sin(a), cos(b), sin(b) * cos(a)]; }, 64, 40, "#FFFFFF", { metal: 9 }) },
+  petalo: { R: .5, arma: petalo },
   bolo: { R: .135, arma: () => { const P = suave([[.022, -.11], [.032, -.095], [.042, -.045], [.038, -.01], [.022, .03], [.0175, .052], [.022, .078], [.024, .088], [.017, .104], [0, .11]], 6), y = (a, b) => P.filter((q) => q[1] >= a && q[1] <= b), corta = [[-1, .018, HUESO], [.018, .03, ROJO], [.03, .04, HUESO], [.04, .052, ROJO], [.052, 1, HUESO]], v = torno([[0, -.11], [.022, -.11]], HUESO); let ult = null; for (const [a, b, col] of corta) { const s = y(a, b); if (ult) s.unshift(ult); ult = s.at(-1); suma(v, torno(s, col, {}, 32)); } return v; } },
   cohete: { R: .44, centro: .27, arma: () => {
     const P = suave([[.108, 0], [.137, .1], [.147, .22], [.137, .34], [.108, .45], [.062, .535], [.02, .59], [0, .6]], 8), i = P.findIndex((q) => q[1] > .45), v = [...torno(P.slice(0, i + 1), HUESO), ...torno(P.slice(i), ROJO), ...torno([[0, -.03], [.085, -.03], [.1, -.02], [.108, 0]], FIERRO, { metal: 1 }), ...aro(.136, .007, ROJO, { en: [0, .08, 0] }), ...aro(.11, .006, "#C9C9D2", { metal: 1, en: [0, .45, 0] })], aleta = redondea([[-.05, .1], [.0, .09], [.075, .02], [.09, -.1], [.06, -.12], [-.05, -.06]], 2);
@@ -118,7 +130,7 @@ const VERT = `attribute vec3 p,n,k;attribute float m;uniform mat3 g;uniform floa
 void main(){P=p;vec3 q=g*(p-vec3(0.,y0,0.));N=g*n;D=length(q.xy)/R;K=k;M=m;Z=(g*p).z;gl_Position=vec4(q.xy/R,-q.z/R*.45,1.-q.z/R*.16);}`;
 const FRAG = `precision highp float;varying vec3 N,K,P;varying float M,Z,D;uniform vec3 tinte,luz;uniform vec4 brasa;uniform vec2 desde;uniform float corte,claro;
 float panel(vec2 q,vec2 c,vec2 t,float b){vec2 d=abs(q-c)-t;return 1.-smoothstep(0.,b,length(max(d,0.)));}
-void main(){if(corte*Z<0.)discard;vec3 n=normalize(N);if(n.z<0.)n=-n;vec3 k=K*tinte,r=vec3(2.*n.z*n.x,2.*n.z*n.y,2.*n.z*n.z-1.);vec2 s=r.xy/(1.15+r.z);
+void main(){float alfa=1.;if(corte*Z<0.)discard;vec3 n=normalize(N);if(n.z<0.)n=-n;vec3 k=K*tinte,r=vec3(2.*n.z*n.x,2.*n.z*n.y,2.*n.z*n.z-1.);vec2 s=r.xy/(1.15+r.z);
 float f=pow(1.-n.z,4.),a=panel(s,vec2(-.4,.47),vec2(.13,.17),.1),b=panel(s,vec2(.82,.05),vec2(.02,.5),.14);
 float d=clamp(dot(n,normalize(vec3(-.45,.7,.55)))*.55+.45,0.,1.),q=1.-n.z,mx=max(k.r,max(k.g,k.b)),sat=mx>0.?1.-min(k.r,min(k.g,k.b))/mx:0.;
 // Como Rafi: el borde encendido se funde hacia un interior oscuro del mismo color. Lo blanco se oscurece menos, para que siga siendo blanco.
@@ -130,10 +142,18 @@ else if(M>2.7&&M<3.5){// oro: cielo claro arriba, franja oscura al lado del bril
 float e=r.y*.75+r.x*-.3;vec3 o=mix(k*k*.16+k*.05,k*.95,smoothstep(-.35,.75,e));o*=1.-.5*smoothstep(.1,0.,abs(e-.1));o+=vec3(1.,.9,.62)*panel(s,vec2(-.38,.44),vec2(.08,.16),.12)*.75+k*panel(s,vec2(.7,.05),vec2(.02,.5),.14)*.55+mix(k,vec3(1.),.35)*smoothstep(.55,1.,q)*.45;c=o;}
 else if(M>3.5&&M<4.5){// piedra: cada cara devuelve otra luz, y el fondo se enciende del lado contrario
 float h=fract(sin(dot(floor(n*23.),vec3(12.9,78.2,37.7)))*437.5);c=k*(.16+.75*h*h+.55*max(0.,-dot(n,normalize(vec3(-.5,.6,.2)))))+mix(k,vec3(1.),.75)*smoothstep(.9,.99,dot(n,normalize(vec3(-.3,.42,.86))))*.8+mix(k,vec3(1.),.3)*smoothstep(.55,.9,q)*.25;}
+else if(M>9.5){// pétalo: fino, la luz de adentro lo enciende y las venas quedan más oscuras; la punta, blanca
+float v=P.y/.37,w=length(P-brasa.xyz),p=exp(-max(w-.1,0.)*6.5)*brasa.w,vena=.5+.5*cos(P.x*150.);vec3 b=mix(k*vec3(.34,.3,.62),k,smoothstep(.1,1.,d));b=mix(b,vec3(.95,.95,1.),smoothstep(.6,1.,v)*.4*d);b*=1.-.16*vena*(1.-v);c=b*(.42+.58*brasa.w)*mix(1.,.55,p)+mix(luz,vec3(1.),.22)*p*(1.15-.4*vena)*(.55+.45*q)+mix(luz,vec3(1.),.5)*smoothstep(.55,1.,q)*.3*(.3+brasa.w);}
+else if(M>8.5){// burbuja: casi nada al medio; borde celeste, un arco blanco arriba y una medialuna fría abajo
+float e=pow(q,2.2),arco=smoothstep(.1,.0,abs(length(n.xy)-.8))*smoothstep(.55,.95,dot(normalize(n.xy+1e-4),normalize(vec2(-.6,.8)))),luna=smoothstep(.16,.0,abs(length(n.xy)-.84))*smoothstep(.5,1.,dot(normalize(n.xy+1e-4),normalize(vec2(.5,-.86))));float punto=smoothstep(.13,.03,length(n.xy-vec2(-.34,.4)));alfa=clamp(.07+e*.75+arco*.85+luna*.5+punto*.8,0.,1.);c=mix(k*(.55+.6*e),vec3(1.),clamp(arco+punto+luna*.45,0.,1.));}
+else if(M>7.5){// nube: blanda, sin brillo; sombra azulada abajo y el corazón encendido por lo que tiene cerca
+float w=length(P-brasa.xyz);c=mix(k*vec3(.2,.24,.42),k*.97,smoothstep(.1,.95,d+.12*n.y));c=mix(c,k,smoothstep(.55,1.,q)*.25*d);c+=mix(luz,vec3(1.),.12)*exp(-max(w-.03,0.)*13.)*brasa.w;}
+else if(M>6.5){// gelatina: cuanto más camino hace la luz, más se hunde el color; el canto deja pasar más
+float h=mix(1.9,.35,smoothstep(.15,.95,q))*(.75+.5*smoothstep(.03,-.03,P.y));vec3 pasa=exp(-h*(1.02-k)*1.5);c=pasa*k*mix(.55,1.15,brasa.w)+k*.1;c+=mix(k,vec3(1.),.25)*brasa.w*exp(-length(P.xy*vec2(7.,16.)))*.55;c+=vec3(1.)*(panel(s,vec2(-.3,.62),vec2(.3,.06),.12)*.55)+mix(k,vec3(1.),.5)*smoothstep(.5,1.,q)*.4;}
 else if(M>4.5){// porcelana: la luz de adentro la atraviesa; cuanto más camino hace, más roja sale
 float w=max(length(P-brasa.xyz)-.175,0.),h=w*11.+(1.-n.z)*1.2+.1;if(M>5.8)h*=.45;if(M>5.3&&M<5.8)h*=.3;float x=exp(-.76*h);vec3 pasa=vec3(x,.83*x*x,.74*x*x*x*x)*brasa.w;c=mix(k*vec3(.3,.27,.33),k*.95,smoothstep(.12,1.,d))*(M>5.8?.3:1.);c=mix(c,k*.9,smoothstep(.45,1.,q)*.5*(.3+.7*d));c+=vec3(1.,.98,.95)*panel(s,vec2(-.42,.5),vec2(.05,.12),.24)*.22*step(M,5.2);c=c*mix(vec3(1.),vec3(.34,.13,.07),min(brasa.w,1.))+pasa*vec3(1.5,.6,.2);c+=vec3(1.,.5,.25)*brasa.w*smoothstep(.5,1.,q)*.16;}
 float l=max(dot(n.xy,desde),0.)*pow(1.-n.z,1.3);c+=luz*l*.9*(.35+k);
-c=c/(1.+max(0.,max(c.r,max(c.g,c.b))-1.)*.6);gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1.);}`;
+c=c/(1.+max(0.,max(c.r,max(c.g,c.b))-1.)*.6);gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(1./2.2))*alfa,alfa);}`;
 /* El resplandor de Rafi, para los objetos: la misma pieza achicada y vuelta a agrandar queda difuminada, con sus colores y sin ningún borde. */
 const nieblas = []; function resplandor(c, de, l, medio, fuerza) {
   if (!nieblas.length) for (const n of [48, 24, 12, 24, 48]) { const d = document.createElement("canvas"); d.width = d.height = n; nieblas.push(d); }
@@ -155,17 +175,18 @@ function deja(nombre) { // la forma se arma una sola vez
   const { gl } = motor; if (!hechas.has(nombre)) { const d = new Float32Array(PIEZAS[nombre].arma()), b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); hechas.set(nombre, { b, n: d.length / 10 }); }
   const q = hechas.get(nombre); gl.bindBuffer(gl.ARRAY_BUFFER, q.b); [[3, 0], [3, 12], [3, 24], [1, 36]].forEach(([n, o], i) => gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o)); return q.n;
 }
-function retrata(nombre, lado, { rx = 0, ry = 0, rz = 0, color = "#FFFFFF", luz = 0, desde = [0, -1], corte = 0, claro = 0, brasa = [0, 0, 0, 0] }) {
-  const { gl, u } = motor, { R, centro = 0 } = PIEZAS[nombre], n = deja(nombre), ejes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((v) => gira(gira(v, [0, ry, 0]), [rx, 0, rz]));
+function retrata(nombre, lado, { rx = 0, ry = 0, rz = 0, abre = 0, color = "#FFFFFF", luz = 0, desde = [0, -1], corte = 0, claro = 0, brasa = [0, 0, 0, 0], varias }) {
+  const { gl, u } = motor, { R, centro = 0 } = PIEZAS[nombre], n = deja(nombre), gira3 = (ry, abre) => gl.uniformMatrix3fv(u.g, false, ejes(ry, abre).flat()), ejes = (ry, abre) => [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((v) => gira(gira(gira(v, [abre, 0, 0]), [0, ry, 0]), [rx, 0, rz]));
   gl.viewport(0, LADO - lado, lado, lado); gl.scissor(0, LADO - lado - 2, lado + 2, lado + 2); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.uniformMatrix3fv(u.g, false, ejes.flat()); gl.uniform1f(u.R, R); gl.uniform1f(u.y0, centro); gl.uniform3fv(u.tinte, rgb(color)); gl.uniform3fv(u.luz, rgb(COLOR.vivo).map((x) => x * luz)); gl.uniform2fv(u.desde, desde); gl.uniform1f(u.corte, corte); gl.uniform1f(u.claro, claro); gl.uniform4fv(u.brasa, brasa); gl.drawArrays(gl.TRIANGLES, 0, n);
+  gira3(ry, abre); gl.uniform1f(u.R, R); gl.uniform1f(u.y0, centro); gl.uniform3fv(u.tinte, rgb(color)); gl.uniform3fv(u.luz, rgb(COLOR.vivo).map((x) => x * luz)); gl.uniform2fv(u.desde, desde); gl.uniform1f(u.corte, corte); gl.uniform1f(u.claro, claro); gl.uniform4fv(u.brasa, brasa);
+  if (varias) for (const o of varias) { gira3(o.ry, o.abre); gl.uniform4fv(u.brasa, o.brasa); gl.drawArrays(gl.TRIANGLES, 0, n); } else gl.drawArrays(gl.TRIANGLES, 0, n);
 }
 /** Arma de antemano lo que va a usar una escena, para que no se trabe al aparecer. */
 export function prepara(nombres = []) { if (!enciende()) return false; for (const n of nombres) deja(n); return true; }
 /** Dónde cae en la escena un punto de una pieza inclinada `rx`, para dibujarle cosas 2D encima. */
 export function apunta(nombre, [x, y, z], rx) { const { R, centro = 0 } = PIEZAS[nombre], h = y - centro, f = 1 / (1 - (h * sin(rx) + z * cos(rx)) / R * .16); return [x * f, -centro - (h * cos(rx) - z * sin(rx)) * f]; }
 /** Dibuja una pieza donde está parado el lienzo. `k`: tamaño; `rx`, `ry`, `rz`: cómo está girada; `corte`: 1 solo la mitad de adelante, -1 la de atrás;
-    `luz` y `desde`: cuánto le pega la luz de Rafi y de qué lado; `claro`: 0 a 1, menos oscura en el centro, para lo muy chico; `halo`: su resplandor; `brasa`: [x, y, z, fuerza] de una luz adentro, que atraviesa la porcelana; `quieta`: se dibuja una vez por color y se repite. */
+    `luz` y `desde`: cuánto le pega la luz de Rafi y de qué lado; `claro`: 0 a 1, menos oscura en el centro, para lo muy chico; `halo`: su resplandor; `brasa`: [x, y, z, fuerza] de una luz adentro, que atraviesa la porcelana; `abre`: cuánto se vuelca hacia afuera; `estira`: [ancho, alto] para aplastarla; `varias`: [{ ry, abre, brasa }], muchas copias en una sola pasada; `quieta`: se dibuja una vez por color y se repite. */
 export function pieza(c, nombre, o = {}) {
   if (!c.getTransform || !enciende()) return false; const { k = 1, x = 0, y = 0, quieta = false } = o; if (k <= 0) return true;
   const m = c.getTransform(), escala = hypot(m.a, m.b), { R, centro = 0 } = PIEZAS[nombre], giro = -atan2(m.b, m.a), medio = R * k * escala, lado = min(LADO, max(8, Math.ceil(medio * 2)));
@@ -174,5 +195,5 @@ export function pieza(c, nombre, o = {}) {
   else retrata(nombre, lado, { ...o, rz });
   c.save(); const X = m.a * x + m.c * y + m.e, Y = m.b * x + m.d * y + m.f, sube = centro * k * escala;
   // El punto de apoyo de la pieza gira con ella; el resto queda derecho para que la luz no se mueva.
-  c.setTransform(1, 0, 0, 1, X + (quieta ? 0 : -sin(rz) * sube), Y - (quieta ? sube : cos(rz) * sube)); if (quieta) c.rotate(-rz); if (!o.corte && medio > 9) resplandor(c, de, l, medio, o.halo ?? .5); c.drawImage(de, 0, 0, l, l, -medio, -medio, medio * 2, medio * 2); c.restore(); return true;
+  c.setTransform(1, 0, 0, 1, X + (quieta ? 0 : -sin(rz) * sube), Y - (quieta ? sube : cos(rz) * sube)); if (quieta) c.rotate(-rz); if (!o.corte && medio > 9) resplandor(c, de, l, medio, o.halo ?? .5); const [ex, ey] = o.estira || [1, 1]; c.drawImage(de, 0, 0, l, l, -medio * ex, -medio * ey, medio * 2 * ex, medio * 2 * ey); c.restore(); return true;
 }
