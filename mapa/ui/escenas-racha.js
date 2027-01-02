@@ -85,11 +85,66 @@ function escarcha(c, t, tam) {
   c.save(); c.fillStyle = "#dff3fb"; for (let i = 0; i < 9; i++) { const a = -Math.PI * (.08 + .84 * i / 8), v = .5 + .16 * ((i * 5) % 4), u = t - .02 * ((i * 3) % 5); if (u < 0) continue; c.globalAlpha = 1 - paso(.35, .8, u); c.beginPath(); c.arc(cos(a) * (.2 * tam + v * u), -.28 * tam + sin(a) * (.2 * tam + v * u) + .9 * u * u, .008 + .003 * (i % 3), 0, TAU); c.fill(); } c.restore();
 }
 
+/* ---------- Día 9: la barra. Lo aplasta, prueba una vez, junta fuerza y la levanta. ---------- */
+function barra(e) {
+  const { c, t, rafi, golpe, dibujos } = e, baja = .98, sube = 1.58, cae = 2.14, q = t - sube, fin = t > cae + .9, r = reposo(max(0, t - cae - .9)); golpe(baja, 10); golpe(sube, 14); golpe(cae, [22, 24, 22]);
+  const arriba = resorte(q), entra = paso(0, .25, t), intento = paso(.5, .78, t) * (1 - paso(.86, baja, t)), junta = paso(1.28, 1.5, t) * (1 - paso(sube - .02, sube + .05, t)), rebote = pulso(baja - .01, baja + .06, baja + .26, t), peso = pulso(cae - .01, cae + .07, cae + .32, t);
+  const tam = mezcla(1.02, 1.2, arriba), sy = (mezcla(.72, 1, arriba) + .17 * intento - .07 * rebote - .08 * junta + .1 * pulso(sube, sube + .09, sube + .28, t) - .2 * peso) * (fin ? r.sy : 1), sx = (1 + (1 - sy) * .55) * (fin ? r.sx : 1);
+  const u = limitar(q / (cae - sube)), vuelo = .36 * 4 * u * (1 - u), esfuerzo = .012 * sin(t * 44) * paso(.6, .78, t) * (1 - paso(.86, .94, t));
+  luz(c, 0, -.3 * tam, mezcla(.4, .78, arriba), "229,57,53", mezcla(.08, .2, arriba) * entra);
+  const cara = t < .5 ? "cerrados" : t < .9 ? "decidido" : t < 1.28 ? "cerrados" : t < sube ? "decidido" : fin && r.parpadea ? "cerrados" : t < cae + 2 ? "risa" : "calma";
+  c.save(); c.globalAlpha = entra; rafi({ x: esfuerzo, tam, sx, sy, llama: mezcla(.3, .62, arriba), mira: fin ? r.mira : [0, 0], cara });
+  // La barra se apoya en la cabeza y se curva con el peso: cada mitad gira un poco desde el medio.
+  const { width: w, height: h } = dibujos.barra, ancho = .98, alto = ancho * h / w, curva = .035 * (1 - paso(0, .1, q)) + .05 * rebote + .03 * intento + .09 * peso - .05 * pulso(sube + .02, sube + .14, cae, t);
+  c.translate(esfuerzo, -.37 * tam * sy - vuelo); c.rotate(.5 * esfuerzo + .02 * sin(t * 1.7) * paso(cae + .3, cae + 1, t));
+  for (const l of [-1, 1]) { c.save(); c.rotate(l * curva); c.drawImage(dibujos.barra, l < 0 ? 0 : w / 2 - 1, 0, w / 2 + 1, h, l < 0 ? -ancho / 2 : -ancho / w, -alto / 2, ancho / 2 + ancho / w, alto); c.restore(); }
+  c.restore();
+}
+
+/* ---------- Día 11: la campana. La mira, salta y la hace sonar con la cabeza. ---------- */
+function campana(e) {
+  const { c, t, rafi, golpe, dibujos, arriba } = e, sale = 1.02, toca = 1.26, cae = 1.52, q = t - toca, fin = t > cae + .9, r = reposo(max(0, t - cae - .9)); golpe(toca, [26, 30, 16]); golpe(cae, 10);
+  const { width: w, height: h } = dibujos.campana, ancho = .34, alto = ancho * h / w, techo = max(-1.3, -arriba + .1), entra = paso(0, .25, t), junta = paso(.72, .96, t) * (1 - paso(sale - .02, sale + .05, t)), peso = pulso(cae - .01, cae + .07, cae + .28, t);
+  const tam = mezcla(.95, 1.08, resorte(t - cae)), llega = max(.08, -(techo + alto) - .33 * .95), u = (t - sale) / (cae - sale), y = u > 0 && u < 1 ? llega * 4 * u * (1 - u) : 0, estira = u > 0 && u < 1 ? .13 * (2 * u - 1) ** 2 : 0, choca = pulso(toca - .01, toca + .03, toca + .12, t);
+  const sy = (1 - .22 * junta - .22 * peso + estira - .14 * choca) * (fin ? r.sy : 1), sx = (1 + .15 * junta + .15 * peso - estira * .5 + .08 * choca) * (fin ? r.sx : 1), suena = q > 0 ? exp(-2.6 * q) : 0;
+  luz(c, 0, -.3 * tam - y * .7, mezcla(.5, .76, paso(toca, cae, t)), "229,57,53", mezcla(.1, .2, paso(toca, cae, t)) * entra);
+  c.save(); c.globalAlpha = entra; c.save(); c.translate(0, techo - .03 * choca); c.rotate(.13 * sin(q * 15) * suena); c.drawImage(dibujos.campana, -ancho * .455, 0, ancho, alto); c.restore();
+  // El sonido: dos pares de arcos cortos que se abren a los costados y se apagan.
+  c.lineCap = "round"; c.strokeStyle = "#f2c25b";
+  for (const d of [0, .13]) { const v = (q - d) / .5; if (v <= 0 || v >= 1) continue; c.globalAlpha = entra * (1 - v) * .9; c.lineWidth = .013 * (1 - .5 * v); for (const l of [0, Math.PI]) { c.beginPath(); c.arc(0, techo + alto * .38, .22 + .15 * (1 - (1 - v) ** 2), l - .42, l + .42); c.stroke(); } }
+  c.globalAlpha = entra;
+  const cara = t > .28 && t < .35 ? "cerrados" : t < .72 ? "calma" : t < sale ? "decidido" : t < toca ? "calma" : fin && r.parpadea ? "cerrados" : t < cae + 2 ? "risa" : "calma";
+  rafi({ y: -y, tam, sx, sy, llama: mezcla(.4, .7, paso(cae, cae + .3, t)), mira: fin ? r.mira : [0, -.9 * paso(.35, .45, t)], cara }); c.restore();
+}
+
+/* ---------- Día 14: la corona. Le queda grande, le tapa los ojos, da un saltito y se la acomoda. ---------- */
+function corona(e) {
+  const { c, t, rafi, golpe, dibujos } = e, cae = 1.1, salta = 2.02, pone = 2.56, q = t - salta, fin = t > pone + 1, r = reposo(max(0, t - pone - 1)); golpe(cae, 16); golpe(pone, [18, 30, 28]);
+  const crece = resorte(t - pone), tam = mezcla(1, 1.18, crece), entra = paso(0, .25, t), junta = paso(salta - .24, salta - .06, t) * (1 - paso(salta - .02, salta + .05, t)), peso = pulso(cae - .01, cae + .07, cae + .3, t), pisa = pulso(pone - .01, pone + .07, pone + .3, t);
+  const u = limitar(q / .38), y = .17 * 4 * u * (1 - u), sy = (1 - .2 * junta - .2 * peso - .15 * pisa + .1 * pulso(salta, salta + .06, salta + .2, t)) * (fin ? r.sy : 1), sx = (1 + (1 - sy) * .6) * (fin ? r.sx : 1);
+  const giro = .1 * (pulso(cae + .3, cae + .42, cae + .58, t) - pulso(cae + .5, cae + .62, cae + .78, t));
+  luz(c, 0, -.32 * tam, mezcla(.5, .8, crece), t < pone ? "229,57,53" : "236,150,52", mezcla(.1, .18, crece) * entra);
+  // La corona cae del cielo, queda sobre los ojos y vuelve a volar con el saltito hasta su lugar.
+  const v = limitar(q / (pone - salta)), cabeza = mezcla(.115, .31, paso(.3, .8, v)) * tam * sy, libre = t < cae ? 1.5 * (1 - limitar((t - .62) / (cae - .62)) ** 2) : v < 1 ? .36 * 4 * v * (1 - v) : 0, ladeo = giro + (t < cae ? -.5 * (1 - limitar((t - .62) / (cae - .62))) : .07 * paso(.5, 1, v) + .1 * sin(v * Math.PI));
+  const { width: w, height: h } = dibujos.corona, ancho = mezcla(.66, .54, paso(.3, .9, v)), alto = ancho * h / w, pon = (frente) => {
+    if (t < .62) return; c.save(); c.translate(0, -.26 * tam); c.rotate(giro); c.translate(0, .26 * tam - max(v < 1 && t > salta ? 0 : y, 0) - cabeza - libre); c.rotate(ladeo - giro);
+    // El borde de adelante va sobre Rafi; el hueco de abajo, detrás de la cabeza.
+    if (frente) { c.beginPath(); c.moveTo(-ancho, -alto * 2); c.lineTo(ancho, -alto * 2); c.lineTo(ancho, .01); c.lineTo(ancho * .41, .01); c.quadraticCurveTo(0, -alto * .075, -ancho * .41, .01); c.lineTo(-ancho, .01); c.closePath(); c.clip(); }
+    c.drawImage(dibujos.corona, -ancho / 2, -alto * .9, ancho, alto); c.restore();
+  };
+  const cara = t < .5 ? "calma" : t < cae + .28 ? "sorpresa" : t < salta - .24 ? "calma" : t < salta ? "cerrados" : t < pone ? "sorpresa" : fin && r.parpadea ? "cerrados" : t < pone + 2.1 ? "risa" : "calma";
+  c.save(); c.globalAlpha = entra; pon(false);
+  rafi({ y: -y, tam, sx, sy, giro, llama: mezcla(.4, .66, crece), mira: fin ? r.mira : [0, -paso(.45, .55, t) * (t < cae || t > salta)], cara }); pon(true); c.restore();
+}
+
 /** `numero`: cuándo cambia el número; `dura`: cuándo aparecen los botones; `enciende`: cuándo se prende cada uno de los últimos días. Después Rafi sigue vivo. */
 export const ESCENAS = Object.freeze({
   1: { nombre: "El despertar", pinta: despertar, numero: 1.95, dura: 2.9 },
   3: { nombre: "Tres saltitos", pinta: saltitos, numero: 2.32, dura: 3.2, enciende: CAE },
   7: { nombre: "Sale del hielo", pinta: hielo, numero: 2.25, dura: 3.5, dibujos: ["hielo"] },
+  9: { nombre: "La barra", pinta: barra, numero: 2.16, dura: 3, dibujos: ["barra"] },
+  11: { nombre: "La campana", pinta: campana, numero: 1.28, dura: 2.3, dibujos: ["campana"] },
+  14: { nombre: "La corona", pinta: corona, numero: 2.58, dura: 3.6, dibujos: ["corona"] },
 });
 const cargar = async (n) => { const i = new Image(); i.src = `assets/racha/${n}.webp`; await i.decode(); return [n, i]; };
 
