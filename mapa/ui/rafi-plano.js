@@ -63,7 +63,9 @@ export function rafiPlano(c, { x = 0, y = 0, tam = 1, sx = 1, sy = 1, giro = 0, 
   const galaxia = () => {
     c.fillStyle = "#B9AAFF"; capa(1); c.fill(); c.save(); capa(.975); c.clip(); c.fillStyle = "#6E32FA"; c.fillRect(-1, -2.2, 2, 2.4); const g = c.globalAlpha;
     for (const [X, Y, r, color, q] of NUBES) { c.fillStyle = color; c.globalAlpha = g * .17; const nx = X + .05 * sin(t * 1.1 + q), ny = Y + .05 * cos(t * .9 + q * 2); for (let i = 0; i < 12; i++) { c.beginPath(); c.arc(nx, ny, r * (1 - i / 13), 0, TAU); c.fill(); } }
-    c.fillStyle = "#170842"; for (let i = 0; i < 24; i++) { c.globalAlpha = g * .15; capa(.74 - i * .022); c.fill(); }
+    // El centro es violeta profundo, solo detrás de la cara, para que los ojos se lean; arriba le brilla el corazón.
+    const mancha = (color, k, n, mx, my, rx, ry) => { c.fillStyle = color; c.globalAlpha = g * k; for (let i = 0; i < n; i++) { const e = 1 - i / (n + 1); c.beginPath(); c.ellipse(mx, my, rx * e, ry * e, 0, 0, TAU); c.fill(); } };
+    mancha("#35109A", .13, 18, 0, -.35 + .09 * chata, .4 + .12 * chata, .29 - .06 * chata); mancha("#FFC06A", .1 * (1 - chata), 14, .02 + .02 * sin(t * 2), -.69, .13, .2);
     c.fillStyle = COLOR.blanco; for (let i = 0; i < 18; i++) { const a = i * 2.4, r = .36 + .1 * ((i * .618) % 1); c.globalAlpha = g * (.45 + .5 * sin(t * 2.6 + i * 1.9)) ** 2; c.beginPath(); c.arc(cos(a) * r, -.42 + sin(a) * r * 1.1 - (i % 4 ? 0 : .35), .007 + .004 * (i % 3), 0, TAU); c.fill(); } c.restore();
   };
   const llama = (color) => color === "galaxia" ? galaxia() : pinta(color);
