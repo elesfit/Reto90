@@ -13,9 +13,9 @@ test("cada escena de racha termina después de mostrar el número y se dibuja en
     for (; t < 12; t += .02) { trazos = 0; e.pinta({ c, t, ancho: 1.1, arriba: 1.3, abajo: 1, golpe() {} }); assert.equal(abiertos, 0, `${dia} ${t}`); assert.ok(trazos > 2, `${dia} ${t}: Rafi está en todos los cuadros`); }
   }
 });
-test("las cinco primeras semanas tienen tres escenas cada una, en 2D, sin imágenes y sin conexión", () => {
-  assert.deepEqual(Object.keys(ESCENAS), ["1", "3", "7", "9", "11", "14", "16", "18", "21", "23", "25", "28", "30", "32", "35"]); const sw = lee("../sw.js");
-  for (const f of ["escenas-racha", "rafi-plano"]) { assert.ok(sw.includes(`"./ui/${f}.js"`), f); assert.doesNotMatch(lee(`../ui/${f}.js`), /drawImage|new Image|\.webp|webgl|Gradient/i, f); }
+test("las trece semanas tienen tres escenas cada una, en 2D, sin imágenes y sin conexión", () => {
+  assert.deepEqual(Object.keys(ESCENAS), ["1", "3", "7", "9", "11", "14", "16", "18", "21", "23", "25", "28", "30", "32", "35", "37", "39", "42", "44", "46", "49", "51", "53", "56", "58", "60", "63", "65", "67", "70", "72", "75", "77", "79", "81", "84", "86", "88", "90"]); const sw = lee("../sw.js");
+  for (const f of ["escenas-racha", "escenas-racha-2", "escenas-racha-3", "racha-piezas", "rafi-plano"]) { assert.ok(sw.includes(`"./ui/${f}.js"`), f); assert.doesNotMatch(lee(`../ui/${f}.js`), /drawImage|new Image|\.webp|webgl|Gradient/i, f); }
 });
 test("todas las formas de Rafi tienen los mismos puntos y apoyan en el piso", () => {
   for (const [n, f] of Object.entries(FORMAS)) { assert.equal(f.length, 96, n); assert.deepEqual(f[0], [0, 0]); assert.ok(f.every(([x, y]) => Math.abs(x) < .8 && y < .02 && y > -2.2), n); }

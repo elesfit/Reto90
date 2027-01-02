@@ -1,41 +1,12 @@
 /* Las escenas de la racha: una por festejo, en 2D y sin imágenes, con la receta de las rachas de Duolingo (estudiadas en la colección Open UI).
    Rafi empieza gris, se aplasta hasta ser una pastilla, ahí se enciende, sale como una gota y cae. Recién entonces el número toma color.
    Cada día cuenta algo propio con esa misma base. Medidas: 1 es el ancho del cuadro; (0, 0) es el piso, hacia arriba negativo.
-   Para sumar una, agregarla a ESCENAS. */
+   Las semanas 6 a 13 están en `escenas-racha-2.js` y `escenas-racha-3.js`; lo que comparten, en `racha-piezas.js`. */
 import { COLOR, rafiPlano } from "./rafi-plano.js";
 import { vibrar } from "./vibrar.js";
-
-const TAU = Math.PI * 2, { sin, cos, max, min, exp, PI } = Math;
-const limitar = (x) => min(1, max(0, x));
-const paso = (a, b, x) => { const u = limitar((x - a) / (b - a)); return u * u * (3 - 2 * u); };
-const pulso = (a, b, d, x) => paso(a, b, x) * (1 - paso(b, d, x));
-const mezcla = (a, b, u) => a + (b - a) * u;
-const TAM = .46;
-
-/** Resorte: llega, se pasa un poco y se acomoda. */
-const resorte = (t, rapidez = 15, freno = 7) => t <= 0 ? 0 : 1 - exp(-freno * t) * cos(rapidez * t);
-/** Reposo tranquilo: respira, mira a un costado y parpadea. */
-const reposo = (t) => { const k = t % 4.2, b = sin(t * 2.4); return { sx: 1 - .012 * b, sy: 1 + .018 * b, mira: [.45 * pulso(1.5, 1.68, 2.5, k), 0], parpadea: k > 3.3 && k < 3.42 }; };
-
-/* ---------- Piezas planas que comparten las escenas ---------- */
-/** La luz de Rafi en el piso: se apaga hacia los bordes y se achica cuando sube. */
-function sombra(c, ancho, alto, color = COLOR.rojo) { const k = max(.25, 1 - alto * 1.1) * ancho; c.save(); c.globalAlpha *= color === COLOR.gris ? .035 : .05; c.fillStyle = color; for (let i = 0; i < 9; i++) { const q = 1.25 - i * .11; c.beginPath(); c.ellipse(0, .012, .25 * k * q, .034 * k * q, 0, 0, TAU); c.fill(); } c.restore(); }
-/** Puntitos que salen, frenan y se achican hasta desaparecer. */
-function chispas(c, q, y, n = 9, lejos = .42, colores = [COLOR.rojo, COLOR.claro, COLOR.blanco]) {
-  if (q <= 0 || q >= .75) return;
-  for (let i = 0; i < n; i++) { const a = TAU * (i + .35 * (i % 2)) / n - .4, r = mezcla(.16, lejos * (.8 + .1 * (i % 4)), 1 - (1 - limitar(q / .6)) ** 3), k = (.011 + .004 * (i % 3)) * (1 - paso(.2, .72, q)); c.fillStyle = colores[i % colores.length]; c.beginPath(); c.arc(cos(a) * r, y + sin(a) * r + .25 * q * q, k, 0, TAU); c.fill(); }
-}
-/** Las brasas del Rafi original: un punto claro con su halo, que sube de la punta mientras descansa. */
-function brasas(c, t, desde, alto) { for (let i = 0; i < 3; i++) { const q = t - desde - i * .7; if (q < 0) continue; const u = (q % 2.1) / 2.1, k = sin(PI * u), x = [.05, -.06, .11][i] + .02 * sin(u * 7 + i), y = -alto - .2 * u; c.save(); for (let j = 0; j < 6; j++) { c.globalAlpha = .09 * k; c.fillStyle = "#F2101C"; c.beginPath(); c.ellipse(x, y, .006 + .004 * (6 - j), .008 + .006 * (6 - j), 0, 0, TAU); c.fill(); } c.globalAlpha = .9 * k; c.fillStyle = COLOR.claro; c.beginPath(); c.ellipse(x, y, .004, .006, 0, 0, TAU); c.fill(); c.restore(); } }
-/** Lo que tienen en común todas: se aplasta hasta ser pastilla, cambia de color ahí y sale disparado. */
-const LATE = (t, junta, sale) => ({ u: paso(junta, junta + .16, t) * (1 - paso(sale, sale + .07, t)), prende: t >= sale - .1 ? 1 : 0 });
-/** Al caer: se aplasta, rebota y queda quieto, respirando. */
-function alPiso(t, cae, fuerza = .24) { const q = t - cae, r = reposo(max(0, q - 1)); if (q < 0) return { sx: 1, sy: 1, mira: [0, 0], cara: null }; const a = fuerza * (pulso(-.01, .06, .22, q) - .45 * pulso(.16, .28, .44, q)); return { sx: (1 + a * .7) * (q > 1 ? r.sx : 1), sy: (1 - a) * (q > 1 ? r.sy : 1), mira: q > 1 ? r.mira : [0, 0], cara: q > 1 && r.parpadea ? "cerrados" : q < 2.4 ? "risa" : "calma" }; }
-/** El color llena la pantalla desde Rafi y después vuelve a él. Solo en semanas completas. */
-function inunda({ c, t, ancho, arriba, abajo }, centro, abre, baja, cae) { const k = paso(abre, abre + .3, t) * (1 - paso(baja - .1, cae, t)); if (k <= 0) return; c.fillStyle = "#6B0E13"; c.beginPath(); c.arc(0, centro, (Math.hypot(ancho / 2, max(arriba, abajo) + .4) + .1) * k, 0, TAU); c.fill(); }
-/** En pantallas bajas sube y se estira menos, así la punta no se corta. */
-const tope = (arriba) => limitar((arriba - .58) / .62);
-const altura = (t, a, b, h) => { const u = (t - a) / (b - a); return u > 0 && u < 1 ? h * 4 * u * (1 - u) : 0; };
+import { TAU, PI, TAM, sin, cos, max, min, exp, limitar, paso, pulso, mezcla, resorte, sombra, chispas, brasas, LATE, alPiso, inunda, tope, altura, estrella, fuego } from "./racha-piezas.js";
+import { SEMANAS_6_A_9 } from "./escenas-racha-2.js";
+import { SEMANAS_10_A_13 } from "./escenas-racha-3.js";
 
 /* ---------- Día 1: se enciende por primera vez. ---------- */
 function encender(e) {
@@ -241,12 +212,6 @@ function embocada(e) {
 
 /* ---------- Día 28: cuatro semanas. Enciende una estrella por semana, de a saltos, y sale como un fuego artificial. ---------- */
 const ESTRELLAS = [[-.345, -.5], [-.125, -.615], [.125, -.615], [.345, -.5]], SALTOS = [[.5, .9], [.9, 1.24], [1.24, 1.54], [1.54, 1.82]];
-function estrella(c, x, y, r, giro, luz) {
-  if (r <= 0) return; c.save(); c.translate(x, y); c.rotate(giro); c.lineJoin = "round"; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -PI / 2 + i * PI / 5, q = i % 2 ? r * .52 : r; c.lineTo(cos(a) * q, sin(a) * q); } c.closePath();
-  c.fillStyle = c.strokeStyle = luz ? "#FFC53D" : "#33333A"; c.lineWidth = r * .32; c.stroke(); c.fill(); if (luz) { c.fillStyle = "#FFF0B8"; c.beginPath(); c.arc(-r * .22, -r * .2, r * .16, 0, TAU); c.fill(); } c.restore();
-}
-/** Un fuego artificial liso: rayas que se abren y se apagan. */
-function fuego(c, x, y, q, r, color) { if (q <= 0 || q >= .8) return; const u = 1 - (1 - q / .8) ** 3, k = 1 - paso(.35, .8, q); c.strokeStyle = color; c.lineCap = "round"; c.lineWidth = .016 * k + .001; c.beginPath(); for (let i = 0; i < 10; i++) { const a = TAU * i / 10 + .2, d = r * (.3 + .7 * u), l = r * .34 * k; c.moveTo(x + cos(a) * max(.02, d - l), y + sin(a) * max(.02, d - l) + .12 * q * q); c.lineTo(x + cos(a) * d, y + sin(a) * d + .12 * q * q); } c.stroke(); }
 function cuatroSemanas(e) {
   const { c, t, golpe, arriba } = e, junta = 1.86, sale = 2.14, abre = 2.42, baja = 3.12, cae = 3.44, k = tope(arriba), vuelo = .36 * k, toque = SALTOS.map(([a, b]) => (a + b) / 2); toque.forEach((x, i) => golpe(x, 9 + i * 2)); golpe(sale, 12); golpe(abre, [30, 24, 20]); golpe(cae, [24, 30, 28]);
   const chico = .66, alto = TAM * chico, p = alPiso(t, cae, .3), prende = t >= toque[0] ? 1 : 0, nivel = t >= sale - .1 ? 1 : toque.reduce((s, x) => s + .25 * paso(x, x + .1, t), 0);
@@ -343,6 +308,7 @@ export const ESCENAS = Object.freeze({
   30: { nombre: "El primer mes", pinta: elMes, numero: 3.74, dura: 4.6 },
   32: { nombre: "Los bolos", pinta: bolos, numero: 2.46, dura: 3.2 },
   35: { nombre: "Cinco semanas", pinta: cincoSemanas, numero: 3.74, dura: 4.6 },
+  ...SEMANAS_6_A_9, ...SEMANAS_10_A_13,
 });
 
 /** Monta la escena del día sobre la ventana del festejo. `null` si ese día no tiene o el celular no puede dibujarla. */

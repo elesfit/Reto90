@@ -9,14 +9,14 @@ import { INSIGNIA_COM } from "../ui/personajes.js";
 const CATEGORIAS = { ent: "Entrenos", rac: "Rachas", pas: "Pasos", hab: "Hábitos", ctl: "Controles", fas: "Fases" };
 const NIVEL = ["I", "II", "III", "IV"];
 const VISTA = { dormida: "Antes de empezar", cortada: "Racha cortada", manana: "A la mañana", tarde: "A la tarde", peligro: "En peligro", ultima: "Última oportunidad", hecho: "Ya entrenó", sumado: "Meta de pasos", descanso: "Día de descanso", escudo: "Cuidado por el Escudo", cofre: "Mañana hay cofre", hito: "Día especial", record: "Mejor racha", final: "Reto terminado" };
-const NOMBRE_RACHA = { 1: "Primer día: se enciende", 3: "3 días: tres saltitos", 7: "7 días: rompe el hielo", 9: "9 días: el remolino", 11: "11 días: la barra", 14: "14 días: el capullo", 16: "16 días: la soga", 18: "18 días: la carrera", 21: "21 días: tres semanas", 23: "23 días: el trampolín", 25: "25 días: el aro", 28: "28 días: cuatro semanas", 30: "30 días: el primer mes", 32: "32 días: los bolos", 35: "35 días: cinco semanas" };
+const NOMBRE_RACHA = { 1: "Primer día: se enciende", 3: "3 días: tres saltitos", 7: "7 días: rompe el hielo", 9: "9 días: el remolino", 11: "11 días: la barra", 14: "14 días: el capullo", 16: "16 días: la soga", 18: "18 días: la carrera", 21: "21 días: tres semanas", 23: "23 días: el trampolín", 25: "25 días: el aro", 28: "28 días: cuatro semanas", 30: "30 días: el primer mes", 32: "32 días: los bolos", 35: "35 días: cinco semanas", 37: "37 días: el globo", 39: "39 días: la batería", 42: "42 días: seis semanas", 44: "44 días: el martillo", 46: "46 días: la rampa", 49: "49 días: siete semanas", 51: "51 días: la bolsa", 53: "53 días: el paracaídas", 56: "56 días: ocho semanas", 58: "58 días: la honda", 60: "60 días: dos meses", 63: "63 días: nueve semanas", 65: "65 días: la ola", 67: "67 días: la hamaca", 70: "70 días: diez semanas", 72: "72 días: el yoyó", 75: "75 días: el volcán", 77: "77 días: once semanas", 79: "79 días: la caja sorpresa", 81: "81 días: el rulo", 84: "84 días: doce semanas", 86: "86 días: el muro", 88: "88 días: el cañón", 90: "90 días: los noventa" };
 const racha = (d) => ({ id: `racha-${d}`, nombre: NOMBRE_RACHA[d] || `${d} días`, dia: d - 1, hacer: (a) => a.showStreakCelebration(a.racha(), a.racha() - 1, a.dias(), true) });
 const aviso = (id, nombre, texto, tono) => ({ id: `aviso-${id}`, nombre, dia: 9, hacer: (a) => a.toast(texto, tono) });
 const pantalla = (id, nombre, mas = {}) => ({ id: `pantalla-${id}`, nombre, dia: 25, hacer: (a) => a.go(id), ...mas });
 
 // La fase 4 no tiene cierre propio: termina en la graduación.
 export const GRUPOS = [
-  { id: "racha", nombre: "Festejos de racha", escenas: [1, 3, 7, 9, 11, 14, 16, 18, 21, 23, 25, 28, 30, 32, 35, 60, 75, 90].map(racha) },
+  { id: "racha", nombre: "Festejos de racha", escenas: [1, 3, 7, 9, 11, 14, 16, 18, 21, 23, 25, 28, 30, 32, 35, 37, 39, 42, 44, 46, 49, 51, 53, 56, 58, 60, 63, 65, 67, 70, 72, 75, 77, 79, 81, 84, 86, 88, 90].map(racha) },
   { id: "momentos", nombre: "Momentos", escenas: [
     { id: "escudo", nombre: "El Escudo cuidó la racha", dia: 12, hacer: (a) => a.showWin({ momento: "escudo", dia: 11 }) },
     { id: "cortada", nombre: "Racha cortada", dia: 20, corta: true, hacer: (a) => a.showWin({ momento: "cortada", dias: 12 }) },
