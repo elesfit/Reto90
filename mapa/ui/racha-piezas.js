@@ -17,18 +17,18 @@ export const reposo = (t) => { const k = t % 4.2, b = sin(t * 2.4); return { sx:
 /** La luz de Rafi en el piso: se apaga hacia los bordes y se achica cuando sube. */
 export function sombra(c, ancho, alto, color = COLOR.rojo) { const k = max(.25, 1 - alto * 1.1) * ancho; c.save(); c.globalAlpha *= color === COLOR.gris ? .035 : .05; c.fillStyle = color; for (let i = 0; i < 9; i++) { const q = 1.25 - i * .11; c.beginPath(); c.ellipse(0, .012, .25 * k * q, .034 * k * q, 0, 0, TAU); c.fill(); } c.restore(); }
 /** Puntitos que salen, frenan y se achican hasta desaparecer. */
-export function chispas(c, q, y, n = 9, lejos = .42, colores = [COLOR.rojo, COLOR.claro, COLOR.blanco]) {
+export function chispas(c, q, y, n = 9, lejos = .42, colores = COLOR.chispas) {
   if (q <= 0 || q >= .75) return;
   for (let i = 0; i < n; i++) { const a = TAU * (i + .35 * (i % 2)) / n - .4, r = mezcla(.16, lejos * (.8 + .1 * (i % 4)), 1 - (1 - limitar(q / .6)) ** 3), k = (.011 + .004 * (i % 3)) * (1 - paso(.2, .72, q)); c.fillStyle = colores[i % colores.length]; c.beginPath(); c.arc(cos(a) * r, y + sin(a) * r + .25 * q * q, k, 0, TAU); c.fill(); }
 }
 /** Las brasas del Rafi original: un punto claro con su halo, que sube de la punta mientras descansa. */
-export function brasas(c, t, desde, alto) { for (let i = 0; i < 3; i++) { const q = t - desde - i * .7; if (q < 0) continue; const u = (q % 2.1) / 2.1, k = sin(PI * u), x = [.05, -.06, .11][i] + .02 * sin(u * 7 + i), y = -alto - .2 * u; c.save(); for (let j = 0; j < 6; j++) { c.globalAlpha = .09 * k; c.fillStyle = "#F2101C"; c.beginPath(); c.ellipse(x, y, .006 + .004 * (6 - j), .008 + .006 * (6 - j), 0, 0, TAU); c.fill(); } c.globalAlpha = .9 * k; c.fillStyle = COLOR.claro; c.beginPath(); c.ellipse(x, y, .004, .006, 0, 0, TAU); c.fill(); c.restore(); } }
+export function brasas(c, t, desde, alto) { for (let i = 0; i < 3; i++) { const q = t - desde - i * .7; if (q < 0) continue; const u = (q % 2.1) / 2.1, k = sin(PI * u), x = [.05, -.06, .11][i] + .02 * sin(u * 7 + i), y = -alto - .2 * u; c.save(); for (let j = 0; j < 6; j++) { c.globalAlpha = .09 * k; c.fillStyle = COLOR.halo; c.beginPath(); c.ellipse(x, y, .006 + .004 * (6 - j), .008 + .006 * (6 - j), 0, 0, TAU); c.fill(); } c.globalAlpha = .9 * k; c.fillStyle = COLOR.claro; c.beginPath(); c.ellipse(x, y, .004, .006, 0, 0, TAU); c.fill(); c.restore(); } }
 /** Lo que tienen en común todas: se aplasta hasta ser pastilla, cambia de color ahí y sale disparado. */
 export const LATE = (t, junta, sale) => ({ u: paso(junta, junta + .16, t) * (1 - paso(sale, sale + .07, t)), prende: t >= sale - .1 ? 1 : 0 });
 /** Al caer: se aplasta, rebota y queda quieto, respirando. */
 export function alPiso(t, cae, fuerza = .24) { const q = t - cae, r = reposo(max(0, q - 1)); if (q < 0) return { sx: 1, sy: 1, mira: [0, 0], cara: null }; const a = fuerza * (pulso(-.01, .06, .22, q) - .45 * pulso(.16, .28, .44, q)); return { sx: (1 + a * .7) * (q > 1 ? r.sx : 1), sy: (1 - a) * (q > 1 ? r.sy : 1), mira: q > 1 ? r.mira : [0, 0], cara: q > 1 && r.parpadea ? "cerrados" : q < 2.4 ? "risa" : "calma" }; }
 /** El color llena la pantalla desde Rafi y después vuelve a él. Solo en semanas completas. */
-export function inunda({ c, t, ancho, arriba, abajo }, centro, abre, baja, cae) { const k = paso(abre, abre + .3, t) * (1 - paso(baja - .1, cae, t)); if (k <= 0) return; c.fillStyle = "#6B0E13"; c.beginPath(); c.arc(0, centro, (Math.hypot(ancho / 2, max(arriba, abajo) + .4) + .1) * k, 0, TAU); c.fill(); }
+export function inunda({ c, t, ancho, arriba, abajo }, centro, abre, baja, cae) { const k = paso(abre, abre + .3, t) * (1 - paso(baja - .1, cae, t)); if (k <= 0) return; c.fillStyle = COLOR.fondo; c.beginPath(); c.arc(0, centro, (Math.hypot(ancho / 2, max(arriba, abajo) + .4) + .1) * k, 0, TAU); c.fill(); }
 /** En pantallas bajas sube y se estira menos, así la punta no se corta. */
 export const tope = (arriba) => limitar((arriba - .58) / .62);
 export const altura = (t, a, b, h) => { const u = (t - a) / (b - a); return u > 0 && u < 1 ? h * 4 * u * (1 - u) : 0; };
@@ -68,7 +68,7 @@ export function cielo(e, T, chico = .66, fin = 1, hasta = 0) {
   return { y, centro, fin, fuerza: .3, prende: 1, nivel: t < sale - .1 ? undefined : 1, llega: "pastilla", sombra: t < sale ? .7 : 1.1, tam: (t < sale ? chico : mezcla(chico, fin, resorte(t - sale))) * crece, cara: t < sale ? "cerrados" : t < abre ? "sorpresa" : t < baja ? "risa" : "sorpresa", forma: t < sale ? ["llama", "pastilla", u] : t < abre ? ["pastilla", "gota", paso(sale, sale + .1, t)] : t < baja ? ["gota", "alta", limitar(resorte(t - abre) * .42 * k)] : ["alta", "gota", mezcla(1 - .42 * k, 1, paso(baja, baja + .15, t))] };
 }
 /** Rayos anchos que giran adentro del color de la pantalla llena. */
-export function rayos(e, T, centro, n, color = "#84161C") { const { c, t, ancho, arriba, abajo } = e, r = (Math.hypot(ancho / 2, max(arriba, abajo) + .4) + .1) * paso(T.abre, T.abre + .3, t) * (1 - paso(T.baja - .1, T.cae, t)); if (r <= .01) return; c.fillStyle = color; c.beginPath(); for (let i = 0; i < n; i++) { const a = TAU * i / n + t * .5, d = PI / n / 2; c.moveTo(0, centro); c.arc(0, centro, r, a - d, a + d); } c.fill(); }
+export function rayos(e, T, centro, n, color = COLOR.rayo) { const { c, t, ancho, arriba, abajo } = e, r = (Math.hypot(ancho / 2, max(arriba, abajo) + .4) + .1) * paso(T.abre, T.abre + .3, t) * (1 - paso(T.baja - .1, T.cae, t)); if (r <= .01) return; c.fillStyle = color; c.beginPath(); for (let i = 0; i < n; i++) { const a = TAU * i / n + t * .5, d = PI / n / 2; c.moveTo(0, centro); c.arc(0, centro, r, a - d, a + d); } c.fill(); }
 /** Cosas que salen de Rafi hacia todos lados mientras la pantalla está llena. */
 export function salen(q, n, lejos, dibuja, dura = .95) { if (q <= 0 || q >= dura) return; for (let i = 0; i < n; i++) { const a = TAU * (i + .5) / n - PI / 2, d = mezcla(.2, lejos, 1 - (1 - q / dura) ** 3) * (n < 9 ? 1 : .66 + .5 * ((i * .618) % 1)); // desparejas, para que no formen un aro
     dibuja(cos(a) * d, sin(a) * d + .15 * q * q, 1 - paso(.5, 1, q / dura), i, a); } }

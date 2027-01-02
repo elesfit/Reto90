@@ -1,14 +1,30 @@
 /* Rafi en 2D, dibujado por código y con su aspecto de siempre: borde encendido que se funde hacia el interior oscuro, brillo propio,
-   cuerpo bajo y ancho con ondas suaves, ojos separados y boca fina. Los colores y las medidas salen del Rafi original (`rafaga/rafi.js`).
+   cuerpo bajo y ancho con ondas suaves, ojos separados y boca fina. Los colores y las medidas salen del Rafi original (`rafaga/rafi.js`), también los de la llama azul, violeta, dorada y de todos los colores.
    Además cambia de forma: llama, pastilla, gota, bola y llama alta. Medida: 1 es el ancho de su cuerpo; (0, 0) es donde apoya, hacia arriba negativo. */
 const TAU = Math.PI * 2, { sin, cos, max, min, PI } = Math, N = 96, limitar = (x) => min(1, max(0, x)), mezcla = (a, b, u) => a + (b - a) * u;
-export const COLOR = Object.freeze({ rojo: "#FF2A33", claro: "#FF6468", gris: "#4A4A52", hielo: "#63BDEB", hieloClaro: "#C9ECFB", blanco: "#FFFFFF" });
+/** Los colores de la llama según la racha (los nombres y los días los da `colorDe`, en `rafaga/rafi.js`).
+    `rojo` y `claro`: la llama y sus puntitos; `vivo`: el número y lo que él enciende; `hondo`: estelas; `fondo` y `rayo`: la pantalla llena; `halo`: su luz. */
+const LLAMAS = {
+  "": { rojo: "#FF2A33", claro: "#FF6468", vivo: "#E53935", hondo: "#7A1419", fondo: "#6B0E13", rayo: "#84161C", halo: "#F2101C" },
+  azul: { rojo: "#26A2FA", claro: "#8AD0FF", vivo: "#2E9CFA", hondo: "#0E4486", fondo: "#08316E", rayo: "#0C4088", halo: "#1272F2" },
+  violeta: { rojo: "#AD48FD", claro: "#D69BFF", vivo: "#B052FF", hondo: "#4C1888", fondo: "#3A1070", rayo: "#4A188A", halo: "#8420F0" },
+  dorado: { rojo: "#FDB626", claro: "#FFDC82", vivo: "#FFB726", hondo: "#7A4606", fondo: "#663A04", rayo: "#7E4A08", halo: "#F08A10" },
+  galaxia: { rojo: "#8A4DFF", claro: "#FF6FCB", vivo: "#B46BFF", hondo: "#3C1C8C", fondo: "#26105C", rayo: "#341874", halo: "#6A3CFF" },
+};
+export const COLOR = { gris: "#4A4A52", hielo: "#63BDEB", hieloClaro: "#C9ECFB", blanco: "#FFFFFF", ...LLAMAS[""], chispas: [] };
+let antes = "", ahora = "", sube = 1;
+/** Elige el color de la llama antes de dibujar. Si cambia ese día, `k` (0 a 1) es cuánto subió el nuevo. */
+export function tenir(de = "", a = de, k = 1) { antes = de; ahora = a; sube = k; const l = LLAMAS[k > 0 ? a : de]; Object.assign(COLOR, l, { chispas: [l.rojo, l.claro, COLOR.blanco, ...(l === LLAMAS.galaxia ? ["#3FA9FF", "#FFB04A"] : [])] }); }
+tenir();
 /** Del centro (0) al borde (1): los tonos del Rafi original, y los mismos pasos en gris y en hielo. */
 const FUEGO = [[0, 35, 6, 13], [.2, 41, 6, 13], [.3, 56, 6, 13], [.4, 86, 6, 14], [.5, 120, 7, 16], [.6, 168, 10, 20], [.7, 218, 16, 25], [.8, 252, 24, 33], [.9, 255, 37, 45], [1, 255, 74, 76]];
 const APAGADO = [[0, 19, 19, 23], [.3, 24, 24, 28], [.5, 36, 36, 41], [.7, 54, 54, 61], [.9, 72, 72, 80], [1, 104, 104, 114]];
+const AZUL = [[0, 4, 14, 61], [.3, 4, 18, 72], [.4, 5, 30, 104], [.5, 6, 54, 142], [.6, 10, 88, 188], [.7, 25, 130, 226], [.8, 36, 160, 250], [.9, 54, 175, 254], [1, 94, 195, 255]];
+const VIOLETA = [[0, 22, 4, 56], [.3, 26, 4, 64], [.4, 46, 9, 102], [.5, 76, 19, 146], [.6, 112, 36, 190], [.7, 148, 54, 230], [.8, 172, 72, 252], [.9, 182, 86, 255], [1, 202, 122, 255]];
+const DORADO = [[0, 51, 22, 2], [.3, 60, 26, 2], [.4, 92, 40, 1], [.5, 134, 64, 4], [.6, 188, 110, 12], [.7, 232, 156, 24], [.8, 251, 180, 38], [.9, 255, 190, 54], [1, 255, 206, 95]];
 const HELADO = [[0, 14, 58, 92], [.3, 18, 70, 108], [.5, 34, 104, 150], [.7, 62, 150, 200], [.9, 104, 194, 236], [1, 186, 232, 250]];
 const PASOS = 34, tonos = (r) => Array.from({ length: PASOS }, (_, i) => { const s = 1 - i / PASOS * .9, k = r.findIndex((q) => q[0] >= s), a = r[max(0, k - 1)], b = r[k], u = b[0] > a[0] ? (s - a[0]) / (b[0] - a[0]) : 0; return [s, `rgb(${[1, 2, 3].map((j) => Math.round(mezcla(a[j], b[j], u))).join()})`]; });
-const TONOS = { fuego: tonos(FUEGO), gris: tonos(APAGADO), hielo: tonos(HELADO) };
+const TONOS = { "": tonos(FUEGO), azul: tonos(AZUL), violeta: tonos(VIOLETA), dorado: tonos(DORADO), gris: tonos(APAGADO), hielo: tonos(HELADO) };
 
 /** Recorre una silueta hecha de curvas y la parte en N puntos parejos, desde abajo y por la derecha. Así cualquier forma se funde con otra. */
 function silueta(...curvas) {
@@ -26,6 +42,9 @@ export const FORMAS = Object.freeze({
   alta: silueta([.27, 0, .5, -.17, .49, -.42], [.47, -.74, .33, -.86, .26, -1.14], [.2, -1.36, .12, -1.5, .04, -1.9], [.02, -1.97, -.02, -1.97, -.04, -1.9], [-.1, -1.5, -.17, -1.3, -.24, -1.1], [-.33, -.86, -.47, -.74, -.49, -.42], [-.5, -.17, -.27, 0, 0, 0]),
 });
 
+const NUBES = [[.44, -.52, .4, "#1E9BFF", 0], [.34, -.1, .27, "#FF8A2B", 1], [0, .02, .3, "#FF2FA6", 2], [-.3, -.78, .25, "#FF2FA6", 3], [-.06, -.88, .2, "#FF8A2B", 4], [.06, -1.15, .24, "#1E9BFF", 5], [0, -1.5, .25, "#FF2FA6", 6], [-.5, -.35, .2, "#5A4BFF", 7]];
+const DESTELLOS = [[-.66, -.62, .035, "#FFC53D", 0], [.68, -.78, .045, "#FF8AD8", 1.4], [-.62, -.16, .03, "#8AD0FF", 2.6], [.66, -.2, .034, "#FFC53D", 3.7], [-.46, -1.02, .03, "#FF8AD8", 4.6], [.5, -1.1, .032, "#8AD0FF", 5.5]];
+
 /** Dibuja a Rafi. `forma`: nombre, o [de, a, cuánto]. `prende`: 0 gris, 1 rojo. `nivel`: hasta qué altura está encendido. `hielo`: 1 congelado. */
 export function rafiPlano(c, { x = 0, y = 0, tam = 1, sx = 1, sy = 1, giro = 0, forma = "llama", prende = 1, nivel = 1, hielo = 0, t = 0, vivo = 1, cara = "calma", mira = [0, 0], gira = 0, vincha = 0 } = {}) {
   const [a, b, u] = Array.isArray(forma) ? forma : [forma, forma, 0], A = FORMAS[a], B = FORMAS[b];
@@ -40,7 +59,17 @@ export function rafiPlano(c, { x = 0, y = 0, tam = 1, sx = 1, sy = 1, giro = 0, 
   const Q = FORMAS.bola.map(([X, Y], i) => [mezcla(X, FORMAS.pastilla[i][0], chata), mezcla(Y, FORMAS.pastilla[i][1], chata)]);
   const capa = (s) => { const k = limitar((1 - s) * 1.5), e = 1 - k, o = limitar(Math.abs(1 - s) * 3.5); c.beginPath(); for (let i = 0; i < N; i++) { const X = (mezcla(P[i][0], S[i][0], o) * e + Q[i][0] * k) * s, Y = medio + (mezcla(P[i][1], S[i][1], o) * e + Q[i][1] * k - medio) * s; i ? c.lineTo(X, Y) : c.moveTo(X, Y); } c.closePath(); };
   const pinta = (tono) => { for (const [s, color] of TONOS[tono]) { c.fillStyle = color; capa(s); c.fill(); } };
-  const brillo = (fuerza) => { const g = c.globalAlpha; c.save(); c.globalCompositeOperation = "lighter"; c.fillStyle = "#F2101C"; for (let i = 0; i < 13; i++) { const q = i / 12; c.globalAlpha = g * fuerza * (.009 + .03 * q * q); capa(1.66 - .64 * q ** .75); c.fill(); } c.restore(); };
+  // La de los 90 días lleva todos los colores a la vez, que se corren despacio, y estrellitas.
+  const galaxia = () => {
+    c.fillStyle = "#B9AAFF"; capa(1); c.fill(); c.save(); capa(.975); c.clip(); c.fillStyle = "#6E32FA"; c.fillRect(-1, -2.2, 2, 2.4); const g = c.globalAlpha;
+    for (const [X, Y, r, color, q] of NUBES) { c.fillStyle = color; c.globalAlpha = g * .17; const nx = X + .05 * sin(t * 1.1 + q), ny = Y + .05 * cos(t * .9 + q * 2); for (let i = 0; i < 12; i++) { c.beginPath(); c.arc(nx, ny, r * (1 - i / 13), 0, TAU); c.fill(); } }
+    c.fillStyle = "#170842"; for (let i = 0; i < 24; i++) { c.globalAlpha = g * .15; capa(.74 - i * .022); c.fill(); }
+    c.fillStyle = COLOR.blanco; for (let i = 0; i < 18; i++) { const a = i * 2.4, r = .36 + .1 * ((i * .618) % 1); c.globalAlpha = g * (.45 + .5 * sin(t * 2.6 + i * 1.9)) ** 2; c.beginPath(); c.arc(cos(a) * r, -.42 + sin(a) * r * 1.1 - (i % 4 ? 0 : .35), .007 + .004 * (i % 3), 0, TAU); c.fill(); } c.restore();
+  };
+  const llama = (color) => color === "galaxia" ? galaxia() : pinta(color);
+  // Tapa de ondas: deja ver solo lo encendido hasta esa altura.
+  const hasta = (q, h, f) => { c.save(); if (q < 1) { c.beginPath(); c.moveTo(-1, .2); c.lineTo(-1, h); for (let i = 0; i <= 16; i++) c.lineTo(-1 + i / 8, h + .022 * sin(i * 1.3 + t * 9)); c.lineTo(1, .2); c.closePath(); c.clip(); } f(); c.restore(); };
+  const brillo = (fuerza) => { const g = c.globalAlpha; c.save(); c.globalCompositeOperation = "lighter"; c.fillStyle = COLOR.halo; for (let i = 0; i < 13; i++) { const q = i / 12; c.globalAlpha = g * fuerza * (.009 + .03 * q * q); capa(1.66 - .64 * q ** .75); c.fill(); } c.restore(); };
   c.save(); c.translate(x, y); c.scale(tam, tam); c.translate(0, -.45); c.rotate(giro); c.translate(0, .45); c.scale(sx, sy);
   const lleno = min(prende, nivel);
   if (lleno > 0 && hielo < 1) brillo(lleno);
@@ -48,8 +77,9 @@ export function rafiPlano(c, { x = 0, y = 0, tam = 1, sx = 1, sy = 1, giro = 0, 
   if (hielo >= 1) pinta("hielo");
   else {
     if (lleno < 1) pinta("gris");
-    if (lleno > 0) { c.save(); if (lleno < 1) { const h = .04 - 1.06 * lleno; c.beginPath(); c.moveTo(-1, .2); c.lineTo(-1, h); for (let i = 0; i <= 16; i++) c.lineTo(-1 + i / 8, h + .022 * sin(i * 1.3 + t * 9)); c.lineTo(1, .2); c.closePath(); c.clip(); } pinta("fuego"); c.restore(); }
+    if (lleno > 0) hasta(lleno, .04 - 1.06 * lleno, () => { if (sube < 1) llama(antes); if (sube > 0) hasta(sube, .06 - 2.1 * sube, () => llama(ahora)); });
   }
+  if (ahora === "galaxia" && sube >= 1 && lleno >= 1) for (const [X, Y, r, color, q] of DESTELLOS) { const k = max(0, sin(t * 1.7 + q)) * r; if (k < .004) continue; c.fillStyle = color; c.beginPath(); for (let i = 0; i < 8; i++) { const a = TAU * i / 8, l = i % 2 ? k * .2 : k; c.lineTo(X + cos(a) * l, Y + sin(a) * l); } c.closePath(); c.fill(); }
   if (vincha > 0) { c.save(); capa(1); c.clip(); c.globalAlpha *= min(1, vincha * 3); for (const [w, k] of [[.125, COLOR.blanco], [.038, "#E53935"]]) { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); c.moveTo(-.6, -.56); c.quadraticCurveTo(0, -.67, .6, -.56); c.stroke(); } c.restore(); }
   // Al girar, la cara pasa de un lado al otro y se esconde atrás.
   if (cos(gira) > .15) { c.save(); capa(.97); c.clip(); c.translate(.36 * sin(gira) + mira[0] * .07, -.37 + .09 * chata + mira[1] * .06); c.scale(cos(gira), 1); rasgos(c, cara, hielo >= 1 ? "#E4F6FD" : lleno > .3 ? COLOR.blanco : "#A2A2AA", lleno > .3 || hielo >= 1); c.restore(); }
@@ -68,7 +98,7 @@ function rasgos(c, cara, tinta, lengua) {
     else if (modo === "decidido") { c.beginPath(); c.moveTo(x - l * .078, .006); c.lineTo(x + l * .075, -.062); c.bezierCurveTo(x + l * .085, .03, x + l * .05, .075, x, .075); c.bezierCurveTo(x - l * .045, .075, x - l * .066, .045, x - l * .06, .006); c.closePath(); c.lineWidth = .01; c.fill(); c.stroke(); }
     else { c.beginPath(); c.ellipse(x, 0, .068, modo === "sorpresa" ? .094 : .087, l * -.1, 0, TAU); c.fill(); }
   }
-  const boca = (forma) => { c.save(); forma(); c.fillStyle = "#23060D"; c.fill(); c.clip(); if (lengua) { c.fillStyle = COLOR.rojo; c.beginPath(); c.ellipse(0, cara === "risa" ? .205 : .168, .052, .036, 0, 0, TAU); c.fill(); } c.restore(); c.lineWidth = .013; forma(); c.stroke(); };
+  const boca = (forma) => { c.save(); forma(); c.fillStyle = "#23060D"; c.fill(); c.clip(); if (lengua) { c.fillStyle = "#FF2A33"; c.beginPath(); c.ellipse(0, cara === "risa" ? .205 : .168, .052, .036, 0, 0, TAU); c.fill(); } c.restore(); c.lineWidth = .013; forma(); c.stroke(); };
   if (cara === "risa") boca(() => { c.beginPath(); c.moveTo(-.072, .105); c.quadraticCurveTo(0, .125, .072, .105); c.bezierCurveTo(.07, .165, .04, .2, 0, .2); c.bezierCurveTo(-.04, .2, -.07, .165, -.072, .105); c.closePath(); });
   else if (cara === "sorpresa") boca(() => { c.beginPath(); c.ellipse(0, .135, .042, .055, 0, 0, TAU); });
   else if (cara === "fuerza" || cara === "decidido") { c.lineWidth = .013; c.beginPath(); c.moveTo(-.06, .125); c.quadraticCurveTo(.02, .125, .065, .1); c.stroke(); }

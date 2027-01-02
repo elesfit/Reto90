@@ -16,7 +16,7 @@ function globo(e) {
 function bateria(e) {
   const { c, t, golpe } = e, B = [.55, .84, 1.1, 1.34], junta = 1.52, sale = 1.78, cae = 2.26, carga = B.reduce((s, x) => s + .25 * paso(x, x + .1, t), 0), prende = t >= B[0]; B.forEach((x, i) => golpe(x, 7 + i * 2)); golpe(sale, 14);
   const tiembla = .006 * sin(t * 70) * paso(B[3], B[3] + .1, t) * (1 - paso(sale, sale + .1, t));
-  velo(c, paso(.05, .25, t) * (1 - paso(sale, sale + .28, t)), () => { c.translate(tiembla, -.28); const z = 1 + .35 * paso(sale, sale + .28, t); c.scale(z, z); caja(c, "#3B3B42", -.09, -.31, .18, .06); caja(c, prende ? "#8C8C8C" : "#4A4A52", -.28, -.27, .56, .54, .05); caja(c, "#0C0C0F", -.255, -.245, .51, .49, .035); B.forEach((x, i) => { const q = paso(x, x + .1, t); if (q > 0) velo(c, q, () => caja(c, t - x < .12 ? COLOR.claro : "#7A1419", -.235, .225 - (i + 1) * .1125, .47, .098, .02)); }); });
+  velo(c, paso(.05, .25, t) * (1 - paso(sale, sale + .28, t)), () => { c.translate(tiembla, -.28); const z = 1 + .35 * paso(sale, sale + .28, t); c.scale(z, z); caja(c, "#3B3B42", -.09, -.31, .18, .06); caja(c, prende ? "#8C8C8C" : "#4A4A52", -.28, -.27, .56, .54, .05); caja(c, "#0C0C0F", -.255, -.245, .51, .49, .035); B.forEach((x, i) => { const q = paso(x, x + .1, t); if (q > 0) velo(c, q, () => caja(c, t - x < .12 ? COLOR.claro : COLOR.hondo, -.235, .225 - (i + 1) * .1125, .47, .098, .02)); }); });
   const u = paso(junta, junta + .14, t) * (1 - paso(sale, sale + .07, t)), salto = B.reduce((s, x) => s + pulso(x - .03, x + .04, x + .16, t), 0); chispas(c, t - sale, -.28, 12, .5, [ORO, COLOR.claro, COLOR.blanco]);
   actor(e, cae, { x: tiembla, y: t < sale ? .05 : .05 * (1 - paso(sale, cae, t)) + altura(t, sale, cae, .38), prende, nivel: t < junta ? max(.02, carga) : 1, tam: mezcla(.62, 1, paso(sale, cae, t)), sx: 1 - .06 * salto, sy: 1 + .09 * salto, forma: t < sale ? ["llama", "pastilla", u] : ["pastilla", "gota", paso(sale, sale + .12, t)], sombra: t < sale ? .1 : 1, cara: t < B[0] ? "cerrados" : t < B[2] ? "sorpresa" : t < junta ? "risa" : t < sale ? "fuerza" : "risa" });
 }
@@ -35,7 +35,7 @@ function feria(e) {
   const { c, t, golpe, arriba } = e, pega = 1, suena = 1.44, salta = 1.84, cae = 2.3, alto = mezcla(.56, .86, tope(arriba)), prende = t >= pega; golpe(pega, [24, 16, 12]); golpe(suena, [30, 24, 20]);
   const sube = t < suena ? 1 - (1 - limitar((t - pega - .02) / (suena - pega))) ** 2 : 1 - .96 * limitar((t - suena) / .5) ** 2, suelo = .03 - .018 * pulso(pega - .01, pega + .03, pega + .2, t);
   velo(c, paso(.05, .25, t) * (1 - paso(salta, salta + .3, t)), () => {
-    caja(c, "#26262C", .29, -alto, .1, alto + .01, .02); for (let i = 1; i < 7; i++) caja(c, sube > i / 7 && prende ? ROJO : "#4A4A52", .31, -alto * i / 7 - .006, .06, .012, .005);
+    caja(c, "#26262C", .29, -alto, .1, alto + .01, .02); for (let i = 1; i < 7; i++) caja(c, sube > i / 7 && prende ? COLOR.vivo : "#4A4A52", .31, -alto * i / 7 - .006, .06, .012, .005);
     caja(c, COLOR.blanco, .295, -.03 - (alto - .08) * (t < pega ? 0 : sube), .09, .03, .012); en(c, .34, -alto - .005, .35 * sin((t - suena) * 30) * exp(-max(0, t - suena) * 4) * (t > suena ? 1 : 0), () => { c.fillStyle = ORO; c.beginPath(); c.arc(0, 0, .07, PI, TAU); c.closePath(); c.fill(); disco(c, "#B8791A", 0, .012, .016); });
     linea(c, FIERRO, .018, [0, .005], [.3, .005]); caja(c, ROJO, -.15, -suelo, .3, .03, .014);
   });
@@ -48,8 +48,8 @@ function feria(e) {
 function rampa(e) {
   const { c, t, golpe } = e, arranca = .36, sale = 2.2, cae = 2.68, R = .42, tam = .54, r = .45 * TAM * tam, prende = t >= 1.28, w = TAU * 2 / (sale - arranca), q = limitar((t - arranca) / (sale - arranca)); golpe(1.28, 14); golpe(sale, 12);
   const a = mezcla(.45, 1.42, q) * sin(w * (min(t, sale) - arranca)) * (t > arranca ? 1 : 0), cx = (R - r) * sin(a), cy = -R + (R - r) * cos(a), v = Math.abs(cos(w * (t - arranca))) * q;
-  velo(c, paso(.05, .25, t) * (1 - paso(sale, sale + .3, t)), () => { c.lineCap = "round"; c.strokeStyle = prende ? ROJO : "#4A4A52"; c.lineWidth = .03; c.beginPath(); c.arc(0, -R, R + .015, PI * .06, PI * .94); c.stroke(); for (const l of [-1, 1]) linea(c, HUESO, .034, [l * (R + .008), -R + .075], [l * (R + .055), -R + .075]); });
-  if (t > arranca && t < sale) for (let i = 1; i < 5; i++) { const b = mezcla(.45, 1.42, q) * sin(w * (t - arranca - i * .035)); disco(c, prende ? "#7A1419" : "#26262C", (R - r) * sin(b), -R + (R - r) * cos(b), r * .7 * v * (1 - i / 5)); }
+  velo(c, paso(.05, .25, t) * (1 - paso(sale, sale + .3, t)), () => { c.lineCap = "round"; c.strokeStyle = prende ? COLOR.vivo : "#4A4A52"; c.lineWidth = .03; c.beginPath(); c.arc(0, -R, R + .015, PI * .06, PI * .94); c.stroke(); for (const l of [-1, 1]) linea(c, HUESO, .034, [l * (R + .008), -R + .075], [l * (R + .055), -R + .075]); });
+  if (t > arranca && t < sale) for (let i = 1; i < 5; i++) { const b = mezcla(.45, 1.42, q) * sin(w * (t - arranca - i * .035)); disco(c, prende ? COLOR.hondo : "#26262C", (R - r) * sin(b), -R + (R - r) * cos(b), r * .7 * v * (1 - i / 5)); }
   chispas(c, t - 1.28, -.1, 8, .32); const aire = t > sale;
   actor(e, cae, { x: aire ? cx * (1 - paso(sale, cae, t)) : cx, y: aire ? altura(t, sale, cae, .42) : -cy - r, giro: aire ? 0 : -a, sinSombra: !aire, prende, tam: aire ? mezcla(tam, 1, paso(sale, cae, t)) : tam, forma: aire ? ["bola", "gota", paso(sale, sale + .15, t)] : ["llama", "bola", .6 * v], sx: 1 + .1 * v, sy: 1 - .08 * v, cara: t < arranca ? "calma" : Math.abs(a) > .75 ? "sorpresa" : prende ? "risa" : "decidido" });
 }
@@ -61,7 +61,7 @@ function amanecer(e) {
   const y = -.3 * (1 - sube); for (let i = 0; i < 7; i++) { const q = t - R(i), a = PI + PI * (i + .5) / 7, s = resorte(q), d = .29 + .02 * sin(t * 5 + i); if (q > 0 && va < 1) velo(c, 1 - va, () => linea(c, i % 2 ? ORO : COLOR.claro, .026, [cos(a) * d, -y * 0 - .17 + sin(a) * d], [cos(a) * (d + .085 * s), -.17 + sin(a) * (d + .085 * s)])); }
   c.save(); if (t < T.junta) { c.beginPath(); c.rect(-2, -4, 4, 4); c.clip(); }
   actor(e, T.cae, { y, prende: t > R(0), nivel: max(.02, paso(R(0), R(6) + .1, t)), tam: .74, sinSombra: true, cara: t < .7 ? "cerrados" : t < 1.1 ? "guino" : t < 1.5 ? "calma" : "risa", ...(t >= T.junta ? S : {}) }); c.restore();
-  velo(c, paso(0, .2, t) * (1 - paso(T.sale, T.abre, t)), () => { linea(c, t > R(3) ? ROJO : FIERRO, .014, [-.44, .006], [.44, .006]); linea(c, "#4A4A52", .01, [-.24, .045], [-.06, .045]); linea(c, "#4A4A52", .01, [.06, .045], [.28, .045]); });
+  velo(c, paso(0, .2, t) * (1 - paso(T.sale, T.abre, t)), () => { linea(c, t > R(3) ? COLOR.vivo : FIERRO, .014, [-.44, .006], [.44, .006]); linea(c, "#4A4A52", .01, [-.24, .045], [-.06, .045]); linea(c, "#4A4A52", .01, [.06, .045], [.28, .045]); });
 }
 
 /* ---------- Día 51: la bolsa. Tres cabezazos, cada uno más fuerte. ---------- */
@@ -130,7 +130,7 @@ function domino(e) {
   const { c, t, golpe } = e, T = { junta: 2.06, sale: 2.32, abre: 2.6, baja: 3.3, cae: 3.62 }, S = cielo(e, T, .6), F = (i) => .74 + i * .085, X = (i) => -.155 + i * .066, salta = 1.68; for (let i = 0; i < 9; i++) golpe(F(i), 6 + i);
   const ficha = (col, n) => { caja(c, col, -.021, -.17, .042, .17, .01); linea(c, "#8C8C8C", .004, [-.013, -.085], [.013, -.085]); disco(c, "#1B1B20", 0, -.128, .008); if (n % 2) disco(c, "#1B1B20", 0, -.043, .008); };
   salen(t - T.abre, 9, .6, (x, y, k, i, a) => velo(c, k, () => en(c, x, S.centro + y + .08, a + t * 4, () => ficha(i % 2 ? HUESO : COLOR.claro, i))));
-  velo(c, 1 - paso(salta + .1, salta + .35, t), () => { for (let i = 8; i >= 0; i--) { const q = t - F(i), a = (i === 8 ? 1.52 : 1.2) * limitar(q / .17) ** 2; velo(c, paso(.05 + i * .03, .2 + i * .03, t), () => en(c, X(i) + .021, 0, a, () => en(c, -.021, 0, 0, () => ficha(q > 0 ? "#FF8A84" : HUESO, i)))); } });
+  velo(c, 1 - paso(salta + .1, salta + .35, t), () => { for (let i = 8; i >= 0; i--) { const q = t - F(i), a = (i === 8 ? 1.52 : 1.2) * limitar(q / .17) ** 2; velo(c, paso(.05 + i * .03, .2 + i * .03, t), () => en(c, X(i) + .021, 0, a, () => en(c, -.021, 0, 0, () => ficha(q > 0 ? COLOR.claro : HUESO, i)))); } });
   const u = limitar((t - salta) / (T.junta - .03 - salta)), empuja = pulso(.58, .74, .95, t), toma = pulso(.38, .5, .62, t);
   actor(e, T.cae, { x: (-.34 + .05 * empuja - .03 * toma) * (1 - u), y: altura(t, salta, T.junta - .03, .3), prende: t >= F(0), nivel: max(.02, paso(F(0), F(8) + .1, t)), tam: mezcla(.52, .6, u), sombra: .6, giro: .3 * empuja - .15 * toma, cara: t < .36 ? "calma" : t < F(0) ? "decidido" : t < F(6) ? "sorpresa" : "risa", mira: [.9, 0], ...(t >= T.junta ? S : {}) });
 }
@@ -146,6 +146,6 @@ export const SEMANAS_6_A_9 = {
   53: { nombre: "El paracaídas", pinta: paracaidas, numero: 2.12, dura: 3 },
   56: { nombre: "Ocho semanas", pinta: torta, numero: 3.78, dura: 4.6 },
   58: { nombre: "La honda", pinta: honda, numero: 2.2, dura: 3 },
-  60: { nombre: "Dos meses", pinta: cohete, numero: 3.68, dura: 4.5 },
+  60: { nombre: "Dos meses", pinta: cohete, cambia: 2.05, numero: 3.68, dura: 4.5 },
   63: { nombre: "Nueve semanas", pinta: domino, numero: 3.64, dura: 4.5 },
 };

@@ -137,7 +137,7 @@ if (typeof window !== "undefined") {
       destino.reposo(tiempo-inicioReposo);
       fondo.style.opacity = 1;
       num.textContent = hasta;
-      num.style.color = escena ? '#E53935' : '#fff';
+      if (escena) tintaNumero(true); else num.style.color = '#fff';
       num.style.transform = semana.style.transform = 'none';
       semana.querySelectorAll('span').forEach(d=>{ d.style.transform = 'none'; });
       encender(Infinity);
@@ -174,11 +174,17 @@ if (typeof window !== "undefined") {
       else hito(tiempo);
     }
 
+    // El número toma el color de la llama de ese día; a los 90, todos.
+    function tintaNumero(nuevo) {
+      const todos = nuevo && escena.numeral.galaxia;
+      num.style.color = todos ? 'transparent' : nuevo ? escena.numeral.color : escena.antes || 'rgba(255,255,255,.3)';
+      num.style.background = todos ? 'linear-gradient(100deg,#3FA9FF 38%,#A45BFF 46%,#FF4FB4 54%,#FFA23A 62%) text' : '';
+    }
     function numeroSube(t, t0) {
       const nuevo = t>=t0, numero = String(nuevo ? hasta : desde);
       if (num.textContent!==numero) num.textContent = numero;
       num.style.opacity = nuevo ? paso(t0,t0+.16,t) : 1-paso(t0-.2,t0,t);
-      if (escena) num.style.color = nuevo ? '#E53935' : escena.antes || '#4A4A52';
+      if (escena) tintaNumero(nuevo);
       const y = nuevo ? (escena?.enciende ? 14 : 46)*(1-paso(t0,t0+.24,t)) : -46*paso(t0-.2,t0,t);
       num.style.transform = `translateY(${y}%) scale(${1+.2*pulso(t0+.1,t0+.26,t0+.52,t)})`;
     }

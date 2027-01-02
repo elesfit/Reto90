@@ -2,7 +2,8 @@
    Rafi empieza gris, se aplasta hasta ser una pastilla, ahí se enciende, sale como una gota y cae. Recién entonces el número toma color.
    Cada día cuenta algo propio con esa misma base. Medidas: 1 es el ancho del cuadro; (0, 0) es el piso, hacia arriba negativo.
    Las semanas 6 a 13 están en `escenas-racha-2.js` y `escenas-racha-3.js`; lo que comparten, en `racha-piezas.js`. */
-import { COLOR, rafiPlano } from "./rafi-plano.js";
+import { COLOR, rafiPlano, tenir } from "./rafi-plano.js";
+import { colorDe } from "./rafaga/rafi.js";
 import { vibrar } from "./vibrar.js";
 import { TAU, PI, TAM, sin, cos, max, min, exp, limitar, paso, pulso, mezcla, resorte, sombra, chispas, brasas, LATE, alPiso, inunda, tope, altura, estrella, fuego } from "./racha-piezas.js";
 import { SEMANAS_6_A_9 } from "./escenas-racha-2.js";
@@ -281,7 +282,7 @@ function cincoSemanas(e) {
   // El mundo baja mientras él sube: escalones cerca, nubecitas lejos. Lo que queda abajo se apaga antes de tocar el número.
   const velo = (q) => paso(-.66, -.4, q) * (1 - paso(.0, .07, q)), lejos = 1 - paso(sale, abre, t);
   if (lejos > 0) for (const [X, Y, r] of [[.4, .5, .42], [-.4, 1.02, .46]]) { const q = camara * .8 - Y; c.save(); c.globalAlpha *= velo(q) * lejos; nube(c, X, q, r, false, "#1E1E23"); c.restore(); }
-  ESCALON.forEach((X, i) => { const q = camara - (i + 1) * TRAMO, pisado = t >= SUBE[i][1] - .02; if (i === 4) return; c.save(); c.globalAlpha *= velo(q) * lejos * paso(.05, .3, t); c.lineCap = "round"; c.lineWidth = .034; c.strokeStyle = pisado ? "#E53935" : "#4A4A52"; c.beginPath(); const h = q - BASE + .017 + .02 * pulso(-.02, .04, .16, t - SUBE[i][1]); c.moveTo(X - .11, h); c.lineTo(X + .11, h); c.stroke(); c.restore(); });
+  ESCALON.forEach((X, i) => { const q = camara - (i + 1) * TRAMO, pisado = t >= SUBE[i][1] - .02; if (i === 4) return; c.save(); c.globalAlpha *= velo(q) * lejos * paso(.05, .3, t); c.lineCap = "round"; c.lineWidth = .034; c.strokeStyle = pisado ? COLOR.vivo : "#4A4A52"; c.beginPath(); const h = q - BASE + .017 + .02 * pulso(-.02, .04, .16, t - SUBE[i][1]); c.moveTo(X - .11, h); c.lineTo(X + .11, h); c.stroke(); c.restore(); });
   const hunde = .018 * (pica + u) + .03 * pulso(cae - .01, cae + .06, cae + .24, t) + (t > cae + .2 ? .004 * sin(t * 2) : 0), qn = camara - 5 * TRAMO, kn = mezcla(.8, 1, paso(SUBE[4][1], SUBE[4][1] + .2, t)); c.save(); c.globalAlpha *= paso(-.66, -.4, qn) * paso(.05, .3, t); nube(c, 0, qn - BASE + .045 + hunde, kn, false); c.restore();
   if (t < SUBE[0][1]) { c.save(); c.translate(x, camara); sombra(c, .7, mundo, COLOR.gris); c.restore(); }
   SUBE.forEach(([, b], i) => { c.save(); c.translate(ESCALON[i], camara - (i + 1) * TRAMO); if (t < sale) chispas(c, t - b, -.06, 5, .2); c.restore(); }); chispas(c, t - sale, -.2, 8, .4); chispas(c, t - cae, -.26, 12, .5);
@@ -305,24 +306,27 @@ export const ESCENAS = Object.freeze({
   23: { nombre: "El trampolín", pinta: trampolin, numero: 2.58, dura: 3.3 },
   25: { nombre: "El aro", pinta: embocada, numero: 2.96, dura: 3.7 },
   28: { nombre: "Cuatro semanas", pinta: cuatroSemanas, numero: 3.46, dura: 4.4 },
-  30: { nombre: "El primer mes", pinta: elMes, numero: 3.74, dura: 4.6 },
+  30: { nombre: "El primer mes", pinta: elMes, cambia: 2.7, numero: 3.74, dura: 4.6 },
   32: { nombre: "Los bolos", pinta: bolos, numero: 2.46, dura: 3.2 },
   35: { nombre: "Cinco semanas", pinta: cincoSemanas, numero: 3.74, dura: 4.6 },
   ...SEMANAS_6_A_9, ...SEMANAS_10_A_13,
 });
 
+/** Pone a la llama el color de su racha. El día que estrena uno, le sube en vivo desde `cambia`. */
+export function colorea(dias, t) { const de = colorDe(dias - 1), a = colorDe(dias), k = ESCENAS[dias].cambia; tenir(de, a, de === a || t === Infinity ? 1 : paso(k - .02, k + .4, t)); }
 /** Monta la escena del día sobre la ventana del festejo. `null` si ese día no tiene o el celular no puede dibujarla. */
 export function montarEscena(dias, caja, aire) {
   const escena = ESCENAS[dias], lienzo = document.createElement("canvas"), c = escena && lienzo.getContext("2d"); if (!c) return null;
   lienzo.className = "rf-escena"; lienzo.setAttribute("aria-hidden", "true"); aire.before(lienzo);
+  colorea(dias, Infinity); const numeral = { color: COLOR.vivo, galaxia: colorDe(dias) === "galaxia" };
   let W = 0, H = 0, U = 0, piso = 0; const hechos = new Set();
   function medir() {
     const r = aire.getBoundingClientRect(), d = min(2.5, devicePixelRatio || 1); if (r.width === U && innerWidth === W && innerHeight === H) return;
     U = r.width; W = innerWidth; H = innerHeight; piso = r.top + r.height * .8865; lienzo.width = Math.round(W * d); lienzo.height = Math.round(H * d); lienzo.style.cssText = `width:${W}px;height:${H}px`; c.setTransform(d, 0, 0, d, 0, 0);
   }
   function pinta(t) {
-    medir(); c.save(); c.fillStyle = "#060608"; c.fillRect(0, 0, W, H); c.translate(W / 2, piso); c.scale(U, U); c.globalAlpha = paso(0, .2, t);
+    medir(); colorea(dias, t); c.save(); c.fillStyle = "#060608"; c.fillRect(0, 0, W, H); c.translate(W / 2, piso); c.scale(U, U); c.globalAlpha = paso(0, .2, t);
     escena.pinta({ c, t, ancho: W / U, arriba: piso / U, abajo: (H - piso) / U, golpe: (q, p) => { if (t >= q && !hechos.has(q)) { hechos.add(q); if (t < q + .2) vibrar(p); } } }); c.restore(); return true;
   }
-  return { ...escena, lienzo, pinta, estado: "listo", soltar() { lienzo.remove(); } };
+  return { ...escena, numeral, lienzo, pinta, estado: "listo", soltar() { lienzo.remove(); } };
 }

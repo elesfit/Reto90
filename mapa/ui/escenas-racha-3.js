@@ -37,7 +37,7 @@ function diezGlobos(e) {
 function yoyo(e) {
   const { c, t, golpe, arriba } = e, k = tope(arriba), Y = min(arriba, 1.15), alto = .2 + .26 * k, M = [.42, .78, 1.02, 1.26], vuelta = 1.84, cae = 2.24, prende = t >= M[2], r = .2 + .06 * k; golpe(M[2], 14); golpe(vuelta, 12);
   const u = limitar((t - M[3]) / (vuelta - M[3])), ang = TAU * paso(0, 1, u), medio = mezcla(.06 + r, .06 + r, u), x = t > M[3] && t < vuelta ? -r * sin(ang) * 1.15 : 0, y = t < M[0] ? 0 : t < M[1] ? alto * paso(M[0], M[1], t) : t < M[2] ? mezcla(alto, .05, limitar((t - M[1]) / (M[2] - M[1])) ** 2) : t < M[3] ? .05 + .0 + .01 * sin((t - M[2]) * 40) * exp(-(t - M[2]) * 9) : t < vuelta ? medio - r * cos(ang) : .06 + altura(t, vuelta, cae, .3) - .06 * paso(vuelta, cae, t);
-  velo(c, paso(.05, .25, t) * (1 - paso(vuelta, vuelta + .25, t)), () => linea(c, HUESO, .008, [0, -Y - .1], [x, -y - .16])); if (t > M[3] && t < vuelta) for (let i = 1; i < 7; i++) { const q = TAU * paso(0, 1, limitar(u - i * .03)); disco(c, "#7A1419", -r * sin(q) * 1.15, -medio + r * cos(q) - .12, .07 * (1 - i / 7)); }
+  velo(c, paso(.05, .25, t) * (1 - paso(vuelta, vuelta + .25, t)), () => linea(c, HUESO, .008, [0, -Y - .1], [x, -y - .16])); if (t > M[3] && t < vuelta) for (let i = 1; i < 7; i++) { const q = TAU * paso(0, 1, limitar(u - i * .03)); disco(c, COLOR.hondo, -r * sin(q) * 1.15, -medio + r * cos(q) - .12, .07 * (1 - i / 7)); }
   chispas(c, t - M[2], -.15, 9, .4);
   actor(e, cae, { x, y, prende, tam: mezcla(.56, 1, paso(vuelta, cae, t)), giro: TAU * (paso(M[0], M[1], t) - 2 * paso(M[1], M[3], t) + paso(M[3], vuelta, t)), forma: t < M[0] ? ["llama", "bola", paso(.2, .4, t)] : t < vuelta ? "bola" : ["bola", "gota", paso(vuelta, vuelta + .15, t)], sx: 1 + .14 * pulso(M[2] - .02, M[2] + .04, M[2] + .16, t), sy: 1 - .16 * pulso(M[2] - .02, M[2] + .04, M[2] + .16, t), cara: t < .35 ? "calma" : t < M[2] ? "sorpresa" : t < M[3] ? "fuerza" : "risa", mira: [0, -.8] });
 }
@@ -77,8 +77,8 @@ function cajaSorpresa(e) {
 function rulo(e) {
   const { c, t, golpe } = e, sale = .94, entra = 1.14, fin = 1.72, para = 1.9, salta = 2, cae = 2.46, R = .31, tam = .46, r = .45 * TAM * tam, prende = t >= sale - .12; golpe(sale, 14); golpe((entra + fin) / 2, 9);
   const u = limitar((t - entra) / (fin - entra)), f = TAU * (u + .09 * sin(TAU * u) / 1), dentro = t >= entra && t < fin, x = t < sale ? mezcla(-.26, -.36, paso(.45, .8, t)) : t < entra ? mezcla(-.36, 0, ((t - sale) / (entra - sale)) ** 1.2) : dentro ? (R - r) * sin(f) : .32 * paso(fin - .1, para, t) * (t < salta ? 1 : 1 - paso(salta, cae, t)), cy = -.02 - R + (R - r) * cos(f), y = dentro ? -cy - r : .02 * (t < salta ? 1 : 1 - paso(salta, cae, t)) + altura(t, salta, cae, .34);
-  velo(c, paso(.05, .25, t) * (1 - paso(salta, salta + .3, t)), () => { linea(c, "#4A4A52", .022, [-.5, -.008], [.5, -.008]); c.lineWidth = .022; c.beginPath(); c.arc(0, -.02 - R, R + .012, 0, TAU); c.stroke(); for (const l of [-1, 1]) linea(c, "#26262C", .016, [l * .34, -.36], [l * .42, 0]); if (u > 0) { c.strokeStyle = ROJO; c.lineWidth = .022; c.beginPath(); c.arc(0, -.02 - R, R + .012, PI / 2, PI / 2 - min(f, TAU - .001), true); c.stroke(); } });
-  if (dentro) for (let i = 1; i < 6; i++) { const q = f - i * .17; if (q > 0) disco(c, "#7A1419", (R - r) * sin(q), -.02 - R + (R - r) * cos(q), r * .75 * (1 - i / 6)); } en(c, 0, -.3, 0, () => chispas(c, t - fin, 0, 10, .5));
+  velo(c, paso(.05, .25, t) * (1 - paso(salta, salta + .3, t)), () => { linea(c, "#4A4A52", .022, [-.5, -.008], [.5, -.008]); c.lineWidth = .022; c.beginPath(); c.arc(0, -.02 - R, R + .012, 0, TAU); c.stroke(); for (const l of [-1, 1]) linea(c, "#26262C", .016, [l * .34, -.36], [l * .42, 0]); if (u > 0) { c.strokeStyle = COLOR.vivo; c.lineWidth = .022; c.beginPath(); c.arc(0, -.02 - R, R + .012, PI / 2, PI / 2 - min(f, TAU - .001), true); c.stroke(); } });
+  if (dentro) for (let i = 1; i < 6; i++) { const q = f - i * .17; if (q > 0) disco(c, COLOR.hondo, (R - r) * sin(q), -.02 - R + (R - r) * cos(q), r * .75 * (1 - i / 6)); } en(c, 0, -.3, 0, () => chispas(c, t - fin, 0, 10, .5));
   const u2 = paso(sale - .26, sale - .12, t) * (1 - paso(sale, sale + .07, t));
   actor(e, cae, { x, y, prende, sinSombra: t < salta, tam: mezcla(tam, 1, paso(salta, cae, t)), giro: dentro ? -f : 0, forma: t < sale ? ["llama", "pastilla", u2] : t < para ? "bola" : ["bola", "gota", paso(salta, salta + .15, t)], sx: 1 + .12 * pulso(sale, entra, fin, t), cara: t < .4 ? "calma" : t < entra ? "decidido" : dentro && u < .6 ? "sorpresa" : "risa", mira: [.9, 0] });
 }
@@ -137,12 +137,12 @@ export const SEMANAS_10_A_13 = {
   67: { nombre: "La hamaca", pinta: hamaca, numero: 2.52, dura: 3.3 },
   70: { nombre: "Diez semanas", pinta: diezGlobos, numero: 3.98, dura: 4.8 },
   72: { nombre: "El yoyó", pinta: yoyo, numero: 2.26, dura: 3.1 },
-  75: { nombre: "El volcán", pinta: volcan, numero: 3.22, dura: 4.1 },
+  75: { nombre: "El volcán", pinta: volcan, cambia: 1.66, numero: 3.22, dura: 4.1 },
   77: { nombre: "Once semanas", pinta: gol, numero: 3.58, dura: 4.4 },
   79: { nombre: "La caja sorpresa", pinta: cajaSorpresa, numero: 2.58, dura: 3.4 },
   81: { nombre: "El rulo", pinta: rulo, numero: 2.48, dura: 3.3 },
   84: { nombre: "Doce semanas", pinta: reloj, numero: 3.76, dura: 4.6 },
   86: { nombre: "El muro", pinta: muro, numero: 2.26, dura: 3.1 },
   88: { nombre: "El cañón", pinta: canon, numero: 2.52, dura: 3.3 },
-  90: { nombre: "Los noventa", pinta: elFinal, numero: 4.48, dura: 5.6 },
+  90: { nombre: "Los noventa", pinta: elFinal, cambia: 2.7, numero: 4.48, dura: 5.6 },
 };
