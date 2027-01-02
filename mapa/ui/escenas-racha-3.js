@@ -1,7 +1,7 @@
 /* Escenas de la racha, semanas 10 a 13 y el final. Misma receta y mismas medidas que `escenas-racha.js`. */
 import { COLOR } from "./rafi-plano.js";
 import { apunta, pieza } from "./objetos-3d.js";
-import { TAU, PI, TAM, sin, cos, max, min, exp, limitar, paso, pulso, mezcla, resorte, chispas, tope, altura, estrella, velo, en, linea, disco, caja, poligono, humo, estela, actor, cielo, rayos, salen } from "./racha-piezas.js";
+import { TAU, PI, TAM, sin, cos, max, min, exp, limitar, paso, pulso, mezcla, resorte, chispas, tope, altura, estrella, velo, en, linea, disco, caja, humo, estela, actor, cielo, rayos, salen } from "./racha-piezas.js";
 const HUESO = "#E9E9EC", ROJO = "#E53935", FIERRO = "#6A6A72", ORO = "#FFC53D";
 
 /* ---------- Día 65: la ola. Se sube a la tabla y la surfea. ---------- */
@@ -22,16 +22,6 @@ function hamaca(e) {
   velo(c, paso(.05, .25, t) * (1 - va), () => en(c, 0, -Y - .1 * va, -a, () => { for (const l of [-1, 1]) linea(c, FIERRO, .01, [l * .15, 0], [l * .17, L]); caja(c, ROJO, -.2, L - .002, .4, .03, .013); }));
   chispas(c, t - 1.22, -.3, 8, .4); const aire = t > sale;
   actor(e, cae, { x: aire ? 0 : x, y: aire ? .09 * (1 - paso(sale, cae, t)) + altura(t, sale, cae, .36) : y, giro: aire ? 0 : -a, prende, sombra: .8, tam: mezcla(.64, 1, paso(sale, cae, t)), sx: 1 + .05 * sin(w * 2 * t), forma: aire ? ["llama", "gota", paso(sale, sale + .15, t)] : ["llama", "pastilla", .7 * pulso(1.08, 1.2, 1.3, t) + .6 * pulso(sale - .14, sale - .03, sale + .04, t)], cara: t < .42 ? "calma" : Math.abs(a) > .33 ? "sorpresa" : prende ? "risa" : "decidido", mira: [Math.sign(a) * .6, 0] });
-}
-
-/* ---------- Día 70: diez semanas. Diez globos lo levantan y se van reventando. ---------- */
-function globitos(c, x, y, r, col) { if (pieza(c, "globo", { x, y, k: max(0, r), color: col, quieta: true })) return; c.fillStyle = col; c.beginPath(); c.ellipse(x, y, max(0, r), max(0, r * 1.15), 0, 0, TAU); c.fill(); poligono(c, col, [x - r * .2, y + r * 1.32], [x, y + r], [x + r * .2, y + r * 1.32]); velo(c, .55, () => disco(c, COLOR.blanco, x - r * .36, y - r * .45, r * .17)); }
-function diezGlobos(e) {
-  const { c, t, golpe, arriba } = e, T = { junta: 2.4, sale: 2.66, abre: 2.94, baja: 3.64, cae: 3.96 }, S = cielo(e, T, .62), k = tope(arriba), I = (i) => .34 + i * .085, P = (i) => 1.84 + ((i * 7) % 10) * .036, color = [ROJO, HUESO, COLOR.claro, ORO]; for (let i = 0; i < 10; i++) golpe(P(i), 7);
-  for (let i = 0; i < 10; i++) { const q = t - T.abre - .04 * i; if (q > 0 && q < 1.2) globitos(c, -.5 + ((i * .37 + .05) % 1) + .02 * sin(t * 5 + i), .25 - 1.5 * q + (i % 3) * .1, .05 * limitar(q * 6), color[i % 4]); }
-  const y = (.05 + .16 * k) * paso(1.1, 1.75, t) * (1 - limitar((t - 2.06) / .3) ** 2), vaiven = .03 * sin(t * 3.4) * paso(1.1, 1.5, t) * (1 - paso(2, 2.3, t));
-  for (let i = 0; i < 10; i++) { const q = t - I(i), s = min(1.1, resorte(q)), m = i - 4.5, gx = vaiven * 1.6 + m * .072 * min(1, s), gy = -y - .28 - (.27 - .0075 * m * m + (i % 2 ? .085 : 0)) * min(1, s); if (q <= 0) continue; if (t < P(i)) { linea(c, FIERRO, .005, [vaiven, -y - .26], [gx, gy + .05]); globitos(c, gx, gy, .05 * s, color[i % 4]); } else en(c, gx, gy, 0, () => { const u = t - P(i); if (u < .22) for (let j = 0; j < 6; j++) { const a = TAU * j / 6; linea(c, color[i % 4], .009 * (1 - u / .22), [cos(a) * (.03 + .2 * u), sin(a) * (.03 + .2 * u)], [cos(a) * (.045 + .3 * u), sin(a) * (.045 + .3 * u)]); } }); }
-  actor(e, T.cae, { x: vaiven, y, prende: t > I(0), nivel: max(.02, paso(I(0), I(9) + .15, t)), tam: .62, sombra: .7, sx: 1 + .1 * pulso(2.33, 2.38, 2.45, t), sy: 1 - .15 * pulso(2.33, 2.38, 2.45, t), cara: t < .5 ? "calma" : t < 1.15 ? "sorpresa" : t < 1.88 ? "risa" : "sorpresa", mira: [.7 * sin(t * 4), -.9], ...(t >= T.junta ? S : {}) });
 }
 
 /* ---------- Día 72: el yoyó. Baja, sube y da la vuelta entera. ---------- */
@@ -126,7 +116,6 @@ function canon(e) {
 export const SEMANAS_10_A_13 = {
   65: { nombre: "La ola", pinta: ola, numero: 2.64, dura: 3.4 },
   67: { nombre: "La hamaca", pinta: hamaca, numero: 2.52, dura: 3.3 },
-  70: { nombre: "Diez semanas", pinta: diezGlobos, numero: 3.98, dura: 4.8 },
   72: { nombre: "El yoyó", pinta: yoyo, numero: 2.26, dura: 3.1 },
   75: { nombre: "El volcán", pinta: volcan, cambia: 1.66, numero: 3.22, dura: 4.1 },
   77: { nombre: "Once semanas", pinta: gol, numero: 3.58, dura: 4.4 },

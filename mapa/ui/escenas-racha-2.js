@@ -1,7 +1,6 @@
 /* Escenas de la racha, semanas 6 a 9. Misma receta y mismas medidas que `escenas-racha.js`. */
 import { COLOR } from "./rafi-plano.js";
-import { pieza } from "./objetos-3d.js";
-import { TAU, PI, TAM, sin, cos, max, min, exp, limitar, paso, pulso, mezcla, resorte, chispas, tope, altura, fuego, velo, en, linea, disco, caja, estela, actor, cielo, salen } from "./racha-piezas.js";
+import { TAU, PI, TAM, sin, cos, max, min, exp, limitar, paso, pulso, mezcla, resorte, chispas, tope, altura, velo, en, linea, disco, caja, estela, actor } from "./racha-piezas.js";
 const HUESO = "#E9E9EC", ROJO = "#E53935", FIERRO = "#6A6A72", ORO = "#FFC53D";
 
 /* ---------- Día 37: el globo. Se infla en tres soplidos, se suelta y sale volando para cualquier lado. ---------- */
@@ -68,19 +67,6 @@ function paracaidas(e) {
   actor(e, cae, { x, y, prende, tam: mezcla(s, 1, paso(cae - .3, cae, t)), giro: .16 * vaiven, forma: t < abre ? ["llama", "gota", paso(.05, .4, t)] : ["gota", "llama", resorte(t - abre)], llega: "llama", cara: t < abre ? "sorpresa" : t < abre + .25 ? "fuerza" : baja < .75 ? "risa" : "calma", mira: [.6 * vaiven, .5] });
 }
 
-/* ---------- Día 56: ocho semanas. Una torta con ocho velas, y él las prende saltando. ---------- */
-function torta(e) {
-  const { c, t, golpe } = e, T = { junta: 2.16, sale: 2.42, abre: 2.7, baja: 3.44, cae: 3.76 }, S = cielo(e, T, .56), alto = .19, V = (i) => .55 + i * .15, X = (i) => -.294 + i * .084, ult = V(7) + .15; for (let i = 0; i < 8; i++) golpe(V(i), 7 + i);
-  for (let i = 0; i < 8; i++) fuego(c, (i % 2 ? 1 : -1) * (.3 + .07 * (i % 3)), -.12 - Math.floor(i / 2) * .22, t - T.abre - .05 - i * .07, .16, [ORO, COLOR.blanco, COLOR.claro][i % 3]);
-  let x = X(0), y = alto + .1, toca = 0; for (let i = 0; i < 8; i++) { const a = V(i), b = i < 7 ? V(i + 1) : ult; toca += pulso(a - .03, a, a + .05, t); if (t >= a && t < b) { const u = (t - a) / (b - a); x = i < 7 ? mezcla(X(i), X(i + 1), u) : mezcla(X(7), 0, u); y += altura(t, a, b, i < 7 ? .05 : .09); } } if (t >= ult) { x = 0; y = alto + .1; } y += altura(t, .3, V(0), .07);
-  const hay = paso(.05, .25, t) * (1 - paso(T.abre, T.abre + .2, t)); velo(c, hay, () => { const volumen = pieza(c, "torta", { y: -.05, rx: .16 });
-    for (let i = 0; i < 8; i++) { const q = t - V(i), f = resorte(q); if (!volumen || !pieza(c, "velita", { x: X(i), y: -alto - .036, color: i % 2 ? COLOR.claro : HUESO, quieta: true })) caja(c, i % 2 ? COLOR.claro : HUESO, X(i) - .009, -alto - .07, .018, .08, .008); if (q > 0) { c.fillStyle = ORO; c.beginPath(); const h = .05 * f * (1 + .12 * sin(t * 14 + i)); c.ellipse(X(i) + .003 * sin(t * 11 + i * 2), -alto - .078 - h * .45, .013 * f, max(0, h * .55), 0, 0, TAU); c.fill(); } }
-    if (volumen) return; caja(c, "#7A2226", -.35, -alto, .7, alto, .03); caja(c, HUESO, -.35, -alto - .005, .7, .05, .024); for (let i = 0; i < 7; i++) disco(c, HUESO, -.3 + i * .1, -alto + .045, .026 + .008 * (i % 2)); linea(c, ROJO, .014, [-.33, -.045], [.33, -.045]); linea(c, FIERRO, .016, [-.4, .006], [.4, .006]);
-  });
-  const s = t >= T.junta ? { ...S, y: S.y + (t < T.cae ? (alto + .1) * (1 - paso(T.sale, T.abre, t)) : 0) } : {};
-  actor(e, T.cae, { x, y, prende: t > V(0), nivel: max(.02, paso(V(0), V(7) + .1, t)), tam: .5 + .06 * paso(V(7), ult, t), sinSombra: t < T.sale, sx: 1 + .14 * toca, sy: 1 - .2 * toca, cara: t < .4 ? "calma" : t < V(3) ? "decidido" : "risa", mira: [.7, .6], ...s });
-}
-
 /* ---------- Día 58: la honda. Se estira hasta abajo y sale disparado. ---------- */
 function honda(e) {
   const { c, t, golpe, arriba } = e, tira = .5, suelta = 1.22, cae = 2.18, k = tope(arriba), prende = t >= 1.02, P = .36, X = .25; golpe(1.02, 10); golpe(suelta, [26, 18, 14]);
@@ -90,16 +76,6 @@ function honda(e) {
   actor(e, cae, { x: temblor, y, prende, tam: mezcla(.66, 1, paso(1.6, cae, t)), forma: t < suelta ? ["llama", "pastilla", .95 * tenso] : ["pastilla", "gota", paso(suelta, suelta + .1, t)], cara: t < tira ? "calma" : t < 1.02 ? "decidido" : t < suelta ? "fuerza" : v < .6 ? "sorpresa" : "risa", mira: [0, t < tira ? .6 : -.9] }); if (!(v > .5 || y > P)) a();
 }
 
-/* ---------- Día 63: nueve semanas. Nueve fichas de dominó que caen en cadena. ---------- */
-function domino(e) {
-  const { c, t, golpe } = e, T = { junta: 2.06, sale: 2.32, abre: 2.6, baja: 3.3, cae: 3.62 }, S = cielo(e, T, .6), F = (i) => .74 + i * .085, X = (i) => -.155 + i * .066, salta = 1.68; for (let i = 0; i < 9; i++) golpe(F(i), 6 + i);
-  const ficha = (col, n) => { caja(c, col, -.021, -.17, .042, .17, .01); linea(c, "#8C8C8C", .004, [-.013, -.085], [.013, -.085]); disco(c, "#1B1B20", 0, -.128, .008); if (n % 2) disco(c, "#1B1B20", 0, -.043, .008); };
-  salen(t - T.abre, 9, .6, (x, y, k, i, a) => velo(c, k, () => en(c, x, S.centro + y + .08, a + t * 4, () => ficha(i % 2 ? HUESO : COLOR.claro, i))));
-  velo(c, 1 - paso(salta + .1, salta + .35, t), () => { for (let i = 8; i >= 0; i--) { const q = t - F(i), a = (i === 8 ? 1.52 : 1.2) * limitar(q / .17) ** 2; velo(c, paso(.05 + i * .03, .2 + i * .03, t), () => en(c, X(i) + .021, 0, a, () => en(c, -.021, 0, 0, () => ficha(q > 0 ? COLOR.claro : HUESO, i)))); } });
-  const u = limitar((t - salta) / (T.junta - .03 - salta)), empuja = pulso(.58, .74, .95, t), toma = pulso(.38, .5, .62, t);
-  actor(e, T.cae, { x: (-.34 + .05 * empuja - .03 * toma) * (1 - u), y: altura(t, salta, T.junta - .03, .3), prende: t >= F(0), nivel: max(.02, paso(F(0), F(8) + .1, t)), tam: mezcla(.52, .6, u), sombra: .6, giro: .3 * empuja - .15 * toma, cara: t < .36 ? "calma" : t < F(0) ? "decidido" : t < F(6) ? "sorpresa" : "risa", mira: [.9, 0], ...(t >= T.junta ? S : {}) });
-}
-
 export const SEMANAS_6_A_9 = {
   37: { nombre: "El globo", pinta: globo, numero: 2.78, dura: 3.5 },
   39: { nombre: "La batería", pinta: bateria, numero: 2.28, dura: 3.1 },
@@ -107,7 +83,5 @@ export const SEMANAS_6_A_9 = {
   46: { nombre: "La rampa", pinta: rampa, numero: 2.7, dura: 3.4 },
   51: { nombre: "La bolsa", pinta: bolsa, numero: 2.44, dura: 3.2 },
   53: { nombre: "El paracaídas", pinta: paracaidas, numero: 2.12, dura: 3 },
-  56: { nombre: "Ocho semanas", pinta: torta, numero: 3.78, dura: 4.6 },
   58: { nombre: "La honda", pinta: honda, numero: 2.2, dura: 3 },
-  63: { nombre: "Nueve semanas", pinta: domino, numero: 3.64, dura: 4.5 },
 };

@@ -183,7 +183,7 @@ export const ESCENAS = Object.freeze({
 export function colorea(dias, t) { const de = colorDe(dias - 1), a = colorDe(dias), k = ESCENAS[dias].cambia; tenir(de, a, de === a || t === Infinity ? 1 : paso(k - .02, k + .4, t)); }
 /** Monta la escena del día sobre la ventana del festejo. `null` si ese día no tiene o el celular no puede dibujarla. */
 /** Las piezas en 3D de cada escena, para tenerlas listas antes de empezar. */
-const CON_VOLUMEN = { 11: ["discos"], 14: ["cascara", "tapita", "huevo"], 21: ["corona"], 28: ["estrella"], 32: ["bolo"], 35: ["gelatina", "nube"], 42: ["burbuja"], 49: ["petalo"], 56: ["torta", "velita"], 60: ["cohete", "pelota"], 70: ["globo"], 72: ["yoyo"], 77: ["arco", "futbol"], 79: ["cajon", "tapa", "manija"], 84: ["reloj"], 86: ["ladrillo", "medio"], 88: ["canon", "rueda", "estrella"], 90: ["copa"] };
+const CON_VOLUMEN = { 11: ["discos"], 14: ["cascara", "tapita", "huevo"], 21: ["corona"], 28: ["estrella"], 32: ["bolo"], 35: ["gelatina", "nube"], 42: ["burbuja"], 49: ["petalo"], 56: ["pastel", "vela"], 60: ["cohete", "pelota"], 63: ["cristal"], 70: ["aerostato", "canasta", "nube"], 72: ["yoyo"], 77: ["arco", "futbol"], 79: ["cajon", "tapa", "manija"], 84: ["reloj"], 86: ["ladrillo", "medio"], 88: ["canon", "rueda", "estrella"], 90: ["copa"] };
 export function montarEscena(dias, caja, aire) {
   const escena = ESCENAS[dias], lienzo = document.createElement("canvas"), c = escena && lienzo.getContext("2d"); if (!c) return null; conRelieve(c); prepara(CON_VOLUMEN[dias]); if (dias === 7) preparaHielo();
   lienzo.className = "rf-escena"; lienzo.setAttribute("aria-hidden", "true"); aire.before(lienzo);
