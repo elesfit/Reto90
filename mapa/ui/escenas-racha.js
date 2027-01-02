@@ -212,6 +212,58 @@ function trampolin(e) {
   if (t > cae) { c.save(); c.translate(0, -LONA); brasas(c, t, cae + .5, .48); c.restore(); }
 }
 
+/* ---------- Día 25: el aro. Pica dos veces como una pelota, se enciende y se emboca solo. ---------- */
+const ARO = .28;
+function aro(c, alto, infla, soplo, frente) { // tablero, aro y red, lisos; `frente`: lo que pasa por delante de Rafi
+  const w = .15; c.save(); c.lineCap = "round"; c.lineJoin = "round"; c.translate(ARO, -alto);
+  if (!frente) { c.fillStyle = "#E9E9EC"; c.fillRect(w + .012, -.19, .026, .26); c.fillStyle = "#E53935"; c.fillRect(w + .012, -.11, .026, .1); c.strokeStyle = "#8A221F"; c.lineWidth = .016; c.beginPath(); c.ellipse(0, 0, w, .03, 0, PI, TAU); c.stroke(); }
+  else {
+    const fondo = .17 + .05 * infla, b = .085 + .05 * infla; c.strokeStyle = "#D5D5DA"; c.lineWidth = .007; c.beginPath();
+    for (let i = 0; i <= 4; i++) for (const l of [-1, 1]) { const p = -1 + i / 2, q = p + l * .5; if (Math.abs(q) > 1) continue; c.moveTo(p * w, .028 * Math.sqrt(1 - p * p)); c.quadraticCurveTo((p * w + q * b) / 2, fondo * .5, q * b + soplo, fondo); }
+    c.moveTo(-w, 0); c.lineTo(-b + soplo, fondo); c.moveTo(w, 0); c.lineTo(b + soplo, fondo); c.stroke();
+    c.strokeStyle = "#E53935"; c.lineWidth = .02; c.beginPath(); c.ellipse(0, 0, w, .03, 0, 0, PI); c.stroke();
+  } c.restore();
+}
+function embocada(e) {
+  const { c, t, golpe, arriba } = e, [a, b] = [.72, 1.08], sale = 1.5, toca = 2.52, cae = 2.94, R = mezcla(.37, .5, tope(arriba)), prende = t >= sale - .12 ? 1 : 0; golpe(a, 9); golpe(b, 9); golpe(sale, 14);
+  // Sube y baja en un solo arco; cruza el aro de arriba hacia abajo.
+  const H = R * 1.42, u = limitar((t - sale) / (toca - sale)), cruza = .5 + .5 * Math.sqrt(1 - (R + .02) / H), mete = sale + (toca - sale) * cruza, vuela = t > sale && t < toca; golpe(mete, [16, 20, 12]); golpe(toca, 9); golpe(cae, [22, 30, 24]);
+  const y = altura(t, .42, a, .12) + altura(t, a + .02, b, .15) + altura(t, sale, toca, H) + altura(t, toca, cae, .17), x = mezcla(-.13, ARO, paso(.2, cruza - .02, u)) * (1 - limitar((t - toca) / (cae - toca)));
+  const junta = paso(sale - .28, sale - .12, t) * (1 - paso(sale, sale + .07, t)), pica = pulso(a - .05, a, a + .07, t) + pulso(b - .05, b, b + .08, t) + pulso(toca - .04, toca + .01, toca + .1, t), bola = paso(.3, .46, t) * (1 - paso(toca, cae, t)), chico = paso(sale, sale + .25, t) * (1 - paso(toca, cae, t)), p = alPiso(t, cae);
+  const se = paso(toca - .04, toca + .2, t), infla = pulso(mete - .05, mete + .07, mete + .2, t), soplo = t > mete + .1 ? .03 * sin((t - mete) * 15) * exp(-(t - mete) * 3.5) : 0;
+  const pon = (frente) => { if (se >= 1) return; c.save(); c.globalAlpha *= paso(.05, .3, t) * (1 - se); c.translate(.3 * se, 0); aro(c, R, infla, soplo, frente); c.restore(); };
+  pon(false); if (t > toca) pon(true); c.save(); c.translate(x, 0); sombra(c, 1 - .35 * chico, y, prende ? COLOR.rojo : COLOR.gris); c.restore();
+  c.save(); c.translate(-.13, 0); chispas(c, t - sale, -.2, 8, .36); c.restore(); c.save(); c.translate(ARO, 0); if (t > mete) chispas(c, t - mete - .04, -R, 10, .3); c.restore(); chispas(c, t - cae, -.24, 12, .46);
+  rafiPlano(c, { x, y: -y, tam: TAM * mezcla(mezcla(.84, .56, chico), 1, t > toca ? paso(toca, cae, t) : 0), t, giro: vuela ? TAU * paso(0, .72, u) : 0, forma: t > cae ? ["bola", "llama", resorte(t - cae)] : junta > .01 ? [t < sale ? "bola" : "pastilla", t < sale ? "pastilla" : "bola", t < sale ? junta : 1 - junta] : ["llama", "bola", t < sale ? bola : 1], prende, vivo: prende ? 1 : .35, sx: p.sx * (1 + .14 * pica), sy: p.sy * (1 - .18 * pica), cara: p.cara || (t < .4 ? "calma" : t < sale - .1 ? "decidido" : t < mete ? "sorpresa" : "risa"), mira: t < .45 ? [.9, -.9] : vuela ? [.6, -.5] : p.mira });
+  if (t <= toca) pon(true);
+  if (t > cae) brasas(c, t, cae + .5, .5);
+}
+
+/* ---------- Día 28: cuatro semanas. Enciende una estrella por semana, de a saltos, y sale como un fuego artificial. ---------- */
+const ESTRELLAS = [[-.345, -.5], [-.125, -.615], [.125, -.615], [.345, -.5]], SALTOS = [[.5, .9], [.9, 1.24], [1.24, 1.54], [1.54, 1.82]];
+function estrella(c, x, y, r, giro, luz) {
+  if (r <= 0) return; c.save(); c.translate(x, y); c.rotate(giro); c.lineJoin = "round"; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -PI / 2 + i * PI / 5, q = i % 2 ? r * .52 : r; c.lineTo(cos(a) * q, sin(a) * q); } c.closePath();
+  c.fillStyle = c.strokeStyle = luz ? "#FFC53D" : "#33333A"; c.lineWidth = r * .32; c.stroke(); c.fill(); if (luz) { c.fillStyle = "#FFF0B8"; c.beginPath(); c.arc(-r * .22, -r * .2, r * .16, 0, TAU); c.fill(); } c.restore();
+}
+/** Un fuego artificial liso: rayas que se abren y se apagan. */
+function fuego(c, x, y, q, r, color) { if (q <= 0 || q >= .8) return; const u = 1 - (1 - q / .8) ** 3, k = 1 - paso(.35, .8, q); c.strokeStyle = color; c.lineCap = "round"; c.lineWidth = .016 * k + .001; c.beginPath(); for (let i = 0; i < 10; i++) { const a = TAU * i / 10 + .2, d = r * (.3 + .7 * u), l = r * .34 * k; c.moveTo(x + cos(a) * max(.02, d - l), y + sin(a) * max(.02, d - l) + .12 * q * q); c.lineTo(x + cos(a) * d, y + sin(a) * d + .12 * q * q); } c.stroke(); }
+function cuatroSemanas(e) {
+  const { c, t, golpe, arriba } = e, junta = 1.86, sale = 2.14, abre = 2.42, baja = 3.12, cae = 3.44, k = tope(arriba), vuelo = .36 * k, toque = SALTOS.map(([a, b]) => (a + b) / 2); toque.forEach((x, i) => golpe(x, 9 + i * 2)); golpe(sale, 12); golpe(abre, [30, 24, 20]); golpe(cae, [24, 30, 28]);
+  const chico = .66, alto = TAM * chico, p = alPiso(t, cae, .3), prende = t >= toque[0] ? 1 : 0, nivel = t >= sale - .1 ? 1 : toque.reduce((s, x) => s + .25 * paso(x, x + .1, t), 0);
+  let x = 0, y = 0, pica = 0; const ruta = [[.5, 0], ...toque.map((q, i) => [q, ESTRELLAS[i][0]]), [1.82, 0]]; for (let i = 0; i < 5; i++) if (t >= ruta[i][0] && t < ruta[i + 1][0]) x = mezcla(ruta[i][1], ruta[i + 1][1], (t - ruta[i][0]) / (ruta[i + 1][0] - ruta[i][0]));
+  SALTOS.forEach(([a, b], i) => { y += altura(t, a, b, -ESTRELLAS[i][1] - alto - .01); pica += pulso(a - .08, a - .02, a + .05, t); }); pica += pulso(1.79, 1.83, 1.9, t);
+  const uno = limitar((t - sale) / (abre - sale)); if (t >= sale) y = t < baja ? vuelo * sin(uno * PI / 2) : vuelo * (1 - limitar((t - baja) / (cae - baja)) ** 2);
+  const centro = -y - .22, u = paso(junta, junta + .16, t) * (1 - paso(sale, sale + .08, t)), crece = pulso(abre - .04, abre + .1, abre + .4, t);
+  inunda(e, centro, abre, baja, cae);
+  // Cada estrella suelta su fuego artificial; después vuelven arriba de él y quedan flotando.
+  [[-.35, -.6], [.35, -.72], [-.33, -.17], [.37, -.26]].forEach(([X, Y], i) => fuego(c, X, Y, t - abre - .08 - i * .13, .2, i % 2 ? COLOR.blanco : "#FFC53D"));
+  ESTRELLAS.forEach(([X, Y], i) => { const q = t - toque[i], luz = q >= 0 ? 1 : 0, va = paso(sale + .02, abre, t) * (1 - paso(cae + .12 + i * .09, cae + .2 + i * .09, t)), nace = resorte(t - .12 - i * .07), vuelve = t > cae ? resorte(t - cae - .14 - i * .09) : 1 - va, salto = luz ? .5 * pulso(0, .07, .3, q) : 0, flota = .008 * sin(t * 2.2 + i * 1.3) * luz;
+    estrella(c, X, Y + flota - .05 * pulso(0, .06, .24, q) - (t > cae ? .035 : 0), .04 * (t > abre ? max(0, vuelve) : nace * (1 - va)) * (1 + salto), luz ? .5 * exp(-q * 4) * sin(q * 18) : 0, luz); if (luz && t < sale) { c.save(); c.translate(X, 0); chispas(c, q, Y, 6, .17, ["#FFC53D", "#FFF0B8"]); c.restore(); } });
+  c.save(); c.translate(x, 0); sombra(c, t < sale ? .7 : 1.1, y, prende ? COLOR.rojo : COLOR.gris); c.restore(); chispas(c, t - sale, -.15, 8, .4); chispas(c, t - cae, -.24, 12, .5);
+  const forma = t < sale ? ["llama", "pastilla", max(u, .5 * limitar(pica))] : t < abre ? ["pastilla", "gota", paso(sale, sale + .1, t)] : t < baja ? ["gota", "alta", resorte(t - abre) * .42 * k] : t < cae ? ["alta", "gota", mezcla(1 - .42 * k, 1, paso(baja, baja + .15, t))] : ["pastilla", "llama", resorte(t - cae + .06)];
+  rafiPlano(c, { x, y: -y, tam: TAM * (t < sale ? chico : mezcla(chico, 1, resorte(t - sale)) * (1 + .1 * crece)), t, giro: t < 1.82 ? .1 * sin(x * 6) * (y > 0 ? 1 : 0) : 0, forma, prende, nivel, vivo: prende ? 1 : .35, sx: p.sx, sy: p.sy, cara: p.cara || (t < .42 ? "calma" : t < toque[0] ? "decidido" : t < 1.82 ? "risa" : t < sale ? "cerrados" : t < abre ? "sorpresa" : t < baja ? "risa" : "sorpresa"), mira: t < .45 ? [-.9 * paso(.15, .28, t), -.9 * paso(.15, .28, t)] : p.mira });
+}
+
 /** `numero`: cuándo cambia el número; `dura`: cuándo aparecen los botones; `enciende`: cuándo se prende cada uno de los últimos días; `antes`: color del número que se va. Después Rafi sigue vivo. */
 export const ESCENAS = Object.freeze({
   1: { nombre: "Se enciende", pinta: encender, numero: 1.8, dura: 2.6 },
@@ -224,6 +276,8 @@ export const ESCENAS = Object.freeze({
   18: { nombre: "La carrera", pinta: carrera, numero: 2.8, dura: 3.5 },
   21: { nombre: "Tres semanas", pinta: tresSemanas, numero: 3.22, dura: 4.1 },
   23: { nombre: "El trampolín", pinta: trampolin, numero: 2.58, dura: 3.3 },
+  25: { nombre: "El aro", pinta: embocada, numero: 2.96, dura: 3.7 },
+  28: { nombre: "Cuatro semanas", pinta: cuatroSemanas, numero: 3.46, dura: 4.4 },
 });
 
 /** Monta la escena del día sobre la ventana del festejo. `null` si ese día no tiene o el celular no puede dibujarla. */
