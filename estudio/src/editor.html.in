@@ -1,0 +1,481 @@
+<!doctype html><html lang=es-AR><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ELESFIT Estudio 4.1</title>
+<style>
+@font-face{font-family:O;src:url(@@8c9d6a0b711190eafa7a@@)}@font-face{font-family:P;src:url(@@3cfb1f86b5a746552efb@@)}
+*{box-sizing:border-box}body{background:#101012;color:#fafafa;margin:auto;max-width:1040px;font:14px P,sans-serif;padding:14px}header,nav,.row{display:flex;align-items:center;gap:6px}header{margin:6px 0 18px;gap:12px}header img{width:48px}header span{margin-left:auto;color:#aaa;font-size:11px}button,input,select,.btn{font:inherit;color:inherit;background:#252528;border:1px solid #38383c;border-radius:11px;min-width:0;padding:11px 8px;width:100%}button,.btn{cursor:pointer;text-align:center;touch-action:manipulation}button[aria-pressed=true]{background:white;color:#111}nav button{font-size:clamp(11px,4.0vw,15px);padding:11px 2px}main{display:grid;grid-template-columns:1fr 370px;gap:25px;margin-top:14px}canvas{display:block;width:auto;height:auto;max-width:100%;max-height:75vh;margin:auto;box-shadow:0 6px 28px #0006}aside{min-width:0}section{background:#19191c;border-radius:14px;padding:13px;margin:12px 0}label{display:block;font-size:12px;color:#ccc;margin:6px 0;flex:1;min-width:0}input,select{display:block;color:white;font-size:16px;margin-top:4px}input[type=checkbox]{display:inline;width:18px;height:18px;vertical-align:middle}input[type=range],input{accent-color:#e7474f}small,p{font:13px/1.5 sans-serif;color:#bcbcc1}#save{background:#e63e48;border-color:#e63e48}button:disabled{opacity:.45}summary{cursor:pointer}[hidden]{display:none!important}#note{color:#ffc1b9}h1{font:26px O;margin:0 0 7px;text-transform:uppercase}
+@media(max-width:720px){main{display:block}canvas{max-height:50svh;margin-bottom:14px}h1{display:none}header{margin-bottom:12px}body{padding:10px}section{margin:9px 0}button{font-size:13px}}
+#week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}#week button{padding:7px 0;font-size:12px}#week b{display:block;font-size:18px}#week [data-state="0"]{background:#f8f4ee;color:#111}#week [data-state="2"]{border-color:#ff4e50;color:#ff7373}#groups button{padding-inline:2px;font-size:13px}@media(max-width:490px){#groups{display:grid;grid-template-columns:1fr 1fr}}#award small{display:block;margin-top:7px}#groups{display:grid;grid-template-columns:repeat(3,1fr)}#groups button{font-size:12px}#weekdata{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}#weekdata input{padding:7px 3px}canvas.alpha{background:repeating-conic-gradient(#888 0 25%,#aaa 0 50%) 0/24px 24px}input[type=date]{max-width:100%}header{margin:4px 0 12px}header button{width:auto;margin-left:auto;padding:9px 14px;background:#faf9f5;color:#111}#groups,nav,aside h1{display:none!important}
+#gallery,#movie{position:fixed;inset:0;z-index:5;background:#101012;overflow:auto;padding:15px max(12px,calc((100vw - 910px)/2));overscroll-behavior:contain}
+#gallery header{position:sticky;top:-15px;background:#101012;z-index:1;padding:12px 0}#gallery h2{margin:18px 0 8px}#gallery article{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}#gallery article button{padding:4px 4px 9px;border-radius:12px;font-size:12px}#gallery img{display:block;width:100%;border-radius:8px;margin-bottom:6px;max-height:42vh;object-fit:contain;background:#171719}
+#artboard{position:relative;width:fit-content;max-width:100%;margin:auto}#artboard canvas{touch-action:none;margin:0;max-width:100%}#outline{position:absolute;border:1px dashed white;box-shadow:0 0 0 1px #151515;pointer-events:none}
+#tools{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0}#tools button{font-size:12px;padding:10px 0}#tools button[aria-pressed=true]{background:#e7474f;color:white}
+#stickers{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;max-height:210px;overflow:auto}#stickers img{width:100%;height:63px;object-fit:contain}#stickers button{padding:2px;font-size:10px}
+#editBox,#motion,#libraryBox{background:#19191c;padding:12px;border-radius:13px;margin-bottom:10px}#color{height:40px;padding:3px}
+#movie{text-align:center}#movie canvas{height:auto;max-height:68vh;max-width:100%;margin:12px auto}#movie .row{max-width:520px;margin:auto}#movie a{display:block;background:#e7474f;color:white;text-decoration:none;padding:14px;margin:10px auto;max-width:520px;border-radius:11px}
+#crumb{font:14px P;color:#eee;margin-bottom:9px;display:flex;justify-content:space-between}#crumb span{color:#fe6668}#clipStatus{display:block;margin:10px auto}#undo{width:auto;padding:7px 12px}#toolbarTitle{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+@media(max-width:720px){#artboard canvas{max-height:44vh;max-height:44svh}main{margin-top:6px}header button{font-size:12px}#gallery article{gap:6px}#gallery article button{font-size:11px}}
+#editBox button,#motion button,#editBox select{min-height:44px}#editBox select{font-size:14px}#frontLayer,#backLayer{font-size:13px}#codecInfo{display:block;padding:6px 0 12px}#outline{outline:1px solid #0004}#stageWrap{overflow:hidden}#movie{padding-bottom:60px}
+@media(max-width:720px){#tools{margin:6px 0}#tools button{min-height:42px}#editBox{padding:9px}#editBox label{margin-block:3px}body:has(#editBox:not([hidden])) #artboard canvas{max-height:34svh}#sizes button{min-height:42px}}
+</style>
+<header><img src="@@03644f3ed9695eef7e44@@"> ESTUDIO 4.1 <button id=openGal>▦　18 plantillas</button></header>
+<div class=row id=groups style="margin-bottom:8px"><button>Recap</button><button>Photo</button><button>Monolito</button><button>Rafi</button><button>Signature</button><button>Performance</button></div><nav><button>01　Marca</button><button>02　Última serie</button><button>03　Ascenso</button><button>01　Serie</button><button>02　Tramo</button><button>03　Huella</button><button>01　Encendido</button><button>02　Semana</button><button>03　Volví</button><button>01　Relieve</button><button>02　Podio</button><button>03　Firma</button><button>01　Silueta</button><button>02　Pie de foto</button><button>03　Tinta</button><button>01　Balance</button><button>02　Constelación</button><button>03　Puntaje</button></nav>
+<div id=gallery hidden><header>Plantillas <button id=closeGal>Cerrar ✕</button></header><small>Elegí un diseño para editarlo. Las vistas usan datos de ejemplo.</small><div id=grid></div></div>
+<div id=movie hidden><div class=row><strong>Vista animada</strong><button id=exitMovie style="width:auto;margin-left:auto">Cerrar ✕</button></div><canvas id=screen></canvas><small id=clipStatus></small><a id=getClip hidden>Guardar video</a></div>
+<main><div><div id=crumb></div><div id=artboard><canvas width=1080 height=1920 aria-label="Vista previa"></canvas><div id=outline hidden></div></div></div><aside>
+<div id=tools><button>Datos</button><button>＋ Texto</button><button>Rafi</button><button>Animar</button></div>
+<div id=editBox hidden>
+<div id=toolbarTitle><strong>Editar capa</strong><button id=undo>Restablecer</button></div>
+<small>Arrastrá la capa en la imagen. Tocá otro texto para ajustarlo.</small>
+<input id=copyText maxlength=48 aria-label="Texto adicional">
+<div class=row><label>Tamaño<input id=scale type=range min=35 max=200 value=100></label><label id=palette>Color<input type=color id=color value="#ffffff"></label></div>
+<div class=row><label>Movimiento de capa<select id=fx><option>Fija</option><option>Subir</option><option>Aparecer</option><option>Latido</option><option>Flotar</option></select></label><label>Inicio<select id=delay><option value="0">Al inicio</option><option value=".15">15 %</option><option value=".30">30 %</option><option value=".5">50 %</option></select></label></div>
+<div class=row><button id=backLayer>Al fondo</button><button id=frontLayer>Al frente</button></div>
+<div class=row style="margin-top:8px"><button id=remove>Eliminar</button><button id=done>Listo</button></div></div>
+<div id=libraryBox hidden><small>Tocá un Rafi para agregarlo al diseño.</small><div id=stickers></div></div>
+<div id=motion hidden><label>Movimiento general<select id=effect><option>Entrada suave</option><option>Barrido de luz</option><option>Pulso</option><option selected>Solo capas</option></select></label><label>Duración<select id=seconds><option value=4>4 segundos</option><option value=6>6 segundos</option><option value=8>8 segundos</option></select></label><label>Formato<select id=codec><option>MP4 si está disponible</option><option>WebM</option></select></label><small id=codecInfo></small><button id=play>Ver y exportar video</button><p>Video sin sonido, a 18 cuadros por segundo. Si falla H.264 se usará WebM. La plantilla Tinta conserva transparencia solo en PNG.</p></div>
+<h1>Performance</h1>
+<div class=row id=sizes><button>Historia 9:16</button><button>Muro 4:5</button><button>1:1</button></div>
+<section>
+<div id=a><label>Ejercicio<input id=lift maxlength=26 value="Press banca"></label>
+<label><input type=checkbox id=show> Mostrar kilos</label>
+<div id=private hidden><label>Carga en kg<input type=number id=kg step=0.01 min=0.01 max=9999 inputmode=decimal></label><label><input type=checkbox id=pr> Confirmo que es un récord personal</label></div></div>
+<div id=b><label>Rutina<input id=routine maxlength=26 value="Torso A"></label><div class=row><label>Series<input id=sets type=number min=1 max=99 value=18></label><label>Minutos<input id=mins type=number min=1 max=999 value=54></label></div></div>
+<div id=c><div class=row><label>Fase<select id=phase><option value="">Sin confirmar</option><option>1</option><option selected>2</option><option>3</option></select></label><label>Día del reto<input type=number id=day min=1 max=90 value=35></label></div></div>
+<div id=d><label>Rutina<input id=work value="Torso A" maxlength=26></label><div class=row><label>Series<input id=count type=number min=1 max=99 value=18></label><label>Minutos (opcional)<input id=time type=number min=1 max=999 value=65></label></div></div>
+<div id=e class=row><label>Día del reto<input id=journey type=number min=1 max=90 value=30></label><label>Fase<select id=stage><option value="">Ocultar</option><option selected>1</option><option>2</option><option>3</option></select></label></div>
+<div id=f class=row><label>Pasos<input id=steps type=number min=0 max=999999 value=12458></label><label>Objetivo (opcional)<input id=goal type=number min=1 max=999999></label></div>
+<div id=g><label>Días de racha<input id=streak type=number min=1 max=90 inputmode=numeric value=14></label><small id=level></small></div>
+<div id=h><label>Semana del reto<input type=number id=wk min=1 max=13 value=2></label><div id=week></div><p>Tocá cada día para cambiar su estado.<br>✓ Hecho　– Descanso　○ Pendiente</p><small id=summary></small></div>
+<div id=i><label>Frase breve (opcional)<input id=phrase maxlength=36 value="Hoy volví a entrenar."></label><label>Expresión de Rafi<select id=face><option value="cara-guino">Guiño</option><option value="cara-risa">Risa</option><option value="enfocado">Concentración</option></select></label></div>
+<div id=j><label>Insignia RELIEVE<select id=badge><option value="week-01">Semana 1</option><option value="phase-01">Fase 1</option><option value="phase-02" selected>Fase 2</option><option value="day-01">Día 1</option><option value="day-30">Día 30</option><option value="day-60">Día 60</option><option value="day-90">Día 90</option><option value="finisher">Finisher</option><option value="champion">Champion</option><option value="elite">Elite</option><option value="top-05">Top 5</option><option value="transformation">Transformation</option><option value="discipline">Discipline</option><option value="resilience">Resilience</option><option value="companion">Compañerismo</option></select></label></div>
+<div id=k><div class=row><label>Puesto propio<input type=number id=rank min=1 max=100 value=3></label><label>Fecha de corte<input id=cut type=date min="2027-02-01" max="2027-05-01" value="2027-03-02"></label></div></div>
+<div id=l><label><input type=checkbox id=publicName> Incluir mi nombre</label><label id=nameBox hidden>Nombre<input id=person maxlength=28 autocomplete=off></label></div>
+<div id=m><div class=row><label>Grupo muscular<select id=muscle><option>Pecho</option><option>Espalda</option><option>Hombros</option><option>Brazos</option><option>Core</option><option>Piernas</option></select></label><label>Posición<select id=side><option>Izquierda</option><option>Derecha</option></select></label></div>
+<div class=row><label>Minutos<input type=number min=1 max=999 value=65 id=duration></label><label>Series<input type=number min=1 max=99 value=18 id=volume></label></div></div>
+<div id=n><label>Primera línea<input id=line1 maxlength=30 value="Un día más."></label><label>Segunda línea<input id=line2 maxlength=30 value="Una serie más."></label><label>Fecha opcional<input id=stamp type=date></label></div>
+<div id=o><label>Rutina<input id=title3 maxlength=22 value="TREN SUPERIOR"></label><div class=row><label>Minutos<input id=length3 type=number min=1 max=999 value=52></label><label>Series<input type=number id=reps3 min=1 max=99 value=16></label></div><label>Tinta<select id=tone><option>Blanca</option><option>Negra</option></select></label><small>El cuadriculado indica transparencia y no se exporta.</small></div>
+<div id=p><label>Entrenamientos de la semana<input id=numberwork type=number min=0 max=99 value=4></label><div id=weekdata></div><small>Minutos por día. Dejá vacío si falta el dato. Usá 0 si no entrenaste.</small></div>
+<div id=q><label>Día actual del reto<input type=number min=1 max=90 id=actual value=43></label></div>
+<div id=r><div class=row><label>Total EPS informado<input id=eps type=number min=0 max=10000 value=5000></label><label>Fecha de corte<input id=asof type=date value="2027-03-17"></label></div><details><summary>Desglose por categoría</summary><div id=cats></div><small>Copiá los puntos del informe EPS. Si falta el desglose o no coincide con el total, las bandas se ocultan.</small></details><label><input type=checkbox id=report> Copié los datos de mi informe EPS</label></div>
+<div id=award><label><input type=checkbox id=confirmed> <span id=confirmText></span></label><small>Estudio no consulta el sistema EPS. Sin confirmación, el archivo se identifica como muestra.</small></div>
+<label id=alternatives>Fondo de Performance<select id=alt><option value="0">Original</option><option value="1">Alternativo</option></select></label>
+<details id=frame><summary>Fondo y encuadre</summary><label>Elegí una foto del teléfono<input type=file id=photo accept="image/jpeg,image/png,image/webp"></label>
+<label>Zoom<input type=range id=z min=100 max=250 value=100></label><label>Horizontal<input type=range id=x value=50></label><label>Vertical<input type=range id=y value=50></label><button id=reset>Recuperar fondo original</button></details>
+</section>
+<div id=note role=status></div>
+<div class=row><button id=save>Descargar PNG</button><button id=share>Compartir</button></div>
+<p>Datos de ejemplo. Revisalos antes de compartir. Tus fotos se procesan en este dispositivo. Al cerrar, se descartan los cambios.</p>
+</aside></main>
+<script>
+const muscleArt={"pecho": "@@928b258ca75f30618db9@@", "espalda": "@@6d9fc47e5ed8c633415f@@", "hombros": "@@22684a185888f686a7a7@@", "brazos": "@@0f9e4db9ba6d3da855ba@@", "core": "@@e8de2958f6859ad9174d@@", "piernas": "@@ca543c373924308a8efe@@"};
+for(let key in muscleArt){let im=new Image;im.src=muscleArt[key];muscleArt[key]=im}
+const medals={"week-01": "@@b777cc46733984c35f9d@@", "phase-01": "@@163d606ffb3e20072020@@", "phase-02": "@@51a18c55445a3aac74bb@@", "day-01": "@@79d444d94a285d6c01e5@@", "day-30": "@@367a7c05c723040b4f26@@", "day-60": "@@a76dd384c64998381fab@@", "day-90": "@@5913cf9a445c5a3581d8@@", "finisher": "@@847b36c85aab671ce706@@", "champion": "@@efdef3131a4c09d82a05@@", "elite": "@@7353850eab888cf7829e@@", "top-05": "@@29052760d2b4a87de580@@", "transformation": "@@40ccc83ab08eb56371cb@@", "discipline": "@@ada7fd6fa8f1578cbbbb@@", "resilience": "@@89471e4e28e4dd1024bb@@", "companion": "@@2b06ac40441c8083cbef@@"};
+for(let id in medals){let im=new Image;im.src=medals[id];medals[id]=im}
+const sprites={"dia-1": "@@ae7e44bffad2dc6d8098@@", "dia-3": "@@912dc4822406edfa2aea@@", "dia-7": "@@dad025314c8631e04470@@", "dia-14": "@@6d00f511be930030dce9@@", "dia-21": "@@142bb6e1fdc11f05a1ed@@", "dia-30": "@@b71842efa4db34aaea4e@@", "dia-60": "@@33b6ad90ff24d4cb2912@@", "dia-75": "@@b8cfcddbf6e3341ff147@@", "dia-90": "@@83db094ff0720cb0383f@@", "celebra": "@@eac2dc541d58d6f1642f@@", "enfocado": "@@a32bf852e04b142bbb67@@", "cara-guino": "@@19627b91611e175d1ff3@@", "cara-risa": "@@f599471d538bdcf5955e@@"};
+for(let key in sprites){let pic=new Image;pic.src=sprites[key];sprites[key]=pic}
+const backgrounds=['@@c0f6428aef277f262a70@@','@@d8ca0bfdc44dd0296e62@@'].map(src=>{let im=new Image;im.src=src;return im}),choice=[0,0];
+const $=id=>document.getElementById(id), cv=document.querySelector('#artboard canvas'),g=cv.getContext('2d'),red='#ec404a',white='#fff',logo=document.querySelector('header img'), pics=['@@0a3bb131370cc92ed0e8@@','@@84fce00a50301a7a1907@@','@@03ef27f7947f12665064@@'].map(s=>{let i=new Image;i.src=s;return i}),tabs=[...document.querySelectorAll('nav button')],sizes=[...document.querySelectorAll('#sizes button')],custom=[],pos=[[100,50,50],[100,50,50],[100,50,50]];
+let n=0,k=0,ready=false,valid=false;
+const thumbs=["@@84f0867d5fdb7f24277b@@", "@@bfe0b2a4532477f518c3@@", "@@7fd4455c1312a2f67561@@", "@@ad2283467e8359343edc@@", "@@50812eb82766bc7269c5@@", "@@ee646168b9fc80e6a2c5@@", "@@ded5306c35d75ed406e9@@", "@@0e3f8fb2c1941dcd4128@@", "@@8d84bcd545fa1aea464b@@", "@@5a36677eb58719ce40f2@@", "@@332bccb30868349d2db3@@", "@@0b11cc0eceba7cc95ba2@@", "@@eaae1bed1aff49605cb2@@", "@@46477f7cdb5effb67260@@", "@@9a8897b30f775ec0090e@@", "@@67ae4af9810c7bdec9bb@@", "@@ae418c7929ec9be581d2@@", "@@e99d73c3c05445742bfc@@"],families=['Performance','Signature','Rafi','Monolito','Photo','Recap'],tools=[...$('tools').children],layouts={},board=()=>layouts[n+'-'+k]||(layouts[n+'-'+k]={moves:{},items:[]});
+let selected=null,boxes=[],drag=null,serial=0,mode=0;
+function panel(m){
+ mode=m;selected=null;drag=null;$('outline').hidden=true;
+ tools.forEach((b,i)=>b.setAttribute('aria-pressed',i===m));
+ $('libraryBox').hidden=m!==2;$('motion').hidden=m!==3;$('editBox').hidden=m!==1;
+ document.querySelector('section').hidden=m!==0
+}
+tabs.forEach((tab,j)=>{
+ if(j%3===0){let h=document.createElement('h2');h.textContent=families[j/3];$('grid').append(h,document.createElement('article'))}
+ let b=document.createElement('button'),im=new Image;im.src=thumbs[j];b.append(im,tab.textContent.trim().slice(2).trim());b.onclick=()=>{change(j);$('gallery').hidden=true};$('grid').lastChild.append(b)
+});
+$('openGal').onclick=()=>{$('gallery').hidden=false;[...$('grid').querySelectorAll('button')].forEach((b,i)=>b.setAttribute('aria-pressed',i===n))};$('closeGal').onclick=()=>$('gallery').hidden=true;
+let animTime=null;
+function motionOf(ref){
+ if(animTime===null||!ref.fx)return;
+ const elapsed=animTime-(ref.delay||0),p=Math.min(1,Math.max(0,elapsed/.21)),ease=(1-p)**3;
+ if(ref.fx===1){g.translate(0,112*ease);g.globalAlpha*=1-ease}
+ if(ref.fx===2)g.globalAlpha*=p;
+ if(ref.fx===3||ref.fx===4){
+   let wave=Math.sin(Math.PI*4*Math.max(0,elapsed)/(1-(ref.delay||0)));
+   if(ref.fx===3){let s=1+.08*wave;g.scale(s,s)}else g.translate(0,-42*wave)
+ }
+}
+$('fx').onchange=()=>{selected.fx=$('fx').selectedIndex};
+$('delay').onchange=()=>{selected.delay=+$('delay').value};
+function reorder(front){
+ let list=board().items,idx=list.indexOf(selected);if(idx<0)return;
+ list.splice(idx,1);if(front)list.push(selected);else list.unshift(selected);draw()
+}
+$('frontLayer').onclick=()=>reorder(true);$('backLayer').onclick=()=>reorder(false);
+function blank(){return {dx:0,dy:0,scale:1,fx:0,delay:0}}
+function txt(s,x,y,h,w,color=white,font='O',align='left'){
+ g.save();g.font=h+'px '+font;g.textAlign=align;
+ let mw=Math.min(g.measureText(String(s)).width,w),cx=x+mw*(align==='left'?.5:align==='right'?-.5:0),cy=y-h*.36;
+ let id='t'+(serial++),editable=valid&&String(s).trim()&&!['MUESTRA','RANKING PROVISIONAL','ELESFIT','ELESFIT AWARDS','MONOLITO','RETO 90'].includes(s);
+ let ref=board().moves[id]||(board().moves[id]=blank()),tr=g.getTransform(),px=tr.a*cx+tr.c*cy+tr.e,py=tr.b*cx+tr.d*cy+tr.f;
+ if(editable){
+ g.setTransform(1,0,0,1,px+ref.dx,py+ref.dy);motionOf(ref);g.scale(ref.scale,ref.scale);g.translate(-px,-py);g.transform(tr.a,tr.b,tr.c,tr.d,tr.e,tr.f);
+ boxes.push({ref,px:px+ref.dx,py:py+ref.dy,w:Math.abs(tr.a*mw)*ref.scale,h:h*.9*ref.scale,color})
+ }
+ g.fillStyle=(editable&&ref.color)||color;g.fillText(s,x,y,w);g.restore()
+}
+function draw(){
+ boxes=[];serial=0;paint();$('play').disabled=!valid;
+ if(!valid||!ready){$('outline').hidden=true;return}
+ for(let ref of board().items){
+ let px=540+ref.dx,py=cv.height/2+ref.dy,w,h;g.save();g.translate(px,py);motionOf(ref);g.scale(ref.scale,ref.scale);
+ if(ref.sticker){let img=sprites[ref.sticker];w=360;h=w*img.height/img.width;g.drawImage(img,-w/2,-h/2,w,h)}
+ else{g.font='96px O';g.textAlign='center';g.fillStyle=ref.color;w=Math.min(920,g.measureText(ref.text).width);h=102;g.fillText(ref.text,0,36,920)}
+ g.restore();boxes.push({ref,px,py,w:w*ref.scale,h:h*ref.scale})
+ }
+ let b=boxes.find(t=>t.ref===selected),o=$('outline');o.hidden=!b;
+ if(b)Object.assign(o.style,{left:100*(b.px-b.w/2)/1080+'%',top:100*(b.py-b.h/2)/cv.height+'%',width:b.w/10.8+'%',height:100*b.h/cv.height+'%'})
+}
+function selectLayer(ref){
+ panel(1);selected=ref;
+ $('fx').selectedIndex=ref.fx||0;$('delay').value=String(ref.delay||0).replace(/^0[.]/,'.');
+ $('frontLayer').parentNode.hidden=!board().items.includes(ref)||board().items.length<2;let b=boxes.find(x=>x.ref===ref);
+ $('scale').value=ref.scale*100;$('copyText').hidden=ref.text===undefined;$('copyText').value=ref.text||'';
+ $('palette').hidden=!!ref.sticker;$('remove').hidden=!board().items.includes(ref);
+ let c=ref.color||b?.color||'#ffffff';$('color').value=c.length===4?'#'+c.slice(1).split('').map(a=>a+a).join(''):c;
+ draw()
+}
+function add(extra){if(!valid)return;let ref={...blank(),...extra};board().items.push(ref);selectLayer(ref)}
+tools.forEach((b,j)=>b.onclick=()=>{if(j===1){add({text:'Tu frase',color:'#ffffff'});$('copyText').select()}else panel(j)});
+for(let key of Object.keys(sprites)){let b=document.createElement('button'),im=new Image;im.src=sprites[key].src;b.append(im,key.replace('dia-','Día ').replace('cara-','').replace('guino','Guiño'));b.onclick=()=>add({sticker:key});$('stickers').append(b)}
+$('scale').oninput=()=>{selected.scale=+$('scale').value/100;draw()};
+$('color').oninput=()=>{selected.color=$('color').value;draw()};
+$('copyText').oninput=()=>{selected.text=$('copyText').value;draw()};
+$('undo').onclick=()=>{Object.assign(selected,blank());delete selected.color;if(selected.text!==undefined)selected.color='#ffffff';selectLayer(selected)};
+$('remove').onclick=()=>{board().items=board().items.filter(a=>a!==selected);panel(0);draw()};
+$('done').onclick=()=>panel(0);
+function coords(e){let r=cv.getBoundingClientRect();return [(e.clientX-r.left)*1080/r.width,(e.clientY-r.top)*cv.height/r.height]}
+cv.onpointerdown=e=>{
+ if(!valid||!e.isPrimary)return;let [x,y]=coords(e),b=boxes.slice().reverse().find(a=>Math.abs(x-a.px)<=a.w/2+16&&Math.abs(y-a.py)<=a.h/2+18);
+ if(!b){panel(0);return}selectLayer(b.ref);cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,factor:1080/cv.getBoundingClientRect().width,b,dx:b.ref.dx,dy:b.ref.dy}
+};
+cv.onpointermove=e=>{if(!drag||!e.isPrimary)return;let [x,y]=coords(e),b=drag.b;
+ selected.dx=drag.dx+Math.max(-b.px+38,Math.min(1042-b.px,(e.clientX-drag.x)*drag.factor));
+ selected.dy=drag.dy+Math.max(-b.py+38,Math.min(cv.height-38-b.py,(e.clientY-drag.y)*drag.factor));draw()};
+cv.onpointerup=cv.onpointercancel=()=>drag=null;
+
+function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+function grad(y,h,...colors){let d=g.createLinearGradient(0,y,0,y+h);colors.forEach((c,i)=>d.addColorStop(i/(colors.length-1),c));rect(0,y,1080,h,d)}
+let categories=['Entrenamientos','Disciplina','Progresión','Evolución','Pasos','Hábitos','Seguimiento'],limits=[3000,2000,1500,1500,1000,500,500];
+function fields(parent,titles,values,max){
+return values.map((v,j)=>{let label=document.createElement('label'),input=document.createElement('input');label.textContent=titles[j];input.type='number';input.min=0;input.max=max[j];input.value=v;label.append(input);$(parent).append(label);return input})
+}
+let weekFields=fields('weekdata',['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],[55,0,60,0,48,52,0],Array(7).fill(1440)),epsFields=fields('cats',categories,[1500,1000,825,625,575,250,225],limits);
+function paint(){
+if(!ready)return;
+let H=cv.height=[1920,1350,1080][k],top=[194,83,72][k],bot=H-[245,94,79][k],i=custom[n]||(choice[n]?backgrounds[n]:pics[n])||pics[0], [z,x,y]=pos[n]||[100,50,50],s=Math.max(1080/i.width,H/i.height)*z/100;
+let err='',kg=$('show').checked,pr=kg&&$('pr').checked;
+$('private').hidden=!kg;
+if(n===0&&(!$('lift').value.trim()||kg&&(!$('kg').value||!$('kg').validity.valid)))err='Completá el ejercicio y, si elegiste mostrarla, la carga.';
+if(n===1&&(!$('routine').value.trim()||['sets','mins'].some(id=>!$(id).value||!$(id).validity.valid)))err='Ingresá la rutina, de 1 a 99 series y de 1 a 999 minutos.';
+if(n===2&&(!$('phase').value||!$('day').value||!$('day').validity.valid))err='Seleccioná una fase confirmada y un día del 1 al 90.';
+const bad=id=>!$(id).value||!$(id).validity.valid;
+if(n===3&&(!$('work').value.trim()||bad('count')||!$('time').validity.valid))err='Revisá la rutina, las series y la duración.';
+if(n===4&&bad('journey'))err='Elegí un día del 1 al 90.';
+if(n===5&&(bad('steps')||!$('goal').validity.valid))err='Revisá los pasos y el objetivo.';
+if(n===6)$('level').textContent='';if(n===6&&bad('streak'))err='Ingresá entre 1 y 90 días de racha.';
+if(n===7&&bad('wk'))err='Ingresá una semana del 1 al 13.';
+$('nameBox').hidden=!$('publicName').checked;
+if(n===10&&(bad('rank')||bad('cut')))err='Indicá un puesto de 1 a 100 y una fecha entre el 1/2 y el 1/5 de 2027.';
+if(n===11&&$('publicName').checked&&!$('person').value.trim())err='Ingresá tu nombre o desactivá la opción.';
+if(n===12&&(bad('duration')||bad('volume')))err='Indicá los minutos y las series.';
+if(n===13&&!$('line1').value.trim())err='Escribí la primera línea.';
+if(n===14&&(bad('length3')||bad('reps3')||!$('title3').value.trim()))err='Revisá la rutina, los minutos y las series.';
+if(n===15&&(bad('numberwork')||weekFields.some(a=>!a.validity.valid)))err='Revisá los entrenamientos y los minutos diarios.';
+if(n===16&&bad('actual'))err='Ingresá un día del 1 al 90.';
+if(n===17&&(bad('eps')||bad('asof')||epsFields.some(a=>!a.validity.valid)))err='Revisá el total, las categorías y la fecha.';
+$('note').textContent=err;valid=!err;$('save').disabled=$('share').disabled=!valid;
+rect(0,0,1080,H,'#09090a');
+if(!valid){txt('FALTAN DATOS',540,H/2,80,870,white,'O','center');return}
+if(n>=12){
+let D=bot-top,ink='#111114',paper='#f7f2e8',coral='#ff5a51',fmt=v=>Number(v).toLocaleString('de-DE'),num=id=>+$(id).value,dt=id=>$(id).value.split('-').reverse().join('.');
+function head(c=white){g.drawImage(logo,70,top,120,58);txt('ELESFIT',210,top+47,48,320,c);txt('RETO 90',1010,top+45,34,280,c,'P','right')}
+if(n<14){
+let ph=n===12?H:H*.75,img=custom[n]||(n===12?backgrounds[0]:backgrounds[1]),sc=Math.max(1080/img.width,ph/img.height)*z/100;
+g.drawImage(img,(1080-img.width*sc)*x/100,(ph-img.height*sc)*y/100,img.width*sc,img.height*sc);
+grad(0,H*.27,'#000b','#0000');if(n===13)head();
+if(n===12){
+let right=$('side').selectedIndex,cx=right?820:260,sz=Math.min(328,D*.31);
+let sh=g.createLinearGradient(right?1080:0,0,right?420:660,0);sh.addColorStop(0,'#000c');sh.addColorStop(1,'#0000');rect(0,0,1080,H,sh);
+grad(H*.55,H*.45,'#0000','#000b');head();let label=$('muscle').value;
+g.drawImage(muscleArt[label.toLowerCase()],cx-sz/2,bot-300-sz,sz,sz);
+txt(label.toUpperCase(),cx,bot-216,89,395,white,'O','center');rect(cx-55,bot-174,110,9,red);
+txt(num('duration')+' MIN',cx,bot-74,88,392,white,'O','center');
+txt(num('volume')+(num('volume')===1?' SERIE':' SERIES'),cx,bot,43,395,white,'P','center')
+}else{
+rect(0,ph,1080,H-ph,paper);let fs=Math.min(105,H*.074),b=ph+fs*.99+Math.max(0,(H-ph-fs*2.9)*.32);
+rect(68,b-fs*.73,13,fs*1.8,red);
+txt($('line1').value.trim(),110,b,fs,896,ink);txt($('line2').value.trim(),110,b+fs*1.06,fs,896,ink);
+if($('stamp').value)txt(dt('stamp'),110,b+fs*1.74,fs*.42,850,ink,'P')
+}return}
+if(n===14){
+g.clearRect(0,0,1080,H);let col=$('tone').selectedIndex?ink:white,y0=H/2-228;
+g.drawImage(logo,89,y0-24,142,69);txt('ELESFIT',254,y0+33,57,520,col);
+txt($('title3').value.toUpperCase(),80,y0+246,179,920,col);
+rect(90,y0+292,900,16,red);
+txt(num('length3')+' MIN   /   '+num('reps3')+(num('reps3')===1?' SERIE':' SERIES'),86,y0+438,112,918,col);return}
+if(n===15){
+rect(0,0,1080,H,'#f24a45');let count=num('numberwork'),values=weekFields.map(a=>a.value===''?null:+a.value),total=values.reduce((a,b)=>a+(b||0),0);
+txt('ELESFIT',70,top+59,74,490,ink);txt('MI SEMANA',1010,top+53,40,345,ink,'P','right');
+txt(count,55,top+D*.442,D*.37,370,ink);
+txt(count===1?'ENTRENAMIENTO':'ENTRENAMIENTOS',1010,top+D*.338,78,555,ink,'O','right');
+txt((values.every(a=>a===null)?'—':fmt(total))+' MIN',1010,top+D*.442,D*.103,545,white,'O','right');
+let vMax=Math.max(1,...values),yy=top+D*.847;
+values.forEach((v,j)=>{let h=v/vMax*D*.266,xx=130+j*136;
+rect(xx-49,yy-h-5,98,h+5,v===null?'#ffffff66':ink);
+txt(v===null?'—':v,xx,yy-h-22,40,106,ink,'P','center');txt(days[j],xx,yy+55,39,100,ink,'P','center')});
+txt(values.includes(null)?'MINUTOS PARCIALES   /   — SIN DATO':'MINUTOS POR DÍA',70,bot,32,825,ink,'P');txt('EF',1010,bot,41,130,ink,'O','right');return}
+if(n===16){
+rect(0,0,1080,H,'#0c1831');head();let v=num('actual');
+txt('DÍA '+v,65,top+D*.289,D*.18,610,paper);
+txt('DE 90',1008,top+D*.289,86,305,coral,'O','right');
+for(let j=1;j<=90;j++){let xx=107+(j-1)%10*96,yy=top+D*(.373+Math.floor((j-1)/10)*.063);
+g.beginPath();g.arc(xx,yy,Math.min(19,D*.016),0,7);g.fillStyle=j<v?paper:j===v?coral:'#344361';g.fill();
+if(j===v){g.beginPath();g.arc(xx,yy,Math.min(32,D*.027),0,7);g.strokeStyle=coral;g.lineWidth=4;g.stroke()}}
+txt('DÍAS DEL RETO',70,bot,40,600,paper,'P');txt(Math.round(v/90*100)+' %',1010,bot,62,280,coral,'O','right');return}
+rect(0,0,1080,H,paper);head(ink);
+let v=num('eps'),detail=epsFields.every(a=>a.value!=='')&&epsFields.reduce((a,b)=>a+Number(b.value),0)===v;
+txt(fmt(v)+' EPS',60,top+D*.315,D*.196,694,ink);txt('/ 10.000',1010,top+D*.315,66,235,ink,'O','right');
+if(detail)epsFields.forEach((a,j)=>{let yy=top+D*(.414+j*.074);
+txt(categories[j],70,yy,36,309,ink,'P');rect(404,yy-28,464,27,'#dfdbd2');if(+a.value)rect(404,yy-28,464*a.value/3000,27,j<2?red:ink);
+txt(fmt(a.value),1010,yy,41,131,ink,'O','right')});
+else{txt('SIN DESGLOSE',70,top+D*.61,72,907,ink);$('note').textContent='Solo se muestra el total. Revisá los siete aportes.'}
+rect(70,bot-72,940,2,ink);txt('CORTE  /  '+dt('asof'),70,bot,34,650,ink,'P');if(!$('report').checked)txt('MUESTRA',1010,bot,36,284,red,'P','right');return}
+if(n>=9){
+let D=bot-top,fg='#f2f0ea',gold='#dcc080',ruby='#e6454d',steel='#a7a7ab',mid=top+D*.45;
+const center=(str,y,sz,w=930,col=fg,font='O')=>txt(str,540,y,sz,w,col,font,'center');
+const line=(x,y,w,col)=>rect(x,y,w,2,col);
+function gem(id,cy,size){
+g.save();g.shadowColor='#000d';g.shadowBlur=40;g.shadowOffsetY=23;g.drawImage(medals[id],540-size/2,cy-size/2,size,size);g.restore()
+}
+rect(0,0,1080,H,'#080809');
+if(n===9){
+let id=$('badge').value,label=$('badge').selectedOptions[0].text.toUpperCase(),tint=['phase-01','top-05','companion'].includes(id)?'#d4d5da': ['resilience','discipline','transformation'].includes(id)?ruby:gold;
+let light=g.createLinearGradient(0,top,1080,bot);['#161619','#37373a','#161618','#09090a','#111113'].forEach((v,i)=>light.addColorStop(i/4,v));rect(0,0,1080,H,light);
+let cy=top+D*.411,sz=Math.min(D*.806,1180);
+let halo=g.createRadialGradient(540,cy,0,540,cy,sz*.48);halo.addColorStop(0,tint+'66');halo.addColorStop(1,tint+'00');rect(0,0,1080,H,halo);
+for(let j=0;j<22;j++){let h=j===10||j===11?51:j%5===0?35:17;rect(65,cy+(j-10.5)*D*.018,h,2,'#ffffff45');rect(1015-h,cy+(j-10.5)*D*.018,h,2,'#ffffff45')}
+gem(id,cy,sz);
+center('I N S I G N I A',top+D*.735,Math.min(36,D*.033),770,tint,'P');
+center(label,top+D*.89,Math.min(D*.16,191),940);
+}
+if(n===10){
+let rank=+$('rank').value,first=Math.max(1,Math.min(96,rank-2)),y=top+D*.387,h=D*.096;
+center('RANKING PROVISIONAL',top+D*.256,Math.min(108,D*.101));
+center('MI PUESTO',top+D*.325,Math.min(40,D*.036),880,steel,'P');
+for(let j=0;j<5;j++){
+let v=j+first,hot=v===rank,yy=y+j*h,left=75+j*45,right=1005;
+let bg=g.createLinearGradient(left,0,right,0);bg.addColorStop(0,hot?'#f14a4e':'#38383d');bg.addColorStop(1,hot?'#b30d22':'#151517');
+g.beginPath();g.moveTo(left+22,yy);g.lineTo(right,yy);g.lineTo(right-22,yy+h*.83);g.lineTo(left,yy+h*.83);g.closePath();g.fillStyle=bg;g.fill();
+txt(String(v).padStart(2,'0'),left+42,yy+h*.674,h*.73,208,hot?white:'#98989e');
+if(hot)txt('MI POSICIÓN',right-50,yy+h*.585,h*.33,450,white,'P','right');
+else line(left+240,yy+h*.43,right-left-302,'#ffffff1c')
+}
+center('CORTE  /  '+$('cut').value.split('-').reverse().join('.'),top+D*.912,Math.min(42,D*.037),850,fg,'P')
+}
+if(n===11){
+let cy=top+D*.436;
+let beam=g.createRadialGradient(540,cy,15,540,cy,D*.38);beam.addColorStop(0,'#604726');beam.addColorStop(.68,'#191610');beam.addColorStop(1,'#050505');rect(0,0,1080,H,beam);
+for(let x of [139,939])gradBar(x);
+function gradBar(x){let light=g.createLinearGradient(0,top+D*.17,0,top+D*.67);light.addColorStop(0,'#0000');light.addColorStop(.5,gold);light.addColorStop(1,'#0000');rect(x,top+D*.17,2,D*.5,light)}
+center('2 0 2 7   /   E 0 1',top+D*.189,Math.min(40,D*.037),820,gold,'P');
+gem('finisher',cy,Math.min(1024,D*.634));
+center('FINISHER',top+D*.837,Math.min(231,D*.205),904,fg);
+if($('publicName').checked)center($('person').value.trim(),top+D*.915,Math.min(56,D*.052),890,gold,'P')
+}
+g.drawImage(logo,70,top,123,60);txt('ELESFIT AWARDS',211,top+50,47,510,fg);txt('MONOLITO',1010,top+47,32,309,fg,'P','right');
+line(70,bot-D*.047,940,'#ffffff47');
+txt(n===11?'01 MAY 2027':'2027 / E01',70,bot,Math.min(35,D*.032),350,fg,'P');
+txt('RETO 90',1010,bot,Math.min(35,D*.032),294,fg,'P','right');
+if(!$('confirmed').checked)center('MUESTRA',bot,Math.min(34,D*.031),330,ruby,'P');
+return}
+if(n>=6){
+const D=bot-top,ink='#101012',cream='#fff4dc',fg=n===8?ink:white;
+function rafi(name,x,y,w,angle=0){let pic=sprites[name],h=w*pic.height/pic.width;g.save();g.translate(x,y);g.rotate(angle);g.drawImage(pic,-w/2,-h/2,w,h);g.restore()}
+function rule(x,y,X,Y,c,w){g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.stroke()}
+function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill()}
+if(n===6){
+let count=+$('streak').value,stage=[1,3,7,14,21,30,60,75,90].filter(a=>a<=count).pop();
+$('level').textContent='Rafi del día '+stage+' · El personaje cambia con tu racha.';
+let color=stage===90?'#a356ff':stage===75?'#ffb125':stage===60?'#a55eff':stage===30?'#228cff':'#ff3035';
+let cy=top+D*.59,halo=g.createRadialGradient(540,cy,20,540,cy,590);
+halo.addColorStop(0,color+'bb');halo.addColorStop(.7,color+'40');halo.addColorStop(1,'#09090a');rect(0,0,1080,H,halo);
+let fs=Math.min(D*.69,930);
+txt(count,540,top+D*.655,fs,924,white,'O','center');
+let w=Math.min(945,D*.685)*(stage<7?1.19:stage<30?1.06:.91);
+rafi('dia-'+stage,540,top+D*(stage<7?.535:stage<30?.56:.595),w);
+txt(count===1?'DÍA DE RACHA':'DÍAS DE RACHA',540,bot,Math.min(128,D*.116),952,white,'O','center');
+}
+if(n===7){
+let nd=+$('wk').value===13?6:7,arr=states.slice(0,nd),done=arr.filter(s=>s===0).length,total=done+arr.filter(s=>s===2).length,full=done===total&&done>0;
+[...$('week').children].forEach((el,j)=>{el.disabled=j>=nd;el.dataset.state=states[j];el.innerHTML=days[j]+'<b>'+(j>=nd?'·':['✓','–','○'][states[j]])+'</b>';el.setAttribute('aria-label',['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'][j]+' '+(j>=nd?'Fuera del reto':labels[states[j]]))});
+$('summary').textContent=done+' de '+total+' entrenamientos hechos.'+(nd===6?' El reto termina el sábado.':'');
+let bg=g.createLinearGradient(0,0,1080,H);bg.addColorStop(0,'#ff463e');bg.addColorStop(1,'#ac0616');rect(0,0,1080,H,bg);
+let a=top+D*.34;txt('SEMANA',60,a,Math.min(218,D*.2),645);
+txt(full?'COMPLETA':total?'EN CURSO':'DE DESCANSO',63,a+D*.144,Math.min(174,D*.159),615,ink);
+rafi(full?'celebra':'enfocado',928,top+D*.415,Math.min(679,D*.51),-.27);
+let yy=top+D*.77;
+arr.forEach((v,j)=>{let xx=124+j*832/(nd-1);txt(days[j],xx,yy-76,39,85,white,'P','center');dot(xx,yy,47,v===0?white:v===1?ink:'#fff5');if(!v){rule(xx-18,yy,xx-4,yy+14,ink,10);rule(xx-4,yy+14,xx+20,yy-15,ink,10)}else if(v===1)rule(xx-17,yy,xx+17,yy,white,7);else{dot(xx,yy,21,white);dot(xx,yy,14,'#cd2231')}});
+txt('SEMANA '+$('wk').value,70,bot,39,310,white,'P');txt(total?done+' DE '+total+' REALIZADOS':'DESCANSO',1010,bot,39,580,white,'P','right')
+}
+if(n===8){
+rect(0,0,1080,H,cream);
+let fs=Math.min(D*.48,456),base=top+D*.59;
+g.font=fs+'px O';let sc=940/g.measureText('VOLVI').width;
+g.save();g.translate(65,base);g.scale(sc,1);txt('VOLVI',0,0,fs,2000,ink);g.restore();
+rule(944,base-fs*.862,1006,base-fs*.982,red,31);
+rect(72,base+52,936,4,ink);
+txt($('phrase').value.trim(),72,base+136,50,884,ink,'P');
+rafi($('face').value,850,bot-D*.111,Math.min(504,D*.32),-.19);
+rect(72,bot-15,102,14,red)
+}
+if(n===7){let mark=document.createElement('canvas');mark.width=244;mark.height=120;let ctx=mark.getContext('2d');ctx.drawImage(logo,0,0,244,120);ctx.globalCompositeOperation='source-in';ctx.fillStyle='white';ctx.fillRect(0,0,244,120);g.drawImage(mark,69,top,122,60)}else g.drawImage(logo,69,top,122,60);
+txt('ELESFIT',212,top+49,50,240,fg);txt('RETO 90',1010,top+47,34,350,fg,'P','right');return}
+if(n>=3){
+let ink='#111114',paper='#f5f2e9',fg=n===4?ink:paper,D=bot-top,wide=940,mid=top+D*.5;
+rect(0,0,1080,H,n===4?paper:ink);
+g.drawImage(logo,70,top,112,55);txt('ELESFIT',199,top+45,47,330,fg);
+txt('RETO 90',1010,top+45,34,300,fg,'P','right');
+let rule=n===4?'#b9b5ac':'#555559';
+rect(70,top+96,940,2,rule);
+const num=v=>(+v).toLocaleString('es-AR');
+if(n===3){
+let minutes=$('time').value,series=+$('count').value,unit=series===1?'serie':'series';
+txt($('work').value.trim().toUpperCase(),64,top+96+D*.16,D*.165,940);
+let value=minutes||series,base=bot-D*.155,fs=Math.min(790,D*(k===2?.59:.64));
+g.font=fs+'px O';let w=Math.min(690,g.measureText(value).width);
+txt(value,48,base,fs,690);txt(minutes?'min':unit,66+w,base,138,938-w,red);
+rect(70,bot-70,940,2,rule);
+txt(minutes?series+' '+unit.toUpperCase():'ENTRENAMIENTO',70,bot,42,725,fg,'P');
+for(let a=0;a<3;a++)rect(934+a*28,bot-33,16,33,red);
+}
+if(n===4){
+let day=+$('journey').value,stage=$('stage').value;
+txt('PROGRESO',70,top+179,41,790,fg,'P');
+let base=mid+D*.17,fs=Math.min(450,D*.42);
+txt(('0'+day).slice(-2),52,base,fs,420,ink);
+txt('90',1018,base,fs,420,ink,'O','right');
+g.beginPath();g.moveTo(592,base-fs*.85);g.lineTo(486,base+fs*.055);g.strokeStyle=ink;g.lineWidth=15;g.stroke();
+rect(70,base+76,940,14,'#d8d4ca');rect(70,base+76,940*day/90,14,red);
+txt('DÍA '+day+' DEL RETO',70,bot,44,650,ink,'P');
+if(stage)txt('FASE '+stage,1010,bot,44,280,ink,'P','right')
+}
+if(n===5){
+let v=+$('steps').value,t=+$('goal').value;
+txt('PASOS DE HOY',70,top+180,44,770,fg,'P');
+let y1=mid+.12*D;
+txt(num(v),540,y1,Math.min(495,D*.445),954,fg,'O','center');
+if(t){txt('OBJETIVO  '+num(t),70,y1+92,42,680,fg,'P');txt(Math.floor(100*v/t)+' %',1010,y1+92,50,235,red,'P','right')}
+for(let j=0;j<16;j++){
+g.save();g.translate(98+j*59,bot-48+(j%2?20:-20));g.rotate(1.4);g.scale(j%2?-1:1,1);
+g.fillStyle=j===15?red:'#858589';g.beginPath();g.moveTo(-10,6);g.bezierCurveTo(-21,-19,-12,-31,0,-31);g.bezierCurveTo(19,-31,16,-13,9,6);g.fill();
+g.beginPath();g.ellipse(0,18,9,10,0,0,Math.PI*2);g.fill();g.restore()
+}
+}return}
+if(n===2&&!custom[n]){
+let t=H*.38,r=Math.max(2.55,(H-t+Math.max(0,(y-50)*1.9))/451)*z/100,off=Math.min(1080-800*r,Math.max(0,690-(574+x*1.25)*r)),dy=t-(y-50)*1.9;
+g.drawImage(i,off,dy,800*r,453*r);grad(0,dy+1,'#0b090a','#45191b','#be6046');grad(dy-1,190,'#be6046','#be604600');
+let pts=[[0,244],[360,260],[413,225],[455,194],[500,150],[530,149],[552,123],[571,115],[585,98],[601,93],[637,79],[678,94],[740,122],[800,145]];
+g.save();g.beginPath();g.moveTo(0,0);g.lineTo(1080,0);for(let [a,b] of pts.reverse())g.lineTo(off+a*r,dy+b*r);g.closePath();g.clip();
+txt('0'+$('phase').value,535,dy+Math.min(185*r,H*.31),Math.min(760,H*.52),930,'#fff4df','O','center');g.restore();
+g.save();g.translate(off,dy);g.scale(r,r);g.beginPath();for(let [a,b] of [[637,79],[637,28],[640,30],[651,33],[668,40],[685,43],[686,62],[670,57],[638.8,54],[638.8,80]])g.lineTo(a,b);g.clip();g.drawImage(i,0,0,800,453);g.restore()
+}else{g.drawImage(i,(1080-i.width*s)*x/100,(H-i.height*s)*y/100,i.width*s,i.height*s);if(n===2)txt('0'+$('phase').value,540,H*.7,H*.48,900,white,'O','center')}
+grad(0,H*.35,'#000b','#0000');grad(H*.52,H*.48,'#0000','#0009','#000e');
+g.drawImage(logo,69,top,122,60);txt('ELESFIT',212,top+49,50,240);txt('RETO 90',1010,top+47,34,350,white,'P','right');
+if(n===0){
+let h=[330,280,242][k],base=bot-100;
+rect(70,base-h-86,85,10,red);txt(pr?'RÉCORD PERSONAL':'NUEVA MARCA',70,base-h-17,48,910,white,'P');
+let title=$('lift').value.trim().toUpperCase();
+if(kg){txt(String(+$('kg').value).replace('.',',')+' KG',61,base,h,950);txt(title,70,bot,64,935)}
+else{let parts=title.split(/ +/),last=parts.pop();if(parts.length)txt(parts.join(' '),61,base-h*.44,h*.54,945);txt(last,60,bot,h*.72,953)}
+}
+if(n===1){
+g.save();g.translate(0,bot-83);g.rotate(-.13);
+rect(-80,-226,1300,261,red);txt($('routine').value.trim().toUpperCase(),85,-254,86,910);txt(+$('sets').value+(+$('sets').value===1?' SERIE':' SERIES'),76,1,241,942);g.restore();
+txt(+$('mins').value+' MIN',1010,bot,56,540,white,'P','right')}
+if(n===2){txt('DÍA '+$('day').value+' DE 90',70,top+142,40,920,white,'P');rect(72,bot-173,84,10,red);txt('FASE '+$('phase').value,68,bot,153,900)}
+}
+const groups=[...document.querySelectorAll('#groups button')];
+groups.forEach((button,j)=>button.onclick=()=>change(15-3*j));
+const days=['L','M','X','J','V','S','D'],states=[0,1,0,1,0,1,1],labels=['Hecho','Descanso','Pendiente'];
+days.forEach((day,j)=>{let el=document.createElement('button');$('week').append(el);el.onclick=()=>{states[j]=(states[j]+1)%3;draw()}});
+$('alt').onchange=()=>{choice[n]=+$('alt').value;$('reset').click()};
+function change(j){n=j;panel(0);$('crumb').innerHTML='<span>'+families[Math.floor(j/3)]+'</span>'+tabs[j].textContent;
+$('award').hidden=j<9||j>11;
+$('frame').open=j===12||j===13;cv.classList.toggle('alpha',j===14);
+$('report').checked=false;$('confirmed').checked=false;$('publicName').checked=false;$('person').value='';
+$('confirmText').textContent=j===9?'Confirmo que recibí esta insignia':j===10?'Confirmo mi puesto y fecha de corte':'Confirmo que recibí FINISHER en E01';
+groups.forEach((a,b)=>a.setAttribute('aria-pressed',b===5-Math.floor(j/3)));
+document.querySelector('h1').textContent=j<3?'Performance':j<6?'Signature':j<9?'Rafi':j<12?'Monolito':j<15?'Photo':'Recap';
+$('frame').hidden=j>=3&&j!==12&&j!==13;$('alternatives').hidden=j>1;
+$('alt').options[1].textContent=j===0?'Disco · luz roja':'Manos · magnesio';$('alt').value=choice[j]||0;
+tabs.forEach((a,b)=>a.hidden=Math.floor(b/3)!==Math.floor(j/3));$('show').checked=$('pr').checked=false;$('kg').value='';$('photo').value='';tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===j);$('abcdefghijklmnopqr'[i]).hidden=i!==j});['z','x','y'].forEach((id,i)=>$(id).value=(pos[n]||[100,50,50])[i]);draw()}
+tabs.forEach((b,j)=>b.onclick=()=>change(j));sizes.forEach((b,j)=>b.onclick=()=>{k=j;panel(0);sizes.forEach((a,i)=>a.setAttribute('aria-pressed',i===k));draw()});
+document.querySelector('section').oninput=e=>{if(['badge','cut','rank'].includes(e.target.id))$('confirmed').checked=false;if(n===17&&e.target.id!=='report')$('report').checked=false;if(n<3||n===12||n===13)pos[n]=['z','x','y'].map(id=>+$(id).value);if(!$('show').checked)$('pr').checked=false;draw()};
+$('photo').onchange=async e=>{let f=e.target.files[0],j=n;if(!f)return;try{let im=await createImageBitmap(f);custom[j]?.close();custom[j]=im;pos[j]=[100,50,50];if(n===j)change(j)}catch{$('note').textContent='Probá otra foto en JPG o PNG.'}};
+$('reset').onclick=()=>{custom[n]?.close();custom[n]=null;pos[n]=[100,50,50];change(n)};
+async function output(send){if(!valid)return;let name='ELESFIT-'+(n<3?'P':n<6?'S':n<9?'R':n<12?'M':n<15?'F':'C')+'0'+(n%3+1)+'-'+cv.height+'.png',blob=await new Promise(r=>cv.toBlob(r)),file=new File([blob],name,{type:'image/png'});if(send)try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e.name==='AbortError')return}
+if(send)$('note').textContent='Compartir no está disponible. Se descarga el PNG.';let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+let generation=0,clipUrl='',loop;
+const u8=(...v)=>new Uint8Array(v),bytes=v=>{let a=[];do{a.unshift(v&255);v=Math.floor(v/256)}while(v>0);return u8(...a)},str=v=>new TextEncoder().encode(v);
+function element(id,...data){let len=data.reduce((v,a)=>v+(a.byteLength||a.size||0),0),size=len<127?u8(128+len):len<16383?u8(64+(len>>8),len):len<2097151?u8(32+(len>>16),len>>8,len):u8(16+(len>>24),len>>16,len>>8,len);return new Blob([bytes(id),size,...data])}
+function webm(frames,w,h,secs){
+ let el=element,N=(id,v)=>el(id,bytes(v)),S=(id,v)=>el(id,str(v)),duration=new DataView(new ArrayBuffer(8));duration.setFloat64(0,secs*1000);
+ let head=el(0x1a45dfa3,N(0x4286,1),N(0x42f7,1),N(0x42f2,4),N(0x42f3,8),S(0x4282,'webm'),N(0x4287,2),N(0x4285,2)),
+ info=el(0x1549a966,N(0x2ad7b1,1000000),S(0x4d80,'EF'),S(0x5741,'Estudio'),el(0x4489,duration.buffer)),
+ tracks=el(0x1654ae6b,el(0xae,N(0xd7,1),N(0x73c5,1),N(0x83,1),S(0x86,'V_VP8'),N(0x23e383,55555556),el(0xe0,N(0xb0,w),N(0xba,h)))),
+ cluster=el(0x1f43b675,N(0xe7,0),...frames.map((v,j)=>{let ms=Math.round(j*1000/18);return el(0xa3,u8(129,ms>>8,ms,128),v)}));
+ return new Blob([head,el(0x18538067,info,tracks,cluster)],{type:'video/webm'})
+}
+@@MP4@@
+function frame(out,src,t,style){
+ if(src.live){animTime=t;try{draw();src=cv}finally{animTime=null}}
+ let c=out.getContext('2d'),w=out.width,h=out.height;
+ c.fillStyle='#101012';c.fillRect(0,0,w,h);c.save();
+ let q=Math.pow(Math.max(0,1-t*4),3),zoom=style===2?1+.055*Math.sin(2*Math.PI*t)**2:1;
+ if(style===0){c.globalAlpha=1-.93*q;c.translate(0,h*.09*q)}
+ c.translate(w/2,h/2);c.scale(zoom,zoom);c.drawImage(src,-w/2,-h/2,w,h);c.restore();
+ if(style===1){let a=w*(2*t-.5),l=c.createLinearGradient(a-w*.32,0,a+w*.3,h*.11);l.addColorStop(0,'#fff0');l.addColorStop(.5,'#ffffff48');l.addColorStop(1,'#fff0');c.fillStyle=l;c.fillRect(0,0,w,h)}
+}
+async function encode(src,secs,style,job,progress){
+ let frames=[],out=document.createElement('canvas');out.width=720;out.height=src.height*2/3;
+ for(let j=0;j<18*secs;j++){
+ if(job!==generation)return;
+ frame(out,src,j/(18*secs-1),style);
+ let blob=await new Promise(resolve=>out.toBlob(resolve,'image/webp',.88));
+ if(!blob||blob.type!=='image/webp')throw Error('WebP');
+ let a=new Uint8Array(await blob.arrayBuffer()),dv=new DataView(a.buffer),p=12;
+ while(p+8<a.length&&dv.getUint32(p)!==0x56503820){let len=dv.getUint32(p+4,true);p+=8+len+(len%2)}
+ if(p+8>=a.length)throw Error('VP8');
+ frames.push(a.slice(p+8,p+8+dv.getUint32(p+4,true)));progress(Math.round(100*(j+1)/(18*secs)))
+ }
+ return webm(frames,out.width,out.height,secs)
+}
+$('exitMovie').onclick=()=>{generation++;clearInterval(loop);$('movie').hidden=true;draw();if(clipUrl)URL.revokeObjectURL(clipUrl);clipUrl=''};
+$('play').onclick=async()=>{
+ if(!valid)return;let job=++generation,screen=$('screen'),secs=+$('seconds').value,style=$('effect').selectedIndex,src=document.createElement('canvas');src.width=1080;src.height=cv.height;src.getContext('2d').drawImage(cv,0,0);
+ src.live=boxes.some(b=>b.ref.fx);
+ $('clipStatus').textContent='Preparando…';
+ screen.width=540;screen.height=cv.height/2;$('movie').hidden=false;$('getClip').hidden=true;
+ let start=Date.now(),tick=()=>frame(screen,src,((Date.now()-start)%(secs*1000))/(secs*1000),style);tick();loop=setInterval(tick,50);
+ try{
+ let result,format='MP4';
+ const update=p=>{if(job===generation)$('clipStatus').textContent='Preparando '+format+' · '+p+' %'};
+ if(!$('codec').selectedIndex){
+   try{result=await avcMovie(src,secs,style,job,update)}catch(e){result=null}
+ }
+ if(job!==generation)return;
+ if(!result){format='WebM';update(0);result=await encode(src,secs,style,job,update)}
+ if(!result||job!==generation)return;
+ clipUrl=URL.createObjectURL(result);$('getClip').href=clipUrl;$('getClip').download='ELESFIT-'+n+'-'+secs+'s.'+format.toLowerCase();$('getClip').hidden=false;$('clipStatus').textContent=format+' · 720 × '+src.height*2/3+' · '+secs+' s'
+ }catch(e){$('clipStatus').textContent='Este navegador no pudo codificar WebM. Probá abrir el HTML en Chrome.'}
+};
+
+$('codecInfo').textContent=window.VideoEncoder&&window.VideoFrame?'Se comprobará la compatibilidad al exportar.':'Este navegador dispone de la opción WebM. Para MP4 se requiere WebCodecs con H.264.';
+$('save').onclick=()=>output(false);$('share').onclick=()=>output(true);change(0);sizes[0].click();
+Promise.all([...pics,...backgrounds,...Object.values(sprites),...Object.values(medals),...Object.values(muscleArt),logo].map(i=>i.complete&&i.naturalWidth?Promise.resolve():new Promise((ok,fail)=>{i.onload=ok;i.onerror=fail})).concat(['O','P'].map(f=>document.fonts.load('40px '+f)))).then(()=>{ready=true;draw()}).catch(()=>$('note').textContent='Error al cargar recursos. Abrí el archivo completo en Chrome.')
+</script></html>
